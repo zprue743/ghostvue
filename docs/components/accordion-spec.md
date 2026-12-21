@@ -46,13 +46,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'A disabled item whose trigger renders a non-button element (`as="div"`) loses its tabindex but stays in the arrow-key sequence, so ArrowDown / ArrowUp / Home / End cannot move focus past it and the root `focus()` does nothing when it is first. Fix: skip `aria-disabled` triggers that have no tabindex. The locked open trigger must stay in the sequence.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'The themed `GhostAccordion` and `GhostAccordionContent` wrappers do not forward `element` / `focus` / `blur`, although the themed manifest lists `element`. Forward them like the themed trigger does, or correct the manifest.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostAccordion specification
@@ -175,14 +169,13 @@ mode without `collapsible` emits nothing.
 - `GhostAccordionTrigger` and `GhostAccordionContent` expose
   `{ element, focus, blur }` via the underlying collapsible parts.
 - `GhostAccordion` exposes `{ element, focus, blur }`. `element` is the root
-  `div`; `focus(options?)` focuses the first direct trigger that is not
-  natively disabled; `blur()` blurs the root element only, so it does not
-  remove focus from a trigger.
-- Themed wrappers: the themed `GhostAccordionTrigger` forwards
-  `{ element, focus, blur }`. The themed `GhostAccordion` root and
-  `GhostAccordionContent` do not forward exposed members yet (see
-  [Open architectural questions](#open-architectural-questions)); use the
-  headless parts when a template ref needs them.
+  `div`; `focus(options?)` focuses the first direct trigger that can take
+  focus, with the same skipping rule as the arrow keys; `blur()` removes
+  focus from the trigger or panel content that holds it, and does nothing
+  when focus is outside the accordion.
+- Themed wrappers: the themed `GhostAccordion` root, `GhostAccordionTrigger`
+  and `GhostAccordionContent` forward `{ element, focus, blur }` from the
+  headless parts.
 
 ## State model
 
@@ -222,15 +215,11 @@ Follows
 - **Enter / Space** on a trigger: toggle its panel (via `GhostCollapsibleTrigger`).
 - **ArrowDown / ArrowUp:** move focus to the next / previous direct item
   trigger, wrapping at either end (no `tabindex` mutation; triggers of nested
-  accordions are excluded). Natively disabled triggers are skipped; a trigger
-  that only carries `aria-disabled` (the locked open item in non-collapsible
-  `single` mode) stays in the sequence.
-- Known defect: a disabled trigger rendered as a non-button element also
-  carries only `aria-disabled`, so it stays in the sequence although it
-  cannot take focus, and the arrow keys stop in front of it. The intended
-  behavior is to skip it. Keep the default `<button>` trigger on items that
-  can be disabled until this is fixed (see
-  [Open architectural questions](#open-architectural-questions)).
+  accordions are excluded). Triggers that cannot take focus are skipped:
+  natively disabled buttons, and disabled triggers rendered as a non-button
+  element, which carry `aria-disabled="true"` and no `tabindex`. The locked
+  open trigger in non-collapsible `single` mode also carries `aria-disabled`
+  but stays focusable, so it stays in the sequence.
 - **Home / End:** focus the first / last direct trigger, with the same
   skipping rule.
 - The root handles these keys only when the event target is one of its own
@@ -292,8 +281,10 @@ without copying open state, `hidden`, or disclosure keyboard activation.
 - Playground: `AccordionReference` section with unique copy.
 - Type: checked through `pnpm typecheck` and the typed examples. There is no
   dedicated consumer type fixture for the accordion yet.
-- Not yet covered: a disabled item with a non-button trigger in the arrow-key
-  sequence, and exposed members on the themed root and content wrappers.
+- Vue tests cover a disabled item with a non-button trigger in the arrow-key
+  sequence and root `focus()`, the locked open non-button trigger staying in
+  it, and root `blur()` on a focused trigger; the themed integration test
+  covers exposed members on the root and content wrappers.
 
 ## Documentation plan
 
@@ -306,18 +297,7 @@ New exports in `@ghostvue/vue` and `@ghostvue/themes`. Minor version Changeset.
 
 ## Open architectural questions
 
-No open design question. Two known implementation gaps are recorded in the
-frontmatter as non-blocking:
-
-- **Disabled non-button trigger in the arrow-key sequence.** The contract is
-  that a trigger that cannot take focus is skipped. Shipped code skips only
-  natively disabled buttons, so a disabled trigger with a non-button `as`
-  stops `ArrowDown` / `ArrowUp` in front of it and makes the root `focus()`
-  a no-op when it is the first trigger.
-- **Themed exposed members.** The themed `GhostAccordion` root and
-  `GhostAccordionContent` should forward `{ element, focus, blur }` like the
-  themed trigger. Until they do, the themed manifest's `element` entry for
-  the root is not true.
+No open design question.
 
 ## Default disclosure mark amendment (approved) {#default-disclosure-mark-amendment}
 
