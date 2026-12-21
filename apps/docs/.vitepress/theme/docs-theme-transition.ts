@@ -22,6 +22,7 @@ type ViewTransitionUpdate = () => void | Promise<void>
 interface DocsViewTransition {
   ready: Promise<void>
   finished: Promise<void>
+  skipTransition: () => void
 }
 
 type DocsViewTransitionDocument = Document & {
@@ -41,19 +42,29 @@ function prefersReducedMotion(): boolean {
  * every docs control (theme, appearance, density).
  *
  * A change requested while one is in flight is written straight to the DOM
- * instead of starting a second transition. By spec, a second transition skips
- * the first and still runs both updates, but the weekly flaky-test report
- * (#828) showed WebKit sometimes leaving `data-ghost-theme` on the previous
- * value for over 5 s after an overlapping switch: the update of a transition
- * started over an active one never ran. Writing directly avoids that path, and
- * the crossfade still in flight shows the newest state because its
+ * instead of starting a second transition, which would cut the first one
+ * short. The crossfade still in flight shows the newest state because its
  * `::view-transition-new(root)` snapshot is live.
  */
 let activeTransition: DocsViewTransition | undefined
 
 /**
+ * How long a transition may take to run its update before the update is
+ * applied without it.
+ *
+ * The browser captures the old page on its next rendered frame and only then
+ * runs the update. Nothing bounds that wait: while no frame is rendered, the
+ * update does not run and neither `ready` nor `finished` settles. On busy CI
+ * runners WebKit has left the page on the old theme for over 5 s while the
+ * control already showed the new one. An idle browser needs well under 200 ms,
+ * so ordinary switches still crossfade.
+ */
+export const TRANSITION_START_DEADLINE_MS = 500
+
+/**
  * Runs `update` (a DOM write) inside a view transition so the page crossfades
- * from its old look to its new one. The update always runs exactly once.
+ * from its old look to its new one. The update always runs exactly once, at
+ * most about {@link TRANSITION_START_DEADLINE_MS} after the call.
  * Without the View Transitions API, when the reader asked for reduced motion,
  * or while another docs transition is still in flight, it runs immediately
  * and no new transition starts.
@@ -83,7 +94,17 @@ export function runDocsViewTransition(update: ViewTransitionUpdate): void {
   // runs the update then; running it here as well keeps that guarantee in
   // engines that drop it, and it is not an error to surface in the console.
   transition.ready.catch(() => runOnce())
+  // Timers keep running while rendering is stalled, so this applies the change
+  // when the promises above cannot. Dropping the transition afterwards avoids
+  // a late crossfade between two identical pages. It stays the active one
+  // until `finished` settles, so later changes are written directly too.
+  const deadline = setTimeout(() => {
+    if (ran) return
+    void runOnce()
+    transition.skipTransition()
+  }, TRANSITION_START_DEADLINE_MS)
   const settle = (): void => {
+    clearTimeout(deadline)
     if (activeTransition === transition) activeTransition = undefined
     void runOnce()
   }
