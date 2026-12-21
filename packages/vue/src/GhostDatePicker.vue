@@ -25,6 +25,20 @@ import {
 import { createGhostDatePickerState } from './use-ghost-date-picker'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostDatePicker renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostDatePicker',
+    'GhostDatePickerInput or GhostDatePickerContent',
+  )
+}
 
 // Explicit `undefined` defaults keep omitted `modelValue` / `open` uncontrolled
 // instead of letting Vue coerce booleans to `false`.

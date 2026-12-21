@@ -727,3 +727,13 @@ GhostPortal found no element for the selector "{target}", so its content renders
 
 Related: [./components/portal.md](./components/portal.md)
 
+<!-- Reserved range GHOST124–GHOST124: Renderless compound roots -->
+
+## GHOST124
+
+**Warning:** Attributes passed to a root that renders no element are dropped
+
+{component} renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on {parts}, or on a wrapper element around {component}.
+
+Related: [./themes/default.md#scoped-styles-and-wrapper-roots](./themes/default.md#scoped-styles-and-wrapper-roots)
+

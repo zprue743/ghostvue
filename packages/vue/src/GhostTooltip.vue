@@ -12,6 +12,20 @@ import {
 import { ghostTooltipContextKey } from './ghost-tooltip'
 import { ghostTooltipProviderContextKey } from './ghost-tooltip-provider'
 import { useGhostTooltip } from './use-ghost-tooltip'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostTooltip renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostTooltip',
+    'GhostTooltipTrigger or GhostTooltipContent',
+  )
+}
 
 const tooltipProvider = inject(ghostTooltipProviderContextKey, null)
 

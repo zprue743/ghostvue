@@ -142,7 +142,7 @@ Props: `open`, `defaultOpen`, `modal` (default `true`), `side` (default
 
 `GhostDrawer` renders no element, so `class`, `style` and other attributes on it
 have nowhere to go and are dropped. Put them on `GhostDrawerContent` or another
-part.
+part. In development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 ### `GhostDrawerTrigger`
 

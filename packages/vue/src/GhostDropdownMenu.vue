@@ -3,6 +3,20 @@ import { computed, provide, shallowRef, watch } from 'vue'
 
 import { ghostDropdownMenuContextKey } from './ghost-dropdown-menu'
 import { useGhostDropdownMenu } from './use-ghost-dropdown-menu'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostDropdownMenu renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostDropdownMenu',
+    'GhostDropdownMenuTrigger or GhostDropdownMenuContent',
+  )
+}
 
 const props = withDefaults(
   defineProps<{

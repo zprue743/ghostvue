@@ -25,8 +25,19 @@ import {
 } from './ghost-select'
 import { useNativeFormReset } from './form-reset'
 import { useGhostSelect } from './use-ghost-select'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
+// GhostSelect renders no element of its own, only its slot and hidden form
+// inputs. inheritAttrs stays off so attributes never land on those internal
+// nodes, and GHOST124 reports them instead of dropping them silently.
 defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostSelect',
+    'GhostSelectTrigger or GhostSelectContent',
+  )
+}
 
 // `Seed` is the type of `defaultValue`; a string seed narrows the scalar
 // `update:modelValue` payload to `string`. Its default is the wide input type,

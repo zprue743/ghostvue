@@ -3,6 +3,20 @@ import { computed, provide, shallowRef, toRef } from 'vue'
 
 import { ghostCollapsibleContextKey } from './ghost-collapsible'
 import { useGhostCollapsible } from './use-ghost-collapsible'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostCollapsible renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostCollapsible',
+    'GhostCollapsibleTrigger or GhostCollapsibleContent',
+  )
+}
 
 // Explicit `open: undefined` prevents Vue from coercing an omitted boolean prop
 // to `false`, preserving uncontrolled mode in useControllableState.

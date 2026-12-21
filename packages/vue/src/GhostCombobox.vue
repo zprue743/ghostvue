@@ -17,8 +17,19 @@ import {
 } from './ghost-combobox'
 import { useNativeFormReset } from './form-reset'
 import { useGhostCombobox } from './use-ghost-combobox'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
+// GhostCombobox renders no element of its own, only its slot, a live region and
+// hidden form inputs. inheritAttrs stays off so attributes never land on those
+// internal nodes, and GHOST124 reports them instead of dropping them silently.
 defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostCombobox',
+    'GhostComboboxInput or GhostComboboxContent',
+  )
+}
 
 const props = withDefaults(
   defineProps<{

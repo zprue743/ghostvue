@@ -7,6 +7,20 @@ import {
   type GhostContextMenuFocusTarget,
 } from './ghost-context-menu'
 import { useGhostContextMenu } from './use-ghost-context-menu'
+import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+
+// GhostContextMenu renders no element of its own, so Vue has nowhere to put
+// fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
+// fragment warning with GHOST124, which says where the attributes belong
+// instead.
+defineOptions({ inheritAttrs: false })
+
+if (process.env.NODE_ENV !== 'production') {
+  warnRenderlessRootAttrs(
+    'GhostContextMenu',
+    'GhostContextMenuTrigger or GhostContextMenuContent',
+  )
+}
 
 const props = withDefaults(
   defineProps<{
