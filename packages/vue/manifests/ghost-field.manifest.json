@@ -99,16 +99,16 @@
         "description": "Rendered by GhostFieldLabel."
       },
       {
+        "name": "required-indicator",
+        "description": "Decorative asterisk (aria-hidden) inside GhostFieldLabel while the field or label is required and showRequired is true."
+      },
+      {
         "name": "description",
         "description": "Rendered by GhostFieldDescription."
       },
       {
         "name": "error",
         "description": "Rendered by GhostFieldError when the slot has content."
-      },
-      {
-        "name": "control",
-        "description": "Scoped slot bridge from GhostFieldControl (no DOM host)."
       }
     ],
     "states": [

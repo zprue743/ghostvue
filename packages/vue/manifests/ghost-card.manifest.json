@@ -74,21 +74,26 @@
         "description": "Decorative spotlight layer when effects includes spotlight."
       }
     ],
-    "states": [
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
       {
-        "name": "off",
-        "description": "Spotlight inactive (empty effects, reduced motion, or coarse pointer)."
+        "name": "data-interactive",
+        "values": [
+          "spotlight"
+        ],
+        "description": "Always on the root: \"spotlight\" when effects includes spotlight, an empty value otherwise."
       },
       {
-        "name": "idle",
-        "description": "Spotlight capable but pointer outside the host."
-      },
-      {
-        "name": "tracking",
-        "description": "Pointer over the host; glow follows CSS variables."
+        "name": "data-interactive-state",
+        "values": [
+          "off",
+          "idle",
+          "tracking"
+        ],
+        "description": "Spotlight pointer state on the root, present only when effects includes spotlight: off during SSR or while reduced motion or a coarse pointer disables the effect, idle while the pointer is outside the host, tracking while the pointer is over it and the glow follows the pointer CSS variables. Absent without spotlight."
       }
-    ],
-    "cssProperties": []
+    ]
   },
   "accessibility": {
     "role": "article",

@@ -94,7 +94,9 @@
       "aria-label"
     ]
   },
-  "examples": [],
+  "examples": [
+    "toast-viewport/inline-section"
+  ],
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",

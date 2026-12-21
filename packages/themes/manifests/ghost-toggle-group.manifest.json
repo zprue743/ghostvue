@@ -77,8 +77,160 @@
   "accessibility": {
     "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "keyboard": {
+      "ArrowRight": "Horizontal root: moves focus to the next enabled item, wrapping from the last to the first; in RTL it moves to the previous item. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. Focus moves without changing pressed state. Ignored by a vertical root.",
+      "ArrowLeft": "Horizontal root: moves focus to the previous enabled item, wrapping from the first to the last; in RTL it moves to the next item. Focus moves without changing pressed state. Ignored by a vertical root.",
+      "ArrowDown": "Vertical root (`orientation=\"vertical\"`): moves focus to the next enabled item, wrapping from the last to the first. Ignored by a horizontal root.",
+      "ArrowUp": "Vertical root (`orientation=\"vertical\"`): moves focus to the previous enabled item, wrapping from the first to the last. Ignored by a horizontal root.",
+      "Home": "Moves focus to the first enabled item.",
+      "End": "Moves focus to the last enabled item.",
+      "Enter": "Toggles the focused item (native `<button>` activation; handled by the item on other hosts). In `single` mode pressing an item releases the previously pressed one, and pressing the pressed item clears the selection; in `multiple` mode items toggle independently. Focus stays on the item.",
+      "Space": "Toggles the focused item, with the same rules as Enter.",
+      "Tab": "The group is one Tab stop. Tab enters at the pressed enabled item (in `multiple` mode the first in registration order), else the first enabled item, and the next Tab leaves the group. When focus leaves, the stop returns to that item."
+    },
+    "requiredAriaAttributes": [
+      "aria-pressed",
+      "aria-label",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › Tab enters at the pressed item and leaves the group in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostToggleGroup mirrors arrows in RTL without changing pressed state",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group.spec.ts",
+              "title": "GhostToggleGroup › basic example toggles with pointer and keyboard",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostToggleGroup mirrors arrows in RTL without changing pressed state",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › vertical group moves focus with ArrowDown and ArrowUp without toggling @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › vertical group moves focus with ArrowDown and ArrowUp without toggling @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › single mode: arrows, Home, and End move focus; Enter and Space toggle and can clear @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › multiple mode: Enter and Space toggle items independently @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/rtl-roving.spec.ts",
+              "title": "RTL horizontal roving @cross-browser › GhostToggleGroup mirrors arrows in RTL without changing pressed state",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-toggle-group-keyboard.spec.ts",
+              "title": "GhostToggleGroup keyboard › Tab enters at the pressed item and leaves the group in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "toggle-group/editor-toolbar",

@@ -81,8 +81,130 @@
   "accessibility": {
     "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "keyboard": {
+      "ArrowRight": "Horizontal root: moves focus to the next enabled segment, wrapping from the last to the first; in RTL it moves to the previous segment. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. Focus moves without changing the selection. Ignored by a vertical root.",
+      "ArrowLeft": "Horizontal root: moves focus to the previous enabled segment, wrapping from the first to the last; in RTL it moves to the next segment. Focus moves without changing the selection. Ignored by a vertical root.",
+      "ArrowDown": "Vertical root (`orientation=\"vertical\"`): moves focus to the next enabled segment, wrapping from the last to the first. Ignored by a horizontal root.",
+      "ArrowUp": "Vertical root (`orientation=\"vertical\"`): moves focus to the previous enabled segment, wrapping from the first to the last. Ignored by a horizontal root.",
+      "Home": "Moves focus to the first enabled segment.",
+      "End": "Moves focus to the last enabled segment.",
+      "Enter": "Selects the focused segment (native `<button>` activation; handled by the item on other hosts). Without `deselectable`, pressing the selected segment keeps it selected; with `deselectable`, it clears the selection. Focus stays on the segment.",
+      "Space": "Selects the focused segment, with the same rules as Enter.",
+      "Tab": "The control is one Tab stop. Tab enters at the selected enabled segment (else the first enabled one) and the next Tab leaves the control. When focus leaves, the stop returns to the selected segment."
+    },
+    "requiredAriaAttributes": [
+      "aria-pressed",
+      "aria-label",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › Tab enters at the selected segment and leaves the control in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control.spec.ts",
+              "title": "GhostSegmentedControl › themed example aligns indicator and flips roving focus in RTL @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control.spec.ts",
+              "title": "GhostSegmentedControl › themed example aligns indicator and flips roving focus in RTL @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control.spec.ts",
+              "title": "GhostSegmentedControl › basic example switches views with pointer and keyboard",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › vertical control moves focus with ArrowDown and ArrowUp without selecting @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › vertical control moves focus with ArrowDown and ArrowUp without selecting @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › horizontal arrows, Home, and End move focus without selecting; Enter and Space select @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-segmented-control-keyboard.spec.ts",
+              "title": "GhostSegmentedControl keyboard › Tab enters at the selected segment and leaves the control in one press @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
     "segmented-control/analytics-period",

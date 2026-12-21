@@ -101,27 +101,22 @@
     "parts": [
       {
         "name": "root",
-        "description": "Group host with indicator CSS variables."
+        "description": "Group host with role=group; carries aria-disabled=\"true\" while the whole group is disabled."
       },
       {
         "name": "indicator",
-        "description": "Decorative sliding thumb; aria-hidden."
+        "description": "Decorative sliding thumb rendered after the items; aria-hidden. Carries the indicator CSS variables and data-indicator-visible."
       }
     ],
-    "states": [
-      {
-        "name": "disabled",
-        "description": "Group-level disabled via aria-disabled."
-      }
-    ],
+    "states": [],
     "cssProperties": [
       {
         "name": "--ghost-segmented-item-count",
-        "description": "Registered item count for indicator geometry."
+        "description": "Set inline on the indicator part: registered item count (at least 1) for indicator geometry."
       },
       {
         "name": "--ghost-segmented-selected-index",
-        "description": "Zero-based index of the pressed item."
+        "description": "Set inline on the indicator part: zero-based index of the pressed item, or -1 when none is pressed."
       }
     ],
     "attributes": [
@@ -132,6 +127,14 @@
           "vertical"
         ],
         "description": "Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role=\"group\"`."
+      },
+      {
+        "name": "data-indicator-visible",
+        "values": [
+          "true",
+          "false"
+        ],
+        "description": "On the indicator part: \"true\" while an item is pressed, \"false\" when none is."
       }
     ]
   },

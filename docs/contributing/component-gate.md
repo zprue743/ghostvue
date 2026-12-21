@@ -8,8 +8,9 @@ predecessor. Do not start markup to stand in for an unresolved design.
    [the component template](../components/spec-template.md), reviewed enough
    to resolve public behavior and accessibility. Its YAML frontmatter records
    component identity, manifest references, required-section applicability
-   (with a `reason` for any `applicable: false` entry), `unresolvedQuestions: []`,
-   and `specStatus: approved` with `approval.evidence` (distinct from the
+   (with a `reason` for any `applicable: false` entry), `unresolvedQuestions`
+   with no blocking entry (an empty list, or only objects marked
+   `blocking: false`), and `specStatus: approved` with `approval.evidence` (distinct from the
    manifest's `status` stability field). Run `pnpm specs:check` to validate
    completeness; see [Spec completeness check](#spec-completeness-check).
 2. **Tests.** Behavior tests for the public contract (Vue/unit), browser

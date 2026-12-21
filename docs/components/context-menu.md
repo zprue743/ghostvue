@@ -1,7 +1,6 @@
 # GhostContextMenu
 
-`GhostContextMenu` implements the WAI-ARIA APG **context menu** pattern for
-[GHO-92](https://linear.app/ghost-vue/issue/GHO-92): right-click, long-press, and
+`GhostContextMenu` implements the WAI-ARIA APG **context menu** pattern: right-click, long-press, and
 `Shift+F10` / `ContextMenu` keyboard shortcuts open a portaled `role="menu"` at the
 pointer via a virtual `useFloating` anchor.
 
@@ -97,7 +96,6 @@ Select on these attributes instead of element structure. They are stable public 
 
 | Component                      | Hook                        | Description                                                                                   |
 | ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `GhostContextMenu`             | `data-part="root"`          | Neutral content container.                                                                    |
 | `GhostContextMenuCheckboxItem` | `data-part="checkbox-item"` | The context menu item element with role=menuitemcheckbox.                                     |
 | `GhostContextMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
 | `GhostContextMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |

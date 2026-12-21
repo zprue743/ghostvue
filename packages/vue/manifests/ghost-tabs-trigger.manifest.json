@@ -61,8 +61,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "Tab element with role=tab."
+      }
+    ],
+    "states": [
+      {
+        "name": "active",
+        "description": "Applied on data-state while this tab is selected."
+      },
+      {
+        "name": "inactive",
+        "description": "Applied on data-state while another tab is selected."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

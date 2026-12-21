@@ -118,9 +118,15 @@ before your own design work. Supply your own styles for the
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component   | Hook               | Description                |
-| ----------- | ------------------ | -------------------------- |
-| `GhostTabs` | `data-part="root"` | Neutral content container. |
+| Component          | Hook                    | Description                                              |
+| ------------------ | ----------------------- | -------------------------------------------------------- |
+| `GhostTabsContent` | `data-part="content"`   | Tab panel element with role=tabpanel.                    |
+| `GhostTabsContent` | `data-state="active"`   | Applied on data-state while the panel's tab is selected. |
+| `GhostTabsContent` | `data-state="inactive"` | Applied on data-state while another tab is selected.     |
+| `GhostTabsList`    | `data-part="list"`      | Tab list element with role=tablist and aria-orientation. |
+| `GhostTabsTrigger` | `data-part="trigger"`   | Tab element with role=tab.                               |
+| `GhostTabsTrigger` | `data-state="active"`   | Applied on data-state while this tab is selected.        |
+| `GhostTabsTrigger` | `data-state="inactive"` | Applied on data-state while another tab is selected.     |
 
 The components on this page also set `[aria-orientation]`, `[aria-selected]`; you can select on them too.
 

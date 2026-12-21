@@ -6,14 +6,30 @@
   "status": "experimental",
   "description": "Themed wrappers around headless GhostMenubar parts. Importing from @ghostvue/themes loads the default menubar, elevation-3 menu surface, and item stylesheet.",
   "summary": "Styled menubar with dropdown menus.",
-  "props": [],
+  "props": [
+    {
+      "name": "as",
+      "type": "Component | string",
+      "default": "div",
+      "required": false,
+      "description": "Element or component to render.",
+      "deprecated": false
+    },
+    {
+      "name": "dir",
+      "type": "'ltr' | 'rtl'",
+      "required": false,
+      "description": "Direction for horizontal arrow keys. Omit to inherit it from the page.",
+      "deprecated": false
+    }
+  ],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
       "props": [],
-      "description": "Container content."
+      "description": "Triggers and their menus."
     }
   ],
   "exposed": [
@@ -21,32 +37,216 @@
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Root element after mount; null before mount."
+      "description": "Rendered DOM element, or `null` before mount."
     }
   ],
   "styling": {
     "parts": [
       {
         "name": "root",
-        "description": "Neutral content container."
+        "description": "Menubar host with role=menubar, rendered by GhostMenubar inside a display:contents themed scope."
+      },
+      {
+        "name": "trigger",
+        "description": "Top-level menuitem button rendered by GhostMenubarTrigger."
+      },
+      {
+        "name": "content",
+        "description": "Floating menu surface rendered by GhostMenubarContent."
+      },
+      {
+        "name": "item",
+        "description": "Menu action rendered by GhostMenubarItem."
+      },
+      {
+        "name": "checkbox-item",
+        "description": "Toggle item rendered by GhostMenubarCheckboxItem."
+      },
+      {
+        "name": "radio-item",
+        "description": "Single-choice item rendered by GhostMenubarRadioItem."
+      },
+      {
+        "name": "label",
+        "description": "Section label rendered by GhostMenubarLabel."
+      },
+      {
+        "name": "separator",
+        "description": "Divider rendered by GhostMenubarSeparator."
+      },
+      {
+        "name": "sub-trigger",
+        "description": "Themed submenu trigger."
+      },
+      {
+        "name": "sub-content",
+        "description": "Themed child menu surface."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on top-level triggers, content, and submenu data-state while the menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on top-level triggers and content data-state while the menu is closed."
+      },
+      {
+        "name": "checked",
+        "description": "Applied on checkbox and radio items when selected."
+      },
+      {
+        "name": "unchecked",
+        "description": "Applied on checkbox items when not selected."
+      }
+    ],
     "cssProperties": [
       {
-        "name": "--ghost-surface-fg",
-        "description": "Inherited text color."
+        "name": "--ghost-elevation-3-bg",
+        "description": "Menu panel background."
+      },
+      {
+        "name": "--ghost-elevation-2-bg",
+        "description": "Item hover/focus background."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Focus-visible outline color on items."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on item, checkbox-item, and radio-item while the item is disabled."
       }
     ]
   },
   "accessibility": {
-    "role": "generic",
-    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
-    "keyboard": {},
-    "requiredAriaAttributes": []
+    "role": "menubar",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {
+      "Tab": "Enters the bar at its single tab stop. From an open menu, closes it and moves to the stop after the trigger.",
+      "Shift+Tab": "Leaves the bar backward. From an open menu, closes it and moves to the stop before the trigger.",
+      "ArrowRight": "Moves to the next trigger in LTR, or the previous in RTL. With a menu open, opens that menu instead.",
+      "ArrowLeft": "Moves to the previous trigger in LTR, or the next in RTL. With a menu open, opens that menu instead.",
+      "ArrowDown": "Opens the menu on its first item, or moves to the next enabled item.",
+      "ArrowUp": "Opens the menu on its last item, or moves to the previous enabled item.",
+      "Home": "Moves to the first enabled trigger, or the first item in an open menu.",
+      "End": "Moves to the last enabled trigger, or the last item in an open menu.",
+      "Enter": "Opens the menu from its trigger, or activates the focused item.",
+      "Space": "Opens the menu from its trigger, or activates the focused item.",
+      "a-z": "Moves to the next enabled item whose text matches the typed characters.",
+      "Escape": "Closes the menu and returns focus to its trigger."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls",
+      "aria-labelledby"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "a-z": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-menubar-keyboard.spec.ts",
+              "title": "GhostMenubar keyboard › moves along the bar and through menus from every documented key @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [
-    "menubar/basic",
     "menubar/themed"
   ],
   "spec": {
