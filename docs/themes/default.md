@@ -145,6 +145,8 @@ loads until you import them.
     [Theme recipe](../components/gantt.md#theme-recipe).
   - `recipes/query-builder.css` for `GhostQueryBuilder`. See
     [Theme recipe](../components/query-builder.md#theme-recipe).
+  - `recipes/scheduler.css` for `GhostScheduler`. Load it after the field
+    recipe. See [Theme recipe](../components/scheduler.md#theme-recipe).
   - `recipes/layout.css` for the `data-layout` utilities, which style plain
     elements rather than a component. See [Layout utilities](./layout.md).
 
@@ -643,10 +645,12 @@ Browsers leave out background colors and images when printing unless the
 reader enables background graphics, so dark output also depends on that
 print setting. Hidden toasts and overlays and dropped shadows do not change
 with the mode. Pagination, repeated table headers, and page layout are left
-to the app. The one exception is the opt-in Gantt recipe, which adds print
-rules for the chart and a row window that an app's
+to the app. Two opt-in recipes add print rules of their own. The Gantt
+recipe adds print rules for the chart and a row window that an app's
 [print preview](/components/gantt#print) uses to repeat headings on every
-page; other pagination stays the app's.
+page. The [scheduler recipe](/components/scheduler#theme-recipe) lets the
+timeline and agenda grow to their full height and hides the per-event
+buttons. Other pagination stays the app's.
 
 ## Override classes directly
 

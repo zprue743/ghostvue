@@ -25,7 +25,7 @@ const packagesDir = resolve(root, 'packages')
  * scheduled. Remove an entry when that folder is migrated; the test fails if
  * an entry no longer needs the exception.
  */
-const PENDING_EXAMPLE_DIRS = new Set(['scheduler'])
+const PENDING_EXAMPLE_DIRS = new Set<string>()
 
 const sourceExtensions = /\.(css|ts|vue)$/
 const declarationPattern = /(--ghost-[a-z0-9-]+)\s*:/g
