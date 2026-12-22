@@ -168,6 +168,19 @@ async function contrastOf(
   )
 }
 
+/** Whether the element itself receives a hit at its center (not covered or clipped). */
+async function hitAtCenter(target: Locator): Promise<boolean> {
+  await target.scrollIntoViewIfNeeded()
+  return target.evaluate((element) => {
+    const box = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(
+      box.x + box.width / 2,
+      box.y + box.height / 2,
+    )
+    return hit !== null && element.contains(hit)
+  })
+}
+
 const css = (target: Locator, property: string, pseudo?: string) =>
   target.evaluate(
     (element, [name, pseudoElement]) =>
@@ -367,6 +380,46 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await releasePreview(page)
   })
 
+  test('narrow lane: a tall event whose details wrap past its end shows its buttons while the row has focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const root = await openRecipe(page, playgroundUrl)
+    await prepareStates(page, root)
+    const workshop = row(root, 'workshop')
+    const block = workshop.locator(':scope > [data-part="event"]')
+    const details = workshop.locator('[data-part="event-details"]')
+    // Workshop is taller than the short-event cutoff, but its lane is so
+    // narrow that the reason, time and buttons wrap past the block's end.
+    expect((await workshop.boundingBox())?.height).toBe(96)
+    const length = (await block.boundingBox())?.height
+    const end = async () => {
+      const box = await block.boundingBox()
+      return (box?.y ?? 0) + (box?.height ?? 0)
+    }
+    const detailsBox = await details.boundingBox()
+    expect((detailsBox?.y ?? 0) + (detailsBox?.height ?? 0)).toBeGreaterThan(
+      await end(),
+    )
+
+    await workshop.focus()
+    await expect(block).toHaveCSS('overflow-y', 'visible')
+    // The block keeps its true length; the details run past it.
+    expect((await block.boundingBox())?.height).toBe(length)
+    const buttons = workshop.getByRole('button')
+    await expect(buttons).toHaveCount(2)
+    for (const button of await buttons.all()) {
+      await expect(button).toBeVisible()
+      expect(await hitAtCenter(button)).toBe(true)
+    }
+    // Reached without scrolling the clipped block's own content.
+    expect(await block.evaluate((element) => element.scrollTop)).toBe(0)
+    await workshop.getByRole('button', { name: 'Reschedule Workshop' }).click()
+    await expect(editor(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+  })
+
   test('the Reschedule dialog puts the date input and its calendar button on one row, with toned alerts', async ({
     page,
     playgroundUrl,
@@ -495,6 +548,30 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
       )
       for (const button of await root.locator('button').all()) {
         await expect(button).toBeHidden()
+      }
+
+      // With no row focused, every event's title prints as readable text,
+      // including the 15-minute standups, whose title is a label above them.
+      await page.evaluate(() => {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur()
+        }
+      })
+      const standups = timeline.locator(
+        ':scope > [data-part="row"][data-event-id^="standup"]',
+      )
+      expect(await standups.count()).toBeGreaterThan(0)
+      for (const entry of await timeline
+        .locator(':scope > [data-part="row"][data-event-id]')
+        .all()) {
+        const title = entry.locator(
+          ':scope > [data-part="event"] > [data-part="title"]',
+        )
+        await expect(title).toHaveCSS('clip-path', 'none')
+        const titleBox = await title.boundingBox()
+        expect(titleBox?.width ?? 0).toBeGreaterThan(20)
+        expect(titleBox?.height ?? 0).toBeGreaterThan(10)
+        expect(await hitAtCenter(title)).toBe(true)
       }
 
       // The agenda flows in normal layout and prints every day.

@@ -293,11 +293,29 @@
     }
 
     /*
-     * A block shorter than its content clips it, in every state; only a
-     * short block's panel and title label (below) open the clip.
+     * A block shorter than its content clips it until the row has focus.
+     * A tall block in a narrow lane can still wrap its status, time and
+     * buttons past its end, so with focus the clip opens and the details run
+     * past the block on the event fill, above their neighbors; the block
+     * keeps its true length. Short blocks use the panel below instead.
      */
     & :where([data-part='row'][data-event-id]) > :where([data-part='event']) {
       overflow: hidden;
+    }
+
+    &
+      :where([data-part='timeline'] > [data-part='row']:focus-within)
+      > :where([data-part='event']) {
+      overflow: visible;
+    }
+
+    &
+      :where([data-part='timeline'] > [data-part='row']:focus-within)
+      > :where([data-part='event'])
+      > :where([data-part='event-details']) {
+      background-color: var(--_ghost-scheduler-event-fill);
+      border-end-end-radius: var(--ghost-radius-sm);
+      border-end-start-radius: var(--ghost-radius-sm);
     }
 
     & :where([data-part='event']) > :where([data-part='title']) {
@@ -665,7 +683,8 @@
     /*
      * Print: paper does not scroll, so the timeline and agenda print every
      * hour and day, fills print without the reader turning on background
-     * graphics, and the per-event buttons are hidden. The theme print
+     * graphics, the per-event buttons are hidden, and a block too short for
+     * its title prints the title above it. The theme print
      * defaults already pick the light palette, drop shadows and hide the
      * editor. The agenda flows in normal layout; long ranges print best
      * there.
@@ -685,6 +704,32 @@
           [data-part='item'] > [data-part='select-button']
         ) {
         display: none;
+      }
+
+      /*
+       * Paper has no focus, so a block too short for its title always
+       * prints the title as the label above it; the axis gives its time.
+       */
+      @container ghost-scheduler-event (height < 1.25rem) {
+        &
+          :where([data-part='row'][data-event-id])
+          > :where([data-part='event']) {
+          overflow: visible;
+        }
+
+        & :where([data-part='event']) > :where([data-part='title']) {
+          background-color: var(--ghost-elevation-2-bg);
+          block-size: auto;
+          border: var(--ghost-border-hairline-width) solid
+            var(--ghost-border-default);
+          border-radius: var(--ghost-radius-sm);
+          clip-path: none;
+          inline-size: max-content;
+          inset-block-end: 100%;
+          inset-inline-start: 0;
+          max-inline-size: 100%;
+          padding: 0 var(--ghost-space-inset-xs);
+        }
       }
 
       /* A focus ring left over from the screen does not print. */

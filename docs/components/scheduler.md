@@ -332,8 +332,10 @@ until you add the import. Outside a theme scope it does nothing.
   Overlaps cells readable but visually hidden, and shows them, with its
   buttons, as a panel attached to the block while the row has focus, is
   dragged, is pending or shows a rejection. An event too short for its title
-  shows the title as a label above the block while it has focus. No event is
-  stretched beyond its duration.
+  shows the title as a label above the block while it has focus, and always
+  when printed. A taller event whose details wrap past its end, as in a
+  narrow lane, shows them running past the block while the row has focus. No
+  event is stretched beyond its duration.
 - **Built-in controls.** Reschedule, Select, Save and Cancel and the editor
   dialog use their own recipes, so the scheduler recipe does not restyle
   them; it puts the date input and its calendar button on one row and gives
@@ -342,7 +344,8 @@ until you add the import. Outside a theme scope it does nothing.
   when `portalTo` names an element inside a theme scope.
 - **Print.** Under `@media print` the timeline and agenda stop scrolling, so
   every hour and day prints, event fills print without the reader enabling
-  background graphics, and the Reschedule and Select buttons are hidden.
+  background graphics, the Reschedule and Select buttons are hidden, and an
+  event too short for its title prints it as a label above the block.
   Long ranges print best as the agenda, which flows in normal layout; the
   absolutely positioned timeline breaks across pages wherever the browser
   cuts it.
