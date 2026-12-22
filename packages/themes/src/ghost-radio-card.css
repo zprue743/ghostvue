@@ -25,7 +25,7 @@
 
     align-items: start;
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--ghost-action-primary-bg) calc(100% * var(--_ghost-radio-card-layer)),
       var(--_ghost-radio-card-bg)
     );

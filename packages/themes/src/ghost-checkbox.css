@@ -101,7 +101,7 @@
       .ghost-checkbox:is(:hover, [data-visual-state='hover']):not(:disabled)
   ) {
     --_ghost-checkbox-fill: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-checkbox-tone-color)
         calc(100% * var(--ghost-state-layer-hover)),
       var(--ghost-surface-bg)
@@ -120,8 +120,14 @@
         [data-visual-state='hover']
       ):not(:disabled)
   ) {
+    /*
+     * OKLab, not OKLCH: interpolating hue from the blue-grey foreground to a
+     * red danger tone passes through magenta, and a neutral tone loses its hue
+     * in dark mode (see ghost-badge.css). A straight OKLab blend only darkens
+     * or lightens the tone.
+     */
     --_ghost-checkbox-fill: color-mix(
-      in oklch,
+      in oklab,
       var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
       var(--_ghost-checkbox-tone-color)
     );
