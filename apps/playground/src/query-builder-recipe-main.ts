@@ -26,9 +26,10 @@ if (params.get('dir') === 'rtl') {
 async function start(): Promise<void> {
   if (params.get('recipe') !== 'manual')
     await import('./query-builder-recipe-css')
-  createApp(QueryBuilderRecipe, { disabled: params.has('disabled') }).mount(
-    '#app',
-  )
+  createApp(QueryBuilderRecipe, {
+    disabled: params.has('disabled'),
+    dates: params.has('dates'),
+  }).mount('#app')
 }
 
 void start()
