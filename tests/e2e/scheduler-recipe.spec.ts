@@ -468,6 +468,118 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     expect(workshop.x + workshop.width).toBeLessThanOrEqual(hour.x + 1)
   })
 
+  test('RTL: agenda text and the day-start label sit at the inline start, beside the rule and the gutter', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // English text with `unicode-bidi: plaintext` would otherwise align left.
+    const root = await openRecipe(page, playgroundUrl, {
+      dir: 'rtl',
+      view: 'agenda',
+    })
+    const workshop = item(root, 'workshop')
+    const itemBox = await workshop.boundingBox()
+    if (!itemBox) throw new Error('Not rendered')
+    for (const part of ['title', 'time']) {
+      const box = await workshop
+        .locator(`:scope > [data-part="${part}"]`)
+        .boundingBox()
+      expect(
+        itemBox.x + itemBox.width - ((box?.x ?? 0) + (box?.width ?? 0)),
+      ).toBeLessThan(16)
+    }
+
+    const week = await openRecipe(page, playgroundUrl, {
+      dir: 'rtl',
+      fixture: 'clock',
+    })
+    for (const label of await week.locator('[data-part="day-start"]').all()) {
+      // The text's right edge meets the content edge beside the gutter.
+      const gap = await label.evaluate((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element)
+        const text = range.getBoundingClientRect()
+        const box = element.getBoundingClientRect()
+        const gutter = Number.parseFloat(getComputedStyle(element).paddingRight)
+        return box.right - gutter - text.right
+      })
+      expect(Math.abs(gap)).toBeLessThan(2)
+    }
+  })
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    for (const width of [1280, 390]) {
+      test(`${dir} at ${String(width)}px: a short event's panel opens at its own block when there is room and stays inside the timeline`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        await page.setViewportSize({ width, height: 900 })
+        const root = await openRecipe(
+          page,
+          playgroundUrl,
+          dir === 'rtl' ? { dir } : {},
+        )
+        const standup = row(root, 'standup')
+        await standup.focus()
+        const details = standup.locator('[data-part="event-details"]')
+        const panel = await details.boundingBox()
+        const block = await standup
+          .locator(':scope > [data-part="event"]')
+          .boundingBox()
+        const timeline = await timelineOf(root).boundingBox()
+        if (!panel || !block || !timeline) throw new Error('Not rendered')
+        expect(panel.x).toBeGreaterThanOrEqual(timeline.x - 1)
+        expect(panel.x + panel.width).toBeLessThanOrEqual(
+          timeline.x + timeline.width + 1,
+        )
+        if (width === 1280) {
+          // Standup is in the second lane, wide enough for the panel.
+          const start =
+            dir === 'rtl'
+              ? block.x + block.width - (panel.x + panel.width)
+              : panel.x - block.x
+          // The panel starts at the block, inside its thick inline-start
+          // border (the event is the panel's containing block).
+          expect(start).toBeGreaterThanOrEqual(-1)
+          expect(start).toBeLessThan(8)
+        }
+      })
+    }
+  }
+
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`${dir} at 390px: the clock-change label is one line, clipped to the event column`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 900 })
+      const week = await openRecipe(page, playgroundUrl, {
+        fixture: 'clock',
+        ...(dir === 'rtl' ? { dir } : {}),
+      })
+      for (const label of await week
+        .locator('[data-part="clock-change"]')
+        .all()) {
+        const { height, lineHeight } = await label.evaluate((element) => ({
+          height: element.getBoundingClientRect().height,
+          lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+        }))
+        expect(height).toBeLessThanOrEqual(lineHeight + 1)
+        // The label box ends with the lanes, before the inline-end gap.
+        const box = await label.boundingBox()
+        const timeline = await label
+          .locator('xpath=ancestor::*[@data-part="timeline"]')
+          .boundingBox()
+        if (!box || !timeline) throw new Error('Not rendered')
+        if (dir === 'rtl') expect(box.x).toBeGreaterThan(timeline.x + 2)
+        else
+          expect(box.x + box.width).toBeLessThan(
+            timeline.x + timeline.width - 2,
+          )
+      }
+    })
+  }
+
   test('narrow agenda: no horizontal page scroll and 24 px targets; 44 px under a coarse pointer', async ({
     page,
     playgroundUrl,

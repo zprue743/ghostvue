@@ -41,6 +41,8 @@
     --_ghost-scheduler-gutter: var(--ghost-scheduler-gutter, 6.5rem);
     /* Room left after the last lane, so the inline end is never flush. */
     --_ghost-scheduler-lane-end: var(--ghost-space-inset-2xs);
+    /* Widest a short event's details panel grows. */
+    --_ghost-scheduler-panel-size: 18rem;
     --_ghost-scheduler-line: var(--ghost-border-hairline-width) solid
       var(--ghost-border-muted);
     --_ghost-scheduler-marker: var(--ghost-focus-ring-width);
@@ -66,7 +68,12 @@
 
     /*
      * Times, offsets and titles take their direction from their own text, so
-     * an English "8:00 AM" or a period keeps its order in an RTL page.
+     * an English "8:00 AM" or a period keeps its order in an RTL page. That
+     * also makes `text-align: start` follow the text (an English line aligns
+     * left under `dir="rtl"`), so the rules below place these boxes with
+     * layout instead: axis labels are flex containers, whose anonymous text
+     * item sits at the label's inline start, and agenda cells are grid items
+     * with `justify-self: start`. Either way the box mirrors with the page.
      */
     &
       :where(
@@ -140,6 +147,7 @@
     & :where([data-part='axis']) > :where([data-part='hour']) {
       border-block-start: var(--_ghost-scheduler-line);
       color: var(--ghost-text-muted);
+      display: flex;
       font-size: var(--ghost-type-size-xs);
       font-variant-numeric: tabular-nums;
       inline-size: var(--_ghost-scheduler-gutter);
@@ -164,6 +172,7 @@
     & :where([data-part='axis']) > :where([data-part='day-start']) {
       border-block-start: var(--_ghost-scheduler-marker) solid
         var(--ghost-border-strong);
+      display: flex;
       font-size: var(--ghost-type-size-xs);
       font-weight: var(--ghost-type-weight-semibold);
       padding-inline-start: var(--_ghost-scheduler-gutter);
@@ -172,12 +181,27 @@
     /*
      * The label stays unstacked, so its text never covers an event's title
      * or buttons; only the dashed line is drawn above event blocks, so a
-     * change inside an event stays visible.
+     * change inside an event stays visible. The label is one line clipped to
+     * the event column (from the lanes' start to their end), so an event
+     * that crosses the change hides it whole and no cut letters show beside
+     * or below the block; the time zone line above the timeline carries the
+     * full sentence. As a flex container its text starts at the inline start
+     * and overflows toward the inline end in both directions. The dashed
+     * line therefore ends with the lanes, before the inline-end gap.
      */
     & :where([data-part='axis']) > :where([data-part='clock-change']) {
       color: var(--ghost-text-warning);
+      display: flex;
       font-size: var(--ghost-type-size-xs);
-      padding-inline-start: var(--_ghost-scheduler-gutter);
+      /* Both ends add the row's hairline padding around its event block. */
+      inset-inline-end: calc(
+        var(--_ghost-scheduler-lane-end) + var(--ghost-border-hairline-width)
+      );
+      overflow: hidden;
+      padding-inline-start: calc(
+        var(--_ghost-scheduler-gutter) + var(--ghost-border-hairline-width)
+      );
+      white-space: nowrap;
     }
 
     & :where([data-part='axis']) > :where([data-part='clock-change'])::before {
@@ -444,12 +468,26 @@
         inline-size: max-content;
         inset-block-start: 100%;
         /*
-         * Starts at the first lane and spans at most every lane (percentages
-         * are of the event's lane-wide box), so a panel from the last lane
-         * stays inside the timeline instead of being cut at its edge.
+         * Starts at the block and spans at most every lane (percentages are
+         * of the event's lane-wide box). It moves toward the first lane only
+         * by as much as a full-width panel would cross the timeline's inline
+         * end, and never past the first lane, so it stays attached to its
+         * block when there is room and inside the timeline when there is
+         * not.
          */
-        inset-inline-start: calc(-100% * var(--ghost-scheduler-lane));
-        max-inline-size: min(18rem, 100% * var(--ghost-scheduler-lanes));
+        inset-inline-start: max(
+          -100% * var(--ghost-scheduler-lane),
+          min(
+            0px,
+            100% *
+              (var(--ghost-scheduler-lanes) - var(--ghost-scheduler-lane)) -
+              var(--_ghost-scheduler-panel-size)
+          )
+        );
+        max-inline-size: min(
+          var(--_ghost-scheduler-panel-size),
+          100% * var(--ghost-scheduler-lanes)
+        );
         overflow: visible;
         padding: var(--ghost-space-inset-2xs) var(--ghost-space-inset-xs);
         white-space: normal;
@@ -573,8 +611,10 @@
       padding-inline-start: var(--ghost-space-inset-xs);
     }
 
+    /* Text cells take their width, so they sit at the item's inline start. */
     & :where([data-part='item']) > :where(:not(button)) {
       grid-column: 1;
+      justify-self: start;
     }
 
     /*
