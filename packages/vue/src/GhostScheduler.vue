@@ -796,9 +796,16 @@ defineExpose<SchedulerExposed>({
                   :aria-pressed="
                     scheduler.isSelected(entry.id) ? 'true' : 'false'
                   "
+                  :aria-label="text.selectButton(entry.event)"
                   @click="onSelectClick(entry.id)"
                 >
-                  {{ text.selectButton(entry.event) }}
+                  <!-- Short visible text so the toggle fits a narrow block or
+                       agenda item; the aria-label keeps the full "Select
+                       Workshop" name, which starts with this text (WCAG 2.5.3
+                       Label in Name). A visually hidden suffix, as on
+                       Reschedule, would break existing selectButton overrides
+                       that already include the title. -->
+                  {{ text.selectButtonLabel }}
                 </button>
               </div>
               <div
@@ -865,7 +872,9 @@ defineExpose<SchedulerExposed>({
                   >{{ entry.event.title }}</slot
                 >
               </div>
-              <div data-part="time">{{ scheduler.timeText(entry) }}</div>
+              <div data-part="time">
+                {{ scheduler.timeText(entry, day.date) }}
+              </div>
               <div v-if="entry.overlaps.length > 0" data-part="overlaps">
                 {{ overlapsText(entry) }}
               </div>
@@ -905,9 +914,10 @@ defineExpose<SchedulerExposed>({
                 :aria-pressed="
                   scheduler.isSelected(entry.id) ? 'true' : 'false'
                 "
+                :aria-label="text.selectButton(entry.event)"
                 @click="onSelectClick(entry.id)"
               >
-                {{ text.selectButton(entry.event) }}
+                {{ text.selectButtonLabel }}
               </button>
             </li>
           </ul>
@@ -1085,6 +1095,7 @@ defineExpose<SchedulerExposed>({
             v-if="scheduler.editor.value.error !== undefined"
             :id="rejectionId"
             announce="off"
+            data-tone="danger"
             data-scheduler-part="reschedule-error"
           >
             <template #message>{{ scheduler.editor.value.error }}</template>

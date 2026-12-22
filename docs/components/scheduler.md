@@ -38,7 +38,7 @@ timeline. Events may carry any zone: an event stored in UTC and the same
 event in `America/Chicago` are equal, because the scheduler compares them
 with `compare()`. It converts them to `timeZone` only for layout and text,
 and labels that zone above the active view ("Times in Central Time
-(America/Chicago)").
+(America/Chicago).").
 
 Changing `timeZone` changes text and the agenda's local days, never an
 instant. On the timeline every event keeps its vertical position, because a
@@ -125,7 +125,11 @@ opens no text selection or callout; these are behavior, not styling hooks.
 ## Repeated and skipped typed times {#typed-times}
 
 The editor's Start time is a text field. The default parser reads English
-times such as `9:30 AM`, `9 pm` and `21:30`. When you type a date and time:
+times such as `9:30 AM`, `9 pm`, `09:30` and `21:30`. Time text follows the
+`locale`'s hour cycle: a 24-hour locale such as `en-GB` pads the hour
+("09:30", "00:00"), prefills Start time as `09:30` and hints "For example,
+09:30 or 21:30.", while `en-US` writes "9:30 AM". When you type a date and
+time:
 
 - A time that occurs **twice**, such as 1:30 AM on November 7, 2027 in
   Chicago, shows a required "Which 1:30 AM?" choice. Nothing is preselected,
@@ -209,7 +213,9 @@ time span and is described with the zone label.
 `view` is yours: the scheduler never switches views itself. The agenda lists
 each local date of the range under a heading, with native buttons in the
 normal Tab order and no gestures, so it suits phones and screen readers.
-Switch on your container's width, for example:
+Times under a heading leave out the date it names ("9:00 AM to 10:00 AM, 1
+hour"); only a start or end on another date carries its date. Switch on
+your container's width, for example:
 
 ```ts
 const view = computed(() => (width.value < 480 ? 'agenda' : 'timeline'))
@@ -405,9 +411,12 @@ theme scope so the theme recipes style them.
 The Reschedule and Select buttons and the editor's Save and Cancel carry the
 `ghost-button` class, so a theme scope styles them without consumer CSS:
 Reschedule and Select are small neutral buttons (`data-tone="neutral"`,
-`data-size="sm"`), Save the default button and Cancel a neutral one. None of
-them sets `data-themed`, so a page without a theme scope leaves them
-unstyled, and your rules on their `data-part` and `data-scheduler-part`
+`data-size="sm"`), Save the default button and Cancel a neutral one. Select
+shows the short "Select" (`messages.selectButtonLabel`) and keeps "Select
+Workshop" (`messages.selectButton`) as its accessible name. The
+`reschedule-error` alert carries `data-tone="danger"`, so the inline alert
+recipe shows a rejection as an error. None of them sets `data-themed`, so a
+page without a theme scope leaves them unstyled, and your rules on their `data-part` and `data-scheduler-part`
 hooks still win over the recipes.
 
 <!-- @generated docs-api:styling/ghost-scheduler begin -->
@@ -434,7 +443,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostScheduler` | `data-part="overlaps"`                                                                                                                             | The Overlaps cell or line: the titles of other shown events that overlap.                                                                                                                                                                                                                                                                     |
 | `GhostScheduler` | `data-part="event-details"`                                                                                                                        | Wrapper of the Time and Overlaps cells in a timeline row. Show it as a panel attached to a short event while the row has focus, is dragged, is pending or shows a rejection; otherwise keep it visually hidden but readable.                                                                                                                  |
 | `GhostScheduler` | `data-part="reschedule-button"`                                                                                                                    | Native Reschedule button of an editable event (tabindex="-1" in the timeline, where Enter or F2 on the row opens the editor). Its name adds the event title. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                          |
-| `GhostScheduler` | `data-part="select-button"`                                                                                                                        | Native toggle button with aria-pressed when selectedEvents is bound (tabindex="-1" in the timeline). Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                                                                                  |
+| `GhostScheduler` | `data-part="select-button"`                                                                                                                        | Native toggle button with aria-pressed when selectedEvents is bound (tabindex="-1" in the timeline). Shows the short selectButtonLabel text; its aria-label adds the event title. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                     |
 | `GhostScheduler` | `data-part="event-status"`                                                                                                                         | Pending text while a request is outstanding, or a rejection that arrived after the editor closed. Part of the row's or button's description.                                                                                                                                                                                                  |
 | `GhostScheduler` | `data-part="agenda"`                                                                                                                               | The named role="region" scroll surface of the agenda (tabindex="0").                                                                                                                                                                                                                                                                          |
 | `GhostScheduler` | `data-part="day"`                                                                                                                                  | An agenda day &lt;section&gt;, labeled by its heading (tabindex="-1" for focus recovery only).                                                                                                                                                                                                                                                |
@@ -482,7 +491,7 @@ The components on this page also set `[aria-selected]`, `[aria-readonly]`, `[ari
 | Prop                | Type                                                                                 | Default      | Description                                                                                                                                                                                                                                                                                                                                                                                |
 | ------------------- | ------------------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `events`            | `readonly TEvent[]`                                                                  | Required     | App-owned events. Never sorted, filtered, cloned or mutated. Display order is derived: by start instant, then end instant, then array order.                                                                                                                                                                                                                                               |
-| `formatTime`        | `((time: Time) => string)`                                                           | —            | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to English `h:mm AM`.                                                                                                                                                                                                                           |
+| `formatTime`        | `((time: Time) => string)`                                                           | —            | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to English `h:mm AM`, or `HH:mm` when `locale` uses a 24-hour clock.                                                                                                                                                                            |
 | `headingLevel`      | `SchedulerHeadingLevel`                                                              | `3`          | Level of the agenda's day headings.                                                                                                                                                                                                                                                                                                                                                        |
 | `locale`            | `string`                                                                             | `"en-US"`    | `Intl` locale for text. Explicit so server and client format identically.                                                                                                                                                                                                                                                                                                                  |
 | `messages`          | `Partial<SchedulerMessages>`                                                         | —            | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                                                                                                                                      |

@@ -372,11 +372,40 @@ export function defaultParseTime(text: string): Time | undefined {
   return undefined
 }
 
-/** Default English Start time text: `h:mm AM`, without an offset suffix. */
-export function defaultFormatTime(time: Time): string {
+/**
+ * Default English Start time text, without an offset suffix: `h:mm AM` on a
+ * 12-hour clock, `HH:mm` on a 24-hour clock (spec S6 and the hour-cycle
+ * amendment). Both forms are read back by `defaultParseTime`, so the prefill
+ * always parses.
+ */
+export function defaultFormatTime(time: Time, twentyFourHour = false): string {
+  const minute = String(time.minute).padStart(2, '0')
+  if (twentyFourHour) return `${String(time.hour).padStart(2, '0')}:${minute}`
   const hour = time.hour % 12 === 0 ? 12 : time.hour % 12
   const suffix = time.hour < 12 ? 'AM' : 'PM'
-  return `${String(hour)}:${String(time.minute).padStart(2, '0')} ${suffix}`
+  return `${String(hour)}:${minute} ${suffix}`
+}
+
+/**
+ * Whether `locale` writes times on a 24-hour clock (`h23` or `h24`), read
+ * from `Intl` so a `-u-hc-` extension in the tag is honored. The scheduler's
+ * clock text, its default Start time text and its default time hints follow
+ * this, so `en-GB` reads "09:30" everywhere and `en-US` "9:30 AM". An
+ * unresolvable locale counts as a 12-hour clock, the English default.
+ */
+export function usesTwentyFourHourClock(locale: string): boolean {
+  try {
+    const resolved = new Intl.DateTimeFormat(locale, {
+      hour: 'numeric',
+      timeZone: 'UTC',
+    }).resolvedOptions()
+    if (resolved.hourCycle !== undefined) {
+      return resolved.hourCycle === 'h23' || resolved.hourCycle === 'h24'
+    }
+    return resolved.hour12 === false
+  } catch {
+    return false
+  }
 }
 
 /** Locales whose default English Start time text is expected. */
@@ -407,8 +436,9 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   },
   eventTime: (interval, duration) => `${interval}, ${duration}`,
   currentTime: (now, format) => `Now ${format.time(now)}.`,
+  // A full stop, because the clock-change and other zone sentences follow it.
   timeZoneLabel: (format, timeZone) =>
-    `Times in ${format.zoneName()} (${timeZone})`,
+    `Times in ${format.zoneName()} (${timeZone}).`,
   columnEvent: 'Event',
   columnTime: 'Time',
   columnOverlaps: 'Overlaps',
@@ -433,6 +463,7 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   rescheduleButton: 'Reschedule',
   rescheduleButtonContext: (event) => event.title,
   selectButton: (event) => `Select ${event.title}`,
+  selectButtonLabel: 'Select',
   editorTitle: (event) => `Reschedule ${event.title}`,
   editorCurrent: (event, format) => {
     const interval = format.interval(event)
@@ -531,11 +562,32 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   reviewDraft: 'Review the new start and save again.',
 }
 
+/*
+ * The default hints name the 24-hour form first in a 24-hour locale, matching
+ * the prefill `defaultFormatTime` writes there. They stay plain strings so the
+ * `SchedulerMessages` types do not change; the default set is picked from the
+ * locale instead.
+ */
+const twentyFourHourDefaults: SchedulerMessages = {
+  ...defaultSchedulerMessages,
+  timeHint: 'For example, 09:30 or 21:30.',
+  timeUnreadable: 'Enter a time like 09:30 or 21:30.',
+}
+
+/** The English defaults for `locale`'s hour cycle. */
+export function defaultSchedulerMessagesFor(locale: string): SchedulerMessages {
+  return usesTwentyFourHourClock(locale)
+    ? twentyFourHourDefaults
+    : defaultSchedulerMessages
+}
+
 export function resolveSchedulerMessages(
   overrides: Partial<SchedulerMessages> | undefined,
+  locale = 'en-US',
 ): SchedulerMessages {
-  if (!overrides) return defaultSchedulerMessages
-  const resolved: Record<string, unknown> = { ...defaultSchedulerMessages }
+  const defaults = defaultSchedulerMessagesFor(locale)
+  if (!overrides) return defaults
+  const resolved: Record<string, unknown> = { ...defaults }
   // An explicit `undefined` keeps the default.
   for (const [key, value] of Object.entries(overrides) as [string, unknown][]) {
     if (value !== undefined) resolved[key] = value
@@ -565,14 +617,43 @@ export interface SchedulerFormatOptions {
 export function createSchedulerFormat(
   options: SchedulerFormatOptions,
 ): SchedulerFormat {
+  return createSchedulerFormatters(options).format
+}
+
+/** The public helpers plus the scheduler's own agenda interval text. */
+export interface SchedulerFormatters {
+  readonly format: SchedulerFormat
+  /**
+   * Agenda time text under the heading of local date `day` (spec "Agenda
+   * days"). The heading already names that date, so the start carries a date
+   * only when it is on another one (an event that starts before `range`), and
+   * the end only when its date differs from the start's. Kept off
+   * `SchedulerFormat`, which message functions receive, so that public type
+   * does not grow.
+   */
+  readonly dayInterval: (
+    interval: SchedulerInterval,
+    day: CalendarDate,
+  ) => string
+}
+
+export function createSchedulerFormatters(
+  options: SchedulerFormatOptions,
+): SchedulerFormatters {
   const { locale, timeZone, messages } = options
+  /*
+   * `hour: 'numeric'` drops the leading zero on every clock ("0:00" in
+   * en-GB), while 24-hour clocks are read as "00:00" (spec "Hour cycle"). A
+   * 12-hour clock keeps `numeric`: `2-digit` would print "09:30 AM".
+   */
+  const hour = usesTwentyFourHourClock(locale) ? '2-digit' : 'numeric'
   const clockFormat = new Intl.DateTimeFormat(locale, {
-    hour: 'numeric',
+    hour,
     minute: '2-digit',
     timeZone,
   })
   const wallFormat = new Intl.DateTimeFormat(locale, {
-    hour: 'numeric',
+    hour,
     minute: '2-digit',
     timeZone: 'UTC',
   })
@@ -592,7 +673,7 @@ export function createSchedulerFormat(
     weekday: 'long',
     month: 'long',
     day: 'numeric',
-    hour: 'numeric',
+    hour,
     minute: '2-digit',
     timeZone,
   })
@@ -625,8 +706,25 @@ export function createSchedulerFormat(
     return withOffset ? messages.offsetTime(text, offset(local)) : text
   }
 
+  /** `timeRange` of both ends; `startDated` decides the start's date prefix. */
+  function intervalText(
+    interval: SchedulerInterval,
+    startDated: (start: CalendarDate) => boolean,
+  ): string {
+    const start = inZone(interval.start, timeZone)
+    const end = inZone(interval.end, timeZone)
+    const startDate = toCalendarDate(start)
+    const crossesDate = startDate.compare(toCalendarDate(end)) !== 0
+    const withStartDate = startDated(startDate)
+    const withOffset = start.offset !== end.offset
+    return messages.timeRange(
+      stamp(start, withStartDate, withOffset),
+      stamp(end, withStartDate || crossesDate, withOffset),
+    )
+  }
+
   let zoneLabel: string | undefined
-  return {
+  const format: SchedulerFormat = {
     clock,
     time: (instant) => stamp(instant, false, false),
     wallTime: (time) =>
@@ -638,17 +736,7 @@ export function createSchedulerFormat(
     date: (instant) => normalizeSpaces(dateFormat.format(instant.toDate())),
     calendarDate: (date) =>
       normalizeSpaces(calendarFormat.format(date.toDate('UTC'))),
-    interval: (interval) => {
-      const start = inZone(interval.start, timeZone)
-      const end = inZone(interval.end, timeZone)
-      const crossesDate =
-        toCalendarDate(start).compare(toCalendarDate(end)) !== 0
-      const withOffset = start.offset !== end.offset
-      return messages.timeRange(
-        stamp(start, multiDay, withOffset),
-        stamp(end, multiDay || crossesDate, withOffset),
-      )
-    },
+    interval: (interval) => intervalText(interval, () => multiDay),
     duration: (interval) => {
       const minutes = Math.floor(
         (instantMs(interval.end) - instantMs(interval.start)) / MINUTE,
@@ -675,6 +763,11 @@ export function createSchedulerFormat(
       zoneLabel = name && name.length > 0 ? name : timeZone
       return zoneLabel
     },
+  }
+  return {
+    format,
+    dayInterval: (interval, day) =>
+      intervalText(interval, (startDate) => startDate.compare(day) !== 0),
   }
 }
 

@@ -145,7 +145,7 @@ describe('GhostScheduler SSR', () => {
     expect(html).not.toContain('data-reschedule-error')
     expect(html).toMatch(/data-part="status"[^>]*>(?:<!--[^>]*-->|\s)*<\/span>/)
     expect(html).toContain('2:00 PM to 2:45 PM, 45 minutes')
-    expect(html).toContain('Times in Central Time (America/Chicago)')
+    expect(html).toContain('Times in Central Time (America/Chicago).')
   })
 
   it.each(['day', 'spring', 'fall'])(

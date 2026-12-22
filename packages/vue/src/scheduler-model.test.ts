@@ -13,6 +13,7 @@ import {
   buildRequest,
   classifyTypedTime,
   createSchedulerFormat,
+  createSchedulerFormatters,
   dayStartMarks,
   defaultFormatTime,
   defaultParseTime,
@@ -30,6 +31,7 @@ import {
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  usesTwentyFourHourClock,
   wallClockInstants,
 } from './scheduler-model'
 
@@ -637,6 +639,41 @@ describe('scheduler model', () => {
       expect(defaultFormatTime(new Time(0, 5))).toBe('12:05 AM')
       expect(defaultFormatTime(new Time(13, 0))).toBe('1:00 PM')
     })
+
+    it('writes zero-padded 24-hour text that still round-trips', () => {
+      for (let minute = 0; minute < 24 * 60; minute += 1) {
+        const time = new Time(Math.floor(minute / 60), minute % 60)
+        expect(
+          defaultParseTime(defaultFormatTime(time, true))?.compare(time),
+        ).toBe(0)
+      }
+      expect(defaultFormatTime(new Time(0, 5), true)).toBe('00:05')
+      expect(defaultFormatTime(new Time(9, 30), true)).toBe('09:30')
+      expect(defaultFormatTime(new Time(21, 30), true)).toBe('21:30')
+    })
+
+    it("follows the locale's hour cycle, including a -u-hc- extension", () => {
+      expect(usesTwentyFourHourClock('en-US')).toBe(false)
+      expect(usesTwentyFourHourClock('en-GB')).toBe(true)
+      expect(usesTwentyFourHourClock('fi-FI')).toBe(true)
+      expect(usesTwentyFourHourClock('en-GB-u-hc-h12')).toBe(false)
+      expect(usesTwentyFourHourClock('en-US-u-hc-h23')).toBe(true)
+      expect(usesTwentyFourHourClock('not a locale')).toBe(false)
+    })
+
+    it('picks the time hints for the hour cycle and keeps overrides', () => {
+      const us = resolveSchedulerMessages(undefined, 'en-US')
+      expect(us.timeHint).toBe('For example, 9:30 AM or 21:30.')
+      expect(us.timeUnreadable).toBe('Enter a time like 9:30 AM or 21:30.')
+      const gb = resolveSchedulerMessages(undefined, 'en-GB')
+      expect(gb.timeHint).toBe('For example, 09:30 or 21:30.')
+      expect(gb.timeUnreadable).toBe('Enter a time like 09:30 or 21:30.')
+      expect(gb.save).toBe('Save')
+      expect(
+        resolveSchedulerMessages({ timeHint: 'Par exemple, 9 h 30.' }, 'en-GB')
+          .timeHint,
+      ).toBe('Par exemple, 9 h 30.')
+    })
   })
 
   describe('text', () => {
@@ -687,6 +724,65 @@ describe('scheduler model', () => {
       ).toMatch(/^11:00 PM to Wednesday, June 9.*1:00 AM$/)
     })
 
+    it('pads the hour in a 24-hour locale and not in a 12-hour one', () => {
+      const gb = createSchedulerFormat({
+        locale: 'en-GB',
+        timeZone: CHICAGO,
+        messages: defaultSchedulerMessages,
+        range: dayRange,
+      })
+      expect(gb.clock(june8('00:00'))).toBe('00:00')
+      expect(gb.time(june8('09:05'))).toBe('09:05')
+      expect(gb.wallTime(new Time(1, 0))).toBe('01:00')
+      expect(gb.interval({ start: june8('09:00'), end: june8('10:15') })).toBe(
+        '09:00 to 10:15',
+      )
+      const range = {
+        start: june8('00:00'),
+        end: chicago('2027-06-10T00:00', '-05:00'),
+      }
+      expect(
+        createSchedulerFormat({
+          locale: 'en-GB',
+          timeZone: CHICAGO,
+          messages: defaultSchedulerMessages,
+          range,
+        }).interval({ start: june8('01:00'), end: june8('02:00') }),
+      ).toMatch(/^Tuesday 8 June.* 01:00 to Tuesday 8 June.* 02:00$/)
+      expect(format().clock(june8('09:05'))).toBe('9:05 AM')
+    })
+
+    it('leaves the heading date out of agenda interval text', () => {
+      const range = {
+        start: june8('00:00'),
+        end: chicago('2027-06-10T00:00', '-05:00'),
+      }
+      const { dayInterval } = createSchedulerFormatters({
+        locale: 'en-GB',
+        timeZone: CHICAGO,
+        messages: defaultSchedulerMessages,
+        range,
+      })
+      const june8Date = new CalendarDate(2027, 6, 8)
+      expect(
+        dayInterval({ start: june8('00:00'), end: june8('01:15') }, june8Date),
+      ).toBe('00:00 to 01:15')
+      // An end on the next date keeps its date.
+      expect(
+        dayInterval(
+          { start: june8('23:00'), end: chicago('2027-06-09T01:00', '-05:00') },
+          june8Date,
+        ),
+      ).toMatch(/^23:00 to Wednesday 9 June.* 01:00$/)
+      // A start before the heading date (listed under range.start) keeps both.
+      expect(
+        dayInterval(
+          { start: chicago('2027-06-07T23:00', '-05:00'), end: june8('01:00') },
+          june8Date,
+        ),
+      ).toMatch(/^Monday 7 June.* 23:00 to Tuesday 8 June.* 01:00$/)
+    })
+
     it('formats offsets, durations and the zone name', () => {
       expect([
         formatOffset(0),
@@ -706,7 +802,7 @@ describe('scheduler model', () => {
       )
       expect(f.zoneName()).toBe('Central Time')
       expect(defaultSchedulerMessages.timeZoneLabel(f, CHICAGO)).toBe(
-        'Times in Central Time (America/Chicago)',
+        'Times in Central Time (America/Chicago).',
       )
       expect(resolveTimeZone('Not/AZone')).toBe('UTC')
     })
