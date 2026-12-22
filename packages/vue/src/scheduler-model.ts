@@ -566,19 +566,21 @@ export const defaultSchedulerMessages: SchedulerMessages = {
  * The default hints name the 24-hour form first in a 24-hour locale, matching
  * the prefill `defaultFormatTime` writes there. They stay plain strings so the
  * `SchedulerMessages` types do not change; the default set is picked from the
- * locale instead.
+ * locale instead. Built on first use, not at module scope: a top-level object
+ * spread counts as a side effect, so bundlers would keep these messages, and
+ * everything they import, in apps that never render a scheduler.
  */
-const twentyFourHourDefaults: SchedulerMessages = {
-  ...defaultSchedulerMessages,
-  timeHint: 'For example, 09:30 or 21:30.',
-  timeUnreadable: 'Enter a time like 09:30 or 21:30.',
-}
+let twentyFourHourDefaults: SchedulerMessages | undefined
 
 /** The English defaults for `locale`'s hour cycle. */
 export function defaultSchedulerMessagesFor(locale: string): SchedulerMessages {
-  return usesTwentyFourHourClock(locale)
-    ? twentyFourHourDefaults
-    : defaultSchedulerMessages
+  if (!usesTwentyFourHourClock(locale)) return defaultSchedulerMessages
+  twentyFourHourDefaults ??= {
+    ...defaultSchedulerMessages,
+    timeHint: 'For example, 09:30 or 21:30.',
+    timeUnreadable: 'Enter a time like 09:30 or 21:30.',
+  }
+  return twentyFourHourDefaults
 }
 
 export function resolveSchedulerMessages(
