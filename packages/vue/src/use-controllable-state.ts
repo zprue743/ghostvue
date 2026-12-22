@@ -22,6 +22,16 @@ export interface UseControllableStateOptions<Value> {
    * controlled empty state instead of falling back to uncontrolled `internal`.
    */
   allowControlledUndefined?: boolean
+  /**
+   * Treat the first switch from uncontrolled to controlled as a `v-model`
+   * binding receiving this state's own write, without reporting GHOST001,
+   * when the newly defined `prop()` equals the last value this state passed
+   * to `onChange` before the switch. For roots that pick a value themselves
+   * (for example during setup), where a `v-model` bound to an empty ref is
+   * the only correct starting point. Rendering and write behavior are
+   * unchanged; any other switch still warns.
+   */
+  allowControlledAdoption?: boolean
 }
 
 /**
@@ -57,6 +67,12 @@ export function useControllableState<Value>(
   // Vue's shallowRef overload uses IfAny on unconstrained generics.
   const internal: ShallowRef<Value> = shallowRef(readSeed(readProp(), options))
 
+  // Last value passed to `onChange` since the control mode last changed,
+  // boxed so an `undefined` write is distinguishable from no write. Writes
+  // made after the prop is defined but before the mode watch runs count too,
+  // because a parent can apply several writes in one flush.
+  let pendingChange: { value: Value } | undefined
+
   const currentValue = (): Value => {
     const prop = readProp()
     if (prop !== undefined) {
@@ -80,6 +96,20 @@ export function useControllableState<Value>(
   // process.env.NODE_ENV stays replaceable in the library build; import.meta.env.DEV would be baked.
   if (process.env.NODE_ENV !== 'production') {
     watch(isControlled, (controlled, wasControlled) => {
+      const proposed = pendingChange
+      pendingChange = undefined
+      if (
+        options.allowControlledAdoption &&
+        controlled &&
+        !wasControlled &&
+        proposed !== undefined &&
+        Object.is(readProp(), proposed.value)
+      ) {
+        // The parent applied this state's own write: the `v-model` binding
+        // existed from the start and only now carries a value, so the
+        // consumer never switched modes.
+        return
+      }
       const from = wasControlled ? 'controlled' : 'uncontrolled'
       const to = controlled ? 'controlled' : 'uncontrolled'
       logGhostCode('GHOST001', { from, to })
@@ -95,6 +125,9 @@ export function useControllableState<Value>(
 
       if (!isControlled.value) {
         internal.value = next
+      }
+      if (options.allowControlledAdoption) {
+        pendingChange = { value: next }
       }
       options.onChange?.(next)
     },

@@ -6,6 +6,7 @@ import {
   toValue,
   useTemplateRef,
   type MaybeRef,
+  type Ref,
 } from 'vue'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -137,6 +138,8 @@ function mountContainerHarness(
     probeOffset?: MaybeRef<number>
     endThreshold?: MaybeRef<number>
     modelValue?: MaybeRef<string | undefined>
+    /** Binds `modelValue` like `v-model`: updates write back to the ref. */
+    vModel?: Ref<string | undefined>
     style?: MaybeRef<string | undefined>
     extraLinks?: boolean
     showGamma?: ReturnType<typeof ref<boolean>>
@@ -164,7 +167,14 @@ function mountContainerHarness(
           const beforeFirst = toValue(options.beforeFirst)
           const spyProps = {
             container,
-            modelValue: toValue(options.modelValue),
+            modelValue: toValue(options.vModel ?? options.modelValue),
+            ...(options.vModel === undefined
+              ? {}
+              : {
+                  'onUpdate:modelValue': (value: string | undefined) => {
+                    if (options.vModel) options.vModel.value = value
+                  },
+                }),
             style: toValue(options.style),
             historyMode: options.historyMode ?? 'none',
             ref: scrollSpy,
@@ -912,6 +922,81 @@ describe('useGhostScrollSpy', () => {
 
       await setScrollTop(750)
       expect(spy.emitted('update:modelValue')).toEqual([[undefined], ['beta']])
+    })
+
+    it.each(['first', 'none'] as const)(
+      'adopts its first pick into a v-model bound to an empty ref without GHOST001 (%s)',
+      async (beforeFirst) => {
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const active = ref<string>()
+        const { wrapper, setScrollTop } = mountContainerHarness({
+          layout: heroLayout,
+          beforeFirst,
+          vModel: active,
+        })
+        // 'first' proposes Alpha during setup; 'none' waits for a measurement.
+        expect(active.value).toBe(beforeFirst === 'first' ? 'alpha' : undefined)
+        await flushScrollSpyMeasure()
+
+        await setScrollTop(320)
+        expect(active.value).toBe('alpha')
+        expect(activeLinkText(wrapper)).toBe('Alpha')
+        await setScrollTop(750)
+        expect(active.value).toBe('beta')
+        expect(activeLinkText(wrapper)).toBe('Beta')
+
+        expect(warn).not.toHaveBeenCalledWith(
+          expect.stringContaining('GHOST001'),
+        )
+      },
+    )
+
+    it('stays empty when a v-model parent clears the model above the first section', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const active = ref<string>()
+      const { wrapper, setScrollTop } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+        vModel: active,
+      })
+      await setScrollTop(320)
+      expect(active.value).toBe('alpha')
+
+      await setScrollTop(0)
+      expect(active.value).toBeUndefined()
+      expect(activeState(wrapper)).toEqual([])
+
+      // A parent-driven clear stays controlled and empty, with no fallback
+      // to the first link and no mode-switch warning.
+      await setScrollTop(320)
+      active.value = undefined
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+      expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('GHOST001'))
+    })
+
+    it('still reports GHOST001 when a one-way modelValue is set after an empty start', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const modelValue = ref<string>()
+      const { wrapper } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+        modelValue,
+      })
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual([])
+
+      modelValue.value = 'beta'
+      await flushScrollSpyMeasure()
+      expect(activeLinkText(wrapper)).toBe('Beta')
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[ghostvue GHOST001]'),
+      )
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('uncontrolled to controlled'),
+      )
     })
 
     it('renders defaultValue first, then reconciles to no section above the first', async () => {
