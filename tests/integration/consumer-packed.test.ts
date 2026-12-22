@@ -1,5 +1,12 @@
 /** @vitest-environment node */
 
+import { spawnSync } from 'node:child_process'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -946,6 +953,92 @@ describe('viteOptInMountProblems', () => {
       'GhostButton from @ghostvue/themes/components did not render',
       'runtime errors: TypeError: boom',
     ])
+  })
+})
+
+// Runs the real mount runner on a tiny page instead of a packed build, so it
+// stays fast. Vue's production build stands in for the packed bundle: it
+// swallows template-handler exceptions into console.error, which is the path
+// a packed component's @click, @keydown, or @submit handler takes.
+describe('vite-app mount runner', () => {
+  const mountScript = fileURLToPath(
+    new URL('../fixtures/consumer-packed/vite-app/mount.mjs', import.meta.url),
+  )
+  const vue = pathToFileURL(
+    createRequire(import.meta.url).resolve(
+      'vue/dist/vue.runtime.esm-browser.prod.js',
+    ),
+  ).href
+
+  it('reports exceptions thrown by event handlers and fails the mount', async () => {
+    const outDir = await mkdtemp(join(tmpdir(), 'ghostvue-mount-errors-'))
+    try {
+      await mkdir(join(outDir, 'assets'))
+      await writeFile(
+        join(outDir, 'index.html'),
+        '<!doctype html><html><body><div id="app"></div></body></html>',
+      )
+      // Each handler throws once. The submit handler first reads its form
+      // with the bare FormData global, as packed code would, so its message
+      // proves that global is jsdom's (Node's throws a TypeError instead).
+      await writeFile(
+        join(outDir, 'assets', 'index.js'),
+        `import { createApp, h } from ${JSON.stringify(vue)}
+const fail = (message) => () => { throw new Error(message) }
+createApp({
+  render: () =>
+    h('main', [
+      h('button', { id: 'click', onClick: fail('click handler failed') }),
+      h('input', { id: 'key', onKeydown: fail('keydown handler failed') }),
+      h(
+        'form',
+        {
+          id: 'form',
+          onSubmit: (event) => {
+            event.preventDefault()
+            const read = [...new FormData(event.target)].join()
+            throw new Error('submit handler failed after reading ' + read)
+          },
+        },
+        [h('input', { name: 'q', value: 'packed' })],
+      ),
+      h('span', { id: 'plain' }),
+    ]),
+}).mount('#app')
+const el = (id) => document.getElementById(id)
+el('plain').addEventListener('click', fail('listener failed'))
+el('click').click()
+el('key').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+el('form').requestSubmit()
+el('plain').click()
+`,
+      )
+
+      const run = spawnSync(process.execPath, [mountScript, outDir], {
+        cwd: outDir,
+        encoding: 'utf8',
+      })
+      expect(run.status).toBe(0)
+      const result = JSON.parse(
+        run.stdout.trim().split('\n').pop() ?? '',
+      ) as MountObservation
+      const thrown = [
+        'Error: click handler failed',
+        'Error: keydown handler failed',
+        'Error: submit handler failed after reading q,packed',
+        'Error: listener failed',
+      ]
+      expect(result.errors).toEqual(thrown)
+      expect(viteOptInMountProblems(result)).toContain(
+        `runtime errors: ${thrown.join('; ')}`,
+      )
+      // Still printed for whoever reads the failing run.
+      for (const message of thrown) {
+        expect(run.stderr).toContain(message.replace('Error: ', ''))
+      }
+    } finally {
+      await rm(outDir, { recursive: true, force: true })
+    }
   })
 })
 
