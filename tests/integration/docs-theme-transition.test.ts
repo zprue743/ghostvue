@@ -1,9 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type Mock,
+} from 'vitest'
 
 import {
   createDocsTransitionSetter,
   runDocsViewTransition,
   switchDocsTheme,
+  TRANSITION_START_DEADLINE_MS,
 } from '../../apps/docs/.vitepress/theme/docs-theme-transition'
 import { DOCS_THEME_STORAGE_KEY } from '../../apps/docs/.vitepress/theme/restore-theme'
 
@@ -20,6 +29,7 @@ interface TransitionDocument {
   startViewTransition?: (update: Update) => {
     ready: Promise<void>
     finished: Promise<void>
+    skipTransition?: () => void
   }
 }
 
@@ -38,6 +48,8 @@ interface DeferredTransition {
   skip: () => void
   /** Settles `finished`, as the browser does after the crossfade ends. */
   finish: () => Promise<void>
+  /** The browser's own method, which the module calls on a stalled one. */
+  skipTransition: Mock<() => void>
 }
 
 /*
@@ -69,8 +81,10 @@ function installDeferredTransitions(): {
     const finished = new Promise<void>((resolve) => {
       resolveFinished = resolve
     })
+    const skipTransition = vi.fn<() => void>()
     const transition: DeferredTransition = {
       update,
+      skipTransition,
       skip: () => {
         rejectReady(new DOMException('Transition was skipped', 'AbortError'))
       },
@@ -82,7 +96,7 @@ function installDeferredTransitions(): {
     updates.push(update)
     transitions.push(transition)
     started.push(transition)
-    return { ready, finished }
+    return { ready, finished, skipTransition }
   }
   return { updates, transitions }
 }
@@ -124,6 +138,7 @@ describe('docs theme transition', () => {
   afterEach(async () => {
     for (const transition of started) await transition.finish()
     started = []
+    vi.useRealTimers()
     delete viewDocument.startViewTransition
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -237,6 +252,41 @@ describe('docs theme transition', () => {
     expect(update).not.toHaveBeenCalled()
     await transitions[0]?.finish()
     expect(update).toHaveBeenCalledTimes(1)
+  })
+
+  it('applies the choice when the browser never starts the transition', async () => {
+    vi.useFakeTimers()
+    stubReducedMotion(false)
+    const { updates, transitions } = installDeferredTransitions()
+
+    // No frame is rendered: the engine neither runs the update nor settles
+    // `ready` or `finished`, so only the deadline can apply the theme.
+    switchDocsTheme('vibrant')
+    await vi.advanceTimersByTimeAsync(TRANSITION_START_DEADLINE_MS - 1)
+    expect(theme()).toBe('calm')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(theme()).toBe('vibrant')
+    expect(transitions[0]?.skipTransition).toHaveBeenCalledTimes(1)
+
+    // A later choice is written directly, and the stalled transition's late
+    // update cannot put an older one back.
+    switchDocsTheme('mono')
+    expect(theme()).toBe('mono')
+    await updates[0]?.()
+    expect(theme()).toBe('mono')
+  })
+
+  it('leaves a transition alone once its update has run', async () => {
+    vi.useFakeTimers()
+    stubReducedMotion(false)
+    const { updates, transitions } = installDeferredTransitions()
+    const update = vi.fn()
+
+    runDocsViewTransition(update)
+    await updates[0]?.()
+    await vi.advanceTimersByTimeAsync(TRANSITION_START_DEADLINE_MS * 2)
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(transitions[0]?.skipTransition).not.toHaveBeenCalled()
   })
 
   it('applies a setter value at once without view transitions', () => {

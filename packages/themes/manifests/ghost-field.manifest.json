@@ -73,6 +73,10 @@
         "description": "Medium weight label text."
       },
       {
+        "name": "required-indicator",
+        "description": "Required asterisk inside the label, in the danger color."
+      },
+      {
         "name": "description",
         "description": "Muted hint text."
       },

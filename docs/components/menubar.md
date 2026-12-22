@@ -1,7 +1,6 @@
 # GhostMenubar
 
-`GhostMenubar` implements the WAI-ARIA APG **Menubar** pattern
-([GHO-107](https://linear.app/ghost-vue/issue/GHO-107)): a horizontal
+`GhostMenubar` implements the WAI-ARIA APG **Menubar** pattern: a horizontal
 `role="menubar"` with one tab stop, roving focus among top-level `menuitem`
 triggers, and action menus that can contain nested commands.
 

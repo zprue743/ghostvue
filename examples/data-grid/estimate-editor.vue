@@ -1,4 +1,12 @@
 <script setup lang="ts">
+/*
+ * The opt-in data grid recipe styles the focused cell, the editor, invalid
+ * cells and the empty state from the grid's documented hooks. It needs a
+ * palette and `base.css` (or `default.css`), loaded after the table recipe,
+ * and a theme scope around the grid: `.ghost-theme` on the app, or
+ * `.ghost-themed-scope` here. `@ghostvue/themes` never loads it for you.
+ */
+import '@ghostvue/themes/recipes/data-grid.css'
 import { computed, ref } from 'vue'
 
 import {
@@ -135,7 +143,7 @@ function onEditRequest(request: DataGridEditRequest) {
 </script>
 
 <template>
-  <div class="estimate-editor">
+  <div class="estimate-editor ghost-themed-scope">
     <label>
       Details for
       <select v-model="selectedId">
@@ -172,20 +180,6 @@ function onEditRequest(request: DataGridEditRequest) {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
-}
-
-.estimate-editor :deep([data-part='cell']) {
-  padding: 0.25rem 0.75rem;
-}
-
-.estimate-editor :deep([data-part='cell']:focus-visible) {
-  outline: 2px solid currentColor;
-  outline-offset: -2px;
-}
-
-.estimate-editor :deep([data-part='cell-error']) {
-  display: block;
-  font-size: 0.875em;
 }
 
 .estimate-editor-details p {

@@ -1,7 +1,6 @@
 # GhostDropdownMenu
 
-`GhostDropdownMenu` is the floating actions menu for
-[GHO-80](https://linear.app/ghost-vue/issue/GHO-80) (WAI-ARIA APG **Menu Button**
+`GhostDropdownMenu` is the floating actions menu (WAI-ARIA APG **Menu Button**
 semantics, not dialog, tooltip, or native `<select>`).
 
 Import the parts from `@ghostvue/themes` for the elevated menu surface and

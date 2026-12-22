@@ -139,6 +139,8 @@ loads until you import them.
   on either path, after the palette and the shared base:
   - `recipes/board.css` for `GhostBoard`. See
     [Theme recipe](../components/board.md#theme-recipe).
+  - `recipes/data-grid.css` for `GhostDataGrid`. Load it after the table
+    recipe. See [Theme recipe](../components/data-grid.md#theme-recipe).
   - `recipes/gantt.css` for `GhostGantt`. See
     [Theme recipe](../components/gantt.md#theme-recipe).
   - `recipes/query-builder.css` for `GhostQueryBuilder`. See

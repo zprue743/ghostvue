@@ -101,15 +101,10 @@
     "parts": [
       {
         "name": "root",
-        "description": "Group host with role=group."
+        "description": "Group host with role=group; carries aria-disabled=\"true\" while the whole group is disabled."
       }
     ],
-    "states": [
-      {
-        "name": "disabled",
-        "description": "Group-level disabled via aria-disabled."
-      }
-    ],
+    "states": [],
     "cssProperties": [],
     "attributes": [
       {

@@ -218,6 +218,15 @@ with `:limit="3"`.
   portaled themed surfaces do. On this site the stack follows the light or dark
   appearance you pick.
 
+### Inline region {#inline-region}
+
+<GhostExample id="toast-viewport/inline-section" />
+
+Press **Invite member** a few times. The viewport renders in place with
+`:portal="false"`, as a `section` landmark named by the provider's `label`, and
+its `toast` slot gives each toast a text **Dismiss** button. The viewport still
+owns the region, the keyed stack, and both announcers.
+
 ### Motion
 
 The themed toast plays a short enter animation (fade and rise by

@@ -159,8 +159,7 @@ Select on these attributes instead of element structure. They are stable public 
 
 | Component              | Hook                                         | Description                                                                                                                            |
 | ---------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostToggleGroup`     | `data-part="root"`                           | Group host with role=group.                                                                                                            |
-| `GhostToggleGroup`     | `data-state="disabled"`                      | Group-level disabled via aria-disabled.                                                                                                |
+| `GhostToggleGroup`     | `data-part="root"`                           | Group host with role=group; carries aria-disabled="true" while the whole group is disabled.                                            |
 | `GhostToggleGroup`     | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present. The root renders no `aria-orientation`, which ARIA does not allow on `role="group"`. |
 | `GhostToggleGroupItem` | `data-part="item"`                           | Toggle button control.                                                                                                                 |
 | `GhostToggleGroupItem` | `data-state="on"`                            | Pressed (aria-pressed true).                                                                                                           |

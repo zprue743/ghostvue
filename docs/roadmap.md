@@ -34,23 +34,29 @@ the experimental [Scheduler](./components/scheduler.md) and
 `v-model` types, and opt-in themed recipes for the board, Gantt chart, and
 query builder.
 
+0.7.0 moved 62 components from experimental to beta, turned on pointer and touch
+dragging for the [Board](./components/board.md), added an opt-in themed recipe
+for the [data grid](./components/data-grid.md), let ordinary CSS size the
+headless [Slider](./components/slider.md), and fixed keyboard focus across
+menus, popovers, tabs, and toolbars.
+
 ## In development
 
-0.7.0, and the rest of the work before 1.0, improves, polishes, and hardens
+0.8.0, and the rest of the work before 1.0, improves, polishes, and hardens
 the components and themes GhostVue already has. New components are added only
 when an existing component needs one to move forward.
 
-- **Hardening by family**: bring menus, roving-focus groups, form controls,
-  overlays, disclosure and navigation, and display components up to the
-  [beta bar](./standards/component-stability.md), with keyboard and
-  accessibility evidence for each.
-- **Status**: report each component's gaps against the beta and stable bar,
-  and propose beta status for components that already meet it.
-- **Themes**: decide whether the DataGrid, Scheduler, and line chart get
-  opt-in themed recipes like the board, Gantt chart, and query builder.
-- **Polish**: fixes carried over from 0.6.0, including pointer dragging on the
-  board, roving-focus direction from the computed CSS direction, and the docs
-  outline's clipped focus ring.
+- **Status**: review the components that are still experimental against the
+  [beta bar](./standards/component-stability.md), starting with scroll spy, file
+  upload, and the line chart.
+- **Themes**: an opt-in themed recipe for the
+  [Scheduler](./components/scheduler.md), and docs examples that read only
+  theme tokens that exist.
+- **Docs**: a table of styling hooks on each component page, and headless
+  examples with enough CSS to show their state.
+- **Polish**: fixes carried over from 0.7.0, including arrow keys that follow
+  the computed CSS direction in roving-focus groups, and the docs outline's
+  clipped focus ring.
 
 ## Component implementation history
 

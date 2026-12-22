@@ -1,0 +1,178 @@
+/*
+ * Opt-in recipe for the headless GhostDataGrid, published as
+ * `@ghostvue/themes/recipes/data-grid.css`. It is listed in
+ * `themesOptInCssRecipes`, not `themesCssImports`, so `default.css` and the
+ * all-in `@ghostvue/themes` import never load it and an app that already
+ * styles grid focus sees no change until it imports this file
+ * (docs/components/data-grid-spec.md#grid-recipe-contract).
+ *
+ * It builds on the table recipe (`recipes/table.css`, part of `default.css`),
+ * which already gives the grid's `ghost-table-*` classes their borders, muted
+ * header text and density-aware cell padding. Both sit in the same layer with
+ * zero specificity, so this file must load after the table recipe; the two
+ * declarations it overrides there are the invalid cell's inline-start padding
+ * and the empty cell's alignment.
+ *
+ * The grid has no wrapper root and no `data-ghost-*` marker, so every rule
+ * starts at a theme scope followed by `.ghost-table[data-part='grid']`. The
+ * class keeps it apart from GhostLineChart, whose `grid` part is a `div`
+ * without it. The visually hidden status element is a sibling of the table and
+ * is never styled.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-table[data-part='grid'],
+    .ghost-themed-scope .ghost-table[data-part='grid']
+  ) {
+    /*
+     * In a table a cell's block size acts as its minimum height, so every
+     * cell is at least 24 CSS pixels tall at every density and the second tap
+     * that opens the editor has a 24x24 target.
+     */
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='cell']) {
+      block-size: 1.5rem;
+    }
+
+    /* Only editable cells hint that a second press edits them. */
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='cell']:not([data-readonly])) {
+      cursor: text;
+    }
+
+    /*
+     * Focus ring on the focused cell, on the editing cell while its editor
+     * has focus (so focus never seems to vanish when the editor opens), and on
+     * the table itself when an empty grid makes it the Tab stop. The negative
+     * offset draws the ring inside the box, so a neighboring cell or the
+     * app's scroll region never clips it. `data-active` alone gets nothing:
+     * it marks the remembered Tab stop, not focus.
+     */
+    &:where(:focus-visible),
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where(
+        [data-part='cell']:focus-visible,
+        [data-part='cell'][data-editing]:focus-within
+      ) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+    }
+
+    /*
+     * The editor fills the cell's content box and takes the cell's font and
+     * line height, with no border, padding, background or ring of its own
+     * (the cell draws the ring), so opening it never makes a single-line row
+     * taller. It deliberately does not use the `ghost-input` recipe, whose
+     * control height and border would grow the row. A zero inline size with
+     * a 100% minimum fills the cell without adding the input's intrinsic
+     * width to the column, so the columns do not shift when it opens.
+     */
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='cell'])
+      > :where([data-part='editor']) {
+      appearance: none;
+      background: none;
+      border: 0;
+      border-radius: 0;
+      box-sizing: border-box;
+      color: inherit;
+      display: block;
+      font: inherit;
+      inline-size: 0;
+      letter-spacing: inherit;
+      margin: 0;
+      min-inline-size: 100%;
+      outline: none;
+      padding: 0;
+    }
+
+    /*
+     * Invalid: a danger border on the inline-start edge, as wide as the focus
+     * ring. `border.danger` is the token for non-text indicators; the soft
+     * `status.danger.border` tint is about 1.3:1 on a light surface. The
+     * table collapses borders, so half the width lies inside the cell; the
+     * padding gives back that half and the content does not shift. The
+     * error sentence below is the primary cue, so color is never the only
+     * one.
+     */
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='cell'][data-invalid]) {
+      border-inline-start: var(--ghost-focus-ring-width) solid
+        var(--ghost-border-danger);
+      padding-inline-start: calc(
+        var(--ghost-space-inset-md) - var(--ghost-focus-ring-width) / 2
+      );
+    }
+
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='cell'])
+      > :where([data-part='cell-error']) {
+      color: var(--ghost-text-danger);
+      display: block;
+      font-size: var(--ghost-type-size-xs);
+      margin-block-start: var(--ghost-space-gap-xs);
+    }
+
+    /*
+     * Read-only cells keep the editable cells' text color and surface: their
+     * values must stay as legible. `aria-readonly` conveys the state.
+     */
+
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='empty']) {
+      color: var(--ghost-text-muted);
+      padding: var(--ghost-space-inset-md);
+      text-align: center;
+    }
+
+    /* Fills are dropped, so focus and errors switch to system colors. */
+    @media (forced-colors: active) {
+      &:where(:focus-visible),
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where(
+          [data-part='cell']:focus-visible,
+          [data-part='cell'][data-editing]:focus-within
+        ) {
+        outline-color: Highlight;
+      }
+
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where([data-part='cell'][data-invalid]) {
+        border-inline-start-color: CanvasText;
+      }
+    }
+
+    /*
+     * The theme print defaults cover the rest: the grid has no scroll
+     * container and no fills, and the invalid border and error text print as
+     * foreground. A ring left from the screen does not print.
+     */
+    @media print {
+      &:where(:focus-visible),
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row)
+        > :where([data-part='cell']) {
+        outline: none;
+      }
+    }
+  }
+}

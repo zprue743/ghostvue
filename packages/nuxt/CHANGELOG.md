@@ -1,5 +1,52 @@
 # @ghostvue/nuxt
 
+## 0.7.0
+
+### Patch Changes
+
+- Updated dependencies [378f661]
+- Updated dependencies [1eb5e6a]
+- Updated dependencies [e26d68f]
+- Updated dependencies [f109764]
+- Updated dependencies [5a15876]
+- Updated dependencies [c560cee]
+- Updated dependencies [4af865f]
+- Updated dependencies [c560cee]
+- Updated dependencies [5558a4f]
+- Updated dependencies [8641e2f]
+- Updated dependencies [6a3e96d]
+- Updated dependencies [ccb8382]
+- Updated dependencies [bc81c87]
+- Updated dependencies [5367411]
+- Updated dependencies [bb22956]
+- Updated dependencies [5294afd]
+- Updated dependencies [a0610dd]
+- Updated dependencies [45d99a5]
+- Updated dependencies [2b2d1b6]
+- Updated dependencies [d7ac582]
+- Updated dependencies [378f661]
+- Updated dependencies [c174712]
+- Updated dependencies [e56fdc6]
+- Updated dependencies [e56fdc6]
+- Updated dependencies [e2c7fa3]
+- Updated dependencies [0d97938]
+- Updated dependencies [0d97938]
+- Updated dependencies [70393ad]
+- Updated dependencies [70393ad]
+- Updated dependencies [8f87b97]
+- Updated dependencies [6053844]
+- Updated dependencies [24223af]
+- Updated dependencies [e56fdc6]
+- Updated dependencies [21bfaad]
+- Updated dependencies [e56fdc6]
+- Updated dependencies [ccb8382]
+- Updated dependencies [378f661]
+- Updated dependencies [0946ca7]
+- Updated dependencies [c629471]
+- Updated dependencies [0d97938]
+  - @ghostvue/vue@0.7.0
+  - @ghostvue/themes@0.7.0
+
 ## 0.6.0
 
 ### Patch Changes

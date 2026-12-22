@@ -412,6 +412,7 @@
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",
+    "ghost-data-grid.css",
     "ghost-gantt.css",
     "ghost-layout.css",
     "ghost-query-builder.css"

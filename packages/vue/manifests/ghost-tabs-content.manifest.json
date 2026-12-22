@@ -53,8 +53,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "content",
+        "description": "Tab panel element with role=tabpanel."
+      }
+    ],
+    "states": [
+      {
+        "name": "active",
+        "description": "Applied on data-state while the panel's tab is selected."
+      },
+      {
+        "name": "inactive",
+        "description": "Applied on data-state while another tab is selected."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {
