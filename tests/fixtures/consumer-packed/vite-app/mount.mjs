@@ -12,15 +12,50 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-import { JSDOM } from 'jsdom'
+import { JSDOM, VirtualConsole } from 'jsdom'
 
 // jsdom neither runs scripts nor loads subresources by default. Scripts and
 // stylesheet links are still removed from the parsed document: the bundle is
 // imported directly below, and jsdom does not apply CSS layout anyway.
 const [outDir = 'dist', page = 'index.html'] = process.argv.slice(2)
+
+/*
+ * Runtime errors the smoke fails on. An exception in an event handler never
+ * stops the run, so it is recorded wherever it surfaces:
+ *
+ * - Vue catches exceptions from template handlers (`@click`, `@keydown`,
+ *   `@submit`) and, in a production build without `app.config.errorHandler`,
+ *   only passes them to `console.error`. The bundle's `console` is Node's
+ *   (the copy loop below keeps it), so that is the one wrapped.
+ * - jsdom reports an exception from a listener or timer it invokes directly
+ *   (an `addEventListener` handler) as a `jsdomError` on its virtual console,
+ *   after an uncanceled `window` `error` event. Only the `jsdomError` is
+ *   recorded, so one exception is not counted twice. jsdom's
+ *   `not-implemented` and parse reports arrive there as well and also fail
+ *   the smoke: packed code should not depend on what jsdom lacks unnoticed.
+ *
+ * Everything still prints on stderr, so a failing run shows the stack.
+ */
+const errors = []
+const logError = console.error.bind(console)
+console.error = (...args) => {
+  errors.push(args.map(String).join(' '))
+  logError(...args)
+}
+const virtualConsole = new VirtualConsole()
+virtualConsole.forwardTo(console, { jsdomErrors: 'none' })
+virtualConsole.on('jsdomError', (error) => {
+  // An uncaught exception arrives wrapped as "Uncaught [...]"; report the
+  // thrown value itself, as an `error` event's `error` would carry it.
+  const thrown = error.type === 'unhandled-exception' ? error.cause : error
+  errors.push(String(thrown))
+  logError(thrown)
+})
+
 const { window } = new JSDOM(readFileSync(`${outDir}/${page}`, 'utf8'), {
   url: 'http://localhost/',
   pretendToBeVisual: true,
+  virtualConsole,
 })
 for (const node of window.document.querySelectorAll('script, link')) {
   node.remove()
@@ -33,13 +68,17 @@ for (const key of Object.getOwnPropertyNames(window)) {
   })
 }
 
-// Node has its own global Event, so the loop above kept it. Packed code that
-// tests `event instanceof Event` (DataTable's multi-sort check) would then
-// reject every jsdom event, which no browser does.
-Object.defineProperty(globalThis, 'Event', {
-  configurable: true,
-  get: () => window.Event,
-})
+// Node has its own global Event and FormData, so the loop above kept them.
+// Packed code that tests `event instanceof Event` (DataTable's multi-sort
+// check) would then reject every jsdom event, and `new FormData(form)` in a
+// submit handler would throw because Node's FormData cannot read a jsdom
+// form. No browser does either.
+for (const key of ['Event', 'FormData']) {
+  Object.defineProperty(globalThis, key, {
+    configurable: true,
+    get: () => window[key],
+  })
+}
 
 /*
  * jsdom has no layout, so two kinds of scroll container get a small scroll
@@ -224,10 +263,6 @@ Object.defineProperty(globalThis.navigator, 'clipboard', {
   },
 })
 
-const errors = []
-window.addEventListener('error', (event) => {
-  errors.push(String(event.error ?? event.message))
-})
 process.on('unhandledRejection', (reason) => errors.push(String(reason)))
 
 const entry = readdirSync(`${outDir}/assets`).find((file) =>
@@ -297,17 +332,13 @@ const portalPlacement = (selector) => {
 
 /**
  * Entries a form would submit now, as `name=value` strings in tree order.
- * Uses jsdom's FormData: Node's global one, kept by the copy loop above,
- * cannot read a form element.
  *
  * @param {string} name `data-smoke` name of the form.
  */
 const entries = (name) => {
   const form = smoke(name)
   return form
-    ? [...new window.FormData(form)].map(
-        ([key, value]) => `${key}=${String(value)}`,
-      )
+    ? [...new FormData(form)].map(([key, value]) => `${key}=${String(value)}`)
     : null
 }
 
