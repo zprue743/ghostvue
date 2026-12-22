@@ -66,6 +66,7 @@ describe('@ghostvue/themes default.css component imports', () => {
     expect(optIn).toContain('ghost-board.css')
     expect(optIn).toContain('ghost-data-grid.css')
     expect(optIn).toContain('ghost-query-builder.css')
+    expect(optIn).toContain('ghost-scheduler.css')
     // The data-layout utilities are opt-in too, so an app's own data-layout
     // attribute is untouched until it imports recipes/layout.css.
     expect(optIn).toContain('ghost-layout.css')

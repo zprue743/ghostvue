@@ -41,6 +41,18 @@ export const RUNTIME_GHOST_VARS = new Set([
   // `@media print` (start with a `0` fallback; rows unset prints every row).
   '--ghost-gantt-window-start',
   '--ghost-gantt-window-rows',
+  // Set inline by GhostScheduler: elapsed-minute offsets and lengths, lanes
+  // and the timeline's range, which the scheduler recipe multiplies by the
+  // hour size. The recipe declares the hour size as a density default (a
+  // drag cancels without one) and reads the app-owned gutter with a 6.5rem
+  // fallback, never declaring it.
+  '--ghost-scheduler-offset',
+  '--ghost-scheduler-length',
+  '--ghost-scheduler-lane',
+  '--ghost-scheduler-lanes',
+  '--ghost-scheduler-range-minutes',
+  '--ghost-scheduler-hour-size',
+  '--ghost-scheduler-gutter',
   // App-owned minimum column width the board recipe reads with a fallback
   // and never declares.
   '--ghost-board-column-min-width',

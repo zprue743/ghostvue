@@ -1,0 +1,267 @@
+/** @vitest-environment node */
+
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+/*
+ * Static guarantees of the opt-in scheduler recipe
+ * (docs/components/scheduler-spec.md#scheduler-recipe-contract) that
+ * screenshots cannot show: every rule is in the `ghostvue-theme` layer, starts
+ * at a theme scope and has zero specificity, `--ghost-scheduler-gutter` is
+ * read with a fallback but never declared, the hour size is declared once on
+ * the root, colors come from semantic tokens (system colors only under forced
+ * colors), insets are logical, nothing animates, the built-in controls are
+ * not restyled, and print is one block. Rendering, the cascade against
+ * consumer CSS, drags, page keys, print, axe and contrast are covered in
+ * tests/e2e/scheduler-recipe.spec.ts.
+ */
+
+const css = readFileSync(
+  resolve(process.cwd(), 'packages/themes/src/ghost-scheduler.css'),
+  'utf8',
+).replace(/\/\*[\s\S]*?\*\//g, '')
+
+interface Block {
+  prelude: string
+  ancestors: string[]
+  declarations: string[]
+}
+
+function blocks(source: string): Block[] {
+  const result: Block[] = []
+  const stack: Block[] = []
+  let buffer = ''
+  for (const char of source) {
+    if (char === '{') {
+      const block: Block = {
+        prelude: buffer.trim().replace(/\s+/g, ' '),
+        ancestors: stack.map((entry) => entry.prelude),
+        declarations: [],
+      }
+      stack.push(block)
+      result.push(block)
+      buffer = ''
+    } else if (char === '}') {
+      if (buffer.trim()) stack.at(-1)?.declarations.push(buffer.trim())
+      stack.pop()
+      buffer = ''
+    } else if (char === ';' && stack.length > 0) {
+      stack.at(-1)?.declarations.push(buffer.trim().replace(/\s+/g, ' '))
+      buffer = ''
+    } else {
+      buffer += char
+    }
+  }
+  return result
+}
+
+function splitSelectorList(list: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let current = ''
+  for (const char of list) {
+    if (char === '(') depth += 1
+    if (char === ')') depth -= 1
+    if (char === ',' && depth === 0) {
+      parts.push(current.trim())
+      current = ''
+    } else {
+      current += char
+    }
+  }
+  if (current.trim()) parts.push(current.trim())
+  return parts
+}
+
+const all = blocks(css)
+const rules = all.filter((block) => !block.prelude.startsWith('@'))
+const compact = (selector: string) => selector.replace(/\s+/g, '')
+const rootScope = compact(
+  ':where(.ghost-theme [data-ghost-scheduler], .ghost-themed-scope [data-ghost-scheduler])',
+)
+const editorScope = compact(
+  ":where(.ghost-theme [data-scheduler-part='editor'], .ghost-themed-scope [data-scheduler-part='editor'])",
+)
+const declarations = rules.flatMap((rule) => rule.declarations)
+
+describe('@ghostvue/themes recipes/scheduler.css', () => {
+  it('puts every rule in the ghostvue-theme layer', () => {
+    expect(all[0]?.prelude).toBe('@layer ghostvue-theme')
+    expect(all.filter((block) => block.ancestors.length === 0)).toHaveLength(1)
+    for (const rule of rules) {
+      expect(rule.ancestors[0], rule.prelude).toBe('@layer ghostvue-theme')
+    }
+  })
+
+  it('starts every rule at a theme scope with zero specificity', () => {
+    const scopes = new Set([rootScope, editorScope])
+    const topLevel = rules.filter(
+      (rule) => !rule.ancestors.some((prelude) => !prelude.startsWith('@')),
+    )
+    expect(topLevel.map((rule) => compact(rule.prelude))).toEqual([
+      rootScope,
+      editorScope,
+    ])
+    for (const rule of rules) {
+      const nested = rule.ancestors.some((prelude) => !prelude.startsWith('@'))
+      if (!nested) {
+        expect(scopes.has(compact(rule.prelude)), rule.prelude).toBe(true)
+        continue
+      }
+      for (const selector of splitSelectorList(rule.prelude)) {
+        // `&` is the zero-specificity scope; every compound after it is
+        // wrapped in :where(), optionally followed by a pseudo-element.
+        const rest = selector
+          .replace(/^&/, '')
+          .replace(/::(before|after)$/, '')
+          .replace(/:where\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '')
+          .replace(/[\s>]/g, '')
+        expect(selector.startsWith('&'), selector).toBe(true)
+        expect(rest, selector).toBe('')
+      }
+    }
+  })
+
+  it('reads --ghost-scheduler-gutter with a fallback and never declares it', () => {
+    expect(
+      declarations.some((line) => line.startsWith('--ghost-scheduler-gutter:')),
+    ).toBe(false)
+    const reads = css.match(/var\(\s*--ghost-scheduler-gutter\b[^,)]*([,)])/g)
+    expect(reads).not.toBeNull()
+    for (const read of reads ?? []) expect(read.endsWith(','), read).toBe(true)
+  })
+
+  it('declares the hour size once, on the root, from a density token', () => {
+    const declared = rules.filter((rule) =>
+      rule.declarations.some((line) =>
+        line.startsWith('--ghost-scheduler-hour-size:'),
+      ),
+    )
+    expect(declared).toHaveLength(1)
+    expect(compact(declared[0]?.prelude ?? '')).toBe(rootScope)
+    expect(
+      declared[0]?.declarations.find((line) =>
+        line.startsWith('--ghost-scheduler-hour-size:'),
+      ),
+    ).toMatch(/var\(--ghost-space-/)
+    // The geometry the component sets inline is only ever read.
+    for (const name of [
+      '--ghost-scheduler-offset',
+      '--ghost-scheduler-length',
+      '--ghost-scheduler-lane',
+      '--ghost-scheduler-lanes',
+      '--ghost-scheduler-range-minutes',
+    ]) {
+      expect(declarations.some((line) => line.startsWith(`${name}:`))).toBe(
+        false,
+      )
+    }
+  })
+
+  it('uses tokens for color, system colors only under forced colors', () => {
+    const literal = /#[\da-f]{3,8}\b|\b(?:rgb|hsl|oklch|oklab)a?\(/i
+    const system =
+      /\b(?:CanvasText|Canvas|Highlight|HighlightText|Mark|GrayText|ButtonText|ButtonFace)\b/
+    for (const rule of rules) {
+      const forced = rule.ancestors.includes('@media (forced-colors: active)')
+      for (const line of rule.declarations) {
+        expect(literal.test(line), line).toBe(false)
+        if (!forced) expect(system.test(line), line).toBe(false)
+      }
+    }
+    // Only semantic tokens: no primitive palette ramps.
+    expect(css).not.toMatch(/var\(--ghost-(?:color|palette)-/)
+  })
+
+  it('uses logical properties so dir="rtl" mirrors', () => {
+    const physical =
+      /^(?:left|right|top|bottom|(?:margin|padding|border)-(?:left|right|top|bottom)\b|width|height|min-width|max-width|min-height|max-height)\s*:/
+    for (const line of declarations) {
+      expect(physical.test(line), line).toBe(false)
+    }
+  })
+
+  it('never animates', () => {
+    for (const line of declarations) {
+      expect(line, line).not.toMatch(/^(?:transition|animation)/)
+    }
+  })
+
+  it('styles forced colors for blocks, the band, markers and focus', () => {
+    const forced = rules
+      .filter((rule) =>
+        rule.ancestors.includes('@media (forced-colors: active)'),
+      )
+      .map((rule) => `${rule.prelude} { ${rule.declarations.join('; ')} }`)
+      .join('\n')
+    for (const part of [
+      'event',
+      'selected-interval',
+      'now',
+      'day-start',
+      'clock-change',
+    ]) {
+      expect(forced, part).toContain(`[data-part='${part}']`)
+    }
+    expect(forced).toContain('outline-color: Highlight')
+  })
+
+  it('does not restyle the built-in buttons, inputs, fields or dialog', () => {
+    expect(css).not.toMatch(/ghost-button|ghost-dialog|ghost-input|ghost-field/)
+    expect(
+      declarations.some((line) => line.startsWith('--ghost-button-')),
+    ).toBe(false)
+    // Rules aimed at the per-event buttons only place them in the agenda
+    // grid (screen) or hide them (print).
+    const placement =
+      /^(?:grid-row|grid-column|justify-self|margin-block-start|display)\s*:/
+    for (const rule of rules) {
+      if (!/reschedule-button|select-button/.test(rule.prelude)) continue
+      for (const line of rule.declarations) {
+        expect(placement.test(line), `${rule.prelude}: ${line}`).toBe(true)
+      }
+    }
+  })
+
+  it('tones the editor alerts only through the inline alert input properties', () => {
+    for (const part of ['reschedule-error', 'draft-overlaps']) {
+      const rule = rules.find((entry) =>
+        entry.prelude.includes(`[data-scheduler-part='${part}']`),
+      )
+      expect(rule, part).toBeDefined()
+      for (const line of rule?.declarations ?? []) {
+        expect(line).toMatch(/^--ghost-inline-alert-/)
+      }
+    }
+  })
+
+  describe('print block', () => {
+    const printBlocks = all.filter((block) => block.prelude === '@media print')
+    const print = rules.filter((rule) =>
+      rule.ancestors.includes('@media print'),
+    )
+    const lines = print.flatMap((rule) => rule.declarations)
+
+    it('is one @media print block inside the root rule', () => {
+      expect(printBlocks).toHaveLength(1)
+      expect(printBlocks[0]?.ancestors.map(compact)).toEqual([
+        compact('@layer ghostvue-theme'),
+        rootScope,
+      ])
+    })
+
+    it('drops the scroll limit, prints fills and hides the buttons', () => {
+      expect(lines).toContain('max-block-size: none')
+      expect(lines).toContain('overflow: visible')
+      expect(lines).toContain('print-color-adjust: exact')
+      expect(lines).toContain('display: none')
+      const hidden = print.find((rule) =>
+        rule.declarations.includes('display: none'),
+      )
+      expect(hidden?.prelude).toMatch(/reschedule-button/)
+      expect(hidden?.prelude).toMatch(/select-button/)
+    })
+  })
+})

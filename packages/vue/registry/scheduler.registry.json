@@ -24,7 +24,7 @@
       "id": "scheduler/read-only-day",
       "title": "Read-only day with overlaps",
       "description": "One day on an elapsed-time axis. Overlapping events sit side by side and each row reads its times and what it overlaps; the app-supplied selected interval is described with the zone label.",
-      "layer": "headless"
+      "layer": "themed"
     },
     {
       "id": "scheduler/clock-change-week",
