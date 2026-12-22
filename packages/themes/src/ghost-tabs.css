@@ -128,7 +128,7 @@
     .ghost-tabs-trigger[data-themed][data-state='inactive']:hover
   ):where(:not(:disabled, [aria-disabled='true'])) {
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
       transparent
     );

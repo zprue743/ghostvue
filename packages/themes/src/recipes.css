@@ -239,7 +239,7 @@
     background: radial-gradient(
       circle at var(--ghost-pointer-x, 50%) var(--ghost-pointer-y, 50%),
       color-mix(
-        in oklch,
+        in oklab,
         var(--ghost-interactive-spotlight-color) 100%,
         transparent
       ),

@@ -168,7 +168,7 @@
     .ghost-toast[data-themed] > [data-part='close']:hover
   ) {
     background-color: color-mix(
-      in oklch,
+      in oklab,
       currentColor calc(100% * var(--ghost-state-mix-soft)),
       transparent
     );
@@ -219,13 +219,14 @@
     .ghost-themed-scope .ghost-toast-viewport > .ghost-toast[data-tone],
     .ghost-toast[data-themed][data-tone]
   ) {
+    /* OKLab keeps toned fills off hue 0 in dark mode; see ghost-badge.css. */
     --_ghost-toast-background: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-toast-tone-color) calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-elevation-3-bg)
     );
     --_ghost-toast-border-color: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-toast-tone-color) calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-elevation-3-bg)
     );

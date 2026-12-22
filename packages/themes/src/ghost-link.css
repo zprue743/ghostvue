@@ -24,7 +24,7 @@
     line-height: inherit;
     text-decoration: underline;
     text-decoration-color: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-link-color) calc(100% * var(--ghost-state-mix-border)),
       transparent
     );

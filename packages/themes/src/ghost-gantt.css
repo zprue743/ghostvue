@@ -372,7 +372,7 @@
       > :where([data-part='row'][data-selected])
       > :where(*) {
       background-color: color-mix(
-        in oklch,
+        in oklab,
         var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
         var(--ghost-surface-bg)
       );
