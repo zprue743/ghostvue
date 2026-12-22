@@ -9,8 +9,9 @@
     --_ghost-avatar-font-size: var(--ghost-control-size-md-font);
 
     align-items: center;
+    /* OKLab keeps the neutral fill off hue 0 in dark mode; see ghost-badge.css. */
     background-color: color-mix(
-      in oklch,
+      in oklab,
       var(--ghost-action-neutral-bg) calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );

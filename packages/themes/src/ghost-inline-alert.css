@@ -23,10 +23,15 @@
     --_ghost-inline-alert-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-inline-alert-tone-border: var(--ghost-action-neutral-border);
     --_ghost-inline-alert-fill: none;
+    /*
+     * Mix in OKLab, not OKLCH: in OKLCH a near-grey neutral tone and surface
+     * both lose their hue in Chromium, and the dark soft alert paints
+     * pink-brown instead of the palette's blue-grey. See ghost-badge.css.
+     */
     --_ghost-inline-alert-background: var(
       --ghost-inline-alert-background,
       color-mix(
-        in oklch,
+        in oklab,
         var(--_ghost-inline-alert-tone-color)
           calc(100% * var(--ghost-state-mix-soft)),
         var(--ghost-surface-bg)
@@ -35,7 +40,7 @@
     --_ghost-inline-alert-border-color: var(
       --ghost-inline-alert-border-color,
       color-mix(
-        in oklch,
+        in oklab,
         var(--_ghost-inline-alert-tone-color)
           calc(100% * var(--ghost-state-mix-border)),
         var(--ghost-surface-bg)

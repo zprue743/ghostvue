@@ -160,13 +160,14 @@
         .ghost-link[data-appearance='button']
       )[data-variant='soft']
   ) {
+    /* OKLab keeps neutral soft buttons off hue 0 in dark mode; see ghost-badge.css. */
     --_ghost-button-background: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-button-tone-color) calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     --_ghost-button-border-color: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-button-tone-color) calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );

@@ -117,7 +117,7 @@
 
         & > :where(button:hover:not(:disabled)) {
           background: color-mix(
-            in oklch,
+            in oklab,
             var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
             transparent
           );
@@ -286,7 +286,7 @@
 
         & > :where(.ghost-table-cell, .ghost-table-header-cell) {
           background: color-mix(
-            in oklch,
+            in oklab,
             var(--ghost-action-primary-bg)
               calc(100% * var(--_ghost-data-table-wash)),
             var(--ghost-surface-bg)
