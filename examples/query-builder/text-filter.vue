@@ -154,7 +154,7 @@ function onApply(event: GhostQueryApplyEvent<typeof fields>): void {
 }
 
 .qb-text-filter [data-part='issue'] {
-  color: var(--ghost-feedback-danger-fg, #b3261e);
+  color: var(--ghost-text-danger, #b3261e);
   margin: 0.25rem 0 0;
 }
 

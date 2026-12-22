@@ -81,7 +81,7 @@ function runAction(name: string): void {
 
 .toolbar-showcase__header {
   display: grid;
-  gap: var(--ghost-space-gap-2xs);
+  gap: var(--ghost-space-gap-xs);
 }
 
 .toolbar-showcase__title {

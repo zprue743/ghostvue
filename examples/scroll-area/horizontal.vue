@@ -147,7 +147,7 @@ const environments = [
   border-radius: var(--ghost-radius-md);
   box-sizing: border-box;
   display: grid;
-  gap: var(--ghost-space-gap-2xs);
+  gap: var(--ghost-space-gap-xs);
   inline-size: min(11rem, 85cqi);
   padding: var(--ghost-space-inset-sm);
 }

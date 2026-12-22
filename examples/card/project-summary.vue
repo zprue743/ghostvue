@@ -111,7 +111,7 @@ function deploy() {
 
 .card-showcase__titles {
   display: grid;
-  gap: var(--ghost-space-gap-2xs);
+  gap: var(--ghost-space-gap-xs);
   min-inline-size: 0;
 }
 
@@ -154,7 +154,7 @@ function deploy() {
 }
 
 .card-showcase__link-hint {
-  color: var(--ghost-accent-text);
+  color: var(--ghost-text-primary);
   font-size: var(--ghost-type-size-sm);
   font-weight: var(--ghost-type-weight-medium);
   line-height: var(--ghost-type-line-normal);

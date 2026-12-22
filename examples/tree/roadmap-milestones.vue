@@ -714,7 +714,7 @@ const laneIdPrefix = useId()
 
 .roadmap-details__field {
   display: grid;
-  gap: var(--ghost-space-gap-2xs);
+  gap: var(--ghost-space-gap-xs);
 }
 
 .roadmap-details__field dt {
@@ -794,7 +794,7 @@ const laneIdPrefix = useId()
   cursor: pointer;
   display: grid;
   font: inherit;
-  gap: var(--ghost-space-gap-2xs);
+  gap: var(--ghost-space-gap-xs);
   inline-size: 100%;
   padding: var(--ghost-space-inset-xs) var(--ghost-space-inset-sm);
   text-align: start;

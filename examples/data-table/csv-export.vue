@@ -768,6 +768,6 @@ async function deleteIssue58(): Promise<void> {
 
 /* Short texts; an empty status takes no room but stays in the tree. */
 .issue-export__status {
-  font-size: var(--ghost-font-size-sm, 0.875rem);
+  font-size: var(--ghost-type-size-sm, 0.875rem);
 }
 </style>

@@ -139,7 +139,7 @@ const events = [
 
 .activity-feed__content {
   display: grid;
-  gap: var(--ghost-space-gap-2xs);
+  gap: var(--ghost-space-gap-xs);
   min-inline-size: 0;
 }
 

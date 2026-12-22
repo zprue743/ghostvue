@@ -106,7 +106,7 @@ const form = useGhostForm({
 }
 
 .headless-form__input {
-  background: var(--ghost-surface-default-bg, Canvas);
+  background: var(--ghost-surface-bg, Canvas);
   border: 1px solid var(--ghost-border-default, GrayText);
   border-radius: 0.375rem;
   color: var(--ghost-text-default, CanvasText);
