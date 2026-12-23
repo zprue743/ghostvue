@@ -1557,7 +1557,7 @@ export interface DataGridCellError extends DataGridCellKey {
    * never announced. When absent, the editor opens from the current value.
    * @default undefined
    */
-  draftText?: string
+  draftText?: string | undefined
 }
 ```
 
@@ -1589,8 +1589,14 @@ changes or clears a `cellErrors` entry, and never writes `data`.
   - "Changed" ([E4](#grid-editing-decisions)) is still measured against the
     stored value. `Enter` or `Tab` on the reopened draft without typing
     proposes the rejected text again (a retry), with `previousValue` set to
-    the stored value. Editing the draft back to the stored value's text
-    proposes nothing.
+    the stored value.
+  - In a session that opened from `draftText`, a draft that differs from that
+    opening text also counts as changed. Replacing the rejected text with the
+    stored value's text therefore proposes once, with `draftText` equal to the
+    stored value's text, so the application can accept it and remove the
+    entry. This is how a user gives up on a rejected draft. A session that did
+    not open from `draftText` compares against the stored value only, as
+    today.
   - [Draft invalidation](#grid-draft-invalidation) still compares against the
     stored value's text. An external change to the stored value discards the
     open draft even when it came from `draftText`.
@@ -1600,22 +1606,23 @@ changes or clears a `cellErrors` entry, and never writes `data`.
 - **Ignored entries.** An entry for a missing cell is ignored, as today. An
   entry with `draftText` on a read-only cell shows its message, but the editor
   never opens, so `draftText` has no effect.
-- **Custom markup.** The rule is part of `useGhostDataGrid`: the editor value
-  in `getEditorProps()` starts from `draftText` under the same conditions, so
-  custom markup that follows the [composable contract](#useghostdatagrid)
-  behaves the same.
+- **Custom markup.** The rule is part of `useGhostDataGrid`: the editor input
+  that receives `getEditorProps()` starts with `draftText` under the same
+  conditions, so custom markup that follows the
+  [composable contract](#useghostdatagrid) behaves the same. The bag still
+  carries no `value` for the application to bind.
 
 ### `Escape` and other discards {#grid-rejected-draft-escape}
 
 `Escape` (not composing) discards the session's draft, whether it is the
 reopened `draftText` or text typed over it, and returns focus to the cell. It
-restores the cell's display of the stored value from `data`, which the cell
-showed throughout, and nothing else: it never emits, never changes `data`, and
-does not clear or edit the `cellErrors` entry. While the entry still carries
-`draftText`, the next opening starts from that `draftText` again, not from the
-text typed before `Escape`. Focus loss ([E5](#grid-editing-decisions)) and
-invalidation discard the same way. An `Escape` that belongs to an IME
-composition is unchanged.
+restores the cell's display of the stored value from `data`, which the editor
+replaced while it was open, and nothing else: it never emits, never changes
+`data`, and does not clear or edit the `cellErrors` entry. While the entry
+still carries `draftText`, the next opening starts from that `draftText`
+again, not from the text typed before `Escape`. Focus loss
+([E5](#grid-editing-decisions)) and invalidation discard the same way. An
+`Escape` that belongs to an IME composition is unchanged.
 
 ### Announcement {#grid-rejected-draft-announcement}
 
@@ -1634,17 +1641,29 @@ composition is unchanged.
 - **Navigation mode.** The cell still shows and announces the stored value
   with the message as its description, so the user can hear the stored value
   before reopening.
+- **Retry.** When a retry is rejected again with the same message and the
+  application replaces the entry in the same tick, the entry is not new and
+  the status element announces nothing, as today when the same invalid text
+  is typed twice. Focus has returned to the cell, whose description still
+  carries the message. An application that removes the entry, waits for a
+  save, and adds it back is announced again.
 
 ### Relation to the approved answer {#grid-rejected-draft-relation}
 
 This refines E6 and the second resolved review question ("Reopening the editor
 on the same cell always starts from the current value; a rejected draft is not
-offered again") without changing the default. The grid still never offers a
-rejected draft on its own. Only an application that sets `draftText` changes
-where its editor reopens, and every entry without it behaves exactly as
-approved. On approval, E6, the [Rejection](#grid-acceptance-and-rejection)
-bullet and the [Editor semantics](#grid-editor-semantics) gain a sentence
-pointing here; the recorded approval text is left as it was.
+offered again") without changing the default. It also refines
+[E4](#grid-editing-decisions), only for a session that opened from
+`draftText`: there, a draft that differs from the opening text counts as
+changed as well ([Reopen rule](#grid-rejected-draft-reopen)). The grid still
+never offers a rejected draft on its own. Only an application that sets
+`draftText` changes where its editor reopens, and every entry without it
+behaves exactly as approved. On approval, E6, the
+[Rejection](#grid-acceptance-and-rejection) bullet and the [Editor
+semantics](#grid-editor-semantics) gain a sentence pointing here. So does E4:
+its "opening text" is the stored value's text, so an untouched reopened draft
+is a changed draft, and in such a session a draft that differs from
+`draftText` is one too. The recorded approval text is left as it was.
 
 Alternative rejected by the maintainer: the grid remembers the last rejected
 draft per cell itself. That makes the grid own cross-session state, needs grid
@@ -1663,6 +1682,9 @@ the rule that the application owns rejection.
   it. Otherwise the editor reopens from text that no longer matches the
   stored value; because the baseline is the new stored value, `Enter` would
   then propose that stale text.
+- **Accept the stored value back.** After a rejection that carried
+  `draftText`, a request whose text parses to the stored value means the user
+  gave up on the rejected text. Remove the entry; the save can be skipped.
 - **Concurrent saves.** The grid uses whatever entry is present when the
   editor opens. Ordering rejections and acceptances for one cell stays the
   application's, as in the documented per-cell queue.
@@ -1688,24 +1710,27 @@ the rule that the application owns rejection.
 
 #### Abandoning a rejected draft {#grid-rejected-draft-abandon}
 
-`Escape` and an unchanged `Enter` emit nothing, so the application gets no
-signal that the user gave up on the rejected text. While the entry carries `draftText`, each opening offers it
-again, until the user proposes a different value or the application clears
-the entry for another reason. A user who wants to keep the stored value can
-select the text and type the stored value, but that proposes nothing, so the
-message and `draftText` stay.
+`Escape` emits nothing, and `GhostDataGrid` exposes no editing state, so the
+application gets no signal that the user gave up on the rejected text. While
+the entry carries `draftText`, each opening offers it again, and only a
+proposal the application accepts ends that. A user who decides the stored
+value was right replaces the rejected text with the stored value and presses
+`Enter`.
 
-- **Proposed answer: accept this.** It keeps E4 unchanged. The stuck message
-  already exists today, where an error also stays until the next proposal;
-  the amendment only changes the text an opening starts from. Applications
-  clear the entry as they do today: on the next proposal for the cell or
-  when its stored value changes.
-- **Alternative:** while the editor opened from `draftText`, also treat a
-  draft that differs from that opening text as changed, so retyping the
-  stored value proposes it and the application can clear the entry.
-  Observable consequence: an `editRequest` whose `draftText` equals the
-  stored value's text, which E4 currently rules out, and a save the
-  application may need to skip.
+- **Proposed answer: emit that proposal.** In a session opened from
+  `draftText`, a draft that differs from the opening text counts as changed
+  ([Reopen rule](#grid-rejected-draft-reopen)), so retyping the stored value
+  emits one `editRequest` whose `draftText` is the stored value's text, and
+  the application accepts it and removes the entry. This refines
+  [E4](#grid-editing-decisions) for these sessions only. Handlers already
+  receive proposals that parse to the stored value, because E4 compares text
+  (`3 ` against `3`), so the cost is a save the application may skip.
+- **Alternative: keep E4 as it is.** Retyping the stored value proposes
+  nothing. Observable consequence: the message stays and every opening offers
+  the rejected text again until the user saves a different value and then
+  changes it back, or the application removes the entry from a control of its
+  own outside the grid. The message can already stay this way today, but
+  today the editor reopens from the stored value.
 
 #### Selection when reopening {#grid-rejected-draft-selection}
 
@@ -1728,19 +1753,27 @@ The implementation PR adds:
   draft at exactly that string, including `''` and surrounding spaces;
   without it, from `toDraftText`; the first matching entry wins; an unchanged
   reopened draft proposes once with the rejected text and the stored
-  `previousValue`; a draft edited back to the stored text proposes nothing; an
+  `previousValue`; a draft edited back to the stored text proposes once with
+  that text, and proposes nothing in a session without `draftText`; an
   external value change discards a draft opened from `draftText`; changing or
   removing the entry while editing leaves the draft unchanged; after removal,
   reopening starts from the current value; read-only and missing cells ignore
   `draftText`.
 - **Vue component tests:** the same opening rule through `GhostDataGrid` and
   through `useGhostDataGrid`'s `getEditorProps()`; the reopened editor has
-  `aria-invalid="true"` and the message as its description; adding an entry
-  with `draftText` announces its message once; changing only `draftText`
-  announces nothing; `Escape` emits nothing and leaves `cellErrors` and
-  `data` unchanged (frozen fixtures).
-- **Type test:** `draftText` is an optional `string` on `DataGridCellError`,
-  and entries without it still type-check.
+  `aria-invalid="true"` and the message as its description; `Enter` and `Tab`
+  on the reopened editor without typing each emit one `editRequest` with the
+  rejected text and the stored `previousValue`; adding, changing and removing
+  the entry while its editor is open leave the input's value and selection
+  range unchanged while `aria-invalid` and the description follow the entry;
+  after `focusCell` or an outside press discards the session, the next
+  opening starts from `draftText` again; adding an entry with `draftText`
+  announces its message once; changing only `draftText` announces nothing;
+  `Escape` emits nothing and leaves `cellErrors` and `data` unchanged (frozen
+  fixtures).
+- **Type test:** `draftText` is an optional `string | undefined` on
+  `DataGridCellError`, an entry with `draftText: undefined` type-checks under
+  `exactOptionalPropertyTypes`, and entries without it still type-check.
 - **Keyboard walkthrough (Playwright, `chromium-e2e`)** on the updated
   `data-grid/rejected-edit` fixture (Design 2, Build 3; estimates of 1 to 10
   days), asserting real focus with `toBeFocused()`, the editor value and ARIA
@@ -1760,6 +1793,10 @@ The implementation PR adds:
   5. `Enter`, type `12`, `Enter` again, so the application rejects it with
      `draftText: '12'`. A completed press on the focused Build's Estimate
      opens the editor with `12` wholly selected, as `Enter` does.
+  6. Give up: type `1`, the stored value, over the selection; `Enter` emits
+     one `editRequest` with `draftText: '1'` and `previousValue: 1`; the
+     application removes the entry. Focus is on the cell, which shows 1 with
+     no message. `Enter` opens with `1`; `Enter` again emits nothing.
 
   The new test is added to the manifest's automated keyboard evidence for
   `Enter`, `F2` and `Escape`, so `pnpm keyboard-evidence` covers it. The axe
@@ -1768,11 +1805,15 @@ The implementation PR adds:
 - **SSR:** an entry with `draftText` server-renders the same markup as one
   without, with no editor and no hydration warning.
 - **Docs:** the `data-grid/rejected-edit` example sets `draftText` from the
-  rejected request; the guide's
-  [Accept or reject an edit](/components/data-grid#accept-reject) section
-  explains reopening from `draftText`, clearing it on acceptance, and the
-  spread hazard above; the spec's acceptance-and-rejection example keeps the
-  default, so both paths stay documented. The manifest and generated API
-  tables are regenerated, and the Changeset is minor for `@ghostvue/vue`.
+  rejected request; the guide's [Accept or reject an
+  edit](/components/data-grid#accept-reject) section explains reopening from
+  `draftText`, clearing it on acceptance, and the spread hazard above, and
+  says that `Enter` or `Tab` on the reopened text without typing proposes it
+  again; the guide's [Edit a cell](/components/data-grid#editing) section
+  defines "changed" against the stored value's text instead of "that starting
+  text", and adds that after reopening from `draftText` a draft that differs
+  from it counts as changed too; the spec's acceptance-and-rejection example
+  keeps the default, so both paths stay documented. The manifest and generated
+  API tables are regenerated, and the Changeset is minor for `@ghostvue/vue`.
 - **Manual:** no new manual check before `stable`; the existing NVDA + Firefox
   and VoiceOver + Safari review includes reopening a rejected edit.

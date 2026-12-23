@@ -1614,15 +1614,22 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
 ### Scale domain {#line-chart-reference-lines-domain}
 
 - **Automatic domain.** The kept reference values join the measured values
-  when the y domain is computed. The domain runs from
-  `min(0, smallest measured value, smallest reference value)` to the rounded
-  tick at or above `max(0, largest measured value, largest reference value)`,
-  so a limit is always on the scale, even when every value is below it. Zero
+  when the y domain is computed. The domain runs from the rounded tick at or
+  below `min(0, smallest measured value, smallest reference value)` to the
+  rounded tick at or above
+  `max(0, largest measured value, largest reference value)`, so a limit is
+  always on the scale, even when every value is below it. Values 0 to 6 with
+  a line at 8 give `[0, 8]`; with a line at -3 they give `[-4, 6]`. Zero
   stays on the scale ([L11](#line-chart-decisions)). With no measured values
   and no reference lines, the domain is `[0, 1]` as today.
 - **Ticks.** The integer-only test still reads the measured values and the
   domain only. A fractional reference value (such as 0.8) does not make
-  ticks fractional on integer data; the line falls between ticks.
+  ticks fractional on integer data; the line falls between ticks. The one
+  exception is a chart with no measured value other than 0 (no values yet,
+  or only zeros): the reference values alone set the top of the scale, so
+  the test reads the kept reference values too. A limit of 0.005 over four
+  weeks of 0 gets the domain `[0, 0.005]`, not `[0, 1]` with the line one
+  pixel above the baseline.
 - **Fixed `yDomain`.** The fixed domain is used as given and reference
   values do not change it. A reference line on or inside the domain is drawn
   (a value equal to a bound is drawn at that bound). A line outside it is
@@ -1648,14 +1655,28 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
 - **Label.** One `<text data-part="reference-label">` per drawn entry, with
   `fill="currentColor"`, inside the plotting region at its start side (the
   left in LTR, the right in RTL, with `text-anchor` to match), 4 pixels from
-  the region edge and 4 pixels above the line. When the line is within one
-  label line height (16 pixels) of the region top, the label sits below the
-  line instead. Labels closer than one line height are pushed apart
-  vertically in array order by the same rule as direct labels. Labels are
-  drawn in every layout, including narrow, because the label is the line's
-  main non-color cue. They are not truncated; the guide recommends short
-  labels. A series drawn through the label paints over it; the label's text
-  is also in the summary and the caption.
+  the region edge. A label takes a box one label line height (16 pixels) tall,
+  with its text centered in the box (`dominant-baseline="middle"`, as direct
+  labels are). Labels are placed in the vertical order of their lines, top
+  first; lines at the same position keep array order. A label sits above its
+  line, its box ending 4 pixels above the line. When that box would start
+  above the region top or overlap a label already placed, the label sits below
+  its line instead, its box starting 4 pixels below the line, and moves
+  further down only as far as needed to clear the labels already placed. When
+  that box would end below the region bottom, the label goes above its line
+  after all, and the labels already placed move up, nearest first, only as far
+  as needed to clear it. So no label leaves the region at the bottom, and
+  labels keep the order of their lines. The direct-label rule is not reused:
+  it orders labels by their own position, which would swap the labels of a
+  line at the region top and a line just below it. When drawn lines are at
+  least 20 pixels apart and no label needs the region-bottom step, every label
+  is beside its own line and crosses no line and no other label. Closer lines
+  cannot all be labelled cleanly, and a label can cross a neighboring line;
+  the guide recommends few, well separated lines. Labels are drawn in every
+  layout, including narrow, because the label is the line's main non-color
+  cue. They are not truncated; the guide recommends short labels. A series
+  drawn through the label paints over it; the label's text is also in the
+  summary and the caption.
 - **Attributes.** `reference-line` and `reference-label` carry
   `data-reference-index`. Both are added to the `data-part` list in
   [Rendering and customization](#rendering-and-customization), with
@@ -1703,11 +1724,17 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
   neutral, so it neither reuses a status meaning nor takes a color a series
   may use. No new token is needed, so this amendment does not depend on the
   separate proposal for categorical series color tokens.
-- **Forced colors.** Under `forced-colors: active`, `currentColor` resolves to
-  a system color, which may be the same as every series'. The line stays
-  distinct without color: it carries a visible text label, has no markers,
-  and uses a 1-pixel long dash that no series uses. The example needs no
-  forced-colors rule for it.
+- **Forced colors.** Under `forced-colors: active`, an unstyled chart draws
+  the line and label in the root's forced text color, which may be the same
+  as every series'. The line stays distinct without color: it carries a
+  visible text label, has no markers, and uses a 1-pixel long dash that no
+  series uses. A color that a stylesheet sets on a part inside the `<svg>`
+  is not replaced in forced colors (Chromium keeps author colors there), so
+  the example's `text.muted` color would stay and can fall to about 2:1 or
+  less against the forced background (`#334155` on a black `Canvas`). The
+  example stylesheet therefore sets `reference-line` and `reference-label`
+  to `CanvasText` under `@media (forced-colors: active)`, and the guide
+  tells applications that color these parts to do the same.
 - **Print.** The line and label are strokes and text, so they print without
   background graphics, and the same non-color cues hold in grayscale.
 
@@ -1757,8 +1784,13 @@ stay out."
   the label as above.
 - Performance: O(reference lines) per relayout and two elements per line.
   The budget fixture has no reference lines, so its DOM counts and timing
-  budgets are unchanged. If the `pnpm size` entry grows, it is re-set with
-  `pnpm size:write`; the 10,000-byte review threshold still applies.
+  budgets are unchanged. The `pnpm size` entry
+  `@ghostvue/vue:GhostLineChart` is 12,400 bytes today, already above the
+  10,000-byte review threshold in
+  [Measurements and budgets](#line-chart-budgets). An implementation that
+  fits the current entry changes nothing; raising the entry with
+  `pnpm size:write` needs the maintainer's approval in the implementation
+  pull request.
 - This amendment is documentation only and needs no Changeset.
 
 ### Review questions {#line-chart-reference-lines-questions}
@@ -1796,14 +1828,19 @@ stay out."
 
 The implementation PR adds:
 
-- **Unit tests (internal model):** the automatic domain with a reference
-  value above every measured value, below zero, and between ticks (0.8 on
-  integer data keeps integer ticks); no measured values with one reference
-  line; a fixed domain keeps its bounds, draws a line on a bound and drops a
-  line outside it; non-finite values and empty labels are dropped; label
-  placement above the line, below it near the region top, pushed apart for
-  two close lines, and mirrored in RTL; the default `referenceLineSummary`
-  text for one and for two lines.
+- **Unit tests (internal model),** at the default size: the automatic domain
+  with a reference value above every measured value (0 to 6 with a line at 8
+  gives `[0, 8]`), below zero (a line at -3 gives `[-4, 6]`), and between
+  ticks (0.8 on integer data keeps integer ticks); no measured values with one
+  reference line; only zeros with a line at 0.005 gives `[0, 0.005]`; a fixed
+  domain keeps its bounds, draws a line on a bound and drops a line outside
+  it; non-finite values and empty labels are dropped; label placement above
+  the line, below it near the region top, for two close lines (10 and 9 on
+  `[0, 10]`: both labels below their own lines, in line order, for either
+  array order), for two close lines near the region bottom (12 pixels apart,
+  the lower one at the lowest data position: both labels inside the region, in
+  line order), for two lines with the same value, and mirrored in RTL; the
+  default `referenceLineSummary` text for one and for two lines.
 - **Vue component tests** on the [fixture](#line-chart-fixture) with
   `referenceLines: [{ value: 8, label: 'Capacity' }]`:
   - one `reference-line` and one `reference-label` with
@@ -1822,7 +1859,18 @@ The implementation PR adds:
   - development warnings for a non-finite value, an empty label, and a line
     outside a fixed `yDomain`, which is not drawn but is still in the text;
   - replacing `referenceLines` while a cell is focused keeps focus and the
-    Tab stop and sends nothing to the status element.
+    Tab stop and sends nothing to the status element;
+  - with `[{ value: 20, label: 'Capacity' }]`, above every fixture value,
+    the largest y tick text is 20 (15 without the line) and the
+    `reference-line` is at that tick's grid line; with a fixed `yDomain` the
+    tick texts are the same with and without the line;
+  - at a narrow `initialSize` the `reference-label` is still rendered, and
+    with `dir="rtl"` it is at the right edge of the plotting region with the
+    matching `text-anchor`;
+  - with an invalid entry before a valid one, the valid entry's parts carry
+    `data-reference-index="0"`;
+  - with no series, the empty state renders no `reference-line`, no
+    `reference-label` and no reference line text.
 - **SSR test:** the fixture with a reference line server-renders and
   hydrates without mismatch warnings.
 - **Type test:** `referenceLines` accepts a readonly array of
@@ -1838,8 +1886,11 @@ The implementation PR adds:
   table opens. The test is added to the manifest's automated keyboard
   evidence for the keys it presses, so `pnpm keyboard-evidence` covers it.
   The axe scan gains the example with the table closed and open, in light
-  and dark, and a check with `forcedColors: 'active'` that the label is
-  rendered and the line keeps its dash.
+  and dark, and a check with `forcedColors: 'active'`, in the light theme
+  with a dark emulated color scheme, that the label is rendered, the line
+  keeps its dash, and the computed color of both equals the chart root's.
+  The narrow layout check (375 pixels) gains the example: the label is
+  visible and the page does not scroll horizontally.
 - **Screen reader notes.** The NVDA + Firefox and VoiceOver + Safari checks
   in [Assistive technology expectations](#assistive-technology-expectations)
   add: browse mode reads the reference line text once in the summary and
@@ -1851,9 +1902,11 @@ The implementation PR adds:
   `{ value: 8, label: 'Capacity' }`), listed in the manifest's `examples`; a
   guide section on reference lines that shows it, says what they are not
   (not data, not focusable, not in the legend or table body) and recommends
-  short labels; the guide's non-goal sentence updated to the
+  short labels and few, well separated lines; the guide's non-goal sentence
+  updated to the
   [revised non-goal](#line-chart-reference-lines-non-goal). The shared
   example stylesheet, kept identical in every line chart example, gains the
-  `reference-line`, `reference-label` and `caption-reference-lines` rules.
+  `reference-line`, `reference-label` and `caption-reference-lines` rules,
+  including the forced-colors rule for the first two.
   The manifest's prop and part descriptions and the generated API tables
   are regenerated.

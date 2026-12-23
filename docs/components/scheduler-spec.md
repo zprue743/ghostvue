@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > the dependent implementation work. Approval does not assign an
 > implementation release.
 
-> **Amendment (proposed 2026-12-23, awaiting maintainer review):** the
+> **Amendment (approved 2026-12-23, not yet implemented):** the
 > Reschedule editor shows a non-blocking note under its fields when the draft
 > starts outside `range`, and Save still sends the request. One message
 > member is added. See the
@@ -829,7 +829,7 @@ its wording is neutral.
   towards the range but not further out. When both bounds are 0 (an event
   longer than the range, or clipped at both ends), the event has no drag
   target. The editor has no range restriction. The application extends
-  `range` when it wants other times reachable by dragging. The proposed
+  `range` when it wants other times reachable by dragging. The approved
   [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
   adds a note, not a restriction, when an editor draft starts outside the
   range; clamping is unchanged.
@@ -887,7 +887,7 @@ its wording is neutral.
   proposed interval overlaps other shown events, `draftOverlaps`
   ("Overlaps Design review."). Both are part of the Save button's
   description. The overlap note is information and never blocks Save
-  ([S13](#scheduler-decisions)). The proposed
+  ([S13](#scheduler-decisions)). The approved
   [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
   adds a third such note when the draft starts outside `range`.
 
@@ -2201,18 +2201,23 @@ size:write` rule (measured gzip plus 10%, rounded up to the next 100 bytes).
   stop calling the Gantt recipe "the one exception" with its own print rules,
   and name the scheduler recipe too.
 
-## Out-of-range draft note amendment (proposed) {#scheduler-out-of-range-note-amendment}
+## Out-of-range draft note amendment (approved) {#scheduler-out-of-range-note-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
-> maintainer chose this direction: when the Reschedule editor's draft starts
-> outside the visible `range`, the editor shows a note under the fields and
-> Save still sends the request. The note never blocks, clamps or corrects
-> anything. This section records the contract for review. It adds one member
-> to the exported `SchedulerMessages` type and no prop, event, slot or exposed
-> member, so the implementation carries a minor Changeset for
-> `@ghostvue/vue`. Until it is approved, the sections above stay the
-> contract.
+> **Approved 2026-12-23** on behalf of @zprue743 under the maintainer's
+> standing delegation for reviewed specs, after an independent review whose
+> recommended changes were all applied; the changes and this approval are
+> recorded in [PR #951](https://github.com/zprue743/ghostvue/pull/951). The
+> proposed answers to both [review
+> questions](#scheduler-out-of-range-note-questions) are accepted. **Not yet
+> implemented**: until it ships, the editor behaves as the sections above
+> describe. When the Reschedule editor's draft starts outside the visible
+> `range`, the editor shows a note under the fields and Save still sends the
+> request. The note never blocks, clamps or corrects anything. It adds one
+> member to the exported `SchedulerMessages` type and no prop, event, slot or
+> exposed member, so the implementation carries a minor Changeset for
+> `@ghostvue/vue`. Design approval only; no implementation release is
+> assigned.
 
 ### Problem {#scheduler-out-of-range-note-problem}
 
@@ -2227,20 +2232,20 @@ so the draft is 10:15 PM on Wednesday, June 9: a day late, and more than 16
 hours after the end of the timeline.
 
 Nothing in the editor shows this. The end preview reads "Ends 11:15 PM. 1
-hour.", which looks right, and the overlap note is empty because no shown
-event can overlap an interval that lies wholly outside the range. A drag could not produce this
-start, because a drag is clamped to the range
-([Range clamping](#scheduler-snapping)), but the editor has no range
-restriction. If the application accepts the request, the event leaves the
-view and the scheduler announces `movedOutOfView` ("Batch run moved. It is
-no longer shown."). That wording is neutral on purpose: the scheduler cannot
-tell a move outside the range from filtering or deletion
+hour.", which looks right, and the overlap note is empty here: outside the
+range it can name only a shown event that is clipped at the range end and
+still running at that time. A drag could not produce this start, because a
+drag is clamped to the range ([Range clamping](#scheduler-snapping)), but the
+editor has no range restriction. If the application accepts the request, the
+event leaves the view and the scheduler announces `movedOutOfView` ("Batch run
+moved. It is no longer shown."). That wording is neutral on purpose: the
+scheduler cannot tell a move outside the range from filtering or deletion
 ([State model](#state-model)). So the planner first learns of the mistake
 after it is saved, and not where it went.
 
 ### Decision {#scheduler-out-of-range-note-decision}
 
-The maintainer chose a non-blocking note:
+The direction is a non-blocking note:
 
 - The editor shows a note under the fields while the draft would request a
   start outside `range`. The note names the draft's start date and time and
@@ -2385,32 +2390,53 @@ Cases this pins down:
   tick, as outcomes are ([Async behavior](#async-behavior)). This is a polite
   status message, not an alert, and not assertive like a field error,
   because nothing is wrong with the draft. The planner hears it as they
-  leave the field, without having to find it.
-- **Occurrence choices are not announced.** An occurrence choice can make the
-  note appear, and each arrow key in the occurrence group changes its text
-  (the offset and "first" or "second"). Announcing each would talk over the
-  radio group's own reading, so the note updates silently there and is read
-  in Save's description.
+  leave the field, without having to find it. A date chosen in the calendar
+  commits as the calendar closes. Its message is sent after the editor is
+  interactive again (the calendar's modal layer keeps the editor inert
+  while it is open), so the message is not lost with the calendar.
+- **Occurrence choices.** A choice that makes the note appear is announced
+  once, as above, because `Enter` in the occurrence group saves without
+  focus reaching Save. After that, each arrow key in the group changes only
+  the note's offset and "first" or "second". Announcing each would talk
+  over the radio group's own reading, so those changes are silent and are
+  read in Save's description.
 - **Not announced** when the note clears, when it stays the same, when Save
   validates, when the editor opens, when it enters Pending (an `Enter`
   commit's own announcement, below, still stands), or when it appears,
   changes or clears because `range`, `timeZone` or the event's times changed.
   Those changes come from the application, which already knows; a change to
   the event's times is announced as `changedElsewhere` with `reviewDraft`
-  ([Editor](#scheduler-editor)). In all of these cases the note is still
-  visible and in Save's description.
+  ([Editor](#scheduler-editor)). Except when it has cleared, the note is
+  still visible and in Save's description.
+- **No stale status text.** When the note clears, or its text changes
+  without an announcement, and the editor's status element still holds the
+  note's earlier text, the scheduler empties the status element. Emptying it
+  is not announced. A screen reader that reads through the dialog therefore
+  never finds a note that no longer applies. Any other message in the status
+  element is left alone.
 - **`Enter` that commits and saves.** `Enter` in Start time or the Date field
-  commits the field and then acts as Save in one keystroke. If the commit
-  makes the note appear, it is announced as above and the request is still
-  sent. The scheduler does not hold the request back. An outcome announced
-  later replaces it in the status element. Which outcome message follows is
-  unchanged: an accepted interval that no longer intersects the range gets
-  `movedOutOfView` ("It is no longer shown."), and an accepted clipped
-  interval (a start before `range.start` with its end inside the range) is
-  still shown, so it gets `moved`.
+  commits the field and then acts as Save in one keystroke, and the scheduler
+  does not hold the request back. So on this path the note never comes
+  before the request. If the commit makes the note appear, the note is
+  rendered and sent to the status element as above while the request is
+  already outstanding, and both stay while the editor is Pending. When the
+  outcome settles in the same tick (a synchronous outcome, or a promise that
+  is already resolved), the editor closes or returns to Editing before the
+  browser paints: on an acceptance the planner neither sees nor hears the
+  note, only the outcome, and on a rejection the note is shown with the
+  reason and only the reason is announced. A click on Save straight from
+  the field also sends the request without a pause; the note appears when
+  the field loses focus at the press. An application that must not accept
+  such a move unnoticed rejects it with a reason or extends `range`; the
+  guide says so. An outcome announced later replaces the note in the status
+  element. Which outcome message follows is unchanged: an accepted interval
+  that no longer intersects the range gets `movedOutOfView` ("It is no
+  longer shown."), and an accepted clipped interval (a start before
+  `range.start` with its end inside the range) is still shown, so it gets
+  `moved`.
 - **Assistive technology table.** One row is added to
   [Assistive technology expectations](#assistive-technology-expectations):
-  "Draft start classified outside the range (Start time blur or date commit) |
+  "Draft start classified outside the range (Start time blur, date commit, or the occurrence choice that first shows the note) |
   `draftOutsideRange`, polite, through the editor's status element."
 
 ### What does not change {#scheduler-out-of-range-note-unchanged}
@@ -2431,9 +2457,13 @@ Cases this pins down:
   scheduler still cannot tell a move outside the range from deletion, and the
   note does not suggest otherwise.
 - **Overlap note.** Unchanged. It is still computed from the whole proposed
-  interval against the shown events. For an interval that does not intersect
-  the range it is empty, and the out-of-range note is what tells the planner
-  why. For a clipped proposal (a start before `range.start` with its end
+  interval against the whole authoritative times of the shown events,
+  including the part of a clipped event that lies outside the range. For an
+  interval that does not intersect the range it is usually empty, and the
+  out-of-range note is what tells the planner why. It is not always empty: a
+  draft at 10:15 PM on June 9 overlaps a shown event that runs from 4:00 AM
+  to 11:30 PM on June 9 (clipped at the range end), and then both notes are
+  shown. For a clipped proposal (a start before `range.start` with its end
   inside the range) it can list shown events the interval overlaps, and the
   two notes are shown together, in the order given under
   [Rendering and relationships](#scheduler-out-of-range-note-rendering).
@@ -2455,23 +2485,33 @@ Cases this pins down:
 
 ### Review questions {#scheduler-out-of-range-note-questions}
 
+Resolved 2026-12-23: both proposed answers are accepted as written.
+
 #### Announce the note, or only describe Save {#scheduler-out-of-range-note-question-announce}
 
 The overlap note is never announced; it is only part of Save's description
 ([Typed times](#scheduler-typed-times)). The out-of-range note is announced
-once when a field commit makes it appear.
+once when a field commit or an occurrence choice makes it appear.
 
 - **Proposed answer: announce it, politely.** The mistake it reports is easy
-  to miss and expensive to save, and a planner who reaches Save by pressing
-  `Enter` in Start time never focuses Save, so a description alone is never
-  read. The announcement is polite and once per change, so it does not
-  interrupt typing or repeat. Known cost: `Tab` from Start time lands on Save
-  when no occurrence field is shown, so in that one path a screen reader
-  reads the note twice, once in Save's description and once as the status
-  message.
+  to miss and expensive to save, and Save's description is read only when
+  focus lands on Save after the note appeared. A Date commit moves focus to
+  the calendar button or keeps it in the field, `Shift+Tab` leaves Start
+  time away from Save, and a screen reader can be set not to read
+  descriptions, so on those paths a description alone is never heard. The
+  announcement is polite and once per change, so it does not interrupt
+  typing or repeat. It is not a warning before the request for a planner who
+  saves with `Enter` in the field: there the request is sent in the same
+  keystroke ([Announcement](#scheduler-out-of-range-note-announcement)), and
+  the announcement is heard while the request is pending, or not at all when
+  the outcome settles at once. Known cost: `Tab` from Start time lands on
+  Save when no occurrence field is shown, so in that one path a screen
+  reader reads the note twice, once in Save's description and once as the
+  status message.
 - **Alternative:** describe Save only, as for overlaps. Observable
-  consequence: keyboard users who save with `Enter`, and screen reader users
-  who do not stop on Save, get no warning before the request is sent.
+  consequence: a screen reader user hears the note only when focus lands on
+  Save after it appeared, and never after an `Enter` save, even while the
+  request is pending.
 
 #### Warning or info tone {#scheduler-out-of-range-note-question-tone}
 
@@ -2512,6 +2552,9 @@ The implementation PR adds:
     6:00 PM) shows the overlap note and this note together, in that order in
     Save's `aria-describedby`; its acceptance announces `moved`, not
     `movedOutOfView`;
+  - a draft wholly outside the range (Batch run to 10:15 PM June 9), with an
+    event added from 4:00 AM to 11:30 PM June 9, shows the overlap note for
+    that event and this note together;
   - the note stays while Pending, including after an optimistic update makes
     the authoritative start equal to the requested one; after a rejection it
     is shown again for the kept draft;
@@ -2519,12 +2562,20 @@ The implementation PR adds:
     the alert; Save's `aria-describedby` order (end preview, overlap note,
     this note, rejection alert); no `aria-invalid` on either field, and the
     note's ID is not in either field's `aria-describedby`;
-  - the editor's status element receives the note once when a Start time
-    blur or Date commit makes it appear, and again when one changes its
-    text; nothing when it clears or stays the same, on an occurrence choice,
-    or when a `range`, `timeZone` or event-time change shows, changes or
-    clears it; with a pending outcome, `Enter` in Start time announces it and
-    sends the request;
+  - the editor's status element receives the note once when a Start time blur,
+    a Date commit or an occurrence choice makes it appear, and again when a
+    blur or Date commit changes its text; when the note clears, or a later
+    occurrence choice changes its text, the status element is emptied if it
+    still holds the earlier text and is left alone if it holds another
+    message; nothing when it stays the same, or when a `range`, `timeZone` or
+    event-time change shows, changes or clears it; with a pending outcome,
+    `Enter` in Start time announces it and sends the request; with an outcome
+    that settles in the same tick, `Enter` sends one request and only the
+    outcome is announced (`movedOutOfView` on an acceptance; on a rejection
+    the reason, with the note shown beside it);
+  - choosing a day in the calendar that puts the start outside the range
+    shows the note, and the status element receives it after the calendar
+    has closed and the editor is no longer `inert`;
   - a `timeZone` change rewrites the note's text in the new zone and keeps it
     shown;
   - a `messages.draftOutsideRange` override replaces the text, and the
@@ -2544,17 +2595,18 @@ The implementation PR adds:
      Save's `aria-describedby`, the editor's status element has the same
      text, and neither field has `aria-invalid`. No request yet.
   3. `Shift+Tab` back to the Date input, replace its text with `2027-06-08`,
-     and press `Tab` to commit. The note is gone and the status element did
-     not change. `Tab` to Save and press `Enter`: one request with
+     and press `Tab` to commit. The note is gone and the status element is
+     empty. `Tab` to Save and press `Enter`: one request with
      `proposed.start` 10:15 PM on June 8. The example accepts; focus returns
      to Batch run's row at its new place, and `moved` is announced.
   4. `Enter` reopens Batch run (Date 2027-06-08). In Start time, replace the
      text with `5:00 PM` and press `Enter`. The same keystroke commits the
-     time, shows the note ("Starts Tuesday, June 8 at 5:00 PM, outside the
-     times shown.") and sends one request for 5:00 PM on June 8; nothing
-     blocks it. The example accepts, the editor closes, `movedOutOfView`
-     ("Batch run moved. It is no longer shown.") is announced, and focus
-     recovers to Handover's row.
+     time and sends one request for 5:00 PM on June 8; nothing blocks it.
+     While the request is outstanding, the pending editor shows the note
+     ("Starts Tuesday, June 8 at 5:00 PM, outside the times shown.") and its
+     status element has the same text. The example then accepts, the editor
+     closes, `movedOutOfView` ("Batch run moved. It is no longer shown.") is
+     announced, and focus recovers to Handover's row.
 
   The test is added to the manifest's automated keyboard evidence for
   `Enter`, `Tab` and `Shift+Tab`, so `pnpm keyboard-evidence` covers it. The
@@ -2566,19 +2618,22 @@ The implementation PR adds:
   interrupting the field or button being read (and, when focus lands on
   Save, also in Save's description, the known cost in the
   [first review question](#scheduler-out-of-range-note-question-announce));
-  the fields are not announced as invalid; and fixing the date is silent. Recorded with the existing
-  manual review before the manifest leaves `experimental`; no new manual gate.
+  the fields are not announced as invalid; fixing the date is silent; and
+  choosing an out-of-range date in the calendar speaks the note after focus
+  returns to the calendar button. Recorded with the existing manual review
+  before the manifest leaves `experimental`; no new manual gate.
 - **SSR:** no new test; the editor is never server-rendered.
 - **Docs:** a new executable example `examples/scheduler/overnight-shift.vue`
-  (the overnight fixture, accepting every move and extending nothing),
-  listed in the manifest's `examples`; a guide section after
-  [Wire `requestReschedule` to a save](/components/scheduler#request-reschedule)
-  that walks through the overnight case, shows the note, explains that Save
-  still sends the request, and shows an application that rejects or extends
-  `range` when it needs to; the guide's
-  [Accessibility](/components/scheduler#accessibility) list gains the polite
-  announcement. The manifest's `messages` description, `draft-outside-range`
-  in its styling hooks, and the generated API tables are regenerated.
+  (the overnight fixture, accepting every move after a short delay, as the
+  team calendar example does, and extending nothing), listed in the manifest's
+  `examples`; a guide section after [Wire `requestReschedule` to a
+  save](/components/scheduler#request-reschedule) that walks through the
+  overnight case, shows the note, explains that Save still sends the request,
+  and shows an application that rejects or extends `range` when it needs to;
+  the guide's [Accessibility](/components/scheduler#accessibility) list gains
+  the polite announcement. The manifest's `messages` description,
+  `draft-outside-range` in its styling hooks, and the generated API tables are
+  regenerated.
 
 ## Overlap predicate and event attributes amendment (proposed) {#scheduler-overlap-amendment}
 
@@ -2614,10 +2669,14 @@ shown events whose times intersect then overlaps
   reads "Overlaps South comet watch and North calibration", and for this
   application only North calibration is a conflict. A screen reader user
   hears cross-resource conflicts on rows and after moves.
-- **Resources cannot be told apart.** The scheduler sets no attribute that
-  comes from the record, so an application cannot color or mark the event
-  blocks by resource without wrapping the `event` slot content, which does
-  not reach the positioned row or its block border.
+- **Resources are awkward to tell apart.** Apart from `data-event-id`, the
+  scheduler sets no attribute that comes from the record. Today an
+  application can color or mark the event blocks by resource only by
+  replacing the `event` slot content with its own marked element and
+  selecting the positioned row from it with `:has()`, for example
+  `[data-part='row']:has([data-resource='north'])`. That works, but it needs
+  the slot replaced for every event and ties the row's styling to slot
+  markup.
 
 Resource rows are a recorded [non-goal](#non-goals), and the booking-policy
 non-goal says overlaps are "displayed and described as supplied, never
@@ -2666,6 +2725,11 @@ Two types are exported from `@ghostvue/vue` with the other scheduler types:
  * that the pair does not overlap, for example because the events belong to
  * different resources. Must be pure, synchronous and symmetric, and should
  * decide from fields other than the times.
+ *
+ * Timeline lanes follow the same answers. Two events that share time and do
+ * not count as overlapping can get the same lane, so the timeline draws one
+ * over the other until application CSS, keyed by `eventAttrs`, places them
+ * apart.
  */
 export type SchedulerOverlapPredicate<
   TEvent extends SchedulerEvent = SchedulerEvent,
@@ -2678,7 +2742,7 @@ export type SchedulerOverlapPredicate<
  */
 export interface SchedulerEventAttrs {
   readonly class?:
-    string | readonly string[] | Readonly<Record<string, boolean>>
+    string | readonly string[] | Readonly<Record<string, boolean>> | undefined
   readonly [name: `data-${string}`]:
     string | number | boolean | null | undefined
 }
@@ -2754,10 +2818,15 @@ Two props are added to [Props and configuration](#props-and-configuration):
   today's maximum concurrency. The evidence includes a test that every
   existing fixture lays out identically with no predicate and with
   `() => true`.
-- **With the predicate**, the lane count can exceed a group's largest number
-  of simultaneous events. Lanes are assigned greedily in display order, and
-  a predicate need not describe an interval relation. Lanes stay
-  deterministic.
+- **With the predicate**, a group's lane count can exceed the largest number
+  of its events that all overlap one another, because lanes are assigned
+  greedily in display order and a predicate need not describe an interval
+  relation. It never exceeds the largest number of the group's events that
+  share an instant. For example, take A and B from 9:00 to 11:00 AM, C from
+  9:00 AM to 12:00 PM and D from 10:00 AM to 1:00 PM, with a predicate under
+  which only A and D, B and C, and C and D overlap. The lanes are 0, 0, 1
+  and 2: three lanes, though no three of the events overlap one another.
+  Lanes stay deterministic.
 - **Events that share time but do not overlap** are not kept apart. They
   are in different groups, or in one group without overlapping each other,
   so both can get the same lane and the same horizontal space: in the
@@ -2886,7 +2955,9 @@ South comet watch", and an acceptance announces "South survey moved to
     `data-reschedule-error`, `data-overlapping`, `data-clipped-start`,
     `data-clipped-end`, `data-state`, `data-repeated`, `data-direction`,
     `data-view` and `data-day`, and every name that starts with
-    `data-ghost-` (for example the root marker `data-ghost-scheduler`).
+    `data-ghost-` (for example the root marker `data-ghost-scheduler`) or
+    with `data-scheduler-`. Names are compared in ASCII lower case, as HTML
+    stores them, so `data-Pending` is `data-pending`.
     They are the [styling hooks](#rendering-and-customization) that the
     recipe and consumer CSS read, so an event could otherwise look pending,
     selected or previewing when it is not;
@@ -2894,9 +2965,15 @@ South comet watch", and an acceptance announces "South survey moved to
     addition is named in its Changeset, and the guide recommends an
     application-specific name such as `data-resource`.
 
-  The type allows only `class` and `data-*` names, so the first group is a
-  type error in TypeScript. The warnings cover JavaScript callers and the
-  `data-*` names a type cannot exclude.
+  The type names only `class` and `data-*`, but TypeScript reports another
+  name only where an object literal is checked against `SchedulerEventAttrs`
+  directly: an annotated variable or an annotated return type. The usual
+  inline callback, `(event) => ({ 'data-resource': event.resource, style: … })`,
+  compiles without an error, because excess properties are not checked on a
+  callback's inferred return type. Dropping the name at run time is
+  therefore the guarantee for every caller, TypeScript or JavaScript, and
+  the development warning is how a caller learns of it. The guide says so
+  next to the `eventAttrs` example.
 
 - **Style is not accepted.** The [public API standard](../standards/public-api.md#props-events-and-slots)
   rules out per-part style-object props, and inline style is where the
@@ -3038,8 +3115,10 @@ The implementation PR adds:
   - a shared event (maintenance, 10:00 to 10:15 AM, that the predicate
     says overlaps both resources) joins both resources into one group, and
     the lanes are deterministic;
-  - a predicate that is not an interval relation gives a lane count above
-    the group's concurrency, the same on every run;
+  - the four-event case under [Lanes](#scheduler-overlap-lanes) gives lanes
+    0, 0, 1 and 2 and a lane count of 3, the same on every run, and a
+    randomized check finds no lane count above the largest number of a
+    group's events that share an instant;
   - a throwing predicate counts as overlapping with one logged error per
     layout; a non-boolean answer counts as overlapping with one warning;
     only `false` removes an overlap;
@@ -3067,9 +3146,13 @@ The implementation PR adds:
     `data-*` name, and a `data-ghost-*` name;
   - a throwing `eventAttrs` leaves that event without attributes for that
     render and logs one error.
-- **Type tests:** both callbacks infer the component's `TEvent`, so
-  `event.resource` needs no cast; `SchedulerEventAttrs` rejects `role`,
-  `style` and `onClick` and accepts `class` and `data-resource`.
+- **Type tests,** on `GhostScheduler` in a template: both callbacks infer the
+  component's `TEvent`, so `event.resource` needs no cast, and an
+  `eventAttrs` callback that returns `class` (string, array and object) and
+  `data-resource` is accepted. An object literal annotated as
+  `SchedulerEventAttrs` rejects `role`, `style` and `onClick`. The fixture
+  also records that an inline callback returning `style` compiles, so the
+  run-time drop stays the tested guarantee.
 - **SSR:** server markup with both props on the two-resource fixture is
   identical across the `TZ` matrix and matches the hydrated client.
 - **Keyboard walkthrough (Playwright, `chromium-e2e`)** on the new
@@ -3081,8 +3164,12 @@ The implementation PR adds:
   `Enter` on South survey opens the editor, a Start time of `10:00 AM`
   shows "Overlaps South comet watch.", and Save sends one request; the
   example accepts, focus returns to South survey's row, and the status
-  element reads the `moved` text above. The focused row is checked to be
-  drawn above any row it shares space with. The test is added to the
+  element reads the `moved` text above. A second case mounts the same
+  fixture with the recipe and the predicate but without the example's
+  placement CSS, so South comet watch is drawn over North deep field: with
+  focus on each of the two rows in turn, the element at the center of the
+  focused row's event block (`document.elementFromPoint`) is inside that
+  row. The test is added to the
   manifest's automated keyboard evidence for the keys it presses, so
   `pnpm keyboard-evidence` covers it, and the axe scan gains the example in
   both views.
