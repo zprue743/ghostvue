@@ -51,6 +51,13 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
+> **Amendment (proposed 2026-12-23, awaiting maintainer review):** an
+> optional `referenceLines` prop draws horizontal lines at y values, such as
+> a limit, behind the series. They are not focusable, stay out of the legend
+> and point navigation, and are named once in the summary and the table
+> caption. One prop, two types and one message member are added. See the
+> [Reference lines amendment](#line-chart-reference-lines-amendment).
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -116,7 +123,10 @@ was charted.
 - **Live value announcements.** A value that changes while focused updates its
   name but is not announced.
 - **Dual y axes, logarithmic scales, annotations, reference lines, and
-  thresholds.**
+  thresholds.** The proposed
+  [Reference lines amendment](#line-chart-reference-lines-amendment) would
+  narrow this item to allow horizontal reference lines on the y axis only;
+  until it is approved, this item stands as written.
 - **A themed `GhostLineChart` in `@ghostvue/themes`.** This is the headless
   contract. The reference example styles its parts. The approved
   [themed recipe decision](#line-chart-themed-recipe-decision) keeps this
@@ -1483,3 +1493,367 @@ Alternative: an opt-in `recipes/line-chart.css` now that colors series with
 `primary` and the status tones. It would ship the problems in the first
 bullet of [Why not a recipe yet](#line-chart-recipe-reasons), and changing
 series colors after release would change every themed chart that imports it.
+
+## Reference lines amendment (proposed) {#line-chart-reference-lines-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
+> maintainer chose this direction: a small `referenceLines` prop of
+> `{ value, label }` entries for horizontal lines on the y axis only. They
+> are drawn behind the series, are not focusable, stay out of the legend and
+> point navigation, and are named once in the accessible description and
+> once in the values table caption. Vertical lines, bands and per-point
+> annotations are not added. Because this changes a recorded
+> [non-goal](#non-goals), it takes effect only after maintainer approval.
+> This section records the contract for review. It adds one optional prop,
+> two exported types and one member of the exported `LineChartMessages`
+> type, so the implementation carries a minor Changeset for `@ghostvue/vue`.
+> Until it is approved, the sections above stay the contract.
+
+### Problem {#line-chart-reference-lines-problem}
+
+An application that must show a limit on a chart, such as "capacity is 8
+issues a week", has one way to do it today: a third series with the same
+value at every point. That series is data as far as the chart knows. It gets
+a legend item, a marker shape and dash pattern, a row of focusable cells
+that the arrow keys walk through, a readout row, a column in the values
+table and an activation path. A keyboard or screen reader user has to step
+over 52 copies of the limit to compare two teams, and the table states the
+limit as if it were a measurement.
+
+### Decision {#line-chart-reference-lines-decision}
+
+- One optional prop, `referenceLines`, of `{ value, label }` entries. Each
+  draws one horizontal line across the plotting region at `value` on the y
+  scale, with its `label` beside it.
+- The lines are decoration in the drawing and text in two places: once in
+  the summary that describes the grid, and once in the values table caption.
+  They are not series, cells, rows, columns, legend items or readout rows.
+- One message member, `referenceLineSummary`, writes that text. No event,
+  slot, exposed member or `data-*` state attribute is added.
+
+Alternatives not taken:
+
+- **Document the constant-series workaround.** It keeps every problem listed
+  above, and each application pays it again.
+- **A general annotation layer** (vertical lines, shaded bands, per-point
+  notes, threshold coloring of the series). Each needs its own rendering,
+  text and, for per-point notes, keyboard model. None is needed for a limit
+  line, and each can be added later as its own prop without changing this
+  one.
+
+### Public API {#line-chart-reference-lines-api}
+
+Two types are added to [Types](#line-chart-types), and one member to
+`LineChartMessages`, after `tableCaption`. The `messages` prop keeps its
+`Partial<LineChartMessages>` type.
+
+```ts
+/**
+ * A horizontal line across the plot at one y value, such as a limit. It is
+ * not data: it is drawn behind the series, is not focusable, and is not in
+ * the legend, point navigation, the readout or the table body. Application
+ * records may extend this type; the chart reads it by reference and never
+ * clones or mutates it.
+ */
+export interface LineChartReferenceLine {
+  /** y value, in the units of the series values. Must be finite. */
+  readonly value: number
+  /**
+   * Plain text, not empty. Drawn beside the line, and used in the summary
+   * and the table caption. "Capacity"
+   */
+  readonly label: string
+}
+
+/** One reference line and its formatted value. */
+export interface LineChartReferenceLineText {
+  readonly line: LineChartReferenceLine
+  /** `formatValue(line.value)`, called without an observation, as for y ticks. */
+  readonly valueText: string
+}
+
+export interface LineChartMessages {
+  // … every existing member, unchanged …
+  /**
+   * Text for the reference lines, in `referenceLines` order. Rendered once
+   * after `summary` and once in the table caption, and only when at least
+   * one reference line is kept. "Reference line: Capacity at 8."; with two
+   * lines "Reference lines: Capacity at 8, Minimum at 2."
+   */
+  referenceLineSummary: (
+    lines: ReadonlyArray<LineChartReferenceLineText>,
+  ) => string
+}
+```
+
+| Prop             | Type                                    | Default | Notes                                                                                                                   |
+| ---------------- | --------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `referenceLines` | `ReadonlyArray<LineChartReferenceLine>` | `[]`    | Horizontal lines at y values, in array order. Drawn behind the series; named in the summary and the table caption only. |
+
+- **Kept entries.** An entry whose `value` is not finite, or whose `label`
+  is empty after trimming, is dropped with a development warning, as other invalid input
+  is ([invariants](#props-and-configuration)). Every other entry is kept,
+  including two with the same value. Entries have no key: the chart keeps
+  no state for a reference line, so array position is enough. The 0-based
+  position among kept entries is `data-reference-index`.
+- **`formatValue`.** Each kept entry's `valueText` is
+  `formatValue(line.value)` with `observation` `undefined`, as for y ticks.
+  The `formatValue` prop's note changes to "`observation` is `undefined`
+  for ticks and reference lines."
+- **Default English text.** `Reference line: ${label} at ${valueText}.` for
+  one entry, and `Reference lines: ` followed by each `${label} at
+${valueText}` joined with `, ` and a final `.` for more than one. The text
+  names the value because the summary and the caption are where a screen
+  reader user learns where the line is.
+- **Generic types.** `referenceLines` is not generic. Reference line
+  records are not passed back in any payload or slot; only
+  `referenceLineSummary` receives them, with the base type, as the other
+  messages receive base records.
+
+### Scale domain {#line-chart-reference-lines-domain}
+
+- **Automatic domain.** The kept reference values join the measured values
+  when the y domain is computed. The domain runs from
+  `min(0, smallest measured value, smallest reference value)` to the rounded
+  tick at or above `max(0, largest measured value, largest reference value)`,
+  so a limit is always on the scale, even when every value is below it. Zero
+  stays on the scale ([L11](#line-chart-decisions)). With no measured values
+  and no reference lines, the domain is `[0, 1]` as today.
+- **Ticks.** The integer-only test still reads the measured values and the
+  domain only. A fractional reference value (such as 0.8) does not make
+  ticks fractional on integer data; the line falls between ticks.
+- **Fixed `yDomain`.** The fixed domain is used as given and reference
+  values do not change it. A reference line on or inside the domain is drawn
+  (a value equal to a bound is drawn at that bound). A line outside it is
+  not drawn, and is not clipped to the edge, because a line drawn at the
+  edge would show a limit at a value it does not have. A development warning
+  names the first one. It stays in the summary and caption text, as a
+  clipped value's cell name still states its value.
+
+### Rendering {#line-chart-reference-lines-rendering}
+
+- **Order.** In the decorative `<svg>`, reference lines and their labels are
+  drawn after the axes, grid lines and `baseline`, and before the first
+  `series` group. So series lines, markers, the guide line and direct labels
+  are painted over them. A reference line at 0 is drawn over the baseline.
+  The grid layer is above the whole drawing, so pointer events and cell
+  positions do not change.
+- **Line.** One `<line data-part="reference-line">` per drawn entry, from
+  the start to the end of the plotting region at the entry's y position,
+  with `stroke="currentColor"`, `stroke-width="1"` and
+  `stroke-dasharray="12 4"`. It has no markers. The long dash matches no
+  series dash pattern (`6 4`, `1.5 3`, `6 3 1.5 3` or solid), and the 1-pixel
+  width is half a series line's.
+- **Label.** One `<text data-part="reference-label">` per drawn entry, with
+  `fill="currentColor"`, inside the plotting region at its start side (the
+  left in LTR, the right in RTL, with `text-anchor` to match), 4 pixels from
+  the region edge and 4 pixels above the line. When the line is within one
+  label line height (16 pixels) of the region top, the label sits below the
+  line instead. Labels closer than one line height are pushed apart
+  vertically in array order by the same rule as direct labels. Labels are
+  drawn in every layout, including narrow, because the label is the line's
+  main non-color cue. They are not truncated; the guide recommends short
+  labels. A series drawn through the label paints over it; the label's text
+  is also in the summary and the caption.
+- **Attributes.** `reference-line` and `reference-label` carry
+  `data-reference-index`. Both are added to the `data-part` list in
+  [Rendering and customization](#rendering-and-customization), with
+  `caption-reference-lines` (below). Internal grouping elements are not API.
+- **Not in the data surfaces.** The legend, direct labels, readout, grid
+  rows and cells, `aria-rowcount`, the table's header row, rows and cells,
+  and the status element are unchanged by reference lines.
+
+### Accessible text {#line-chart-reference-lines-text}
+
+- **Summary.** When at least one entry is kept,
+  `messages.referenceLineSummary(lines)` is added to the visually hidden
+  summary after `messages.summary(...)` and, when present, after
+  `messages.activateHint`, so the two instructions stay together. It is
+  joined with a space, as the activation hint is joined today. The grid's
+  `aria-describedby` already points at the summary, so the text is part of
+  the grid's description and is reached in browse mode before the grid.
+  Example: "Line chart, 2 series: Platform, Design. 12 points from Week 1 to
+  Week 12. Use the arrow keys to inspect values. Reference line: Capacity at
+  8." With an activatable value, "Press Enter to open a value." comes before
+  the reference line text.
+- **Table caption.** The `<caption>` keeps `messages.tableCaption(label)` and
+  adds the same text in a `<span data-part="caption-reference-lines">` after
+  it, separated by a space. It is rendered by the chart, not by
+  `tableCaption`, so an application that overrides `tableCaption` still gets
+  it. Example: "Weekly issue closures by team, exact values Reference line:
+  Capacity at 8." (The reference example shows the span on its own line.)
+- **Once each.** The text is not added to cell names, the grid's or rows'
+  names, the legend, the readout, table headers or announcements. The SVG
+  labels stay inside the `aria-hidden` drawing, so the line is not read a
+  third time.
+- **Changes.** A change to `referenceLines` updates the summary and caption
+  without an announcement, as a value change does
+  ([data changes](#state-model)).
+
+### Forced colors and print {#line-chart-reference-lines-cues}
+
+- **Color.** The headless output draws the line and label with
+  `currentColor`, so an unstyled chart shows them in the root's text color.
+  The reference example colors `reference-line` and `reference-label` with
+  the existing semantic token `text.muted` (`--ghost-text-muted`, fallback
+  `GrayText`), which it already uses for tick text. The theme contrast check
+  holds `text.muted` to WCAG AA text contrast against `surface.bg` in every
+  flagship palette and mode, more than the 3:1 a graphic needs. It is a
+  neutral, so it neither reuses a status meaning nor takes a color a series
+  may use. No new token is needed, so this amendment does not depend on the
+  separate proposal for categorical series color tokens.
+- **Forced colors.** Under `forced-colors: active`, `currentColor` resolves to
+  a system color, which may be the same as every series'. The line stays
+  distinct without color: it carries a visible text label, has no markers,
+  and uses a 1-pixel long dash that no series uses. The example needs no
+  forced-colors rule for it.
+- **Print.** The line and label are strokes and text, so they print without
+  background graphics, and the same non-color cues hold in grayscale.
+
+### What does not change {#line-chart-reference-lines-unchanged}
+
+- **Keyboard and focus.** The [keyboard table](#line-chart-keyboard), the
+  single plot Tab stop, the Tab order with the table open or closed, entry,
+  return and element identity are unchanged. Reference lines are never
+  focusable and never a stop for any key.
+- **Pointer and touch.** Inspection, press resolution and activation read
+  series only. A press on a reference line resolves as a press on empty plot
+  area does today.
+- **Data changes.** `referenceLines` joins the list of inputs that recompute
+  the layout. Markers move when the automatic domain changes; the Tab stop is
+  kept by keys as today and focus is not moved.
+- **Empty state.** With no points or no series, the chart renders the empty
+  state and no reference lines, as before.
+- **Activation and payloads.** `activate`, `activatable`, `focusPoint` and
+  `focusPlot` are unchanged.
+
+### Revised non-goal {#line-chart-reference-lines-non-goal}
+
+After approval, the [non-goal](#non-goals) reads: "**Dual y axes,
+logarithmic scales, annotations, and thresholds.** Horizontal reference
+lines at a y value are supported through `referenceLines`. Vertical
+reference lines, shaded bands or ranges, per-point annotations, and
+threshold behavior (recoloring or flagging values above or below a line)
+stay out."
+
+### Compatibility {#line-chart-reference-lines-compatibility}
+
+- `referenceLines` is optional with an empty default, so existing charts
+  render the same markup, domain and text.
+- The `messages` prop is `Partial<LineChartMessages>`, so passing messages is
+  unaffected. An application that declares a complete `LineChartMessages`
+  object by type gets a type error until it adds `referenceLineSummary`. An
+  application that translates every member as a partial object gets the
+  English default for the new text until it adds a translation, and only on
+  charts that use `referenceLines`. The component is `experimental`; the
+  minor Changeset for `@ghostvue/vue` names the new prop, types and member
+  and says both things.
+- A `formatValue` that treats `observation === undefined` as "format a tick"
+  now formats reference values the same way. The Changeset and the prop's
+  TSDoc say so.
+- SSR: reference lines render on the server at `initialSize` from the same
+  domain as the first client render, so hydration is unchanged. RTL mirrors
+  the label as above.
+- Performance: O(reference lines) per relayout and two elements per line.
+  The budget fixture has no reference lines, so its DOM counts and timing
+  budgets are unchanged. If the `pnpm size` entry grows, it is re-set with
+  `pnpm size:write`; the 10,000-byte review threshold still applies.
+- This amendment is documentation only and needs no Changeset.
+
+### Review questions {#line-chart-reference-lines-questions}
+
+#### Extend the automatic domain {#line-chart-reference-lines-question-domain}
+
+- **Proposed answer: yes.** A limit above every value is the case the line
+  exists for ("we never reached capacity"), and a line that is not drawn
+  cannot show it.
+- **Alternative:** fit the domain to measured values only, and treat
+  reference lines like a fixed domain treats them. Observable consequence:
+  the same chart drops its limit line as the data falls, and the visible
+  scale never shows how far below the limit the data is.
+
+#### A reference line outside a fixed domain {#line-chart-reference-lines-question-fixed}
+
+- **Proposed answer: not drawn, still named in the text,** with a
+  development warning.
+- **Alternative:** draw it on the plot edge with a state attribute, as a
+  clipped marker is. Observable consequence: a sighted user reads a limit at
+  the domain bound, a value the application never gave.
+
+#### Caption text in its own element {#line-chart-reference-lines-question-caption}
+
+- **Proposed answer: a chart-rendered span after `tableCaption(label)`.** It
+  keeps the text in the caption whatever `tableCaption` returns and keeps
+  `tableCaption`'s signature. Known cost: the two texts are joined by a space
+  with no punctuation between them, so the default reads "…, exact values
+  Reference line: …"; screen readers read it as one caption.
+- **Alternative:** pass the reference lines to `tableCaption` as a second
+  argument. Observable consequence: every existing `tableCaption` override
+  silently drops the reference line text from the caption.
+
+### Evidence {#line-chart-reference-lines-evidence}
+
+The implementation PR adds:
+
+- **Unit tests (internal model):** the automatic domain with a reference
+  value above every measured value, below zero, and between ticks (0.8 on
+  integer data keeps integer ticks); no measured values with one reference
+  line; a fixed domain keeps its bounds, draws a line on a bound and drops a
+  line outside it; non-finite values and empty labels are dropped; label
+  placement above the line, below it near the region top, pushed apart for
+  two close lines, and mirrored in RTL; the default `referenceLineSummary`
+  text for one and for two lines.
+- **Vue component tests** on the [fixture](#line-chart-fixture) with
+  `referenceLines: [{ value: 8, label: 'Capacity' }]`:
+  - one `reference-line` and one `reference-label` with
+    `data-reference-index="0"`, both before the first `series` group in the
+    drawing, with the dash and width above;
+  - the summary contains "Reference line: Capacity at 8." exactly once,
+    at the end, after the activation hint when one is shown;
+  - the open table's caption contains it exactly once, in
+    `caption-reference-lines`, also with a `tableCaption` override; the
+    table's header row, row count and cell texts equal those of the same
+    chart without reference lines;
+  - the legend items, direct labels, readout rows, grid `aria-rowcount`,
+    rows and cells, and their names equal those without reference lines;
+  - `formatValue` is called with the reference value and no observation;
+  - a `messages.referenceLineSummary` override replaces both texts;
+  - development warnings for a non-finite value, an empty label, and a line
+    outside a fixed `yDomain`, which is not drawn but is still in the text;
+  - replacing `referenceLines` while a cell is focused keeps focus and the
+    Tab stop and sends nothing to the status element.
+- **SSR test:** the fixture with a reference line server-renders and
+  hydrates without mismatch warnings.
+- **Type test:** `referenceLines` accepts a readonly array of
+  `LineChartReferenceLine`, and rejects an entry without `label` or with a
+  string `value`; `referenceLineSummary` is a member of `LineChartMessages`
+  with the signature above, and `messages` still accepts an object without
+  it.
+- **Keyboard path unchanged (Playwright, `chromium-e2e`):** on the new
+  example, every key in the [keyboard table](#line-chart-keyboard) is
+  pressed from the same start as on `line-chart/read-only`, asserting real
+  focus with `toBeFocused()` and the same sequence of focused cell names;
+  the Tab order is the plot and the disclosure button, unchanged when the
+  table opens. The test is added to the manifest's automated keyboard
+  evidence for the keys it presses, so `pnpm keyboard-evidence` covers it.
+  The axe scan gains the example with the table closed and open, in light
+  and dark, and a check with `forcedColors: 'active'` that the label is
+  rendered and the line keeps its dash.
+- **Screen reader notes.** The NVDA + Firefox and VoiceOver + Safari checks
+  in [Assistive technology expectations](#assistive-technology-expectations)
+  add: browse mode reads the reference line text once in the summary and
+  once in the caption; arrowing through cells never reads it. Recorded with
+  the existing manual review before the manifest leaves `experimental`; no
+  new manual gate.
+- **Docs:** a new executable example `examples/line-chart/limit-line.vue`
+  (the read-only two-series data with one limit line,
+  `{ value: 8, label: 'Capacity' }`), listed in the manifest's `examples`; a
+  guide section on reference lines that shows it, says what they are not
+  (not data, not focusable, not in the legend or table body) and recommends
+  short labels; the guide's non-goal sentence updated to the
+  [revised non-goal](#line-chart-reference-lines-non-goal). The shared
+  example stylesheet, kept identical in every line chart example, gains the
+  `reference-line`, `reference-label` and `caption-reference-lines` rules.
+  The manifest's prop and part descriptions and the generated API tables
+  are regenerated.
