@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -107,5 +107,48 @@ describe('@ghostvue/themes opt-in stylesheets (#386)', () => {
       // Published as standalone recipes/<slug>.css files.
       expect(localImports(file), file).toEqual([])
     }
+  })
+})
+
+describe('getting started import table', () => {
+  it('names every component opt-in recipe with its import line', () => {
+    // The "What a themed app imports from @ghostvue/vue" table once called
+    // components with a recipe "headless only". Each opt-in recipe that
+    // themes a component (it has a @ghostvue/vue manifest; layout.css styles
+    // plain elements) must appear there with the line an app copies.
+    const page = readFileSync(
+      resolve(process.cwd(), 'docs/getting-started.md'),
+      'utf8',
+    )
+    const components: string[] = []
+    for (const file of optInRecipeFiles()) {
+      const slug = file.replace(/^ghost-/, '').replace(/\.css$/, '')
+      const manifestPath = resolve(
+        process.cwd(),
+        `packages/vue/manifests/ghost-${slug}.manifest.json`,
+      )
+      if (!existsSync(manifestPath)) continue
+      const { name } = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+        name: string
+      }
+      components.push(name)
+      const row = page
+        .split('\n')
+        .find((line) => line.startsWith(`| \`${name}\``))
+      expect(row, name).toBeDefined()
+      expect(row, name).toContain(
+        `\`import '@ghostvue/themes/recipes/${slug}.css'\``,
+      )
+    }
+    // Guards the manifest lookup itself: a renamed manifest would skip rows.
+    expect(components).toEqual(
+      expect.arrayContaining([
+        'GhostBoard',
+        'GhostDataGrid',
+        'GhostGantt',
+        'GhostQueryBuilder',
+        'GhostScheduler',
+      ]),
+    )
   })
 })
