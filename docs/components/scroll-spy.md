@@ -160,7 +160,9 @@ The compound parts render `<nav>` → `<ol>` → `<li>` → `<a href="#...">` vi
 is exposed as `--ghost-scroll-spy-progress` and
 `--ghost-scroll-spy-section-progress` on the root without per-frame Vue
 re-renders. Both progress values stay at zero when there are no
-measurable targets.
+measurable targets. The example's short style block is a starting point to
+copy: it marks the current section's link through `[data-state="active"]` with
+an accent bar and bold text.
 
 When enabled, `GhostScrollSpyLink` forwards its default fragment or explicit
 `href` to a custom link component passed through `as`.

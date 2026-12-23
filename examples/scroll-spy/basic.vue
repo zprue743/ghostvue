@@ -98,4 +98,28 @@ import {
 .scroll-spy-basic__section {
   min-block-size: 70vh;
 }
+
+/* Bare state styles keyed on the parts' data hooks; copy and restyle. */
+.scroll-spy-basic [data-part='list'] {
+  margin: 0;
+  padding: 0;
+  border-inline-start: 1px solid var(--ghost-border-default, GrayText);
+  list-style: none;
+}
+
+.scroll-spy-basic [data-part='link'] {
+  display: block;
+  margin-inline-start: -1px;
+  padding: 0.25rem 0.75rem;
+  border-inline-start: 2px solid transparent;
+  color: var(--ghost-text-muted, GrayText);
+  text-decoration: none;
+}
+
+/* The active link also carries aria-current="location". */
+.scroll-spy-basic [data-part='link'][data-state='active'] {
+  border-inline-start-color: var(--ghost-action-primary-bg, Highlight);
+  color: var(--ghost-text-default, CanvasText);
+  font-weight: 600;
+}
 </style>
