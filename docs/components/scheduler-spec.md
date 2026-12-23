@@ -2214,7 +2214,7 @@ hours after the end of the timeline.
 
 Nothing in the editor shows this. The end preview reads "Ends 11:15 PM. 1
 hour.", which looks right, and the overlap note is empty because no shown
-event can overlap a start outside the range. A drag could not produce this
+event can overlap an interval that lies wholly outside the range. A drag could not produce this
 start, because a drag is clamped to the range
 ([Range clamping](#scheduler-snapping)), but the editor has no range
 restriction. If the application accepts the request, the event leaves the
@@ -2292,7 +2292,10 @@ export interface SchedulerMessages {
 "Outside the range" means the proposed start instant is before `range.start`
 or at or after `range.end` (`end` is exclusive, as everywhere in the
 scheduler). Instants are compared with `compare()`, never by their fields.
-The end of the proposed interval is not considered.
+The end of the proposed interval is not considered: a clipped proposal (a
+start before `range.start` with its end inside the range) shows the note even
+though the event would stay shown, because its start is still outside the
+times shown, as the decision requires.
 
 - **Editing.** The note is shown when all of these hold:
   1. `range` is valid (`range.end` is after `range.start`);
@@ -2321,18 +2324,19 @@ The end of the proposed interval is not considered.
 
 Cases this pins down:
 
-| Case (overnight range 6:00 PM June 8 to 6:00 AM June 9)                                              | Note                                                                   |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Editor opened on the 1:15 AM event, untouched                                                        | No                                                                     |
-| Start time changed to "10:15 PM", typed but not yet blurred                                          | No (not classified yet)                                                |
-| Start time "10:15 PM" blurred; Date still June 9                                                     | Yes: "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."  |
-| Then Date committed as June 8                                                                        | No                                                                     |
-| Start time "5:30 AM" on June 9 (the interval ends 6:30 AM, past `range.end`)                         | No: the start is inside, and the event stays shown, clipped at its end |
-| Start time "6:00 AM" on June 9 (exactly `range.end`)                                                 | Yes                                                                    |
-| Start time "6:00 PM" on June 8 (exactly `range.start`)                                               | No                                                                     |
-| An event clipped at the range start (5:00 PM to 7:00 PM June 8), untouched or edited back to 5:00 PM | No: Save would send nothing                                            |
-| The same clipped event edited to 4:00 PM June 8                                                      | Yes                                                                    |
-| Note shown, then the application changes `range` to include the draft's start                        | Clears, without an announcement                                        |
+| Case (overnight range 6:00 PM June 8 to 6:00 AM June 9)                                              | Note                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Editor opened on the 1:15 AM event, untouched                                                        | No                                                                                                                                                           |
+| Start time changed to "10:15 PM", typed but not yet blurred                                          | No (not classified yet)                                                                                                                                      |
+| Start time "10:15 PM" blurred; Date still June 9                                                     | Yes: "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."                                                                                        |
+| Then Date committed as June 8                                                                        | No                                                                                                                                                           |
+| Start time "5:30 AM" on June 9 (the interval ends 6:30 AM, past `range.end`)                         | No: the start is inside, and the event stays shown, clipped at its end                                                                                       |
+| Start time "6:00 AM" on June 9 (exactly `range.end`)                                                 | Yes                                                                                                                                                          |
+| Start time "5:30 PM" on June 8 (ends 6:30 PM, inside the range)                                      | Yes, though the event stays shown, clipped at the range start; the overlap note also lists any shown event from 6:00 PM, and an acceptance announces `moved` |
+| Start time "6:00 PM" on June 8 (exactly `range.start`)                                               | No                                                                                                                                                           |
+| An event clipped at the range start (5:00 PM to 7:00 PM June 8), untouched or edited back to 5:00 PM | No: Save would send nothing                                                                                                                                  |
+| The same clipped event edited to 4:00 PM June 8                                                      | Yes                                                                                                                                                          |
+| Note shown, then the application changes `range` to include the draft's start                        | Clears, without an announcement                                                                                                                              |
 
 ### Rendering and relationships {#scheduler-out-of-range-note-rendering}
 
@@ -2385,8 +2389,11 @@ Cases this pins down:
   commits the field and then acts as Save in one keystroke. If the commit
   makes the note appear, it is announced as above and the request is still
   sent. The scheduler does not hold the request back. An outcome announced
-  later replaces it in the status element; for an acceptance of an event
-  outside the range, `movedOutOfView` then says the event is no longer shown.
+  later replaces it in the status element. Which outcome message follows is
+  unchanged: an accepted interval that no longer intersects the range gets
+  `movedOutOfView` ("It is no longer shown."), and an accepted clipped
+  interval (a start before `range.start` with its end inside the range) is
+  still shown, so it gets `moved`.
 - **Assistive technology table.** One row is added to
   [Assistive technology expectations](#assistive-technology-expectations):
   "Draft start classified outside the range (Start time blur or date commit) |
@@ -2409,9 +2416,13 @@ Cases this pins down:
   `noLongerShown` and `moveCanceled` keep their text and their triggers. The
   scheduler still cannot tell a move outside the range from deletion, and the
   note does not suggest otherwise.
-- **Overlap note.** Unchanged. It still lists only shown events, so it is
-  empty for a start outside the range; the out-of-range note is what tells
-  the planner why.
+- **Overlap note.** Unchanged. It is still computed from the whole proposed
+  interval against the shown events. For an interval that does not intersect
+  the range it is empty, and the out-of-range note is what tells the planner
+  why. For a clipped proposal (a start before `range.start` with its end
+  inside the range) it can list shown events the interval overlaps, and the
+  two notes are shown together, in the order given under
+  [Rendering and relationships](#scheduler-out-of-range-note-rendering).
 
 ### Compatibility {#scheduler-out-of-range-note-compatibility}
 
@@ -2483,6 +2494,10 @@ The implementation PR adds:
     `range` grows to include the start;
   - Save with the note shown calls `requestReschedule` once with the same
     payload as an identical draft on a scheduler whose range includes it;
+  - a clipped proposal (Batch run to 5:30 PM June 8, with an event added at
+    6:00 PM) shows the overlap note and this note together, in that order in
+    Save's `aria-describedby`; its acceptance announces `moved`, not
+    `movedOutOfView`;
   - the note stays while Pending, including after an optimistic update makes
     the authoritative start equal to the requested one; after a rejection it
     is shown again for the kept draft;
