@@ -18,7 +18,7 @@
       "name": "formatTime",
       "type": "((time: Time) => string)",
       "required": false,
-      "description": "Writes a time into the Start time field. Supply it with `parseTime`;\n`parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to\nEnglish `h:mm AM`.",
+      "description": "Writes a time into the Start time field. Supply it with `parseTime`;\n`parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to\nEnglish `h:mm AM`, or `HH:mm` when `locale` uses a 24-hour clock.",
       "deprecated": false
     },
     {
@@ -246,7 +246,7 @@
       },
       {
         "name": "select-button",
-        "description": "Native toggle button with aria-pressed when selectedEvents is bound (tabindex=\"-1\" in the timeline). Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+        "description": "Native toggle button with aria-pressed when selectedEvents is bound (tabindex=\"-1\" in the timeline). Shows the short selectButtonLabel text; its aria-label adds the event title. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
       {
         "name": "event-status",

@@ -14,7 +14,8 @@
  * and conditions carry, so parts that nested primitives reuse (a select's
  * `value`, a radio group's `root`) and the app's `value` slot content are
  * never matched. Every other part is reached from its group or condition
- * with a child combinator.
+ * with a child combinator. A date value is found by the date picker's own
+ * documented `input` and `trigger` parts, and is laid out but not restyled.
  *
  * Layout: groups wrap their header, conditions and messages onto full rows,
  * with Add condition and Add group sharing the last one. A condition's
@@ -243,6 +244,52 @@
       gap: var(--ghost-space-gap-xs);
       min-inline-size: 0;
       overflow-wrap: anywhere;
+    }
+
+    /*
+     * A date value: GhostDatePicker renders no element of its own, so its
+     * input and calendar button are siblings of the label, either in the
+     * Value cell (one date) or in the `between` editor's group (each end
+     * after its own label). One implicit column would drop the button onto
+     * its own row and stretch it, so the input and button get a track each
+     * and a filler track takes the rest. The input track can shrink to 0,
+     * so the pair still fits a narrow cell. Labels and issues take a full
+     * row, so each label stays above its input. The hook
+     * is the date picker's documented `trigger` part with its dialog popup
+     * (a select trigger opens a listbox), matched as a direct child only,
+     * so a custom `value` slot editor that wraps a date picker is left
+     * alone. Classes are not used, as the controls keep their own recipes.
+     */
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='value']:has(> [aria-haspopup='dialog'][data-part='trigger'])
+      ),
+    &
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='value'])
+      > :where(
+        [role='group']:has(> [aria-haspopup='dialog'][data-part='trigger'])
+      ) {
+      display: grid;
+      gap: var(--ghost-space-gap-xs);
+      grid-template-columns: minmax(0, auto) auto 1fr;
+    }
+
+    &
+      :where([data-part='rule'][data-depth])
+      > :where(
+        [data-part='value']:has(> [aria-haspopup='dialog'][data-part='trigger'])
+      )
+      > :where([data-part='issue'], [data-part='label']),
+    &
+      :where([data-part='rule'][data-depth])
+      > :where([data-part='value'])
+      > :where(
+        [role='group']:has(> [aria-haspopup='dialog'][data-part='trigger'])
+      )
+      > :where([data-part='issue'], [data-part='label']) {
+      grid-column: 1 / -1;
     }
 
     &

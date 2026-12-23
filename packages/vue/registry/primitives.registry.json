@@ -415,7 +415,8 @@
     "ghost-data-grid.css",
     "ghost-gantt.css",
     "ghost-layout.css",
-    "ghost-query-builder.css"
+    "ghost-query-builder.css",
+    "ghost-scheduler.css"
   ],
   "docsComponentNavOrder": [
     "accordion",

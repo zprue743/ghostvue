@@ -11,13 +11,21 @@
     --_ghost-badge-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-badge-tone-border: var(--ghost-action-neutral-border);
     --_ghost-badge-fill: none;
+    /*
+     * Soft fills mix in OKLab, not OKLCH. Dark palettes pair a light, low-chroma
+     * neutral tone with a near-black surface; Chromium treats both as having
+     * no hue in OKLCH, keeps their small chroma at hue 0 and paints the badge
+     * pink-brown. OKLab has no hue channel, so the mix keeps the palette's own
+     * cast and a coloured tone simply blends with the surface. The docs code
+     * fence surfaces mix in OKLab for the same reason.
+     */
     --_ghost-badge-background: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-badge-tone-color) calc(100% * var(--ghost-state-mix-soft)),
       var(--ghost-surface-bg)
     );
     --_ghost-badge-border-color: color-mix(
-      in oklch,
+      in oklab,
       var(--_ghost-badge-tone-color) calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );

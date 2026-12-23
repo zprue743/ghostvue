@@ -51,6 +51,19 @@ unresolvedQuestions: []
 > the dependent implementation work. Approval does not assign an
 > implementation release.
 
+> **Amendment (approved 2026-12-23, not yet implemented):** the
+> Reschedule editor shows a non-blocking note under its fields when the draft
+> starts outside `range`, and Save still sends the request. One message
+> member is added. See the
+> [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment).
+
+> **Amendment (proposed 2026-12-23, awaiting maintainer review):** two
+> optional props. `countsAsOverlap` says whether two events whose times
+> intersect count as overlapping, and drives the lanes and every overlap
+> text and announcement. `eventAttrs` adds a `class` and `data-*` attributes
+> from the event to its row or agenda item. It narrows two non-goals. See the
+> [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -98,7 +111,9 @@ removal, selection, and a comparison with a date-only Gantt move.
 - **Booking policy.** No availability search, suggested free slots, working
   hours, conflict prevention, capacity, resources, or rooms. Overlaps are
   displayed and described as supplied, never judged. The application accepts
-  or rejects each request.
+  or rejects each request. (A proposed amendment would let the application
+  narrow which pairs count; see
+  [Non-goals after the change](#scheduler-overlap-non-goals).)
 - **Changing duration, creating, deleting, or copying events.** The first
   delivery moves whole events and preserves their elapsed duration. Resizing
   an edge, editing an end time, and drawing a new event on the timeline are
@@ -114,7 +129,9 @@ removal, selection, and a comparison with a date-only Gantt move.
 - **Multiple simultaneous time zones.** One display zone at a time. A second
   axis or per-event zone columns are later work.
 - **Resource rows, a month grid, or week columns.** The timeline is one
-  continuous column for the visible range.
+  continuous column for the visible range. (A proposed amendment keeps this
+  and adds hooks for several resources on one timeline; see
+  [Non-goals after the change](#scheduler-overlap-non-goals).)
 - **Virtualization.** Every event in the range is mounted
   ([Performance](#performance)).
 - **A shared time-axis module with Gantt.** Each host keeps its own
@@ -212,7 +229,10 @@ export type SchedulerLocalTimeKind = 'unique' | 'repeated' | 'skipped'
  * changes every helper's output.
  */
 export interface SchedulerFormat {
-  /** "9:30 AM": the `Intl` clock reading of an instant, with no suffix. */
+  /**
+   * "9:30 AM": the `Intl` clock reading of an instant, with no suffix. A
+   * 24-hour `locale` pads the hour: "09:30".
+   */
   clock: (instant: ZonedDateTime) => string
   /**
    * `clock`, plus `messages.repeatedTime` for a repeated local time:
@@ -286,7 +306,7 @@ export interface SchedulerMessages {
   eventTime: (interval: string, duration: string) => string
   /** Current-time sentence in the zone description, when `now` is in the range. "Now 10:33 AM." */
   currentTime: (now: ZonedDateTime, format: SchedulerFormat) => string
-  /** Visible zone label. "Times in Central Time (America/Chicago)" */
+  /** Visible zone label. "Times in Central Time (America/Chicago)." */
   timeZoneLabel: (format: SchedulerFormat, timeZone: string) => string
   /** Timeline column headers. "Event", "Time", "Overlaps" */
   columnEvent: string
@@ -311,8 +331,13 @@ export interface SchedulerMessages {
   rescheduleButton: string
   /** Visually hidden text after it, so the name is "Reschedule Workshop". */
   rescheduleButtonContext: (event: SchedulerEvent) => string
-  /** Selection toggle name in both views. "Select Workshop" */
+  /**
+   * Selection toggle accessible name (`aria-label`) in both views.
+   * "Select Workshop". Starts with `selectButtonLabel`.
+   */
   selectButton: (event: SchedulerEvent) => string
+  /** Selection toggle visible text. "Select" */
+  selectButtonLabel: string
   /** Editor title. "Reschedule Workshop" */
   editorTitle: (event: SchedulerEvent) => string
   /** Editor description. "Currently Tuesday, June 8, 9:00 AM to 10:00 AM. 1 hour." */
@@ -321,7 +346,10 @@ export interface SchedulerMessages {
   fieldDate: string
   fieldTime: string
   fieldOccurrence: (typed: Time, format: SchedulerFormat) => string
-  /** Time field hint. "For example, 9:30 AM or 21:30." */
+  /**
+   * Time field hint. "For example, 9:30 AM or 21:30." with a 12-hour
+   * `locale`; "For example, 09:30 or 21:30." with a 24-hour one.
+   */
   timeHint: string
   /** Occurrence options. "First 1:30 AM (UTC-5)", "Second 1:30 AM (UTC-6)" */
   occurrence: (
@@ -361,7 +389,10 @@ export interface SchedulerMessages {
   /** "Confirm the date, or choose one from the calendar." Typed date not yet committed. */
   dateUnconfirmed: string
   timeRequired: string
-  /** "Enter a time like 9:30 AM or 21:30." */
+  /**
+   * "Enter a time like 9:30 AM or 21:30." with a 12-hour `locale`; "Enter a
+   * time like 09:30 or 21:30." with a 24-hour one.
+   */
   timeUnreadable: string
   /** "Choose which 1:30 AM." */
   occurrenceRequired: (typed: Time, format: SchedulerFormat) => string
@@ -672,6 +703,17 @@ its wording is neutral.
   and `now` are instants. For layout and text the scheduler converts each to
   `timeZone` with `toTimeZone`. Comparisons use `compare()`, which compares
   instants.
+- **Hour cycle.** Clock text follows the hour cycle `Intl` resolves for
+  `locale`, including a `-u-hc-` extension. A 24-hour clock (`h23` or
+  `h24`) pads the hour to two digits in every clock the scheduler writes
+  (axis labels, event and agenda times, clock-change and skipped-time text,
+  the editor and announcements): `en-GB` reads "00:00" and "09:30". A
+  12-hour clock does not pad: "9:30 AM". The
+  default `formatTime` prefill and the default `timeHint` and
+  `timeUnreadable` follow the same cycle ("09:30"; "For example, 09:30 or
+  21:30."). (Amended 2026-12-22: clocks previously used `Intl`'s unpadded
+  `numeric` hour in every locale, so `en-GB` read "0:00", and the prefill
+  and hints were always 12-hour English.)
 - **Elapsed axis.** A timeline position is the elapsed minutes from
   `range.start`, multiplied by the hour size divided by 60. Every elapsed
   hour therefore has the same height, a 23-hour day is shorter than a
@@ -737,7 +779,7 @@ its wording is neutral.
 ### Display zone {#scheduler-display-zone}
 
 - `timeZone` names the only zone the scheduler shows. A visible label,
-  `messages.timeZoneLabel` ("Times in Central Time (America/Chicago)"), is
+  `messages.timeZoneLabel` ("Times in Central Time (America/Chicago)."), is
   rendered above the active view and is part of both views' descriptions and
   the editor's description.
 - Changing `timeZone` changes text and the local-date grouping of the
@@ -787,7 +829,10 @@ its wording is neutral.
   towards the range but not further out. When both bounds are 0 (an event
   longer than the range, or clipped at both ends), the event has no drag
   target. The editor has no range restriction. The application extends
-  `range` when it wants other times reachable by dragging.
+  `range` when it wants other times reachable by dragging. The approved
+  [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
+  adds a note, not a restriction, when an editor draft starts outside the
+  range; clamping is unchanged.
 
 ### Typed times {#scheduler-typed-times}
 
@@ -811,7 +856,8 @@ its wording is neutral.
   values ([S6](#scheduler-decisions)).
 - The editor opens with the event's authoritative start's local date in the
   Date field and its wall time written by `formatTime` (default English
-  `h:mm AM`, without an offset suffix) in Start time. Because `formatTime`
+  `h:mm AM`, or `HH:mm` when `locale` uses a 24-hour clock, without an
+  offset suffix) in Start time. Because `formatTime`
   and `parseTime` are supplied together, or both default to English, the
   prefill always parses.
 - **Untouched draft.** Until the planner edits a field, Save treats the
@@ -841,7 +887,9 @@ its wording is neutral.
   proposed interval overlaps other shown events, `draftOverlaps`
   ("Overlaps Design review."). Both are part of the Save button's
   description. The overlap note is information and never blocks Save
-  ([S13](#scheduler-decisions)).
+  ([S13](#scheduler-decisions)). The approved
+  [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
+  adds a third such note when the draft starts outside `range`.
 
 ### Editor {#scheduler-editor}
 
@@ -1006,17 +1054,24 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
 - **Agenda days.** Every local date in the display zone that the range
   touches gets a day. An event is listed once, under the local date of its
   start, or of `range.start` when it starts before the range. Its time text
-  includes the end date when it differs.
+  leaves out the date its heading names, even in a multi-day range: the
+  start carries a date only when it is on another date (an event that
+  starts before the range), and the end only when its date differs from
+  the start's. (Amended 2026-12-22: agenda times previously repeated the
+  heading date on both ends in a multi-day range, as the timeline's do.)
 - **Overlaps.** Two shown events overlap when each starts before the other
   ends (`end` is exclusive, so back-to-back events do not overlap). Overlap
   text names the other events in display order. Overlaps are computed from
   the shown times; supplied overlaps are never rejected or styled as
-  conflicts by the scheduler.
+  conflicts by the scheduler. (Proposed: an optional `countsAsOverlap`
+  predicate narrows which intersecting pairs count; see
+  [Overlaps under the predicate](#scheduler-overlap-relation).)
 - **Lanes.** Overlapping events in the timeline are placed side by side.
   Within each group of transitively overlapping events, each event in
   display order takes the lowest free lane; the group's lane count is its
   maximum concurrency. The assignment is deterministic for the same input,
-  so server and client agree.
+  so server and client agree. (Proposed: lanes follow the predicate's
+  relation; see [Lanes](#scheduler-overlap-lanes).)
 - **Change detection** uses Vue reactivity: a new array or a reactive change
   to a read field. Times are compared as instants, so a new event object
   with the same instants, or the same instants in another zone, is not a
@@ -1078,8 +1133,12 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   keyboard users press `Enter` or `F2` on the row.
 - **Select toggle (timeline).** When `selectedEvents` is bound, the Time
   cell (in the block or its details panel) also contains a native toggle
-  button with `aria-pressed`, named by `selectButton` ("Select Workshop"),
-  with `tabindex="-1"`. It applies the same selection rule as `Space`, so
+  button with `aria-pressed` and `tabindex="-1"`. It shows the short
+  `selectButtonLabel` text ("Select") so it fits a narrow block, and takes
+  its name from `selectButton` ("Select Workshop") through `aria-label`.
+  The name starts with the visible text (WCAG 2.5.3 Label in Name);
+  overrides keep that order. (Amended 2026-12-22: the toggle previously
+  showed the full name.) It applies the same selection rule as `Space`, so
   pointer, touch and virtual-cursor users can select in the timeline as in
   the agenda. A click on the event body only focuses the row.
 - **Agenda.** One element with `role="region"`, named by the fallthrough
@@ -1089,13 +1148,15 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   `<li>` elements, each containing the `event` slot content, the time text,
   overlaps text, the pending text or rejection reason, then a native
   **Reschedule** button (named "Reschedule Workshop") when editable, and a
-  native **Select** toggle button with `aria-pressed` (named "Select
-  Workshop") when `selectedEvents` is bound. Each `<li>` has
+  native **Select** toggle button with `aria-pressed` (visible "Select",
+  named "Select Workshop", as in the timeline) when `selectedEvents` is
+  bound. Each `<li>` has
   `tabindex="-1"` for programmatic focus only.
 - **Editor.** A modal `GhostDialog` with the fields above. The rejection
   alert and the end and overlap preview are `GhostInlineAlert`s or text with
   `announce="off"`; the scheduler's status element announces rejections, so
-  nothing is read twice. Field errors come from `GhostFieldError`, which
+  nothing is read twice. The rejection alert carries `data-tone="danger"`,
+  the inline alert's danger tone, so a themed page shows it as an error. Field errors come from `GhostFieldError`, which
   announces itself, and the status element never repeats them.
 - **Status elements.** A visually hidden polite status element in the root,
   and a second inside the editor. While the editor is open, announcements
@@ -2139,3 +2200,1001 @@ size:write` rule (measured gzip plus 10%, rounded up to the next 100 bytes).
   `@ghostvue/themes`. The [theme print defaults](../themes/default.md#print)
   stop calling the Gantt recipe "the one exception" with its own print rules,
   and name the scheduler recipe too.
+
+## Out-of-range draft note amendment (approved) {#scheduler-out-of-range-note-amendment}
+
+> [!IMPORTANT]
+> **Approved 2026-12-23** on behalf of @zprue743 under the maintainer's
+> standing delegation for reviewed specs, after an independent review whose
+> recommended changes were all applied; the changes and this approval are
+> recorded in [PR #951](https://github.com/zprue743/ghostvue/pull/951). The
+> proposed answers to both [review
+> questions](#scheduler-out-of-range-note-questions) are accepted. **Not yet
+> implemented**: until it ships, the editor behaves as the sections above
+> describe. When the Reschedule editor's draft starts outside the visible
+> `range`, the editor shows a note under the fields and Save still sends the
+> request. The note never blocks, clamps or corrects anything. It adds one
+> member to the exported `SchedulerMessages` type and no prop, event, slot or
+> exposed member, so the implementation carries a minor Changeset for
+> `@ghostvue/vue`. Design approval only; no implementation release is
+> assigned.
+
+### Problem {#scheduler-out-of-range-note-problem}
+
+The editor keeps the draft's date when only Start time changes, which is what
+lets a planner keep a clock reading on another date
+([Snapping](#scheduler-snapping)). On a range that crosses midnight, the same
+rule produces a move nobody meant. Take an overnight timeline from 6:00 PM on
+Tuesday, June 8, 2027 to 6:00 AM on Wednesday, June 9, with an event from
+1:15 AM to 2:15 AM on June 9. The planner wants it at 10:15 PM the same night
+and changes only Start time to 10:15 PM. The Date field still reads June 9,
+so the draft is 10:15 PM on Wednesday, June 9: a day late, and more than 16
+hours after the end of the timeline.
+
+Nothing in the editor shows this. The end preview reads "Ends 11:15 PM. 1
+hour.", which looks right, and the overlap note is empty here: outside the
+range it can name only a shown event that is clipped at the range end and
+still running at that time. A drag could not produce this start, because a
+drag is clamped to the range ([Range clamping](#scheduler-snapping)), but the
+editor has no range restriction. If the application accepts the request, the
+event leaves the view and the scheduler announces `movedOutOfView` ("Batch run
+moved. It is no longer shown."). That wording is neutral on purpose: the
+scheduler cannot tell a move outside the range from filtering or deletion
+([State model](#state-model)). So the planner first learns of the mistake
+after it is saved, and not where it went.
+
+### Decision {#scheduler-out-of-range-note-decision}
+
+The direction is a non-blocking note:
+
+- The editor shows a note under the fields while the draft would request a
+  start outside `range`. The note names the draft's start date and time and
+  says it is outside the times shown.
+- Save is unchanged. A valid, changed draft is sent with the same payload as
+  without the note, and the application's outcome decides what happens, as
+  today.
+- One new message member, `draftOutsideRange`. No new prop, event, slot,
+  exposed member or `data-*` state attribute.
+
+Alternatives not taken:
+
+- **Block Save** for a start outside the range. This would make a legitimate
+  move (to next week, or before the range on purpose) impossible from the
+  editor, and decide availability for the application, which owns it.
+- **Clamp the draft** to the range, as dragging does. This would change a
+  typed value silently, which the editor never does
+  ([Typed times](#scheduler-typed-times)).
+- **A one-click correction**, such as an action that moves the draft to the
+  same clock reading inside the range. It needs a rule for which date to pick
+  (the nearest occurrence, or the reading's first date in the range), a new
+  control and its own focus behavior, and the planner can already fix the
+  date in the Date field. It can be added later without a break.
+
+### Public API {#scheduler-out-of-range-note-api}
+
+One member is added to `SchedulerMessages`, after `draftOverlaps`. The
+`messages` prop keeps its `Partial<SchedulerMessages>` type, so an application
+that overrides only some members needs no change.
+
+```ts
+export interface SchedulerMessages {
+  // … every existing member, unchanged …
+  /**
+   * Note under the fields while the draft starts outside `range`. Never
+   * blocks. "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."
+   */
+  draftOutsideRange: (
+    proposed: SchedulerInterval,
+    format: SchedulerFormat,
+  ) => string
+}
+```
+
+- **Default English text.**
+  `` `Starts ${format.date(proposed.start)} at ${format.time(proposed.start)}, outside the times shown.` ``
+  It names the date because the date is usually what is wrong: in the
+  overnight case the time is the one the planner typed. `format.time` adds the
+  offset and occurrence to a repeated reading ("Starts Sunday, November 7 at
+  1:30 AM (UTC-6, second), outside the times shown.") and follows the
+  `locale`'s hour cycle, as every clock the scheduler writes does
+  ([Time model](#scheduler-time-model)).
+- **Arguments.** `proposed` is the interval Save would request, the same
+  value the end preview receives, in the display zone. `format` is the
+  scheduler's `SchedulerFormat`.
+- **Wording.** The text states where the draft starts and nothing else. It
+  does not say the event will be hidden, moved away or deleted, because the
+  application may accept and extend `range`, accept other times, or reject.
+  The neutral `movedOutOfView` and `noLongerShown` wording is unchanged.
+
+### When the note appears {#scheduler-out-of-range-note-when}
+
+"Outside the range" means the proposed start instant is before `range.start`
+or at or after `range.end` (`end` is exclusive, as everywhere in the
+scheduler). Instants are compared with `compare()`, never by their fields.
+The end of the proposed interval is not considered: a clipped proposal (a
+start before `range.start` with its end inside the range) shows the note even
+though the event would stay shown, because its start is still outside the
+times shown, as the decision requires.
+
+- **Editing.** The note is shown when all of these hold:
+  1. `range` is valid (`range.end` is after `range.start`);
+  2. the draft names one instant, so the end preview is shown: a unique
+     reading, or a repeated reading with an occurrence chosen;
+  3. that instant differs from the event's authoritative start, so Save
+     would send a request; and
+  4. that instant is outside the range.
+- **Pending (open).** The note is shown while the requested start (the
+  `proposed.start` of the outstanding request, which the disabled fields
+  show) is outside the current `range`. Condition 3 does not apply: an
+  optimistic update can make the authoritative start equal to the requested
+  one, and the note must not vanish mid-request.
+- **Updated with the end preview.** The note is recomputed whenever the end
+  preview's draft instant changes: when Start time loses focus with text in
+  it, when the Date field commits a date, and when an occurrence is chosen.
+  Typing does not update it, so nothing changes while the planner is
+  mid-entry ([Typed times](#scheduler-typed-times)). It is also recomputed
+  when `range`, `timeZone` or the event's authoritative times change, and
+  when the editor returns from Pending to Editing after a rejection.
+- **Clears** as soon as any condition stops holding: the planner changes the
+  date or time to a start inside the range, or back to the authoritative
+  start; the draft stops naming one instant (an emptied or skipped Start
+  time, or a repeated reading without a choice); or the application changes
+  `range` so it contains the start. It also goes when the editor closes.
+
+Cases this pins down:
+
+| Case (overnight range 6:00 PM June 8 to 6:00 AM June 9)                                              | Note                                                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Editor opened on the 1:15 AM event, untouched                                                        | No                                                                                                                                                           |
+| Start time changed to "10:15 PM", typed but not yet blurred                                          | No (not classified yet)                                                                                                                                      |
+| Start time "10:15 PM" blurred; Date still June 9                                                     | Yes: "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."                                                                                        |
+| Then Date committed as June 8                                                                        | No                                                                                                                                                           |
+| Start time "5:30 AM" on June 9 (the interval ends 6:30 AM, past `range.end`)                         | No: the start is inside, and the event stays shown, clipped at its end                                                                                       |
+| Start time "6:00 AM" on June 9 (exactly `range.end`)                                                 | Yes                                                                                                                                                          |
+| Start time "5:30 PM" on June 8 (ends 6:30 PM, inside the range)                                      | Yes, though the event stays shown, clipped at the range start; the overlap note also lists any shown event from 6:00 PM, and an acceptance announces `moved` |
+| Start time "6:00 PM" on June 8 (exactly `range.start`)                                               | No                                                                                                                                                           |
+| An event clipped at the range start (5:00 PM to 7:00 PM June 8), untouched or edited back to 5:00 PM | No: Save would send nothing                                                                                                                                  |
+| The same clipped event edited to 4:00 PM June 8                                                      | Yes                                                                                                                                                          |
+| Note shown, then the application changes `range` to include the draft's start                        | Clears, without an announcement                                                                                                                              |
+
+### Rendering and relationships {#scheduler-out-of-range-note-rendering}
+
+- **Element.** A `GhostInlineAlert` with `announce="off"`,
+  `data-tone="warning"` and `data-scheduler-part="draft-outside-range"`,
+  rendered after the end preview (`ends-at`) and the overlap note
+  (`draft-overlaps`), and before the rejection alert (`reschedule-error`). So
+  it sits directly under the fields with the other draft notes. The warning
+  tone marks it as advice. It is never the danger tone, which the rejection
+  alert uses, and color is not its only cue: the text says what it is.
+- **Save's description.** Save's `aria-describedby` lists, in order, the end
+  preview, the overlap note, this note and the rejection alert, each only
+  while it is rendered. Focusing Save after a field reads the note with the
+  end preview, before the planner sends the request.
+- **Not a field error.** The note is not rendered by `GhostFieldError`, does
+  not set `aria-invalid` or `invalid` on the Date or Start time field, is not
+  added to their `aria-describedby`, and never receives focus. Save never
+  moves focus to it. The fields are valid: the request is still one the
+  planner may send.
+- **Styling hooks.** `draft-outside-range` is added to the
+  `data-scheduler-part` list in
+  [Rendering and customization](#rendering-and-customization). No state
+  attribute is added. The [themed recipe](#scheduler-themed-recipe-amendment)
+  needs no change: the inline alert recipe already themes `data-tone="warning"`.
+
+### Announcement {#scheduler-out-of-range-note-announcement}
+
+- **When it appears after the planner commits a field.** If Start time
+  losing focus or a Date commit makes the note appear, or changes its text,
+  the scheduler sends the note's text once through the editor's polite status
+  element, combined in order with any other message sent there in the same
+  tick, as outcomes are ([Async behavior](#async-behavior)). This is a polite
+  status message, not an alert, and not assertive like a field error,
+  because nothing is wrong with the draft. The planner hears it as they
+  leave the field, without having to find it. A date chosen in the calendar
+  commits as the calendar closes. Its message is sent after the editor is
+  interactive again (the calendar's modal layer keeps the editor inert
+  while it is open), so the message is not lost with the calendar.
+- **Occurrence choices.** A choice that makes the note appear is announced
+  once, as above, because `Enter` in the occurrence group saves without
+  focus reaching Save. After that, each arrow key in the group changes only
+  the note's offset and "first" or "second". Announcing each would talk
+  over the radio group's own reading, so those changes are silent and are
+  read in Save's description.
+- **Not announced** when the note clears, when it stays the same, when Save
+  validates, when the editor opens, when it enters Pending (an `Enter`
+  commit's own announcement, below, still stands), or when it appears,
+  changes or clears because `range`, `timeZone` or the event's times changed.
+  Those changes come from the application, which already knows; a change to
+  the event's times is announced as `changedElsewhere` with `reviewDraft`
+  ([Editor](#scheduler-editor)). Except when it has cleared, the note is
+  still visible and in Save's description.
+- **No stale status text.** When the note clears, or its text changes
+  without an announcement, and the editor's status element still holds the
+  note's earlier text, the scheduler empties the status element. Emptying it
+  is not announced. A screen reader that reads through the dialog therefore
+  never finds a note that no longer applies. Any other message in the status
+  element is left alone.
+- **`Enter` that commits and saves.** `Enter` in Start time or the Date field
+  commits the field and then acts as Save in one keystroke, and the scheduler
+  does not hold the request back. So on this path the note never comes
+  before the request. If the commit makes the note appear, the note is
+  rendered and sent to the status element as above while the request is
+  already outstanding, and both stay while the editor is Pending. When the
+  outcome settles in the same tick (a synchronous outcome, or a promise that
+  is already resolved), the editor closes or returns to Editing before the
+  browser paints: on an acceptance the planner neither sees nor hears the
+  note, only the outcome, and on a rejection the note is shown with the
+  reason and only the reason is announced. A click on Save straight from
+  the field also sends the request without a pause; the note appears when
+  the field loses focus at the press. An application that must not accept
+  such a move unnoticed rejects it with a reason or extends `range`; the
+  guide says so. An outcome announced later replaces the note in the status
+  element. Which outcome message follows is unchanged: an accepted interval
+  that no longer intersects the range gets `movedOutOfView` ("It is no
+  longer shown."), and an accepted clipped interval (a start before
+  `range.start` with its end inside the range) is still shown, so it gets
+  `moved`.
+- **Assistive technology table.** One row is added to
+  [Assistive technology expectations](#assistive-technology-expectations):
+  "Draft start classified outside the range (Start time blur, date commit, or the occurrence choice that first shows the note) |
+  `draftOutsideRange`, polite, through the editor's status element."
+
+### What does not change {#scheduler-out-of-range-note-unchanged}
+
+- **Save and the request.** Validation order, the untouched-draft rule, the
+  single call to `requestReschedule`, its payload, and the editor's states are
+  unchanged. A start outside the range is not a validation error. An
+  application that must refuse such moves rejects the request with a reason,
+  as for any other policy.
+- **Dragging.** [Range clamping](#scheduler-snapping) is unchanged, and the
+  drag preview gets no note. A drag of an event inside the range cannot reach
+  a start outside it. A clipped event keeps its clamp bounds, so a drag can
+  leave its start before the range, as today, without a note.
+- **Editor range restriction.** The editor still has none. The note informs
+  and never clamps or adjusts the date or time.
+- **Shown set and wording.** "Shown" keeps its meaning, and `movedOutOfView`,
+  `noLongerShown` and `moveCanceled` keep their text and their triggers. The
+  scheduler still cannot tell a move outside the range from deletion, and the
+  note does not suggest otherwise.
+- **Overlap note.** Unchanged. It is still computed from the whole proposed
+  interval against the whole authoritative times of the shown events,
+  including the part of a clipped event that lies outside the range. For an
+  interval that does not intersect the range it is usually empty, and the
+  out-of-range note is what tells the planner why. It is not always empty: a
+  draft at 10:15 PM on June 9 overlaps a shown event that runs from 4:00 AM
+  to 11:30 PM on June 9 (clipped at the range end), and then both notes are
+  shown. For a clipped proposal (a start before `range.start` with its end
+  inside the range) it can list shown events the interval overlaps, and the
+  two notes are shown together, in the order given under
+  [Rendering and relationships](#scheduler-out-of-range-note-rendering).
+
+### Compatibility {#scheduler-out-of-range-note-compatibility}
+
+- The `messages` prop is `Partial<SchedulerMessages>`, so passing messages is
+  unaffected. An application that declares a complete `SchedulerMessages`
+  object by type (for example a full translation typed
+  `const fr: SchedulerMessages = { … }`) gets a type error until it adds
+  `draftOutsideRange`. An application that overrides every member as a
+  partial object gets the English default for the new note until it adds a
+  translation. The component is `experimental`; the minor Changeset for
+  `@ghostvue/vue` must name the new member and say both things.
+- SSR and hydration are unaffected: the editor is never server-rendered.
+  Touch, RTL and performance are unaffected: the note is one comparison per
+  draft instant, and it is laid out by the existing editor form.
+- This amendment is documentation only and needs no Changeset.
+
+### Review questions {#scheduler-out-of-range-note-questions}
+
+Resolved 2026-12-23: both proposed answers are accepted as written.
+
+#### Announce the note, or only describe Save {#scheduler-out-of-range-note-question-announce}
+
+The overlap note is never announced; it is only part of Save's description
+([Typed times](#scheduler-typed-times)). The out-of-range note is announced
+once when a field commit or an occurrence choice makes it appear.
+
+- **Proposed answer: announce it, politely.** The mistake it reports is easy
+  to miss and expensive to save, and Save's description is read only when
+  focus lands on Save after the note appeared. A Date commit moves focus to
+  the calendar button or keeps it in the field, `Shift+Tab` leaves Start
+  time away from Save, and a screen reader can be set not to read
+  descriptions, so on those paths a description alone is never heard. The
+  announcement is polite and once per change, so it does not interrupt
+  typing or repeat. It is not a warning before the request for a planner who
+  saves with `Enter` in the field: there the request is sent in the same
+  keystroke ([Announcement](#scheduler-out-of-range-note-announcement)), and
+  the announcement is heard while the request is pending, or not at all when
+  the outcome settles at once. Known cost: `Tab` from Start time lands on
+  Save when no occurrence field is shown, so in that one path a screen
+  reader reads the note twice, once in Save's description and once as the
+  status message.
+- **Alternative:** describe Save only, as for overlaps. Observable
+  consequence: a screen reader user hears the note only when focus lands on
+  Save after it appeared, and never after an `Enter` save, even while the
+  request is pending.
+
+#### Warning or info tone {#scheduler-out-of-range-note-question-tone}
+
+- **Proposed answer: the warning tone.** The note reports a probable mistake
+  in a draft that is still valid to send, which is what the warning tone is
+  for; the overlap note keeps the info tone because overlaps are often
+  intended.
+- **Alternative:** the info tone, like the overlap note. Observable
+  consequence: on a themed page the two notes look the same, and the one
+  that usually means a typo does not stand out.
+
+### Evidence {#scheduler-out-of-range-note-evidence}
+
+The implementation PR adds:
+
+- **Unit tests (internal model):** the outside-the-range check is true before
+  `range.start` and at or after `range.end`, false at `range.start` and just
+  before `range.end`, compares instants (the same start supplied in UTC and
+  in the display zone gives the same answer), and is false for an invalid
+  range; the default `draftOutsideRange` text for the overnight case, for a
+  repeated reading with its offset and occurrence, and with `en-GB` ("Starts
+  Wednesday 9 June at 22:15, outside the times shown." or `Intl`'s
+  equivalent order).
+- **Vue component tests** on a new overnight fixture (range 6:00 PM June 8 to
+  6:00 AM June 9, 2027, `America/Chicago`; `batch`, Batch run, 1:15 AM to
+  2:15 AM June 9, editable; `handover`, Handover, 5:30 AM to 6:00 AM June 9,
+  not editable), covering every row of the
+  [cases table](#scheduler-out-of-range-note-when) (the clipped-event rows
+  add an editable 5:00 PM to 7:00 PM June 8 event in that test) and:
+  - the note is absent while typing and appears on Start time blur, on a
+    Date commit, and on an occurrence choice (1:30 AM on November 7, 2027, a
+    repeated reading outside the range); it clears on a fix, on an edit
+    back to the authoritative start, on an emptied or skipped time, and when
+    `range` grows to include the start;
+  - Save with the note shown calls `requestReschedule` once with the same
+    payload as an identical draft on a scheduler whose range includes it;
+  - a clipped proposal (Batch run to 5:30 PM June 8, with an event added at
+    6:00 PM) shows the overlap note and this note together, in that order in
+    Save's `aria-describedby`; its acceptance announces `moved`, not
+    `movedOutOfView`;
+  - a draft wholly outside the range (Batch run to 10:15 PM June 9), with an
+    event added from 4:00 AM to 11:30 PM June 9, shows the overlap note for
+    that event and this note together;
+  - the note stays while Pending, including after an optimistic update makes
+    the authoritative start equal to the requested one; after a rejection it
+    is shown again for the kept draft;
+  - `data-scheduler-part="draft-outside-range"` and `data-tone="warning"` on
+    the alert; Save's `aria-describedby` order (end preview, overlap note,
+    this note, rejection alert); no `aria-invalid` on either field, and the
+    note's ID is not in either field's `aria-describedby`;
+  - the editor's status element receives the note once when a Start time blur,
+    a Date commit or an occurrence choice makes it appear, and again when a
+    blur or Date commit changes its text; when the note clears, or a later
+    occurrence choice changes its text, the status element is emptied if it
+    still holds the earlier text and is left alone if it holds another
+    message; nothing when it stays the same, or when a `range`, `timeZone` or
+    event-time change shows, changes or clears it; with a pending outcome,
+    `Enter` in Start time announces it and sends the request; with an outcome
+    that settles in the same tick, `Enter` sends one request and only the
+    outcome is announced (`movedOutOfView` on an acceptance; on a rejection
+    the reason, with the note shown beside it);
+  - choosing a day in the calendar that puts the start outside the range
+    shows the note, and the status element receives it after the calendar
+    has closed and the editor is no longer `inert`;
+  - a `timeZone` change rewrites the note's text in the new zone and keeps it
+    shown;
+  - a `messages.draftOutsideRange` override replaces the text, and the
+    existing `fr-FR` all-messages test overrides it, so no English word
+    appears with the note shown.
+- **Type test:** `draftOutsideRange` is a member of `SchedulerMessages` with
+  the signature above, and `messages` still accepts an object without it.
+- **Keyboard walkthrough (Playwright, `chromium-e2e`)** on the new
+  `scheduler/overnight-shift` example, asserting real focus with
+  `toBeFocused()`, the note's visibility and text, the editor's status
+  element, and the request at each step:
+  1. `Tab` enters the timeline on Batch run. `Enter` opens "Reschedule
+     Batch run" with focus in the Date field (2027-06-09); no note.
+  2. `Tab` past the date picker trigger to Start time, replace its text with
+     `10:15 PM`, and press `Tab`. Focus is on Save. The note reads "Starts
+     Wednesday, June 9 at 10:15 PM, outside the times shown.", it is in
+     Save's `aria-describedby`, the editor's status element has the same
+     text, and neither field has `aria-invalid`. No request yet.
+  3. `Shift+Tab` back to the Date input, replace its text with `2027-06-08`,
+     and press `Tab` to commit. The note is gone and the status element is
+     empty. `Tab` to Save and press `Enter`: one request with
+     `proposed.start` 10:15 PM on June 8. The example accepts; focus returns
+     to Batch run's row at its new place, and `moved` is announced.
+  4. `Enter` reopens Batch run (Date 2027-06-08). In Start time, replace the
+     text with `5:00 PM` and press `Enter`. The same keystroke commits the
+     time and sends one request for 5:00 PM on June 8; nothing blocks it.
+     While the request is outstanding, the pending editor shows the note
+     ("Starts Tuesday, June 8 at 5:00 PM, outside the times shown.") and its
+     status element has the same text. The example then accepts, the editor
+     closes, `movedOutOfView` ("Batch run moved. It is no longer shown.") is
+     announced, and focus recovers to Handover's row.
+
+  The test is added to the manifest's automated keyboard evidence for
+  `Enter`, `Tab` and `Shift+Tab`, so `pnpm keyboard-evidence` covers it. The
+  axe scan gains the editor with the note shown.
+
+- **Screen reader notes.** The NVDA + Firefox and VoiceOver + Safari checks
+  in the [test plan](#test-plan) add: leaving Start time with an
+  out-of-range draft speaks the note as a polite status message, without
+  interrupting the field or button being read (and, when focus lands on
+  Save, also in Save's description, the known cost in the
+  [first review question](#scheduler-out-of-range-note-question-announce));
+  the fields are not announced as invalid; fixing the date is silent; and
+  choosing an out-of-range date in the calendar speaks the note after focus
+  returns to the calendar button. Recorded with the existing manual review
+  before the manifest leaves `experimental`; no new manual gate.
+- **SSR:** no new test; the editor is never server-rendered.
+- **Docs:** a new executable example `examples/scheduler/overnight-shift.vue`
+  (the overnight fixture, accepting every move after a short delay, as the
+  team calendar example does, and extending nothing), listed in the manifest's
+  `examples`; a guide section after [Wire `requestReschedule` to a
+  save](/components/scheduler#request-reschedule) that walks through the
+  overnight case, shows the note, explains that Save still sends the request,
+  and shows an application that rejects or extends `range` when it needs to;
+  the guide's [Accessibility](/components/scheduler#accessibility) list gains
+  the polite announcement. The manifest's `messages` description,
+  `draft-outside-range` in its styling hooks, and the generated API tables are
+  regenerated.
+
+## Overlap predicate and event attributes amendment (proposed) {#scheduler-overlap-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
+> maintainer chose this direction: two optional hooks on the existing
+> `GhostScheduler`. One is a predicate that says whether two events count as
+> overlapping, and it drives both the lanes and the "Overlaps" text. The other
+> marks an event's root element for styling from the event record. This
+> section records the contract for review. It adds two optional props and two
+> exported types to `@ghostvue/vue`, and no event, slot, exposed member,
+> message or `data-*` state attribute, so the implementation carries a minor
+> Changeset. It narrows two recorded [non-goals](#non-goals), so approval
+> stays with the maintainer. Until it is approved, the sections above stay the
+> contract.
+
+### Problem {#scheduler-overlap-problem}
+
+An application that plans two resources on one timeline, such as two
+telescopes, puts both resources' events in one `events` array. Every pair of
+shown events whose times intersect then overlaps
+([Consumer data](#consumer-data)), whatever resource it belongs to:
+
+- **Lanes move.** Lanes are assigned per group of transitively overlapping
+  events, so one resource's events change lane as the other resource's
+  events come and go. In the [two-resource fixture](#scheduler-overlap-fixture)
+  North deep field is in lane 0 and North calibration in lane 1, while South
+  comet watch is in lane 1 and South survey in lane 0. No lane belongs to a
+  resource.
+- **Overlaps are misreported.** The Overlaps cell, the agenda's overlaps
+  line, the editor's overlap note, the drag preview and the `moved`
+  announcement name events on the other resource. North deep field's row
+  reads "Overlaps South comet watch and North calibration", and for this
+  application only North calibration is a conflict. A screen reader user
+  hears cross-resource conflicts on rows and after moves.
+- **Resources are awkward to tell apart.** Apart from `data-event-id`, the
+  scheduler sets no attribute that comes from the record. Today an
+  application can color or mark the event blocks by resource only by
+  replacing the `event` slot content with its own marked element and
+  selecting the positioned row from it with `:has()`, for example
+  `[data-part='row']:has([data-resource='north'])`. That works, but it needs
+  the slot replaced for every event and ties the row's styling to slot
+  markup.
+
+Resource rows are a recorded [non-goal](#non-goals), and the booking-policy
+non-goal says overlaps are "displayed and described as supplied, never
+judged". A full resource layout (a resource key and one column per
+resource) is a new layout mode and is not part of this amendment.
+
+### Decision {#scheduler-overlap-decision}
+
+The maintainer chose two small hooks:
+
+- **`countsAsOverlap`**, an optional predicate. The scheduler still decides
+  whether two events' times intersect. The predicate can only say that an
+  intersecting pair does **not** count. Its answer drives the lanes, the
+  Overlaps text in both views, the editor's overlap note, the drag preview,
+  `data-overlapping`, the `overlaps` slot prop and the `moved` announcement,
+  all from one relation.
+- **`eventAttrs`**, an optional function that returns a `class` and `data-*`
+  attributes for an event. The scheduler renders them on the event's root
+  element in each view. It never lets them replace an attribute the
+  scheduler owns.
+
+Alternatives not taken:
+
+- **No change, one scheduler per resource.** Two schedulers give two grids,
+  two Tab stops, two zone labels and two editors, and a planner cannot see
+  both resources against one axis.
+- **A grouping key** (`overlapGroup: (event) => string`) instead of a
+  pairwise predicate. A key is cheaper, but it cannot say that a shared
+  event, such as maintenance that closes both telescopes, overlaps events on
+  both resources, or that a tentative hold overlaps nothing. The predicate
+  covers what a key does: `(a, b) => a.resource === b.resource`.
+- **Resource columns** (a `resource` key, one column and heading per
+  resource). A new layout mode with its own keyboard model. Not taken.
+- **Arbitrary attributes or inline style** on the event root. See
+  [Event attributes](#scheduler-overlap-attrs) and the
+  [second review question](#scheduler-overlap-question-attrs).
+
+### Public API {#scheduler-overlap-api}
+
+Two types are exported from `@ghostvue/vue` with the other scheduler types:
+
+```ts
+/**
+ * Whether two shown events whose times intersect count as overlapping.
+ * Called only for pairs whose intervals intersect; return `false` to say
+ * that the pair does not overlap, for example because the events belong to
+ * different resources. Must be pure, synchronous and symmetric, and should
+ * decide from fields other than the times.
+ *
+ * Timeline lanes follow the same answers. Two events that share time and do
+ * not count as overlapping can get the same lane, so the timeline draws one
+ * over the other until application CSS, keyed by `eventAttrs`, places them
+ * apart.
+ */
+export type SchedulerOverlapPredicate<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> = (a: TEvent, b: TEvent) => boolean
+
+/**
+ * Attributes for an event's root element: the timeline row and the agenda
+ * item. Only `class` and `data-*` names are accepted, and the scheduler's
+ * own `data-*` names are protected (see "Event attributes").
+ */
+export interface SchedulerEventAttrs {
+  readonly class?:
+    string | readonly string[] | Readonly<Record<string, boolean>> | undefined
+  readonly [name: `data-${string}`]:
+    string | number | boolean | null | undefined
+}
+```
+
+Two props are added to [Props and configuration](#props-and-configuration):
+
+| Prop              | Type                                                  | Default     | Contract                                                                                                                                                           |
+| ----------------- | ----------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `countsAsOverlap` | `SchedulerOverlapPredicate<TEvent>`                   | `undefined` | Narrows which intersecting pairs overlap. Without it, every intersecting pair overlaps, as today. See [Overlaps under the predicate](#scheduler-overlap-relation). |
+| `eventAttrs`      | `(event: TEvent) => SchedulerEventAttrs \| undefined` | `undefined` | Styling attributes for each shown event's root element. See [Event attributes](#scheduler-overlap-attrs).                                                          |
+
+- Both are typed against the component's `TEvent`, so an application's own
+  fields (`event.resource`) are typed in the callbacks without a cast, as
+  in the `event` slot.
+- The `overlaps` member of `SchedulerEventSlotProps` keeps its type. Its
+  description becomes "Titles of the other shown events that overlap the
+  shown times, as `countsAsOverlap` decides."
+- `--ghost-scheduler-lanes` keeps its name. Its description becomes "the lane
+  count of the event's overlap group", which is what it is today.
+
+### Overlaps under the predicate {#scheduler-overlap-relation}
+
+- **The relation.** Two shown events **overlap** when their intervals
+  intersect (each starts before the other ends, `end` exclusive, compared as
+  instants over their whole authoritative times, as today) **and**
+  `countsAsOverlap` does not return `false` for them. Without the prop the
+  second condition always holds, so the relation is exactly today's.
+- **When it is called.** The predicate is called only after the scheduler
+  has found that two intervals intersect, so it cannot make two events
+  overlap that do not share time. For the layout it is called once per
+  unordered pair of shown events whose intervals intersect, with the
+  earlier event in display order first, and the answer is used for both
+  events. So an asymmetric predicate cannot produce one-sided overlap text.
+- **Drafts and drag previews.** For the editor's overlap note and the drag
+  preview, the scheduler checks the proposed interval against each other
+  shown event, and calls the predicate as `(moved, other)` for each one it
+  intersects. `moved` is the event's own record, which still carries its
+  authoritative times, not the proposed ones. This is why the predicate
+  should decide from fields other than the times. `moved` can be the later
+  event in display order, so with an asymmetric predicate the draft note can
+  disagree with the rows; the scheduler does not check symmetry.
+- **Answers.** Only `false` removes an overlap. Any other return value
+  counts as overlapping, and development builds warn once. If the predicate
+  throws, the pair counts as overlapping and development builds log the
+  first error per layout. A failing predicate therefore reports too much,
+  never too little.
+- **Reactivity.** The predicate runs inside the layout computation, which
+  today is recomputed when `events`, `range` or `timeZone` change. It is
+  also recomputed when `countsAsOverlap` is replaced and when a reactive
+  field the predicate reads changes, such as an event's `resource`. A new
+  function on every parent render, such as an inline arrow function in the
+  template, recomputes the layout on every render; the guide recommends
+  defining the predicate once.
+- **SSR.** The predicate runs on the server and the client and must return
+  the same answers, so server and client lanes agree.
+
+### Lanes {#scheduler-overlap-lanes}
+
+- **Overlap groups.** An overlap group is a set of shown events connected
+  through the overlap relation, directly or through other events. Without
+  the predicate these are today's groups of transitively overlapping events.
+- **Assignment.** Each group is laid out on its own. Its events are placed in
+  display order, and each takes the lowest lane not held by an earlier event
+  of the same group that it overlaps. The group's lane count is its highest
+  lane plus one, and every event in the group gets that count as
+  `--ghost-scheduler-lanes`. The assignment is deterministic for the same
+  input and predicate answers, so server and client agree.
+- **Without the predicate, nothing changes.** Events are sorted by start, so
+  an earlier event in a lane that intersects a new event is always that
+  lane's last occupant. "The lowest lane not held by an earlier overlapping
+  event" is then today's "lowest free lane", and the highest lane plus one is
+  today's maximum concurrency. The evidence includes a test that every
+  existing fixture lays out identically with no predicate and with
+  `() => true`.
+- **With the predicate**, a group's lane count can exceed the largest number
+  of its events that all overlap one another, because lanes are assigned
+  greedily in display order and a predicate need not describe an interval
+  relation. It never exceeds the largest number of the group's events that
+  share an instant. For example, take A and B from 9:00 to 11:00 AM, C from
+  9:00 AM to 12:00 PM and D from 10:00 AM to 1:00 PM, with a predicate under
+  which only A and D, B and C, and C and D overlap. The lanes are 0, 0, 1
+  and 2: three lanes, though no three of the events overlap one another.
+  Lanes stay deterministic.
+- **Events that share time but do not overlap** are not kept apart. They
+  are in different groups, or in one group without overlapping each other,
+  so both can get the same lane and the same horizontal space: in the
+  fixture, South comet watch and North deep field are both in lane 0. The scheduler does not move them apart: that is
+  the point of the predicate, and it is what keeps a resource's events from
+  changing lane. The application places them apart with its own CSS, keyed
+  by [`eventAttrs`](#scheduler-overlap-attrs). The
+  [two-resource example](#scheduler-overlap-evidence) gives each resource
+  half of the event column and lays out each resource's lanes inside its
+  half from the public `--ghost-scheduler-lane` and
+  `--ghost-scheduler-lanes` variables. The
+  [first review question](#scheduler-overlap-question-lanes) records the
+  tradeoff.
+- **Stacking when events share space.** DOM order is display order, so
+  without other rules the later event is drawn over the earlier one. The
+  [themed recipe's stacking](#scheduler-recipe-contract) is unchanged and
+  already draws a row with focus above every row that is not previewing, and
+  the previewing row on top, so the focused row is never covered by another
+  row (WCAG 2.4.11 Focus Not Obscured). Consumer CSS without the recipe must
+  do the same; the guide says so.
+- **Dragging.** Lanes of other events still do not change during a drag,
+  and the dragged row keeps its lane. Horizontal movement is still ignored.
+
+#### Two-resource fixture {#scheduler-overlap-fixture}
+
+`America/Chicago`, range 8:00 AM to 2:00 PM on Tuesday, June 8, 2027. Each
+event has `resource: 'north' | 'south'`, and every title names its resource.
+All four are editable.
+
+| ID   | Title             | Resource | Times                |
+| ---- | ----------------- | -------- | -------------------- |
+| `n1` | North deep field  | north    | 9:00 AM to 11:00 AM  |
+| `s1` | South comet watch | south    | 9:30 AM to 10:30 AM  |
+| `n2` | North calibration | north    | 10:30 AM to 11:30 AM |
+| `s2` | South survey      | south    | 11:00 AM to 12:00 PM |
+
+Display order is `n1`, `s1`, `n2`, `s2`. The intersecting pairs are
+(`n1`, `s1`), (`n1`, `n2`) and (`n2`, `s2`); back-to-back pairs such as
+`s1` and `n2` do not intersect.
+
+| Event | Today: lane / lanes | Today: Overlaps                                    | `(a, b) => a.resource === b.resource`: lane / lanes | Overlaps                     |
+| ----- | ------------------- | -------------------------------------------------- | --------------------------------------------------- | ---------------------------- |
+| `n1`  | 0 / 2               | "Overlaps South comet watch and North calibration" | 0 / 2                                               | "Overlaps North calibration" |
+| `s1`  | 1 / 2               | "Overlaps North deep field"                        | 0 / 1                                               | empty                        |
+| `n2`  | 1 / 2               | "Overlaps North deep field and South survey"       | 1 / 2                                               | "Overlaps North deep field"  |
+| `s2`  | 0 / 2               | "Overlaps North calibration"                       | 0 / 1                                               | empty                        |
+
+With the predicate it is called three times, as `(n1, s1)`, `(n1, n2)` and
+`(n2, s2)`. `n1` and `n2` form one group; `s1` and `s2` are each a group of
+one. `data-overlapping` is set on `n1` and `n2` only.
+
+### Keyboard order and focus {#scheduler-overlap-keyboard}
+
+- **Order is unchanged.** Rows, agenda items and keyboard order still follow
+  display order (start, end, then `events` order), which does not depend on
+  lanes or on the predicate. `ArrowDown` from North deep field goes to South
+  comet watch, then North calibration, then South survey, even when the
+  application draws the resources in separate halves. The timeline is one
+  chronological list, so a planner hears the schedule in time order across
+  resources.
+- `ArrowLeft` and `ArrowRight` are still not handled, and lanes are still
+  not a navigation dimension. `Home`, `End`, `PageDown`, `PageUp`, `Enter`,
+  `F2`, `Space` and `Escape` are unchanged. `aria-rowindex` is unchanged.
+- **Focus.** A predicate change only changes lanes and text. Rows are keyed
+  by event ID and are not recreated, so focus stays where it is. One row is
+  added to the [state model](#state-model) table: "Any | `countsAsOverlap`
+  replaced, or its answers change | Same | no | Same event by ID; lanes and
+  overlap text update; nothing announced".
+
+### Announcements and overlap text {#scheduler-overlap-announcements}
+
+Every overlap the scheduler shows or speaks uses the relation above. No
+message member is added and no message signature changes.
+
+| Where                                                       | Under the predicate                                                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Timeline Overlaps cell (`overlaps`) and the row description | Names only events that count. Empty when none do.                                                     |
+| Agenda overlaps line                                        | The same titles. The line is not rendered when none count, as today.                                  |
+| `overlaps` slot prop, `data-overlapping`                    | The same titles; the attribute is set only when at least one counts.                                  |
+| Drag preview Overlaps cell                                  | Events whose times intersect the preview interval and that count with `(moved, other)`.               |
+| Editor overlap note (`draftOverlaps`)                       | The same rule for the draft's proposed interval. Not rendered when none count. Still never announced. |
+| Acceptance (`moved`)                                        | Names the events that count at the accepted times, read after the DOM update, as today.               |
+
+In the [fixture](#scheduler-overlap-fixture), moving South survey to 10:00 AM
+intersects North deep field, South comet watch and North calibration; only
+South comet watch counts. The preview cell and the draft note read "Overlaps
+South comet watch", and an acceptance announces "South survey moved to
+10:00 AM to 11:00 AM. Overlaps South comet watch."
+
+- **Not announced:** a change of overlap text or lanes because the
+  predicate, an event's fields or other events changed. These come from the
+  application, as other external changes do, and the new text is in each
+  row's description.
+- Overlaps remain information. Under the predicate, the scheduler still
+  never blocks, rejects or styles an overlap as a conflict; it only reports
+  the pairs the application says count.
+
+### Event attributes {#scheduler-overlap-attrs}
+
+- **Where they go.** The result of `eventAttrs(event)` is rendered on the
+  event's root element in the current view: the timeline row
+  (`data-part="row"`, `role="row"`) and the agenda item
+  (`data-part="item"`). Nothing is rendered on the event block, the details
+  panel, the editor or the empty-state row. Application CSS reaches the
+  block through the root, for example
+  `[data-resource='north'] > [data-part='event']`.
+- **What is accepted.** `class` and attribute names that start with `data-`.
+  Values follow the scheduler's own flags: a string or number is rendered as
+  text, `true` renders the attribute with an empty value, and `false`,
+  `null` and `undefined` leave it out. The scheduler normalizes `false`
+  itself, because Vue would otherwise render `data-x="false"`.
+- **`class` is merged.** The scheduler renders no class on the row or the
+  item today. The application's class is rendered with Vue's normal class
+  handling, and if the scheduler adds a class there later both are kept.
+- **Protected attributes.** These are never taken from `eventAttrs`. The
+  scheduler drops them, keeps its own value, and development builds warn
+  once per name per scheduler instance:
+  - every name that is neither `class` nor `data-*`, including `id`,
+    `role`, `tabindex`, `style`, `title`, `hidden`, `inert`, `draggable`,
+    `lang`, `dir`, every `aria-*` attribute and every `on*` listener. They
+    carry the grid semantics, the roving Tab stop, the `aria-labelledby`
+    and `aria-describedby` IDs, the geometry variables, the behavioral
+    inline styles and the drag listeners;
+  - the scheduler's `data-*` names: `data-part`, `data-scheduler-part`,
+    `data-event-id`, `data-editable`, `data-selected`, `data-pending`,
+    `data-reschedule-error`, `data-overlapping`, `data-clipped-start`,
+    `data-clipped-end`, `data-state`, `data-repeated`, `data-direction`,
+    `data-view` and `data-day`, and every name that starts with
+    `data-ghost-` (for example the root marker `data-ghost-scheduler`) or
+    with `data-scheduler-`. Names are compared in ASCII lower case, as HTML
+    stores them, so `data-Pending` is `data-pending`.
+    They are the [styling hooks](#rendering-and-customization) that the
+    recipe and consumer CSS read, so an event could otherwise look pending,
+    selected or previewing when it is not;
+  - any `data-*` name the scheduler adds in a later release. Such an
+    addition is named in its Changeset, and the guide recommends an
+    application-specific name such as `data-resource`.
+
+  The type names only `class` and `data-*`, but TypeScript reports another
+  name only where an object literal is checked against `SchedulerEventAttrs`
+  directly: an annotated variable or an annotated return type. The usual
+  inline callback, `(event) => ({ 'data-resource': event.resource, style: … })`,
+  compiles without an error, because excess properties are not checked on a
+  callback's inferred return type. Dropping the name at run time is
+  therefore the guarantee for every caller, TypeScript or JavaScript, and
+  the development warning is how a caller learns of it. The guide says so
+  next to the `eventAttrs` example.
+
+- **Style is not accepted.** The [public API standard](../standards/public-api.md#props-events-and-slots)
+  rules out per-part style-object props, and inline style is where the
+  scheduler puts the geometry variables and behavioral styles. Per-event
+  colors go through application CSS keyed by a class or `data-*` value. An
+  application with an open-ended set of colors maps them to a fixed set of
+  classes or values.
+- **When it is called.** During render, for each shown event in the current
+  view, so a reactive field it reads updates the attributes. It must be pure
+  and synchronous, and it runs on the server, so it must return the same
+  value on the server and the client. If it throws, that event gets no
+  attributes for that render, and development builds log the first error.
+  A drag preview, a pending request or a rejection does not change what it
+  receives: it gets the record as supplied.
+- **Not a passthrough.** This is one data-driven hook on one element per
+  event, not a `pt` object and not an attribute path to internal parts.
+  Wrapper nesting inside the row stays private.
+
+### Accessibility of resource marking {#scheduler-overlap-a11y}
+
+- Classes and `data-*` attributes are not exposed to assistive technology.
+  Whatever the marking shows, such as the resource, must also be in text:
+  in the `title` or in the `event` slot content. Overlap text and
+  announcements use titles, so the fixture's titles name their resource.
+- Color must not be the only cue (WCAG 1.4.1), and event text against an
+  application's fill needs 4.5:1 and block borders 3:1. This is the
+  application's responsibility; the two-resource example shows one way: a
+  resource label in the title, a fill and a border style per resource, and a
+  visible legend.
+- The scheduler adds no role, name or description for resources and no
+  resource grouping in the accessibility tree. The grid stays one list of
+  rows in time order ([Keyboard order and focus](#scheduler-overlap-keyboard)).
+
+### Non-goals after the change {#scheduler-overlap-non-goals}
+
+If this amendment is approved, two [non-goals](#non-goals) read:
+
+- "**Booking policy.** No availability search, suggested free slots, working
+  hours, conflict prevention, capacity, or resource and room management.
+  Overlaps are displayed and described, never judged: by default every pair
+  of shown events whose times intersect overlaps, and an application can
+  narrow which pairs count with `countsAsOverlap`, for example to events on
+  the same resource. The scheduler never blocks, rejects or styles an
+  overlap as a conflict. The application accepts or rejects each request."
+- "**Resource rows or columns, a month grid, or week columns.** The timeline
+  is one continuous column for the visible range. The scheduler has no
+  resource key, resource headings or per-resource layout. An application
+  that shows several resources on one timeline marks each event with
+  `eventAttrs`, limits overlaps to one resource with `countsAsOverlap`, and
+  places and colors the resources with its own CSS."
+
+The other non-goals are unchanged.
+
+### What does not change {#scheduler-overlap-unchanged}
+
+- **Requests.** `requestReschedule`, its payload and outcomes are
+  unchanged. The predicate does not reject a move and the scheduler still
+  never prevents one.
+- **Display order, keyboard, focus and recovery.** As above, they do not
+  depend on lanes or the predicate.
+- **Messages and state attributes.** No member, signature or state
+  attribute is added. `data-overlapping` keeps its name and now follows the
+  relation.
+- **Geometry.** The variables keep their names and units. Lane values change
+  only for applications that pass a predicate.
+- **Themed recipe.** No change. It positions rows from the same variables.
+  Application rules in unlayered CSS win over its zero-specificity rules.
+- **Agenda.** No lanes; its order and markup are unchanged apart from the
+  overlaps line and the event attributes.
+
+### Compatibility {#scheduler-overlap-compatibility}
+
+- Both props are optional, and both types are new. Without the props, markup,
+  lanes, text and announcements are identical, which the evidence tests.
+  The component is `experimental`; the minor Changeset for `@ghostvue/vue`
+  names both props and both types.
+- An application that already sets a `class` or `data-*` attribute on the
+  scheduler keeps it on the root (fallthrough attributes are unchanged);
+  `eventAttrs` is the only path to the event roots.
+- SSR and hydration: both callbacks run on the server; the guide states that
+  they must be deterministic. Touch and RTL are unaffected: lanes still run
+  from the inline start.
+- Performance: the predicate is called once per intersecting pair, the
+  number of pairs that today's overlap text already visits, so layout stays
+  O(n log n) plus the size of each overlap group. A drag preview and the
+  editor's draft call it once for each shown event their interval
+  intersects, each time the preview or the draft instant changes. `eventAttrs` is one call
+  per shown event per render. The layout benchmark gains a predicate run on
+  the performance fixture.
+- This amendment is documentation only and needs no Changeset.
+
+### Review questions {#scheduler-overlap-questions}
+
+#### Lanes for events that share time but do not overlap {#scheduler-overlap-question-lanes}
+
+- **Proposed answer: lanes follow the relation.** Events that share time but
+  do not count as overlapping are laid out apart from each other's groups
+  and can occupy the same space; the application places them apart with CSS
+  keyed by `eventAttrs`. Observable consequence: each resource's events keep
+  their lanes, and a true conflict on one resource splits only that
+  resource's space. An application that passes a predicate without that CSS
+  sees events drawn over one another, the focused row on top: a covered
+  event can still be reached with the keyboard and by a screen reader, but
+  not with a pointer or touch until the CSS places it apart. The guide and
+  the predicate's TSDoc say so, and the example shows the CSS.
+- **Alternative:** the predicate drives only the overlap text, and lanes stay
+  time-based. Observable consequence: no event is ever drawn over another,
+  but lanes still move between resources as in the
+  [problem](#scheduler-overlap-problem), and an event is narrowed by events
+  on another resource. This does not meet the "drives both lanes and the
+  Overlaps text" direction, so it would need the maintainer to narrow it.
+
+#### Only `class` and `data-*` on the event root {#scheduler-overlap-question-attrs}
+
+- **Proposed answer: an allow-list of `class` and `data-*`**, minus the
+  protected names. Observable consequence: an application can mark and
+  color events by resource, and can neither break the grid semantics, the
+  roving Tab stop or the geometry nor fake a scheduler state. Inline style
+  is not accepted, so open-ended per-event colors need a fixed set of
+  classes.
+- **Alternative:** any attribute except a protected list, including
+  `style`. Observable consequence: apps could set per-event custom
+  properties directly, but the hook becomes a per-part passthrough that the
+  public API standard rules out, and every attribute the scheduler adds
+  later could collide with one an app already sets.
+
+### Evidence {#scheduler-overlap-evidence}
+
+The implementation PR adds:
+
+- **Unit tests (internal model):**
+  - every existing layout fixture (day, spring, fall, and the performance
+    fixture) gives identical lanes, lane counts, groups and overlap titles
+    with no predicate and with `() => true`;
+  - the [two-resource fixture](#scheduler-overlap-fixture) with the
+    resource predicate gives every value in its table; the predicate is
+    called exactly three times with the arguments in display order, and
+    never for back-to-back or non-intersecting pairs;
+  - a shared event (maintenance, 10:00 to 10:15 AM, that the predicate
+    says overlaps both resources) joins both resources into one group, and
+    the lanes are deterministic;
+  - the four-event case under [Lanes](#scheduler-overlap-lanes) gives lanes
+    0, 0, 1 and 2 and a lane count of 3, the same on every run, and a
+    randomized check finds no lane count above the largest number of a
+    group's events that share an instant;
+  - a throwing predicate counts as overlapping with one logged error per
+    layout; a non-boolean answer counts as overlapping with one warning;
+    only `false` removes an overlap;
+  - the draft and preview overlap titles call the predicate as
+    `(moved, other)` with the moved event's own record;
+  - every case runs under the existing `TZ` matrix with identical results.
+- **Vue component tests:**
+  - the Overlaps cell, the row description, the agenda overlaps line, the
+    `overlaps` slot prop, `data-overlapping`, and `--ghost-scheduler-lane`
+    and `--ghost-scheduler-lanes` follow the predicate in both views;
+  - the drag preview cell, the editor's overlap note and the `moved`
+    announcement for South survey moved to 10:00 AM name only South comet
+    watch;
+  - replacing `countsAsOverlap`, and changing a reactive `resource` field,
+    update lanes and text without moving focus or announcing;
+  - `eventAttrs`: `class` (string, array and object) and `data-*` values are
+    rendered on the timeline row and the agenda item, and not on the event
+    block, the details panel, the editor or the empty row; `true` renders an
+    empty value and `false`, `null` and `undefined` leave the attribute out;
+    the attributes stay through a drag preview, a pending request and a
+    rejection, and update when the record changes;
+  - each protected group is dropped with one development warning per name
+    and the scheduler's own value kept: `id`, `role`, `tabindex`, `style`,
+    `title`, an `aria-*` name, an `on*` listener, each listed scheduler
+    `data-*` name, and a `data-ghost-*` name;
+  - a throwing `eventAttrs` leaves that event without attributes for that
+    render and logs one error.
+- **Type tests,** on `GhostScheduler` in a template: both callbacks infer the
+  component's `TEvent`, so `event.resource` needs no cast, and an
+  `eventAttrs` callback that returns `class` (string, array and object) and
+  `data-resource` is accepted. An object literal annotated as
+  `SchedulerEventAttrs` rejects `role`, `style` and `onClick`. The fixture
+  also records that an inline callback returning `style` compiles, so the
+  run-time drop stays the tested guarantee.
+- **SSR:** server markup with both props on the two-resource fixture is
+  identical across the `TZ` matrix and matches the hydrated client.
+- **Keyboard walkthrough (Playwright, `chromium-e2e`)** on the new
+  `scheduler/two-resources` example, asserting real focus with
+  `toBeFocused()`: `Tab` enters the timeline on North deep field; `ArrowDown`
+  visits South comet watch, North calibration and South survey in that order
+  although they are drawn in two halves; `End`, `Home`, `PageDown` and
+  `PageUp` follow display order; `ArrowLeft` and `ArrowRight` do nothing;
+  `Enter` on South survey opens the editor, a Start time of `10:00 AM`
+  shows "Overlaps South comet watch.", and Save sends one request; the
+  example accepts, focus returns to South survey's row, and the status
+  element reads the `moved` text above. A second case mounts the same
+  fixture with the recipe and the predicate but without the example's
+  placement CSS, so South comet watch is drawn over North deep field: with
+  focus on each of the two rows in turn, the element at the center of the
+  focused row's event block (`document.elementFromPoint`) is inside that
+  row. The test is added to the
+  manifest's automated keyboard evidence for the keys it presses, so
+  `pnpm keyboard-evidence` covers it, and the axe scan gains the example in
+  both views.
+- **Screen reader notes.** The NVDA + Firefox and VoiceOver + Safari checks
+  in the [test plan](#test-plan) add, on the two-resource example: each row
+  reads its resource through its title, rows are read in time order across
+  resources, Overlaps names only same-resource events, and the `moved`
+  announcement names only South comet watch. Recorded with the existing
+  manual review before the manifest leaves `experimental`; no new manual
+  gate.
+- **Visual reference test** of the two-resource example with the recipe, in
+  light and dark, at 1280 and 390 CSS pixels and in `dir="rtl"`, so the
+  halves and the in-half lanes are pinned.
+- **Docs:** a new executable example `examples/scheduler/two-resources.vue`
+  with the fixture, the resource predicate, `eventAttrs` returning
+  `data-resource`, CSS that gives each resource half of the event column
+  and lays out its lanes inside it from the public lane variables (without
+  the recipe's private custom properties), a fill and border style per
+  resource with the contrast above, and a visible text legend. It is listed
+  in the manifest's `examples`. The guide's
+  [Overlaps and lanes](/components/scheduler#overlaps) section gains the
+  predicate, its lane rule, the warning about events drawn over one
+  another, and the example; [Advanced styling](/components/scheduler#advanced-styling)
+  gains `eventAttrs` and the protected names; the agenda is recommended for
+  narrow containers, where two halves are too narrow; and
+  [Not in this release](/components/scheduler#not-yet) says resource columns
+  are not provided. The manifest's prop descriptions and the generated API
+  tables are regenerated.

@@ -3,6 +3,12 @@
  * --_ghost-kbd-* properties are per-instance wiring, not a public API.
  * Combination roots (`:has(> [data-part='key'])`) drop keycap chrome so each
  * nested key paints its own cap.
+ *
+ * The cap keeps the elevation 0 fill and shadow, but elevation 0 is the page
+ * canvas with a transparent border, so the edge uses --ghost-border-strong.
+ * It is the lightest border token that stays at or above 3:1 against
+ * --ghost-surface-bg in every shipped palette and mode; --ghost-border-default
+ * measures about 1.8:1 in light mode and leaves the cap without an edge.
  */
 @layer ghostvue-theme {
   :where(
@@ -18,8 +24,7 @@
 
     align-items: center;
     background-color: var(--ghost-elevation-0-bg);
-    border: var(--ghost-border-hairline-width) solid
-      var(--ghost-elevation-0-border);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-strong);
     border-radius: var(--_ghost-kbd-radius);
     box-shadow:
       var(--ghost-elevation-0-shadow), var(--ghost-elevation-0-highlight);

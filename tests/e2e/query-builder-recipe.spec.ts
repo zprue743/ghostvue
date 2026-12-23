@@ -11,7 +11,8 @@ import { expect, playgroundTest as test } from '../support/playground'
  * `@ghostvue/themes/recipes/query-builder.css` and no consumer CSS on the
  * builders. The editable builder holds a negated OR group, a Title condition
  * with no value and a condition on the retired Severity field, applied once
- * on mount so their issues show; the second builder is read-only.
+ * on mount so their issues show; the second builder is read-only. `?dates`
+ * adds a third builder with an `on` and a `between` Due date condition.
  */
 
 type Density = 'compact' | 'comfortable' | 'spacious'
@@ -24,6 +25,7 @@ interface Host {
   dir?: 'rtl'
   recipe?: 'manual'
   disabled?: boolean
+  dates?: boolean
 }
 
 async function openRecipe(
@@ -37,6 +39,7 @@ async function openRecipe(
     if (value) url.searchParams.set(key, value)
   }
   if (host.disabled) url.searchParams.set('disabled', '')
+  if (host.dates) url.searchParams.set('dates', '')
   await page.goto(url.href)
   const builder = page.locator('.triage-filter')
   await expect(builder).toBeVisible()
@@ -359,6 +362,99 @@ test.describe('Query builder recipe @component:GhostQueryBuilder', () => {
         ),
         `dir ${String(dir)}`,
       ).toBe(false)
+    }
+  })
+
+  test('a date value keeps its calendar button beside the input, under its label', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    /*
+     * GhostDatePicker renders no element, so its input and calendar button
+     * sit directly in the Value cell (or in the `between` group) beside the
+     * label. Each input and button pair must share a row, the button must
+     * keep its own size rather than stretch, and every label sits above.
+     */
+    for (const width of [1280, 390] as const) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const dir of [undefined, 'rtl'] as const) {
+        await openRecipe(page, playgroundUrl, {
+          dates: true,
+          ...(dir ? { dir } : {}),
+        })
+        const dates = page.locator('.date-filter')
+        const context = `${String(width)}px dir ${String(dir)}`
+        for (const [nodeId, pairs] of [
+          ['r-due-on', 1],
+          ['r-due-between', 2],
+        ] as const) {
+          const value = rule(dates, nodeId).locator('> [data-part="value"]')
+          const layout = await value.evaluate((cell) => {
+            const box = (element: Element) => {
+              const rect = element.getBoundingClientRect()
+              return {
+                top: rect.top,
+                bottom: rect.bottom,
+                left: rect.left,
+                right: rect.right,
+                width: rect.width,
+                height: rect.height,
+              }
+            }
+            const inputs = [
+              ...cell.querySelectorAll('input.ghost-date-picker-input'),
+            ]
+            return inputs.map((input) => {
+              const trigger = input.nextElementSibling
+              let label = input.previousElementSibling
+              while (label && label.getAttribute('data-part') !== 'label') {
+                label = label.previousElementSibling
+              }
+              // The one-date editor's label is the Value cell's own.
+              label ??= cell.querySelector(':scope > [data-part="label"]')
+              return {
+                input: box(input),
+                trigger: trigger?.classList.contains(
+                  'ghost-date-picker-trigger',
+                )
+                  ? box(trigger)
+                  : null,
+                label: label ? box(label) : null,
+              }
+            })
+          })
+          expect(layout, `${nodeId} ${context}`).toHaveLength(pairs)
+          for (const { input, trigger, label } of layout) {
+            const where = `${nodeId} ${context}`
+            if (!trigger || !label) throw new Error(`${where}: missing part`)
+            // Same row: the button's vertical center lies within the input.
+            const middle = (trigger.top + trigger.bottom) / 2
+            expect(middle, where).toBeGreaterThan(input.top)
+            expect(middle, where).toBeLessThan(input.bottom)
+            // Not stretched across the cell.
+            expect(trigger.width, where).toBeLessThanOrEqual(
+              trigger.height * 1.5,
+            )
+            // Beside the input on the inline-end side, in either direction.
+            if (dir === 'rtl') {
+              expect(trigger.right, where).toBeLessThanOrEqual(input.left + 1)
+            } else {
+              expect(trigger.left, where).toBeGreaterThanOrEqual(
+                input.right - 1,
+              )
+            }
+            expect(label.bottom, where).toBeLessThanOrEqual(input.top + 1)
+          }
+        }
+        expect(
+          await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth >
+              document.documentElement.clientWidth,
+          ),
+          context,
+        ).toBe(false)
+      }
     }
   })
 

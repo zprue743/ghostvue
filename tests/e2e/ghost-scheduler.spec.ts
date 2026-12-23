@@ -66,7 +66,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     const grid = preview.getByRole('grid', { name: 'Tuesday meetings' })
     await expect(grid).toBeVisible()
     await expect(grid).toHaveAccessibleDescription(
-      'Times in Central Time (America/Chicago)',
+      'Times in Central Time (America/Chicago).',
     )
     const timeline = preview.getByRole('button', { name: 'Timeline' })
     await timeline.focus()
@@ -184,7 +184,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     await expect(editor(page)).toBeVisible()
     await expect(editor(page)).toHaveAccessibleName('Reschedule Design review')
     await expect(editor(page)).toHaveAccessibleDescription(
-      'Currently Tuesday, June 8, 11:00 AM to 11:30 AM. 30 minutes. Times in Central Time (America/Chicago)',
+      'Currently Tuesday, June 8, 11:00 AM to 11:30 AM. 30 minutes. Times in Central Time (America/Chicago).',
     )
     await expect(dateField(page)).toBeFocused()
     await expect(dateField(page)).toHaveValue('2027-06-08')
@@ -416,7 +416,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     )
     const grid = preview.getByRole('grid', { name: 'Operations week' })
     await expect(grid).toHaveAccessibleDescription(
-      'Times in Central Time (America/Chicago) Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6).',
+      'Times in Central Time (America/Chicago). Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6).',
     )
     const backup = row(grid, 'backup')
     await backup.focus()
@@ -569,7 +569,7 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     )
     const grid = preview.getByRole('grid', { name: 'Tuesday, June 8' })
     await expect(grid).toHaveAccessibleDescription(
-      'Times in Central Time (America/Chicago) Selected time: 10:30 AM to 11:00 AM.',
+      'Times in Central Time (America/Chicago). Selected time: 10:30 AM to 11:00 AM.',
     )
     await expect(grid.getByRole('button')).toHaveCount(0)
     await expect(

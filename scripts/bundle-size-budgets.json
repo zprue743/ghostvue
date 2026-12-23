@@ -254,6 +254,7 @@
   "@ghostvue/themes/recipes/query-builder.css": 1300,
   "@ghostvue/themes/recipes/radio-card.css": 1200,
   "@ghostvue/themes/recipes/radio-group.css": 1000,
+  "@ghostvue/themes/recipes/scheduler.css": 2900,
   "@ghostvue/themes/recipes/scroll-area.css": 400,
   "@ghostvue/themes/recipes/scroll-spy.css": 600,
   "@ghostvue/themes/recipes/segmented-control.css": 1400,

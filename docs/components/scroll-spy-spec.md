@@ -648,7 +648,9 @@ document, the same list the reading-line rule already measures.
   bound to an empty ref passes `undefined`, which counts as uncontrolled until
   the parent sets a value: with `'none'` it stays empty (and the server markup
   has no active link) until a measurement resolves a section, while with
-  `'first'` the first link is proposed during setup, as today.
+  `'first'` the first link is proposed during setup, as today. When the parent
+  applies the proposed id, the root becomes controlled without reporting
+  GHOST001, because the binding existed from the start.
 
 ### Progress {#before-first-progress}
 

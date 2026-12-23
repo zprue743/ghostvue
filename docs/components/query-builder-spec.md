@@ -1942,6 +1942,9 @@ function matchQueryExpression<
   under forced colors, with a negated nested group, an invalid rule, a
   retired field and the read-only state.
 - An axe scan of the themed builder.
+- A layout test that a date condition's input and calendar button share a
+  row, with the label above, in the one-date and `between` editors at 1280
+  and 390 CSS pixels and in `dir="rtl"`.
 - A test that a consumer rule with a single class selector overrides a
   recipe declaration.
 - A bundle budget entry for `recipes/query-builder.css`, and a minor

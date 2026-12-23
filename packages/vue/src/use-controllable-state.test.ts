@@ -271,4 +271,74 @@ describe('useControllableState', () => {
     warn.mockRestore()
     wrapper.unmount()
   })
+  describe('allowControlledAdoption', () => {
+    function mountBound(
+      prop: ReturnType<typeof ref<string | undefined>>,
+      options: { echo: boolean },
+    ) {
+      return mountComposable(() =>
+        useControllableState<string | undefined>({
+          prop: () => prop.value,
+          allowControlledUndefined: true,
+          allowControlledAdoption: true,
+          onChange: (value) => {
+            if (options.echo) prop.value = value
+          },
+        }),
+      )
+    }
+
+    it('does not warn when a v-model parent applies the first uncontrolled write', async () => {
+      const prop = ref<string | undefined>()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { result, wrapper } = mountBound(prop, { echo: true })
+
+      result.value = 'a'
+      result.value = 'b'
+      await nextTick()
+      expect(result.value).toBe('b')
+
+      result.value = 'c'
+      await nextTick()
+      expect(prop.value).toBe('c')
+      expect(warn).not.toHaveBeenCalled()
+
+      warn.mockRestore()
+      wrapper.unmount()
+    })
+
+    it('still warns when the parent sets a value it was not proposed', async () => {
+      const prop = ref<string | undefined>()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { result, wrapper } = mountBound(prop, { echo: false })
+
+      result.value = 'a'
+      await nextTick()
+      expect(warn).not.toHaveBeenCalled()
+
+      prop.value = 'b'
+      await nextTick()
+      expect(result.value).toBe('b')
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenLastCalledWith(
+        expect.stringContaining('uncontrolled to controlled'),
+      )
+
+      warn.mockRestore()
+      wrapper.unmount()
+    })
+
+    it('still warns when a value arrives without any prior write', async () => {
+      const prop = ref<string | undefined>()
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const { wrapper } = mountBound(prop, { echo: true })
+
+      prop.value = 'a'
+      await nextTick()
+      expect(warn).toHaveBeenCalledTimes(1)
+
+      warn.mockRestore()
+      wrapper.unmount()
+    })
+  })
 })

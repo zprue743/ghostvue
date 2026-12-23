@@ -40,7 +40,8 @@ describe('GhostKbd theme CSS tokens', () => {
   it('uses semantic --ghost-* tokens and no hard-coded colors or lengths', async () => {
     const css = await readFile(cssPath, 'utf8')
     expect(css).toContain('--ghost-elevation-0-bg')
-    expect(css).toContain('--ghost-elevation-0-border')
+    expect(css).toContain('--ghost-border-strong')
+    expect(css).not.toContain('--ghost-elevation-0-border')
     expect(css).toContain('--ghost-type-size-sm')
     expect(css).toContain('--ghost-space-gap-xs')
     expect(css).toContain('--ghost-radius-sm')

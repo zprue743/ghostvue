@@ -85,7 +85,10 @@ export type SchedulerLocalTimeKind = 'unique' | 'repeated' | 'skipped'
  * changes every helper's output.
  */
 export interface SchedulerFormat {
-  /** "9:30 AM": the `Intl` clock reading of an instant, with no suffix. */
+  /**
+   * "9:30 AM": the `Intl` clock reading of an instant, with no suffix. A
+   * 24-hour `locale` pads the hour: "09:30".
+   */
   clock: (instant: ZonedDateTime) => string
   /**
    * `clock`, plus `messages.repeatedTime` for a repeated local time:
@@ -166,7 +169,7 @@ export interface SchedulerMessages {
   eventTime: (interval: string, duration: string) => string
   /** Current-time sentence in the zone description, when `now` is in the range. "Now 10:33 AM." */
   currentTime: (now: ZonedDateTime, format: SchedulerFormat) => string
-  /** Visible zone label. "Times in Central Time (America/Chicago)" */
+  /** Visible zone label. "Times in Central Time (America/Chicago)." */
   timeZoneLabel: (format: SchedulerFormat, timeZone: string) => string
   /** Timeline column header. "Event" */
   columnEvent: string
@@ -193,8 +196,14 @@ export interface SchedulerMessages {
   rescheduleButton: string
   /** Visually hidden text after it, so the name is "Reschedule Workshop". */
   rescheduleButtonContext: (event: SchedulerEvent) => string
-  /** Selection toggle name in both views. "Select Workshop" */
+  /**
+   * Selection toggle accessible name (`aria-label`) in both views. "Select
+   * Workshop". Start it with the `selectButtonLabel` text so the visible
+   * label stays part of the name (WCAG 2.5.3 Label in Name).
+   */
   selectButton: (event: SchedulerEvent) => string
+  /** Selection toggle visible text. "Select" */
+  selectButtonLabel: string
   /** Editor title. "Reschedule Workshop" */
   editorTitle: (event: SchedulerEvent) => string
   /** Editor description. "Currently Tuesday, June 8, 9:00 AM to 10:00 AM. 1 hour." */
@@ -205,7 +214,10 @@ export interface SchedulerMessages {
   fieldTime: string
   /** Field label. "Which 1:30 AM?" */
   fieldOccurrence: (typed: Time, format: SchedulerFormat) => string
-  /** Time field hint. "For example, 9:30 AM or 21:30." */
+  /**
+   * Time field hint. "For example, 9:30 AM or 21:30." with a 12-hour
+   * `locale`, "For example, 09:30 or 21:30." with a 24-hour one.
+   */
   timeHint: string
   /** Occurrence options. "First 1:30 AM (UTC-5)", "Second 1:30 AM (UTC-6)" */
   occurrence: (
@@ -249,7 +261,10 @@ export interface SchedulerMessages {
   dateUnconfirmed: string
   /** Field error for an empty Start time field. "Enter a start time." */
   timeRequired: string
-  /** "Enter a time like 9:30 AM or 21:30." */
+  /**
+   * "Enter a time like 9:30 AM or 21:30." with a 12-hour `locale`, "Enter a
+   * time like 09:30 or 21:30." with a 24-hour one.
+   */
   timeUnreadable: string
   /** "Choose which 1:30 AM." */
   occurrenceRequired: (typed: Time, format: SchedulerFormat) => string
@@ -433,7 +448,7 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   /**
    * Writes a time into the Start time field. Supply it with `parseTime`;
    * `parseTime(formatTime(t))` must equal `t` for whole minutes. Defaults to
-   * English `h:mm AM`.
+   * English `h:mm AM`, or `HH:mm` when `locale` uses a 24-hour clock.
    * @default undefined
    */
   formatTime?: ((time: Time) => string) | undefined

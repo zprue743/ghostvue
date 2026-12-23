@@ -84,3 +84,9 @@ ignored.
 Switching controlled ↔ uncontrolled after setup is unsupported. In
 development the composable reports [GHOST001](../warnings.md#ghost001) and keeps
 the last rendered value so the UI does not snap to `default*`.
+
+A root that picks its own first value (GhostScrollSpy chooses the first active
+section) can pass `allowControlledAdoption: true`. A `v-model` bound to an
+empty ref then starts uncontrolled as usual, and when the parent applies the
+root's own write, the change to controlled is not reported. Any other switch
+still reports GHOST001.

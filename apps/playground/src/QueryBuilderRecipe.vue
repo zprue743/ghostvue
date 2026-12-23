@@ -22,9 +22,13 @@ import {
  *
  * The `triage-filter` class only gives the cascade test a single-class
  * consumer selector to aim at.
+ *
+ * `?dates` adds a third builder with an `on` and a `between` Due date
+ * condition, so the layout test can measure the date pickers' input and
+ * calendar button. It is opt-in so the visual references stay unchanged.
  */
 
-const props = defineProps<{ disabled?: boolean }>()
+const props = defineProps<{ disabled?: boolean; dates?: boolean }>()
 
 const fields = defineQueryFields([
   {
@@ -109,6 +113,32 @@ const saved = {
   },
 }
 
+const dateFilter = {
+  version: 1,
+  root: {
+    kind: 'group',
+    id: 'g-dates',
+    combinator: 'and',
+    not: false,
+    children: [
+      {
+        kind: 'rule',
+        id: 'r-due-on',
+        field: 'dueDate',
+        operator: 'on',
+        value: '2026-12-15',
+      },
+      {
+        kind: 'rule',
+        id: 'r-due-between',
+        field: 'dueDate',
+        operator: 'between',
+        value: { start: '2026-12-01', end: '2026-12-31' },
+      },
+    ],
+  },
+}
+
 const editable =
   useTemplateRef<GhostQueryBuilderExposed<typeof fields>>('editable')
 const readonly =
@@ -147,6 +177,15 @@ onMounted(() => {
       :default-expression="saved"
       readonly
     />
+    <template v-if="props.dates">
+      <h2 id="qb-recipe-dates">Due date filter</h2>
+      <GhostQueryBuilder
+        class="date-filter"
+        aria-labelledby="qb-recipe-dates"
+        :fields="fields"
+        :default-expression="dateFilter"
+      />
+    </template>
   </div>
 </template>
 
