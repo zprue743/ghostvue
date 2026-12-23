@@ -19,9 +19,13 @@ const publishedSchemaPath = resolve(
 )
 const invalidFixtureGlob = 'tests/fixtures/component-manifests/invalid/*.json'
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 async function readJsonObject(path: string): Promise<Record<string, unknown>> {
   const value: unknown = JSON.parse(await readFile(path, 'utf8'))
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isJsonObject(value)) {
     throw new Error(`${path} must contain a JSON object`)
   }
   return value

@@ -80,12 +80,14 @@ describe('vue-type-tests-negative harness', () => {
           encoding: 'utf8',
         })
       } catch (error) {
-        const execError =
-          /** @type {Error & { status?: number, stderr?: string, stdout?: string }} */ error
-        exitedNonZero = execError.status !== 0
+        if (!(error instanceof Error)) throw error
+        // execFileSync attaches the exit status and captured output.
+        const stdout: unknown = Reflect.get(error, 'stdout')
+        const stderr: unknown = Reflect.get(error, 'stderr')
+        exitedNonZero = Reflect.get(error, 'status') !== 0
         const combinedOutput = [
-          typeof execError.stdout === 'string' ? execError.stdout : '',
-          typeof execError.stderr === 'string' ? execError.stderr : '',
+          typeof stdout === 'string' ? stdout : '',
+          typeof stderr === 'string' ? stderr : '',
         ].join('')
         expect(combinedOutput).toContain('expected to fail vue-tsc but passed')
       }

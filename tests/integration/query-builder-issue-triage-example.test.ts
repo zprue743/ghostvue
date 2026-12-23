@@ -46,10 +46,26 @@ async function settle(): Promise<void> {
   await flush()
 }
 
+// GhostQueryBuilder is a generic SFC, so test-utils types its instance
+// without the exposed API; check the methods the tests call instead.
+function isBuilderExposed(
+  vm: unknown,
+): vm is GhostQueryBuilderExposed<GhostQueryFields> {
+  return (
+    typeof vm === 'object' &&
+    vm !== null &&
+    ['apply', 'restore', 'reset', 'clear'].every(
+      (method) => typeof Reflect.get(vm, method) === 'function',
+    )
+  )
+}
+
 function builderOf(
   wrapper: Wrapper,
 ): GhostQueryBuilderExposed<GhostQueryFields> {
-  return wrapper.findComponent(GhostQueryBuilder).vm
+  const vm: unknown = wrapper.findComponent(GhostQueryBuilder).vm
+  if (!isBuilderExposed(vm)) throw new Error('GhostQueryBuilder API missing')
+  return vm
 }
 
 function rowIds(wrapper: Wrapper): string[] {

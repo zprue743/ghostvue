@@ -173,7 +173,7 @@ describe('release dry run', () => {
       string,
       unknown
     >
-    delete manifest.private
+    delete manifest['private']
     await writeJson(path, manifest)
     await expect(
       runReleaseDryRun({ root: workspace, packages, outDir: 'evidence' }),
@@ -229,7 +229,7 @@ describe('lockstep release plan (#345)', () => {
             'utf8',
           ),
         ) as Record<string, unknown>
-        if (publishable) manifest.version = '0.1.0'
+        if (publishable) manifest['version'] = '0.1.0'
         await mkdir(join(source, 'packages', directory), { recursive: true })
         await writeJson(
           join(source, 'packages', directory, 'package.json'),

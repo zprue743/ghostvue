@@ -199,7 +199,7 @@ describe('@ghostvue/themes recipes/query-builder.css', () => {
         (_, name: string) => {
           const token = tokens.tokens.find((entry) => entry.cssVar === name)
           expect(token, name).toBeDefined()
-          return token?.density?.[density] ?? token?.value.light ?? ''
+          return token?.density?.[density] ?? token?.value['light'] ?? ''
         },
       )
       // A bare length or max() of lengths: positive when any term is.

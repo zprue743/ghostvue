@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, shallowRef } from 'vue'
 
 import { CalendarDate } from '../../packages/vue/src/calendar-public-date'
 import type {
@@ -19,7 +19,7 @@ import {
 
 describe('themed GhostCalendar', () => {
   it('exposes the grid element through the themed grid export', () => {
-    let exposed: GhostCalendarPartExposed | null = null
+    const grid = shallowRef<GhostCalendarPartExposed | null>(null)
     const host = defineComponent({
       setup: () => () =>
         h(
@@ -35,17 +35,13 @@ describe('themed GhostCalendar', () => {
                 h(GhostCalendarHeading),
                 h(GhostCalendarNextButton),
               ]),
-              h(GhostCalendarGrid, {
-                ref: (instance: GhostCalendarPartExposed | null) => {
-                  exposed = instance
-                },
-              }),
+              h(GhostCalendarGrid, { ref: grid }),
             ],
           },
         ),
     })
     const wrapper = mount(host)
-    expect(exposed?.element).toBe(wrapper.get('[data-part="grid"]').element)
+    expect(grid.value?.element).toBe(wrapper.get('[data-part="grid"]').element)
     wrapper.unmount()
   })
 

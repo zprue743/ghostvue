@@ -205,15 +205,20 @@ test.describe('themed GhostScrollArea scrollbar clearance', () => {
                 const id = `${orientation}-${type}-${dir}`
                 const region = page.getByTestId(id)
                 // The fixture really overflows on each enabled axis.
-                const overflow = await region.evaluate((root) => ({
-                  x: root.scrollWidth > root.clientWidth,
-                  y: root.scrollHeight > root.clientHeight,
-                  // Track space beyond the 1px borders on each axis.
-                  track: {
-                    x: root.offsetHeight - root.clientHeight > 2,
-                    y: root.offsetWidth - root.clientWidth > 2,
-                  },
-                }))
+                const overflow = await region.evaluate((root) => {
+                  if (!(root instanceof HTMLElement)) {
+                    throw new Error('Expected an HTML scroll region')
+                  }
+                  return {
+                    x: root.scrollWidth > root.clientWidth,
+                    y: root.scrollHeight > root.clientHeight,
+                    // Track space beyond the 1px borders on each axis.
+                    track: {
+                      x: root.offsetHeight - root.clientHeight > 2,
+                      y: root.offsetWidth - root.clientWidth > 2,
+                    },
+                  }
+                })
                 expect(overflow).toMatchObject({
                   x: orientation !== 'vertical',
                   y: orientation !== 'horizontal',

@@ -60,7 +60,7 @@ function permissionsUnder(
   const entries: Record<string, string> = {}
   for (const line of lines.slice(start + 1)) {
     const match = new RegExp(`^${indent}  ([a-z-]+): ([a-z]+)$`).exec(line)
-    if (match) {
+    if (match?.[1] && match[2]) {
       entries[match[1]] = match[2]
       continue
     }
@@ -112,7 +112,7 @@ const actionRefs: ActionRef[] = workflowFiles.flatMap((file) =>
       const match = /^\s*(?:- )?uses:\s*([^@\s]+)@(\S+)(?:\s+#\s*(.*))?$/.exec(
         line,
       )
-      return match
+      return match?.[1] && match[2]
         ? [{ file, action: match[1], ref: match[2], comment: match[3] }]
         : []
     }),
@@ -217,7 +217,7 @@ describe('CI workflow', () => {
 
   it('makes the aggregate verify check depend on every verify partition', () => {
     const needs = /needs:\s*\[([^\]]+)\]/.exec(jobBlock(workflow, 'verify'))
-    expect(needs?.[1].split(',').map((need) => need.trim())).toEqual(
+    expect(needs?.[1]?.split(',').map((need) => need.trim())).toEqual(
       expect.arrayContaining([
         'verify-static',
         'verify-unit',
@@ -286,7 +286,7 @@ describe('CI workflow', () => {
     // Required when the classifier selects it; skipped counts as a pass.
     const verify = jobBlock(workflow, 'verify')
     const needs = /needs:\s*\[([^\]]+)\]/.exec(verify)
-    expect(needs?.[1].split(',').map((need) => need.trim())).toContain(
+    expect(needs?.[1]?.split(',').map((need) => need.trim())).toContain(
       'verify-scaffold',
     )
     expect(verify).toContain(
@@ -336,7 +336,7 @@ describe('CI workflow', () => {
     expect(fixture).toMatch(/timeout-minutes: \d+/)
     const verify = jobBlock(workflow, 'verify')
     const needs = /needs:\s*\[([^\]]+)\]/.exec(verify)
-    expect(needs?.[1].split(',').map((need) => need.trim())).toContain(
+    expect(needs?.[1]?.split(',').map((need) => need.trim())).toContain(
       'nuxt-fixture',
     )
     expect(verify).toContain('${{ needs.nuxt-fixture.result }}')
@@ -359,7 +359,7 @@ describe('CI workflow', () => {
     }
     const verify = jobBlock(workflow, 'verify')
     const needs = /needs:\s*\[([^\]]+)\]/.exec(verify)
-    expect(needs?.[1].split(',').map((need) => need.trim())).toEqual(
+    expect(needs?.[1]?.split(',').map((need) => need.trim())).toEqual(
       expect.arrayContaining(['verify-build', 'build-browser-hosts']),
     )
     for (const jobId of ['verify-build', 'build-browser-hosts']) {
@@ -396,7 +396,7 @@ describe('CI workflow', () => {
   it('runs duration-balanced Chromium shards that the plan and blob names agree on', () => {
     const shard = jobBlock(workflow, 'browser-shard')
     const matrix = /shard: \[([^\]]+)\]/.exec(shard)
-    const shards = matrix?.[1].split(',').map((value) => value.trim()) ?? []
+    const shards = matrix?.[1]?.split(',').map((value) => value.trim()) ?? []
     expect(shards.length).toBeGreaterThan(0)
 
     // Every plan step must split into exactly as many shards as the matrix

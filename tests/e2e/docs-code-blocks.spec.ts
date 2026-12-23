@@ -12,11 +12,13 @@ function channelDistance(
 }
 
 function relativeLuminance(rgb: readonly [number, number, number]): number {
-  const linear = rgb.map((channel) => {
+  const linear = (channel: number) => {
     const srgb = channel / 255
     return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+  }
+  return (
+    0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2])
+  )
 }
 
 function contrastRatio(
@@ -37,10 +39,13 @@ function oklabChromaHue(rgb: readonly [number, number, number]): {
   chroma: number
   hue: number
 } {
-  const [red, green, blue] = rgb.map((channel) => {
+  const linear = (channel: number) => {
     const srgb = channel / 255
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
-  })
+  }
+  const red = linear(rgb[0])
+  const green = linear(rgb[1])
+  const blue = linear(rgb[2])
   const l = Math.cbrt(
     0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue,
   )
@@ -166,7 +171,13 @@ test.describe('docs code blocks', () => {
           }
           context.fillStyle = cssColor
           context.fillRect(0, 0, 1, 1)
-          const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+          // A 1x1 image always has four channels.
+          const [red = 0, green = 0, blue = 0] = context.getImageData(
+            0,
+            0,
+            1,
+            1,
+          ).data
           return [red, green, blue]
         }
         const root = document.documentElement
@@ -234,7 +245,13 @@ test.describe('docs code blocks', () => {
           }
           context.fillStyle = cssColor
           context.fillRect(0, 0, 1, 1)
-          const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+          // A 1x1 image always has four channels.
+          const [red = 0, green = 0, blue = 0] = context.getImageData(
+            0,
+            0,
+            1,
+            1,
+          ).data
           return [red, green, blue]
         }
         const block = document.querySelector(
@@ -281,7 +298,13 @@ test.describe('docs code blocks', () => {
           }
           context.fillStyle = cssColor
           context.fillRect(0, 0, 1, 1)
-          const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+          // A 1x1 image always has four channels.
+          const [red = 0, green = 0, blue = 0] = context.getImageData(
+            0,
+            0,
+            1,
+            1,
+          ).data
           return [red, green, blue]
         }
         const root = document.documentElement
@@ -333,7 +356,13 @@ test.describe('docs code blocks', () => {
           }
           context.fillStyle = cssColor
           context.fillRect(0, 0, 1, 1)
-          const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+          // A 1x1 image always has four channels.
+          const [red = 0, green = 0, blue = 0] = context.getImageData(
+            0,
+            0,
+            1,
+            1,
+          ).data
           return [red, green, blue]
         }
         const previewEl = document.querySelector(
@@ -644,7 +673,13 @@ test.describe('docs code blocks', () => {
               }
               context.fillStyle = cssColor
               context.fillRect(0, 0, 1, 1)
-              const [red, green, blue] = context.getImageData(0, 0, 1, 1).data
+              // A 1x1 image always has four channels.
+              const [red = 0, green = 0, blue = 0] = context.getImageData(
+                0,
+                0,
+                1,
+                1,
+              ).data
               return [red, green, blue]
             }
             const fence = document.querySelector(selector)
@@ -775,9 +810,11 @@ test.describe('docs code blocks', () => {
       expect(scrollLeft).toBeGreaterThan(0)
 
       const after = (await fenceChromeBoxes(page))[index]
-      expect(after.firstLine.left).toBeLessThan(before[index].firstLine.left)
-      expect(after.lang).toEqual(before[index].lang)
-      expect(after.copy).toEqual(before[index].copy)
+      const previous = before[index]
+      if (!after || !previous) throw new Error('the scrolled fence is missing')
+      expect(after.firstLine.left).toBeLessThan(previous.firstLine.left)
+      expect(after.lang).toEqual(previous.lang)
+      expect(after.copy).toEqual(previous.copy)
       for (const chrome of [after.lang, after.copy]) {
         expect(chrome).not.toBeNull()
         if (chrome) expect(boxesIntersect(after.firstLine, chrome)).toBe(false)

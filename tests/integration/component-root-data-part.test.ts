@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import {
   type Component,
   type ComponentPublicInstance,
-  defineComponent,
+  type ComponentOptions,
 } from 'vue'
 
 import * as themed from '../../packages/themes/src/index'
@@ -58,7 +58,9 @@ vi.stubGlobal('matchMedia', (query: string) => ({
 const records: RootRecord[] = []
 let currentExample = ''
 
-const recordRoots = defineComponent({
+// A plain options object: `mixins` takes component options, not the
+// constructor type `defineComponent` returns.
+const recordRoots: ComponentOptions = {
   mounted(this: ComponentPublicInstance) {
     const name = exportedNames.get(this.$.type)
     const element: unknown = this.$el
@@ -66,7 +68,7 @@ const recordRoots = defineComponent({
       records.push({ name, example: currentExample, element })
     }
   },
-})
+}
 
 function rootViolation({ name, element }: RootRecord): string | undefined {
   if (element.hasAttribute('data-part')) return undefined

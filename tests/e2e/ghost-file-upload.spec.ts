@@ -78,7 +78,7 @@ async function dispatchFileDrag(
         bubbles: true,
         cancelable: true,
         dataTransfer: transfer,
-        relatedTarget: related,
+        ...(related === undefined ? {} : { relatedTarget: related }),
       })
       element.dispatchEvent(event)
       return { prevented: event.defaultPrevented }

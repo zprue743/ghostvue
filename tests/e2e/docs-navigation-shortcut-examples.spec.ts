@@ -603,12 +603,12 @@ async function textContrast(locator: Locator): Promise<number[]> {
       context.fillRect(0, 0, 1, 1)
       return Array.from(context.getImageData(0, 0, 1, 1).data)
     }
-    const luminance = ([r, g, b]: number[]) => {
-      const [lr, lg, lb] = [r, g, b].map((channel) => {
+    const luminance = ([r = 0, g = 0, b = 0]: number[]) => {
+      const linear = (channel: number) => {
         const srgb = channel / 255
         return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
-      })
-      return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb
+      }
+      return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
     }
     return elements.map((element) => {
       let background: number[] = [255, 255, 255, 255]

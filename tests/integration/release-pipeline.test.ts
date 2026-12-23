@@ -49,7 +49,7 @@ function workflowJobs(code = workflowCode()): Map<string, string> {
   let current: string | null = null
   for (const line of jobsSection.split('\n')) {
     const header = /^ {2}([\w-]+):\s*$/.exec(line)
-    if (header) {
+    if (header?.[1]) {
       current = header[1]
       jobs.set(current, '')
       continue
@@ -292,9 +292,9 @@ describe('release train', () => {
     const internal = workspacePackages.filter(({ publishable }) => !publishable)
     for (const { directory, name } of internal) {
       const manifest = readJson(`packages/${directory}/package.json`)
-      expect(manifest.name).toBe(name)
-      expect(manifest.private, name).toBe(true)
-      expect(manifest.publishConfig, name).toBeUndefined()
+      expect(manifest['name']).toBe(name)
+      expect(manifest['private'], name).toBe(true)
+      expect(manifest['publishConfig'], name).toBeUndefined()
     }
     // A published package that names an internal one would install a package
     // that does not exist on npm.
@@ -322,9 +322,9 @@ describe('publishable package manifests', () => {
   it('stay private with public access and provenance prepared', () => {
     for (const { directory, name } of publishableWorkspacePackages) {
       const manifest = readJson(`packages/${directory}/package.json`)
-      expect(manifest.name).toBe(name)
-      expect(manifest.private).toBe(true)
-      expect(manifest.publishConfig).toEqual({
+      expect(manifest['name']).toBe(name)
+      expect(manifest['private']).toBe(true)
+      expect(manifest['publishConfig']).toEqual({
         access: 'public',
         provenance: true,
       })
@@ -343,12 +343,12 @@ describe('publishable package manifests', () => {
       ).toEqual([])
     }
     const themes = readJson('packages/themes/package.json')
-    expect(themes.dependencies).toBeUndefined()
-    expect(themes.peerDependencies).toMatchObject({
+    expect(themes['dependencies']).toBeUndefined()
+    expect(themes['peerDependencies']).toMatchObject({
       '@ghostvue/vue': 'workspace:^',
     })
     // Peers are not installed in the workspace; the build still needs vue.
-    expect(themes.devDependencies).toMatchObject({
+    expect(themes['devDependencies']).toMatchObject({
       '@ghostvue/vue': 'workspace:*',
     })
   })
@@ -379,12 +379,13 @@ describe('publishable package manifests', () => {
     // A `fixed` group gives every member the highest pending bump, so a minor
     // change to one package moves all five and caret ranges keep matching.
     const config = readJson('.changeset/config.json')
-    expect(config.fixed).toEqual([
+    expect(config['fixed']).toEqual([
       publishableWorkspacePackages.map(({ name }) => name),
     ])
-    expect(config.linked).toEqual([])
+    expect(config['linked']).toEqual([])
     const versions = publishableWorkspacePackages.map(
-      ({ directory }) => readJson(`packages/${directory}/package.json`).version,
+      ({ directory }) =>
+        readJson(`packages/${directory}/package.json`)['version'],
     )
     expect(new Set(versions).size).toBe(1)
   })
@@ -393,9 +394,9 @@ describe('publishable package manifests', () => {
     const mcp = workspacePackages.find(({ name }) => name === '@ghostvue/mcp')
     expect(mcp?.directory).toBe('mcp')
     const manifest = readJson('packages/mcp/package.json')
-    expect(manifest.private).toBe(true)
-    expect(manifest.files).toEqual(['dist'])
-    expect(manifest.bin).toEqual({ 'ghostvue-mcp': './dist/bin.js' })
+    expect(manifest['private']).toBe(true)
+    expect(manifest['files']).toEqual(['dist'])
+    expect(manifest['bin']).toEqual({ 'ghostvue-mcp': './dist/bin.js' })
   })
 
   it('records the first 0.1.0 release in each public package changelog', () => {
@@ -416,7 +417,10 @@ describe('publishable package manifests', () => {
   })
 
   it('keep the root script on the dry-run path', () => {
-    const scripts = readJson('package.json').scripts as Record<string, string>
+    const scripts = readJson('package.json')['scripts'] as Record<
+      string,
+      string
+    >
     expect(scripts['release:dry-run']).toBe(
       'node scripts/release-dry-run.mjs --dry-run',
     )

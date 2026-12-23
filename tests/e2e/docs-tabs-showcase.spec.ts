@@ -348,7 +348,7 @@ test.describe('docs Tabs workspace showcase', () => {
         )
         expect(surfaces[mode]).not.toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/)
       }
-      expect(surfaces.light).not.toBe(surfaces.dark)
+      expect(surfaces['light']).not.toBe(surfaces['dark'])
 
       const frame = await openPage(page, docs.url)
       const { preview, tab, panel } = partsOf(frame)

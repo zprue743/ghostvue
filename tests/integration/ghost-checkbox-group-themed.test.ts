@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, ref, shallowRef } from 'vue'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -10,14 +10,15 @@ import {
 
 describe('themed GhostCheckboxGroup', () => {
   it('wraps the group in .ghost-themed-scope, forwards model/emits, and forwards the exposed ref', async () => {
-    const groupRef = ref<GhostCheckboxGroupExposed | null>(null)
+    const groupRef = shallowRef<GhostCheckboxGroupExposed | null>(null)
     const model = ref<('mentions' | 'digest')[]>(['mentions'])
 
     const Host = defineComponent({
       setup() {
         return () =>
           h(
-            GhostCheckboxGroup,
+            // h() erases the value type to `string` unless instantiated.
+            GhostCheckboxGroup<'mentions' | 'digest'>,
             {
               ref: groupRef,
               modelValue: model.value,

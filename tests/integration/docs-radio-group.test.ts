@@ -18,7 +18,12 @@ const options = [
 
 function mountGroup(modelValue: string, testIdPrefix?: string) {
   return mount(DocsRadioGroup, {
-    props: { label: 'Density', options, modelValue, testIdPrefix },
+    props: {
+      label: 'Density',
+      options,
+      modelValue,
+      ...(testIdPrefix === undefined ? {} : { testIdPrefix }),
+    },
     attachTo: document.body,
   })
 }

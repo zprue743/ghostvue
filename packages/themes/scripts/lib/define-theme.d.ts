@@ -39,16 +39,18 @@ export interface DefineThemeInput {
    * names or plain identifiers only; `;`, braces, `<`, `>`, backslashes,
    * parentheses, and newlines throw. Does not load the font. Default: the
    * system UI sans stack.
+   * `undefined` is the same as omitting it.
    */
-  fontFamily?: string
+  fontFamily?: string | undefined
   /**
    * CSS `font-family` list for the code face, such as
    * `'"JetBrains Mono", ui-monospace, monospace'`. Sets only
    * `--ghost-type-family-mono` (prose inline code, bare `pre`, `kbd`, and the
    * code block). Validated like `fontFamily`. Unrelated to the `mono` flagship
    * palette. Does not load the font. Default: the system monospace stack.
+   * `undefined` is the same as omitting it.
    */
-  monoFamily?: string
+  monoFamily?: string | undefined
 }
 
 export interface DefinedTheme {

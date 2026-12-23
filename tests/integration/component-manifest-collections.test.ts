@@ -25,9 +25,13 @@ import { workspacePackages } from '../../scripts/workspace-packages.mjs'
 
 const repositoryRoot = process.cwd()
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function parseJsonObject(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text)
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isJsonObject(value)) {
     throw new Error('expected a JSON object')
   }
   return value
@@ -39,7 +43,8 @@ async function readJsonObject(path: string): Promise<Record<string, unknown>> {
 
 function identities(components: Record<string, unknown>[]): string[] {
   return components.map(
-    (component) => `${String(component.package)} ${String(component.name)}`,
+    (component) =>
+      `${String(component['package'])} ${String(component['name'])}`,
   )
 }
 
@@ -79,7 +84,7 @@ describe('component manifest collection schema', () => {
     const corePackage = await readJsonObject(
       join(repositoryRoot, 'packages/core/package.json'),
     )
-    expect(corePackage.exports).toMatchObject({
+    expect(corePackage['exports']).toMatchObject({
       './manifest-collection.schema.json': './manifest-collection.schema.json',
     })
 
@@ -139,10 +144,10 @@ describe('per-package manifest collections', () => {
       const packageJson = await readJsonObject(
         join(repositoryRoot, 'packages', pkg.directory, 'package.json'),
       )
-      expect(packageJson.exports).toMatchObject({
+      expect(packageJson['exports']).toMatchObject({
         [COLLECTION_EXPORT]: COLLECTION_EXPORT_TARGET,
       })
-      expect(packageJson.files).toContain('dist')
+      expect(packageJson['files']).toContain('dist')
     }
   })
 
@@ -163,17 +168,17 @@ describe('per-package manifest collections', () => {
         join(repositoryRoot, 'packages', pkg.directory, 'package.json'),
       )
       expect(collection.packages).toEqual([
-        { name: pkg.name, version: packageJson.version },
+        { name: pkg.name, version: packageJson['version'] },
       ])
 
       const names = collection.components.map((component) =>
-        String(component.name),
+        String(component['name']),
       )
       expect(names).toEqual(codeUnitSorted(names))
       expect(new Set(names).size).toBe(names.length)
       expect(
         collection.components.every(
-          (component) => component.package === pkg.name,
+          (component) => component['package'] === pkg.name,
         ),
       ).toBe(true)
 
@@ -181,7 +186,7 @@ describe('per-package manifest collections', () => {
       // files use their own whitespace): the envelope must not rewrite,
       // re-derive, or drop fields from any component manifest.
       for (const component of collection.components) {
-        const kebab = String(component.name)
+        const kebab = String(component['name'])
           .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
           .toLowerCase()
         const source = await readFile(
@@ -371,7 +376,7 @@ describe('built collection check', () => {
     const built = await readJsonObject(
       join(root, 'packages/vue/dist/manifest.json'),
     )
-    expect(built.packages).toEqual([
+    expect(built['packages']).toEqual([
       { name: '@ghostvue/vue', version: '2.0.0' },
     ])
 
@@ -382,7 +387,8 @@ describe('built collection check', () => {
     const source = await readJsonObject(manifestPath)
     // Any status edit must make the built collection stale. Pick one that
     // differs from the copied source, which tracks the real GhostButton status.
-    const editedStatus = source.status === 'deprecated' ? 'beta' : 'deprecated'
+    const editedStatus =
+      source['status'] === 'deprecated' ? 'beta' : 'deprecated'
     await writeFile(
       manifestPath,
       `${JSON.stringify({ ...source, status: editedStatus }, null, 2)}\n`,

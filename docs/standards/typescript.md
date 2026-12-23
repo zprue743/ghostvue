@@ -39,6 +39,20 @@ generic contract exists. An empty type-test harness now would protect nothing;
 future tests may use `vue-tsc` fixtures or a dedicated tool if diagnostics need
 more precise assertions.
 
+`pnpm typecheck` checks only the workspace packages, so `pnpm typecheck:root`
+(part of `pnpm verify:static`) checks the files the root `tsconfig.json`
+includes: integration and e2e tests, the root configs, and the `scripts/lib`
+and theme script declarations as the tests use them. It runs
+`vue-tsc -p tsconfig.tests.json`, which extends the root config without its
+project references (`tsc -p tsconfig.json` stops at TS6306 because
+`apps/playground` is not composite) and resolves `@ghostvue/vue` and
+`@ghostvue/themes` to source as Vitest does. `skipLibCheck` still skips the
+bodies of `.d.ts` files, so a declaration is checked only where a test uses
+it. `tsconfig.tests.json` excludes a few files by name, each with its reason:
+a test whose fix needs a declaration for a guarded script, the opt-in layout
+types, and root files outside `tests/` that still have errors, along with the
+tests that import them. Remove an entry once its file passes.
+
 ## strictTemplates
 
 GhostVue's public types support `vueCompilerOptions.strictTemplates` for native

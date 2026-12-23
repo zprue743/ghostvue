@@ -85,9 +85,9 @@ const entries = (manifest: Record<string, unknown>): ManifestEntry[] => [
 describe('accessibility verification contract', () => {
   it('treats a manifest without verification as every category not reviewed', () => {
     const accessibility = {
-      ...(passedFixture.accessibility as Record<string, unknown>),
+      ...(passedFixture['accessibility'] as Record<string, unknown>),
     }
-    delete accessibility.verification
+    delete accessibility['verification']
     const resolved = resolveVerification({ ...passedFixture, accessibility })
     expect(resolved).toEqual({
       recorded: false,
@@ -324,11 +324,12 @@ describe('keyboard evidence against Playwright reports', () => {
       ...passedFixture,
       status: 'stable',
       accessibility: {
-        ...(passedFixture.accessibility as Record<string, unknown>),
+        ...(passedFixture['accessibility'] as Record<string, unknown>),
       },
     }
-    delete (withoutVerification.accessibility as Record<string, unknown>)
-      .verification
+    delete (withoutVerification.accessibility as Record<string, unknown>)[
+      'verification'
+    ]
     expect(validateVerificationContract(withoutVerification, options)).toEqual([
       expect.stringContaining('assistiveTechnology.status to be "passed"'),
     ])

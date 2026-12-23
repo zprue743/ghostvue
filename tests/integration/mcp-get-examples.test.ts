@@ -156,7 +156,7 @@ describe('get_examples over the repository bundle', () => {
     ])
     // The runnable SFC, not a snippet: it imports the themed recipe and wires
     // the toolbar slot, the column predicate, and the root setter.
-    const [{ source }] = examples
+    const source = examples[0]?.source ?? ''
     expect(source).toMatch(/^<script setup lang="ts">/)
     expect(source).toContain("from '@ghostvue/themes'")
     expect(source).toContain('<template #toolbarEnd>')

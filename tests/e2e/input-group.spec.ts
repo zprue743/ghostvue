@@ -8,9 +8,9 @@ const scope = { include: '[data-testid="ghost-example-preview"]' }
 /** Counts native submit events on the example's search form. */
 async function countSubmits(form: Locator): Promise<() => Promise<number>> {
   await form.evaluate((el) => {
-    el.dataset.submits = '0'
+    el.dataset['submits'] = '0'
     el.addEventListener('submit', () => {
-      el.dataset.submits = String(Number(el.dataset.submits) + 1)
+      el.dataset['submits'] = String(Number(el.dataset['submits']) + 1)
     })
   })
   return async () => Number(await form.getAttribute('data-submits'))

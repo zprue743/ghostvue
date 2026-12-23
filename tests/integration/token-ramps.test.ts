@@ -30,8 +30,13 @@ describe('OKLCH ramp generation', () => {
     const seed = '#1d4ed8'
     const light = generateHueRamp(seed, { mode: 'light', anchor: 700 })
     const dark = generateHueRamp(seed, { mode: 'dark', anchor: 400 })
-    const lightL = RAMP_STEPS.map((step) => oklchOf(light[String(step)]).l)
-    const darkL = RAMP_STEPS.map((step) => oklchOf(dark[String(step)]).l)
+    const lightnessAt = (ramp: Record<string, string>, step: number) => {
+      const color = ramp[String(step)]
+      if (!color) throw new Error(`Ramp has no step ${String(step)}`)
+      return oklchOf(color).l
+    }
+    const lightL = RAMP_STEPS.map((step) => lightnessAt(light, step))
+    const darkL = RAMP_STEPS.map((step) => lightnessAt(dark, step))
     const invertedLightL = [...lightL].reverse()
 
     expect(dark['400']).toBe('#1d4ed8')

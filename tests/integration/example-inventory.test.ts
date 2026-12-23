@@ -980,7 +980,8 @@ describe('readExampleInventory', () => {
       repositoryRoot,
       pages: ['visually-hidden', 'docs/components/data-table.md'],
     })
-    const layers = new Map(
+    // Inventory ids are plain strings; registry ids are `<component>/<name>`.
+    const layers = new Map<string, (typeof ghostExamples)[number]['layer']>(
       ghostExamples.map((example) => [example.id, example.layer]),
     )
 

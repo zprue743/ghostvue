@@ -250,7 +250,7 @@ function focusSurfaceAndReturn(surface: Locator, element: ElementHandle) {
         if (!(node instanceof HTMLElement)) return
         if (!node.hasAttribute('tabindex')) {
           node.tabIndex = -1
-          node.dataset.focusBaseline = ''
+          node.dataset['focusBaseline'] = ''
         }
         node.focus()
       }),
@@ -262,7 +262,7 @@ function focusSurfaceAndReturn(surface: Locator, element: ElementHandle) {
         if (!(node instanceof HTMLElement)) return
         if ('focusBaseline' in node.dataset) {
           node.removeAttribute('tabindex')
-          delete node.dataset.focusBaseline
+          delete node.dataset['focusBaseline']
         }
       })
     },

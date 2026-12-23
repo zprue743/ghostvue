@@ -275,8 +275,8 @@ test.describe('docs Dialog edit profile showcase', () => {
           /^(transparent|rgba\(0, 0, 0, 0\))$/,
         )
       }
-      expect(surfaces.light?.bg).not.toBe(surfaces.dark?.bg)
-      expect(surfaces.light?.fg).not.toBe(surfaces.dark?.fg)
+      expect(surfaces['light']?.bg).not.toBe(surfaces['dark']?.bg)
+      expect(surfaces['light']?.fg).not.toBe(surfaces['dark']?.fg)
     } finally {
       await docs.close()
     }

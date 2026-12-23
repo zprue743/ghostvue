@@ -216,7 +216,7 @@ test.describe('nested DropdownMenu', () => {
       await page.goto(playground.url)
       const fixture = page.getByTestId('nested-dropdown-fixture')
       await fixture.evaluate((element) => {
-        element.dir = 'rtl'
+        element.setAttribute('dir', 'rtl')
       })
       const trigger = page.getByRole('button', { name: 'Nested file actions' })
       const root = page.getByRole('menu', { name: 'Nested file actions' })

@@ -163,7 +163,7 @@ async function run(
   // measure a non-production package build. Run the gate as a shell would.
   const env = {
     ...process.env,
-    NODE_OPTIONS: nestedNodeOptions(process.env.NODE_OPTIONS),
+    NODE_OPTIONS: nestedNodeOptions(process.env['NODE_OPTIONS']),
     ...extraEnv,
   }
   delete env.NODE_ENV
@@ -569,7 +569,7 @@ async function scaffoldHeadlessOnlyProbe(root: string) {
   expect(familyRegistry).toMatchObject({
     examples: [{ id: 'headless-probe/basic', layer: 'headless' }],
   })
-  expect(JSON.stringify(familyRegistry.vueBarrel)).not.toContain('use')
+  expect(JSON.stringify(familyRegistry['vueBarrel'])).not.toContain('use')
 
   const primitives = JSON.parse(
     await readFile(primitivesPath, 'utf8'),
@@ -577,7 +577,7 @@ async function scaffoldHeadlessOnlyProbe(root: string) {
   expect(primitives).toEqual({
     ...primitivesBefore,
     familyOrder: [
-      ...(primitivesBefore.familyOrder as string[]),
+      ...(primitivesBefore['familyOrder'] as string[]),
       'headless-probe',
     ],
   })
@@ -704,7 +704,7 @@ describe('component scaffolding', () => {
       const themed = await scaffoldDefaultProbe(root)
       const headless = await scaffoldHeadlessOnlyProbe(root)
       await verifyScaffolds(root, [themed.result, headless], {
-        full: process.env.RUN_FULL_SCAFFOLD_VERIFY === '1',
+        full: process.env['RUN_FULL_SCAFFOLD_VERIFY'] === '1',
       })
       await expect(
         scaffoldComponent(root, 'GhostScaffoldProbe'),

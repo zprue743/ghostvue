@@ -902,7 +902,7 @@ describe('viteOptInMountProblems', () => {
     mounted: true,
     input: { tag: 'INPUT', value: 'Ada', label: 'Workspace name' },
     button: { tag: 'BUTTON', text: 'Save' },
-    dialog: passingMount.dialog,
+    ...(passingMount.dialog ? { dialog: passingMount.dialog } : {}),
     errors: [],
   }
 

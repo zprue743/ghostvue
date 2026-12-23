@@ -25,7 +25,7 @@ describe('packed @ghostvue/themes/define', () => {
         encoding: 'utf8',
         env: {
           ...process.env,
-          COREPACK_HOME: process.env.COREPACK_HOME ?? '/tmp/corepack',
+          COREPACK_HOME: process.env['COREPACK_HOME'] ?? '/tmp/corepack',
         },
       },
     )

@@ -20,7 +20,13 @@ async function textContrast(button: Locator, surface: Locator) {
       }
       context.fillStyle = color
       context.fillRect(0, 0, 1, 1)
-      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
+      // A 1x1 image always has four channels.
+      const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(
+        0,
+        0,
+        1,
+        1,
+      ).data
       return { red, green, blue, alpha }
     }
 
@@ -180,6 +186,7 @@ playgroundTest(
         for (let index = 1; index < colors.length; index += 1) {
           const previous = colors[index - 1]
           const current = colors[index]
+          if (!previous || !current) throw new Error('missing badge sample')
           const pair = `${mode} ${variant} ${previous.tone}/${current.tone}`
 
           expect(current.color, `${pair} text color`).not.toBe(previous.color)

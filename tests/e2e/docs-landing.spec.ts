@@ -610,8 +610,8 @@ test.describe('docs landing page', () => {
           ...args: Parameters<typeof start>
         ): ReturnType<typeof start> => {
           const root = document.documentElement
-          const count = Number(root.dataset.viewTransitions ?? '0')
-          root.dataset.viewTransitions = String(count + 1)
+          const count = Number(root.dataset['viewTransitions'] ?? '0')
+          root.dataset['viewTransitions'] = String(count + 1)
           return start(...args)
         }
       })
@@ -897,8 +897,8 @@ test.describe('docs landing page', () => {
 
           const atDefault = readings.get('default')
           if (!atDefault) throw new Error('missing default reading')
-          const calm = atDefault.panes.calm
-          const vibrant = atDefault.panes.vibrant
+          const calm = atDefault.panes['calm']
+          const vibrant = atDefault.panes['vibrant']
           expect(calm, 'calm pane').toBeDefined()
           expect(vibrant, 'vibrant pane').toBeDefined()
           // Two different flagships at the same time.
@@ -928,7 +928,7 @@ test.describe('docs landing page', () => {
         const root = page.locator('html')
         await expect(root).toHaveAttribute('data-ghost-mode', 'light')
         const light = await readPalettes(page)
-        expect(light.panes.calm?.scheme).toBe('light')
+        expect(light.panes['calm']?.scheme).toBe('light')
 
         await page.locator('.VPNavBar .VPSwitchAppearance').first().click()
         await expect(root).toHaveAttribute('data-ghost-mode', 'dark')

@@ -29,7 +29,12 @@ beforeEach(() => {
   // the preview measures gets a height.
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     function (this: HTMLElement) {
-      return new DOMRect(0, 0, 0, this.dataset.part === 'header' ? HEADER : 0)
+      return new DOMRect(
+        0,
+        0,
+        0,
+        this.dataset['part'] === 'header' ? HEADER : 0,
+      )
     },
   )
 })
@@ -208,7 +213,7 @@ describe('gantt/print-preview example', () => {
     // The default theme on a local wrapper, with no theme host on <body>.
     const themeHost = document.createElement('div')
     themeHost.className = 'ghost-theme'
-    themeHost.dataset.ghostDensity = 'compact'
+    themeHost.dataset['ghostDensity'] = 'compact'
     document.body.append(themeHost)
     await openPreview(themeHost)
 
@@ -220,8 +225,8 @@ describe('gantt/print-preview example', () => {
 
   it('repeats the nearest theme host, not an outer data-ghost-theme', async () => {
     const outer = document.createElement('div')
-    outer.dataset.ghostTheme = 'calm'
-    outer.dataset.ghostMode = 'dark'
+    outer.dataset['ghostTheme'] = 'calm'
+    outer.dataset['ghostMode'] = 'dark'
     const inner = document.createElement('div')
     inner.className = 'ghost-theme'
     outer.append(inner)
@@ -236,7 +241,7 @@ describe('gantt/print-preview example', () => {
 
   it('repeats a palette host by its data-ghost-theme alone', async () => {
     const themeHost = document.createElement('div')
-    themeHost.dataset.ghostTheme = 'vibrant'
+    themeHost.dataset['ghostTheme'] = 'vibrant'
     document.body.append(themeHost)
     await openPreview(themeHost)
 

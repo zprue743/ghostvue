@@ -98,7 +98,14 @@ test.describe('docs DemoPreview frame', () => {
           colorScheme: mode,
         })
         const page = await context.newPage()
-        const frames: Record<string, string>[] = []
+        const frames: {
+          border: string
+          radius: string
+          shadow: string
+          header: string
+          canvas: string
+          inset: string
+        }[] = []
 
         for (const { slug, id } of pilots) {
           await openDocs(page, `${docs.url}/components/${slug}.html`, mode)

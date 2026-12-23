@@ -81,13 +81,17 @@ for (const { tone, exampleId, action: actionName } of actionCases) {
                   return context.getImageData(0, 0, 1, 1).data
                 }
                 const luminance = (rgba: Uint8ClampedArray) => {
-                  const [r, g, b] = Array.from(rgba.slice(0, 3), (channel) => {
+                  const linear = (channel = 0) => {
                     const value = channel / 255
                     return value <= 0.04045
                       ? value / 12.92
                       : ((value + 0.055) / 1.055) ** 2.4
-                  })
-                  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+                  }
+                  return (
+                    0.2126 * linear(rgba[0]) +
+                    0.7152 * linear(rgba[1]) +
+                    0.0722 * linear(rgba[2])
+                  )
                 }
                 let surface: Element | null = root
                 while (

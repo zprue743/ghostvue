@@ -376,7 +376,7 @@ describe('enhanceMarkdownCodeFences', () => {
     expect(
       standaloneBtn?.querySelector('.ghost-copy-icon__check'),
     ).not.toBeNull()
-    expect(demoSourceBtn?.dataset.ghostEnhanced).toBeUndefined()
+    expect(demoSourceBtn?.dataset['ghostEnhanced']).toBeUndefined()
 
     standaloneBtn?.click()
     await flushPromises()

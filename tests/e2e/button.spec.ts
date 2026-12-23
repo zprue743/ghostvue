@@ -22,7 +22,13 @@ async function textContrast(button: Locator, surface: Locator) {
       }
       context.fillStyle = color
       context.fillRect(0, 0, 1, 1)
-      const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data
+      // A 1x1 image always has four channels.
+      const [red = 0, green = 0, blue = 0, alpha = 0] = context.getImageData(
+        0,
+        0,
+        1,
+        1,
+      ).data
       return { red, green, blue, alpha }
     }
 

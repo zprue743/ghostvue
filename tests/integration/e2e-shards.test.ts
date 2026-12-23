@@ -195,7 +195,9 @@ describe('e2e shard planning', () => {
   it('leaves extra shards empty instead of failing when units run out', () => {
     const shards = planShards(buildUnits(listed('p', 'a.spec.ts', 2), {}), 3)
     expect(shards.map((shard) => shard.units.length)).toEqual([1, 0, 0])
-    expect(formatTestList(shards[1])).toBe('')
+    const [, empty] = shards
+    if (!empty) throw new Error('Expected a second shard')
+    expect(formatTestList(empty)).toBe('')
     expect(() => planShards([], 0)).toThrow(/positive integer/)
   })
 
@@ -210,6 +212,7 @@ describe('e2e shard planning', () => {
       ),
       1,
     )
+    if (!shard) throw new Error('Expected one shard')
     expect(formatTestList(shard)).toBe(
       '[chromium-e2e] › b.spec.ts\n[chromium] › a.spec.ts\n',
     )

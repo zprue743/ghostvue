@@ -33,9 +33,23 @@ const idColumn = helper.accessorKey('id', { header: 'Invoice' })
 const totalColumn = helper.accessorKey('total', { header: 'Total' })
 
 describe('DataTable preset slot ownership', () => {
-  for (const [layer, Preset] of [
-    ['headless', HeadlessPreset],
-    ['themed', GhostDataTablePreset],
+  type CellSlots = Record<
+    string,
+    (props: Record<string, unknown>) => VNodeChild
+  >
+  // h() cannot pick an overload for a union of the two generic presets, so
+  // each layer renders its own preset.
+  for (const [layer, renderPreset] of [
+    [
+      'headless',
+      (slots: CellSlots) =>
+        h(HeadlessPreset, { showGlobalFilter: false }, slots),
+    ],
+    [
+      'themed',
+      (slots: CellSlots) =>
+        h(GhostDataTablePreset, { showGlobalFilter: false }, slots),
+    ],
   ] as const) {
     it.each([
       'toolbarStart',
@@ -68,8 +82,7 @@ describe('DataTable preset slot ownership', () => {
                   getRowId: (row: Invoice) => row.id,
                 },
                 {
-                  default: () =>
-                    h(Preset, { showGlobalFilter: false }, { [name]: cell }),
+                  default: () => renderPreset({ [name]: cell }),
                 },
               ),
           }),

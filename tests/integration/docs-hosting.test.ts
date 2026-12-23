@@ -25,7 +25,8 @@ describe('docs hosting', () => {
 
       const analytics = docsHeadTags([]).filter(
         ([tag, attributes]) =>
-          tag === 'script' && attributes.src === '/_vercel/insights/script.js',
+          tag === 'script' &&
+          attributes['src'] === '/_vercel/insights/script.js',
       )
 
       expect(analytics).toHaveLength(expectedScripts)

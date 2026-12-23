@@ -706,7 +706,7 @@ test.describe('Board recipe @component:GhostBoard', () => {
     const info = await paint(status)
     // The two tones paint differently.
     expect(info['background-color']).not.toBe(warning['background-color'])
-    expect(info.color).not.toBe(warning.color)
+    expect(info['color']).not.toBe(warning['color'])
     await expectNoAxeViolations(page)
     await endDrag(page, region)
   })

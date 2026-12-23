@@ -241,7 +241,7 @@ test.describe('docs motion demos', () => {
               computedDuration: style.animationDuration,
               opacityStart,
               opacityEnd,
-              keyframeOpacities: keyframes.map((frame) => frame.opacity),
+              keyframeOpacities: keyframes.map((frame) => frame['opacity']),
             }
           },
         ),
