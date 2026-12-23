@@ -33,7 +33,7 @@ import {
   buildRequest,
   classifyTypedTime,
   clipToRange,
-  createSchedulerFormat,
+  createSchedulerFormatters,
   defaultFormatTime,
   defaultParseTime,
   dragBounds,
@@ -48,6 +48,7 @@ import {
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  usesTwentyFourHourClock,
   type SchedulerEntry,
   type SchedulerLayout,
   type SchedulerRecovery,
@@ -272,24 +273,32 @@ function measureGridZone(surface: HTMLElement): PointerDragZone {
 export function useSchedulerController<TEvent extends SchedulerEvent>(
   options: SchedulerControllerOptions<TEvent>,
 ) {
-  const messages = computed(() => resolveSchedulerMessages(options.messages()))
+  const twentyFourHour = computed(() =>
+    usesTwentyFourHourClock(options.locale()),
+  )
+  const messages = computed(() =>
+    resolveSchedulerMessages(options.messages(), options.locale()),
+  )
   const timeZone = computed(() => resolveTimeZone(options.timeZone()))
-  const format = computed(() =>
-    createSchedulerFormat({
+  const formatters = computed(() =>
+    createSchedulerFormatters({
       locale: options.locale(),
       timeZone: timeZone.value,
       messages: messages.value,
       range: options.range(),
     }),
   )
+  const format = computed(() => formatters.value.format)
   const layout = computed<SchedulerLayout<TEvent>>(() =>
     layoutSchedule(options.events(), options.range(), timeZone.value),
   )
   const bound = computed(() => options.requestReschedule() !== undefined)
   const parseTime = (text: string) =>
     (options.parseTime() ?? defaultParseTime)(text)
-  const formatTime = (time: Time) =>
-    (options.formatTime() ?? defaultFormatTime)(time)
+  const formatTime = (time: Time) => {
+    const custom = options.formatTime()
+    return custom ? custom(time) : defaultFormatTime(time, twentyFourHour.value)
+  }
 
   /** Reschedule is offered when `requestReschedule` is bound and `editable` is true. */
   function isEditable(event: SchedulerEvent): boolean {
@@ -1857,12 +1866,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   // ---- Slot props and text ---------------------------------------------------------------
 
-  /** The Time cell text: the proposed times while the event is dragged (spec "Preview"). */
-  function timeText(entry: SchedulerEntry<TEvent>): string {
+  /**
+   * The Time cell text: the proposed times while the event is dragged (spec
+   * "Preview"). With `day`, the agenda text under that date's heading, which
+   * leaves out a date the heading already names.
+   */
+  function timeText(entry: SchedulerEntry<TEvent>, day?: CalendarDate): string {
     const text = messages.value
     const interval = previewOf(entry.id)?.interval ?? entry.event
     return text.eventTime(
-      format.value.interval(interval),
+      day === undefined
+        ? format.value.interval(interval)
+        : formatters.value.dayInterval(interval, day),
       format.value.duration(interval),
     )
   }

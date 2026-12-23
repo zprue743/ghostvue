@@ -212,7 +212,10 @@ export type SchedulerLocalTimeKind = 'unique' | 'repeated' | 'skipped'
  * changes every helper's output.
  */
 export interface SchedulerFormat {
-  /** "9:30 AM": the `Intl` clock reading of an instant, with no suffix. */
+  /**
+   * "9:30 AM": the `Intl` clock reading of an instant, with no suffix. A
+   * 24-hour `locale` pads the hour: "09:30".
+   */
   clock: (instant: ZonedDateTime) => string
   /**
    * `clock`, plus `messages.repeatedTime` for a repeated local time:
@@ -286,7 +289,7 @@ export interface SchedulerMessages {
   eventTime: (interval: string, duration: string) => string
   /** Current-time sentence in the zone description, when `now` is in the range. "Now 10:33 AM." */
   currentTime: (now: ZonedDateTime, format: SchedulerFormat) => string
-  /** Visible zone label. "Times in Central Time (America/Chicago)" */
+  /** Visible zone label. "Times in Central Time (America/Chicago)." */
   timeZoneLabel: (format: SchedulerFormat, timeZone: string) => string
   /** Timeline column headers. "Event", "Time", "Overlaps" */
   columnEvent: string
@@ -311,8 +314,13 @@ export interface SchedulerMessages {
   rescheduleButton: string
   /** Visually hidden text after it, so the name is "Reschedule Workshop". */
   rescheduleButtonContext: (event: SchedulerEvent) => string
-  /** Selection toggle name in both views. "Select Workshop" */
+  /**
+   * Selection toggle accessible name (`aria-label`) in both views.
+   * "Select Workshop". Starts with `selectButtonLabel`.
+   */
   selectButton: (event: SchedulerEvent) => string
+  /** Selection toggle visible text. "Select" */
+  selectButtonLabel: string
   /** Editor title. "Reschedule Workshop" */
   editorTitle: (event: SchedulerEvent) => string
   /** Editor description. "Currently Tuesday, June 8, 9:00 AM to 10:00 AM. 1 hour." */
@@ -321,7 +329,10 @@ export interface SchedulerMessages {
   fieldDate: string
   fieldTime: string
   fieldOccurrence: (typed: Time, format: SchedulerFormat) => string
-  /** Time field hint. "For example, 9:30 AM or 21:30." */
+  /**
+   * Time field hint. "For example, 9:30 AM or 21:30." with a 12-hour
+   * `locale`; "For example, 09:30 or 21:30." with a 24-hour one.
+   */
   timeHint: string
   /** Occurrence options. "First 1:30 AM (UTC-5)", "Second 1:30 AM (UTC-6)" */
   occurrence: (
@@ -361,7 +372,10 @@ export interface SchedulerMessages {
   /** "Confirm the date, or choose one from the calendar." Typed date not yet committed. */
   dateUnconfirmed: string
   timeRequired: string
-  /** "Enter a time like 9:30 AM or 21:30." */
+  /**
+   * "Enter a time like 9:30 AM or 21:30." with a 12-hour `locale`; "Enter a
+   * time like 09:30 or 21:30." with a 24-hour one.
+   */
   timeUnreadable: string
   /** "Choose which 1:30 AM." */
   occurrenceRequired: (typed: Time, format: SchedulerFormat) => string
@@ -672,6 +686,17 @@ its wording is neutral.
   and `now` are instants. For layout and text the scheduler converts each to
   `timeZone` with `toTimeZone`. Comparisons use `compare()`, which compares
   instants.
+- **Hour cycle.** Clock text follows the hour cycle `Intl` resolves for
+  `locale`, including a `-u-hc-` extension. A 24-hour clock (`h23` or
+  `h24`) pads the hour to two digits in every clock the scheduler writes
+  (axis labels, event and agenda times, clock-change and skipped-time text,
+  the editor and announcements): `en-GB` reads "00:00" and "09:30". A
+  12-hour clock does not pad: "9:30 AM". The
+  default `formatTime` prefill and the default `timeHint` and
+  `timeUnreadable` follow the same cycle ("09:30"; "For example, 09:30 or
+  21:30."). (Amended 2026-12-22: clocks previously used `Intl`'s unpadded
+  `numeric` hour in every locale, so `en-GB` read "0:00", and the prefill
+  and hints were always 12-hour English.)
 - **Elapsed axis.** A timeline position is the elapsed minutes from
   `range.start`, multiplied by the hour size divided by 60. Every elapsed
   hour therefore has the same height, a 23-hour day is shorter than a
@@ -737,7 +762,7 @@ its wording is neutral.
 ### Display zone {#scheduler-display-zone}
 
 - `timeZone` names the only zone the scheduler shows. A visible label,
-  `messages.timeZoneLabel` ("Times in Central Time (America/Chicago)"), is
+  `messages.timeZoneLabel` ("Times in Central Time (America/Chicago)."), is
   rendered above the active view and is part of both views' descriptions and
   the editor's description.
 - Changing `timeZone` changes text and the local-date grouping of the
@@ -811,7 +836,8 @@ its wording is neutral.
   values ([S6](#scheduler-decisions)).
 - The editor opens with the event's authoritative start's local date in the
   Date field and its wall time written by `formatTime` (default English
-  `h:mm AM`, without an offset suffix) in Start time. Because `formatTime`
+  `h:mm AM`, or `HH:mm` when `locale` uses a 24-hour clock, without an
+  offset suffix) in Start time. Because `formatTime`
   and `parseTime` are supplied together, or both default to English, the
   prefill always parses.
 - **Untouched draft.** Until the planner edits a field, Save treats the
@@ -1006,7 +1032,11 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
 - **Agenda days.** Every local date in the display zone that the range
   touches gets a day. An event is listed once, under the local date of its
   start, or of `range.start` when it starts before the range. Its time text
-  includes the end date when it differs.
+  leaves out the date its heading names, even in a multi-day range: the
+  start carries a date only when it is on another date (an event that
+  starts before the range), and the end only when its date differs from
+  the start's. (Amended 2026-12-22: agenda times previously repeated the
+  heading date on both ends in a multi-day range, as the timeline's do.)
 - **Overlaps.** Two shown events overlap when each starts before the other
   ends (`end` is exclusive, so back-to-back events do not overlap). Overlap
   text names the other events in display order. Overlaps are computed from
@@ -1078,8 +1108,12 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   keyboard users press `Enter` or `F2` on the row.
 - **Select toggle (timeline).** When `selectedEvents` is bound, the Time
   cell (in the block or its details panel) also contains a native toggle
-  button with `aria-pressed`, named by `selectButton` ("Select Workshop"),
-  with `tabindex="-1"`. It applies the same selection rule as `Space`, so
+  button with `aria-pressed` and `tabindex="-1"`. It shows the short
+  `selectButtonLabel` text ("Select") so it fits a narrow block, and takes
+  its name from `selectButton` ("Select Workshop") through `aria-label`.
+  The name starts with the visible text (WCAG 2.5.3 Label in Name);
+  overrides keep that order. (Amended 2026-12-22: the toggle previously
+  showed the full name.) It applies the same selection rule as `Space`, so
   pointer, touch and virtual-cursor users can select in the timeline as in
   the agenda. A click on the event body only focuses the row.
 - **Agenda.** One element with `role="region"`, named by the fallthrough
@@ -1089,13 +1123,15 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   `<li>` elements, each containing the `event` slot content, the time text,
   overlaps text, the pending text or rejection reason, then a native
   **Reschedule** button (named "Reschedule Workshop") when editable, and a
-  native **Select** toggle button with `aria-pressed` (named "Select
-  Workshop") when `selectedEvents` is bound. Each `<li>` has
+  native **Select** toggle button with `aria-pressed` (visible "Select",
+  named "Select Workshop", as in the timeline) when `selectedEvents` is
+  bound. Each `<li>` has
   `tabindex="-1"` for programmatic focus only.
 - **Editor.** A modal `GhostDialog` with the fields above. The rejection
   alert and the end and overlap preview are `GhostInlineAlert`s or text with
   `announce="off"`; the scheduler's status element announces rejections, so
-  nothing is read twice. Field errors come from `GhostFieldError`, which
+  nothing is read twice. The rejection alert carries `data-tone="danger"`,
+  the inline alert's danger tone, so a themed page shows it as an error. Field errors come from `GhostFieldError`, which
   announces itself, and the status element never repeats them.
 - **Status elements.** A visually hidden polite status element in the root,
   and a second inside the editor. While the editor is open, announcements

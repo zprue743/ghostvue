@@ -323,7 +323,7 @@ describe('GhostScheduler', () => {
       expect(grid?.getAttribute('aria-labelledby')).toBe('schedule-heading')
       const zone = q('[data-part="time-zone"]')
       expect(zone?.textContent.trim()).toBe(
-        'Times in Central Time (America/Chicago)',
+        'Times in Central Time (America/Chicago).',
       )
       expect(grid?.getAttribute('aria-describedby')).toBe(zone?.id)
       expect(
@@ -422,7 +422,7 @@ describe('GhostScheduler', () => {
       expect(
         q('[data-part="time-zone"]')?.textContent.replace(/\s+/g, ' ').trim(),
       ).toBe(
-        'Times in Central Time (America/Chicago) Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6).',
+        'Times in Central Time (America/Chicago). Clocks go back 1 hour at 2:00 AM on Sunday, November 7 (UTC-5 to UTC-6).',
       )
       const hours = qa('[data-part="hour"]')
       expect(hours.slice(0, 4).map((hour) => hour.textContent)).toEqual([
@@ -456,7 +456,7 @@ describe('GhostScheduler', () => {
       expect(
         q('[data-part="time-zone"]')?.textContent.replace(/\s+/g, ' ').trim(),
       ).toBe(
-        'Times in Central Time (America/Chicago) Selected time: 9:00 AM to 10:00 AM. Now 10:33 AM.',
+        'Times in Central Time (America/Chicago). Selected time: 9:00 AM to 10:00 AM. Now 10:33 AM.',
       )
       expect(
         q('[data-part="selected-interval"]')?.style.getPropertyValue(
@@ -601,8 +601,41 @@ describe('GhostScheduler', () => {
       )
       expect(qa('[data-event-id="night"]')).toHaveLength(1)
       expect(q('[data-part="time"]', must(item('night')))?.textContent).toMatch(
-        /Wednesday, June 9.*1:00 AM/,
+        /^\s*11:00 PM to Wednesday, June 9.*1:00 AM/,
       )
+      // Started before the range: under June 8, so its start keeps its date.
+      expect(q('[data-part="time"]', must(item('early')))?.textContent).toMatch(
+        /^\s*Monday, June 7.*11:00 PM to Tuesday, June 8.*1:00 AM/,
+      )
+    })
+
+    it('does not repeat the heading date in agenda times, while the timeline keeps it', async () => {
+      const harness = mountScheduler({
+        view: 'agenda',
+        locale: 'en-GB',
+        range: {
+          start: june8('00:00'),
+          end: chicago('2027-06-10T00:00', '-05:00'),
+        },
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Agenda' },
+        events: [
+          {
+            id: 'early',
+            title: 'Early',
+            start: june8('00:00'),
+            end: june8('01:15'),
+          },
+        ],
+      })
+      expect(q('[data-part="day-heading"]')?.textContent).toBe('Tuesday 8 June')
+      expect(
+        q('[data-part="time"]', must(item('early')))?.textContent.trim(),
+      ).toBe('00:00 to 01:15, 1 hour 15 minutes')
+      harness.view.value = 'timeline'
+      await settle()
+      expect(
+        q('[data-part="time"]', must(row('early')))?.textContent.trim(),
+      ).toMatch(/^Tuesday 8 June.* 00:00 to Tuesday 8 June.* 01:15, 1 hour/)
     })
 
     it('sets the day heading level', () => {
@@ -668,8 +701,11 @@ describe('GhostScheduler', () => {
         sorted([...recipe, 'tabindex', 'type']),
       )
       expect(attributeNames(must(select))).toEqual(
-        sorted([...recipe, 'aria-pressed', 'tabindex', 'type']),
+        sorted([...recipe, 'aria-label', 'aria-pressed', 'tabindex', 'type']),
       )
+      // Short visible text; the name keeps the title and starts with it.
+      expect(select?.textContent.trim()).toBe('Select')
+      expect(select?.getAttribute('aria-label')).toBe('Select Workshop')
       expect(qa('[data-part="reschedule-button"]')).toHaveLength(4)
       expect(qa('[data-part="select-button"]')).toHaveLength(5)
       for (const button of qa(
@@ -692,8 +728,10 @@ describe('GhostScheduler', () => {
         sorted([...recipe, 'type']),
       )
       expect(attributeNames(must(select))).toEqual(
-        sorted([...recipe, 'aria-pressed', 'type']),
+        sorted([...recipe, 'aria-label', 'aria-pressed', 'type']),
       )
+      expect(select?.textContent.trim()).toBe('Select')
+      expect(select?.getAttribute('aria-label')).toBe('Select Workshop')
       for (const button of qa(
         '[data-part="reschedule-button"], [data-part="select-button"]',
       )) {
@@ -917,6 +955,9 @@ describe('GhostScheduler', () => {
       expect(
         q('[data-scheduler-part="reschedule-error"]')?.textContent,
       ).toContain('Room 4 is booked')
+      expect(
+        q('[data-scheduler-part="reschedule-error"]')?.dataset['tone'],
+      ).toBe('danger')
       expect(saveButton()?.getAttribute('aria-describedby')).toContain(
         q('[data-scheduler-part="reschedule-error"]')?.id ?? 'missing',
       )
@@ -1928,6 +1969,49 @@ describe('GhostScheduler', () => {
         q('[aria-label="Navigation du calendrier"]', dialog),
       ).not.toBeNull()
       expect(q('[aria-label="Fermer le calendrier"]', dialog)).not.toBeNull()
+    })
+
+    it('uses the selectButtonLabel and selectButton overrides', () => {
+      mountScheduler({
+        selectedEvents: [],
+        messages: {
+          selectButtonLabel: 'Choisir',
+          selectButton: (event) => `Choisir ${event.title}`,
+        },
+      })
+      const select = must(
+        q('[data-part="select-button"]', must(row('workshop'))),
+      )
+      expect(select.textContent.trim()).toBe('Choisir')
+      expect(select.getAttribute('aria-label')).toBe('Choisir Workshop')
+    })
+
+    it('writes 24-hour, zero-padded times and hints in a 24-hour locale', async () => {
+      mountScheduler({ locale: 'en-GB' })
+      expect(
+        q('[data-part="time"]', must(row('workshop')))?.textContent.trim(),
+      ).toMatch(/^09:00 to 10:00, 1 hour/)
+      expect(qa('[data-part="hour"]')[0]?.textContent).toBe('00:00')
+      await openEditor('workshop')
+      expect(timeInput()?.value).toBe('09:00')
+      expect(q('[data-scheduler-part="time-field"]')?.textContent).toContain(
+        'For example, 09:30 or 21:30.',
+      )
+      await typeTime('nine')
+      await save()
+      expect(
+        q('[data-scheduler-part="time-field"] [data-part="error"]')
+          ?.textContent,
+      ).toBe('Enter a time like 09:30 or 21:30.')
+    })
+
+    it('keeps the 12-hour time text and hints in en-US', async () => {
+      mountScheduler()
+      await openEditor('workshop')
+      expect(timeInput()?.value).toBe('9:00 AM')
+      expect(q('[data-scheduler-part="time-field"]')?.textContent).toContain(
+        'For example, 9:30 AM or 21:30.',
+      )
     })
 
     it('uses overridden messages for rendered and announced text', async () => {
