@@ -737,3 +737,13 @@ Related: [./components/portal.md](./components/portal.md)
 
 Related: [./themes/default.md#scoped-styles-and-wrapper-roots](./themes/default.md#scoped-styles-and-wrapper-roots)
 
+<!-- Reserved range GHOST125–GHOST125: GhostField -->
+
+## GHOST125
+
+**Warning:** GhostField has no label prop
+
+GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.
+
+Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
+
