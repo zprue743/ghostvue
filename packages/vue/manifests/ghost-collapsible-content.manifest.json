@@ -58,6 +58,10 @@
       {
         "name": "content",
         "description": "The disclosure panel."
+      },
+      {
+        "name": "content-inner",
+        "description": "Animation shell wrapping the slot, rendered only when the content carries data-themed on a block or component host so the theme can transition grid rows. A headless panel without data-themed never renders it."
       }
     ],
     "states": [

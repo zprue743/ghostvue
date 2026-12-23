@@ -1,0 +1,465 @@
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { flushPromises, mount } from '@vue/test-utils'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import {
+  type Component,
+  type ComponentInternalInstance,
+  type VNode,
+  isVNode,
+} from 'vue'
+
+import * as themed from '../../packages/themes/src/index'
+import * as headless from '../../packages/vue/src/index'
+
+import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
+
+/*
+ * Styling hooks are public API (docs/architecture/styling.md): the
+ * `data-part` and `data-state` values a part renders must be the ones its
+ * manifest's `styling` block lists, and every part the manifest lists must be
+ * rendered somewhere. The generated styling hooks table on each component page
+ * comes from those blocks, so drift here is drift in the docs.
+ *
+ * Rendered hooks are read from mounted components, not parsed from templates:
+ * many values are computed (`data-state` from open, checked or active state)
+ * and many parts render only after interaction. Every registered example is
+ * mounted, each collapsed `aria-expanded="false"` control is clicked once to
+ * reach open overlays, panels and menus, and the live vnode tree is walked
+ * after each step.
+ *
+ * Attribution follows who created each element, not where it sits in the DOM:
+ * - Slot content belongs to the consumer that wrote it, so an example's own
+ *   `data-part` attributes inside a Ghost component are never charged to it.
+ * - A hook is charged to the Ghost component that set it. When one Ghost
+ *   component renders another (AccordionTrigger renders CollapsibleTrigger),
+ *   a value the inner one computes is charged to the inner one, and a value
+ *   the outer one passes down as attributes is charged to the outer one. A
+ *   part counts as hosted for the setter and every Ghost component that
+ *   renders it.
+ * - Attributes a consumer passes through to a component root (a trigger's
+ *   slot props bound onto a GhostButton) are the consumer's and are not
+ *   charged to any component.
+ * Themed wrappers end the chain: their hooks belong to themed manifests,
+ * which this check does not cover.
+ */
+
+/*
+ * Components whose manifest `styling` blocks have not yet been reconciled with
+ * what they render. Each one is skipped by the drift assertions, and the last
+ * test fails once an entry passes, so the list only shrinks. To extend
+ * coverage, fill the manifest's `styling.parts` and `styling.states` (adding
+ * an example or interaction when a part only renders in a state no example
+ * reaches) and delete the entry here.
+ */
+const pendingStylingHooks = new Set([
+  'GhostAvatar',
+  'GhostBadge',
+  'GhostBoard',
+  'GhostButton',
+  'GhostCalendar',
+  'GhostCalendarCell',
+  'GhostCalendarGrid',
+  'GhostCalendarHeader',
+  'GhostCalendarHeading',
+  'GhostCalendarNextButton',
+  'GhostCalendarPrevButton',
+  'GhostCombobox',
+  'GhostComboboxContent',
+  'GhostComboboxEmpty',
+  'GhostComboboxGroup',
+  'GhostComboboxInput',
+  'GhostComboboxLabel',
+  'GhostComboboxOption',
+  'GhostCommandPaletteTrigger',
+  'GhostContextMenuCheckboxItem',
+  'GhostContextMenuItem',
+  'GhostContextMenuRadioItem',
+  'GhostContextMenuTrigger',
+  'GhostDataGrid',
+  'GhostDataTablePreset',
+  'GhostDataTableTable',
+  'GhostDatePicker',
+  'GhostDatePickerContent',
+  'GhostDatePickerInput',
+  'GhostDatePickerTrigger',
+  'GhostDropdownMenuContent',
+  'GhostDropdownMenuGroup',
+  'GhostDropdownMenuLabel',
+  'GhostDropdownMenuRadioGroup',
+  'GhostDropdownMenuSeparator',
+  'GhostDropdownMenuTrigger',
+  'GhostFieldDescription',
+  'GhostFieldError',
+  'GhostFieldLabel',
+  'GhostFileUpload',
+  'GhostGantt',
+  'GhostHoverCardTrigger',
+  'GhostLineChart',
+  'GhostMenubarContent',
+  'GhostMenubarLabel',
+  'GhostMenubarRadioGroup',
+  'GhostMenubarSeparator',
+  'GhostMenubarTrigger',
+  'GhostQueryBuilder',
+  'GhostScheduler',
+  'GhostScrollSpyItem',
+  'GhostScrollSpyLink',
+  'GhostScrollSpyList',
+  'GhostSelectContent',
+  'GhostSelectOption',
+  'GhostSelectTrigger',
+  'GhostSelectValue',
+  'GhostSubmenuContent',
+  'GhostSubmenuTrigger',
+  'GhostTableBody',
+  'GhostTableCaption',
+  'GhostTableCell',
+  'GhostTableFoot',
+  'GhostTableHead',
+  'GhostTableRow',
+  'GhostToast',
+  'GhostToastAction',
+  'GhostToastClose',
+  'GhostToastDescription',
+  'GhostToastTitle',
+  'GhostTooltipContent',
+])
+
+interface Observation {
+  /** Hook value to the examples that rendered it. */
+  parts: Map<string, Set<string>>
+  states: Map<string, Set<string>>
+  /** Parts rendered by this component or by a Ghost component it renders. */
+  hosted: Set<string>
+}
+
+interface StylingBlock {
+  parts: string[]
+  states: string[]
+}
+
+const headlessNames = new Map<unknown, string>()
+for (const [name, value] of Object.entries(headless) as [string, unknown][]) {
+  if (/^Ghost[A-Z]/.test(name) && typeof value === 'object' && value) {
+    headlessNames.set(value, name)
+  }
+}
+
+const themedTypes = new Set<unknown>()
+for (const [name, value] of Object.entries(themed) as [string, unknown][]) {
+  if (
+    /^Ghost[A-Z]/.test(name) &&
+    typeof value === 'object' &&
+    value &&
+    !headlessNames.has(value)
+  ) {
+    themedTypes.add(value)
+  }
+}
+
+/*
+ * Internal SFCs (shared menu bases, overlay shells) render parts on behalf of
+ * the exported component that uses them, so the creator chain walks through
+ * them. Any other non-exported component is consumer code and ends the chain.
+ */
+const libraryTypes = new Set<unknown>(
+  Object.values(
+    import.meta.glob<{ default: Component }>('../../packages/vue/src/*.vue', {
+      eager: true,
+    }),
+  ).map((module) => module.default),
+)
+
+function namesOf(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item: unknown) =>
+    typeof item === 'object' &&
+    item !== null &&
+    'name' in item &&
+    typeof item.name === 'string'
+      ? [item.name]
+      : [],
+  )
+}
+
+function readStylingBlocks(): Map<string, StylingBlock> {
+  const directory = resolve(process.cwd(), 'packages/vue/manifests')
+  const blocks = new Map<string, StylingBlock>()
+  for (const file of readdirSync(directory)) {
+    if (!file.endsWith('.manifest.json')) continue
+    const manifest: unknown = JSON.parse(
+      readFileSync(resolve(directory, file), 'utf8'),
+    )
+    if (
+      typeof manifest !== 'object' ||
+      manifest === null ||
+      !('name' in manifest) ||
+      typeof manifest.name !== 'string'
+    ) {
+      throw new Error(`${file} must declare a component name`)
+    }
+    const styling =
+      'styling' in manifest &&
+      typeof manifest.styling === 'object' &&
+      manifest.styling !== null
+        ? manifest.styling
+        : {}
+    blocks.set(manifest.name, {
+      parts: namesOf('parts' in styling ? styling.parts : []),
+      states: namesOf('states' in styling ? styling.states : []),
+    })
+  }
+  return blocks
+}
+
+function isInstance(value: unknown): value is ComponentInternalInstance {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'uid' in value &&
+    'subTree' in value &&
+    'vnode' in value
+  )
+}
+
+/*
+ * `ctx` is the instance whose render (or slot function) created a vnode. Vue
+ * keeps it on every vnode but leaves it out of the public type, so it is read
+ * reflectively and checked before use.
+ */
+function creatorOf(vnode: VNode): ComponentInternalInstance | undefined {
+  const creator: unknown = Reflect.get(vnode, 'ctx')
+  return isInstance(creator) ? creator : undefined
+}
+
+/** Exported headless components that created the element, innermost first. */
+function ownerChain(element: VNode): ComponentInternalInstance[] {
+  const chain: ComponentInternalInstance[] = []
+  for (
+    let instance = creatorOf(element);
+    instance && !themedTypes.has(instance.type);
+    instance = creatorOf(instance.vnode)
+  ) {
+    if (headlessNames.has(instance.type)) chain.push(instance)
+    else if (!libraryTypes.has(instance.type)) break
+  }
+  return chain
+}
+
+/*
+ * The component that set this attribute value: the innermost owner, unless
+ * it only forwarded the value from its creator onto its root element (an
+ * attribute fallthrough or `v-bind` of received attrs), in which case the
+ * creator set it. Undefined when the value came from consumer code.
+ */
+function setterOf(
+  chain: readonly ComponentInternalInstance[],
+  element: Element,
+  name: string,
+  value: string,
+): ComponentInternalInstance | undefined {
+  return chain.find(
+    (instance) =>
+      !(instance.vnode.el === element && instance.attrs[name] === value),
+  )
+}
+
+const observations = new Map<string, Observation>()
+
+function observationFor(name: string): Observation {
+  let observation = observations.get(name)
+  if (!observation) {
+    observation = { parts: new Map(), states: new Map(), hosted: new Set() }
+    observations.set(name, observation)
+  }
+  return observation
+}
+
+function record(
+  hooks: Map<string, Set<string>>,
+  value: string,
+  example: string,
+): void {
+  const examples = hooks.get(value) ?? new Set<string>()
+  examples.add(example)
+  hooks.set(value, examples)
+}
+
+function observeElement(vnode: VNode, element: Element, example: string): void {
+  const chain = ownerChain(vnode)
+  if (chain.length === 0) return
+  const part = element.getAttribute('data-part')
+  if (part !== null) {
+    const setter = setterOf(chain, element, 'data-part', part)
+    const name = setter && headlessNames.get(setter.type)
+    if (setter && name) {
+      record(observationFor(name).parts, part, example)
+      // A part a component renders through another Ghost component (the
+      // trigger AccordionTrigger renders via CollapsibleTrigger) is hosted
+      // for both.
+      for (const instance of chain.slice(chain.indexOf(setter))) {
+        const owner = headlessNames.get(instance.type)
+        if (owner) observationFor(owner).hosted.add(part)
+      }
+    }
+  }
+  const state = element.getAttribute('data-state')
+  if (state !== null) {
+    const setter = setterOf(chain, element, 'data-state', state)
+    const name = setter && headlessNames.get(setter.type)
+    if (name) record(observationFor(name).states, state, example)
+  }
+}
+
+function walk(vnode: VNode | null | undefined, example: string): void {
+  if (!vnode) return
+  if (vnode.component) {
+    walk(vnode.component.subTree, example)
+    return
+  }
+  if (vnode.suspense) {
+    walk(vnode.suspense.activeBranch, example)
+    return
+  }
+  if (typeof vnode.type === 'string' && vnode.el instanceof Element) {
+    observeElement(vnode, vnode.el, example)
+  }
+  // Element, fragment and teleport children; text children are strings.
+  if (Array.isArray(vnode.children)) {
+    for (const child of vnode.children.flat()) {
+      if (isVNode(child)) walk(child, example)
+    }
+  }
+}
+
+/*
+ * jsdom has no matchMedia; spotlight surfaces and motion-aware parts read it
+ * on mount.
+ */
+vi.stubGlobal('matchMedia', (query: string) => ({
+  matches: false,
+  media: query,
+  addEventListener: vi.fn(),
+  removeEventListener: vi.fn(),
+}))
+
+/*
+ * Bounds the interaction pass: enough to open every disclosure in the largest
+ * examples without letting a control that re-renders itself loop forever.
+ */
+const maxExpandClicks = 24
+
+async function expandCollapsedControls(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  const clicked = new Set<Element>()
+  for (let step = 0; step < maxExpandClicks; step += 1) {
+    const control = [
+      ...document.body.querySelectorAll<HTMLElement>(
+        '[aria-expanded="false"]:not([disabled]):not([aria-disabled="true"])',
+      ),
+    ].find((element) => !clicked.has(element))
+    if (!control) return
+    clicked.add(control)
+    control.click()
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+}
+
+const stylingBlocks = readStylingBlocks()
+
+function drift(name: string): string[] {
+  const block = stylingBlocks.get(name)
+  if (!block) return [`${name} has no manifest`]
+  const observation = observationFor(name)
+  const problems: string[] = []
+  for (const [kind, rendered, listed] of [
+    ['data-part', observation.parts, block.parts],
+    ['data-state', observation.states, block.states],
+  ] as const) {
+    for (const [value, examples] of rendered) {
+      if (!listed.includes(value)) {
+        problems.push(
+          `renders ${kind}="${value}" (in ${[...examples].sort().join(', ')}) but styling does not list it`,
+        )
+      }
+    }
+  }
+  /*
+   * Family roots (GhostDialog, GhostSelect) summarize the parts their
+   * sub-components render and often render no element themselves, so a part
+   * they list is hosted when any component named with their prefix renders
+   * it, the same grouping the generated styling hooks table uses.
+   */
+  const familyHosted = new Set<string>()
+  for (const [member, memberObservation] of observations) {
+    if (member.startsWith(name)) {
+      for (const part of memberObservation.hosted) familyHosted.add(part)
+    }
+  }
+  for (const part of block.parts) {
+    if (!familyHosted.has(part)) {
+      problems.push(`lists part "${part}" but no example renders it`)
+    }
+  }
+  return problems
+}
+
+describe('manifest styling hooks match rendered hooks', () => {
+  const ids = exampleIdsFromModules()
+  const components = [...stylingBlocks.keys()].sort()
+
+  afterAll(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('covers the registered examples and every pending entry is a component', () => {
+    expect(ids.length).toBeGreaterThan(100)
+    for (const name of pendingStylingHooks) {
+      expect(stylingBlocks.has(name), name).toBe(true)
+    }
+  })
+
+  it.each(ids)('observe %s', async (id) => {
+    const loader = exampleLoader(id)
+    if (!loader) throw new Error(`No example ${id}`)
+    const example: Component = (await loader()).default
+    // Examples log expected development warnings (for instance missing
+    // optional labels in deliberately minimal samples); they are not under
+    // test here.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mount(example, { attachTo: document.body })
+    try {
+      const root = wrapper.getCurrentComponent()
+      walk(root.subTree, id)
+      await flushPromises()
+      walk(root.subTree, id)
+      await expandCollapsedControls(root, id)
+    } finally {
+      wrapper.unmount()
+      warn.mockRestore()
+    }
+  })
+
+  it.each(components.filter((name) => !pendingStylingHooks.has(name)))(
+    '%s',
+    (name) => {
+      // Joined so a failure prints every problem with the examples involved.
+      expect(drift(name).join('\n')).toBe('')
+    },
+  )
+
+  it('lists only components that still drift as pending', () => {
+    const reconciled = [...pendingStylingHooks].filter(
+      (name) => drift(name).length === 0,
+    )
+    expect(
+      reconciled,
+      'these components now match their manifests; remove them from pendingStylingHooks',
+    ).toEqual([])
+  })
+})

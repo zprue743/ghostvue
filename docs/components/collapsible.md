@@ -88,15 +88,16 @@ trigger.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                 | Hook                    | Description                                                                                          |
-| ------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GhostCollapsibleContent` | `data-part="content"`   | The disclosure panel.                                                                                |
-| `GhostCollapsibleContent` | `data-state="open"`     | Panel is expanded.                                                                                   |
-| `GhostCollapsibleContent` | `data-state="closed"`   | Panel is collapsed.                                                                                  |
-| `GhostCollapsibleContent` | `data-animation`: `off` | On content when disableAnimation is true, so theme height transitions are skipped. Absent otherwise. |
-| `GhostCollapsibleTrigger` | `data-part="trigger"`   | The disclosure control (a native button unless as changes the host). Carries aria-expanded.          |
-| `GhostCollapsibleTrigger` | `data-state="open"`     | data-state while the panel is expanded.                                                              |
-| `GhostCollapsibleTrigger` | `data-state="closed"`   | data-state while the panel is collapsed.                                                             |
+| Component                 | Hook                        | Description                                                                                                                                                                                                      |
+| ------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostCollapsibleContent` | `data-part="content"`       | The disclosure panel.                                                                                                                                                                                            |
+| `GhostCollapsibleContent` | `data-part="content-inner"` | Animation shell wrapping the slot, rendered only when the content carries data-themed on a block or component host so the theme can transition grid rows. A headless panel without data-themed never renders it. |
+| `GhostCollapsibleContent` | `data-state="open"`         | Panel is expanded.                                                                                                                                                                                               |
+| `GhostCollapsibleContent` | `data-state="closed"`       | Panel is collapsed.                                                                                                                                                                                              |
+| `GhostCollapsibleContent` | `data-animation`: `off`     | On content when disableAnimation is true, so theme height transitions are skipped. Absent otherwise.                                                                                                             |
+| `GhostCollapsibleTrigger` | `data-part="trigger"`       | The disclosure control (a native button unless as changes the host). Carries aria-expanded.                                                                                                                      |
+| `GhostCollapsibleTrigger` | `data-state="open"`         | data-state while the panel is expanded.                                                                                                                                                                          |
+| `GhostCollapsibleTrigger` | `data-state="closed"`       | data-state while the panel is collapsed.                                                                                                                                                                         |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 
