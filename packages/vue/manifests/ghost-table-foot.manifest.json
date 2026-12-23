@@ -25,7 +25,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "foot",
+        "description": "The native tfoot element."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

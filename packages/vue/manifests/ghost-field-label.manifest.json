@@ -70,7 +70,16 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "label",
+        "description": "The label element (or the as element), associated with the field control."
+      },
+      {
+        "name": "required-indicator",
+        "description": "Decorative asterisk (aria-hidden) while the field or label is required and showRequired is true."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

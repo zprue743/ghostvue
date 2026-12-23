@@ -168,10 +168,16 @@ Specification: [GhostTable specification](/specs/table).
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component              | Hook                           | Description                                      |
-| ---------------------- | ------------------------------ | ------------------------------------------------ |
-| `GhostTable`           | `data-part="root"`             | The native table element.                        |
-| `GhostTable`           | `data-part="scroll-container"` | Optional wrapper when containHorizontal is true. |
-| `GhostTableHeaderCell` | `data-part="header-cell"`      | The native th element.                           |
+| Component              | Hook                           | Description                                                                                  |
+| ---------------------- | ------------------------------ | -------------------------------------------------------------------------------------------- |
+| `GhostTable`           | `data-part="root"`             | The native table element.                                                                    |
+| `GhostTable`           | `data-part="scroll-container"` | Optional wrapper when containHorizontal is true.                                             |
+| `GhostTableBody`       | `data-part="body"`             | The native tbody element.                                                                    |
+| `GhostTableCaption`    | `data-part="caption"`          | The native caption element. Inside GhostTable it also names the table and its scroll region. |
+| `GhostTableCell`       | `data-part="cell"`             | The native td element.                                                                       |
+| `GhostTableFoot`       | `data-part="foot"`             | The native tfoot element.                                                                    |
+| `GhostTableHead`       | `data-part="head"`             | The native thead element.                                                                    |
+| `GhostTableHeaderCell` | `data-part="header-cell"`      | The native th element.                                                                       |
+| `GhostTableRow`        | `data-part="row"`              | The native tr element.                                                                       |
 
 <!-- @generated docs-api:styling/ghost-table end -->

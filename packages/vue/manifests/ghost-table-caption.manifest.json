@@ -25,7 +25,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "caption",
+        "description": "The native caption element. Inside GhostTable it also names the table and its scroll region."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

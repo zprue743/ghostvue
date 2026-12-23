@@ -25,7 +25,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "body",
+        "description": "The native tbody element."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

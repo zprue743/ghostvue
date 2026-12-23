@@ -54,7 +54,6 @@ import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
  * reaches) and delete the entry here.
  */
 const pendingStylingHooks = new Set([
-  'GhostAvatar',
   'GhostBadge',
   'GhostBoard',
   'GhostButton',
@@ -90,9 +89,6 @@ const pendingStylingHooks = new Set([
   'GhostDropdownMenuRadioGroup',
   'GhostDropdownMenuSeparator',
   'GhostDropdownMenuTrigger',
-  'GhostFieldDescription',
-  'GhostFieldError',
-  'GhostFieldLabel',
   'GhostFileUpload',
   'GhostGantt',
   'GhostHoverCardTrigger',
@@ -113,12 +109,6 @@ const pendingStylingHooks = new Set([
   'GhostSelectValue',
   'GhostSubmenuContent',
   'GhostSubmenuTrigger',
-  'GhostTableBody',
-  'GhostTableCaption',
-  'GhostTableCell',
-  'GhostTableFoot',
-  'GhostTableHead',
-  'GhostTableRow',
   'GhostToast',
   'GhostToastAction',
   'GhostToastClose',
@@ -344,6 +334,32 @@ vi.stubGlobal('matchMedia', (query: string) => ({
   addEventListener: vi.fn(),
   removeEventListener: vi.fn(),
 }))
+
+/*
+ * jsdom never loads images, so GhostAvatar's off-DOM probe would stay
+ * `loading` and its `image` part would never render. Inline `data:` sources
+ * load and every other source fails, so the image examples reach `loaded`
+ * and the missing-image example still reaches `error` and the fallback.
+ */
+class ProbeImageStub {
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  complete = false
+  naturalWidth = 0
+
+  set src(value: string) {
+    queueMicrotask(() => {
+      this.complete = true
+      if (value.startsWith('data:')) {
+        this.naturalWidth = 1
+        this.onload?.()
+      } else {
+        this.onerror?.()
+      }
+    })
+  }
+}
+vi.stubGlobal('Image', ProbeImageStub)
 
 /*
  * Bounds the interaction pass: enough to open every disclosure in the largest

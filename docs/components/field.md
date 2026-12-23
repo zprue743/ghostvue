@@ -135,15 +135,15 @@ Themed CSS stacks children with spacing tokens under `.ghost-theme` or
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component    | Hook                             | Description                                                                                                             |
-| ------------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GhostField` | `data-part="root"`               | Grouping container on GhostField.                                                                                       |
-| `GhostField` | `data-part="label"`              | Rendered by GhostFieldLabel.                                                                                            |
-| `GhostField` | `data-part="required-indicator"` | Decorative asterisk (aria-hidden) inside GhostFieldLabel while the field or label is required and showRequired is true. |
-| `GhostField` | `data-part="description"`        | Rendered by GhostFieldDescription.                                                                                      |
-| `GhostField` | `data-part="error"`              | Rendered by GhostFieldError when the slot has content.                                                                  |
-| `GhostField` | `data-state="invalid"`           | Root invalid state; wins over disabled.                                                                                 |
-| `GhostField` | `data-state="disabled"`          | Root disabled state when not invalid.                                                                                   |
+| Component               | Hook                             | Description                                                                                      |
+| ----------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `GhostField`            | `data-part="root"`               | Grouping container on GhostField.                                                                |
+| `GhostField`            | `data-state="invalid"`           | Root invalid state; wins over disabled.                                                          |
+| `GhostField`            | `data-state="disabled"`          | Root disabled state when not invalid.                                                            |
+| `GhostFieldDescription` | `data-part="description"`        | Host element for the description text; hidden while the slot has no renderable content.          |
+| `GhostFieldError`       | `data-part="error"`              | Host element for the error message; role=alert while it has content, hidden otherwise.           |
+| `GhostFieldLabel`       | `data-part="label"`              | The label element (or the as element), associated with the field control.                        |
+| `GhostFieldLabel`       | `data-part="required-indicator"` | Decorative asterisk (aria-hidden) while the field or label is required and showRequired is true. |
 
 The components on this page also set `[aria-invalid]`; you can select on them too.
 

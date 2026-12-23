@@ -25,7 +25,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "head",
+        "description": "The native thead element."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
