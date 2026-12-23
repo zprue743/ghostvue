@@ -283,8 +283,9 @@ On the focused thumb (APG slider):
 | Minimum               | Home           | Home           | Home      |
 | Maximum               | End            | End            | End       |
 
-RTL is resolved from `dir` on the root or an ancestor, same as
-`useRovingFocus`. A horizontal slider ignores `ArrowUp` / `ArrowDown`, and a
+RTL follows the shared [text direction rule](../architecture/focus.md#text-direction):
+the root's computed CSS `direction`, read on each key press. `GhostSlider` has
+no `dir` prop; a `dir` attribute falls through to the root. A horizontal slider ignores `ArrowUp` / `ArrowDown`, and a
 vertical one ignores `ArrowLeft` / `ArrowRight`. This is narrower than the APG
 slider pattern, which maps both arrow pairs in every orientation; the choice
 is recorded as a non-blocking question in this spec's frontmatter. Arrow keys
@@ -318,7 +319,9 @@ Headless `data-part` hooks:
 
 Thumbs are positioned with inline axis percentage and centered along the inline
 axis according to the resolved text direction (`-50%` in LTR, `+50%` in RTL,
-reacting to `dir` changes on the root or ancestors). Vertical sliders use block
+re-read when a `dir` attribute changes on the root or an ancestor, and on each
+key press and pointer move, so the thumb and the arrow keys agree after a
+CSS-only change too). Vertical sliders use block
 axis percentage on the thumb and apply the same direction-aware inline
 centering to both the rail and thumb.
 

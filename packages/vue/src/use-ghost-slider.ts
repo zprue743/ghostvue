@@ -1,7 +1,6 @@
 import {
   computed,
   nextTick,
-  ref,
   toValue,
   watch,
   type ComputedRef,
@@ -15,7 +14,7 @@ import type {
   GhostSliderValue,
   UseGhostSliderOptions,
 } from './ghost-slider'
-import { trackReactiveReads } from './track-reactive-reads'
+import { useTextDirection } from './text-direction'
 
 export interface GhostSliderRootProps {
   class: 'ghost-slider'
@@ -237,64 +236,13 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     return Math.max(step.value * 10, span / 10)
   }
 
-  function resolveDir(): 'ltr' | 'rtl' {
-    if (typeof document === 'undefined') return 'ltr'
-    const root = toValue(options.root)
-    const docDir = document.documentElement.dir.toLowerCase()
-    if (!root) return docDir === 'rtl' ? 'rtl' : 'ltr'
-    const closest = root.closest('[dir]')?.getAttribute('dir')?.toLowerCase()
-    if (closest === 'ltr' || closest === 'rtl') return closest
-    if (typeof getComputedStyle === 'function') {
-      const computedDir = getComputedStyle(root).direction
-      if (computedDir === 'rtl') return 'rtl'
-      if (computedDir === 'ltr' && closest === 'auto') return 'ltr'
-    }
-    return docDir === 'rtl' ? 'rtl' : 'ltr'
-  }
-
-  const dirVersion = ref(0)
-  const dir = computed((): 'ltr' | 'rtl' => {
-    trackReactiveReads(dirVersion)
-    return resolveDir()
-  })
-
-  watch(
-    () => toValue(options.root),
-    (root, _prev, onCleanup) => {
-      dirVersion.value += 1
-      if (!root || typeof MutationObserver !== 'function') return
-      const observer = new MutationObserver(() => {
-        dirVersion.value += 1
-      })
-      let current: HTMLElement | null = root
-      let observedDocumentRoot = false
-      while (current) {
-        observer.observe(current, {
-          attributes: true,
-          attributeFilter: ['dir'],
-        })
-        if (current === document.documentElement) {
-          observedDocumentRoot = true
-        }
-        current = current.parentElement
-      }
-      if (!observedDocumentRoot) {
-        observer.observe(document.documentElement, {
-          attributes: true,
-          attributeFilter: ['dir'],
-        })
-      }
-      onCleanup(() => {
-        observer.disconnect()
-      })
-    },
-    { immediate: true, flush: 'post' },
-  )
+  // The root has no `dir` prop: a `dir` attribute falls through to the element.
+  const { dir, read: readDirection } = useTextDirection(options.root)
 
   function movementForKey(key: string): number | 'min' | 'max' | undefined {
     const horizontal = orientation.value === 'horizontal'
     const vertical = orientation.value === 'vertical'
-    const dir = resolveDir()
+    const dir = readDirection()
 
     if (key === 'Home') return 'min'
     if (key === 'End') return 'max'
@@ -432,7 +380,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       const usable = Math.max(rect.height, 1)
       ratio = 1 - (clientY - rect.top) / usable
     } else {
-      const dir = resolveDir()
+      const dir = readDirection()
       const usable = Math.max(rect.width, 1)
       const fromStart = (clientX - rect.left) / usable
       ratio = dir === 'rtl' ? 1 - fromStart : fromStart

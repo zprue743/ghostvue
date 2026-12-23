@@ -37,20 +37,7 @@ const element = computed(() => resolveTabsHtmlElement(hostRef.value))
 
 useRovingFocus(element, {
   orientation: () => context.orientation.value,
-  dir: () => {
-    const explicit = context.dir.value
-    if (explicit === 'ltr' || explicit === 'rtl') {
-      return explicit
-    }
-    const host = element.value
-    if (host) {
-      const closest = host.closest('[dir]')?.getAttribute('dir')
-      if (closest === 'ltr' || closest === 'rtl') {
-        return closest
-      }
-    }
-    return document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
-  },
+  dir: () => context.dir.value,
   loop: true,
 })
 

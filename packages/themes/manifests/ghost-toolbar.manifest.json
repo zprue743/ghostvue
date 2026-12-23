@@ -94,7 +94,7 @@
     "role": "toolbar",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/",
     "keyboard": {
-      "ArrowRight": "Horizontal toolbar: moves focus to the next enabled item, wrapping at the ends unless `loop` is false; in RTL it moves to the previous item. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. Ignored in a vertical toolbar and while focus is in a text field.",
+      "ArrowRight": "Horizontal toolbar: moves focus to the next enabled item, wrapping at the ends unless `loop` is false; in RTL it moves to the previous item. Direction comes from an explicit `dir` prop, else the computed CSS `direction` at keydown. Ignored in a vertical toolbar and while focus is in a text field.",
       "ArrowLeft": "Horizontal toolbar: moves focus to the previous enabled item, wrapping at the ends unless `loop` is false; in RTL it moves to the next item. Ignored in a vertical toolbar and while focus is in a text field.",
       "ArrowDown": "Vertical toolbar: moves focus to the next enabled item, wrapping at the ends unless `loop` is false. Ignored in a horizontal toolbar.",
       "ArrowUp": "Vertical toolbar: moves focus to the previous enabled item, wrapping at the ends unless `loop` is false. Ignored in a horizontal toolbar.",

@@ -56,6 +56,7 @@ import {
   type PointerDragZone,
 } from './pointer-drag-session'
 import { isImeComposing } from './is-ime-composing'
+import { resolveTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
 
 /*
@@ -502,13 +503,8 @@ export function useGanttController(options: GanttControllerOptions) {
   }
 
   function readDirection(): GanttDirection {
-    const explicit = options.dir()
-    if (explicit) return explicit
     // Read at keypress only, so hydration never depends on layout.
-    return treegridElement &&
-      getComputedStyle(treegridElement).direction === 'rtl'
-      ? 'rtl'
-      : 'ltr'
+    return resolveTextDirection(treegridElement, options.dir())
   }
 
   /* Rows fully visible in the treegrid and every clipping ancestor. */

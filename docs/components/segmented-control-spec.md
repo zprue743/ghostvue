@@ -207,14 +207,11 @@ ArrowRight / ArrowLeft move to the next / previous enabled segment in a
 horizontal control (mirrored in RTL), ArrowDown / ArrowUp do so in a vertical
 control, arrows wrap at both ends, Home / End move to the first / last enabled
 segment, and cross-axis arrows are ignored. Moving focus never changes the
-selection. Disabled segments are skipped. Direction is resolved the same way
-as [`GhostToggleGroup`](/specs/toggle-group#keyboard-interaction): the `dir`
-prop when it is `ltr` or `rtl`, else the nearest `dir` attribute (starting at
-the root) when it is `ltr` or `rtl`, else the document element. A nearest
-`dir="auto"` falls through to the document element, and CSS `direction` alone
-is not read. Reading the computed direction is tracked in
-[#743](https://github.com/zprue743/ghostvue/issues/743) and is not part of
-this contract.
+selection. Disabled segments are skipped. Direction follows the shared
+[text direction rule](../architecture/focus.md#text-direction), as in
+[`GhostToggleGroup`](/specs/toggle-group#keyboard-interaction): the `dir` prop
+when it is `ltr` or `rtl`, else the computed CSS `direction` of the root, read
+at keydown.
 
 Activation (`GhostSegmentedControlItem`):
 

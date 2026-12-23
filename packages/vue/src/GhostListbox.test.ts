@@ -687,7 +687,7 @@ describe('GhostListbox single selection', () => {
     expect(document.activeElement).toBe(option('apple'))
   })
 
-  it('skips dir="auto" on the nearest ancestor and uses the document direction', async () => {
+  it('follows the direction dir="auto" resolves to, not the document', async () => {
     document.documentElement.setAttribute('dir', 'rtl')
     try {
       const { option } = mountListbox(
@@ -696,9 +696,9 @@ describe('GhostListbox single selection', () => {
       )
       await nextTick()
       option('banana').focus()
-      key(option('banana'), 'ArrowRight')
+      key(option('banana'), 'ArrowLeft')
       expect(document.activeElement).toBe(option('apple'))
-      key(option('apple'), 'ArrowLeft')
+      key(option('apple'), 'ArrowRight')
       expect(document.activeElement).toBe(option('banana'))
     } finally {
       document.documentElement.removeAttribute('dir')

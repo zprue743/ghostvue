@@ -483,6 +483,30 @@ describe('GhostTree keyboard navigation', () => {
     expect(item('docs').getAttribute('aria-expanded')).toBe('true')
   })
 
+  it('re-reads a CSS-only direction change on the next key', async () => {
+    mountTree()
+    await nextTick()
+    expect(treeRoot().getAttribute('data-dir')).toBe('ltr')
+    document.body.style.direction = 'rtl'
+    try {
+      item('docs').focus()
+      await pressActive('ArrowLeft')
+      expect(item('docs').getAttribute('aria-expanded')).toBe('true')
+      expect(treeRoot().getAttribute('data-dir')).toBe('rtl')
+    } finally {
+      document.body.style.direction = ''
+    }
+  })
+
+  it('updates data-dir when an ancestor dir attribute changes', async () => {
+    mountTree()
+    await nextTick()
+    document.documentElement.setAttribute('dir', 'rtl')
+    await nextTick()
+    await nextTick()
+    expect(treeRoot().getAttribute('data-dir')).toBe('rtl')
+  })
+
   it('expands all closed sibling branches with * in one update', async () => {
     const wrapper = mountTree()
     const tree = wrapper.findComponent(GhostTree)
@@ -1129,19 +1153,24 @@ describe('GhostTree exposed refs', () => {
 })
 
 describe('resolveTreeDir', () => {
-  it('prefers explicit, then closest [dir], then <html dir>, then ltr', () => {
+  it('prefers explicit, then the computed direction, then <html>, then ltr', () => {
     const outer = document.createElement('div')
     outer.setAttribute('dir', 'rtl')
-    const auto = document.createElement('div')
-    auto.setAttribute('dir', 'auto')
     const inner = document.createElement('div')
-    outer.append(auto)
-    auto.append(inner)
+    outer.append(inner)
     document.body.append(outer)
     expect(resolveTreeDir('ltr', inner)).toBe('ltr')
     expect(resolveTreeDir(undefined, inner)).toBe('rtl')
     expect(resolveTreeDir(undefined, null)).toBe('ltr')
     document.documentElement.setAttribute('dir', 'rtl')
     expect(resolveTreeDir(undefined)).toBe('rtl')
+  })
+
+  it('follows CSS direction where it disagrees with the dir attribute', () => {
+    const outer = document.createElement('div')
+    outer.setAttribute('dir', 'rtl')
+    outer.style.direction = 'ltr'
+    document.body.append(outer)
+    expect(resolveTreeDir(undefined, outer)).toBe('ltr')
   })
 })

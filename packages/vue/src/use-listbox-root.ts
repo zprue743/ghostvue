@@ -39,7 +39,7 @@ import { trackReactiveReads } from './track-reactive-reads'
 import { findTypeaheadMatch } from './typeahead-match'
 import { useControllableState } from './use-controllable-state'
 import { ghostKbdNavigator, isAppleNavigator } from './use-ghost-kbd'
-import { resolveDir, type TextDirection } from './use-roving-focus'
+import { resolveTextDirection } from './text-direction'
 
 /** APG typeahead window; matches Select, menus, and trees. */
 const TYPEAHEAD_MS = 500
@@ -613,16 +613,10 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     return undefined
   }
 
-  /** Attribute-based, matching `useRovingFocus` (spec: Right-to-left). */
-  function readDirection(): TextDirection {
-    const root = toValue(options.rootElement)
-    return root ? resolveDir(root, undefined) : 'ltr'
-  }
-
   /** `1` / `-1` for a movement arrow in the current orientation, else 0. */
   function arrowDelta(key: string): 1 | -1 | 0 {
     if (toValue(options.orientation) === 'horizontal') {
-      const rtl = readDirection() === 'rtl'
+      const rtl = resolveTextDirection(toValue(options.rootElement)) === 'rtl'
       if (key === 'ArrowRight') return rtl ? -1 : 1
       if (key === 'ArrowLeft') return rtl ? 1 : -1
       return 0

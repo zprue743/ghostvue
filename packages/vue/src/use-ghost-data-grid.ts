@@ -29,6 +29,7 @@ import type {
 } from './ghost-data-grid'
 import type { DataTableRow, DataTableRowId } from './ghost-data-table'
 import { isImeComposing } from './is-ime-composing'
+import { resolveTextDirection } from './text-direction'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -408,9 +409,7 @@ export function useDataGridController<TData>(
   // ---- Navigation ---------------------------------------------------------
 
   function readDirection(): 'ltr' | 'rtl' {
-    return gridElement && getComputedStyle(gridElement).direction === 'rtl'
-      ? 'rtl'
-      : 'ltr'
+    return resolveTextDirection(gridElement)
   }
 
   /* G2, measured at keypress only: no scroll or resize listeners. */

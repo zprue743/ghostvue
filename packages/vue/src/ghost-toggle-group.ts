@@ -48,7 +48,8 @@ export interface GhostToggleGroupProps {
    */
   orientation?: GhostToggleGroupOrientation
   /**
-   * Explicit text direction for horizontal roving focus.
+   * Explicit text direction for horizontal arrow keys. When omitted, they
+   * follow the computed CSS `direction`.
    */
   dir?: TextDirection
   /**

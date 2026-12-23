@@ -7,9 +7,10 @@ import { startStaticServer } from './static-server'
  * RTL acceptance for horizontal roving controls (GHO-54). Runs in Chromium,
  * Firefox, and WebKit (`@cross-browser`).
  *
- * Each case flips the whole document to `dir="rtl"` after the example mounts:
- * every control resolves direction from the nearest `[dir]` at keydown, so
- * layout and arrow mapping must flip together. The assertions check the
+ * The first cases flip the whole document to `dir="rtl"` after the example
+ * mounts: every control reads its computed direction at keydown, so layout and
+ * arrow mapping must flip together. The last group covers the other ways a page
+ * becomes right-to-left, and the ways one control opts out. The assertions check the
  * rendered geometry (DOM order runs right-to-left), real DOM focus, and the ARIA
  * state that follows focus, never `tabindex` alone.
  */
@@ -218,4 +219,186 @@ test.describe('RTL horizontal roving @cross-browser', () => {
       await playground.close()
     }
   })
+})
+
+/** Every way the page around a composite can become right-to-left. */
+const RTL_SOURCES = {
+  'dir="rtl" on an ancestor': () => {
+    document.body.dir = 'rtl'
+  },
+  'CSS direction with no dir attribute': () => {
+    document.body.style.direction = 'rtl'
+  },
+  'dir="auto" that resolves to RTL': () => {
+    document.body.dir = 'auto'
+    // U+200F, the right-to-left mark: the first strong character decides.
+    document.body.prepend('\u200f')
+  },
+} as const
+
+/** One-row composites in `text-direction.html`, by test id suffix. */
+const ROW_COMPOSITES = {
+  roving: 'button',
+  tabs: '[role="tab"]',
+  'segmented-control': 'button',
+  'toggle-group': 'button',
+  toolbar: 'button',
+  listbox: '[role="option"]',
+  calendar: '[data-ghost-calendar-date]',
+} as const
+
+/**
+ * Components whose explicit direction is an option or a prop that renders no
+ * attribute: their layout keeps following the page.
+ */
+const UNRENDERED_DIR = new Set([
+  'roving',
+  'tabs',
+  'segmented-control',
+  'toggle-group',
+  'toolbar',
+])
+
+/** Horizontal center of the focused element, which must be in `composite`. */
+async function focusedCenter(composite: Locator): Promise<number> {
+  const focused = composite.locator(':focus')
+  await expect(focused).toHaveCount(1)
+  const box = await focused.boundingBox()
+  if (!box) throw new Error('The focused item is not rendered')
+  return box.x + box.width / 2
+}
+
+/** Focuses an item with an enabled neighbor on each side. */
+async function focusMiddleItem(
+  composite: Locator,
+  itemSelector: string,
+): Promise<void> {
+  const items = composite.locator(itemSelector)
+  // The calendar opens on a Wednesday; the other rows hold three items.
+  const selected = composite.locator('[aria-current="date"]')
+  await ((await selected.count()) > 0 ? selected.first() : items.nth(1)).focus()
+}
+
+/** The thumb is centered `fraction` of the way from the slider's left edge. */
+async function expectThumbAt(slider: Locator, fraction: number): Promise<void> {
+  await expect
+    .poll(async () => {
+      const root = await slider.boundingBox()
+      const thumb = await slider.getByRole('slider').boundingBox()
+      if (!root || !thumb) return Number.NaN
+      return (thumb.x + thumb.width / 2 - root.x) / root.width
+    })
+    .toBeCloseTo(fraction, 2)
+}
+
+test.describe('Arrow keys follow the computed direction @cross-browser', () => {
+  let playground: Awaited<ReturnType<typeof startStaticServer>>
+
+  test.beforeAll(async () => {
+    playground = await startStaticServer('apps/playground/dist')
+  })
+
+  test.afterAll(async () => {
+    await playground.close()
+  })
+
+  for (const [source, makeRtl] of Object.entries(RTL_SOURCES)) {
+    test(`one-row composites move in rendered order: ${source}`, async ({
+      page,
+    }) => {
+      await page.goto(`${playground.url}/text-direction.html`)
+      await expect(page.getByTestId('explicit-tree')).toBeVisible()
+      await page.evaluate(makeRtl)
+
+      for (const [name, itemSelector] of Object.entries(ROW_COMPOSITES)) {
+        await test.step(`${name} inherits RTL`, async () => {
+          const composite = page.getByTestId(`inherited-${name}`)
+          await expect(composite).toHaveCSS('direction', 'rtl')
+          await focusMiddleItem(composite, itemSelector)
+          const middle = await focusedCenter(composite)
+          await page.keyboard.press('ArrowRight')
+          expect(await focusedCenter(composite)).toBeGreaterThan(middle)
+          await page.keyboard.press('ArrowLeft')
+          expect(await focusedCenter(composite)).toBeCloseTo(middle, 0)
+          await page.keyboard.press('ArrowLeft')
+          expect(await focusedCenter(composite)).toBeLessThan(middle)
+        })
+
+        await test.step(`${name} asked for LTR`, async () => {
+          const composite = page.getByTestId(`explicit-${name}`)
+          const layoutIsRtl = UNRENDERED_DIR.has(name)
+          await expect(composite).toHaveCSS(
+            'direction',
+            layoutIsRtl ? 'rtl' : 'ltr',
+          )
+          await focusMiddleItem(composite, itemSelector)
+          const middle = await focusedCenter(composite)
+          // LTR keys: ArrowRight is the next item in DOM order. That is on
+          // the right, unless the unrendered option left an RTL layout.
+          await page.keyboard.press('ArrowRight')
+          const next = await focusedCenter(composite)
+          expect(Math.sign(next - middle)).toBe(layoutIsRtl ? -1 : 1)
+          await page.keyboard.press('ArrowLeft')
+          expect(await focusedCenter(composite)).toBeCloseTo(middle, 0)
+        })
+      }
+    })
+
+    test(`GhostSlider keys, value and thumb agree: ${source}`, async ({
+      page,
+    }) => {
+      await page.goto(`${playground.url}/text-direction.html`)
+      const inherited = page.getByRole('slider', { name: 'inherited slider' })
+      await expect(inherited).toBeVisible()
+      await page.evaluate(makeRtl)
+
+      await inherited.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(inherited).toHaveAttribute('aria-valuenow', '51')
+      await expectThumbAt(page.getByTestId('inherited-slider'), 0.49)
+      await page.keyboard.press('ArrowRight')
+      await expect(inherited).toHaveAttribute('aria-valuenow', '50')
+
+      // A press near the left end is near the maximum in RTL.
+      const box = await page.getByTestId('inherited-slider').boundingBox()
+      if (!box) throw new Error('The slider is not rendered')
+      await page.mouse.click(box.x + box.width * 0.1, box.y + box.height / 2)
+      await expect
+        .poll(async () => Number(await inherited.getAttribute('aria-valuenow')))
+        .toBeGreaterThan(80)
+
+      const explicit = page.getByRole('slider', { name: 'explicit slider' })
+      await explicit.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(explicit).toHaveAttribute('aria-valuenow', '51')
+      await expectThumbAt(page.getByTestId('explicit-slider'), 0.51)
+    })
+
+    test(`GhostTree keys and data-dir agree: ${source}`, async ({ page }) => {
+      await page.goto(`${playground.url}/text-direction.html`)
+      const inherited = page.getByTestId('inherited-tree')
+      await expect(inherited).toHaveAttribute('data-dir', 'ltr')
+      await page.evaluate(makeRtl)
+
+      const folder = inherited.getByRole('treeitem', { name: 'Folder' })
+      const file = inherited.getByRole('treeitem', { name: 'File' })
+      await folder.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(folder).toHaveAttribute('aria-expanded', 'true')
+      await expect(inherited).toHaveAttribute('data-dir', 'rtl')
+      await page.keyboard.press('ArrowLeft')
+      await expect(file).toBeFocused()
+      await page.keyboard.press('ArrowRight')
+      await expect(folder).toBeFocused()
+      await page.keyboard.press('ArrowRight')
+      await expect(folder).toHaveAttribute('aria-expanded', 'false')
+
+      const explicit = page.getByTestId('explicit-tree')
+      const explicitFolder = explicit.getByRole('treeitem', { name: 'Folder' })
+      await explicitFolder.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(explicitFolder).toHaveAttribute('aria-expanded', 'true')
+      await expect(explicit).toHaveAttribute('data-dir', 'ltr')
+    })
+  }
 })

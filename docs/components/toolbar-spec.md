@@ -86,7 +86,7 @@ Headless `@ghostvue/vue` `GhostToolbar` / `useGhostToolbar`:
 | ------------- | ----------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `orientation` | `'horizontal' \| 'vertical'`  | `'horizontal'` | Sets `data-orientation`, sets `aria-orientation` when `vertical`, and drives roving arrow keys (left/right vs up/down).                                                                                                  |
 | `loop`        | `boolean`                     | `true`         | When `true`, arrow movement wraps from last to first. When `false`, arrows stop at the ends. Home/End ignore it.                                                                                                         |
-| `dir`         | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional text direction for horizontal arrow reversal. Consumed as a prop: no `dir` attribute is rendered and layout does not change. When omitted, read from the nearest `dir` attribute or the document.               |
+| `dir`         | `'ltr' \| 'rtl' \| undefined` | `undefined`    | Optional text direction for horizontal arrow reversal. Consumed as a prop: no `dir` attribute is rendered and layout does not change. When omitted, the root's computed CSS `direction`.                                 |
 | `label`       | `string \| undefined`         | `undefined`    | Accessible name via `aria-label`. Prefer `aria-labelledby` fallthrough when a visible heading already names it. A fallthrough `aria-label` also names the toolbar when `label` is unset; `label` wins when both are set. |
 | `as`          | `GhostToolbarElement`         | `'div'`        | Element tag or component for the toolbar root.                                                                                                                                                                           |
 
@@ -194,22 +194,14 @@ arrows move focus on and off them. Disabled and
 `aria-disabled` items are skipped. Arrows wrap unless `loop` is `false`;
 cross-axis arrows are ignored.
 
-Horizontal direction is resolved at keydown from attributes only, in this
-order:
+Horizontal direction follows the shared
+[text direction rule](../architecture/focus.md#text-direction):
 
-1. The `dir` prop, when set.
-2. The `dir` attribute of the nearest element that has one, starting at the
-   root, when that value is `ltr` or `rtl`. Because the `dir` prop is not
-   rendered, set `dir` on a wrapper element to change layout and arrow keys
-   together.
-3. The document element: `rtl` when it has `dir="rtl"`, otherwise `ltr`.
-
-Only the nearest `dir` attribute is consulted. When it is `auto` or invalid,
-resolution goes straight to the document element and skips any `rtl` ancestor
-further up. CSS `direction` without a `dir` attribute is not read either.
-Reading the computed direction is tracked in
-[#743](https://github.com/zprue743/ghostvue/issues/743) and is not part of
-this contract.
+1. The `dir` prop, when it is `ltr` or `rtl`.
+2. Otherwise the computed CSS `direction` of the root, read at keydown. That covers
+   a `dir` attribute on any ancestor, `dir="auto"`, and CSS `direction` alone.
+   Because the `dir` prop is not rendered, set `dir` on a wrapper element to
+   change layout and arrow keys together.
 
 Arrow, Home, and End combined with Alt, Ctrl, or Meta, and keys that belong to
 an IME composition, are not handled so platform shortcuts keep working. Shift

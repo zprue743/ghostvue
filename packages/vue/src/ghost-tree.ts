@@ -8,6 +8,8 @@ import {
   type VNode,
 } from 'vue'
 
+import { resolveTextDirection } from './text-direction'
+
 /** Single (`string | undefined`) or multiple (`string[]`) selection. */
 export type GhostTreeSelectionMode = 'single' | 'multiple'
 
@@ -100,8 +102,8 @@ export interface GhostTreeProps {
    */
   loop?: boolean
   /**
-   * Explicit writing direction. When omitted, resolves from the closest
-   * `[dir]` ancestor, then `<html dir>`, then `'ltr'`.
+   * Explicit writing direction. When omitted, the root's computed CSS
+   * `direction`, or `'ltr'` during SSR.
    * @default undefined
    */
   dir?: GhostTreeDirection | undefined
@@ -408,39 +410,20 @@ export function resolveTreeHtmlElement(target: unknown): HTMLElement | null {
   return null
 }
 
-function readDir(
-  element: Element | null | undefined,
-): GhostTreeDirection | null {
-  const value = element?.getAttribute('dir')?.trim().toLowerCase()
-  return value === 'rtl' || value === 'ltr' ? value : null
-}
-
 /**
  * Resolves the effective writing direction for a tree, SSR-safe.
  *
- * Priority: explicit `dir` → closest `[dir="ltr" | "rtl"]` ancestor (or self)
- * of `element` → `<html dir>` → `'ltr'`. `dir="auto"` and other values are
- * skipped so resolution falls through to the next source.
+ * Priority: explicit `dir`, then the computed CSS `direction` of `element` (or
+ * of `<html>` when no element is given), then `'ltr'`.
  */
 export function resolveTreeDir(
   explicitDir: GhostTreeDirection | undefined,
   element?: HTMLElement | null,
 ): GhostTreeDirection {
-  if (explicitDir === 'ltr' || explicitDir === 'rtl') {
-    return explicitDir
-  }
-  let current: Element | null = element ?? null
-  while (current) {
-    const value = readDir(current)
-    if (value) {
-      return value
-    }
-    current = current.parentElement
-  }
-  if (typeof document === 'undefined') {
-    return 'ltr'
-  }
-  return readDir(document.documentElement) ?? 'ltr'
+  const target =
+    element ??
+    (typeof document === 'undefined' ? null : document.documentElement)
+  return resolveTextDirection(target, explicitDir)
 }
 
 /** Structure of one item's direct slot output, read before the item renders. */

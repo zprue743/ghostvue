@@ -675,11 +675,11 @@ selected):
 
 ### Right-to-left
 
-In horizontal orientation `ArrowLeft` / `ArrowRight` follow reading order
-from `dir` on the nearest ancestor or the document, as `useRovingFocus` does:
-only `ltr` or `rtl` on the nearest element with `dir` counts, and `auto` or an
-invalid value there falls through to the document's `dir`. Vertical keys are
-unaffected.
+In horizontal orientation `ArrowLeft` / `ArrowRight` follow reading order by
+the shared [text direction rule](../architecture/focus.md#text-direction): the
+root's computed CSS `direction`, read when the key is pressed. `GhostListbox`
+has no `dir` prop; a `dir` attribute falls through to the root. Vertical keys
+are unaffected.
 
 ### Mobile and touch
 

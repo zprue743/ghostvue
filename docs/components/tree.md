@@ -112,8 +112,8 @@ Clicks that bubble from a nested item never select or toggle its parent.
 
 ## Right-to-left
 
-Pass `dir`, or let the tree inherit it from the closest `[dir]` ancestor or
-`<html dir>`. In RTL, `ArrowLeft` opens a branch or enters its first child and
+Pass `dir`, or let the tree follow its computed CSS `direction`, which covers a
+`dir` attribute on any ancestor as well as CSS alone. In RTL, `ArrowLeft` opens a branch or enters its first child and
 `ArrowRight` closes a branch or moves to the parent. The root reports the result
 in `data-dir`.
 
@@ -229,19 +229,19 @@ exposed members, and styling hooks.
 
 <!-- Source: packages/vue/manifests/ghost-tree.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                     | Default    | Description                                                           |
-| ----------------- | ------------------------ | ---------- | --------------------------------------------------------------------- |
-| `allowDeselect`   | `boolean`                | `false`    | In single mode, re-activating the selected node clears the selection. |
-| `as`              | `GhostTreeElement`       | `"ul"`     | Tag name or component rendered for the `role="tree"` container.       |
-| `defaultExpanded` | `string[]`               | `"[]"`     | Initial expanded branch values when `expanded` is omitted.            |
-| `defaultValue`    | `GhostTreeValue`         | —          | Initial uncontrolled selection.                                       |
-| `dir`             | `GhostTreeDirection`     | —          | Explicit writing direction; otherwise inherited from `[dir]`.         |
-| `disabled`        | `boolean`                | `false`    | Disables every interaction in the tree.                               |
-| `expanded`        | `string[]`               | —          | Controlled expanded branch values (`v-model:expanded`).               |
-| `expandOnClick`   | `boolean`                | `true`     | Pointer clicks on a branch row also toggle expansion.                 |
-| `loop`            | `boolean`                | `false`    | `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list.    |
-| `modelValue`      | `GhostTreeValue`         | —          | Controlled selection (`v-model`). Omit for uncontrolled mode.         |
-| `selectionMode`   | `GhostTreeSelectionMode` | `"single"` | Single (`string \| undefined`) or multiple (`string[]`) selection.    |
+| Prop              | Type                     | Default    | Description                                                                    |
+| ----------------- | ------------------------ | ---------- | ------------------------------------------------------------------------------ |
+| `allowDeselect`   | `boolean`                | `false`    | In single mode, re-activating the selected node clears the selection.          |
+| `as`              | `GhostTreeElement`       | `"ul"`     | Tag name or component rendered for the `role="tree"` container.                |
+| `defaultExpanded` | `string[]`               | `"[]"`     | Initial expanded branch values when `expanded` is omitted.                     |
+| `defaultValue`    | `GhostTreeValue`         | —          | Initial uncontrolled selection.                                                |
+| `dir`             | `GhostTreeDirection`     | —          | Explicit writing direction. When omitted, the root's computed CSS `direction`. |
+| `disabled`        | `boolean`                | `false`    | Disables every interaction in the tree.                                        |
+| `expanded`        | `string[]`               | —          | Controlled expanded branch values (`v-model:expanded`).                        |
+| `expandOnClick`   | `boolean`                | `true`     | Pointer clicks on a branch row also toggle expansion.                          |
+| `loop`            | `boolean`                | `false`    | `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list.             |
+| `modelValue`      | `GhostTreeValue`         | —          | Controlled selection (`v-model`). Omit for uncontrolled mode.                  |
+| `selectionMode`   | `GhostTreeSelectionMode` | `"single"` | Single (`string \| undefined`) or multiple (`string[]`) selection.             |
 
 | Event    | Payload                  | Description                                                                                                                                                                                                                  |
 | -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -299,8 +299,9 @@ Every part exposes `{ element, focus, blur }`.
 
 `useGhostTree` is the state engine behind `GhostTree`: selection, expansion,
 the item registry, the roving tab stop, keyboard handling, and typeahead.
-`resolveTreeDir` returns `'ltr' | 'rtl'` from an explicit value, the closest
-`[dir]` ancestor, then `<html dir>`, and is safe to call during SSR.
+`resolveTreeDir` returns `'ltr' | 'rtl'` from an explicit value, then the
+computed CSS `direction` of the element (or of `<html>` when none is passed),
+and is safe to call during SSR.
 
 ## Accessibility
 

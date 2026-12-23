@@ -21,6 +21,7 @@ import {
 } from './ghost-calendar'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostCalendarCell from './GhostCalendarCell.vue'
+import { resolveTextDirection } from './text-direction'
 
 defineOptions({ inheritAttrs: false })
 
@@ -67,19 +68,6 @@ defineSlots<{
   cell(props: GhostCalendarGridCellSlotProps): unknown
 }>()
 
-function resolveRtl(): boolean {
-  const host = element.value
-  if (host) {
-    const dir =
-      host.closest('[dir]')?.getAttribute('dir') ??
-      document.documentElement.getAttribute('dir')
-    if (dir === 'rtl') {
-      return true
-    }
-  }
-  return document.documentElement.dir === 'rtl'
-}
-
 function focusRovingTabStop(): void {
   const grid = element.value
   if (!grid) {
@@ -107,7 +95,7 @@ function handleKeydown(event: KeyboardEvent) {
   if (context.disabled.value) {
     return
   }
-  const rtl = resolveRtl()
+  const rtl = resolveTextDirection(element.value) === 'rtl'
   const key = event.key
   const shift = event.shiftKey
 

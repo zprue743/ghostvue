@@ -26,7 +26,7 @@
       "name": "dir",
       "type": "'ltr' | 'rtl'",
       "required": false,
-      "description": "Explicit text direction for roving focus within the tab list.",
+      "description": "Explicit text direction for the tab list's arrow keys. When omitted, they follow the list's computed CSS `direction`.",
       "deprecated": false
     },
     {
@@ -84,7 +84,7 @@
     "role": "tablist",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/tabs/",
     "keyboard": {
-      "ArrowRight": "Horizontal list: moves focus to the next enabled tab, wrapping from the last to the first; in RTL it moves to the previous tab. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. In `automatic` mode the focused tab is selected. Ignored in a vertical list.",
+      "ArrowRight": "Horizontal list: moves focus to the next enabled tab, wrapping from the last to the first; in RTL it moves to the previous tab. Direction comes from an explicit `dir` prop, else the computed CSS `direction` at keydown. In `automatic` mode the focused tab is selected. Ignored in a vertical list.",
       "ArrowLeft": "Horizontal list: moves focus to the previous enabled tab, wrapping from the first to the last; in RTL it moves to the next tab. In `automatic` mode the focused tab is selected. Ignored in a vertical list.",
       "ArrowDown": "Vertical list: moves focus to the next enabled tab, wrapping from the last to the first. In `automatic` mode the focused tab is selected. Ignored in a horizontal list.",
       "ArrowUp": "Vertical list: moves focus to the previous enabled tab, wrapping from the first to the last. In `automatic` mode the focused tab is selected. Ignored in a horizontal list.",
