@@ -115,7 +115,10 @@ brings its own consumer CSS for the list surface and option states.
 <GhostExample id="combobox/basic" />
 
 The input is `role="combobox"`; suggestions live in a portaled listbox, and the
-input's `aria-controls` names that `role="listbox"` element.
+input's `aria-controls` names that `role="listbox"` element. The example's
+short style block is a starting point to copy: it marks the selected option
+through `[data-state="checked"]` and the active option through
+`[data-highlighted]`, because focus stays in the input.
 
 ### Headless async search {#headless-async-search}
 

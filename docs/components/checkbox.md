@@ -91,7 +91,9 @@ to include the value.
 ## Customize with headless checkboxes
 
 Import from `@ghostvue/vue` to supply your own styling, or bind the composable
-to a native checkbox.
+to a native checkbox. The basic example's short style block is a starting point
+to copy: it bolds the label through the box's `[data-state="checked"]` hook and
+dims a disabled box.
 
 <GhostExample id="checkbox/basic" />
 

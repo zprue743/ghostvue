@@ -130,9 +130,10 @@ and form participation are identical, but nothing is painted.
 <GhostExample id="select/basic" />
 
 The trigger is a `role="combobox"` control; options live in a portaled listbox.
-The headless layer paints nothing, so the example styles its own trigger
-chevron, list surface, check mark, and highlighted, selected and disabled
-option states from `aria-selected`, `aria-disabled` and focus.
+The headless layer paints nothing, so the example's short style block is a
+starting point to copy: it turns the trigger's chevron on `[data-state="open"]`,
+marks the selected option through `[data-state="checked"]`, highlights the
+focused option, and mutes options with `aria-disabled="true"`.
 
 ### Headless form {#headless-form}
 

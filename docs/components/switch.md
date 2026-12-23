@@ -81,7 +81,9 @@ keep `v-model` in sync with `update:modelValue` reset as well.
 ## Customize with headless switches
 
 Import from `@ghostvue/vue` for your own track and thumb styling, or bind
-the composable to a native button.
+the composable to a native button. The basic example's short style block is a
+starting point to copy: it fills the track and moves the thumb through the
+root's `[data-state="checked"]` hook and dims a disabled switch.
 
 <GhostExample id="switch/basic" />
 

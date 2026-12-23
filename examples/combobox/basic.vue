@@ -37,94 +37,49 @@ const fruit = ref('banana')
   </GhostCombobox>
 </template>
 
-<style>
+<style scoped>
 /*
- * Headless GhostCombobox ships behavior and positioning only, so this sample
- * brings its own consumer CSS. It is unscoped on purpose: the list renders
- * in a body portal, outside this component's scoped attribute, and the
- * prefix keeps the classes from colliding with page styles.
- *
- * Colors read GhostVue semantic tokens when a theme is loaded and fall back
- * to CSS system colors, which follow light and dark on their own. Rows keep
- * fixed geometry: highlight, selection and disabled only change color or the
- * check mark's visibility, so the list never shifts. The highlight follows
- * `data-highlighted`, because focus stays in the input. Nothing animates, so
- * reduced motion needs no override.
+ * Bare state styles keyed on the parts' data hooks; copy and restyle.
+ * The list portals to <body> but its element and the options carry this
+ * file's scope attribute, so no :deep() is needed.
  */
-
-/* An opaque, layered panel above page content. */
 .fruit-combobox__list {
-  background-color: var(--ghost-elevation-3-bg, Canvas);
-  border: 1px solid var(--ghost-elevation-3-border, GrayText);
-  border-radius: var(--ghost-radius-md, 0.375rem);
-  box-shadow: var(--ghost-elevation-3-shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 20%));
-  box-sizing: border-box;
-  color: var(--ghost-surface-fg, CanvasText);
-  max-block-size: min(18rem, calc(100dvh - 2rem));
-  max-inline-size: calc(100vw - 2rem);
-  min-inline-size: 11rem;
-  overflow: auto;
-  padding: 0.25rem;
   z-index: 50;
+  min-inline-size: 11rem;
+  padding: 0.25rem;
+  border: 1px solid var(--ghost-elevation-3-border, GrayText);
+  border-radius: 0.375rem;
+  background: var(--ghost-elevation-3-bg, Canvas);
+  box-shadow: var(--ghost-elevation-3-shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 20%));
+  color: var(--ghost-surface-fg, CanvasText);
 }
 
-.fruit-combobox__list [role='option'] {
-  border-radius: var(--ghost-radius-sm, 0.25rem);
+.fruit-combobox__list [data-part='option'] {
+  display: flex;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
   cursor: default;
-  /* A transparent outline turns into a visible ring under forced colors. */
+}
+
+.fruit-combobox__list [data-part='option']::before {
+  flex: none;
+  inline-size: 1.25rem;
+  content: '';
+}
+
+.fruit-combobox__list [data-part='option'][data-state='checked']::before {
+  content: '\2713' / '';
+}
+
+/* Focus stays in the input, so data-highlighted marks the active option. */
+.fruit-combobox__list [data-part='option'][data-highlighted] {
+  /* Transparent until forced colors draws it in place of the fill. */
   outline: 2px solid transparent;
   outline-offset: -2px;
-  padding: 0.375rem 0.75rem 0.375rem 1.75rem;
-  position: relative;
-}
-
-/* Check mark slot, shown only on the checked row. */
-.fruit-combobox__list [role='option']::before {
-  block-size: 0.55rem;
-  border-block-end: 2px solid currentColor;
-  border-inline-end: 2px solid currentColor;
-  content: '';
-  inline-size: 0.3rem;
-  inset-block-start: 50%;
-  inset-inline-start: 0.7rem;
-  position: absolute;
-  transform: translateY(-65%) rotate(45deg);
-  visibility: hidden;
-}
-
-.fruit-combobox__list [role='option'][aria-selected='true'] {
-  font-weight: 600;
-}
-
-.fruit-combobox__list [role='option'][aria-selected='true']::before {
-  visibility: visible;
-}
-
-/* Keyboard highlight. */
-.fruit-combobox__list [role='option'][data-highlighted] {
-  background-color: var(--ghost-action-primary-bg, Highlight);
+  background: var(--ghost-action-primary-bg, Highlight);
   color: var(--ghost-action-primary-fg, HighlightText);
 }
 
-.fruit-combobox__list [role='option'][aria-disabled='true'] {
-  color: var(--ghost-text-muted, GrayText);
-  cursor: not-allowed;
-}
-
-.fruit-combobox__list [data-part='empty'] {
-  color: var(--ghost-text-muted, GrayText);
-  padding: 0.375rem 0.75rem;
-}
-
-@media (forced-colors: active) {
-  .fruit-combobox__list [role='option'][data-highlighted] {
-    background-color: Highlight;
-    color: HighlightText;
-    forced-color-adjust: none;
-  }
-
-  .fruit-combobox__list [role='option'][aria-disabled='true'] {
-    color: GrayText;
-  }
+.fruit-combobox__list [data-part='option'][data-state='disabled'] {
+  opacity: 0.5;
 }
 </style>

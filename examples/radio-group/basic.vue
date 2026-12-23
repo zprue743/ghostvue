@@ -25,9 +25,23 @@ const plan = ref('starter')
 </template>
 
 <style scoped>
+/* Bare state styles keyed on the parts' data hooks; copy and restyle. */
 label {
   align-items: center;
   display: flex;
   gap: 0.5rem;
+}
+
+[data-part='item'] {
+  accent-color: var(--ghost-action-primary-bg, Highlight);
+}
+
+/* The label follows its radio through the item's data-state hook. */
+label:has(> [data-state='checked']) {
+  font-weight: 600;
+}
+
+label:has(> :disabled) {
+  opacity: 0.5;
 }
 </style>

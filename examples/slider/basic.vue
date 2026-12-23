@@ -19,10 +19,10 @@ const amount = ref(35)
 
 <style scoped>
 /*
- * Headless path ships no visuals; this is consumer CSS for the sample. The
- * library positions the rail, range, and thumbs; the sample gives the root a
- * box and paints the parts. Parts render inside GhostSlider, so scoped CSS
- * needs :deep(). System colors follow light and dark mode without a theme.
+ * Bare state styles keyed on the parts' data hooks; copy and restyle.
+ * The library positions the rail, range, and thumbs; the root needs a box.
+ * Parts render inside GhostSlider, outside this file's scope attribute, so
+ * they need :deep(). System colors follow light and dark without a theme.
  */
 .ghost-slider {
   block-size: 1.5rem;
@@ -47,5 +47,14 @@ const amount = ref(35)
   border-radius: 50%;
   box-sizing: border-box;
   inline-size: 1.125rem;
+}
+
+.ghost-slider :deep([data-part='thumb']:focus-visible) {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+.ghost-slider :deep([data-part='thumb'][aria-disabled='true']) {
+  opacity: 0.5;
 }
 </style>
