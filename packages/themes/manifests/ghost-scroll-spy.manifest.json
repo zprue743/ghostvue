@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostScrollSpy",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers for GhostScrollSpy compound parts. Importing any part loads ghost-scroll-spy.css via default.css.",
   "summary": "Styled section navigation that highlights the section in view.",
   "props": [],

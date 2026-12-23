@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostScrollSpy",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless section-navigation landmark coordinating scroll position, CSS progress variables, and fragment links.",
   "summary": "Table of contents that highlights the section in view.",
   "props": [

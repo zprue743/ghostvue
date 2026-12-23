@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostQueryBuilder",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless editor for a saved, grouped filter: a tree of conditions and nested AND/OR groups with NOT on a whole group, built from GhostSelect, GhostRadioGroup, GhostCheckbox, GhostInput, GhostNumberInput and GhostDatePicker. Edits change only the draft; Apply validates it and emits a frozen, JSON-serializable expression with an increasing revision, and an invalid draft keeps the last applied expression. Restored filters keep unknown or retired fields in place with an explanation until the user repairs or removes them. Ships choice, yes/no, date, text and number value editors that offer only the operators of their field type, with \"From\" and \"To\" controls for ranges, and the `value` slot for app-supplied editors. `0` and `false` are ordinary values, and a cleared input removes the value.",
   "summary": "Editor for saved filters with grouped AND/OR conditions.",
   "props": [
