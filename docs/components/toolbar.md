@@ -18,13 +18,13 @@ across formatting and clear actions, separated by a semantic vertical
 
 <!-- Source: packages/vue/manifests/ghost-toolbar.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                      | Default        | Description                                                                |
-| ------------- | ------------------------- | -------------- | -------------------------------------------------------------------------- |
-| `as`          | `GhostToolbarElement`     | `"div"`        | Root element tag for the toolbar container.                                |
-| `dir`         | `GhostToolbarDirection`   | —              | Optional text direction for horizontal arrow reversal in RTL.              |
-| `label`       | `string`                  | —              | Accessible name via aria-label when a visible label element is not used.   |
-| `loop`        | `boolean`                 | `true`         | Wrap arrow and Home/End movement from last enabled item to first.          |
-| `orientation` | `GhostToolbarOrientation` | `"horizontal"` | Toolbar layout and roving arrow axis. Sets aria-orientation when vertical. |
+| Prop          | Type                      | Default        | Description                                                                                                |
+| ------------- | ------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `as`          | `GhostToolbarElement`     | `"div"`        | Root element tag for the toolbar container.                                                                |
+| `dir`         | `GhostToolbarDirection`   | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. |
+| `label`       | `string`                  | —              | Accessible name via aria-label when a visible label element is not used.                                   |
+| `loop`        | `boolean`                 | `true`         | Wrap arrow and Home/End movement from last enabled item to first.                                          |
+| `orientation` | `GhostToolbarOrientation` | `"horizontal"` | Toolbar layout and roving arrow axis. Sets aria-orientation when vertical.                                 |
 
 | Slot      | Slot props | Description                                                         |
 | --------- | ---------- | ------------------------------------------------------------------- |

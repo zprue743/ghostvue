@@ -80,7 +80,8 @@ arrow keys, typeahead, ranges, and <kbd>Ctrl</kbd>+<kbd>A</kbd>.
 <GhostExample id="listbox/horizontal" />
 
 `orientation="horizontal"` moves focus with <kbd>Left Arrow</kbd> and
-<kbd>Right Arrow</kbd> in reading order, flipped under `dir="rtl"`.
+<kbd>Right Arrow</kbd> in reading order, flipped when the list is
+right-to-left.
 
 ## When to use something else
 

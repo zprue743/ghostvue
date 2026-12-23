@@ -1,19 +1,14 @@
-import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, type ComputedRef } from 'vue'
 
 import {
   getFocusableElements,
   isDisabledElement,
 } from './get-tabbable-elements'
 import type {
-  GhostToolbarDirection,
   GhostToolbarOrientation,
   UseGhostToolbarOptions,
 } from './ghost-toolbar'
-import {
-  useRovingFocus,
-  type TextDirection,
-  type UseRovingFocusOptions,
-} from './use-roving-focus'
+import { useRovingFocus, type UseRovingFocusOptions } from './use-roving-focus'
 
 export interface GhostToolbarRootProps {
   class: 'ghost-toolbar'
@@ -51,23 +46,6 @@ export function focusToolbarRovingItem(
   current?.focus(options)
 }
 
-function resolveToolbarDir(
-  root: HTMLElement | null | undefined,
-  dir: MaybeRefOrGetter<GhostToolbarDirection | undefined> | undefined,
-): TextDirection {
-  const explicit = toValue(dir)
-  if (explicit) {
-    return explicit
-  }
-  if (root) {
-    const closest = root.closest('[dir]')?.getAttribute('dir')
-    if (closest === 'ltr' || closest === 'rtl') {
-      return closest
-    }
-  }
-  return document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
-}
-
 /**
  * Toolbar semantics, roving focus, and focus helpers for composable or SFC
  * roots. Listeners attach in `onMounted` via {@link useRovingFocus}.
@@ -97,7 +75,7 @@ export function useGhostToolbar(
   const rovingOptions: UseRovingFocusOptions = {
     orientation: () => orientation.value,
     loop: () => toValue(options.loop) ?? true,
-    dir: () => resolveToolbarDir(toValue(options.element), options.dir),
+    dir: () => toValue(options.dir),
   }
 
   useRovingFocus(options.element, rovingOptions)

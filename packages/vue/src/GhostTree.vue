@@ -46,7 +46,7 @@ const props = withDefaults(
       expandOnClick?: boolean
       /** `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list. */
       loop?: boolean
-      /** Explicit writing direction; otherwise inherited from `[dir]`. */
+      /** Explicit writing direction. When omitted, the root's computed CSS `direction`. */
       dir?: GhostTreeDirection | undefined
       /** Disables every interaction in the tree. */
       disabled?: boolean

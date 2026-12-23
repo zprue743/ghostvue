@@ -3,12 +3,12 @@ import { nextTick, provide, shallowRef, watch, type Ref } from 'vue'
 import { isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
+import { resolveTextDirection } from './text-direction'
 import {
   branchHasFocus,
   branchSurfaces,
   eventMenuLevel,
   menuLevelKey,
-  readMenuDirection,
   useGhostMenuLevel,
   type MenuLevel,
 } from './use-ghost-menu-branch'
@@ -51,7 +51,7 @@ export function useGhostMenuRoot(
       tab: closeOnTab,
       select: closeOnSelection,
       direction: () =>
-        readMenuDirection(host.triggerElement.value ?? surface.value),
+        resolveTextDirection(host.triggerElement.value ?? surface.value),
       adjacent:
         openAdjacent &&
         ((key) => {

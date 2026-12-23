@@ -11,17 +11,22 @@ import {
   isDisabledElement,
 } from './get-tabbable-elements'
 import { isImeComposing } from './is-ime-composing'
+import { resolveTextDirection, type TextDirection } from './text-direction'
+
+export type { TextDirection } from './text-direction'
 
 export type RovingOrientation = 'horizontal' | 'vertical' | 'both'
-export type TextDirection = 'ltr' | 'rtl'
 
 export interface UseRovingFocusOptions {
   /** Arrow keys that move the tab stop. Default `horizontal`. */
   orientation?: MaybeRefOrGetter<RovingOrientation>
   /** Wrap from last to first (and the reverse). Default true. */
   loop?: MaybeRefOrGetter<boolean>
-  /** Explicit text direction. When omitted, read from the container or document. */
-  dir?: MaybeRefOrGetter<TextDirection>
+  /**
+   * Explicit text direction. When omitted, arrows follow the container's
+   * computed CSS `direction`, read when the key is pressed.
+   */
+  dir?: MaybeRefOrGetter<TextDirection | undefined>
   /** Fires whenever the roving tab stop moves among items. */
   onTabStopChange?: (current: HTMLElement | undefined) => void
 }
@@ -195,7 +200,7 @@ function handleRovingKey(
 
   const orientation = toValue(options?.orientation) ?? 'horizontal'
   const loop = toValue(options?.loop) ?? true
-  const dir = resolveDir(root, options?.dir)
+  const dir = resolveTextDirection(root, toValue(options?.dir))
   const nextIndex = nextEnabledIndex(
     enabled.indexOf(current),
     enabled.length,
@@ -273,28 +278,6 @@ function movementDelta(
     }
   }
   return undefined
-}
-
-/**
- * Text direction for arrow keys: the explicit option, else `ltr`/`rtl` from
- * the nearest `[dir]`, else the document. `auto` or an invalid value on the
- * nearest `[dir]` falls through to the document rather than meaning LTR.
- * Internal: shared with composites that roll their own roving (listbox), not
- * re-exported from the package barrel.
- */
-export function resolveDir(
-  root: HTMLElement,
-  dir: MaybeRefOrGetter<TextDirection> | undefined,
-): TextDirection {
-  const explicit = toValue(dir)
-  if (explicit === 'ltr' || explicit === 'rtl') {
-    return explicit
-  }
-  const closest = root.closest('[dir]')?.getAttribute('dir')
-  if (closest === 'ltr' || closest === 'rtl') {
-    return closest
-  }
-  return document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
 }
 
 /**

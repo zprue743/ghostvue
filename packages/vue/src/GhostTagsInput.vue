@@ -21,6 +21,7 @@ import type {
   GhostTagsInputProps,
 } from './ghost-tags-input'
 import { isImeComposing } from './is-ime-composing'
+import { resolveTextDirection } from './text-direction'
 
 defineOptions({ inheritAttrs: false })
 
@@ -199,10 +200,7 @@ function isShortcut(event: KeyboardEvent): boolean {
 }
 
 function keys() {
-  const entry = element.value
-  const rtl =
-    entry?.ownerDocument.defaultView?.getComputedStyle(entry).direction ===
-    'rtl'
+  const rtl = resolveTextDirection(element.value) === 'rtl'
   return {
     towardTags: rtl ? 'ArrowRight' : 'ArrowLeft',
     towardEntry: rtl ? 'ArrowLeft' : 'ArrowRight',

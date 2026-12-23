@@ -131,11 +131,11 @@ menus). Descendants that can receive focus become items. The current item has
 `tabindex="0"`; the others have `tabindex="-1"`. That DOM mutation is the
 widget contract, not a consumer-data leak.
 
-| Option        | Default        | Behavior                                                                                  |
-| ------------- | -------------- | ----------------------------------------------------------------------------------------- |
-| `orientation` | `'horizontal'` | `horizontal` uses Left/Right, `vertical` uses Up/Down, `both` uses all four.              |
-| `loop`        | `true`         | Wrap at the ends. `false` stays on the edge item.                                         |
-| `dir`         | inferred       | `ltr` / `rtl`. When omitted, read `[dir]` on the container or `document.documentElement`. |
+| Option        | Default        | Behavior                                                                            |
+| ------------- | -------------- | ----------------------------------------------------------------------------------- |
+| `orientation` | `'horizontal'` | `horizontal` uses Left/Right, `vertical` uses Up/Down, `both` uses all four.        |
+| `loop`        | `true`         | Wrap at the ends. `false` stays on the edge item.                                   |
+| `dir`         | inferred       | `ltr` / `rtl`. When omitted, the container's [computed direction](#text-direction). |
 
 Home and End move to the first and last **enabled** item. Disabled and
 `aria-disabled="true"` items are skipped. Horizontal arrows flip in RTL.
@@ -161,6 +161,36 @@ useRovingFocus(list, {
   dir: () => props.dir,
 })
 ```
+
+### Text direction {#text-direction}
+
+One rule decides which way horizontal arrow keys go, here and in every
+composite whose arrows follow direction:
+
+1. An explicit `dir` prop or option wins when it is `ltr` or `rtl`.
+2. Otherwise the keys follow the computed CSS `direction` of the composite's
+   root element, read when the key is pressed.
+
+The computed value is what the browser lays out from, so arrows match the
+rendered order for a `dir` attribute on the root or any ancestor, for CSS
+`direction` with no `dir` attribute, for `dir="auto"`, and for an LTR region
+nested in an RTL page. Where CSS `direction` disagrees with the nearest `dir`
+attribute, the keys follow CSS. Unless a component renders its `dir` prop as an
+attribute, an explicit value changes its keys and not its layout.
+
+Server rendering has no computed direction and uses `ltr` unless `dir` is
+explicit. A root that is not in the document has none either, so only its
+nearest `dir` attribute is read.
+
+Tree and Slider also render from direction (`data-dir`, thumb centering). They
+re-read it after mount, when a `dir` attribute changes on the root or an
+ancestor, and on each key press; Slider also re-reads it on pointer input. No
+event reports a stylesheet or class change, or new text under `dir="auto"`, so
+after one of those the rendered hook updates on the next key press or pointer
+input. It never disagrees with the input just handled.
+
+Drawer resolves its side separately, because its content is portaled; see the
+[drawer specification](/specs/drawer).
 
 ### Menu families keep their own collection policy
 

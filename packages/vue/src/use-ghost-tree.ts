@@ -9,8 +9,6 @@ import {
 } from 'vue'
 
 import {
-  resolveTreeDir,
-  type GhostTreeDirection,
   type GhostTreeNodeRecord,
   type GhostTreeValue,
   type UseGhostTreeOptions,
@@ -18,6 +16,7 @@ import {
 } from './ghost-tree'
 import { isImeComposing } from './is-ime-composing'
 import { sortByDocumentOrder } from './sort-by-document-order'
+import { useTextDirection } from './text-direction'
 import { trackReactiveReads } from './track-reactive-reads'
 import { findTypeaheadMatch } from './typeahead-match'
 import { useControllableState } from './use-controllable-state'
@@ -95,23 +94,14 @@ export function useGhostTree(
 
   const focusedValue = shallowRef<string | undefined>(undefined)
   const mounted = shallowRef(false)
-  const inheritedDir = shallowRef<GhostTreeDirection>('ltr')
-
   onMounted(() => {
     mounted.value = true
-    inheritedDir.value = resolveTreeDir(
-      undefined,
-      toValue(options.rootElement) ?? null,
-    )
   })
 
-  const dir = computed<GhostTreeDirection>(() => {
-    const explicit = toValue(options.dir)
-    if (explicit === 'ltr' || explicit === 'rtl') {
-      return explicit
-    }
-    return mounted.value ? inheritedDir.value : 'ltr'
-  })
+  const { dir, read: readDirection } = useTextDirection(
+    options.rootElement,
+    options.dir,
+  )
 
   function isSelected(value: string): boolean {
     return selectedSet.value.has(value)
@@ -516,10 +506,7 @@ export function useGhostTree(
       return
     }
 
-    const resolvedDir = resolveTreeDir(
-      toValue(options.dir),
-      toValue(options.rootElement) ?? null,
-    )
+    const resolvedDir = readDirection()
     const expandKey = resolvedDir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
     const collapseKey = resolvedDir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
     const record = nodes.get(current)

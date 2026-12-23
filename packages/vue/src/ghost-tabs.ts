@@ -45,7 +45,8 @@ export interface GhostTabsProps {
    */
   orientation?: GhostTabsOrientation
   /**
-   * Explicit text direction for roving focus. When omitted, inferred from the list.
+   * Explicit text direction for the arrow keys. When omitted, they follow the
+   * list's computed CSS `direction`.
    */
   dir?: TextDirection
 }

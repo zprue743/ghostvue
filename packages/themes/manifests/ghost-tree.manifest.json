@@ -42,7 +42,7 @@
       "name": "dir",
       "type": "GhostTreeDirection",
       "required": false,
-      "description": "Explicit writing direction; otherwise inherited from `[dir]`. Forwarded to headless GhostTree.",
+      "description": "Explicit writing direction. When omitted, the root's computed CSS `direction`. Forwarded to headless GhostTree.",
       "deprecated": false
     },
     {

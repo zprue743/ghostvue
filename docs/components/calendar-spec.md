@@ -350,8 +350,10 @@ Follows [WAI-ARIA APG Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patter
 | `Shift+PageDown/Up`   | Next / previous year.                                    |
 | `Enter` / `Space`     | Select focused date unless unavailable or out of bounds. |
 
-Grid keys are ignored while the root is `disabled`. RTL is read from the
-nearest `dir` attribute, then the document element.
+Grid keys are ignored while the root is `disabled`. RTL follows the
+shared [text direction rule](../architecture/focus.md#text-direction): the grid's
+computed CSS `direction`, read on each key press. `GhostCalendar` has no `dir`
+prop, so set `dir` on the grid or a wrapper.
 
 Keyboard moves land on every in-bounds calendar day, including unavailable dates.
 Only `minValue` / `maxValue` stop them, for every key in the table. Month changes

@@ -81,15 +81,15 @@ and indicator.
 
 <!-- Source: packages/vue/manifests/ghost-segmented-control.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                           | Default        | Description                                                                         |
-| -------------- | ------------------------------ | -------------- | ----------------------------------------------------------------------------------- |
-| `as`           | `GhostSegmentedControlElement` | `"div"`        | Root host element.                                                                  |
-| `defaultValue` | `GhostSegmentedControlValue`   | —              | Initial selection when `modelValue` is omitted.                                     |
-| `deselectable` | `boolean`                      | `false`        | When false, pressing the active segment keeps it selected (default view switching). |
-| `dir`          | `'ltr' \| 'rtl'`               | —              | Explicit text direction for horizontal roving.                                      |
-| `disabled`     | `boolean`                      | `false`        | Disables every item.                                                                |
-| `modelValue`   | `GhostSegmentedControlValue`   | —              | Controlled selection.                                                               |
-| `orientation`  | `'horizontal' \| 'vertical'`   | `"horizontal"` | Arrow-key roving layout and indicator slide axis.                                   |
+| Prop           | Type                           | Default        | Description                                                                                                |
+| -------------- | ------------------------------ | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `as`           | `GhostSegmentedControlElement` | `"div"`        | Root host element.                                                                                         |
+| `defaultValue` | `GhostSegmentedControlValue`   | —              | Initial selection when `modelValue` is omitted.                                                            |
+| `deselectable` | `boolean`                      | `false`        | When false, pressing the active segment keeps it selected (default view switching).                        |
+| `dir`          | `'ltr' \| 'rtl'`               | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. |
+| `disabled`     | `boolean`                      | `false`        | Disables every item.                                                                                       |
+| `modelValue`   | `GhostSegmentedControlValue`   | —              | Controlled selection.                                                                                      |
+| `orientation`  | `'horizontal' \| 'vertical'`   | `"horizontal"` | Arrow-key roving layout and indicator slide axis.                                                          |
 
 | Slot      | Slot props | Description    |
 | --------- | ---------- | -------------- |

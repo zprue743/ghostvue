@@ -82,7 +82,7 @@
     "role": "group",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
     "keyboard": {
-      "ArrowRight": "Horizontal root: moves focus to the next enabled segment, wrapping from the last to the first; in RTL it moves to the previous segment. Direction comes from an explicit `dir` prop, else the nearest `dir` attribute (`ltr` or `rtl`) at keydown, else the document; CSS `direction` alone is not read. Focus moves without changing the selection. Ignored by a vertical root.",
+      "ArrowRight": "Horizontal root: moves focus to the next enabled segment, wrapping from the last to the first; in RTL it moves to the previous segment. Direction comes from an explicit `dir` prop, else the computed CSS `direction` at keydown. Focus moves without changing the selection. Ignored by a vertical root.",
       "ArrowLeft": "Horizontal root: moves focus to the previous enabled segment, wrapping from the first to the last; in RTL it moves to the next segment. Focus moves without changing the selection. Ignored by a vertical root.",
       "ArrowDown": "Vertical root (`orientation=\"vertical\"`): moves focus to the next enabled segment, wrapping from the last to the first. Ignored by a horizontal root.",
       "ArrowUp": "Vertical root (`orientation=\"vertical\"`): moves focus to the previous enabled segment, wrapping from the first to the last. Ignored by a horizontal root.",

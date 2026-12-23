@@ -39,7 +39,10 @@ export interface GhostSegmentedControlProps {
    * @default 'horizontal'
    */
   orientation?: GhostSegmentedControlOrientation
-  /** Explicit text direction for horizontal roving focus. */
+  /**
+   * Explicit text direction for horizontal arrow keys. When omitted, they
+   * follow the computed CSS `direction`.
+   */
   dir?: TextDirection
   /**
    * Root host element. Must not be interactive itself.

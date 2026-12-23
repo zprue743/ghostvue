@@ -89,15 +89,15 @@ behavior.
 
 <!-- Source: packages/vue/manifests/ghost-toggle-group.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default        | Description                                     |
-| -------------- | ---------------------------- | -------------- | ----------------------------------------------- |
-| `as`           | `GhostToggleGroupElement`    | `"div"`        | Root host element.                              |
-| `defaultValue` | `GhostToggleGroupValue`      | —              | Initial selection when `modelValue` is omitted. |
-| `dir`          | `'ltr' \| 'rtl'`             | —              | Explicit text direction for horizontal roving.  |
-| `disabled`     | `boolean`                    | `false`        | Disables every item.                            |
-| `modelValue`   | `GhostToggleGroupValue`      | —              | Controlled selection; shape follows `type`.     |
-| `orientation`  | `'horizontal' \| 'vertical'` | `"horizontal"` | Arrow-key roving layout.                        |
-| `type`         | `'multiple' \| 'single'`     | `"single"`     | Single vs multiple pressed items.               |
+| Prop           | Type                         | Default        | Description                                                                                                |
+| -------------- | ---------------------------- | -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `as`           | `GhostToggleGroupElement`    | `"div"`        | Root host element.                                                                                         |
+| `defaultValue` | `GhostToggleGroupValue`      | —              | Initial selection when `modelValue` is omitted.                                                            |
+| `dir`          | `'ltr' \| 'rtl'`             | —              | Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. |
+| `disabled`     | `boolean`                    | `false`        | Disables every item.                                                                                       |
+| `modelValue`   | `GhostToggleGroupValue`      | —              | Controlled selection; shape follows `type`.                                                                |
+| `orientation`  | `'horizontal' \| 'vertical'` | `"horizontal"` | Arrow-key roving layout.                                                                                   |
+| `type`         | `'multiple' \| 'single'`     | `"single"`     | Single vs multiple pressed items.                                                                          |
 
 | Slot      | Slot props | Description         |
 | --------- | ---------- | ------------------- |

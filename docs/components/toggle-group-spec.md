@@ -234,22 +234,14 @@ combined with Alt, Ctrl, or Meta, and keys that belong to an IME composition,
 are not handled so platform shortcuts keep working. Shift is not treated as a
 modifier here: Shift+Arrow moves like the plain arrow.
 
-Horizontal direction is resolved at keydown from attributes only, in this
-order:
+Horizontal direction follows the shared
+[text direction rule](../architecture/focus.md#text-direction):
 
 1. The `dir` prop, when it is `ltr` or `rtl`.
-2. The `dir` attribute of the nearest element that has one, starting at the
-   root, when that value is `ltr` or `rtl`. Because the `dir` prop is not
-   rendered, set `dir` on a wrapper element to change layout and arrow keys
-   together.
-3. The document element: `rtl` when it has `dir="rtl"`, otherwise `ltr`.
-
-Only the nearest `dir` attribute is consulted. When it is `auto` or invalid,
-resolution goes straight to the document element and skips any `rtl` ancestor
-further up. CSS `direction` without a `dir` attribute is not read either.
-Reading the computed direction is tracked in
-[#743](https://github.com/zprue743/ghostvue/issues/743) and is not part of
-this contract.
+2. Otherwise the computed CSS `direction` of the root, read at keydown. That covers
+   a `dir` attribute on any ancestor, `dir="auto"`, and CSS `direction` alone.
+   Because the `dir` prop is not rendered, set `dir` on a wrapper element to
+   change layout and arrow keys together.
 
 Activation (`GhostToggleGroupItem`):
 

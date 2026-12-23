@@ -237,22 +237,13 @@ Meta, and keys that belong to an IME composition, are not handled so platform
 shortcuts keep working. Shift is not treated as a modifier here: Shift+Arrow
 moves like the plain arrow.
 
-Horizontal direction is resolved at keydown from attributes only, in this
-order:
+Horizontal direction follows the shared
+[text direction rule](../architecture/focus.md#text-direction):
 
 1. The `dir` prop on `GhostTabs`, when it is `ltr` or `rtl`.
-2. The `dir` attribute of the nearest element that has one, starting at the
-   list itself, when that value is `ltr` or `rtl`. A `dir` attribute passed to
-   `GhostTabsList` falls through to the list and is read here.
-3. The document element: `rtl` when it has `dir="rtl"`, otherwise `ltr`.
-
-Only the nearest `dir` attribute is consulted. When it is `auto` or invalid,
-resolution goes straight to the document element and skips any `rtl` ancestor
-further up. CSS `direction` without a `dir` attribute is not read either, so
-such a list keeps the document's arrow mapping even when it renders right to
-left. Reading the computed direction is tracked in
-[#743](https://github.com/zprue743/ghostvue/issues/743) and is not part of
-this contract.
+2. Otherwise the computed CSS `direction` of the list, read at keydown. That covers
+   a `dir` attribute on the list (one passed to `GhostTabsList` falls through
+   to it) or on any ancestor, `dir="auto"`, and CSS `direction` alone.
 
 Activation (`GhostTabsTrigger`):
 

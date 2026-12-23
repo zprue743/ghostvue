@@ -24,7 +24,7 @@ const props = withDefaults(
     activationMode?: 'automatic' | 'manual'
     /** Tab list orientation for arrow-key roving and `aria-orientation`. */
     orientation?: 'horizontal' | 'vertical'
-    /** Explicit text direction for roving focus within the tab list. */
+    /** Explicit text direction for the tab list's arrow keys. When omitted, they follow the list's computed CSS `direction`. */
     dir?: 'ltr' | 'rtl' | undefined
   }>(),
   {

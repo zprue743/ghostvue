@@ -26,7 +26,7 @@ The **Tab layout** switch exercises long labels and right-to-left layout with
 deterministic local copy. **Long** swaps in labels such as **Members and
 permissions**, which wrap inside their tab, and the strip wraps whole tabs onto
 a new row in narrow previews. **RTL** sets `dir="rtl"` on the example root;
-the tab list reads the nearest `dir`, so `ArrowLeft` moves to the next tab and
+the tab list follows its computed direction, so `ArrowLeft` moves to the next tab and
 `ArrowRight` to the previous one. The English sentences sit in `<bdi>` so their
 punctuation and leading numbers stay in place inside the mirrored layout. Class names passed to
 `GhostTabsList`, `GhostTabsTrigger`, and `GhostTabsContent` are merged with the
@@ -141,13 +141,13 @@ data is available under `packages/vue/manifests/ghost-tabs*.manifest.json`.
 
 <!-- Source: packages/vue/manifests/ghost-tabs.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop             | Type                         | Default        | Description                                                                 |
-| ---------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------- |
-| `activationMode` | `'automatic' \| 'manual'`    | `"automatic"`  | Focus-driven (`automatic`) vs explicit activation (`manual`) tab selection. |
-| `defaultValue`   | `string`                     | —              | Initial selected value when `modelValue` is omitted.                        |
-| `dir`            | `'ltr' \| 'rtl'`             | —              | Explicit text direction for roving focus within the tab list.               |
-| `modelValue`     | `string`                     | —              | Controlled selected tab value. Omit for uncontrolled mode.                  |
-| `orientation`    | `'horizontal' \| 'vertical'` | `"horizontal"` | Tab list orientation for arrow-key roving and `aria-orientation`.           |
+| Prop             | Type                         | Default        | Description                                                                                                           |
+| ---------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `activationMode` | `'automatic' \| 'manual'`    | `"automatic"`  | Focus-driven (`automatic`) vs explicit activation (`manual`) tab selection.                                           |
+| `defaultValue`   | `string`                     | —              | Initial selected value when `modelValue` is omitted.                                                                  |
+| `dir`            | `'ltr' \| 'rtl'`             | —              | Explicit text direction for the tab list's arrow keys. When omitted, they follow the list's computed CSS `direction`. |
+| `modelValue`     | `string`                     | —              | Controlled selected tab value. Omit for uncontrolled mode.                                                            |
+| `orientation`    | `'horizontal' \| 'vertical'` | `"horizontal"` | Tab list orientation for arrow-key roving and `aria-orientation`.                                                     |
 
 | Slot      | Slot props                        | Description                                                                                                             |
 | --------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |

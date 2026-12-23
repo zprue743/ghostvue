@@ -158,7 +158,8 @@ real focus (`toBeFocused()`), ARIA state, or bounding boxes, never `tabindex`
 alone. The tagged set currently covers focus primitives (`focus.spec.ts`), modal
 primitives, dialog trap/restore, nested dialogs and popovers, root scroll lock,
 the drawer RTL edge flip, RTL roving for tabs, toggle group, toolbar, menubar,
-segmented control, calendar, and native radios (`rtl-roving.spec.ts`), and
+segmented control, calendar, listbox, slider, tree, and native radios
+(`rtl-roving.spec.ts`), and
 Slider geometry and pointer mapping in both orientations and directions,
 Select's opening keys moving real focus into the list, and the docs theme
 switcher's single Tab stop and arrow keys.

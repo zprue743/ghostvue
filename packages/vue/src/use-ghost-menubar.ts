@@ -11,7 +11,7 @@ import {
 } from './get-tabbable-elements'
 import { useRovingFocusItems, type TextDirection } from './use-roving-focus'
 import { belongsToMenu } from './use-ghost-menu-collection'
-import { readMenuDirection } from './use-ghost-menu-branch'
+import { resolveTextDirection } from './text-direction'
 
 export interface UseGhostMenubarOptions {
   dir?: MaybeRefOrGetter<TextDirection>
@@ -108,14 +108,6 @@ export function useGhostMenubar(
     registrations.delete(id)
   }
 
-  function resolveDir(root: HTMLElement): TextDirection {
-    const explicit = toValue(options?.dir)
-    if (explicit === 'ltr' || explicit === 'rtl') {
-      return explicit
-    }
-    return readMenuDirection(root)
-  }
-
   function nextTriggerIndex(
     triggers: HTMLElement[],
     currentIndex: number,
@@ -132,7 +124,7 @@ export function useGhostMenubar(
     if (!root) {
       return currentIndex
     }
-    const dir = resolveDir(root)
+    const dir = resolveTextDirection(root, toValue(options?.dir))
     const delta = key === (dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight') ? 1 : -1
     return (currentIndex + delta + triggers.length) % triggers.length
   }

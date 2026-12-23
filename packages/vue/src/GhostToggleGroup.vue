@@ -28,7 +28,7 @@ const props = withDefaults(
       defaultValue?: GhostToggleGroupValue
       /** Arrow-key roving layout, rendered as `data-orientation` on the root. */
       orientation?: 'horizontal' | 'vertical'
-      /** Explicit text direction for horizontal roving. */
+      /** Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. */
       dir?: 'ltr' | 'rtl' | undefined
       /** Root host element. */
       as?: GhostToggleGroupElement
@@ -73,20 +73,7 @@ const group = useGhostToggleGroup({
 
 useRovingFocus(element, {
   orientation: () => group.orientation.value,
-  dir: () => {
-    const explicit = group.dir.value
-    if (explicit === 'ltr' || explicit === 'rtl') {
-      return explicit
-    }
-    const host = element.value
-    if (host) {
-      const closest = host.closest('[dir]')?.getAttribute('dir')
-      if (closest === 'ltr' || closest === 'rtl') {
-        return closest
-      }
-    }
-    return document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr'
-  },
+  dir: () => group.dir.value,
   loop: true,
 })
 

@@ -228,9 +228,3 @@ export function eventMenuLevel(
   if (descendant) return descendant
   return isInEvent(event, level.surface()) ? level : null
 }
-
-export function readMenuDirection(element: HTMLElement | null): 'ltr' | 'rtl' {
-  return element && getComputedStyle(element).direction === 'rtl'
-    ? 'rtl'
-    : 'ltr'
-}
