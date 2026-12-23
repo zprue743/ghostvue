@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Amendment (proposed 2026-12-23, awaiting maintainer review):** an
+> **Amendment (approved 2026-12-23, not yet implemented):** an
 > optional `referenceLines` prop draws horizontal lines at y values, such as
 > a limit, behind the series. They are not focusable, stay out of the legend
 > and point navigation, and are named once in the summary and the table
@@ -122,11 +122,13 @@ was charted.
   later selection feature.
 - **Live value announcements.** A value that changes while focused updates its
   name but is not announced.
-- **Dual y axes, logarithmic scales, annotations, reference lines, and
-  thresholds.** The proposed
-  [Reference lines amendment](#line-chart-reference-lines-amendment) would
-  narrow this item to allow horizontal reference lines on the y axis only;
-  until it is approved, this item stands as written.
+- **Dual y axes, logarithmic scales, annotations, and thresholds.**
+  Horizontal reference lines at a y value are supported through
+  `referenceLines` (approved, not yet implemented; see the
+  [Reference lines amendment](#line-chart-reference-lines-amendment)).
+  Vertical reference lines, shaded bands or ranges, per-point annotations, and
+  threshold behavior (recoloring or flagging values above or below a line)
+  stay out.
 - **A themed `GhostLineChart` in `@ghostvue/themes`.** This is the headless
   contract. The reference example styles its parts. The approved
   [themed recipe decision](#line-chart-themed-recipe-decision) keeps this
@@ -1494,21 +1496,25 @@ Alternative: an opt-in `recipes/line-chart.css` now that colors series with
 bullet of [Why not a recipe yet](#line-chart-recipe-reasons), and changing
 series colors after release would change every themed chart that imports it.
 
-## Reference lines amendment (proposed) {#line-chart-reference-lines-amendment}
+## Reference lines amendment (approved) {#line-chart-reference-lines-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
-> maintainer chose this direction: a small `referenceLines` prop of
-> `{ value, label }` entries for horizontal lines on the y axis only. They
-> are drawn behind the series, are not focusable, stay out of the legend and
-> point navigation, and are named once in the accessible description and
-> once in the values table caption. Vertical lines, bands and per-point
-> annotations are not added. Because this changes a recorded
-> [non-goal](#non-goals), it takes effect only after maintainer approval.
-> This section records the contract for review. It adds one optional prop,
-> two exported types and one member of the exported `LineChartMessages`
-> type, so the implementation carries a minor Changeset for `@ghostvue/vue`.
-> Until it is approved, the sections above stay the contract.
+> **Approved by @zprue743 on 2026-12-23.** The amendment text merged in
+> [PR #951](https://github.com/zprue743/ghostvue/pull/951), after an independent
+> review, is accepted as written, including the proposed answers to the review
+> questions. **Not yet implemented**: until it ships, the chart has no
+> `referenceLines` prop. This is design approval only: it assigns no
+> implementation release and is not merge approval of any implementation.
+>
+> The amendment adds a small `referenceLines` prop of `{ value, label }`
+> entries for horizontal lines on the y axis only. They are drawn behind the
+> series, are not focusable, stay out of the legend and point navigation, and
+> are named once in the accessible description and once in the values table
+> caption. Vertical lines, bands and per-point annotations are not added.
+> Approval narrowed the [non-goal](#non-goals) as stated below. The amendment
+> adds one optional prop, two exported types and one member of the exported
+> `LineChartMessages` type, so the implementation carries a minor Changeset
+> for `@ghostvue/vue`.
 
 ### Problem {#line-chart-reference-lines-problem}
 
@@ -1757,7 +1763,7 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
 
 ### Revised non-goal {#line-chart-reference-lines-non-goal}
 
-After approval, the [non-goal](#non-goals) reads: "**Dual y axes,
+The [non-goal](#non-goals) now reads: "**Dual y axes,
 logarithmic scales, annotations, and thresholds.** Horizontal reference
 lines at a y value are supported through `referenceLines`. Vertical
 reference lines, shaded bands or ranges, per-point annotations, and
@@ -1794,6 +1800,8 @@ stay out."
 - This amendment is documentation only and needs no Changeset.
 
 ### Review questions {#line-chart-reference-lines-questions}
+
+Resolved 2026-12-23: all three proposed answers are accepted as written.
 
 #### Extend the automatic domain {#line-chart-reference-lines-question-domain}
 

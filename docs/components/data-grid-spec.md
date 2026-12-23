@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > [Deferred: treegrid](#grid-keyboard-deferred-treegrid) and
 > [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows)).
 
-> **Amendment (proposed 2026-12-23, awaiting maintainer review):** a
+> **Amendment (approved 2026-12-23, not yet implemented):** a
 > `cellErrors` entry may carry an optional `draftText`, and reopening that
 > cell's editor starts from it, so a rejected edit can be corrected instead of
 > retyped. Without it, reopening still starts from the current value. See the
@@ -502,7 +502,7 @@ function onEditRequest(request: DataGridEditRequest) {
   `data-invalid="true"`, and announced once through the polite status element.
   If the planner reopens the editor, it starts from 3 (not the rejected 8,
   E6), and the input has `aria-invalid="true"` and the same description until
-  the application removes the entry. The proposed
+  the application removes the entry. The approved
   [Rejected draft text amendment](#grid-rejected-draft-amendment) lets the
   entry carry the rejected text to reopen from instead; this example does not
   use it.
@@ -689,7 +689,9 @@ no longer exists is ignored.
   column's `inputmode`.
 - The editor inherits the cell's text direction; the grid sets no `dir`.
 - When the cell has a `cellErrors` entry, the editor has `aria-invalid="true"`
-  and `aria-describedby` pointing at the cell's error text.
+  and `aria-describedby` pointing at the cell's error text. When that entry
+  carries `draftText`, the editor starts from it under the approved
+  [Rejected draft text amendment](#grid-rejected-draft-amendment).
 - Error text IDs come from the library's SSR-stable ID helper, so
   `aria-describedby` matches across server and client rendering.
 
@@ -1299,7 +1301,11 @@ changes pointer activation of an inactive cell.
    focused cell ([Events](#events-callbacks-slots-and-exposed-methods)).
 4. **E4: Changed means different text.** Exact string inequality against the
    opening text; no trimming or parsing by the grid
-   ([Events](#events-callbacks-slots-and-exposed-methods)).
+   ([Events](#events-callbacks-slots-and-exposed-methods)). The approved
+   [Rejected draft text amendment](#grid-rejected-draft-amendment) keeps the
+   stored value's text as this baseline when an editor opens from `draftText`,
+   and in that session also counts a draft that differs from `draftText` as
+   changed.
 5. **E5: Focus loss discards.** Any focus move out of the editor other than
    `Enter`, `Escape`, or `Tab` / `Shift+Tab` (an outside press, including on
    another cell, `focusCell`, or app focus) discards without emitting and does
@@ -1308,7 +1314,7 @@ changes pointer activation of an inactive cell.
 6. **E6: Rejection is app-controlled.** `cellErrors` drives visible text,
    `aria-describedby`, `data-invalid`, and one polite announcement; reopening
    starts from the current value
-   ([Acceptance and rejection](#grid-acceptance-and-rejection)). The proposed
+   ([Acceptance and rejection](#grid-acceptance-and-rejection)). The approved
    [Rejected draft text amendment](#grid-rejected-draft-amendment) refines
    this for entries that carry `draftText`.
 7. **E7: Draft invalidation.** Insert and reorder keep the draft; removal,
@@ -1510,16 +1516,20 @@ example by adding an outline beside an app's own box-shadow ring.
   CSS, and the consumer CSS stays documented as the path for apps that do not
   use `@ghostvue/themes`.
 
-## Rejected draft text amendment (proposed) {#grid-rejected-draft-amendment}
+## Rejected draft text amendment (approved) {#grid-rejected-draft-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
-> maintainer chose this direction: the application may hand a rejected draft
-> back through its own `cellErrors` entry, and the grid does not remember
-> drafts itself. This section records the contract for review. It adds one
+> **Approved by @zprue743 on 2026-12-23.** The amendment text merged in
+> [PR #951](https://github.com/zprue743/ghostvue/pull/951), after an independent
+> review, is accepted as written, including the proposed answers to the review
+> questions. **Not yet implemented**: until it ships, reopening always starts
+> from the current value. This is design approval only: it assigns no
+> implementation release and is not merge approval of any implementation.
+>
+> The application may hand a rejected draft back through its own `cellErrors`
+> entry, and the grid does not remember drafts itself. The amendment adds one
 > optional field to an exported type, so the implementation carries a minor
-> Changeset for `@ghostvue/vue`. Until it is approved, the sections above
-> stay the contract.
+> Changeset for `@ghostvue/vue`.
 
 ### Problem {#grid-rejected-draft-problem}
 
@@ -1658,12 +1668,12 @@ offered again") without changing the default. It also refines
 changed as well ([Reopen rule](#grid-rejected-draft-reopen)). The grid still
 never offers a rejected draft on its own. Only an application that sets
 `draftText` changes where its editor reopens, and every entry without it
-behaves exactly as approved. On approval, E6, the
+behaves exactly as approved. E6, the
 [Rejection](#grid-acceptance-and-rejection) bullet and the [Editor
-semantics](#grid-editor-semantics) gain a sentence pointing here. So does E4:
-its "opening text" is the stored value's text, so an untouched reopened draft
-is a changed draft, and in such a session a draft that differs from
-`draftText` is one too. The recorded approval text is left as it was.
+semantics](#grid-editor-semantics) point here. So does E4: its "opening text"
+is the stored value's text, so an untouched reopened draft is a changed draft,
+and in such a session a draft that differs from `draftText` is one too. The
+recorded approval text is left as it was.
 
 Alternative rejected by the maintainer: the grid remembers the last rejected
 draft per cell itself. That makes the grid own cross-session state, needs grid
@@ -1707,6 +1717,8 @@ the rule that the application owns rejection.
 - This amendment is documentation only and needs no Changeset.
 
 ### Review questions {#grid-rejected-draft-question}
+
+Resolved 2026-12-23: both proposed answers are accepted as written.
 
 #### Abandoning a rejected draft {#grid-rejected-draft-abandon}
 
