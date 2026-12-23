@@ -412,6 +412,44 @@ html[data-ghost-theme='mono'] {
 }
 
 /*
+ * "On this page" outline, in the aside and in the narrow-screen dropdown.
+ * VitePress gives these links no inline padding and stretches them to the
+ * aside's clipping edge, so a focus ring touched the text and lost its right
+ * side. Pad the link, pull it back by the same amount so the text stays put,
+ * and draw the ring inside the box where nothing can clip it.
+ *
+ * Long titles wrap instead of truncating. The 20px line plus 6px padding keeps
+ * the 32px row, so the active marker still lines up with the first line.
+ */
+.VPDocOutlineItem a.outline-link {
+  margin-inline-start: -8px;
+  padding: 6px 8px;
+  border-radius: calc(4px * var(--ghost-roundness, 1));
+  line-height: 20px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.VPDocOutlineItem a.outline-link:focus-visible {
+  outline: 2px solid var(--ghost-focus-ring-color);
+  outline-offset: -2px;
+}
+
+/* Keep a focused link clear of the nav bar and the fade at the aside's end. */
+.VPDoc .aside-container {
+  scroll-padding-block: calc(
+      var(--vp-nav-height) + var(--vp-layout-top-height, 0px)
+    )
+    32px;
+}
+
+@media (forced-colors: active) {
+  .VPDocOutlineItem a.outline-link:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/*
  * Segmented look shared by the docs chrome's own radio groups
  * (`DocsRadioGroup.vue`): the nav theme switcher and the example toolbar.
  */
