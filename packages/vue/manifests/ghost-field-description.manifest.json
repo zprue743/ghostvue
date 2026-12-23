@@ -46,7 +46,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "description",
+        "description": "Host element for the description text; hidden while the slot has no renderable content."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

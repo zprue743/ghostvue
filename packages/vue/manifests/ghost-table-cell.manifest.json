@@ -25,7 +25,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "cell",
+        "description": "The native td element."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

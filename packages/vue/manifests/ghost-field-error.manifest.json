@@ -57,7 +57,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "error",
+        "description": "Host element for the error message; role=alert while it has content, hidden otherwise."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
