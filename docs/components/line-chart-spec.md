@@ -1655,24 +1655,28 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
 - **Label.** One `<text data-part="reference-label">` per drawn entry, with
   `fill="currentColor"`, inside the plotting region at its start side (the
   left in LTR, the right in RTL, with `text-anchor` to match), 4 pixels from
-  the region edge. A label takes a box one label line height (16 pixels)
-  tall, with its text centered in the box (`dominant-baseline="middle"`, as
-  direct labels are). Labels are placed in the vertical order of their
-  lines, top first; lines at the same position keep array order. A label
-  sits above its line, its box ending 4 pixels above the line. When that
-  box would start above the region top or overlap a label already placed,
-  the label sits below its line instead, its box starting 4 pixels below
-  the line, and moves further down only as far as needed to clear the
-  labels already placed. The direct-label rule is not reused: it orders
-  labels by their own position, which would swap the labels of a line at
-  the region top and a line just below it. When drawn lines are at least 20
-  pixels apart, every label is beside its own line and crosses no line and
-  no other label. Closer lines cannot all be labelled cleanly, and a label
-  can cross a neighboring line; the guide recommends few, well separated
-  lines. Labels are drawn in every layout, including narrow, because the
-  label is the line's main non-color cue. They are not truncated; the guide
-  recommends short labels. A series drawn through the label paints over it;
-  the label's text is also in the summary and the caption.
+  the region edge. A label takes a box one label line height (16 pixels) tall,
+  with its text centered in the box (`dominant-baseline="middle"`, as direct
+  labels are). Labels are placed in the vertical order of their lines, top
+  first; lines at the same position keep array order. A label sits above its
+  line, its box ending 4 pixels above the line. When that box would start
+  above the region top or overlap a label already placed, the label sits below
+  its line instead, its box starting 4 pixels below the line, and moves
+  further down only as far as needed to clear the labels already placed. When
+  that box would end below the region bottom, the label goes above its line
+  after all, and the labels already placed move up, nearest first, only as far
+  as needed to clear it. So no label leaves the region at the bottom, and
+  labels keep the order of their lines. The direct-label rule is not reused:
+  it orders labels by their own position, which would swap the labels of a
+  line at the region top and a line just below it. When drawn lines are at
+  least 20 pixels apart and no label needs the region-bottom step, every label
+  is beside its own line and crosses no line and no other label. Closer lines
+  cannot all be labelled cleanly, and a label can cross a neighboring line;
+  the guide recommends few, well separated lines. Labels are drawn in every
+  layout, including narrow, because the label is the line's main non-color
+  cue. They are not truncated; the guide recommends short labels. A series
+  drawn through the label paints over it; the label's text is also in the
+  summary and the caption.
 - **Attributes.** `reference-line` and `reference-label` carry
   `data-reference-index`. Both are added to the `data-part` list in
   [Rendering and customization](#rendering-and-customization), with
@@ -1824,18 +1828,19 @@ stay out."
 
 The implementation PR adds:
 
-- **Unit tests (internal model),** at the default size: the automatic
-  domain with a reference value above every measured value (0 to 6 with a
-  line at 8 gives `[0, 8]`), below zero (a line at -3 gives `[-4, 6]`), and
-  between ticks (0.8 on integer data keeps integer ticks); no measured
-  values with one reference line; only zeros with a line at 0.005 gives
-  `[0, 0.005]`; a fixed domain keeps its bounds, draws a line on a bound and
-  drops a line outside it; non-finite values and empty labels are dropped;
-  label placement above the line, below it near the region top, for two
-  close lines (10 and 9 on `[0, 10]`: both labels below their own lines, in
-  line order, for either array order), for two lines with the same value,
-  and mirrored in RTL; the default `referenceLineSummary` text for one and
-  for two lines.
+- **Unit tests (internal model),** at the default size: the automatic domain
+  with a reference value above every measured value (0 to 6 with a line at 8
+  gives `[0, 8]`), below zero (a line at -3 gives `[-4, 6]`), and between
+  ticks (0.8 on integer data keeps integer ticks); no measured values with one
+  reference line; only zeros with a line at 0.005 gives `[0, 0.005]`; a fixed
+  domain keeps its bounds, draws a line on a bound and drops a line outside
+  it; non-finite values and empty labels are dropped; label placement above
+  the line, below it near the region top, for two close lines (10 and 9 on
+  `[0, 10]`: both labels below their own lines, in line order, for either
+  array order), for two close lines near the region bottom (12 pixels apart,
+  the lower one at the lowest data position: both labels inside the region, in
+  line order), for two lines with the same value, and mirrored in RTL; the
+  default `referenceLineSummary` text for one and for two lines.
 - **Vue component tests** on the [fixture](#line-chart-fixture) with
   `referenceLines: [{ value: 8, label: 'Capacity' }]`:
   - one `reference-line` and one `reference-label` with
