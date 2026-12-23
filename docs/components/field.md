@@ -34,6 +34,23 @@ updates that field's error.
 Spread the `GhostFieldControl` slot props onto the control to give it
 the generated ID, state flags, and associated description.
 
+## Label the control
+
+`GhostField` has no `label` prop. Put the visible label text in a
+`GhostFieldLabel` inside the field, which points its `for` at the control's
+generated ID. A `label` attribute on `GhostField` itself only lands on the
+root `div` and leaves the control without an accessible name, so development
+builds log [GHOST125](../warnings.md#ghost125) when one is passed.
+
+```vue
+<GhostField>
+  <GhostFieldLabel>Item</GhostFieldLabel>
+  <GhostFieldControl v-slot="field">
+    <GhostInput v-bind="field" />
+  </GhostFieldControl>
+</GhostField>
+```
+
 ## Invalid and required
 
 Use `required` for a native constraint and `invalid` for your form’s

@@ -1,6 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import GhostCheckbox from './GhostCheckbox.vue'
 import GhostField from './GhostField.vue'
@@ -696,6 +697,101 @@ describe('GhostField', () => {
     shown.value = false
     await flushPromises()
     expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
+describe('GhostField label attribute (GHOST125)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
+
+  function ghost125Warnings(warn: { mock: { calls: unknown[][] } }): string[] {
+    return warn.mock.calls
+      .map(([message]) => String(message))
+      .filter((message) => message.includes('[ghostvue GHOST125]'))
+  }
+
+  function mountField(
+    rootAttrs: () => Record<string, unknown>,
+    withLabel = false,
+  ): VueWrapper {
+    return mount(
+      defineComponent(
+        () => () =>
+          h(GhostField, rootAttrs(), () => [
+            withLabel ? h(GhostFieldLabel, null, () => 'Item') : null,
+            h(GhostFieldControl, null, {
+              default: (field: Record<string, unknown>) => h(GhostInput, field),
+            }),
+          ]),
+      ),
+    )
+  }
+
+  it('warns once, naming GhostFieldLabel, when label is passed to GhostField', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const text = ref('Item')
+    const wrapper = mountField(() => ({ label: text.value }))
+    // A re-render with a changed label must not repeat the warning.
+    text.value = 'Quantity'
+    await nextTick()
+
+    expect(ghost125Warnings(warn)).toEqual([
+      '[ghostvue GHOST125] GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead. See https://github.com/zprue743/ghostvue/blob/master/docs/warnings.md#ghost125',
+    ])
+    // The warning explains the fallthrough; it does not change rendering.
+    expect(wrapper.get('[data-ghost-field]').attributes('label')).toBe(
+      'Quantity',
+    )
+    expect(wrapper.find('label').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('warns when label is added after mount', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const extra = ref<Record<string, unknown>>({})
+    const wrapper = mountField(() => extra.value, true)
+    expect(ghost125Warnings(warn)).toEqual([])
+
+    extra.value = { label: 'Item' }
+    await nextTick()
+
+    expect(ghost125Warnings(warn)).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('warns during server rendering', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const app = createSSRApp({
+      render: () =>
+        h(GhostField, { label: 'Item' }, () =>
+          h(GhostFieldControl, null, {
+            default: (field: Record<string, unknown>) => h(GhostInput, field),
+          }),
+        ),
+    })
+    await renderToString(app)
+    expect(ghost125Warnings(warn)).toHaveLength(1)
+  })
+
+  it('does not warn for a field labelled with GhostFieldLabel', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mountField(
+      () => ({ class: 'crew__field', 'data-x': '1' }),
+      true,
+    )
+    expect(ghost125Warnings(warn)).toEqual([])
+    expect(wrapper.get('label').text()).toBe('Item')
+    wrapper.unmount()
+  })
+
+  it('logs nothing in production', () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const wrapper = mountField(() => ({ label: 'Item' }))
+    expect(ghost125Warnings(warn)).toEqual([])
     wrapper.unmount()
   })
 })

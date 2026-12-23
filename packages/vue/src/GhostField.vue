@@ -4,6 +4,7 @@ import {
   inject,
   nextTick,
   onBeforeUnmount,
+  onBeforeUpdate,
   provide,
   shallowRef,
   useAttrs,
@@ -21,6 +22,7 @@ import {
   type GhostControlErrorSource,
   type GhostFieldErrorBridge,
 } from './control-error-bridge'
+import { logGhostCode } from './dev-codes'
 import {
   ghostFieldContextKey,
   type GhostFieldContext,
@@ -62,6 +64,25 @@ const props = withDefaults(
 defineSlots<{ default?: (props: GhostFieldSlotProps) => unknown }>()
 
 const attrs = useAttrs()
+
+if (process.env.NODE_ENV !== 'production') {
+  // `label` is not a prop, so `<GhostField label="Email">` type-checks (host
+  // attributes are open) and renders `<div label="Email">`, leaving the control
+  // unnamed. GHOST125 points at GhostFieldLabel instead. The attribute still
+  // falls through as before; the warning only explains it. It runs once per
+  // instance: the setup check covers the first render and server rendering, and
+  // a changed attribute re-renders the field, so `onBeforeUpdate` catches a
+  // label added after mount.
+  let warnedLabelAttr = false
+  const checkLabelAttr = () => {
+    if (warnedLabelAttr || !('label' in attrs)) return
+    warnedLabelAttr = true
+    logGhostCode('GHOST125')
+  }
+  checkLabelAttr()
+  onBeforeUpdate(checkLabelAttr)
+}
+
 const rootRef = useTemplateRef<HTMLElement>('root')
 const formContext = inject(ghostFormContextKey, null)
 

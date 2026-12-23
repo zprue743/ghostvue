@@ -659,6 +659,14 @@ export const ghostCodes = {
       '{component} renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on {parts}, or on a wrapper element around {component}.',
     relatedDocs: './themes/default.md#scoped-styles-and-wrapper-roots',
   },
+  // Reserved range GHOST125–GHOST125: GhostField
+  GHOST125: {
+    level: 'warn',
+    title: 'GhostField has no label prop',
+    message:
+      'GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.',
+    relatedDocs: './components/field.md#label-the-control',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -710,6 +718,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST124',
     last: 'GHOST124',
   },
+  // A label attribute passed to GhostField (docs/components/field.md#label-the-control).
+  { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
 ]
 
 /**
