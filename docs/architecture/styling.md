@@ -77,6 +77,11 @@ CSS has one predictable attribute to target.
   (`data-part`), `states` (`data-state`), `attributes` (other `data-*` hooks
   with their values), and `cssProperties`. The generated component
   reference pages render the same lists.
+  `tests/integration/component-styling-hooks.test.ts` mounts every example,
+  opens its collapsed controls, and fails when a component renders a
+  `data-part` or `data-state` value its manifest does not list, or when a
+  manifest lists a part that no example renders. Components whose manifests
+  are not yet reconciled are listed as pending in that test.
 - Renaming or removing a documented hook value is a breaking change, the same
   as renaming a prop. Adding a part, state, or attribute is additive.
 - Undocumented `data-*` attributes (for example internal `data-ghost-*`
