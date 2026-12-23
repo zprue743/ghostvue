@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 
 import {
   CalendarDate,
@@ -19,7 +19,8 @@ afterEach(() => {
 
 describe('themed GhostDatePicker', () => {
   it('forwards v-model, refs, data-themed, and consumer class/style', async () => {
-    const value = ref<GhostDatePickerValue>(null)
+    // shallowRef: ref() would unwrap CalendarDate and drop its private field.
+    const value = shallowRef<GhostDatePickerValue>(null)
     const input = ref<GhostDatePickerInputExposed | null>(null)
     const trigger = ref<GhostDatePickerPartExposed | null>(null)
     const wrapper = mount(

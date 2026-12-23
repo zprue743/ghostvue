@@ -158,8 +158,8 @@ describe('parts and themed wrappers follow their root', () => {
 
   it('rejects a part above its root even when its own evidence is complete', () => {
     const part = partManifest({ examples: ['fixture/item'] })
-    const accessibility = part.accessibility as Record<string, unknown>
-    accessibility.verification = {
+    const accessibility = part['accessibility'] as Record<string, unknown>
+    accessibility['verification'] = {
       automatedKeyboard: {
         status: 'passed',
         keys: { ArrowDown: [reference] },
@@ -230,8 +230,8 @@ describe('parts and themed wrappers follow their root', () => {
 
   it('covers keyboard evidence only for keys the root declares and passed', () => {
     const part = partManifest()
-    const accessibility = part.accessibility as Record<string, unknown>
-    accessibility.keyboard = { ArrowDown: 'Next.', End: 'Last option.' }
+    const accessibility = part['accessibility'] as Record<string, unknown>
+    accessibility['keyboard'] = { ArrowDown: 'Next.', End: 'Last option.' }
     expect(
       validateStatusContract(part, {
         ...options,
@@ -242,10 +242,10 @@ describe('parts and themed wrappers follow their root', () => {
     ])
 
     const failingRoot = rootManifest()
-    const rootAccessibility = failingRoot.accessibility as {
+    const rootAccessibility = failingRoot['accessibility'] as {
       verification: Record<string, unknown>
     }
-    rootAccessibility.verification.automatedKeyboard = notReviewed
+    rootAccessibility.verification['automatedKeyboard'] = notReviewed
     expect(
       validateStatusContract(partManifest(), {
         ...options,
@@ -256,10 +256,10 @@ describe('parts and themed wrappers follow their root', () => {
 
   it('never lets the root cover a part’s own failed keyboard record', () => {
     const part = partManifest()
-    const accessibility = part.accessibility as {
+    const accessibility = part['accessibility'] as {
       verification: Record<string, unknown>
     }
-    accessibility.verification.automatedKeyboard = {
+    accessibility.verification['automatedKeyboard'] = {
       status: 'failed',
       evidence: [],
     }
@@ -351,7 +351,7 @@ import { GhostFixture, GhostFixtureItem } from '@ghostvue/themes'
       package: '@ghostvue/themes',
       examples: ['fixture/empty'],
     })
-    delete themed.spec
+    delete themed['spec']
     await writeJson(
       'packages/themes/manifests/ghost-fixture.manifest.json',
       themed,
@@ -392,7 +392,7 @@ import { GhostFixture, GhostFixtureItem } from '@ghostvue/themes'
       string,
       unknown
     >
-    expect(themed.spec).toEqual(spec)
+    expect(themed['spec']).toEqual(spec)
     // Only `spec` changed; the handwritten prose is kept.
     expect({ ...themed, spec: undefined }).toEqual({
       ...(JSON.parse(before) as Record<string, unknown>),

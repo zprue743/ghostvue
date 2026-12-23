@@ -332,8 +332,8 @@ test.describe('docs Dropdown Menu record actions showcase', () => {
         )
         await page.keyboard.press('Escape')
       }
-      expect(surfaces.light?.bg).not.toBe(surfaces.dark?.bg)
-      expect(surfaces.light?.danger).not.toBe(surfaces.dark?.danger)
+      expect(surfaces['light']?.bg).not.toBe(surfaces['dark']?.bg)
+      expect(surfaces['light']?.danger).not.toBe(surfaces['dark']?.danger)
     } finally {
       await docs.close()
     }

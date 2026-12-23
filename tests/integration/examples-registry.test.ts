@@ -2,7 +2,7 @@
 
 import { glob, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -59,7 +59,7 @@ async function exampleFixture(
 ): Promise<string> {
   const root = await mkdtemp(join(tmpdir(), 'ghostvue-examples-'))
   for (const [id, source] of Object.entries(examples)) {
-    await mkdir(join(root, 'examples', id.split('/')[0]), { recursive: true })
+    await mkdir(join(root, 'examples', dirname(id)), { recursive: true })
     await writeFile(join(root, 'examples', `${id}.vue`), source)
   }
   await mkdir(join(root, 'packages/vue/manifests'), { recursive: true })

@@ -117,7 +117,7 @@ describe('component status contract', () => {
 
   it('rejects beta without an approved spec or usage page', () => {
     const withoutSpec = betaFixture()
-    delete withoutSpec.spec
+    delete withoutSpec['spec']
     expect(validateStatusContract(withoutSpec, options)).toEqual([
       'fixture.manifest.json: beta requires an approved component specification (manifest `spec` with status "approved")',
     ])

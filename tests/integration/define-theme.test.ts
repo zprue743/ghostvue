@@ -120,10 +120,10 @@ describe('defineTheme', () => {
     const byName = Object.fromEntries(
       FLAGSHIP_THEME_INPUTS.map((input) => [input.name, input]),
     )
-    expect(byName.calm?.roundness).toBe(0.5)
-    expect(byName.calm?.interactivity).toBe('subtle')
-    expect(byName.mono?.interactivity).toBe('subtle')
-    expect(byName.vibrant?.interactivity).toBe('expressive')
+    expect(byName['calm']?.roundness).toBe(0.5)
+    expect(byName['calm']?.interactivity).toBe('subtle')
+    expect(byName['mono']?.interactivity).toBe('subtle')
+    expect(byName['vibrant']?.interactivity).toBe('expressive')
 
     const vibrantInput = FLAGSHIP_THEME_INPUTS.find(
       (input) => input.name === 'vibrant',
@@ -203,12 +203,14 @@ describe('defineTheme', () => {
           name: 'surface.bg',
           tier: 'semantic',
           type: 'color',
+          description: '',
           value: { light: '#777777', dark: '#777777' },
         },
         {
           name: 'surface.fg',
           tier: 'semantic',
           type: 'color',
+          description: '',
           value: { light: '#777777', dark: '#777777' },
         },
       ]),

@@ -226,10 +226,10 @@ test.describe('Nested named themes under ancestor mode', () => {
         })
 
       const beforeMotion = await readMotion()
-      expect(beforeMotion['system-nested-dark-probe'].transitionDuration).toBe(
+      expect(beforeMotion['system-nested-dark-probe']?.transitionDuration).toBe(
         '0.12s',
       )
-      expect(beforeMotion['light-nested-dark-probe'].transitionDuration).toBe(
+      expect(beforeMotion['light-nested-dark-probe']?.transitionDuration).toBe(
         '0.12s',
       )
 
@@ -285,9 +285,11 @@ test.describe('Nested named themes under ancestor mode', () => {
         })
 
       const beforeForced = await readColors()
-      expect(beforeForced['system-nested-dark-probe'].surfaceBg).toBe('#0d1219')
-      expect(beforeForced['light-nested-dark-probe'].actionBg).toBe('#60a5fa')
-      expect(beforeForced['nested-calm-inherited-probe'].actionBg).toBe(
+      expect(beforeForced['system-nested-dark-probe']?.surfaceBg).toBe(
+        '#0d1219',
+      )
+      expect(beforeForced['light-nested-dark-probe']?.actionBg).toBe('#60a5fa')
+      expect(beforeForced['nested-calm-inherited-probe']?.actionBg).toBe(
         '#00b6d4',
       )
 

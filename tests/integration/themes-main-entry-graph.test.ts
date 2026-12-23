@@ -105,7 +105,7 @@ export const transition = startThemeTransition
     }
     const mainEntry = packageJson.exports['.']
     const mainImport =
-      typeof mainEntry === 'string' ? mainEntry : mainEntry?.import
+      typeof mainEntry === 'string' ? mainEntry : mainEntry?.['import']
     expect(mainImport).toBe('./dist/index.js')
     expect(packageJson.sideEffects).toEqual(
       expect.arrayContaining(['**/*.css', mainImport]),

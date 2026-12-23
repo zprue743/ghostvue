@@ -164,13 +164,16 @@ test.describe('docs Button action bar showcase', () => {
       const { discard, save, publish } = actionsOf(frame)
 
       // Wide canvas: destructive at the start, Save and Publish on its row.
-      const wide = await Promise.all(
-        [discard, save, publish].map((b) => b.boundingBox()),
-      )
-      const [discardWide, saveWide, publishWide] = wide.map((box) => {
+      const measure = async (action: Locator) => {
+        const box = await action.boundingBox()
         if (!box) throw new Error('unmeasured action')
         return box
-      })
+      }
+      const [discardWide, saveWide, publishWide] = await Promise.all([
+        measure(discard),
+        measure(save),
+        measure(publish),
+      ])
       expect(Math.abs(discardWide.y - publishWide.y)).toBeLessThan(2)
       expect(discardWide.x).toBeLessThan(saveWide.x)
       expect(saveWide.x).toBeLessThan(publishWide.x)

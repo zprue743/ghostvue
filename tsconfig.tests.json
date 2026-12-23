@@ -1,0 +1,57 @@
+{
+  // Type-checks the files the root tsconfig.json includes (tests, configs,
+  // script declarations) as one program for `pnpm typecheck:root`. The root
+  // config's project references are dropped: `tsc -p tsconfig.json` stops at
+  // TS6306 because apps/playground is not composite, and each referenced
+  // package is already checked by its own `typecheck` script.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Same source aliases as vitest.config.ts: package exports point at dist,
+    // which `verify:static` does not build.
+    "paths": {
+      "@ghostvue/vue": ["./packages/vue/src/index.ts"],
+      "@ghostvue/themes": ["./packages/themes/src/index.ts"]
+    }
+  },
+  "include": [
+    "*.config.ts",
+    "apps/docs/.vitepress/**/*.ts",
+    "tests/**/*.ts",
+    "scripts/lib/**/*.d.ts",
+    "packages/themes/scripts/lib/**/*.d.ts",
+    "packages/themes/types/**/*.d.ts",
+    "packages/mcp/scripts/lib/**/*.d.ts"
+  ],
+  "exclude": [
+    // The opt-in layout augmentation applies to a whole program, so here it
+    // would also close `data-layout` on library and example SFCs that use
+    // their own values (GhostLineChart, examples/tabs/workspace.vue).
+    // packages/themes/type-tests-strict-layout checks it as an app does.
+    "packages/themes/types/layout.d.ts",
+    // Imports scripts/lib/component-registries.js, whose declaration would
+    // be a guarded file (the helper is imported by guarded check scripts).
+    "tests/integration/component-registries.test.ts",
+    // Imports the guarded scripts/ci-heavy-integration-tests.mjs, which has
+    // no declaration; adding one would be a guarded file.
+    "tests/integration/ci-workflow-policy.test.ts",
+    // Follow-up: these root-included files outside tests/ still have type
+    // errors. The tests below are excluded only because they import them.
+    "playwright.config.ts",
+    "playwright.nuxt.config.ts",
+    "vitest.config.ts",
+    "apps/docs/.vitepress/config.ts",
+    "apps/docs/.vitepress/docs-nav.ts",
+    "apps/docs/.vitepress/head-tags.ts",
+    "apps/docs/.vitepress/search-local.ts",
+    "apps/docs/.vitepress/theme/enhance-code-fences.ts",
+    "apps/docs/.vitepress/theme/index.ts",
+    "tests/integration/docs-hosting.test.ts",
+    "tests/integration/docs-demo-preview-controls.test.ts",
+    "tests/integration/llms-txt.test.ts",
+    "tests/e2e/docs-examples.spec.ts",
+    "tests/e2e/docs-ia-sidebars.spec.ts",
+    "tests/e2e/docs-component-catalog-layout.spec.ts"
+  ],
+  "references": []
+}

@@ -236,8 +236,8 @@ test.describe('Query builder recipe @component:GhostQueryBuilder', () => {
     await expect(issue).toContainText('Enter a value.')
     await expect(issue).toHaveCSS('margin-top', '0px')
     const label = titleRule(builder).locator('[data-part="label"]').first()
-    expect((await style(issue, ['color'])).color).not.toBe(
-      (await style(label, ['color'])).color,
+    expect((await style(issue, ['color']))['color']).not.toBe(
+      (await style(label, ['color']))['color'],
     )
 
     // Read-only conditions read as one line of text.

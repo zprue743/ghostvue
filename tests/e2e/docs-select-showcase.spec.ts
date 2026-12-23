@@ -253,8 +253,8 @@ test.describe('docs Select billing preferences showcase', () => {
         )
         await page.keyboard.press('Escape')
       }
-      expect(surfaces.light?.bg).not.toBe(surfaces.dark?.bg)
-      expect(surfaces.light?.fg).not.toBe(surfaces.dark?.fg)
+      expect(surfaces['light']?.bg).not.toBe(surfaces['dark']?.bg)
+      expect(surfaces['light']?.fg).not.toBe(surfaces['dark']?.fg)
     } finally {
       await docs.close()
     }

@@ -276,7 +276,8 @@ test.describe('Data grid recipe @component:GhostDataGrid', () => {
         estimate(grid, 'Build').evaluate((element) => {
           const text = [...element.childNodes].find(
             (node) =>
-              node.nodeType === Node.TEXT_NODE && /\d/.test(node.textContent),
+              node.nodeType === Node.TEXT_NODE &&
+              /\d/.test(node.textContent ?? ''),
           )
           if (!text) throw new Error('Estimate text is not rendered')
           const range = document.createRange()

@@ -286,7 +286,7 @@ test.describe('docs Combobox assignee search showcase', () => {
         surfaces[mode] = bg
         await page.keyboard.press('Escape')
       }
-      expect(surfaces.light).not.toBe(surfaces.dark)
+      expect(surfaces['light']).not.toBe(surfaces['dark'])
     } finally {
       await docs.close()
     }

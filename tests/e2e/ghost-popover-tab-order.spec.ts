@@ -268,7 +268,9 @@ playgroundTest.describe('GhostPopover Tab order', () => {
         element.addEventListener(
           'keydown',
           (event) => {
-            if (event.key === 'Tab') event.preventDefault()
+            if (event instanceof KeyboardEvent && event.key === 'Tab') {
+              event.preventDefault()
+            }
           },
           { once: true },
         )

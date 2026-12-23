@@ -216,7 +216,8 @@ describe('themed GhostContextMenu', () => {
     (triggerProps, tagName) => {
       const trigger = renderTrigger(GhostContextMenuTrigger, triggerProps)
       expect(trigger.tagName).toBe(tagName)
-      if (triggerProps.focusTarget === 'descendant') {
+      // Every case that sets focusTarget sets it to 'descendant'.
+      if ('focusTarget' in triggerProps) {
         expect(trigger.hasAttribute('tabindex')).toBe(false)
       }
     },

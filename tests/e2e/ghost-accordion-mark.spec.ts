@@ -191,6 +191,7 @@ test.describe('Themed GhostAccordion disclosure mark @component:GhostAccordion',
         return page.locator(`#${id}`)
       }),
     )
+    if (!disabledHost || !lockedHost) throw new Error('Expected both hosts')
     expect((await mark(disabledHost)).background).toBe(grayText)
     expect((await mark(lockedHost)).background).toBe(buttonText)
   })

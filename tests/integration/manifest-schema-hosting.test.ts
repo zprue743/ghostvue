@@ -86,7 +86,7 @@ describe('hosted manifest schema URLs', () => {
     )
     expect(component['$id']).not.toBe(collection['$id'])
 
-    const properties = collection.properties as {
+    const properties = collection['properties'] as {
       components: { items: { $ref: string } }
     }
     expect(properties.components.items.$ref).toBe(COMPONENT_SCHEMA_ID)

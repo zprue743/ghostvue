@@ -104,9 +104,13 @@ const prose = {
   examples: ['widget-basic'],
 }
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function parseJsonObject(text: string): Record<string, unknown> {
   const value: unknown = JSON.parse(text)
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isJsonObject(value)) {
     throw new Error('expected a JSON object')
   }
   return value
@@ -433,8 +437,8 @@ describe(
 
       const manifestPath = join(manifestsDir, 'ghost-widget.manifest.json')
       const fresh = parseJsonObject(await readFile(manifestPath, 'utf8'))
-      const staleProps = asPropList(fresh.props).map((prop) =>
-        prop.name === 'count' ? { ...prop, type: 'string' } : prop,
+      const staleProps = asPropList(fresh['props']).map((prop) =>
+        prop['name'] === 'count' ? { ...prop, type: 'string' } : prop,
       )
       await writeFile(
         manifestPath,
@@ -462,8 +466,8 @@ describe(
 
       const manifestPath = join(manifestsDir, 'ghost-widget.manifest.json')
       const generated = parseJsonObject(await readFile(manifestPath, 'utf8'))
-      generated.description = 'Edited after the first write.'
-      generated.examples = ['widget-basic', 'widget-disabled']
+      generated['description'] = 'Edited after the first write.'
+      generated['examples'] = ['widget-basic', 'widget-disabled']
       await writeFile(manifestPath, serializeManifest(generated))
 
       const again = await syncRepositoryManifests({
@@ -474,9 +478,9 @@ describe(
       expect(again.ok).toBe(true)
 
       const refreshed = parseJsonObject(await readFile(manifestPath, 'utf8'))
-      expect(refreshed.description).toBe('Edited after the first write.')
-      expect(refreshed.examples).toEqual(['widget-basic', 'widget-disabled'])
-      expect(refreshed.source).toBe('generated')
+      expect(refreshed['description']).toBe('Edited after the first write.')
+      expect(refreshed['examples']).toEqual(['widget-basic', 'widget-disabled'])
+      expect(refreshed['source']).toBe('generated')
 
       const check = await syncRepositoryManifests({
         repositoryRoot,
@@ -538,7 +542,7 @@ describe(
           'utf8',
         ),
       )
-      expect(leftover.source).toBe('handwritten')
+      expect(leftover['source']).toBe('handwritten')
     })
 
     it('fails when a generated manifest has no matching SFC', async () => {
@@ -620,7 +624,9 @@ describe(
     }
 
     function descriptionOf(list: unknown, name: string): unknown {
-      return asPropList(list).find((item) => item.name === name)?.description
+      return asPropList(list).find((item) => item['name'] === name)?.[
+        'description'
+      ]
     }
 
     it('fills GhostVisuallyHidden prop descriptions from TSDoc and keeps checked-in prose', async () => {
@@ -641,9 +647,9 @@ describe(
       const existing = await checkedIn('GhostVisuallyHidden')
       const merged = mergeManifest(derived, existing)
       expect(descriptionOf(merged.props, 'focusable')).toBe(
-        descriptionOf(existing.props, 'focusable'),
+        descriptionOf(existing['props'], 'focusable'),
       )
-      expect(merged.description).toBe(existing.description)
+      expect(merged.description).toBe(existing['description'])
     })
 
     it('fills GhostButton exposed descriptions from TSDoc and keeps checked-in prose', async () => {
@@ -662,9 +668,9 @@ describe(
       const existing = await checkedIn('GhostButton')
       const merged = mergeManifest(derived, existing)
       expect(descriptionOf(merged.exposed, 'blur')).toBe(
-        descriptionOf(existing.exposed, 'blur'),
+        descriptionOf(existing['exposed'], 'blur'),
       )
-      expect(merged.description).toBe(existing.description)
+      expect(merged.description).toBe(existing['description'])
     })
 
     it('preserves the public template-ref contract of the generic GhostSelect root', () => {

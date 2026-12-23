@@ -127,8 +127,8 @@ test.describe('docs Select and Combobox themed workflows', () => {
               '.vp-doc [data-example-id]',
             ),
           ].map((example) => ({
-            id: example.dataset.exampleId,
-            layer: example.dataset.exampleLayer,
+            id: example.dataset['exampleId'],
+            layer: example.dataset['exampleLayer'],
             afterAdvanced: advanced
               ? Boolean(
                   advanced.compareDocumentPosition(example) &

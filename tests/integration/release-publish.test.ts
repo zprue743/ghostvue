@@ -72,7 +72,9 @@ describe('release tarballs', () => {
     await expect(releaseTarballs(directory, commit, '0.1.1')).rejects.toThrow(
       'does not match this workflow run',
     )
-    summary.packages[0].sourceVersion = '0.1.0'
+    const [firstPackage] = summary.packages
+    if (!firstPackage) throw new Error('Expected a package in the summary')
+    firstPackage.sourceVersion = '0.1.0'
     await save()
     await expect(releaseTarballs(directory, commit, '0.2.0')).rejects.toThrow(
       'Invalid release plan',

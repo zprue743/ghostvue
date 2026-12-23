@@ -255,7 +255,7 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
             ':scope > [data-part="row"][data-event-id]',
           ),
         ].map((entry) => ({
-          id: entry.dataset.eventId ?? '',
+          id: entry.dataset['eventId'] ?? '',
           offset: Number(
             entry.style.getPropertyValue('--ghost-scheduler-offset'),
           ),

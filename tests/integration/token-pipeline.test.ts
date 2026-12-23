@@ -660,7 +660,7 @@ describe('shared palette sheet', () => {
       ).toBe(css)
     }
     // The split reads the shipped full sheets; it must not change them.
-    expect(sheets.full.default).toBe(
+    expect(sheets.full['default']).toBe(
       await readFile(join(themesRoot, 'src/generated/tokens.css'), 'utf8'),
     )
     for (const name of ['calm', 'vibrant', 'mono']) {
@@ -709,7 +709,9 @@ describe('shared palette sheet', () => {
     }
     expect(sheets.shared).toContain(`${SHARED_PALETTE_HOST} {`)
     expect(sheets.shared).not.toContain('data-ghost-theme=')
-    expect(sheets.differences.calm).toContain(`${themeHostSelector('calm')} {`)
+    expect(sheets.differences['calm']).toContain(
+      `${themeHostSelector('calm')} {`,
+    )
   })
 
   it('keeps the rule layout, so one palette splits into a shared sheet equal to its full sheet', () => {
@@ -752,7 +754,7 @@ describe('shared palette sheet', () => {
   })
 
   it('throws instead of leaking a shared declaration the palette lacks', () => {
-    const calm = sheets.full.calm ?? ''
+    const calm = sheets.full['calm'] ?? ''
     const line = '    --ghost-focus-ring-width: 2px;\n'
     expect(calm).toContain(line)
     const model = computeSharedPaletteSheet(fullPalettes)
@@ -773,7 +775,7 @@ describe('shared palette sheet', () => {
     expect(sharedPaletteSheetHash(`${sheets.shared} `)).not.toBe(hash)
 
     const stamped = stampPaletteSheet(
-      sheets.differences.calm ?? '',
+      sheets.differences['calm'] ?? '',
       hash,
       '1.2.3',
     )
@@ -781,10 +783,10 @@ describe('shared palette sheet', () => {
       `/* ghostvue-shared-sheet: ${hash} (@ghostvue/themes 1.2.3) */`,
     )
     expect(stamped.slice(stamped.indexOf('\n') + 1)).toBe(
-      sheets.differences.calm,
+      sheets.differences['calm'],
     )
     expect(readPaletteSheetStamp(stamped)).toBe(hash)
-    expect(readPaletteSheetStamp(sheets.differences.calm ?? '')).toBeNull()
+    expect(readPaletteSheetStamp(sheets.differences['calm'] ?? '')).toBeNull()
     // Only a leading stamp counts; one buried in a concatenation does not.
     expect(readPaletteSheetStamp(`/* other */\n${stamped}`)).toBeNull()
   })
