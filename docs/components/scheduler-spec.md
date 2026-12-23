@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > the dependent implementation work. Approval does not assign an
 > implementation release.
 
-> **Amendment (proposed 2026-12-23, awaiting maintainer review):** the
+> **Amendment (approved 2026-12-23, not yet implemented):** the
 > Reschedule editor shows a non-blocking note under its fields when the draft
 > starts outside `range`, and Save still sends the request. One message
 > member is added. See the
@@ -829,7 +829,7 @@ its wording is neutral.
   towards the range but not further out. When both bounds are 0 (an event
   longer than the range, or clipped at both ends), the event has no drag
   target. The editor has no range restriction. The application extends
-  `range` when it wants other times reachable by dragging. The proposed
+  `range` when it wants other times reachable by dragging. The approved
   [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
   adds a note, not a restriction, when an editor draft starts outside the
   range; clamping is unchanged.
@@ -887,7 +887,7 @@ its wording is neutral.
   proposed interval overlaps other shown events, `draftOverlaps`
   ("Overlaps Design review."). Both are part of the Save button's
   description. The overlap note is information and never blocks Save
-  ([S13](#scheduler-decisions)). The proposed
+  ([S13](#scheduler-decisions)). The approved
   [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
   adds a third such note when the draft starts outside `range`.
 
@@ -2201,18 +2201,23 @@ size:write` rule (measured gzip plus 10%, rounded up to the next 100 bytes).
   stop calling the Gantt recipe "the one exception" with its own print rules,
   and name the scheduler recipe too.
 
-## Out-of-range draft note amendment (proposed) {#scheduler-out-of-range-note-amendment}
+## Out-of-range draft note amendment (approved) {#scheduler-out-of-range-note-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
-> maintainer chose this direction: when the Reschedule editor's draft starts
-> outside the visible `range`, the editor shows a note under the fields and
-> Save still sends the request. The note never blocks, clamps or corrects
-> anything. This section records the contract for review. It adds one member
-> to the exported `SchedulerMessages` type and no prop, event, slot or exposed
-> member, so the implementation carries a minor Changeset for
-> `@ghostvue/vue`. Until it is approved, the sections above stay the
-> contract.
+> **Approved 2026-12-23** on behalf of @zprue743 under the maintainer's
+> standing delegation for reviewed specs, after an independent review whose
+> recommended changes were all applied; the changes and this approval are
+> recorded in [PR #951](https://github.com/zprue743/ghostvue/pull/951). The
+> proposed answers to both [review
+> questions](#scheduler-out-of-range-note-questions) are accepted. **Not yet
+> implemented**: until it ships, the editor behaves as the sections above
+> describe. When the Reschedule editor's draft starts outside the visible
+> `range`, the editor shows a note under the fields and Save still sends the
+> request. The note never blocks, clamps or corrects anything. It adds one
+> member to the exported `SchedulerMessages` type and no prop, event, slot or
+> exposed member, so the implementation carries a minor Changeset for
+> `@ghostvue/vue`. Design approval only; no implementation release is
+> assigned.
 
 ### Problem {#scheduler-out-of-range-note-problem}
 
@@ -2240,7 +2245,7 @@ after it is saved, and not where it went.
 
 ### Decision {#scheduler-out-of-range-note-decision}
 
-The maintainer chose a non-blocking note:
+The direction is a non-blocking note:
 
 - The editor shows a note under the fields while the draft would request a
   start outside `range`. The note names the draft's start date and time and
@@ -2479,6 +2484,8 @@ Cases this pins down:
 - This amendment is documentation only and needs no Changeset.
 
 ### Review questions {#scheduler-out-of-range-note-questions}
+
+Resolved 2026-12-23: both proposed answers are accepted as written.
 
 #### Announce the note, or only describe Save {#scheduler-out-of-range-note-question-announce}
 
