@@ -57,6 +57,13 @@ unresolvedQuestions: []
 > member is added. See the
 > [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment).
 
+> **Amendment (proposed 2026-12-23, awaiting maintainer review):** two
+> optional props. `countsAsOverlap` says whether two events whose times
+> intersect count as overlapping, and drives the lanes and every overlap
+> text and announcement. `eventAttrs` adds a `class` and `data-*` attributes
+> from the event to its row or agenda item. It narrows two non-goals. See the
+> [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -104,7 +111,9 @@ removal, selection, and a comparison with a date-only Gantt move.
 - **Booking policy.** No availability search, suggested free slots, working
   hours, conflict prevention, capacity, resources, or rooms. Overlaps are
   displayed and described as supplied, never judged. The application accepts
-  or rejects each request.
+  or rejects each request. (A proposed amendment would let the application
+  narrow which pairs count; see
+  [Non-goals after the change](#scheduler-overlap-non-goals).)
 - **Changing duration, creating, deleting, or copying events.** The first
   delivery moves whole events and preserves their elapsed duration. Resizing
   an edge, editing an end time, and drawing a new event on the timeline are
@@ -120,7 +129,9 @@ removal, selection, and a comparison with a date-only Gantt move.
 - **Multiple simultaneous time zones.** One display zone at a time. A second
   axis or per-event zone columns are later work.
 - **Resource rows, a month grid, or week columns.** The timeline is one
-  continuous column for the visible range.
+  continuous column for the visible range. (A proposed amendment keeps this
+  and adds hooks for several resources on one timeline; see
+  [Non-goals after the change](#scheduler-overlap-non-goals).)
 - **Virtualization.** Every event in the range is mounted
   ([Performance](#performance)).
 - **A shared time-axis module with Gantt.** Each host keeps its own
@@ -1052,12 +1063,15 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   ends (`end` is exclusive, so back-to-back events do not overlap). Overlap
   text names the other events in display order. Overlaps are computed from
   the shown times; supplied overlaps are never rejected or styled as
-  conflicts by the scheduler.
+  conflicts by the scheduler. (Proposed: an optional `countsAsOverlap`
+  predicate narrows which intersecting pairs count; see
+  [Overlaps under the predicate](#scheduler-overlap-relation).)
 - **Lanes.** Overlapping events in the timeline are placed side by side.
   Within each group of transitively overlapping events, each event in
   display order takes the lowest free lane; the group's lane count is its
   maximum concurrency. The assignment is deterministic for the same input,
-  so server and client agree.
+  so server and client agree. (Proposed: lanes follow the predicate's
+  relation; see [Lanes](#scheduler-overlap-lanes).)
 - **Change detection** uses Vue reactivity: a new array or a reactive change
   to a read field. Times are compared as instants, so a new event object
   with the same instants, or the same instants in another zone, is not a
@@ -2565,3 +2579,535 @@ The implementation PR adds:
   [Accessibility](/components/scheduler#accessibility) list gains the polite
   announcement. The manifest's `messages` description, `draft-outside-range`
   in its styling hooks, and the generated API tables are regenerated.
+
+## Overlap predicate and event attributes amendment (proposed) {#scheduler-overlap-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
+> maintainer chose this direction: two optional hooks on the existing
+> `GhostScheduler`. One is a predicate that says whether two events count as
+> overlapping, and it drives both the lanes and the "Overlaps" text. The other
+> marks an event's root element for styling from the event record. This
+> section records the contract for review. It adds two optional props and two
+> exported types to `@ghostvue/vue`, and no event, slot, exposed member,
+> message or `data-*` state attribute, so the implementation carries a minor
+> Changeset. It narrows two recorded [non-goals](#non-goals), so approval
+> stays with the maintainer. Until it is approved, the sections above stay the
+> contract.
+
+### Problem {#scheduler-overlap-problem}
+
+An application that plans two resources on one timeline, such as two
+telescopes, puts both resources' events in one `events` array. Every pair of
+shown events whose times intersect then overlaps
+([Consumer data](#consumer-data)), whatever resource it belongs to:
+
+- **Lanes move.** Lanes are assigned per group of transitively overlapping
+  events, so one resource's events change lane as the other resource's
+  events come and go. In the [two-resource fixture](#scheduler-overlap-fixture)
+  North deep field is in lane 0 and North calibration in lane 1, while South
+  comet watch is in lane 1 and South survey in lane 0. No lane belongs to a
+  resource.
+- **Overlaps are misreported.** The Overlaps cell, the agenda's overlaps
+  line, the editor's overlap note, the drag preview and the `moved`
+  announcement name events on the other resource. North deep field's row
+  reads "Overlaps South comet watch and North calibration", and for this
+  application only North calibration is a conflict. A screen reader user
+  hears cross-resource conflicts on rows and after moves.
+- **Resources cannot be told apart.** The scheduler sets no attribute that
+  comes from the record, so an application cannot color or mark the event
+  blocks by resource without wrapping the `event` slot content, which does
+  not reach the positioned row or its block border.
+
+Resource rows are a recorded [non-goal](#non-goals), and the booking-policy
+non-goal says overlaps are "displayed and described as supplied, never
+judged". A full resource layout (a resource key and one column per
+resource) is a new layout mode and is not part of this amendment.
+
+### Decision {#scheduler-overlap-decision}
+
+The maintainer chose two small hooks:
+
+- **`countsAsOverlap`**, an optional predicate. The scheduler still decides
+  whether two events' times intersect. The predicate can only say that an
+  intersecting pair does **not** count. Its answer drives the lanes, the
+  Overlaps text in both views, the editor's overlap note, the drag preview,
+  `data-overlapping`, the `overlaps` slot prop and the `moved` announcement,
+  all from one relation.
+- **`eventAttrs`**, an optional function that returns a `class` and `data-*`
+  attributes for an event. The scheduler renders them on the event's root
+  element in each view. It never lets them replace an attribute the
+  scheduler owns.
+
+Alternatives not taken:
+
+- **No change, one scheduler per resource.** Two schedulers give two grids,
+  two Tab stops, two zone labels and two editors, and a planner cannot see
+  both resources against one axis.
+- **A grouping key** (`overlapGroup: (event) => string`) instead of a
+  pairwise predicate. A key is cheaper, but it cannot say that a shared
+  event, such as maintenance that closes both telescopes, overlaps events on
+  both resources, or that a tentative hold overlaps nothing. The predicate
+  covers what a key does: `(a, b) => a.resource === b.resource`.
+- **Resource columns** (a `resource` key, one column and heading per
+  resource). A new layout mode with its own keyboard model. Not taken.
+- **Arbitrary attributes or inline style** on the event root. See
+  [Event attributes](#scheduler-overlap-attrs) and the
+  [second review question](#scheduler-overlap-question-attrs).
+
+### Public API {#scheduler-overlap-api}
+
+Two types are exported from `@ghostvue/vue` with the other scheduler types:
+
+```ts
+/**
+ * Whether two shown events whose times intersect count as overlapping.
+ * Called only for pairs whose intervals intersect; return `false` to say
+ * that the pair does not overlap, for example because the events belong to
+ * different resources. Must be pure, synchronous and symmetric, and should
+ * decide from fields other than the times.
+ */
+export type SchedulerOverlapPredicate<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> = (a: TEvent, b: TEvent) => boolean
+
+/**
+ * Attributes for an event's root element: the timeline row and the agenda
+ * item. Only `class` and `data-*` names are accepted, and the scheduler's
+ * own `data-*` names are protected (see "Event attributes").
+ */
+export interface SchedulerEventAttrs {
+  readonly class?:
+    string | readonly string[] | Readonly<Record<string, boolean>>
+  readonly [name: `data-${string}`]:
+    string | number | boolean | null | undefined
+}
+```
+
+Two props are added to [Props and configuration](#props-and-configuration):
+
+| Prop              | Type                                                  | Default     | Contract                                                                                                                                                           |
+| ----------------- | ----------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `countsAsOverlap` | `SchedulerOverlapPredicate<TEvent>`                   | `undefined` | Narrows which intersecting pairs overlap. Without it, every intersecting pair overlaps, as today. See [Overlaps under the predicate](#scheduler-overlap-relation). |
+| `eventAttrs`      | `(event: TEvent) => SchedulerEventAttrs \| undefined` | `undefined` | Styling attributes for each shown event's root element. See [Event attributes](#scheduler-overlap-attrs).                                                          |
+
+- Both are typed against the component's `TEvent`, so an application's own
+  fields (`event.resource`) are typed in the callbacks without a cast, as
+  in the `event` slot.
+- The `overlaps` member of `SchedulerEventSlotProps` keeps its type. Its
+  description becomes "Titles of the other shown events that overlap the
+  shown times, as `countsAsOverlap` decides."
+- `--ghost-scheduler-lanes` keeps its name. Its description becomes "the lane
+  count of the event's overlap group", which is what it is today.
+
+### Overlaps under the predicate {#scheduler-overlap-relation}
+
+- **The relation.** Two shown events **overlap** when their intervals
+  intersect (each starts before the other ends, `end` exclusive, compared as
+  instants over their whole authoritative times, as today) **and**
+  `countsAsOverlap` does not return `false` for them. Without the prop the
+  second condition always holds, so the relation is exactly today's.
+- **When it is called.** The predicate is called only after the scheduler
+  has found that two intervals intersect, so it cannot make two events
+  overlap that do not share time. For the layout it is called once per
+  unordered pair of shown events whose intervals intersect, with the
+  earlier event in display order first, and the answer is used for both
+  events. So an asymmetric predicate cannot produce one-sided overlap text.
+- **Drafts and drag previews.** For the editor's overlap note and the drag
+  preview, the scheduler checks the proposed interval against each other
+  shown event, and calls the predicate as `(moved, other)` for each one it
+  intersects. `moved` is the event's own record, which still carries its
+  authoritative times, not the proposed ones. This is why the predicate
+  should decide from fields other than the times. `moved` can be the later
+  event in display order, so with an asymmetric predicate the draft note can
+  disagree with the rows; the scheduler does not check symmetry.
+- **Answers.** Only `false` removes an overlap. Any other return value
+  counts as overlapping, and development builds warn once. If the predicate
+  throws, the pair counts as overlapping and development builds log the
+  first error per layout. A failing predicate therefore reports too much,
+  never too little.
+- **Reactivity.** The predicate runs inside the layout computation, which
+  today is recomputed when `events`, `range` or `timeZone` change. It is
+  also recomputed when `countsAsOverlap` is replaced and when a reactive
+  field the predicate reads changes, such as an event's `resource`. A new
+  function on every parent render, such as an inline arrow function in the
+  template, recomputes the layout on every render; the guide recommends
+  defining the predicate once.
+- **SSR.** The predicate runs on the server and the client and must return
+  the same answers, so server and client lanes agree.
+
+### Lanes {#scheduler-overlap-lanes}
+
+- **Overlap groups.** An overlap group is a set of shown events connected
+  through the overlap relation, directly or through other events. Without
+  the predicate these are today's groups of transitively overlapping events.
+- **Assignment.** Each group is laid out on its own. Its events are placed in
+  display order, and each takes the lowest lane not held by an earlier event
+  of the same group that it overlaps. The group's lane count is its highest
+  lane plus one, and every event in the group gets that count as
+  `--ghost-scheduler-lanes`. The assignment is deterministic for the same
+  input and predicate answers, so server and client agree.
+- **Without the predicate, nothing changes.** Events are sorted by start, so
+  an earlier event in a lane that intersects a new event is always that
+  lane's last occupant. "The lowest lane not held by an earlier overlapping
+  event" is then today's "lowest free lane", and the highest lane plus one is
+  today's maximum concurrency. The evidence includes a test that every
+  existing fixture lays out identically with no predicate and with
+  `() => true`.
+- **With the predicate**, the lane count can exceed a group's largest number
+  of simultaneous events. Lanes are assigned greedily in display order, and
+  a predicate need not describe an interval relation. Lanes stay
+  deterministic.
+- **Events that share time but do not overlap** are not kept apart. They
+  are in different groups, or in one group without overlapping each other,
+  so both can get the same lane and the same horizontal space: in the
+  fixture, South comet watch and North deep field are both in lane 0. The scheduler does not move them apart: that is
+  the point of the predicate, and it is what keeps a resource's events from
+  changing lane. The application places them apart with its own CSS, keyed
+  by [`eventAttrs`](#scheduler-overlap-attrs). The
+  [two-resource example](#scheduler-overlap-evidence) gives each resource
+  half of the event column and lays out each resource's lanes inside its
+  half from the public `--ghost-scheduler-lane` and
+  `--ghost-scheduler-lanes` variables. The
+  [first review question](#scheduler-overlap-question-lanes) records the
+  tradeoff.
+- **Stacking when events share space.** DOM order is display order, so
+  without other rules the later event is drawn over the earlier one. The
+  [themed recipe's stacking](#scheduler-recipe-contract) is unchanged and
+  already draws a row with focus above every row that is not previewing, and
+  the previewing row on top, so the focused row is never covered by another
+  row (WCAG 2.4.11 Focus Not Obscured). Consumer CSS without the recipe must
+  do the same; the guide says so.
+- **Dragging.** Lanes of other events still do not change during a drag,
+  and the dragged row keeps its lane. Horizontal movement is still ignored.
+
+#### Two-resource fixture {#scheduler-overlap-fixture}
+
+`America/Chicago`, range 8:00 AM to 2:00 PM on Tuesday, June 8, 2027. Each
+event has `resource: 'north' | 'south'`, and every title names its resource.
+All four are editable.
+
+| ID   | Title             | Resource | Times                |
+| ---- | ----------------- | -------- | -------------------- |
+| `n1` | North deep field  | north    | 9:00 AM to 11:00 AM  |
+| `s1` | South comet watch | south    | 9:30 AM to 10:30 AM  |
+| `n2` | North calibration | north    | 10:30 AM to 11:30 AM |
+| `s2` | South survey      | south    | 11:00 AM to 12:00 PM |
+
+Display order is `n1`, `s1`, `n2`, `s2`. The intersecting pairs are
+(`n1`, `s1`), (`n1`, `n2`) and (`n2`, `s2`); back-to-back pairs such as
+`s1` and `n2` do not intersect.
+
+| Event | Today: lane / lanes | Today: Overlaps                                    | `(a, b) => a.resource === b.resource`: lane / lanes | Overlaps                     |
+| ----- | ------------------- | -------------------------------------------------- | --------------------------------------------------- | ---------------------------- |
+| `n1`  | 0 / 2               | "Overlaps South comet watch and North calibration" | 0 / 2                                               | "Overlaps North calibration" |
+| `s1`  | 1 / 2               | "Overlaps North deep field"                        | 0 / 1                                               | empty                        |
+| `n2`  | 1 / 2               | "Overlaps North deep field and South survey"       | 1 / 2                                               | "Overlaps North deep field"  |
+| `s2`  | 0 / 2               | "Overlaps North calibration"                       | 0 / 1                                               | empty                        |
+
+With the predicate it is called three times, as `(n1, s1)`, `(n1, n2)` and
+`(n2, s2)`. `n1` and `n2` form one group; `s1` and `s2` are each a group of
+one. `data-overlapping` is set on `n1` and `n2` only.
+
+### Keyboard order and focus {#scheduler-overlap-keyboard}
+
+- **Order is unchanged.** Rows, agenda items and keyboard order still follow
+  display order (start, end, then `events` order), which does not depend on
+  lanes or on the predicate. `ArrowDown` from North deep field goes to South
+  comet watch, then North calibration, then South survey, even when the
+  application draws the resources in separate halves. The timeline is one
+  chronological list, so a planner hears the schedule in time order across
+  resources.
+- `ArrowLeft` and `ArrowRight` are still not handled, and lanes are still
+  not a navigation dimension. `Home`, `End`, `PageDown`, `PageUp`, `Enter`,
+  `F2`, `Space` and `Escape` are unchanged. `aria-rowindex` is unchanged.
+- **Focus.** A predicate change only changes lanes and text. Rows are keyed
+  by event ID and are not recreated, so focus stays where it is. One row is
+  added to the [state model](#state-model) table: "Any | `countsAsOverlap`
+  replaced, or its answers change | Same | no | Same event by ID; lanes and
+  overlap text update; nothing announced".
+
+### Announcements and overlap text {#scheduler-overlap-announcements}
+
+Every overlap the scheduler shows or speaks uses the relation above. No
+message member is added and no message signature changes.
+
+| Where                                                       | Under the predicate                                                                                   |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Timeline Overlaps cell (`overlaps`) and the row description | Names only events that count. Empty when none do.                                                     |
+| Agenda overlaps line                                        | The same titles. The line is not rendered when none count, as today.                                  |
+| `overlaps` slot prop, `data-overlapping`                    | The same titles; the attribute is set only when at least one counts.                                  |
+| Drag preview Overlaps cell                                  | Events whose times intersect the preview interval and that count with `(moved, other)`.               |
+| Editor overlap note (`draftOverlaps`)                       | The same rule for the draft's proposed interval. Not rendered when none count. Still never announced. |
+| Acceptance (`moved`)                                        | Names the events that count at the accepted times, read after the DOM update, as today.               |
+
+In the [fixture](#scheduler-overlap-fixture), moving South survey to 10:00 AM
+intersects North deep field, South comet watch and North calibration; only
+South comet watch counts. The preview cell and the draft note read "Overlaps
+South comet watch", and an acceptance announces "South survey moved to
+10:00 AM to 11:00 AM. Overlaps South comet watch."
+
+- **Not announced:** a change of overlap text or lanes because the
+  predicate, an event's fields or other events changed. These come from the
+  application, as other external changes do, and the new text is in each
+  row's description.
+- Overlaps remain information. Under the predicate, the scheduler still
+  never blocks, rejects or styles an overlap as a conflict; it only reports
+  the pairs the application says count.
+
+### Event attributes {#scheduler-overlap-attrs}
+
+- **Where they go.** The result of `eventAttrs(event)` is rendered on the
+  event's root element in the current view: the timeline row
+  (`data-part="row"`, `role="row"`) and the agenda item
+  (`data-part="item"`). Nothing is rendered on the event block, the details
+  panel, the editor or the empty-state row. Application CSS reaches the
+  block through the root, for example
+  `[data-resource='north'] > [data-part='event']`.
+- **What is accepted.** `class` and attribute names that start with `data-`.
+  Values follow the scheduler's own flags: a string or number is rendered as
+  text, `true` renders the attribute with an empty value, and `false`,
+  `null` and `undefined` leave it out. The scheduler normalizes `false`
+  itself, because Vue would otherwise render `data-x="false"`.
+- **`class` is merged.** The scheduler renders no class on the row or the
+  item today. The application's class is rendered with Vue's normal class
+  handling, and if the scheduler adds a class there later both are kept.
+- **Protected attributes.** These are never taken from `eventAttrs`. The
+  scheduler drops them, keeps its own value, and development builds warn
+  once per name per scheduler instance:
+  - every name that is neither `class` nor `data-*`, including `id`,
+    `role`, `tabindex`, `style`, `title`, `hidden`, `inert`, `draggable`,
+    `lang`, `dir`, every `aria-*` attribute and every `on*` listener. They
+    carry the grid semantics, the roving Tab stop, the `aria-labelledby`
+    and `aria-describedby` IDs, the geometry variables, the behavioral
+    inline styles and the drag listeners;
+  - the scheduler's `data-*` names: `data-part`, `data-scheduler-part`,
+    `data-event-id`, `data-editable`, `data-selected`, `data-pending`,
+    `data-reschedule-error`, `data-overlapping`, `data-clipped-start`,
+    `data-clipped-end`, `data-state`, `data-repeated`, `data-direction`,
+    `data-view` and `data-day`, and every name that starts with
+    `data-ghost-` (for example the root marker `data-ghost-scheduler`).
+    They are the [styling hooks](#rendering-and-customization) that the
+    recipe and consumer CSS read, so an event could otherwise look pending,
+    selected or previewing when it is not;
+  - any `data-*` name the scheduler adds in a later release. Such an
+    addition is named in its Changeset, and the guide recommends an
+    application-specific name such as `data-resource`.
+
+  The type allows only `class` and `data-*` names, so the first group is a
+  type error in TypeScript. The warnings cover JavaScript callers and the
+  `data-*` names a type cannot exclude.
+
+- **Style is not accepted.** The [public API standard](../standards/public-api.md#props-events-and-slots)
+  rules out per-part style-object props, and inline style is where the
+  scheduler puts the geometry variables and behavioral styles. Per-event
+  colors go through application CSS keyed by a class or `data-*` value. An
+  application with an open-ended set of colors maps them to a fixed set of
+  classes or values.
+- **When it is called.** During render, for each shown event in the current
+  view, so a reactive field it reads updates the attributes. It must be pure
+  and synchronous, and it runs on the server, so it must return the same
+  value on the server and the client. If it throws, that event gets no
+  attributes for that render, and development builds log the first error.
+  A drag preview, a pending request or a rejection does not change what it
+  receives: it gets the record as supplied.
+- **Not a passthrough.** This is one data-driven hook on one element per
+  event, not a `pt` object and not an attribute path to internal parts.
+  Wrapper nesting inside the row stays private.
+
+### Accessibility of resource marking {#scheduler-overlap-a11y}
+
+- Classes and `data-*` attributes are not exposed to assistive technology.
+  Whatever the marking shows, such as the resource, must also be in text:
+  in the `title` or in the `event` slot content. Overlap text and
+  announcements use titles, so the fixture's titles name their resource.
+- Color must not be the only cue (WCAG 1.4.1), and event text against an
+  application's fill needs 4.5:1 and block borders 3:1. This is the
+  application's responsibility; the two-resource example shows one way: a
+  resource label in the title, a fill and a border style per resource, and a
+  visible legend.
+- The scheduler adds no role, name or description for resources and no
+  resource grouping in the accessibility tree. The grid stays one list of
+  rows in time order ([Keyboard order and focus](#scheduler-overlap-keyboard)).
+
+### Non-goals after the change {#scheduler-overlap-non-goals}
+
+If this amendment is approved, two [non-goals](#non-goals) read:
+
+- "**Booking policy.** No availability search, suggested free slots, working
+  hours, conflict prevention, capacity, or resource and room management.
+  Overlaps are displayed and described, never judged: by default every pair
+  of shown events whose times intersect overlaps, and an application can
+  narrow which pairs count with `countsAsOverlap`, for example to events on
+  the same resource. The scheduler never blocks, rejects or styles an
+  overlap as a conflict. The application accepts or rejects each request."
+- "**Resource rows or columns, a month grid, or week columns.** The timeline
+  is one continuous column for the visible range. The scheduler has no
+  resource key, resource headings or per-resource layout. An application
+  that shows several resources on one timeline marks each event with
+  `eventAttrs`, limits overlaps to one resource with `countsAsOverlap`, and
+  places and colors the resources with its own CSS."
+
+The other non-goals are unchanged.
+
+### What does not change {#scheduler-overlap-unchanged}
+
+- **Requests.** `requestReschedule`, its payload and outcomes are
+  unchanged. The predicate does not reject a move and the scheduler still
+  never prevents one.
+- **Display order, keyboard, focus and recovery.** As above, they do not
+  depend on lanes or the predicate.
+- **Messages and state attributes.** No member, signature or state
+  attribute is added. `data-overlapping` keeps its name and now follows the
+  relation.
+- **Geometry.** The variables keep their names and units. Lane values change
+  only for applications that pass a predicate.
+- **Themed recipe.** No change. It positions rows from the same variables.
+  Application rules in unlayered CSS win over its zero-specificity rules.
+- **Agenda.** No lanes; its order and markup are unchanged apart from the
+  overlaps line and the event attributes.
+
+### Compatibility {#scheduler-overlap-compatibility}
+
+- Both props are optional, and both types are new. Without the props, markup,
+  lanes, text and announcements are identical, which the evidence tests.
+  The component is `experimental`; the minor Changeset for `@ghostvue/vue`
+  names both props and both types.
+- An application that already sets a `class` or `data-*` attribute on the
+  scheduler keeps it on the root (fallthrough attributes are unchanged);
+  `eventAttrs` is the only path to the event roots.
+- SSR and hydration: both callbacks run on the server; the guide states that
+  they must be deterministic. Touch and RTL are unaffected: lanes still run
+  from the inline start.
+- Performance: the predicate is called once per intersecting pair, the
+  number of pairs that today's overlap text already visits, so layout stays
+  O(n log n) plus the size of each overlap group. A drag preview and the
+  editor's draft call it once for each shown event their interval
+  intersects, each time the preview or the draft instant changes. `eventAttrs` is one call
+  per shown event per render. The layout benchmark gains a predicate run on
+  the performance fixture.
+- This amendment is documentation only and needs no Changeset.
+
+### Review questions {#scheduler-overlap-questions}
+
+#### Lanes for events that share time but do not overlap {#scheduler-overlap-question-lanes}
+
+- **Proposed answer: lanes follow the relation.** Events that share time but
+  do not count as overlapping are laid out apart from each other's groups
+  and can occupy the same space; the application places them apart with CSS
+  keyed by `eventAttrs`. Observable consequence: each resource's events keep
+  their lanes, and a true conflict on one resource splits only that
+  resource's space. An application that passes a predicate without that CSS
+  sees events drawn over one another, the focused row on top: a covered
+  event can still be reached with the keyboard and by a screen reader, but
+  not with a pointer or touch until the CSS places it apart. The guide and
+  the predicate's TSDoc say so, and the example shows the CSS.
+- **Alternative:** the predicate drives only the overlap text, and lanes stay
+  time-based. Observable consequence: no event is ever drawn over another,
+  but lanes still move between resources as in the
+  [problem](#scheduler-overlap-problem), and an event is narrowed by events
+  on another resource. This does not meet the "drives both lanes and the
+  Overlaps text" direction, so it would need the maintainer to narrow it.
+
+#### Only `class` and `data-*` on the event root {#scheduler-overlap-question-attrs}
+
+- **Proposed answer: an allow-list of `class` and `data-*`**, minus the
+  protected names. Observable consequence: an application can mark and
+  color events by resource, and can neither break the grid semantics, the
+  roving Tab stop or the geometry nor fake a scheduler state. Inline style
+  is not accepted, so open-ended per-event colors need a fixed set of
+  classes.
+- **Alternative:** any attribute except a protected list, including
+  `style`. Observable consequence: apps could set per-event custom
+  properties directly, but the hook becomes a per-part passthrough that the
+  public API standard rules out, and every attribute the scheduler adds
+  later could collide with one an app already sets.
+
+### Evidence {#scheduler-overlap-evidence}
+
+The implementation PR adds:
+
+- **Unit tests (internal model):**
+  - every existing layout fixture (day, spring, fall, and the performance
+    fixture) gives identical lanes, lane counts, groups and overlap titles
+    with no predicate and with `() => true`;
+  - the [two-resource fixture](#scheduler-overlap-fixture) with the
+    resource predicate gives every value in its table; the predicate is
+    called exactly three times with the arguments in display order, and
+    never for back-to-back or non-intersecting pairs;
+  - a shared event (maintenance, 10:00 to 10:15 AM, that the predicate
+    says overlaps both resources) joins both resources into one group, and
+    the lanes are deterministic;
+  - a predicate that is not an interval relation gives a lane count above
+    the group's concurrency, the same on every run;
+  - a throwing predicate counts as overlapping with one logged error per
+    layout; a non-boolean answer counts as overlapping with one warning;
+    only `false` removes an overlap;
+  - the draft and preview overlap titles call the predicate as
+    `(moved, other)` with the moved event's own record;
+  - every case runs under the existing `TZ` matrix with identical results.
+- **Vue component tests:**
+  - the Overlaps cell, the row description, the agenda overlaps line, the
+    `overlaps` slot prop, `data-overlapping`, and `--ghost-scheduler-lane`
+    and `--ghost-scheduler-lanes` follow the predicate in both views;
+  - the drag preview cell, the editor's overlap note and the `moved`
+    announcement for South survey moved to 10:00 AM name only South comet
+    watch;
+  - replacing `countsAsOverlap`, and changing a reactive `resource` field,
+    update lanes and text without moving focus or announcing;
+  - `eventAttrs`: `class` (string, array and object) and `data-*` values are
+    rendered on the timeline row and the agenda item, and not on the event
+    block, the details panel, the editor or the empty row; `true` renders an
+    empty value and `false`, `null` and `undefined` leave the attribute out;
+    the attributes stay through a drag preview, a pending request and a
+    rejection, and update when the record changes;
+  - each protected group is dropped with one development warning per name
+    and the scheduler's own value kept: `id`, `role`, `tabindex`, `style`,
+    `title`, an `aria-*` name, an `on*` listener, each listed scheduler
+    `data-*` name, and a `data-ghost-*` name;
+  - a throwing `eventAttrs` leaves that event without attributes for that
+    render and logs one error.
+- **Type tests:** both callbacks infer the component's `TEvent`, so
+  `event.resource` needs no cast; `SchedulerEventAttrs` rejects `role`,
+  `style` and `onClick` and accepts `class` and `data-resource`.
+- **SSR:** server markup with both props on the two-resource fixture is
+  identical across the `TZ` matrix and matches the hydrated client.
+- **Keyboard walkthrough (Playwright, `chromium-e2e`)** on the new
+  `scheduler/two-resources` example, asserting real focus with
+  `toBeFocused()`: `Tab` enters the timeline on North deep field; `ArrowDown`
+  visits South comet watch, North calibration and South survey in that order
+  although they are drawn in two halves; `End`, `Home`, `PageDown` and
+  `PageUp` follow display order; `ArrowLeft` and `ArrowRight` do nothing;
+  `Enter` on South survey opens the editor, a Start time of `10:00 AM`
+  shows "Overlaps South comet watch.", and Save sends one request; the
+  example accepts, focus returns to South survey's row, and the status
+  element reads the `moved` text above. The focused row is checked to be
+  drawn above any row it shares space with. The test is added to the
+  manifest's automated keyboard evidence for the keys it presses, so
+  `pnpm keyboard-evidence` covers it, and the axe scan gains the example in
+  both views.
+- **Screen reader notes.** The NVDA + Firefox and VoiceOver + Safari checks
+  in the [test plan](#test-plan) add, on the two-resource example: each row
+  reads its resource through its title, rows are read in time order across
+  resources, Overlaps names only same-resource events, and the `moved`
+  announcement names only South comet watch. Recorded with the existing
+  manual review before the manifest leaves `experimental`; no new manual
+  gate.
+- **Visual reference test** of the two-resource example with the recipe, in
+  light and dark, at 1280 and 390 CSS pixels and in `dir="rtl"`, so the
+  halves and the in-half lanes are pinned.
+- **Docs:** a new executable example `examples/scheduler/two-resources.vue`
+  with the fixture, the resource predicate, `eventAttrs` returning
+  `data-resource`, CSS that gives each resource half of the event column
+  and lays out its lanes inside it from the public lane variables (without
+  the recipe's private custom properties), a fill and border style per
+  resource with the contrast above, and a visible text legend. It is listed
+  in the manifest's `examples`. The guide's
+  [Overlaps and lanes](/components/scheduler#overlaps) section gains the
+  predicate, its lane rule, the warning about events drawn over one
+  another, and the example; [Advanced styling](/components/scheduler#advanced-styling)
+  gains `eventAttrs` and the protected names; the agenda is recommended for
+  narrow containers, where two halves are too narrow; and
+  [Not in this release](/components/scheduler#not-yet) says resource columns
+  are not provided. The manifest's prop descriptions and the generated API
+  tables are regenerated.
