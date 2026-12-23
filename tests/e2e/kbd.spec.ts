@@ -58,8 +58,17 @@ test.describe('GhostKbd', () => {
 
       const styles = await key.evaluate((element) => {
         const computed = getComputedStyle(element)
+        // Resolve the token through a probe so the comparison uses the same
+        // rgb() serialization as the computed border color.
+        const probe = document.createElement('span')
+        probe.style.color = 'var(--ghost-border-strong)'
+        element.append(probe)
+        const borderStrong = getComputedStyle(probe).color
+        probe.remove()
         return {
           backgroundColor: computed.backgroundColor,
+          borderStrong,
+          borderTopColor: computed.borderTopColor,
           borderTopWidth: computed.borderTopWidth,
           paddingInlineStart: computed.paddingInlineStart,
         }
@@ -68,6 +77,21 @@ test.describe('GhostKbd', () => {
       expect(styles.backgroundColor).not.toMatch(/rgba?\(\s*0,\s*0,\s*0,\s*0/)
       expect(Number.parseFloat(styles.borderTopWidth)).toBeGreaterThan(0)
       expect(Number.parseFloat(styles.paddingInlineStart)).toBeGreaterThan(0)
+      // The fill matches the page canvas, so the border alone draws the cap.
+      expect(styles.borderTopColor).not.toMatch(/rgba?\(\s*0,\s*0,\s*0,\s*0/)
+      expect(styles.borderTopColor).not.toBe(styles.backgroundColor)
+      expect(styles.borderTopColor).toBe(styles.borderStrong)
+
+      // A combination root drops its own chrome so each nested key is one cap.
+      const root = page
+        .getByTestId('ghost-example-preview')
+        .locator('kbd.ghost-kbd:has(> [data-part="key"])')
+        .first()
+      await expect(root).toBeVisible()
+      const rootBorderWidth = await root.evaluate(
+        (element) => getComputedStyle(element).borderTopWidth,
+      )
+      expect(Number.parseFloat(rootBorderWidth)).toBe(0)
     } finally {
       await playground.close()
     }
