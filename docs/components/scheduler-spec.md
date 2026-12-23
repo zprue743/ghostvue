@@ -51,6 +51,12 @@ unresolvedQuestions: []
 > the dependent implementation work. Approval does not assign an
 > implementation release.
 
+> **Amendment (proposed 2026-12-23, awaiting maintainer review):** the
+> Reschedule editor shows a non-blocking note under its fields when the draft
+> starts outside `range`, and Save still sends the request. One message
+> member is added. See the
+> [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment).
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -812,7 +818,10 @@ its wording is neutral.
   towards the range but not further out. When both bounds are 0 (an event
   longer than the range, or clipped at both ends), the event has no drag
   target. The editor has no range restriction. The application extends
-  `range` when it wants other times reachable by dragging.
+  `range` when it wants other times reachable by dragging. The proposed
+  [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
+  adds a note, not a restriction, when an editor draft starts outside the
+  range; clamping is unchanged.
 
 ### Typed times {#scheduler-typed-times}
 
@@ -867,7 +876,9 @@ its wording is neutral.
   proposed interval overlaps other shown events, `draftOverlaps`
   ("Overlaps Design review."). Both are part of the Save button's
   description. The overlap note is information and never blocks Save
-  ([S13](#scheduler-decisions)).
+  ([S13](#scheduler-decisions)). The proposed
+  [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment)
+  adds a third such note when the draft starts outside `range`.
 
 ### Editor {#scheduler-editor}
 
@@ -2175,3 +2186,367 @@ size:write` rule (measured gzip plus 10%, rounded up to the next 100 bytes).
   `@ghostvue/themes`. The [theme print defaults](../themes/default.md#print)
   stop calling the Gantt recipe "the one exception" with its own print rules,
   and name the scheduler recipe too.
+
+## Out-of-range draft note amendment (proposed) {#scheduler-out-of-range-note-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
+> maintainer chose this direction: when the Reschedule editor's draft starts
+> outside the visible `range`, the editor shows a note under the fields and
+> Save still sends the request. The note never blocks, clamps or corrects
+> anything. This section records the contract for review. It adds one member
+> to the exported `SchedulerMessages` type and no prop, event, slot or exposed
+> member, so the implementation carries a minor Changeset for
+> `@ghostvue/vue`. Until it is approved, the sections above stay the
+> contract.
+
+### Problem {#scheduler-out-of-range-note-problem}
+
+The editor keeps the draft's date when only Start time changes, which is what
+lets a planner keep a clock reading on another date
+([Snapping](#scheduler-snapping)). On a range that crosses midnight, the same
+rule produces a move nobody meant. Take an overnight timeline from 6:00 PM on
+Tuesday, June 8, 2027 to 6:00 AM on Wednesday, June 9, with an event from
+1:15 AM to 2:15 AM on June 9. The planner wants it at 10:15 PM the same night
+and changes only Start time to 10:15 PM. The Date field still reads June 9,
+so the draft is 10:15 PM on Wednesday, June 9: a day late, and more than 16
+hours after the end of the timeline.
+
+Nothing in the editor shows this. The end preview reads "Ends 11:15 PM. 1
+hour.", which looks right, and the overlap note is empty because no shown
+event can overlap a start outside the range. A drag could not produce this
+start, because a drag is clamped to the range
+([Range clamping](#scheduler-snapping)), but the editor has no range
+restriction. If the application accepts the request, the event leaves the
+view and the scheduler announces `movedOutOfView` ("Batch run moved. It is
+no longer shown."). That wording is neutral on purpose: the scheduler cannot
+tell a move outside the range from filtering or deletion
+([State model](#state-model)). So the planner first learns of the mistake
+after it is saved, and not where it went.
+
+### Decision {#scheduler-out-of-range-note-decision}
+
+The maintainer chose a non-blocking note:
+
+- The editor shows a note under the fields while the draft would request a
+  start outside `range`. The note names the draft's start date and time and
+  says it is outside the times shown.
+- Save is unchanged. A valid, changed draft is sent with the same payload as
+  without the note, and the application's outcome decides what happens, as
+  today.
+- One new message member, `draftOutsideRange`. No new prop, event, slot,
+  exposed member or `data-*` state attribute.
+
+Alternatives not taken:
+
+- **Block Save** for a start outside the range. This would make a legitimate
+  move (to next week, or before the range on purpose) impossible from the
+  editor, and decide availability for the application, which owns it.
+- **Clamp the draft** to the range, as dragging does. This would change a
+  typed value silently, which the editor never does
+  ([Typed times](#scheduler-typed-times)).
+- **A one-click correction**, such as an action that moves the draft to the
+  same clock reading inside the range. It needs a rule for which date to pick
+  (the nearest occurrence, or the reading's first date in the range), a new
+  control and its own focus behavior, and the planner can already fix the
+  date in the Date field. It can be added later without a break.
+
+### Public API {#scheduler-out-of-range-note-api}
+
+One member is added to `SchedulerMessages`, after `draftOverlaps`. The
+`messages` prop keeps its `Partial<SchedulerMessages>` type, so an application
+that overrides only some members needs no change.
+
+```ts
+export interface SchedulerMessages {
+  // … every existing member, unchanged …
+  /**
+   * Note under the fields while the draft starts outside `range`. Never
+   * blocks. "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."
+   */
+  draftOutsideRange: (
+    proposed: SchedulerInterval,
+    format: SchedulerFormat,
+  ) => string
+}
+```
+
+- **Default English text.**
+  `` `Starts ${format.date(proposed.start)} at ${format.time(proposed.start)}, outside the times shown.` ``
+  It names the date because the date is usually what is wrong: in the
+  overnight case the time is the one the planner typed. `format.time` adds the
+  offset and occurrence to a repeated reading ("Starts Sunday, November 7 at
+  1:30 AM (UTC-6, second), outside the times shown.") and follows the
+  `locale`'s hour cycle, as every clock the scheduler writes does
+  ([Time model](#scheduler-time-model)).
+- **Arguments.** `proposed` is the interval Save would request, the same
+  value the end preview receives, in the display zone. `format` is the
+  scheduler's `SchedulerFormat`.
+- **Wording.** The text states where the draft starts and nothing else. It
+  does not say the event will be hidden, moved away or deleted, because the
+  application may accept and extend `range`, accept other times, or reject.
+  The neutral `movedOutOfView` and `noLongerShown` wording is unchanged.
+
+### When the note appears {#scheduler-out-of-range-note-when}
+
+"Outside the range" means the proposed start instant is before `range.start`
+or at or after `range.end` (`end` is exclusive, as everywhere in the
+scheduler). Instants are compared with `compare()`, never by their fields.
+The end of the proposed interval is not considered.
+
+- **Editing.** The note is shown when all of these hold:
+  1. `range` is valid (`range.end` is after `range.start`);
+  2. the draft names one instant, so the end preview is shown: a unique
+     reading, or a repeated reading with an occurrence chosen;
+  3. that instant differs from the event's authoritative start, so Save
+     would send a request; and
+  4. that instant is outside the range.
+- **Pending (open).** The note is shown while the requested start (the
+  `proposed.start` of the outstanding request, which the disabled fields
+  show) is outside the current `range`. Condition 3 does not apply: an
+  optimistic update can make the authoritative start equal to the requested
+  one, and the note must not vanish mid-request.
+- **Updated with the end preview.** The note is recomputed whenever the end
+  preview's draft instant changes: when Start time loses focus with text in
+  it, when the Date field commits a date, and when an occurrence is chosen.
+  Typing does not update it, so nothing changes while the planner is
+  mid-entry ([Typed times](#scheduler-typed-times)). It is also recomputed
+  when `range`, `timeZone` or the event's authoritative times change, and
+  when the editor returns from Pending to Editing after a rejection.
+- **Clears** as soon as any condition stops holding: the planner changes the
+  date or time to a start inside the range, or back to the authoritative
+  start; the draft stops naming one instant (an emptied or skipped Start
+  time, or a repeated reading without a choice); or the application changes
+  `range` so it contains the start. It also goes when the editor closes.
+
+Cases this pins down:
+
+| Case (overnight range 6:00 PM June 8 to 6:00 AM June 9)                                              | Note                                                                   |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Editor opened on the 1:15 AM event, untouched                                                        | No                                                                     |
+| Start time changed to "10:15 PM", typed but not yet blurred                                          | No (not classified yet)                                                |
+| Start time "10:15 PM" blurred; Date still June 9                                                     | Yes: "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."  |
+| Then Date committed as June 8                                                                        | No                                                                     |
+| Start time "5:30 AM" on June 9 (the interval ends 6:30 AM, past `range.end`)                         | No: the start is inside, and the event stays shown, clipped at its end |
+| Start time "6:00 AM" on June 9 (exactly `range.end`)                                                 | Yes                                                                    |
+| Start time "6:00 PM" on June 8 (exactly `range.start`)                                               | No                                                                     |
+| An event clipped at the range start (5:00 PM to 7:00 PM June 8), untouched or edited back to 5:00 PM | No: Save would send nothing                                            |
+| The same clipped event edited to 4:00 PM June 8                                                      | Yes                                                                    |
+| Note shown, then the application changes `range` to include the draft's start                        | Clears, without an announcement                                        |
+
+### Rendering and relationships {#scheduler-out-of-range-note-rendering}
+
+- **Element.** A `GhostInlineAlert` with `announce="off"`,
+  `data-tone="warning"` and `data-scheduler-part="draft-outside-range"`,
+  rendered after the end preview (`ends-at`) and the overlap note
+  (`draft-overlaps`), and before the rejection alert (`reschedule-error`). So
+  it sits directly under the fields with the other draft notes. The warning
+  tone marks it as advice. It is never the danger tone, which the rejection
+  alert uses, and color is not its only cue: the text says what it is.
+- **Save's description.** Save's `aria-describedby` lists, in order, the end
+  preview, the overlap note, this note and the rejection alert, each only
+  while it is rendered. Focusing Save after a field reads the note with the
+  end preview, before the planner sends the request.
+- **Not a field error.** The note is not rendered by `GhostFieldError`, does
+  not set `aria-invalid` or `invalid` on the Date or Start time field, is not
+  added to their `aria-describedby`, and never receives focus. Save never
+  moves focus to it. The fields are valid: the request is still one the
+  planner may send.
+- **Styling hooks.** `draft-outside-range` is added to the
+  `data-scheduler-part` list in
+  [Rendering and customization](#rendering-and-customization). No state
+  attribute is added. The [themed recipe](#scheduler-themed-recipe-amendment)
+  needs no change: the inline alert recipe already themes `data-tone="warning"`.
+
+### Announcement {#scheduler-out-of-range-note-announcement}
+
+- **When it appears after the planner commits a field.** If Start time
+  losing focus or a Date commit makes the note appear, or changes its text,
+  the scheduler sends the note's text once through the editor's polite status
+  element, combined in order with any other message sent there in the same
+  tick, as outcomes are ([Async behavior](#async-behavior)). This is a polite
+  status message, not an alert, and not assertive like a field error,
+  because nothing is wrong with the draft. The planner hears it as they
+  leave the field, without having to find it.
+- **Occurrence choices are not announced.** An occurrence choice can make the
+  note appear, and each arrow key in the occurrence group changes its text
+  (the offset and "first" or "second"). Announcing each would talk over the
+  radio group's own reading, so the note updates silently there and is read
+  in Save's description.
+- **Not announced** when the note clears, when it stays the same, when Save
+  validates, when the editor opens, when it enters Pending (an `Enter`
+  commit's own announcement, below, still stands), or when it appears,
+  changes or clears because `range`, `timeZone` or the event's times changed.
+  Those changes come from the application, which already knows; a change to
+  the event's times is announced as `changedElsewhere` with `reviewDraft`
+  ([Editor](#scheduler-editor)). In all of these cases the note is still
+  visible and in Save's description.
+- **`Enter` that commits and saves.** `Enter` in Start time or the Date field
+  commits the field and then acts as Save in one keystroke. If the commit
+  makes the note appear, it is announced as above and the request is still
+  sent. The scheduler does not hold the request back. An outcome announced
+  later replaces it in the status element; for an acceptance of an event
+  outside the range, `movedOutOfView` then says the event is no longer shown.
+- **Assistive technology table.** One row is added to
+  [Assistive technology expectations](#assistive-technology-expectations):
+  "Draft start classified outside the range (Start time blur or date commit) |
+  `draftOutsideRange`, polite, through the editor's status element."
+
+### What does not change {#scheduler-out-of-range-note-unchanged}
+
+- **Save and the request.** Validation order, the untouched-draft rule, the
+  single call to `requestReschedule`, its payload, and the editor's states are
+  unchanged. A start outside the range is not a validation error. An
+  application that must refuse such moves rejects the request with a reason,
+  as for any other policy.
+- **Dragging.** [Range clamping](#scheduler-snapping) is unchanged, and the
+  drag preview gets no note. A drag of an event inside the range cannot reach
+  a start outside it. A clipped event keeps its clamp bounds, so a drag can
+  leave its start before the range, as today, without a note.
+- **Editor range restriction.** The editor still has none. The note informs
+  and never clamps or adjusts the date or time.
+- **Shown set and wording.** "Shown" keeps its meaning, and `movedOutOfView`,
+  `noLongerShown` and `moveCanceled` keep their text and their triggers. The
+  scheduler still cannot tell a move outside the range from deletion, and the
+  note does not suggest otherwise.
+- **Overlap note.** Unchanged. It still lists only shown events, so it is
+  empty for a start outside the range; the out-of-range note is what tells
+  the planner why.
+
+### Compatibility {#scheduler-out-of-range-note-compatibility}
+
+- The `messages` prop is `Partial<SchedulerMessages>`, so passing messages is
+  unaffected. An application that declares a complete `SchedulerMessages`
+  object by type (for example a full translation typed
+  `const fr: SchedulerMessages = { … }`) gets a type error until it adds
+  `draftOutsideRange`. An application that overrides every member as a
+  partial object gets the English default for the new note until it adds a
+  translation. The component is `experimental`; the minor Changeset for
+  `@ghostvue/vue` must name the new member and say both things.
+- SSR and hydration are unaffected: the editor is never server-rendered.
+  Touch, RTL and performance are unaffected: the note is one comparison per
+  draft instant, and it is laid out by the existing editor form.
+- This amendment is documentation only and needs no Changeset.
+
+### Review questions {#scheduler-out-of-range-note-questions}
+
+#### Announce the note, or only describe Save {#scheduler-out-of-range-note-question-announce}
+
+The overlap note is never announced; it is only part of Save's description
+([Typed times](#scheduler-typed-times)). The out-of-range note is announced
+once when a field commit makes it appear.
+
+- **Proposed answer: announce it, politely.** The mistake it reports is easy
+  to miss and expensive to save, and a planner who reaches Save by pressing
+  `Enter` in Start time never focuses Save, so a description alone is never
+  read. The announcement is polite and once per change, so it does not
+  interrupt typing or repeat. Known cost: `Tab` from Start time lands on Save
+  when no occurrence field is shown, so in that one path a screen reader
+  reads the note twice, once in Save's description and once as the status
+  message.
+- **Alternative:** describe Save only, as for overlaps. Observable
+  consequence: keyboard users who save with `Enter`, and screen reader users
+  who do not stop on Save, get no warning before the request is sent.
+
+#### Warning or info tone {#scheduler-out-of-range-note-question-tone}
+
+- **Proposed answer: the warning tone.** The note reports a probable mistake
+  in a draft that is still valid to send, which is what the warning tone is
+  for; the overlap note keeps the info tone because overlaps are often
+  intended.
+- **Alternative:** the info tone, like the overlap note. Observable
+  consequence: on a themed page the two notes look the same, and the one
+  that usually means a typo does not stand out.
+
+### Evidence {#scheduler-out-of-range-note-evidence}
+
+The implementation PR adds:
+
+- **Unit tests (internal model):** the outside-the-range check is true before
+  `range.start` and at or after `range.end`, false at `range.start` and just
+  before `range.end`, compares instants (the same start supplied in UTC and
+  in the display zone gives the same answer), and is false for an invalid
+  range; the default `draftOutsideRange` text for the overnight case, for a
+  repeated reading with its offset and occurrence, and with `en-GB` ("Starts
+  Wednesday 9 June at 22:15, outside the times shown." or `Intl`'s
+  equivalent order).
+- **Vue component tests** on a new overnight fixture (range 6:00 PM June 8 to
+  6:00 AM June 9, 2027, `America/Chicago`; `batch`, Batch run, 1:15 AM to
+  2:15 AM June 9, editable; `handover`, Handover, 5:30 AM to 6:00 AM June 9,
+  not editable), covering every row of the
+  [cases table](#scheduler-out-of-range-note-when) (the clipped-event rows
+  add an editable 5:00 PM to 7:00 PM June 8 event in that test) and:
+  - the note is absent while typing and appears on Start time blur, on a
+    Date commit, and on an occurrence choice (1:30 AM on November 7, 2027, a
+    repeated reading outside the range); it clears on a fix, on an edit
+    back to the authoritative start, on an emptied or skipped time, and when
+    `range` grows to include the start;
+  - Save with the note shown calls `requestReschedule` once with the same
+    payload as an identical draft on a scheduler whose range includes it;
+  - the note stays while Pending, including after an optimistic update makes
+    the authoritative start equal to the requested one; after a rejection it
+    is shown again for the kept draft;
+  - `data-scheduler-part="draft-outside-range"` and `data-tone="warning"` on
+    the alert; Save's `aria-describedby` order (end preview, overlap note,
+    this note, rejection alert); no `aria-invalid` on either field, and the
+    note's ID is not in either field's `aria-describedby`;
+  - the editor's status element receives the note once when a Start time
+    blur or Date commit makes it appear, and again when one changes its
+    text; nothing when it clears or stays the same, on an occurrence choice,
+    or when a `range`, `timeZone` or event-time change shows, changes or
+    clears it; with a pending outcome, `Enter` in Start time announces it and
+    sends the request;
+  - a `timeZone` change rewrites the note's text in the new zone and keeps it
+    shown;
+  - a `messages.draftOutsideRange` override replaces the text, and the
+    existing `fr-FR` all-messages test overrides it, so no English word
+    appears with the note shown.
+- **Type test:** `draftOutsideRange` is a member of `SchedulerMessages` with
+  the signature above, and `messages` still accepts an object without it.
+- **Keyboard walkthrough (Playwright, `chromium-e2e`)** on the new
+  `scheduler/overnight-shift` example, asserting real focus with
+  `toBeFocused()`, the note's visibility and text, the editor's status
+  element, and the request at each step:
+  1. `Tab` enters the timeline on Batch run. `Enter` opens "Reschedule
+     Batch run" with focus in the Date field (2027-06-09); no note.
+  2. `Tab` past the date picker trigger to Start time, replace its text with
+     `10:15 PM`, and press `Tab`. Focus is on Save. The note reads "Starts
+     Wednesday, June 9 at 10:15 PM, outside the times shown.", it is in
+     Save's `aria-describedby`, the editor's status element has the same
+     text, and neither field has `aria-invalid`. No request yet.
+  3. `Shift+Tab` back to the Date input, replace its text with `2027-06-08`,
+     and press `Tab` to commit. The note is gone and the status element did
+     not change. `Tab` to Save and press `Enter`: one request with
+     `proposed.start` 10:15 PM on June 8. The example accepts; focus returns
+     to Batch run's row at its new place, and `moved` is announced.
+  4. `Enter` reopens Batch run (Date 2027-06-08). In Start time, replace the
+     text with `5:00 PM` and press `Enter`. The same keystroke commits the
+     time, shows the note ("Starts Tuesday, June 8 at 5:00 PM, outside the
+     times shown.") and sends one request for 5:00 PM on June 8; nothing
+     blocks it. The example accepts, the editor closes, `movedOutOfView`
+     ("Batch run moved. It is no longer shown.") is announced, and focus
+     recovers to Handover's row.
+
+  The test is added to the manifest's automated keyboard evidence for
+  `Enter`, `Tab` and `Shift+Tab`, so `pnpm keyboard-evidence` covers it. The
+  axe scan gains the editor with the note shown.
+
+- **Screen reader notes.** The NVDA + Firefox and VoiceOver + Safari checks
+  in the [test plan](#test-plan) add: leaving Start time with an
+  out-of-range draft speaks the note as a polite status message, without
+  interrupting the field or button being read (and, when focus lands on
+  Save, also in Save's description, the known cost in the
+  [first review question](#scheduler-out-of-range-note-question-announce));
+  the fields are not announced as invalid; and fixing the date is silent. Recorded with the existing
+  manual review before the manifest leaves `experimental`; no new manual gate.
+- **SSR:** no new test; the editor is never server-rendered.
+- **Docs:** a new executable example `examples/scheduler/overnight-shift.vue`
+  (the overnight fixture, accepting every move and extending nothing),
+  listed in the manifest's `examples`; a guide section after
+  [Wire `requestReschedule` to a save](/components/scheduler#request-reschedule)
+  that walks through the overnight case, shows the note, explains that Save
+  still sends the request, and shows an application that rejects or extends
+  `range` when it needs to; the guide's
+  [Accessibility](/components/scheduler#accessibility) list gains the polite
+  announcement. The manifest's `messages` description, `draft-outside-range`
+  in its styling hooks, and the generated API tables are regenerated.
