@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > member is added. See the
 > [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment).
 
-> **Amendment (proposed 2026-12-23, awaiting maintainer review):** two
+> **Amendment (approved 2026-12-23, not yet implemented):** two
 > optional props. `countsAsOverlap` says whether two events whose times
 > intersect count as overlapping, and drives the lanes and every overlap
 > text and announcement. `eventAttrs` adds a `class` and `data-*` attributes
@@ -109,11 +109,14 @@ removal, selection, and a comparison with a date-only Gantt move.
 ## Non-goals
 
 - **Booking policy.** No availability search, suggested free slots, working
-  hours, conflict prevention, capacity, resources, or rooms. Overlaps are
-  displayed and described as supplied, never judged. The application accepts
-  or rejects each request. (A proposed amendment would let the application
-  narrow which pairs count; see
-  [Non-goals after the change](#scheduler-overlap-non-goals).)
+  hours, conflict prevention, capacity, or resource and room management.
+  Overlaps are displayed and described, never judged: by default every pair of
+  shown events whose times intersect overlaps, and an application can narrow
+  which pairs count with `countsAsOverlap`, for example to events on the same
+  resource (approved, not yet implemented; see the
+  [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment)).
+  The scheduler never blocks, rejects or styles an overlap as a conflict. The
+  application accepts or rejects each request.
 - **Changing duration, creating, deleting, or copying events.** The first
   delivery moves whole events and preserves their elapsed duration. Resizing
   an edge, editing an end time, and drawing a new event on the timeline are
@@ -128,10 +131,14 @@ removal, selection, and a comparison with a date-only Gantt move.
   scheduler ([timed versus date-only moves](#scheduler-gantt-comparison)).
 - **Multiple simultaneous time zones.** One display zone at a time. A second
   axis or per-event zone columns are later work.
-- **Resource rows, a month grid, or week columns.** The timeline is one
-  continuous column for the visible range. (A proposed amendment keeps this
-  and adds hooks for several resources on one timeline; see
-  [Non-goals after the change](#scheduler-overlap-non-goals).)
+- **Resource rows or columns, a month grid, or week columns.** The timeline is
+  one continuous column for the visible range. The scheduler has no resource
+  key, resource headings or per-resource layout. An application that shows
+  several resources on one timeline marks each event with `eventAttrs`, limits
+  overlaps to one resource with `countsAsOverlap`, and places and colors the
+  resources with its own CSS (both hooks are approved, not yet implemented;
+  see the
+  [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment)).
 - **Virtualization.** Every event in the range is mounted
   ([Performance](#performance)).
 - **A shared time-axis module with Gantt.** Each host keeps its own
@@ -1061,17 +1068,17 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   heading date on both ends in a multi-day range, as the timeline's do.)
 - **Overlaps.** Two shown events overlap when each starts before the other
   ends (`end` is exclusive, so back-to-back events do not overlap). Overlap
-  text names the other events in display order. Overlaps are computed from
-  the shown times; supplied overlaps are never rejected or styled as
-  conflicts by the scheduler. (Proposed: an optional `countsAsOverlap`
-  predicate narrows which intersecting pairs count; see
-  [Overlaps under the predicate](#scheduler-overlap-relation).)
+  text names the other events in display order. Overlaps are computed from the
+  shown times; supplied overlaps are never rejected or styled as conflicts by
+  the scheduler. (Approved, not yet implemented: an optional `countsAsOverlap`
+  predicate narrows which intersecting pairs count; see [Overlaps under the
+  predicate](#scheduler-overlap-relation).)
 - **Lanes.** Overlapping events in the timeline are placed side by side.
-  Within each group of transitively overlapping events, each event in
-  display order takes the lowest free lane; the group's lane count is its
-  maximum concurrency. The assignment is deterministic for the same input,
-  so server and client agree. (Proposed: lanes follow the predicate's
-  relation; see [Lanes](#scheduler-overlap-lanes).)
+  Within each group of transitively overlapping events, each event in display
+  order takes the lowest free lane; the group's lane count is its maximum
+  concurrency. The assignment is deterministic for the same input, so server
+  and client agree. (Approved, not yet implemented: lanes follow the
+  predicate's relation; see [Lanes](#scheduler-overlap-lanes).)
 - **Change detection** uses Vue reactivity: a new array or a reactive change
   to a read field. Times are compared as instants, so a new event object
   with the same instants, or the same instants in another zone, is not a
@@ -2635,20 +2642,25 @@ The implementation PR adds:
   `draft-outside-range` in its styling hooks, and the generated API tables are
   regenerated.
 
-## Overlap predicate and event attributes amendment (proposed) {#scheduler-overlap-amendment}
+## Overlap predicate and event attributes amendment (approved) {#scheduler-overlap-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-23, awaiting maintainer review.** Not implemented. The
-> maintainer chose this direction: two optional hooks on the existing
-> `GhostScheduler`. One is a predicate that says whether two events count as
-> overlapping, and it drives both the lanes and the "Overlaps" text. The other
-> marks an event's root element for styling from the event record. This
-> section records the contract for review. It adds two optional props and two
-> exported types to `@ghostvue/vue`, and no event, slot, exposed member,
-> message or `data-*` state attribute, so the implementation carries a minor
-> Changeset. It narrows two recorded [non-goals](#non-goals), so approval
-> stays with the maintainer. Until it is approved, the sections above stay the
-> contract.
+> **Approved by @zprue743 on 2026-12-23.** The amendment text merged in
+> [PR #951](https://github.com/zprue743/ghostvue/pull/951), after an independent
+> review, is accepted as written, including the proposed answers to the review
+> questions. **Not yet implemented**: until it ships, every intersecting pair
+> overlaps, as Consumer data describes. This is design approval only: it
+> assigns no implementation release and is not merge approval of any
+> implementation.
+>
+> The amendment adds two optional hooks to the existing `GhostScheduler`. One
+> is a predicate that says whether two events count as overlapping, and it
+> drives both the lanes and the "Overlaps" text. The other marks an event's
+> root element for styling from the event record. It adds two optional props
+> and two exported types to `@ghostvue/vue`, and no event, slot, exposed
+> member, message or `data-*` state attribute, so the implementation carries a
+> minor Changeset. Approval narrowed two [non-goals](#non-goals) as stated
+> below.
 
 ### Problem {#scheduler-overlap-problem}
 
@@ -3009,7 +3021,7 @@ South comet watch", and an acceptance announces "South survey moved to
 
 ### Non-goals after the change {#scheduler-overlap-non-goals}
 
-If this amendment is approved, two [non-goals](#non-goals) read:
+Two [non-goals](#non-goals) now read:
 
 - "**Booking policy.** No availability search, suggested free slots, working
   hours, conflict prevention, capacity, or resource and room management.
@@ -3066,6 +3078,8 @@ The other non-goals are unchanged.
 - This amendment is documentation only and needs no Changeset.
 
 ### Review questions {#scheduler-overlap-questions}
+
+Resolved 2026-12-23: both proposed answers are accepted as written.
 
 #### Lanes for events that share time but do not overlap {#scheduler-overlap-question-lanes}
 
