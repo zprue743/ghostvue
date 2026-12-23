@@ -70,6 +70,9 @@ up the default ring and dot styles.
 ## Customize with headless radio groups
 
 Use the headless parts from `@ghostvue/vue` when you supply the radio styles.
+The basic example's short style block is a starting point to copy: it bolds the
+selected option's label through the item's `[data-state="checked"]` hook and
+dims disabled options.
 
 <GhostExample id="radio-group/basic" />
 

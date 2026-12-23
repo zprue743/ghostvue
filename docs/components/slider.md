@@ -107,6 +107,10 @@ works without a theme.
 
 <GhostExample id="slider/basic" />
 
+The example's short style block is a starting point to copy: it paints the
+rail, range and thumb through their `data-part` hooks, rings the focused thumb,
+and dims a thumb with `aria-disabled="true"`.
+
 ### Headless range {#headless-range}
 
 <GhostExample id="slider/range" />

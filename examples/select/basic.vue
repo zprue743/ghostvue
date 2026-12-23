@@ -41,132 +41,94 @@ const fruit = ref('banana')
   </GhostSelect>
 </template>
 
-<style>
+<style scoped>
 /*
- * Headless GhostSelect ships behavior and positioning only, so this sample
- * brings its own consumer CSS. It is unscoped on purpose so the block can be
- * copied into an app stylesheet as is, and the prefix keeps the classes from
- * colliding with page styles.
- *
- * Colors read GhostVue semantic tokens when a theme is loaded and fall back
- * to CSS system colors, which follow light and dark on their own. Options
- * keep fixed geometry: highlight, hover, selection and disabled only change
- * color or the check mark's visibility, so the list never shifts. Nothing
- * animates, so reduced motion needs no override.
+ * Bare state styles keyed on the parts' data hooks; copy and restyle.
+ * The list portals to <body> but its element and the options carry this
+ * file's scope attribute, so no :deep() is needed.
  */
-
 .fruit-select__trigger {
-  align-items: center;
-  background-color: var(--ghost-surface-bg, Field);
-  border: 1px solid var(--ghost-border-strong, ButtonBorder);
-  border-radius: var(--ghost-radius-md, 0.375rem);
-  box-sizing: border-box;
-  color: var(--ghost-text-default, FieldText);
-  cursor: default;
   display: inline-flex;
-  font: inherit;
-  gap: 0.75rem;
   justify-content: space-between;
+  gap: 0.75rem;
   min-inline-size: 11rem;
   padding: 0.375rem 0.75rem;
+  border: 1px solid var(--ghost-border-strong, ButtonBorder);
+  border-radius: 0.375rem;
+  background: var(--ghost-surface-bg, Field);
+  color: var(--ghost-text-default, FieldText);
+  font: inherit;
 }
 
-/* Decorative chevron; generated boxes add nothing to the accessible name. */
 .fruit-select__trigger::after {
-  block-size: 0.4rem;
-  border-block-end: 2px solid currentColor;
-  border-inline-end: 2px solid currentColor;
-  content: '';
-  flex: none;
-  inline-size: 0.4rem;
-  transform: translateY(-25%) rotate(45deg);
+  content: '\25BE' / '';
 }
 
 .fruit-select__trigger[data-state='open']::after {
-  transform: translateY(25%) rotate(225deg);
-}
-
-.fruit-select__trigger:focus-visible {
-  outline: 2px solid var(--ghost-focus-ring-color, Highlight);
-  outline-offset: 2px;
+  transform: rotate(180deg);
 }
 
 /* The placeholder reads as a hint until a value is chosen. */
-.fruit-select__trigger > [data-part='value']:not([data-state]) {
+.fruit-select__trigger [data-part='value']:not([data-state]) {
   color: var(--ghost-text-muted, GrayText);
 }
 
 /* An opaque, layered panel above page content. */
 .fruit-select__list {
-  background-color: var(--ghost-elevation-3-bg, Canvas);
-  border: 1px solid var(--ghost-elevation-3-border, GrayText);
-  border-radius: var(--ghost-radius-md, 0.375rem);
-  box-shadow: var(--ghost-elevation-3-shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 20%));
-  box-sizing: border-box;
-  color: var(--ghost-surface-fg, CanvasText);
-  max-block-size: min(18rem, calc(100dvh - 2rem));
-  max-inline-size: calc(100vw - 2rem);
-  min-inline-size: 11rem;
-  overflow: auto;
-  padding: 0.25rem;
   z-index: 50;
+  min-inline-size: 11rem;
+  padding: 0.25rem;
+  border: 1px solid var(--ghost-elevation-3-border, GrayText);
+  border-radius: 0.375rem;
+  background: var(--ghost-elevation-3-bg, Canvas);
+  box-shadow: var(--ghost-elevation-3-shadow, 0 0.5rem 1.5rem rgb(0 0 0 / 20%));
+  color: var(--ghost-surface-fg, CanvasText);
 }
 
-.fruit-select__list [role='option'] {
-  border-radius: var(--ghost-radius-sm, 0.25rem);
+.fruit-select__list [data-part='option'] {
+  display: flex;
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
   cursor: default;
-  /* A transparent outline turns into a visible ring under forced colors. */
-  outline: 2px solid transparent;
-  outline-offset: -2px;
-  padding: 0.375rem 0.75rem 0.375rem 1.75rem;
-  position: relative;
 }
 
-/* Check mark slot, shown only on the selected option. */
-.fruit-select__list [role='option']::before {
-  block-size: 0.55rem;
-  border-block-end: 2px solid currentColor;
-  border-inline-end: 2px solid currentColor;
-  content: '';
-  inline-size: 0.3rem;
-  inset-block-start: 50%;
-  inset-inline-start: 0.7rem;
-  position: absolute;
-  transform: translateY(-65%) rotate(45deg);
+/* The mark keeps its slot on every option, so selection never shifts text. */
+.fruit-select__list [data-part='option']::before {
+  flex: none;
+  inline-size: 1.25rem;
+  content: '\2713' / '';
   visibility: hidden;
 }
 
-.fruit-select__list [role='option'][aria-selected='true'] {
+.fruit-select__list [data-part='option'][data-state='checked'] {
   font-weight: 600;
 }
 
-.fruit-select__list [role='option'][aria-selected='true']::before {
+.fruit-select__list [data-part='option'][data-state='checked']::before {
   visibility: visible;
 }
 
-.fruit-select__list [role='option']:hover:not([aria-disabled='true']) {
-  background-color: var(--ghost-surface-muted-bg, Canvas);
-}
-
-/* Keyboard highlight: the option that holds focus inside the list. */
-.fruit-select__list [role='option']:focus {
-  background-color: var(--ghost-action-primary-bg, Highlight);
+/* Focus roves through the options, so it is the highlight. */
+.fruit-select__list [data-part='option']:focus {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background: var(--ghost-action-primary-bg, Highlight);
   color: var(--ghost-action-primary-fg, HighlightText);
 }
 
-.fruit-select__list [role='option'][aria-disabled='true'] {
+/* Select has no disabled data hook, so this reads aria-disabled. */
+.fruit-select__list [data-part='option'][aria-disabled='true'] {
   color: var(--ghost-text-muted, GrayText);
-  cursor: not-allowed;
 }
 
+/* Forced colors drop the token colors; repaint with system colors. */
 @media (forced-colors: active) {
-  .fruit-select__list [role='option']:focus {
-    background-color: Highlight;
-    color: HighlightText;
+  .fruit-select__list [data-part='option']:focus {
     forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
   }
 
-  .fruit-select__list [role='option'][aria-disabled='true'] {
+  .fruit-select__list [data-part='option'][aria-disabled='true'] {
     color: GrayText;
   }
 }

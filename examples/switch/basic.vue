@@ -11,9 +11,10 @@ import { GhostSwitch } from '@ghostvue/vue'
 
 <style scoped>
 /*
- * Headless path ships no visuals; this is consumer CSS for the sample. The
- * track and thumb render inside the switch button, so scoped CSS needs
- * :deep(). System colors follow light and dark mode without a theme.
+ * Bare state styles keyed on the parts' data hooks; copy and restyle.
+ * GhostSwitch renders two root elements, so neither the button nor its track
+ * and thumb carry this file's scope attribute: they need :deep(). System
+ * colors follow light and dark mode without a theme.
  */
 .switch-row {
   align-items: center;
@@ -43,13 +44,17 @@ import { GhostSwitch } from '@ghostvue/vue'
   position: absolute;
 }
 
-.switch-row :deep([aria-checked='true'] [data-part='track']) {
+.switch-row :deep([data-state='checked'] > [data-part='track']) {
   background: Highlight;
   border-color: Highlight;
 }
 
-.switch-row :deep([aria-checked='true'] [data-part='thumb']) {
+.switch-row :deep([data-state='checked'] [data-part='thumb']) {
   background: HighlightText;
   inset-inline-start: calc(100% - 1rem);
+}
+
+.switch-row :deep([data-part='root']:disabled) {
+  opacity: 0.5;
 }
 </style>
