@@ -1,0 +1,587 @@
+---
+schemaVersion: 1.0.0
+component: GhostDiff
+components:
+  - GhostDiff
+packages:
+  - '@ghostvue/vue'
+  - '@ghostvue/themes'
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion.'
+manifests: []
+sections:
+  purpose:
+    applicable: true
+  nonGoals:
+    applicable: true
+  publicApi:
+    applicable: true
+  stateModel:
+    applicable: true
+  consumerData:
+    applicable: true
+  accessibility:
+    applicable: true
+  rendering:
+    applicable: true
+  environment:
+    applicable: true
+  performance:
+    applicable: true
+  composition:
+    applicable: true
+  testPlan:
+    applicable: true
+  documentationPlan:
+    applicable: true
+  compatibility:
+    applicable: true
+unresolvedQuestions: []
+---
+
+# GhostDiff specification
+
+> [!IMPORTANT]
+> **Status:** Approved on 2026-12-24 by zprue743 for `0.8.0` (see
+> [Approval](#approval)). The design decisions D1–D12 are listed under
+> [Design decisions](#design-decisions) and folded into the sections below.
+
+## Purpose and user problems
+
+Apps that propose or review changes to files have to show what changed: a fix
+review page, a configuration history, an edited policy text. GhostVue has no
+component for that. App builders add a diff library, lay out the lines
+themselves, and have to work out how a screen reader user learns which lines
+were added.
+
+`GhostDiff` takes the text before and the text after. It renders one table of
+lines with added and removed lines marked, a few unchanged lines around each
+change, and a marker where unchanged lines are skipped.
+
+- A consumer shows a changed, new, or deleted file with two strings and a file
+  name.
+- A consumer keeps their own syntax highlighter and supplies the markup of each
+  line.
+- A reader who cannot see the colors still learns which lines were added and
+  removed.
+
+Texts are compared line by line. In prose, where a paragraph is often one long
+line, a one-word edit therefore shows the whole paragraph as removed and added.
+That is readable for short paragraphs, but it does not replace a view that
+marks the changed words.
+
+## Non-goals
+
+Each of these can be added later without breaking this contract.
+
+- **Side-by-side layout.** One column of lines works at every width.
+- **Marking the changed words inside a line.** A changed line shows as one
+  removed line and one added line. This is the first candidate for a later
+  release, because short prose texts benefit most from it.
+- **Expanding skipped lines in place.** The marker is text, not a button. An app
+  that wants to show every line of a file that has changes binds `contextLines`
+  to `Infinity` from its own control.
+- **Reading a patch.** The input is two texts, not unified diff output.
+- **Ignoring whitespace or case.** A consumer who wants that normalizes both
+  texts first.
+- **Comments, line selection, and accepting or rejecting a change.** Those
+  belong to the app. The `actions` slot holds controls for the whole diff.
+- **Copying.** There is no Copy button, because "copy" could mean the old text,
+  the new text, or a patch. An app adds the one it needs in `actions` with
+  [`useGhostClipboard`](/specs/code-block#clipboard-helper).
+- **Syntax highlighting.** As in [`GhostCodeBlock`](/specs/code-block),
+  GhostVue does not bundle or pick a highlighter.
+- **Diffing anything other than lines of text**, such as JSON structure or
+  rich text.
+- **Virtualizing long diffs.** See [Performance](#performance).
+- **A public composable or diff function.** See [D9](#design-decisions).
+
+## Public API
+
+From `@ghostvue/vue`:
+
+- `GhostDiff` (headless component)
+- Types: `GhostDiffProps`, `GhostDiffSlots`, `GhostDiffExposed`,
+  `GhostDiffMessages`, `GhostDiffLine`
+
+From `@ghostvue/themes`:
+
+- `GhostDiff` (themed wrapper with the same props, slots, and exposed member)
+- `recipes/diff.css` (also in `default.css`)
+
+### Props and configuration
+
+| Prop           | Type                         | Default     | Contract                                                                                                                                                                  |
+| -------------- | ---------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `before`       | `string`                     | required    | The old text. An empty string means there was no text, so every line of `after` is added (a new file).                                                                    |
+| `after`        | `string`                     | required    | The new text. An empty string means every line of `before` is removed (a deleted file).                                                                                   |
+| `title`        | `string \| undefined`        | `undefined` | Header title, usually a file name. Also part of the table's accessible name ([Semantics](#semantics-and-relationships)). Replaces the native `title` attribute.           |
+| `contextLines` | `number`                     | `3`         | Unchanged lines kept on each side of a change. A whole number of 0 or more, or `Infinity` to show every line. Any other value logs a development warning and `3` is used. |
+| `wrap`         | `boolean`                    | `false`     | `false` keeps each line on one row and scrolls sideways. `true` wraps long lines, which suits prose. Spaces and tabs are preserved in both.                               |
+| `messages`     | `Partial<GhostDiffMessages>` | `{}`        | Text overrides, merged over the defaults below. Read at render, so a reactive object updates the output.                                                                  |
+
+Other attributes and listeners fall through to the root element, and consumer
+`class` and `style` merge with the component's. The component owns `data-part`
+and `data-wrap` on the root.
+
+```ts
+interface GhostDiffMessages {
+  /** Accessible name of the table and of the scrolling region. */
+  label: (title: string | undefined) => string
+  /** Header text when at least one line was added or removed. */
+  summary: (added: number, removed: number) => string
+  /** Header text when no line was added or removed. */
+  noChanges: string
+  /** Marker text for a run of skipped unchanged lines. */
+  skipped: (count: number) => string
+  /** Note when lines shown as unchanged end differently in the two texts. */
+  lineEndings: (count: number) => string
+  /** Text equivalent of the plus sign. */
+  added: string
+  /** Text equivalent of the minus sign. */
+  removed: string
+  /** Column headers, exposed to assistive technology only. */
+  beforeLineHeader: string
+  afterLineHeader: string
+  changeHeader: string
+  contentHeader: string
+}
+```
+
+| Message            | Default                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `label`            | ``title ? `Changes in ${title}` : 'Changes'``                                                            |
+| `summary`          | `` `${added} added, ${removed} removed` ``                                                               |
+| `noChanges`        | `'No changed lines'`                                                                                     |
+| `skipped`          | `'1 unchanged line'`, or `` `${count} unchanged lines` ``                                                |
+| `lineEndings`      | `'1 line differs only in its line ending.'`, or `` `${count} lines differ only in their line ending.` `` |
+| `added`            | `'Added'`                                                                                                |
+| `removed`          | `'Removed'`                                                                                              |
+| `beforeLineHeader` | `'Old line'`                                                                                             |
+| `afterLineHeader`  | `'New line'`                                                                                             |
+| `changeHeader`     | `'Change'`                                                                                               |
+| `contentHeader`    | `'Text'`                                                                                                 |
+
+### How lines are compared {#comparison}
+
+1. Each text is split at `\n`, `\r\n`, and a lone `\r`. A line ending closes a
+   line and does not start another, so `''` has 0 lines, `'a'` and `'a\n'` have
+   1, and `'\n'` has 1 empty line. A lone `\r` counts because browsers turn it
+   into a line break when they parse server markup.
+2. Two lines are equal when their texts are identical, without the line ending.
+   Whitespace counts.
+3. The result is a line diff. Reading the unchanged and removed lines in order
+   gives exactly the lines of `before`; reading the unchanged and added lines
+   in order gives exactly the lines of `after`. This always holds.
+4. For texts up to the [comparison limit](#performance) the number of added and
+   removed lines is the smallest possible. Beyond it the result still satisfies
+   rule 3, but it can mark more lines than necessary.
+5. Within one run of changed lines, the removed lines come before the added
+   lines.
+6. The same two texts always give the same result, on the server and in the
+   browser. When several results are equally small, equal lines at the start of
+   both texts are paired first, then equal lines at the end; which one is chosen
+   in between is not part of the contract.
+
+**Line endings.** An unchanged line whose ending differs between the texts
+(`\n` against `\r\n`, or a final line break that only one text has) still
+shows as unchanged. The component counts those lines, as paired in the
+result it shows, and, when there are any,
+renders `messages.lineEndings(count)` under the header. So two texts that are
+not identical never look identical, and a file converted from CRLF does not
+show every line twice ([D6](#design-decisions)).
+
+### Context and skipped lines {#context}
+
+Every added and removed line is shown. An unchanged line is shown when it is
+within `contextLines` lines of a changed line. Each remaining run of unchanged
+lines, including one at the start or the end, is replaced by one marker row
+with `messages.skipped(count)`. A run of one line is also replaced, so the rule
+has no exception.
+
+When no line was added or removed there is no table. The header shows
+`messages.noChanges`, and the line-ending note renders when it applies.
+
+### v-model contracts
+
+None. The component holds no state a consumer could control.
+
+### Events, callbacks, slots, and exposed methods
+
+No component events.
+
+| Slot      | Slot props                | Renders inside                | Contract                                                                                                                                                                               |
+| --------- | ------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`   | none                      | `[data-part="title"]`         | Replaces the title text, for example a heading or an icon with the name. The accessible name still comes from the `title` prop, so pass both.                                          |
+| `actions` | none                      | the header, after the summary | Controls for the whole diff, such as Accept. Consumers own their names.                                                                                                                |
+| `line`    | `{ line: GhostDiffLine }` | `<code data-part="text">`     | Replaces the text of one line, for highlighted tokens. Called once per shown line. Phrasing content only, with the same characters as `line.text` and no line break or `<pre>` inside. |
+
+```ts
+interface GhostDiffLine {
+  change: 'added' | 'removed' | 'unchanged'
+  /** The line's text, without its line ending. */
+  text: string
+  /** 1-based line number in `before`; `null` for an added line. */
+  beforeLine: number | null
+  /** 1-based line number in `after`; `null` for a removed line. */
+  afterLine: number | null
+}
+```
+
+A highlighter needs the whole file to tokenize correctly, so a consumer
+highlights `before` and `after` once each and picks the line by number:
+`beforeTokens[line.beforeLine - 1]` for a removed line and
+`afterTokens[line.afterLine - 1]` for any other. While an async highlighter
+loads, and whenever the loaded tokens were made from an earlier text, the
+consumer renders `line.text` in the slot. The component never calls
+`v-html`; rendering highlighter HTML is the consumer's trust decision, as in
+[`GhostCodeBlock`](/specs/code-block).
+
+Exposed (template ref):
+
+```ts
+interface GhostDiffExposed {
+  /** Root element; `null` before mount and after unmount. */
+  element: HTMLElement | null
+  /** Number of added lines. */
+  added: number
+  /** Number of removed lines. */
+  removed: number
+}
+```
+
+`added` and `removed` are current after each update, so a page that renders its
+diffs can show the same counts in a file list. An app that needs counts without
+rendering a diff computes them itself.
+
+## State model
+
+The component derives everything it shows from its props. The only internal
+state is whether the viewport overflows sideways (`none` or `horizontal`),
+measured after mount.
+
+### Loading, empty, disabled, read-only, and error states
+
+- **Both texts empty, or equal.** No table; the header says "No changed lines".
+- **New or deleted file.** Every line is added or removed, and there are no
+  markers.
+- **Loading.** The app renders its own placeholder until it has both texts.
+  Passing `''` for a text that has not loaded would show a new or deleted file,
+  and the documentation says so.
+- **Disabled, read-only, and error states.** Not applicable. A diff is always
+  read-only, and any two strings can be compared.
+
+### Async behavior
+
+None. The comparison runs synchronously during render and again only when
+`before` or `after` changes.
+
+## Consumer data
+
+`before` and `after` are strings. They are never changed or parsed as anything
+but lines of text. `GhostDiffLine` objects are created by the component for the
+slot; consumers must not keep them across updates, because they are rebuilt
+when either text or `contextLines` changes.
+
+## Accessibility contract
+
+### Semantics and relationships
+
+```html
+<div data-part="root">
+  <div data-part="header">
+    <span data-part="title">auth.ts</span>
+    <span data-part="summary">1 added, 1 removed</span>
+    <!-- actions slot -->
+  </div>
+  <!-- <p data-part="note"> with the line-ending text, when it applies -->
+  <div
+    data-part="viewport"
+    dir="ltr"
+    data-overflow="horizontal"
+    tabindex="0"
+    role="region"
+    aria-label="Changes in auth.ts"
+  >
+    <table data-part="table" aria-label="Changes in auth.ts">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span><!-- visually hidden -->Old line</span>
+          </th>
+          <!-- New line, Change, Text -->
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-part="gap">
+          <td colspan="4">39 unchanged lines</td>
+        </tr>
+        <tr data-part="line" data-change="removed">
+          <td data-part="before-line">40</td>
+          <td data-part="after-line"></td>
+          <td data-part="change">
+            <span aria-hidden="true">-</span>
+            <span><!-- visually hidden -->Removed</span>
+          </td>
+          <td data-part="content">
+            <code data-part="text" translate="no">const ttl = 0</code>
+          </td>
+        </tr>
+        <!-- … -->
+      </tbody>
+    </table>
+  </div>
+</div>
+```
+
+- **Root and header** have no role. The title is plain text; a consumer who
+  wants a heading puts one in the `title` slot.
+- **Table.** The lines are a native table with four columns: old line number,
+  new line number, change, and text. Screen reader table commands then read a
+  line's number, change, and text, or move down one column. The header row's
+  texts are visually hidden, because the columns are clear to sighted readers.
+  The table's name is `messages.label(title)`, from the `title` prop only. A
+  page with more than one diff must pass `title`, or every table is called
+  "Changes" ([D12](#design-decisions)).
+- **Change cell.** `+` or `-` is visible and hidden from assistive technology;
+  "Added" or "Removed" is visually hidden. For an unchanged line the cell is
+  empty. The sign and the text do not depend on color.
+- **Skipped lines.** One cell across the four columns with visible text.
+- **Viewport.** It scrolls sideways and follows the same tab-stop rule as
+  [`GhostCodeBlock`](/specs/code-block#semantics-and-relationships): only after
+  mount, only while it overflows, and only when it holds no focusable content,
+  it gets `tabindex="0"`, `role="region"`, and the table's name. It carries
+  `dir="ltr"`, so code and signs keep their order on right-to-left pages; the
+  header follows the page.
+- **`translate="no"`** is on the line text only, so page translation does not
+  rewrite code but can translate the rest.
+
+### Keyboard interaction
+
+No custom key handlers.
+
+| Key                 | Target   | Behavior                                                                                |
+| ------------------- | -------- | --------------------------------------------------------------------------------------- |
+| `Tab` / `Shift+Tab` | diff     | Controls in the header, then the viewport when it is a tab stop, or controls in a line. |
+| Arrow keys          | viewport | Native scrolling.                                                                       |
+| `Ctrl+C` / `⌘C`     | anywhere | Native copy of the selection. Only line text is selectable in the table.                |
+
+### Focus behavior
+
+The component never moves focus. The themed viewport shows the focus ring.
+
+### Assistive technology expectations
+
+- Moving through the table by row, a removed line reads its old number,
+  "Removed", and its text.
+- Nothing is announced when the texts change. An app that replaces a diff in
+  place announces that itself, because only the app knows why it changed.
+- Forced colors: the signs and texts carry the meaning, and changed rows keep a
+  visible edge.
+
+## Rendering and customization
+
+1. Themed `GhostDiff` with `before`, `after`, and `title`.
+2. The `title`, `actions`, and `line` slots, and `messages`.
+3. Headless `GhostDiff` with the consumer's CSS on the hooks below.
+
+| Hook                     | Values                                                                                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-part`              | `root`, `header`, `title`, `summary`, `note`, `viewport`, `table`, `line`, `gap`, `before-line`, `after-line`, `change`, `content`, `text` |
+| line `data-change`       | `added`, `removed`, `unchanged`                                                                                                            |
+| root `data-wrap`         | present when `wrap` is true                                                                                                                |
+| viewport `data-overflow` | `none`, `horizontal`                                                                                                                       |
+
+Headless inline styles, so the component is correct without a theme:
+
+- viewport: `overflow-x: auto` and `position: relative`, so the visually hidden
+  texts stay inside it;
+- line text: `white-space: pre`, or `white-space: pre-wrap` with
+  `overflow-wrap: anywhere` when `wrap` is true;
+- header row, line numbers, signs, and skipped-line markers:
+  `user-select: none`, so selecting across lines copies only line text.
+
+Other nesting and class names are not part of the contract.
+
+### Themed recipe
+
+`recipes/diff.css`, in the zero-specificity `ghostvue-theme` layer, from
+semantic tokens only:
+
+- The frame, header, title, code font, code size, and viewport focus ring match
+  the code block recipe, so the two look related on one page.
+- Added rows use `--ghost-status-success-bg` with the sign in
+  `--ghost-status-success-fg`; removed rows use `--ghost-status-danger-bg` and
+  `--ghost-status-danger-fg`. Text keeps `--ghost-text-default`, so a
+  highlighter's colors sit on a pale tint. Each changed row also has a solid
+  edge at its start in the sign's color.
+- Line numbers and skipped-line markers use `--ghost-text-muted`; markers sit
+  on `--ghost-surface-muted-bg` in the sans font.
+- Density follows the inset tokens. The recipe has no mode branches.
+
+The themed wrapper uses the same block `div.ghost-themed-scope` strategy as
+`GhostCodeBlock`.
+
+## Environment behavior
+
+### SSR and hydration
+
+The comparison runs on the server and gives the same rows there and in the
+browser. The viewport renders without `tabindex`, `role`, or a name until it is
+measured after mount.
+
+### Mobile and touch
+
+At 390 px wide, long lines scroll inside the viewport and the page does not
+scroll sideways; with `wrap` nothing scrolls sideways. The component has no
+controls of its own, so there are no touch targets to size.
+
+## Performance
+
+- **Comparing.** Equal lines at the start and end are set aside first. The rest
+  is compared with an edit-distance search (Myers) whose cost grows with the
+  number of differences. **Comparison limit:** the search gives the smallest
+  diff while it needs at most 1,000 added plus removed lines in that middle
+  part. Beyond that it keeps the best partial match and continues from there,
+  so the cost grows with the number of lines and not with its square.
+- **Rendering.** One table row per shown line. The expected scale is files of
+  up to about 10,000 lines with up to about 2,000 shown rows. A generated file
+  that is entirely new can exceed that; the documentation tells apps to show
+  such files on request.
+- The comparison is cached until `before` or `after` changes. Changing
+  `contextLines`, `wrap`, or `messages` does not compare again.
+- The build measures the comparison of two 10,000-line texts, once with 50
+  changes and once with no line in common, and records the results in its pull
+  request. It adds `GhostDiff` to the bundle size budgets.
+
+## Composition
+
+- `GhostCodeBlock` is not reused. Its body is one `<pre><code>` with Copy and a
+  fold over a single text, and a table of lines cannot sit inside it
+  ([D1](#design-decisions)).
+- The viewport's overflow measurement and tab-stop rule are the ones in
+  `useGhostCodeBlock`, through the same internal helpers
+  (`measureScrollOverflow`, `hasTabbableDescendants`). `GhostCodeBlock` itself
+  does not change.
+- `GhostTable` is not rendered, since its parts would bring the table recipe
+  into the diff. The native elements are the same.
+- The `GhostVisuallyHidden` inline styles hide the header and change texts.
+- No runtime dependency. The comparison is a small local function; see
+  [D3](#design-decisions).
+
+## Test plan
+
+- **Unit (comparison).** Line splitting for `''`, `'a'`, `'a\n'`, `'\n'`,
+  `'a\n\n'`, `\r\n`, and a lone `\r`; new, deleted, equal, and both-empty
+  texts; removed before added within a run; repeated lines; line-ending counts
+  for CRLF conversion and for a final line break added or removed; rule 3
+  checked on many seeded random pairs, below and above the comparison limit;
+  the smallest result checked against a simple reference algorithm on small
+  random pairs; two 10,000-line texts with nothing in common finish.
+- **Vue component.** Line numbers, signs, and hidden texts per change; context
+  of 0, 3, and `Infinity`; markers at the start, middle, and end, and for one
+  line; the development warning and fallback for an invalid `contextLines`; no
+  table when nothing changed; the line-ending note with and without other
+  changes; every slot, with the `line` slot's props; messages, including
+  reactive updates; the exposed counts after an update; `class`, `style`, and
+  attribute fallthrough; markup in a text renders as text.
+- **SSR.** Server output for each state, and hydration without warnings,
+  including texts with `\r\n` and a lone `\r`.
+- **Browser** (`tests/e2e/ghost-diff.spec.ts`). A long line scrolls inside the
+  viewport by keyboard and the page does not, at 390 px; the viewport is a named
+  tab stop only while it overflows; `wrap` removes the overflow; copying a
+  selection that spans changed lines and a skipped-line marker, and select-all
+  inside the table, give only line text; a right-to-left page keeps the column
+  order.
+- **Accessibility.** Axe in light, dark, and forced colors for a changed file,
+  a wrapped diff, and no changes; the accessibility tree of a removed and an
+  added row; forced colors keep the signs and row edges visible.
+- **Types.** `before` and `after` are required; `line` slot props are typed;
+  themed and headless props are assignable to each other.
+
+- **Planned manual checks**, before promotion past `experimental`: NVDA with
+  Firefox and VoiceOver with Safari read a row's number, change, and text by
+  table navigation and in continuous reading; a selection copied in Safari and
+  Firefox holds only line text.
+
+## Documentation plan
+
+- `docs/components/diff.md`: a changed file; highlighted lines through the
+  `line` slot; a wrapped prose change, with what line-by-line comparison means
+  for paragraphs; `title` when a page has several diffs; counts for a file list;
+  header actions; new and deleted files;
+  the line-ending note; the size guidance; the accessibility table; generated
+  API and hook tables.
+- Examples under `examples/diff/`: `file-change` (themed), `highlighted`
+  (themed), `prose` (themed, `wrap`), and `headless`.
+- A playground section.
+
+## Compatibility and release impact
+
+Additive: one component in each package, its types, and one recipe file.
+`default.css` grows by the recipe. Manifests start at `experimental`.
+Changesets: minor for `@ghostvue/vue` and `@ghostvue/themes`.
+
+## Design decisions {#design-decisions}
+
+- **D1. A new component, not a mode of `GhostCodeBlock`.** A code block has one
+  text, copies it, and folds it. A diff has two texts, line numbers from both,
+  and skipped lines, so nearly every code block prop would need a second
+  meaning. Line numbers and highlighted lines for a single text stay with
+  `GhostCodeBlock`.
+- **D2. The input is two texts.** Both app builders have them, and it is the
+  only input that lets the component change `contextLines` or hand complete
+  files to a highlighter. Accepting a patch as well would add a parser and a
+  second set of error states.
+- **D3. A local comparison, no dependency.** The need is a line diff of two
+  strings, a known algorithm that takes little code and is easy to check
+  against rule 3. The `diff` package covers far more than that. The
+  [dependency policy](../standards/dependencies.md) prefers a small local
+  implementation in that case.
+- **D4. One column.** Side by side needs about twice the width, falls back to
+  one column on phones anyway, and reads the two files interleaved in a screen
+  reader.
+- **D5. A native table.** `<ins>` and `<del>` inside a `<pre>` would be less
+  markup, but screen readers announce them inconsistently and there is no way to
+  reach a line's number. A table gives each line its number, change, and text
+  with commands readers already know.
+- **D6. Line endings are reported, not shown as changes.** Comparing them as
+  text would mark every line of a converted file. Ignoring them would let a
+  review page show "no changes" for a file that changed.
+- **D7. Skipped lines are text.** Both reports ask for a marker. Expanding in
+  place needs per-gap state and a focus rule for a button that disappears;
+  `contextLines` already lets an app show everything.
+- **D8. `wrap` is a prop.** Code should not wrap by default, and prose is
+  unreadable without it. The white-space rule is an inline style, because losing
+  indentation in an unthemed diff would be wrong, so CSS alone could not change
+  it cleanly.
+- **D9. No public composable or function yet.** Most components here also export
+  a `useGhost*` composable. The known use is the rendered diff, and a public
+  function would fix the result's shape before anyone has used it. It can be
+  added when an app needs a custom layout.
+- **D10. A summary in words.** "3 added, 1 removed" needs no color and no hidden
+  equivalent, unlike `+3 −1`.
+- **D11. The name is `GhostDiff`.** It is the name an app builder reached for,
+  and it does not suggest that only code can be compared.
+- **D12. The table is named from the `title` prop.** `GhostCodeBlock` names its
+  region from the title element, because the file name alone describes a sample.
+  Here "Changes in auth.ts" says more than "auth.ts", and the words around the
+  name have to come from `messages`, so a title given only through the slot
+  cannot be used.
+
+## Open architectural questions
+
+None.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-24, after an independent review.
+Every recommendation of the review was applied except one: beyond the comparison
+limit it suggested showing the middle of the two texts as all removed, then all
+added. That would mark unchanged lines as changed in a large edit, so the
+specification keeps partial matching. Recorded in
+[PR #965](https://github.com/zprue743/ghostvue/pull/965).
+
+This is design approval only. It is not merge approval of any implementation or
+a release inclusion decision.
