@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "diff",
+  "docs": {
+    "title": "GhostDiff",
+    "specStatus": "approved",
+    "link": "/components/diff",
+    "specLink": "/specs/diff",
+    "category": "utilities",
+    "sidebarLabel": "Diff"
+  },
+  "vueBarrel": [
+    "export { default as GhostDiff } from './GhostDiff.vue'",
+    "export type {\n  GhostDiffExposed,\n  GhostDiffLine,\n  GhostDiffMessages,\n  GhostDiffProps,\n  GhostDiffSlots,\n} from './ghost-diff'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostDiff,\n  type GhostDiffExposed,\n  type GhostDiffLine,\n  type GhostDiffMessages,\n} from './ghost-diff'"
+  ],
+  "examples": [
+    {
+      "id": "diff/file-change",
+      "title": "A changed file",
+      "description": "Two versions of a session module with a file name header, a summary, three context lines around each change, markers for skipped lines, and an action in the header.",
+      "layer": "themed"
+    },
+    {
+      "id": "diff/highlighted",
+      "title": "Highlighted lines",
+      "description": "The line slot renders tokens made from the old and the new file, picked by line number.",
+      "layer": "themed"
+    },
+    {
+      "id": "diff/line-endings",
+      "title": "Only the line endings changed",
+      "description": "A file saved with Windows and then Unix line endings, with a note that says how many lines differ.",
+      "layer": "themed"
+    },
+    {
+      "id": "diff/prose",
+      "title": "A wrapped prose change",
+      "description": "Two versions of a short policy text whose long lines wrap.",
+      "layer": "themed"
+    },
+    {
+      "id": "diff/headless",
+      "title": "Headless with consumer CSS",
+      "description": "The unstyled GhostDiff from @ghostvue/vue styled only through data-part and data-change hooks.",
+      "layer": "headless"
+    }
+  ]
+}

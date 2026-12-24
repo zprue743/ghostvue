@@ -4,6 +4,9 @@
  * Usage: node scripts/define-theme.mjs --name acme --primary '#0f766e' --out acme.css
  *   [--font-family '"Inter", system-ui, sans-serif']
  *   [--mono-family '"JetBrains Mono", ui-monospace, monospace']
+ *   [--ink tinted]     text and focus colors follow --neutral-tint
+ *   [--overrides colors.json]
+ *                      exact colors: { "surface.bg": { "light": …, "dark": … } }
  *   [--palette-only]   write paletteCss (a difference sheet for
  *                      @ghostvue/themes/palettes/shared.css) instead of css
  *
@@ -28,6 +31,8 @@ const FLAGS = new Set([
   '--font-family',
   '--mono-family',
   '--neutral-tint',
+  '--ink',
+  '--overrides',
   '--palette-only',
   '--check',
 ])
@@ -51,6 +56,18 @@ function maybeNumber(value) {
   if (value === undefined) return undefined
   const numeric = Number(value)
   return Number.isFinite(numeric) && value.trim() !== '' ? numeric : value
+}
+
+/** `--overrides <file>`: the `overrides` input as a JSON file. */
+async function readOverrides(file) {
+  if (file === undefined) return undefined
+  try {
+    return JSON.parse(await readFile(resolve(file), 'utf8'))
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    console.error(`Cannot read --overrides ${file}: ${message}`)
+    process.exit(1)
+  }
 }
 
 /** `--check <file>...`: verify stamps of checked-in paletteCss sheets. */
@@ -95,6 +112,8 @@ const elevation = readArg(args, '--elevation')
 const gradient = readArg(args, '--gradient')
 const fontFamily = readArg(args, '--font-family')
 const monoFamily = readArg(args, '--mono-family')
+const ink = readArg(args, '--ink')
+const overrides = await readOverrides(readArg(args, '--overrides'))
 const neutralRaw = readArg(args, '--neutral-tint')
 const neutralTint =
   neutralRaw === undefined
@@ -120,6 +139,8 @@ if (!name || primary === undefined || !out) {
       : {}),
     ...(elevation ? { elevation } : {}),
     ...(gradient ? { gradient } : {}),
+    ...(ink !== undefined ? { ink } : {}),
+    ...(overrides !== undefined ? { overrides } : {}),
     ...(fontFamily !== undefined ? { fontFamily } : {}),
     ...(monoFamily !== undefined ? { monoFamily } : {}),
   })

@@ -55,6 +55,8 @@ const cases: readonly ForcedColorsCase[] = [
   { id: 'pagination/themed' },
   // Code block: Copy and fold buttons keep a border; the fold fade is gone.
   { id: 'code-block/highlighted' },
+  // Diff: tints are gone; signs and the edge of changed rows remain.
+  { id: 'diff/file-change' },
 ]
 
 test.describe('forced-colors visual baselines', { tag: '@visual' }, () => {

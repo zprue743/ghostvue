@@ -1,0 +1,289 @@
+/*
+ * Themed GhostDiff (docs/components/diff-spec.md, "Themed recipe"). The frame,
+ * header and code font match the code block recipe, so both look related on
+ * one page. Semantic tokens only, so color modes, flagships and density apply
+ * without mode branches. Selectors reach the diff's own parts through child
+ * combinators, so components rendered in its slots keep their own recipe.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-diff) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    background-color: var(--ghost-surface-subtle-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-md);
+    color: var(--ghost-text-default);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-diff > [data-part='header']
+  ) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ghost-space-gap-xs) var(--ghost-space-gap-sm);
+    padding-block: var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-md);
+    color: var(--ghost-text-muted);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='header']
+      > [data-part='title']
+  ) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    color: var(--ghost-text-default);
+    font-weight: var(--ghost-type-weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  /* A line above each following part, so a header on its own has none. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > :is([data-part='note'], [data-part='viewport'])
+  ) {
+    margin: 0;
+    border-block-start: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-diff > [data-part='note']
+  ) {
+    padding-block: var(--ghost-space-inset-xs);
+    padding-inline: var(--ghost-space-inset-md);
+    color: var(--ghost-text-muted);
+  }
+
+  /* The lower corners follow the frame, so a tinted last row stays inside it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-diff > [data-part='viewport']
+  ) {
+    border-end-start-radius: inherit;
+    border-end-end-radius: inherit;
+    overscroll-behavior-x: contain;
+  }
+
+  @supports (scrollbar-color: CanvasText Canvas) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-diff
+        > [data-part='viewport']
+    ) {
+      scrollbar-color: var(--ghost-border-strong) transparent;
+    }
+  }
+
+  /* Drawn inside the region so the frame never clips it. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+  ) {
+    inline-size: 100%;
+    border-spacing: 0;
+    font-family: var(--ghost-type-family-mono);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-normal);
+    tab-size: 2;
+  }
+
+  /* The headers are for assistive technology and take no room. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > thead
+      > tr
+      > th
+  ) {
+    padding: 0;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > tr
+      > td
+  ) {
+    padding-block: 0;
+    padding-inline: var(--ghost-space-inset-xs);
+    vertical-align: baseline;
+  }
+
+  /* Numbers and signs are as wide as their content; the text takes the rest. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > :is([data-part='before-line'], [data-part='after-line'])
+  ) {
+    min-inline-size: 2ch;
+    color: var(--ghost-text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-part='before-line']
+  ) {
+    border-inline-start: var(--_ghost-diff-edge-width) solid
+      var(--_ghost-diff-edge);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-part='change']
+  ) {
+    min-inline-size: 1ch;
+    color: var(--_ghost-diff-edge);
+    font-weight: var(--ghost-type-weight-semibold);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-part='content']
+  ) {
+    inline-size: 100%;
+    padding-inline: 0 var(--ghost-space-inset-md);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+      > [data-part='content']
+      > [data-part='text']
+  ) {
+    font: inherit;
+  }
+
+  /*
+   * One private pair of custom properties per row: the edge at the row's start
+   * and the sign share a color, and the tint sits under the line's text.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line']
+  ) {
+    --_ghost-diff-edge: transparent;
+    --_ghost-diff-edge-width: 3px;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line'][data-change='added']
+  ) {
+    --_ghost-diff-edge: var(--ghost-status-success-fg);
+    background-color: var(--ghost-status-success-bg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='line'][data-change='removed']
+  ) {
+    --_ghost-diff-edge: var(--ghost-status-danger-fg);
+    background-color: var(--ghost-status-danger-bg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-diff
+      > [data-part='viewport']
+      > [data-part='table']
+      > tbody
+      > [data-part='gap']
+      > td
+  ) {
+    padding-block: var(--ghost-space-inset-2xs);
+    padding-inline: var(--ghost-space-inset-md);
+    background-color: var(--ghost-surface-muted-bg);
+    color: var(--ghost-text-muted);
+    font-family: var(--ghost-type-family-sans);
+  }
+
+  /*
+   * Row tints are gone here. Changed rows keep a solid edge beside their sign,
+   * and unchanged rows must not gain one: a transparent border would be drawn.
+   */
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-diff
+        > [data-part='viewport']
+        > [data-part='table']
+        > tbody
+        > [data-part='line']
+    ) {
+      --_ghost-diff-edge: Canvas;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-diff
+        > [data-part='viewport']
+        > [data-part='table']
+        > tbody
+        > [data-part='line']:not([data-change='unchanged'])
+    ) {
+      --_ghost-diff-edge: CanvasText;
+    }
+  }
+}

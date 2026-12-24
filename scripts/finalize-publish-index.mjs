@@ -1,5 +1,14 @@
-import { access, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import {
+  access,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
+import { dirname, extname, join, resolve } from 'node:path'
+
+import ts from 'typescript'
 
 // Vite/esbuild use the shim `index.ts`; publish typings and themes ESM entry
 // come from `.publish-index.generated.*` so dist stays byte-stable. The publish
@@ -45,6 +54,42 @@ await renamePublishArtifact(
   join(dist, `${publishStem}.js`),
   join(dist, 'index.js'),
 )
+
+// tsc with `moduleResolution: Bundler` writes relative specifiers as authored
+// (`./generated/tokens`). Node's ESM loader needs the file extension, so a
+// server that keeps the package external cannot import `components.js` until
+// each specifier names its `.js` file. Rewriting the emit keeps source
+// specifiers in the workspace style that Vite and the generated registries use.
+// Runs before `components.js` is derived from `index.js` so both carry the
+// rewrite, and before esbuild replaces `define.js` with a bundle.
+/** @param {string} directory */
+async function addRelativeJsExtensions(directory) {
+  for (const file of await readdir(directory, { recursive: true })) {
+    if (!file.endsWith('.js')) continue
+    const path = join(directory, file)
+    let source = await readFile(path, 'utf8')
+    const imports = ts
+      .preProcessFile(source, true, true)
+      .importedFiles.toReversed()
+    for (const { fileName, end } of imports) {
+      // Specifiers that already name a file (`./default.css`, copied into dist
+      // by a later step) stay as written.
+      if (!fileName.startsWith('.') || extname(fileName)) continue
+      try {
+        await access(resolve(dirname(path), `${fileName}.js`))
+      } catch {
+        // A directory or missing module would ship a Node resolution failure.
+        throw new Error(
+          `${file}: relative import '${fileName}' has no matching .js file in dist`,
+        )
+      }
+      // `end` is the index of the specifier's last character.
+      source = `${source.slice(0, end + 1)}.js${source.slice(end + 1)}`
+    }
+    await writeFile(path, source)
+  }
+}
+await addRelativeJsExtensions(dist)
 
 // `@ghostvue/themes/components` (#386): the same named exports as the main
 // entry without its `import './default.css'`, so apps can pair one palette with

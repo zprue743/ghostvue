@@ -21,7 +21,9 @@ const generated = resolve(process.cwd(), 'packages/themes/src/generated')
 const read = (path: string) => readFile(resolve(generated, path), 'utf8')
 
 // Overrides shared --ghost-type-family-sans / --ghost-action-label-family,
-// so it covers a palette-layer declaration beating a shared one.
+// so it covers a palette-layer declaration beating a shared one. The focus
+// override gives both modes one color: the shared sheet still declares that
+// property per mode, so the palette has to as well.
 const orchid = defineTheme({
   name: 'orchid',
   primary: 'oklch(0.55 0.2 320)',
@@ -29,6 +31,8 @@ const orchid = defineTheme({
   density: 'spacious',
   gradient: 'aurora',
   fontFamily: '"Inter", system-ui, sans-serif',
+  ink: 'tinted',
+  overrides: { 'border.focus': { light: '#a855f7', dark: '#a855f7' } },
 })
 
 const palettes = ['default', 'calm', 'mono', 'orchid'] as const

@@ -152,3 +152,35 @@ describe('getting started import table', () => {
     )
   })
 })
+
+describe('default theme recipe import table', () => {
+  it('pairs every opt-in recipe with the import it needs', () => {
+    // An app that adds a recipe for the wrong layer gets no style and no
+    // warning, so the "Which import each recipe needs" table must list each
+    // opt-in recipe under the headless import (or no component), not leave it
+    // to the first row, which sends readers to @ghostvue/themes/components.
+    const page = readFileSync(
+      resolve(process.cwd(), 'docs/themes/default.md'),
+      'utf8',
+    )
+    const rows = page
+      .split('{#recipe-imports}')[1]
+      ?.split(/\n#+ /)[0]
+      ?.split('\n')
+      .filter((line) => line.startsWith('| '))
+    const headless = rows?.find((row) => row.includes('`board.css`'))
+    const plain = rows?.find((row) => row.includes('`layout.css`'))
+    expect(headless).toContain('| `@ghostvue/vue`')
+    expect(plain).toContain('| No component')
+    for (const file of optInRecipeFiles()) {
+      const slug = file.replace(/^ghost-/, '').replace(/\.css$/, '')
+      const hasComponent = existsSync(
+        resolve(
+          process.cwd(),
+          `packages/vue/manifests/ghost-${slug}.manifest.json`,
+        ),
+      )
+      expect(hasComponent ? headless : plain, file).toContain(`\`${slug}.css\``)
+    }
+  })
+})

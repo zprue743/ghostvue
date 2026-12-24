@@ -667,6 +667,14 @@ export const ghostCodes = {
       'GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.',
     relatedDocs: './components/field.md#label-the-control',
   },
+  // Reserved range GHOST136–GHOST136: GhostDiff
+  GHOST136: {
+    level: 'warn',
+    title: 'Invalid GhostDiff contextLines',
+    message:
+      'GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.',
+    relatedDocs: './components/diff.md',
+  },
   // Reserved range GHOST150–GHOST159: GhostBarChart
   GHOST150: {
     level: 'warn',
@@ -763,6 +771,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // A label attribute passed to GhostField (docs/components/field.md#label-the-control).
   { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
+  // GhostDiff (docs/components/diff-spec.md).
+  { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST136' },
   // GhostBarChart (docs/components/bar-chart-spec.md).
   { component: 'GhostBarChart', first: 'GHOST150', last: 'GHOST159' },
 ]
