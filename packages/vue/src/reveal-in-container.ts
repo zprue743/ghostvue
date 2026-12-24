@@ -15,14 +15,17 @@ function scrollOffset(
   const top = (rect.top - outer.top) / scale - scroller.clientTop
   const height = rect.height / scale
   const room = scroller.clientHeight - height
-  if (top >= 0 && top <= room) {
+  // Engines snap `scrollTop` to whole or device pixels, so an item can stay
+  // clipped by a fraction of one after a reveal. That counts as shown.
+  if (top > -1 && top < room + 1) {
     return 0
   }
   if (align === 'center') {
     return top - Math.max(0, room / 2)
   }
-  // An item taller than the scroller shows its start.
-  return top < 0 || room < 0 ? top : top - room
+  // An item taller than the scroller shows its start. Rounded away from the
+  // item, so snapping does not leave its edge clipped.
+  return top < 0 || room < 0 ? Math.floor(top) : Math.ceil(top - room)
 }
 
 /** Scroll containers between `item` and `container`, innermost first. */

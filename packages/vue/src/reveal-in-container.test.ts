@@ -86,6 +86,16 @@ describe('revealInContainer', () => {
     expect(container.scrollTop).toBe(0)
   })
 
+  it('treats a fraction of a pixel as shown and scrolls whole pixels past it', () => {
+    const { container, row } = list()
+    container.scrollTop = 0.5
+    revealInContainer(row(0), container, 'nearest')
+    expect(container.scrollTop).toBe(0.5)
+    revealInContainer(row(5), container, 'nearest')
+    expect(container.scrollTop).toBe(20.5)
+    expect(isRevealedInContainer(row(5), container)).toBe(true)
+  })
+
   it('counts the border and undoes an enter transition scale', () => {
     const { container, row } = list({ scale: 0.5, border: 4 })
     revealInContainer(row(40), container, 'center')

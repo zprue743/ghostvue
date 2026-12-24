@@ -69,8 +69,9 @@ async function expectListInWindow(page: Page, side: 'above' | 'below') {
 async function expectOptionInList(page: Page, name: string) {
   await expect(async () => {
     const { list, item } = await geometry(page, name)
-    expect(item?.y).toBeGreaterThanOrEqual(list.y)
-    expect(item?.bottom).toBeLessThanOrEqual(list.bottom)
+    // Scroll positions snap to pixels, so allow a fraction of one.
+    expect(item?.y).toBeGreaterThan(list.y - 1)
+    expect(item?.bottom).toBeLessThan(list.bottom + 1)
   }).toPass({ timeout: 5000 })
 }
 
