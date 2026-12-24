@@ -303,14 +303,13 @@ test.describe('GhostSelect', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await page.goto(new URL('/select-reset.html', playground.url).href)
 
       const trigger = page.getByTestId('select-reset-trigger')
       const content = page.getByTestId('select-reset-content')
       const form = page.getByTestId('select-reset-form')
       const reset = page.getByTestId('select-reset-button')
       const model = page.getByTestId('select-reset-model')
-      await trigger.scrollIntoViewIfNeeded()
 
       const readForm = () =>
         form.evaluate((element) => ({
