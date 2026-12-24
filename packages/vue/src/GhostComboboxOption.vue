@@ -50,13 +50,9 @@ const optionId = useGhostId('ghost-combobox-option')
 
 const element = computed(() => resolveComboboxHtmlElement(hostRef.value))
 
-const resolvedTextValue = computed(() => {
-  if (props.textValue) {
-    return props.textValue
-  }
-  const el = element.value
-  return el?.textContent.trim() ?? props.value
-})
+function resolveTextValue(): string {
+  return props.textValue ?? element.value?.textContent.trim() ?? props.value
+}
 
 function getElement(): HTMLElement | null {
   return element.value
@@ -65,7 +61,7 @@ function getElement(): HTMLElement | null {
 const registered = { value: false }
 
 function syncRegistration(): void {
-  const text = props.textValue ?? resolvedTextValue.value
+  const text = resolveTextValue()
   const optionDisabled = props.disabled
   if (!registered.value) {
     context.registerOption(
@@ -89,10 +85,31 @@ watch(
   },
 )
 
+/*
+ * DOM text is not reactive, so without `textValue` the registered label has to
+ * be re-read when the rendered text changes in place (a locale switch, or text
+ * resolved by a component inside the slot, which never updates this one).
+ */
 watch(
-  [resolvedTextValue, () => props.textValue],
-  () => {
+  [element, () => props.textValue],
+  ([el, textValue], _previous, onCleanup) => {
     syncRegistration()
+    if (
+      !el ||
+      textValue !== undefined ||
+      typeof MutationObserver !== 'function'
+    ) {
+      return
+    }
+    const observer = new MutationObserver(syncRegistration)
+    observer.observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    onCleanup(() => {
+      observer.disconnect()
+    })
   },
   { flush: 'post' },
 )

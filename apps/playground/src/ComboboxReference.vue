@@ -56,6 +56,13 @@ function setOrder(values: string[], disabled: string[] = []): void {
   }))
 }
 
+/*
+ * In-place label fixture: the option has no `text-value`, and only its slot
+ * text changes, so the registered label must follow the rendered text.
+ */
+const relabelFruit = ref<string | undefined>()
+const relabelText = ref('Apple')
+
 function labelOf(value: string): string {
   return value.charAt(0).toUpperCase() + value.replace('-', ' ').slice(1)
 }
@@ -268,6 +275,30 @@ function labelOf(value: string): string {
         </GhostComboboxOption>
       </GhostComboboxContent>
     </GhostCombobox>
+
+    <h3 id="combobox-relabel-heading">Option label changed in place</h3>
+    <form data-testid="combobox-relabel-form" @submit.prevent>
+      <GhostCombobox v-model="relabelFruit" name="fruit">
+        <GhostComboboxInput
+          data-testid="combobox-relabel-input"
+          aria-labelledby="combobox-relabel-heading"
+          placeholder="Pick a fruit"
+        />
+        <GhostComboboxContent
+          data-testid="combobox-relabel-content"
+          :offset="6"
+        >
+          <GhostComboboxOption value="a">{{ relabelText }}</GhostComboboxOption>
+        </GhostComboboxContent>
+      </GhostCombobox>
+      <button
+        type="button"
+        data-testid="combobox-relabel-change"
+        @click="relabelText = 'Red apple'"
+      >
+        Rename Apple to Red apple
+      </button>
+    </form>
   </section>
 </template>
 
