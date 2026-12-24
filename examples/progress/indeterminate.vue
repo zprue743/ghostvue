@@ -20,7 +20,35 @@ import { GhostProgress } from '@ghostvue/vue'
 .ghost-progress :deep([data-part='indicator']) {
   background: CanvasText;
   block-size: 100%;
-  /* Headless path has no recipe animation; 40% is a static unknown-value stand-in. */
+}
+
+.ghost-progress[data-state='indeterminate'] :deep([data-part='indicator']) {
+  animation: progress-sweep 1.4s ease-in-out infinite;
   inline-size: 40%;
+}
+
+/* A logical margin sweeps from start to end in both writing directions. */
+@keyframes progress-sweep {
+  from {
+    margin-inline-start: -40%;
+  }
+
+  to {
+    margin-inline-start: 100%;
+  }
+}
+
+/* Nothing travels here: a full bar fades, and stays clear of the background. */
+@media (prefers-reduced-motion: reduce) {
+  .ghost-progress[data-state='indeterminate'] :deep([data-part='indicator']) {
+    animation: progress-pulse 1.4s ease-in-out infinite;
+    inline-size: 100%;
+  }
+}
+
+@keyframes progress-pulse {
+  50% {
+    opacity: 0.6;
+  }
 }
 </style>

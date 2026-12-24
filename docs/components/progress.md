@@ -57,10 +57,11 @@ only on this wrapper:
 
 `@ghostvue/themes` adds these to the headless `GhostProgress` API, which it forwards:
 
-| Prop   | Type                                                          | Default    | Description                                                                                                                                                                                                                                                                                                                               |
-| ------ | ------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tone` | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `"accent"` | Semantic color intent. success and warning fill with the status tokens, as on GhostBadge; there is no info tone. With success or warning, also say the status in text (label, valueText, or visible copy linked with aria-describedby): color alone is not enough. The default omits data-tone so CSS can treat a missing hook as accent. |
-| `size` | `'sm' \| 'md' \| 'lg'`                                        | `"md"`     | Track thickness. The default omits data-size so CSS can treat a missing hook as md.                                                                                                                                                                                                                                                       |
+| Prop     | Type                                                          | Default    | Description                                                                                                                                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tone`   | `'accent' \| 'neutral' \| 'danger' \| 'success' \| 'warning'` | `"accent"` | Semantic color intent. success and warning fill with the status tokens, as on GhostBadge; there is no info tone. With success or warning, also say the status in text (label, valueText, or visible copy linked with aria-describedby): color alone is not enough. The default omits data-tone so CSS can treat a missing hook as accent. |
+| `size`   | `'sm' \| 'md' \| 'lg'`                                        | `"md"`     | Track thickness. The default omits data-size so CSS can treat a missing hook as md.                                                                                                                                                                                                                                                       |
+| `active` | `boolean`                                                     | `false`    | Moves the fill while work continues between value updates. Visual only: the label, valueText, or visible copy still has to say what is happening. No effect while the bar is indeterminate or complete.                                                                                                                                   |
 
 <!-- @generated docs-api:themes/ghost-progress end -->
 
@@ -103,6 +104,27 @@ status in at least one of these places:
 `label="Syncing files"` with `tone="warning"` and nothing else is not enough:
 a screen reader hears "Syncing files" and never learns the job is behind.
 `label="Syncing files, retrying"` is.
+
+### Motion while a step runs {#active-motion}
+
+<GhostExample id="progress/active" />
+
+With a value, the fill is still between updates, so a long step can look stuck.
+Set `active` while work continues and a soft band crosses the fill. The value,
+the width, and what a screen reader hears do not change. Press **Pause** to see
+the motion stop, and **Finish step** until the release is done: a bar at `max`
+stops by itself.
+
+- Say what is happening in text. The example names the current step beside the
+  bar and in `valueText`; movement alone does not.
+- Clear `active` when the work pauses or fails, so a stopped task does not look
+  busy.
+- The band is inside the fill, so a bar at `0` shows no motion. Omit `value`
+  until there is progress to report, and the bar sweeps instead.
+
+Under `prefers-reduced-motion: reduce`, the band stays in place and pulses.
+For the same effect without the theme, see
+[Headless active motion](#headless-active-motion).
 
 Across the bundled themes, a value update takes 120 ms and an indeterminate
 sweep takes 700 ms. Under `prefers-reduced-motion: reduce`, the update takes
@@ -167,8 +189,66 @@ already render.
 
 <GhostExample id="progress/indeterminate" />
 
-The headless bar has no sweep animation, so the sample paints a static partial
-fill while the value is unknown.
+The headless bar ships no animation, so the sample brings its own. Copy its
+CSS: the fill sweeps from start to end in both writing directions, and under
+`prefers-reduced-motion: reduce` it fills the track and fades in place.
+
+### Headless active motion {#headless-active-motion}
+
+`active` belongs to the themed wrapper. On a headless bar, set an attribute of
+your own while work continues, and animate inside the fill:
+
+```vue
+<GhostProgress
+  label="Building images"
+  :value="40"
+  :data-active="isRunning ? '' : undefined"
+/>
+```
+
+```css
+.ghost-progress[data-active] [data-part='indicator'] {
+  overflow: hidden;
+}
+
+.ghost-progress[data-active] [data-part='indicator']::after {
+  animation: progress-active 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, Canvas, transparent);
+  block-size: 100%;
+  content: '';
+  display: block;
+  inline-size: 40%;
+  opacity: 0.6;
+}
+
+@keyframes progress-active {
+  from {
+    margin-inline-start: -40%;
+  }
+
+  to {
+    margin-inline-start: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ghost-progress[data-active] [data-part='indicator']::after {
+    animation: progress-active-pulse 1.4s ease-in-out infinite;
+    inline-size: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes progress-active-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+```
+
+In a scoped style block, wrap the indicator selector in `:deep()`, as the
+examples on this page do. Remove the attribute when the bar is complete; only
+the themed wrapper does that for you.
 
 ### Headless value text {#headless-value-text}
 
