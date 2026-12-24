@@ -15,7 +15,10 @@ import type {
   UseGhostCodeBlockOptions,
   UseGhostCodeBlockReturn,
 } from './ghost-code-block'
-import { hasTabbableDescendants } from './has-tabbable-descendants'
+import {
+  FOCUSABILITY_ATTRIBUTES,
+  hasTabbableDescendants,
+} from './has-tabbable-descendants'
 import { measureScrollOverflow } from './measure-scroll-overflow'
 import { useControllableState } from './use-controllable-state'
 import { useGhostClipboard } from './use-ghost-clipboard'
@@ -52,20 +55,6 @@ export function countCodeLines(code: string): number {
 function isValidFoldLines(value: number | undefined): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0
 }
-
-// Attributes that can change whether slot markup holds a tab stop. Mirrors
-// useGhostScrollArea so both apply the same tab-stop rule.
-const FOCUSABILITY_ATTRIBUTES = [
-  'disabled',
-  'tabindex',
-  'inert',
-  'hidden',
-  'aria-hidden',
-  'contenteditable',
-  'href',
-  'controls',
-  'type',
-]
 
 /*
  * Focusability attributes re-run the tab-stop rule; `class` and `style` can

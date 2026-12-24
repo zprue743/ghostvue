@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick, reactive } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 
 import type { GhostDiffExposed, GhostDiffLine } from './ghost-diff'
 import GhostDiff from './GhostDiff.vue'
@@ -247,6 +247,32 @@ describe('GhostDiff', () => {
       expect(viewport.attributes('tabindex')).toBeUndefined()
       expect(viewport.attributes('role')).toBeUndefined()
       expect(viewport.attributes('aria-label')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('follows controls that a component in the line slot adds or drops', async () => {
+      stubLayout(300)
+      const linked = ref(true)
+      // Reads its own state, so GhostDiff itself does not update.
+      const LineLink = defineComponent({
+        setup: () => () =>
+          linked.value ? h('a', { href: '#line' }, 'line') : h('span', 'line'),
+      })
+      const wrapper = mountDiff(
+        {},
+        { attachTo: document.body, slots: { line: () => h(LineLink) } },
+      )
+      await nextTick()
+      const tabindex = () => part(wrapper, 'viewport').attributes('tabindex')
+      expect(tabindex()).toBeUndefined()
+      linked.value = false
+      await vi.waitFor(() => {
+        expect(tabindex()).toBe('0')
+      })
+      linked.value = true
+      await vi.waitFor(() => {
+        expect(tabindex()).toBeUndefined()
+      })
       wrapper.unmount()
     })
   })

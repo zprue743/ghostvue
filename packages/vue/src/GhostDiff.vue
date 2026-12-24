@@ -3,7 +3,6 @@ import {
   computed,
   onBeforeUnmount,
   onMounted,
-  onUpdated,
   shallowRef,
   useAttrs,
   useTemplateRef,
@@ -21,7 +20,10 @@ import type {
   GhostDiffSlots,
 } from './ghost-diff'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import { hasTabbableDescendants } from './has-tabbable-descendants'
+import {
+  FOCUSABILITY_ATTRIBUTES,
+  hasTabbableDescendants,
+} from './has-tabbable-descendants'
 import { measureScrollOverflow } from './measure-scroll-overflow'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
 
@@ -143,12 +145,16 @@ const table = useTemplateRef<HTMLElement>('table')
  * Same tab-stop rule as GhostCodeBlock: the viewport is a named region and a
  * tab stop only after mount, only while it overflows sideways, and only when
  * nothing inside it can be focused. The table is a box as wide as its longest
- * line, so observing it also covers slot markup and web fonts that change
- * line widths.
+ * line, so observing its size also covers web fonts that change line widths.
+ * Its markup is observed too: a component in the `line` slot can add or drop a
+ * control on its own, with no update here and no change of size. The tab-stop
+ * attributes sit on the viewport, outside the observed table, so measuring
+ * cannot loop.
  */
 const overflow = shallowRef<'none' | 'horizontal'>('none')
 const tabStop = shallowRef(false)
 let resizeObserver: ResizeObserver | undefined
+let mutationObserver: MutationObserver | undefined
 let frame = 0
 
 function measure(): void {
@@ -172,26 +178,34 @@ onMounted(() => {
   if (typeof ResizeObserver === 'function') {
     resizeObserver = new ResizeObserver(scheduleMeasure)
   }
+  if (typeof MutationObserver === 'function') {
+    mutationObserver = new MutationObserver(scheduleMeasure)
+  }
   // The viewport and table come and go together with the changes.
   watch(
     [viewport, table],
     (elements) => {
       resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
       for (const element of elements) {
         if (element) resizeObserver?.observe(element)
+      }
+      if (table.value) {
+        mutationObserver?.observe(table.value, {
+          attributeFilter: [...FOCUSABILITY_ATTRIBUTES, 'class', 'style'],
+          childList: true,
+          subtree: true,
+        })
       }
       scheduleMeasure()
     },
     { immediate: true, flush: 'post' },
   )
 })
-// Covers a control that appears in or leaves the `line` slot without changing
-// a line's width. Measuring to the same result changes nothing, so this
-// cannot loop.
-onUpdated(scheduleMeasure)
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   resizeObserver?.disconnect()
+  mutationObserver?.disconnect()
 })
 
 const rootBindings = computed(() => ({
