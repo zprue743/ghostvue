@@ -199,6 +199,12 @@ The default, `ink: 'fixed'`, generates the same CSS as before.
   replaced: if one falls below 4.5:1 on a surface it is checked against,
   `defineTheme` throws and names the pair. `border.focus` needs 3:1 on
   `surface.bg`. Other borders are not checked, as with generated themes.
+- **Chart colors.** The four [chart series colors](../architecture/tokens.md#chart-colors)
+  are the same in every theme, so `defineTheme` does not check them on a
+  `surface.bg` or `surface.muted.bg` that you set. Check them yourself: 3:1 is
+  enough for lines and bars, and a label in a series' color needs 4.5:1. On this
+  example's light page, series 1 and 3 reach 4.1:1. To use your own, set
+  `--ghost-chart-series-0` to `--ghost-chart-series-3` in both modes.
 - **Status colors.** They take seeds, not overrides. `info` stays sky blue until you
   set `status.info`, as the example does; `success`, `warning` and `danger`
   work the same way.

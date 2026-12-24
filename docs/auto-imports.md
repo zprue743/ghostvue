@@ -180,9 +180,9 @@ const plan = ref<string | undefined>('team')
 
 - Import from `@ghostvue/themes/components`, not `@ghostvue/themes`. The main
   entry also loads `default.css`, which contains every recipe.
-- Load the palette with `ghostvue.css`, as above, rather than in Nuxt's own
-  `css` list. That option also makes the module prepare `@ghostvue/themes` for
-  server rendering.
+- The palette can go in Nuxt's own `css` list instead of `ghostvue.css`, for
+  example `'@ghostvue/themes/calm.css'`. Both work during server rendering.
+  See [Themed imports in headless mode](#themed-imports-in-headless-mode).
 - `ghostvue.css` accepts `'tokens'` for the default palette. Do not use
   `'default'` here, because `default.css` already contains every recipe.
 - The board, data grid, Gantt, query builder, and scheduler recipes work the

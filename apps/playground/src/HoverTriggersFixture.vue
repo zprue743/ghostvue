@@ -44,6 +44,50 @@ import {
     </GhostHoverCard>
   </section>
 
+  <!-- Tapped by the touch tests; a real `openDelay` keeps their timing honest. -->
+  <section aria-label="Touch triggers">
+    <GhostHoverCard>
+      <GhostHoverCardTrigger>Button preview</GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-button-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown from a button.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+
+    <GhostHoverCard>
+      <GhostHoverCardTrigger as="a" href="?visited=touch">
+        Link preview
+      </GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-link-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown from a link.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+
+    <!-- Stays on the page, as a client-side router's link does. -->
+    <GhostHoverCard>
+      <GhostHoverCardTrigger as="a" href="?visited=route" @click.prevent>
+        Route preview
+      </GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-route-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown from a link that keeps the page.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+  </section>
+
   <section aria-label="Tooltip links">
     <button type="button">Before tooltip link</button>
     <GhostTooltip :delay-duration="100" :close-delay="100">

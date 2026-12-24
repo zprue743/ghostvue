@@ -13,6 +13,27 @@ The delay lets the pointer move from the trigger into the card, and the card
 stays open while focus is inside. Press `Escape` to dismiss it. Put essential
 information on the page so it remains available without opening the preview.
 
+## Touch screens {#touch}
+
+A hover card is for a mouse and a keyboard, and has no tap behavior of its own.
+A tap on a link trigger follows the link. The tap also focuses the link, so if
+the trigger is still on screen after `openDelay`, the card opens. That happens
+when the next page is slow to load, and when a client-side route keeps the
+trigger. A tap on a button trigger opens the card only where the browser focuses
+a tapped button. Give people on a touch screen another way to the same content:
+
+- Keep what they need to use the page on the page itself.
+- Put the rest in a [`GhostPopover`](./popover.md), which opens on a tap, a
+  click, `Enter` or `Space`.
+
+<GhostExample id="hover-card/touch" />
+
+Each name is a link with a hover card, the review status stays on the page, and
+**Details** opens the same details in a popover. The button is there on every
+screen, so nothing has to detect touch, and it also works on a laptop with a
+touch screen. To show it only where there is a touch screen, hide it by default
+and reveal it inside `@media (any-pointer: coarse)`.
+
 ## Advanced: headless composition
 
 ### Basic use
