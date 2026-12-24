@@ -274,6 +274,10 @@ Approved by @zprue743 on 2026-12-06, target 0.6.0.
 
 - **No layout components.** The app shell and three-pane layouts stay
   documented recipes on the new docs page, starting from section 2.
+  _Narrowed on 2026-12-24:_ @zprue743 approved a navigation shell for 0.8.0,
+  because switching between a rail and a drawer is behavior, not layout. See
+  the [GhostNavigationShell specification](/specs/navigation-shell). The app
+  shell recipe stays for apps that want only CSS.
 - **Names.** `data-layout="stack | inline | grid"` and a namespaced
   `data-layout-gap="sm | md | lg"`, so the utility cannot collide with an
   app's own `data-gap` attribute. `--ghost-layout-min` sets the grid track
