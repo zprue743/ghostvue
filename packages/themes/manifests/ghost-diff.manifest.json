@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostDiff",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed diff around @ghostvue/vue GhostDiff: the code block's frame, header and mono type, success and danger tints with a solid edge on added and removed rows, muted line numbers, and muted skipped-line markers. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
+  "summary": "Styled diff of two texts with tinted added and removed lines.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "title",
+      "props": [],
+      "description": "Forwarded title slot."
+    },
+    {
+      "name": "actions",
+      "props": [],
+      "description": "Forwarded actions slot."
+    },
+    {
+      "name": "line",
+      "props": [],
+      "description": "Forwarded line slot with the line being rendered."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root of the inner headless component."
+    },
+    {
+      "name": "added",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of added lines."
+    },
+    {
+      "name": "removed",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of removed lines."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Headless root (ghost-diff) inside a block div.ghost-themed-scope wrapper. The recipe reaches the other parts through child combinators only."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-type-family-mono",
+        "description": "Font of the lines."
+      },
+      {
+        "name": "--ghost-status-success-bg",
+        "description": "Tint of added rows."
+      },
+      {
+        "name": "--ghost-status-success-fg",
+        "description": "Sign and edge of added rows."
+      },
+      {
+        "name": "--ghost-status-danger-bg",
+        "description": "Tint of removed rows."
+      },
+      {
+        "name": "--ghost-status-danger-fg",
+        "description": "Sign and edge of removed rows."
+      },
+      {
+        "name": "--ghost-surface-muted-bg",
+        "description": "Background of skipped-line markers."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "diff/file-change",
+    "diff/highlighted",
+    "diff/prose"
+  ],
+  "spec": {
+    "path": "docs/components/diff-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

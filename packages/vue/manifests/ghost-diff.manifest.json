@@ -1,0 +1,208 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostDiff",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless diff of two texts. Compares them line by line without a dependency and renders a native table with old and new line numbers, a sign with a text equivalent for each added or removed line, a few unchanged lines around each change, and a marker for each skipped run. Lines that differ only in their line ending are reported in a note. The line slot takes markup from the consumer's highlighter; there is no v-html and no bundled highlighter.",
+  "summary": "Added and removed lines between two texts, with context.",
+  "props": [
+    {
+      "name": "after",
+      "type": "string",
+      "required": true,
+      "description": "The new text. An empty string means every line of `before` is removed (a\ndeleted file).",
+      "deprecated": false
+    },
+    {
+      "name": "before",
+      "type": "string",
+      "required": true,
+      "description": "The old text. An empty string means there was no text, so every line of\n`after` is added (a new file).",
+      "deprecated": false
+    },
+    {
+      "name": "contextLines",
+      "type": "number",
+      "default": 3,
+      "required": false,
+      "description": "Unchanged lines kept on each side of a change. A whole number of 0 or\nmore, or `Infinity` to show every line. Any other value warns in\ndevelopment and `3` is used.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostDiffMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults. Read at render.",
+      "deprecated": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": false,
+      "description": "Header title, usually a file name. Also part of the table's accessible\nname, so pass it when a page has more than one diff. Replaces the native\n`title` attribute.",
+      "deprecated": false
+    },
+    {
+      "name": "wrap",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "`false` keeps each line on one row and scrolls sideways. `true` wraps long\nlines, which suits prose. Spaces and tabs are preserved in both.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "actions",
+      "props": [],
+      "description": "Controls for the whole diff, after the summary in the header."
+    },
+    {
+      "name": "line",
+      "props": [
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line being rendered."
+        }
+      ],
+      "description": "Replaces the text of one line, for highlighted tokens. Phrasing content\nonly, with the same characters as `line.text` and no line break."
+    },
+    {
+      "name": "title",
+      "props": [],
+      "description": "Replaces the title text, for example with a heading. The accessible name\nof the table still comes from the `title` prop, so pass both."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "added",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of added lines."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element; `null` before mount and after unmount."
+    },
+    {
+      "name": "removed",
+      "kind": "property",
+      "type": "number",
+      "description": "Number of removed lines."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Diff container (div, no role). Consumer class, style and other attributes land here. Carries data-wrap."
+      },
+      {
+        "name": "header",
+        "description": "Title, summary and the actions slot. Always rendered. No role."
+      },
+      {
+        "name": "title",
+        "description": "Title text or the title slot, when either is given."
+      },
+      {
+        "name": "summary",
+        "description": "Counts of added and removed lines in words, or messages.noChanges."
+      },
+      {
+        "name": "note",
+        "description": "Paragraph under the header when lines shown as unchanged end differently in the two texts."
+      },
+      {
+        "name": "viewport",
+        "description": "Horizontal scroll container with dir=ltr. A named region and tab stop only after mount, while it overflows sideways and holds no focusable content. Absent when no line changed."
+      },
+      {
+        "name": "table",
+        "description": "Native table named by messages.label(title), with one row per shown line. Its column headers are visually hidden."
+      },
+      {
+        "name": "line",
+        "description": "Table row of one line. data-change says what happened to it."
+      },
+      {
+        "name": "gap",
+        "description": "Table row that stands for a run of skipped unchanged lines, with visible text."
+      },
+      {
+        "name": "before-line",
+        "description": "Cell with the line number in the old text; empty for an added line."
+      },
+      {
+        "name": "after-line",
+        "description": "Cell with the line number in the new text; empty for a removed line."
+      },
+      {
+        "name": "change",
+        "description": "Cell with the plus or minus sign, hidden from assistive technology, and its visually hidden text equivalent."
+      },
+      {
+        "name": "content",
+        "description": "Cell around the line's text."
+      },
+      {
+        "name": "text",
+        "description": "<code> with translate=no that holds the line's text or the line slot. The only selectable content of the table."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-change",
+        "values": [
+          "added",
+          "removed",
+          "unchanged"
+        ],
+        "description": "On each line row."
+      },
+      {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "horizontal"
+        ],
+        "description": "On the viewport: measured horizontal overflow, none on the server."
+      },
+      {
+        "name": "data-wrap",
+        "values": [],
+        "description": "On the root while wrap is true."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {
+      "Tab": "Moves through header actions, then the viewport when it is a tab stop, or controls in the line slot.",
+      "Shift+Tab": "Moves through the same stops in reverse.",
+      "ArrowLeft": "Native scrolling of the focused viewport.",
+      "ArrowRight": "Native scrolling of the focused viewport."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "diff/headless"
+  ],
+  "spec": {
+    "path": "docs/components/diff-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
