@@ -63,7 +63,7 @@ unresolvedQuestions: []
 > retyped. Without it, reopening still starts from the current value. See the
 > [Rejected draft text amendment](#grid-rejected-draft-amendment).
 
-> **Amendment (proposed 2026-12-24, awaiting maintainer review):** header and
+> **Amendment (approved 2026-12-24, not yet implemented):** header and
 > body cells carry `data-column-id`, a column may set `align: 'start' | 'end'`
 > (reflected as `data-align` and styled by the recipe), column widths are set
 > with documented CSS on `[data-column-id]`, and the recipe keeps a long cell
@@ -862,7 +862,7 @@ leaving the editor: the editor and draft remain when the user comes back.
   the remembered active cell, `data-editing="true"` while its editor is open,
   `data-readonly="true"` for read-only cells, and `data-invalid="true"` for
   cells with a `cellErrors` entry. Consumer `class` and `style` merge; they are
-  never overwritten. The proposed
+  never overwritten. The approved
   [Column hooks amendment](#grid-column-hooks-amendment) adds
   `data-column-id` and `data-align` to header and body cells.
 - **Scroll container.** The grid does not create a scroll container. An
@@ -1839,16 +1839,20 @@ The implementation PR adds:
 - **Manual:** no new manual check before `stable`; the existing NVDA + Firefox
   and VoiceOver + Safari review includes reopening a rejected edit.
 
-## Column hooks amendment (proposed) {#grid-column-hooks-amendment}
+## Column hooks amendment (approved) {#grid-column-hooks-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-24, awaiting maintainer review.** Not implemented. This
-> section records a contract for review. It adds one styling hook, one
-> optional column field with its reflected hook, a documented way to size
-> columns, and a recipe rule that keeps a long cell error from widening its
-> column. The implementation carries minor Changesets for `@ghostvue/vue` and
-> `@ghostvue/themes`. Until it is approved, the sections above stay the
-> contract.
+> **Approved by @zprue743 on 2026-12-24.** The amendment text merged in
+> [PR #990](https://github.com/zprue743/ghostvue/pull/990), after an independent
+> review, is accepted as written, including the proposed answers to the review
+> questions. **Not yet implemented**: until it ships, the grid renders neither
+> hook. This is design approval only: it assigns no implementation release and
+> is not merge approval of any implementation.
+>
+> The amendment adds one styling hook, one optional column field with its
+> reflected hook, a documented way to size columns, and a recipe rule that
+> keeps a long cell error from widening its column. The implementation carries
+> minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ### Problem {#grid-column-hooks-problem}
 
@@ -2007,7 +2011,7 @@ align with CSS on `data-column-id` alone.
 
 ### Column width {#grid-column-hooks-width}
 
-**Proposed: documented CSS on `[data-column-id]`, no `width` field.** The
+**Documented CSS on `[data-column-id]`, no `width` field.** The
 application sets the width on the column's header cell, which is in the
 grid's first row:
 
@@ -2179,7 +2183,7 @@ the union to a shared type, if the table adopts it, is a type-only change.
 
 ### Review questions {#grid-column-hooks-questions}
 
-None blocks approval; each has a proposed answer.
+Resolved 2026-12-24: both proposed answers are accepted as written.
 
 #### Width input {#grid-column-hooks-width-question}
 
