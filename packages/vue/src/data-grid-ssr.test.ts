@@ -97,4 +97,16 @@ describe('GhostDataGrid SSR', () => {
     )
     expect(html).toContain('data-invalid="true"')
   })
+
+  it('renders an entry with draftText exactly like one without', async () => {
+    const message = 'Build estimate not saved.'
+    const html = await render(tasks, [
+      { rowId: 'build', columnId: 'estimate', message, draftText: '12' },
+    ])
+    expect(html).toBe(
+      await render(tasks, [{ rowId: 'build', columnId: 'estimate', message }]),
+    )
+    expect(html).not.toContain('<input')
+    expect(html).not.toContain('12')
+  })
 })

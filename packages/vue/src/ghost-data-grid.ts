@@ -38,7 +38,8 @@ export interface DataGridColumnDef<TData> {
   /** Whether a body cell opens the editor. Evaluated per row. @default false */
   editable?: boolean | ((row: TData, rowId: DataTableRowId) => boolean)
   /**
-   * Text the editor opens with. Also the baseline for "changed" (E4) and for
+   * Text the editor opens with, unless the cell's `cellErrors` entry carries
+   * `draftText`. Always the baseline for "changed" (E4) and for
    * external-change invalidation (E7). Must be pure and deterministic.
    * @default value == null ? '' : String(value)
    */
@@ -90,6 +91,18 @@ export interface DataGridEditRequest {
 export interface DataGridCellError extends DataGridCellKey {
   /** Complete, localized sentence. Shown visibly and announced once. */
   message: string
+  /**
+   * Text the editor opens with while this entry is present, usually the
+   * rejected `DataGridEditRequest.draftText`. Read only when the editor opens,
+   * used exactly as given (not trimmed, not passed through `toDraftText`), and
+   * never announced. When absent, the editor opens from the current value.
+   *
+   * Building entries with `{ ...request, message }` copies the request's
+   * `draftText` into the entry; list `rowId`, `columnId`, and `message`
+   * instead to keep reopening from the current value.
+   * @default undefined
+   */
+  draftText?: string | undefined
 }
 
 export interface UseGhostDataGridOptions<TData> {
@@ -138,7 +151,8 @@ export interface GhostDataGridProps<TData> {
   getRowId: DataTableGetRowId<TData>
   /**
    * App-controlled messages shown on cells; the grid never adds or clears
-   * entries.
+   * entries. An entry's optional `draftText` is the text its editor reopens
+   * with.
    * @default []
    */
   cellErrors?: readonly DataGridCellError[]

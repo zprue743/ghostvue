@@ -67,8 +67,13 @@ editor with the whole value selected.
 
 The [edit request](#edit-request) names the cell and carries the previous
 value and the draft text, which your app parses. The editor starts from the
-column's `toDraftText` result, the value as a string by default, and "changed"
-means the text differs from that starting text.
+column's `toDraftText` result, the value as a string by default, unless the
+cell's `cellErrors` entry hands back rejected text (see
+[Accept or reject an edit](#accept-reject)). "Changed" is measured against the
+stored value's text, the column's `toDraftText` result for the current value,
+not against whatever the editor opened with. After the editor reopens from an
+entry's `draftText`, a draft that differs from that text counts as changed
+too.
 
 ## Accept or reject an edit {#accept-reject}
 
@@ -82,9 +87,43 @@ column ID, and a message. Write the message as a full sentence that names the
 row, such as "Test estimate not saved: a task can take at most 20 days." The
 grid shows it in the cell, references it from the cell's description, marks
 the cell `data-invalid="true"`, and announces each new entry once through its
-polite status element. Remove the entry on the next proposal for that cell.
-Reopening the editor starts from the current value and marks the editor
-invalid.
+polite status element. Remove the entry when you accept a value for that
+cell. Reopening the editor marks it invalid.
+
+By default, reopening starts from the current value. To let people fix a typo
+instead of retyping, copy the rejected request's `draftText` into the entry,
+as the example above does. While the entry carries `draftText`, every way of
+opening that cell's editor starts from that text, wholly selected; `End` or an
+arrow key moves to the typo without replacing it. The grid reads the entry
+only when the editor opens, so updating the entry while the editor is open
+never replaces what the user is typing, and `Escape` discards the session
+without touching your entry. Write the message so it says the text was not
+saved, because the editor now shows the rejected text rather than the stored
+value.
+
+- **Retry.** `Enter` or `Tab` on the reopened text without typing proposes it
+  again, with `previousValue` still the stored value.
+- **Give up.** Replacing the text with the stored value proposes once, with
+  `draftText` equal to the stored value's text. Treat a request that parses to
+  the stored value as giving up: remove the entry and skip the save.
+- **Clear it.** Remove the entry, or its `draftText`, when you accept a value
+  for the cell or apply an external change to it. Otherwise the editor
+  reopens from stale text, and `Enter` proposes it against the new value.
+- **Leave it out** when the typed text is not worth keeping, such as a
+  conflict where the user should start from the new stored value.
+
+`DataGridEditRequest` also has a `draftText` field, so an entry built by
+spreading the request, such as `{ ...request, message }`, already carries
+`draftText`, and the type check does not flag it. Now that
+`DataGridCellError` has a `draftText` field, editors for such entries reopen
+from the rejected text. To keep reopening from the current value, list the fields:
+
+```ts
+cellErrors.value = [
+  ...others,
+  { rowId: request.rowId, columnId: request.columnId, message },
+]
+```
 
 Saves can finish out of order. The estimate example above queues saves per
 cell, so the cell always ends with what the server accepted last and a newer
@@ -339,6 +378,10 @@ for the editing cell, and render the status message in a polite status element
 outside the grid. `GhostDataGrid` is the supported path; custom markup that
 drops a bag or reorders cells is unsupported.
 
+The bag from `getEditorProps()` carries no `value`: the grid fills the input
+once when it mounts, from the entry's `draftText` or the current value, so a
+re-render never overwrites typed text. Do not bind a `value` of your own.
+
 | Member                      | Use                                                            |
 | --------------------------- | -------------------------------------------------------------- |
 | `rows`, `columns`           | Rows and columns to render, in order.                          |
@@ -357,12 +400,12 @@ drops a bag or reorders cells is unsupported.
 
 <!-- Source: packages/vue/manifests/ghost-data-grid.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop         | Type                                  | Default  | Description                                                                                              |
-| ------------ | ------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------- |
-| `cellErrors` | `readonly DataGridCellError[]`        | `"[]"`   | App-controlled messages shown on cells; the grid never adds or clears entries.                           |
-| `columns`    | `readonly DataGridColumnDef<TData>[]` | Required | Column definitions in reading order. Column IDs must be unique.                                          |
-| `data`       | `readonly TData[]`                    | Required | Consumer-owned rows in display order. Never sorted, cloned, or mutated.                                  |
-| `getRowId`   | `DataTableGetRowId<TData>`            | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique. |
+| Prop         | Type                                  | Default  | Description                                                                                                                                       |
+| ------------ | ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cellErrors` | `readonly DataGridCellError[]`        | `"[]"`   | App-controlled messages shown on cells; the grid never adds or clears entries. An entry's optional draftText is the text its editor reopens with. |
+| `columns`    | `readonly DataGridColumnDef<TData>[]` | Required | Column definitions in reading order. Column IDs must be unique.                                                                                   |
+| `data`       | `readonly TData[]`                    | Required | Consumer-owned rows in display order. Never sorted, cloned, or mutated.                                                                           |
+| `getRowId`   | `DataTableGetRowId<TData>`            | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.                                          |
 
 | Event         | Payload               | Description                                                                                                                                                                                               |
 | ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -376,18 +419,18 @@ drops a bag or reorders cells is unsupported.
 
 ### Column options {#column-options}
 
-| Option                       | Description                                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `id`                         | Unique column ID, used in edit requests, errors, and `focusCell`.                                     |
-| `header`                     | Column header text.                                                                                   |
-| `accessorKey` / `accessorFn` | Reads the cell value from the row.                                                                    |
-| `cell`                       | Renders display content. Receives the value, row, `editable`, and `error`.                            |
-| `rowHeader`                  | Renders this column's cells as row headers. One column at most.                                       |
-| `editable`                   | `true`, or a function of the row. Defaults to read-only.                                              |
-| `toDraftText`                | Text the editor starts from, and the baseline for "changed". Defaults to the value as text.           |
-| `editorLabel`                | Function returning the editor name. Defaults to the header and row header, such as "Estimate, Build". |
-| `editorInputMode`            | `inputmode` for the editor, such as `numeric`.                                                        |
-| `meta`                       | Your own data, passed through untouched.                                                              |
+| Option                       | Description                                                                                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                         | Unique column ID, used in edit requests, errors, and `focusCell`.                                                                           |
+| `header`                     | Column header text.                                                                                                                         |
+| `accessorKey` / `accessorFn` | Reads the cell value from the row.                                                                                                          |
+| `cell`                       | Renders display content. Receives the value, row, `editable`, and `error`.                                                                  |
+| `rowHeader`                  | Renders this column's cells as row headers. One column at most.                                                                             |
+| `editable`                   | `true`, or a function of the row. Defaults to read-only.                                                                                    |
+| `toDraftText`                | Text the editor starts from, unless the cell's entry has `draftText`, and always the baseline for "changed". Defaults to the value as text. |
+| `editorLabel`                | Function returning the editor name. Defaults to the header and row header, such as "Estimate, Build".                                       |
+| `editorInputMode`            | `inputmode` for the editor, such as `numeric`.                                                                                              |
+| `meta`                       | Your own data, passed through untouched.                                                                                                    |
 
 ### Edit request {#edit-request}
 
@@ -397,6 +440,14 @@ drops a bag or reorders cells is unsupported.
 | `columnId`      | ID of the edited column.                              |
 | `previousValue` | The cell value when the editor opened.                |
 | `draftText`     | The editor's text. Parse and validate it in your app. |
+
+### Cell error {#cell-error}
+
+| Field                 | Description                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `rowId`, `columnId`   | The cell the entry belongs to. The first entry for a cell wins.                                   |
+| `message`             | Full sentence shown in the cell, used as its description, and announced once.                     |
+| `draftText`, optional | Text the editor opens with while the entry is present, used exactly as given and never announced. |
 
 ### Template ref {#template-ref}
 

@@ -616,6 +616,304 @@ describe('GhostDataGrid editing', () => {
   })
 })
 
+describe('GhostDataGrid reopening from draftText', () => {
+  const MESSAGE = 'Build estimate not saved: enter 1 to 10 days.'
+  const buildError = (draftText?: string): DataGridCellError =>
+    draftText === undefined
+      ? { rowId: 'build', columnId: 'estimate', message: MESSAGE }
+      : { rowId: 'build', columnId: 'estimate', message: MESSAGE, draftText }
+
+  /* Rejects every proposal and hands its text back, as the guide shows. */
+  function mountRejecting() {
+    return mountGrid({
+      onEditRequest: (request, harness) => {
+        harness.cellErrors.value = Object.freeze([
+          Object.freeze({
+            rowId: request.rowId,
+            columnId: request.columnId,
+            message: MESSAGE,
+            draftText: request.draftText,
+          }),
+        ])
+      },
+    })
+  }
+
+  async function reject(text: string) {
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type(text)
+    await key(editorInput(), 'Enter')
+    await settle()
+  }
+
+  const selection = () => [
+    editorInput().selectionStart,
+    editorInput().selectionEnd,
+  ]
+
+  it('Enter, F2 and a second press open the rejected text wholly selected', async () => {
+    mountRejecting()
+    await reject('12')
+    const target = cell('Build', 'Estimate')
+    expect(document.activeElement).toBe(target)
+    expect(target.textContent).toMatch(/^\s*3 /)
+
+    await key(target, 'Enter')
+    expect(document.activeElement).toBe(editorInput())
+    expect(editorInput().value).toBe('12')
+    expect(selection()).toEqual([0, 2])
+    expect(editorInput().getAttribute('aria-invalid')).toBe('true')
+    const describedBy = required(
+      editorInput().getAttribute('aria-describedby'),
+      'aria-describedby',
+    )
+    expect(byId(describedBy).textContent.trim()).toBe(MESSAGE)
+    await key(editorInput(), 'Escape')
+
+    await key(target, 'F2')
+    expect(editorInput().value).toBe('12')
+    expect(selection()).toEqual([0, 2])
+    await key(editorInput(), 'Escape')
+
+    await click(target)
+    expect(document.activeElement).toBe(editorInput())
+    expect(editorInput().value).toBe('12')
+    expect(selection()).toEqual([0, 2])
+  })
+
+  it('Enter on the untouched reopened text proposes it again, once', async () => {
+    const { requests } = mountRejecting()
+    await reject('12')
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(2)
+    expect(requests[1]).toEqual({
+      rowId: 'build',
+      columnId: 'estimate',
+      previousValue: 3,
+      draftText: '12',
+    })
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+  })
+
+  it('Tab on the untouched reopened text proposes it again, once', async () => {
+    const { requests } = mountRejecting()
+    await reject('12')
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await key(editorInput(), 'Tab')
+    byId('after').focus()
+    await settle()
+    expect(requests).toHaveLength(2)
+    expect(requests[1]).toEqual({
+      rowId: 'build',
+      columnId: 'estimate',
+      previousValue: 3,
+      draftText: '12',
+    })
+  })
+
+  it('retyping the stored value gives up on the rejected text with one proposal', async () => {
+    const { requests, cellErrors } = mountGrid({
+      cellErrors: [buildError('12')],
+      onEditRequest: (request, harness) => {
+        // Text that parses to the stored value: remove the entry, skip the save.
+        if (Number(request.draftText) === request.previousValue) {
+          harness.cellErrors.value = []
+        }
+      },
+    })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+    await type('3')
+    await key(editorInput(), 'Enter')
+    await settle()
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '3',
+      },
+    ])
+    expect(cellErrors.value).toEqual([])
+    expect(target.hasAttribute('data-invalid')).toBe(false)
+    expect(document.activeElement).toBe(target)
+    // Without the entry the next opening is an ordinary E4 session.
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('3')
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(1)
+  })
+
+  it('reads the entry once: later changes leave the value and selection alone', async () => {
+    const { cellErrors } = mountGrid({ cellErrors: [buildError('12')] })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    const input = editorInput()
+    await type('125')
+    input.setSelectionRange(1, 2)
+
+    cellErrors.value = [
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        message: 'Changed.',
+        draftText: '99',
+      },
+    ]
+    await settle()
+    expect(editorInput()).toBe(input)
+    expect(input.value).toBe('125')
+    expect(selection()).toEqual([1, 2])
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(
+      byId(
+        required(input.getAttribute('aria-describedby'), 'describedby'),
+      ).textContent.trim(),
+    ).toBe('Changed.')
+
+    cellErrors.value = []
+    await settle()
+    expect(input.value).toBe('125')
+    expect(selection()).toEqual([1, 2])
+    expect(input.hasAttribute('aria-invalid')).toBe(false)
+    expect(input.hasAttribute('aria-describedby')).toBe(false)
+
+    cellErrors.value = [buildError('77')]
+    await settle()
+    expect(input.value).toBe('125')
+    expect(selection()).toEqual([1, 2])
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('an entry that arrives while the editor is open does not replace the draft', async () => {
+    const { cellErrors } = mountGrid()
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type('8')
+    cellErrors.value = [buildError('12')]
+    await settle()
+    expect(editorInput().value).toBe('8')
+    expect(editorInput().getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('after focusCell or an outside press discards, the next opening starts from draftText', async () => {
+    const { grid, requests } = mountGrid({ cellErrors: [buildError('12')] })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type('15')
+    required(grid.value, 'grid').focusCell({
+      rowId: 'build',
+      columnId: 'estimate',
+    })
+    await settle()
+    expect(editor()).toBeNull()
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+
+    await type('15')
+    await click(cell('Test', 'Owner'))
+    expect(editor()).toBeNull()
+    target.focus()
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+    expect(requests).toEqual([])
+  })
+
+  it('Escape emits nothing and leaves cellErrors and data unchanged', async () => {
+    const errors = Object.freeze([Object.freeze(buildError('12'))])
+    const { requests, cellErrors, data } = mountGrid({ cellErrors: errors })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type('15')
+    await key(editorInput(), 'Escape')
+    expect(document.activeElement).toBe(target)
+    expect(target.textContent).toMatch(/^\s*3 /)
+    expect(requests).toEqual([])
+    expect(cellErrors.value).toBe(errors)
+    expect(cellErrors.value[0]).toEqual(buildError('12'))
+    expect(data.value).toBe(TASKS)
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+  })
+
+  it('announces a new entry with draftText once; changing only draftText announces nothing', async () => {
+    const { cellErrors } = mountGrid()
+    const status = query('[data-part="status"]')
+    cellErrors.value = [buildError('12')]
+    await settle()
+    expect(status.textContent.trim()).toBe(MESSAGE)
+    expect(status.textContent).not.toContain('12')
+
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver((records) => changes.push(...records))
+    observer.observe(status, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    cellErrors.value = [buildError('99')]
+    await settle()
+    cellErrors.value = [buildError()]
+    await settle()
+    observer.disconnect()
+    expect(changes).toEqual([])
+    expect(status.textContent.trim()).toBe(MESSAGE)
+  })
+})
+
+describe('GhostDataGrid hydration', () => {
+  it('hydrates an entry with draftText without warnings or an editor', async () => {
+    const { createSSRApp } = await import('vue')
+    const { renderToString } = await import('vue/server-renderer')
+    const app = () =>
+      createSSRApp({
+        render: () =>
+          h(
+            GhostDataGrid<Task>,
+            {
+              'aria-label': 'Sprint tasks',
+              data: TASKS,
+              columns: COLUMNS,
+              getRowId: (task: Task) => task.id,
+              cellErrors: [
+                {
+                  rowId: 'build',
+                  columnId: 'estimate',
+                  message: 'Build estimate not saved.',
+                  draftText: '12',
+                },
+              ],
+            },
+            { empty: () => 'No tasks.' },
+          ),
+      })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(app())
+    document.body.append(container)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const instance = app()
+    instance.mount(container)
+    await nextTick()
+    const logged = [...warn.mock.calls, ...error.mock.calls].map((call) =>
+      String(call[0]),
+    )
+    expect(logged).toEqual([])
+    expect(container.querySelector('input')).toBeNull()
+    instance.unmount()
+  })
+})
+
 describe('GhostDataGrid status announcements', () => {
   const status = () => query('[data-part="status"]')
 

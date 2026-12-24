@@ -59,6 +59,37 @@ const missingMessage: DataGridCellError = {
 }
 markUsed(missingMessage)
 
+// `draftText` is optional, accepts an explicit `undefined` under
+// `exactOptionalPropertyTypes`, and reads back as `string | undefined`.
+const withDraftText: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+  draftText: '12',
+}
+const withoutDraftText: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+}
+const explicitUndefined: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+  draftText: undefined,
+}
+const readDraftText: string | undefined = withDraftText.draftText
+// @ts-expect-error draftText may be absent, so it is not always a string
+const requiredDraftText: string = withoutDraftText.draftText
+const wrongDraftText: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+  // @ts-expect-error draftText is text, not the parsed value
+  draftText: 12,
+}
+markUsed(explicitUndefined, readDraftText, requiredDraftText, wrongDraftText)
+
 const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
   data: [] as readonly Task[],
   columns,
