@@ -336,6 +336,26 @@ To use your app's own colors, set `--ghost-chart-series-0` to
 same minimums. See [chart colors](../architecture/tokens.md#chart-colors) for
 the tokens to use for grid lines, labels and status.
 
+In forced colors (such as a Windows contrast theme), the browser does not
+replace colors set on the chart's SVG parts. The palettes map their own tokens
+to system colors there, but a color your app sets, a fixed fallback on an
+unthemed page or a muted `fill` on the axis text stays as it is on the forced
+background and can lose its contrast. If you color these parts, set them to
+the forced text color too; marker shape and dash then tell the series apart.
+The examples do this:
+
+```css
+@media (forced-colors: active) {
+  .my-chart [data-series-index] {
+    color: CanvasText;
+  }
+  .my-chart [data-part='tick'],
+  .my-chart [data-part='axis-title'] {
+    fill: CanvasText;
+  }
+}
+```
+
 ## Styling hooks {#styling}
 
 `data-part` values: `root`, `legend`, `legend-item`, `legend-sample`,
@@ -355,8 +375,11 @@ The focused cell's own box is the focus indicator: style
 column band for a missing value) with at least 3:1 contrast. Forced colors
 removes box-shadows and replaces backgrounds, so if the ring is a box-shadow,
 draw it as an outline under `@media (forced-colors: active)`; the examples use
-a `Highlight` outline. Give `plot` a height in CSS; the chart measures it.
-The examples carry a complete stylesheet to copy.
+a `Highlight` outline. The same applies to a box-shadow ring on
+`[data-part='cell'][data-opened]`; the examples draw a `CanvasText` outline
+there, which the focus outline replaces while the opened cell has focus.
+Give `plot` a height in CSS; the chart measures it. The examples carry a
+complete stylesheet to copy.
 
 The chart reads these lengths from the root once per measurement, in pixels:
 `--ghost-line-chart-y-axis-width` (40px), `--ghost-line-chart-x-axis-height`
