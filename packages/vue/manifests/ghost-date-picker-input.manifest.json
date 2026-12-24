@@ -64,8 +64,26 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "input",
+        "description": "The native text input; data-input-part names single, start or end."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The input has errors or the consumer marked it invalid."
+      },
+      {
+        "name": "disabled",
+        "description": "The input is disabled."
+      },
+      {
+        "name": "readonly",
+        "description": "The input is readonly."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

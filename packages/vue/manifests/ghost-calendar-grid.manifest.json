@@ -97,7 +97,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "grid",
+        "description": "The role=grid element holding the weekday row and the week rows of cells."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

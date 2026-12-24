@@ -1,0 +1,195 @@
+/*
+ * Themed GhostNavigationShell: a two-column grid with a sticky rail in the wide
+ * layout, one column in the narrow one. The drawer keeps ghost-drawer.css.
+ *
+ * Until the shell mounts it has no [data-shell-layout], and the media queries
+ * below pick the layout so a server-rendered page paints the right one first.
+ * Their widths repeat `ghostNavigationShellBreakpoints` from @ghostvue/vue. A
+ * media query cannot read a prop, so a custom breakpoint starts out narrow.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell) {
+    align-content: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 100dvh;
+  }
+
+  /* Anything beside the panel and the content, such as a banner, is a full row. */
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell > *) {
+    grid-column: 1 / -1;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell
+      > :is(.ghost-navigation-shell-panel, .ghost-navigation-shell-content)
+  ) {
+    grid-column: auto;
+  }
+
+  /*
+   * No outline: the panel only takes focus from the shell, after a layout switch
+   * removed the focused element. It is not a control or a Tab stop.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell-panel,
+    .ghost-navigation-shell-panel[data-themed]
+  ) {
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    outline: none;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell-panel[data-shell-layout='wide']
+  ) {
+    block-size: 100dvh;
+    border-inline-end: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+    box-sizing: border-box;
+    inset-block-start: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: var(--ghost-space-inset-md);
+    position: sticky;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell[data-shell-layout='wide']
+  ) {
+    grid-template-columns:
+      var(--ghost-navigation-shell-rail-size, 16rem)
+      minmax(0, 1fr);
+  }
+
+  /* Before mount, narrow: the server rendered the rail too. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell:not([data-shell-layout])
+      > .ghost-navigation-shell-panel
+  ) {
+    display: none;
+  }
+
+  /*
+   * Before mount, wide. The trigger rules keep one class of specificity so they
+   * beat the `display` of a themed button passed as `as`, in any import order.
+   */
+  @media (min-width: 48rem) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-navigation-shell[data-breakpoint='md']:not([data-shell-layout])
+    ) {
+      grid-template-columns:
+        var(--ghost-navigation-shell-rail-size, 16rem)
+        minmax(0, 1fr);
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-navigation-shell[data-breakpoint='md']:not([data-shell-layout])
+        > .ghost-navigation-shell-panel
+    ) {
+      display: block;
+    }
+
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope)
+          .ghost-navigation-shell[data-breakpoint='md']:not([data-shell-layout])
+      )
+      .ghost-navigation-shell-trigger {
+      display: none;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-navigation-shell[data-breakpoint='lg']:not([data-shell-layout])
+    ) {
+      grid-template-columns:
+        var(--ghost-navigation-shell-rail-size, 16rem)
+        minmax(0, 1fr);
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-navigation-shell[data-breakpoint='lg']:not([data-shell-layout])
+        > .ghost-navigation-shell-panel
+    ) {
+      display: block;
+    }
+
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope)
+          .ghost-navigation-shell[data-breakpoint='lg']:not([data-shell-layout])
+      )
+      .ghost-navigation-shell-trigger {
+      display: none;
+    }
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell-close,
+    .ghost-navigation-shell-close[data-themed]
+  ) {
+    align-items: center;
+    appearance: none;
+    background-color: transparent;
+    border: var(--ghost-border-hairline-width) solid transparent;
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    cursor: pointer;
+    display: inline-flex;
+    font-family: var(--ghost-action-label-family);
+    font-size: var(--ghost-control-size-md-font);
+    font-weight: var(--ghost-action-label-weight);
+    justify-content: center;
+    justify-self: end;
+    line-height: var(--ghost-action-label-line);
+    min-block-size: var(--ghost-control-size-md-min);
+    min-inline-size: var(--ghost-control-size-md-min);
+    padding-block: var(--ghost-control-size-md-padding-block);
+    padding-inline: var(--ghost-control-size-md-padding-inline);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell-close:hover,
+    .ghost-navigation-shell-close[data-themed]:hover
+  ) {
+    background-color: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-mix-soft)),
+      transparent
+    );
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell-close:focus-visible,
+    .ghost-navigation-shell-close[data-themed]:focus-visible
+  ) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  /*
+   * Paper has no use for navigation (print defaults in docs/themes/default.md).
+   * The grid is reset too, or the page would print in the rail's column.
+   */
+  @media print {
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-shell {
+      display: block;
+    }
+
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-shell
+      :is(.ghost-navigation-shell-panel, .ghost-navigation-shell-trigger) {
+      display: none;
+    }
+  }
+}

@@ -110,7 +110,24 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "content",
+        "description": "The positioned modal dialog surface, rendered through GhostDialogContent."
+      },
+      {
+        "name": "close",
+        "description": "The built-in Close button inside the dialog."
+      },
+      {
+        "name": "error-summary",
+        "description": "Focusable error summary shown after an invalid event while the dialog is open."
+      },
+      {
+        "name": "status",
+        "description": "Polite status line for the range instruction and calendar validation feedback."
+      }
+    ],
     "states": [
       {
         "name": "open",

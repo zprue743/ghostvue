@@ -1,0 +1,230 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostNavigationShell",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrappers around headless GhostNavigationShell, GhostNavigationShellTrigger, GhostNavigationShellPanel, and GhostNavigationShellContent. The default stylesheet lays out a sticky rail beside the page, picks the first layout with media queries before the shell mounts, and styles the drawer as a themed GhostDrawer.",
+  "summary": "Styled app frame with a side rail that becomes a drawer.",
+  "props": [
+    {
+      "name": "breakpoint",
+      "type": "GhostNavigationShellBreakpoint",
+      "default": "md",
+      "required": false,
+      "description": "Viewport width from which the layout is wide: `md` (48rem), `lg` (64rem), or a CSS length in `px`, `rem` or `em`.",
+      "deprecated": false
+    },
+    {
+      "name": "closeOnNavigate",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Closes the drawer when the user follows a link in it, or goes back or forward in history.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled state of the drawer. Omit for uncontrolled mode.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model binding for `open`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Closes the drawer."
+        },
+        {
+          "name": "layout",
+          "type": "GhostNavigationShellLayout | null",
+          "description": "Current layout, or null until the shell has mounted."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the drawer is shown. Always false in the wide layout."
+        }
+      ],
+      "description": "The panel, the content part, and any full-width row such as a banner."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the root element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The root element, or null while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the root element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Two-column grid in the wide layout, one column in the narrow one."
+      },
+      {
+        "name": "trigger",
+        "description": "The menu button. Unstyled; pass GhostButton as as for a themed one."
+      },
+      {
+        "name": "panel",
+        "description": "The nav element. Sticky and as tall as the viewport as a rail; plain inside the drawer."
+      },
+      {
+        "name": "content",
+        "description": "The page beside the rail."
+      },
+      {
+        "name": "close",
+        "description": "The drawer's close button, sized by the control size tokens."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-navigation-shell-rail-size",
+        "description": "Width of the rail. Set it on the shell. Defaults to 16rem."
+      },
+      {
+        "name": "--ghost-action-label-family",
+        "description": "Font family of the close button."
+      },
+      {
+        "name": "--ghost-action-label-line",
+        "description": "Line height of the close button."
+      },
+      {
+        "name": "--ghost-action-label-weight",
+        "description": "Font weight of the close button."
+      },
+      {
+        "name": "--ghost-action-radius",
+        "description": "Corner radius of the close button."
+      },
+      {
+        "name": "--ghost-border-default",
+        "description": "Color of the border between the rail and the page."
+      },
+      {
+        "name": "--ghost-border-hairline-width",
+        "description": "Width of the rail border and the close button border."
+      },
+      {
+        "name": "--ghost-control-size-md-font",
+        "description": "Font size of the close button."
+      },
+      {
+        "name": "--ghost-control-size-md-min",
+        "description": "Smallest height and width of the close button."
+      },
+      {
+        "name": "--ghost-control-size-md-padding-block",
+        "description": "Block padding of the close button."
+      },
+      {
+        "name": "--ghost-control-size-md-padding-inline",
+        "description": "Inline padding of the close button."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Outline color of the focused close button."
+      },
+      {
+        "name": "--ghost-focus-ring-offset",
+        "description": "Outline offset of the focused close button."
+      },
+      {
+        "name": "--ghost-focus-ring-width",
+        "description": "Outline width of the focused close button."
+      },
+      {
+        "name": "--ghost-space-inset-md",
+        "description": "Padding of the rail."
+      },
+      {
+        "name": "--ghost-state-mix-soft",
+        "description": "Strength of the close button's hover background."
+      },
+      {
+        "name": "--ghost-surface-fg",
+        "description": "Text color of the panel and the close button."
+      },
+      {
+        "name": "--ghost-type-family-sans",
+        "description": "Font family of the panel."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-shell-layout",
+        "values": [
+          "wide",
+          "narrow"
+        ],
+        "description": "Current layout. Absent until the shell has mounted."
+      },
+      {
+        "name": "data-breakpoint",
+        "values": [
+          "md",
+          "lg",
+          "custom"
+        ],
+        "description": "Which breakpoint the shell uses; custom for a CSS length. Always present."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Enter": "On the menu button, opens the drawer. On a link in the drawer, follows it and closes the drawer. On the close button, closes the drawer.",
+      "Space": "On the menu button, opens the drawer. On the close button, closes it.",
+      "Tab": "Moves to the next tabbable element in the drawer, wrapping from the last to the first.",
+      "Shift+Tab": "Moves to the previous tabbable element in the drawer, wrapping from the first to the last.",
+      "Escape": "Closes the topmost open layer and returns focus to the menu button."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls",
+      "aria-modal"
+    ]
+  },
+  "examples": [
+    "navigation-shell/themed"
+  ],
+  "spec": {
+    "path": "docs/components/navigation-shell-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

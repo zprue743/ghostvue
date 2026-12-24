@@ -222,7 +222,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostCommandPaletteSeparator` | `data-part="separator"` | Divider with class ghost-command-palette-separator and data-part="separator".                                                                                    |
 | `GhostCommandPaletteTitle`     | `data-part="title"`     | Heading with class ghost-command-palette-title and data-part="title".                                                                                            |
 | `GhostCommandPaletteTrigger`   | `data-part="trigger"`   | Opener with class ghost-command-palette-trigger and data-part="trigger".                                                                                         |
-| `GhostCommandPaletteTrigger`   | `data-state="open"`     | data-state="open" while the palette is open, otherwise closed.                                                                                                   |
+| `GhostCommandPaletteTrigger`   | `data-state="open"`     | The palette is open.                                                                                                                                             |
+| `GhostCommandPaletteTrigger`   | `data-state="closed"`   | The palette is closed.                                                                                                                                           |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[aria-disabled]`, `[aria-busy]`; you can select on them too.
 

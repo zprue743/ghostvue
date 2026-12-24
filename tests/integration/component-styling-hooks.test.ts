@@ -26,8 +26,8 @@ import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
  * many values are computed (`data-state` from open, checked or active state)
  * and many parts render only after interaction. Every registered example is
  * mounted, each collapsed `aria-expanded="false"` control is clicked once to
- * reach open overlays, panels and menus, and the live vnode tree is walked
- * after each step.
+ * reach open overlays, panels and menus, each form is then validated once to
+ * reach error parts, and the live vnode tree is walked after each step.
  *
  * Attribution follows who created each element, not where it sits in the DOM:
  * - Slot content belongs to the consumer that wrote it, so an example's own
@@ -57,40 +57,18 @@ const pendingStylingHooks = new Set([
   'GhostBadge',
   'GhostBoard',
   'GhostButton',
-  'GhostCalendar',
-  'GhostCalendarCell',
-  'GhostCalendarGrid',
-  'GhostCalendarHeader',
-  'GhostCalendarHeading',
-  'GhostCalendarNextButton',
-  'GhostCalendarPrevButton',
-  'GhostCombobox',
-  'GhostComboboxContent',
-  'GhostComboboxEmpty',
-  'GhostComboboxGroup',
-  'GhostComboboxInput',
-  'GhostComboboxLabel',
-  'GhostComboboxOption',
-  'GhostCommandPaletteTrigger',
   'GhostContextMenuCheckboxItem',
   'GhostContextMenuItem',
   'GhostContextMenuRadioItem',
   'GhostDataGrid',
   'GhostDataTablePreset',
   'GhostDataTableTable',
-  'GhostDatePicker',
-  'GhostDatePickerContent',
-  'GhostDatePickerInput',
-  'GhostDatePickerTrigger',
   'GhostFileUpload',
   'GhostGantt',
   'GhostHoverCardTrigger',
   'GhostLineChart',
   'GhostQueryBuilder',
   'GhostScheduler',
-  'GhostScrollSpyItem',
-  'GhostScrollSpyLink',
-  'GhostScrollSpyList',
   'GhostToast',
   'GhostToastAction',
   'GhostToastClose',
@@ -368,6 +346,24 @@ async function expandCollapsedControls(
   }
 }
 
+/*
+ * Some parts render only after a native `invalid` event, such as
+ * GhostDatePickerContent's error summary, which appears when a required input
+ * fails validation while the dialog is open. After the expand pass, each form
+ * is checked once so those parts render; checkValidity fires `invalid` on
+ * every invalid control without submitting.
+ */
+async function requestFormValidation(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  const forms = [...document.body.querySelectorAll('form')]
+  if (forms.length === 0) return
+  for (const form of forms) form.checkValidity()
+  await flushPromises()
+  walk(root.subTree, example)
+}
+
 const stylingBlocks = readStylingBlocks()
 
 function drift(name: string): string[] {
@@ -437,6 +433,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       await flushPromises()
       walk(root.subTree, id)
       await expandCollapsedControls(root, id)
+      await requestFormValidation(root, id)
     } finally {
       wrapper.unmount()
       warn.mockRestore()

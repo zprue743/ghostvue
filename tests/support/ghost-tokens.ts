@@ -63,6 +63,8 @@ export const RUNTIME_GHOST_VARS = new Set([
   // App-owned grid track minimum the layout utilities read with a 16rem
   // fallback; they only reset it (to `initial`) on children of a layout.
   '--ghost-layout-min',
+  // Consumer sizing property of GhostNavigationShell.
+  '--ghost-navigation-shell-rail-size',
   // Input properties the button and inline alert recipes read with a
   // fallback and never declare; the board recipe sets them on the Move to…
   // dialog's Cancel button and alerts, so import order does not matter.

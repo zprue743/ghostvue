@@ -37,8 +37,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The native button that opens the calendar dialog."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The calendar dialog is open."
+      },
+      {
+        "name": "closed",
+        "description": "The calendar dialog is closed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostNavigationShellTrigger",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless menu button of GhostNavigationShell. Opens the drawer, and is rendered only in the narrow layout and before the shell mounts.",
+  "summary": "Menu button that opens the navigation drawer.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostNavigationShellTriggerElement | TTarget",
+      "default": "button",
+      "required": false,
+      "description": "Tag name or component rendered for the menu button.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Prevents opening the drawer.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Button content. Falls back to the text Menu."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the menu button."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The menu button, or null while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the menu button."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The menu button."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The drawer is open."
+      },
+      {
+        "name": "closed",
+        "description": "The drawer is closed."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-side",
+        "values": [
+          "start"
+        ],
+        "description": "Edge the drawer opens from. Always start."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Enter": "Opens the drawer when enabled.",
+      "Space": "Opens the drawer when enabled."
+    },
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls",
+      "aria-haspopup"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/navigation-shell-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
