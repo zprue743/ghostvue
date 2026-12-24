@@ -1217,10 +1217,7 @@ describe('GhostCombobox', () => {
         value,
         input,
         option: () => wrapper.get('[role="option"]'),
-        formValue: () =>
-          new FormData(wrapper.get('form').element).get(
-            'fruit',
-          ),
+        formValue: () => new FormData(wrapper.get('form').element).get('fruit'),
         async selectWithKeyboard() {
           input.element.focus()
           await input.trigger('click')
