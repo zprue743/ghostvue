@@ -5,8 +5,15 @@ import '@ghostvue/themes/default.css'
 import { startThemeTransition } from '../../packages/themes/src/start-theme-transition'
 
 const stage = ref(null)
+const stageMode = ref('light')
+const stageModes = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: null, label: 'System' },
+]
 
 async function crossfade(mode) {
+  stageMode.value = mode
   if (stage.value) await startThemeTransition(stage.value, mode)
 }
 </script>
@@ -187,15 +194,59 @@ run waits until the board is on screen.
 ## Theme crossfade helper
 
 `startThemeTransition` is a small optional export from `@ghostvue/themes`. It
-sets `data-ghost-mode` inside `document.startViewTransition` when that API exists
-and the user has not requested reduced motion. Otherwise it writes the
+changes `data-ghost-mode` inside `document.startViewTransition` when that API
+exists and the user has not requested reduced motion. Otherwise it changes the
 attribute immediately.
 
-```ts
+Pass `'light'` or `'dark'` to set a mode, or `null` to remove the attribute, so
+one helper covers a Light, Dark and System switch:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
 import { startThemeTransition } from '@ghostvue/themes'
 
-await startThemeTransition(document.querySelector('.ghost-theme'), 'dark')
+const modes = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: null, label: 'System' },
+] as const
+
+type Mode = (typeof modes)[number]['value']
+
+const mode = ref<Mode>(null)
+
+async function selectMode(next: Mode) {
+  mode.value = next
+  // Your theme host. Here, <html class="ghost-theme">.
+  await startThemeTransition(document.documentElement, next)
+}
+</script>
+
+<template>
+  <div role="group" aria-label="Color mode">
+    <button
+      v-for="option in modes"
+      :key="option.label"
+      type="button"
+      :aria-pressed="mode === option.value"
+      @click="selectMode(option.value)"
+    >
+      {{ option.label }}
+    </button>
+  </div>
+</template>
 ```
+
+`null` removes `data-ghost-mode` from that element and nothing else. The element
+then takes the mode of its nearest ancestor that sets `data-ghost-mode`, and
+follows the system preference only when no ancestor sets one. For a switch that
+should reach the system preference, pass the outermost element that carries the
+attribute.
+
+Try it on this card. This page sets a mode on its root element, so **System**
+returns the card to the mode picked in the site header, not directly to your
+system's.
 
 <div
   ref="stage"
@@ -203,23 +254,20 @@ await startThemeTransition(document.querySelector('.ghost-theme'), 'dark')
   data-ghost-mode="light"
   data-testid="motion-docs-stage"
 >
-  <p>Nested mode on this card.</p>
-  <button
-    type="button"
-    class="demo-play"
-    data-testid="motion-docs-mode-light"
-    @click="crossfade('light')"
-  >
-    Light
-  </button>
-  <button
-    type="button"
-    class="demo-play"
-    data-testid="motion-docs-mode-dark"
-    @click="crossfade('dark')"
-  >
-    Dark
-  </button>
+  <p id="motion-docs-stage-label">Nested mode on this card.</p>
+  <div role="group" aria-labelledby="motion-docs-stage-label">
+    <button
+      v-for="option in stageModes"
+      :key="option.label"
+      type="button"
+      class="demo-play"
+      :aria-pressed="stageMode === option.value"
+      :data-testid="`motion-docs-mode-${option.label.toLowerCase()}`"
+      @click="crossfade(option.value)"
+    >
+      {{ option.label }}
+    </button>
+  </div>
 </div>
 
 ## Playground
@@ -238,6 +286,10 @@ transitions and collapsed translate/scale tokens.
   font: inherit;
   margin-inline-end: 0.4rem;
   padding: 0.4rem 0.75rem;
+}
+.demo-play[aria-pressed='true'] {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.25em;
 }
 .demo-stage {
   border-radius: 1rem;
