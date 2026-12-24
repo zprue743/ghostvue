@@ -42,7 +42,7 @@ unresolvedQuestions: []
 
 > [!IMPORTANT]
 > **Status:** Proposed for `0.8.0`. Not approved yet; see
-> [Approval](#approval). The design decisions D1–D11 are listed under
+> [Approval](#approval). The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
 ## Purpose and user problems
@@ -64,16 +64,22 @@ change, and a marker where unchanged lines are skipped.
 - A reader who cannot see the colors still learns which lines were added and
   removed.
 
+Texts are compared line by line. In prose, where a paragraph is often one long
+line, a one-word edit therefore shows the whole paragraph as removed and added.
+That is readable for short paragraphs, but it does not replace a view that
+marks the changed words.
+
 ## Non-goals
 
 Each of these can be added later without breaking this contract.
 
 - **Side-by-side layout.** One column of lines works at every width.
 - **Marking the changed words inside a line.** A changed line shows as one
-  removed line and one added line.
-- **Expanding skipped lines in place.** The marker is text, not a button. An
-  app that wants "show the whole file" binds `contextLines` to `Infinity` from
-  its own control.
+  removed line and one added line. This is the first candidate for a later
+  release, because short prose texts benefit most from it.
+- **Expanding skipped lines in place.** The marker is text, not a button. An app
+  that wants to show every line of a file that has changes binds `contextLines`
+  to `Infinity` from its own control.
 - **Reading a patch.** The input is two texts, not unified diff output.
 - **Ignoring whitespace or case.** A consumer who wants that normalizes both
   texts first.
@@ -157,9 +163,10 @@ interface GhostDiffMessages {
 
 ### How lines are compared {#comparison}
 
-1. Each text is split at `\n` and `\r\n`. A line ending closes a line and does
-   not start another, so `''` has 0 lines, `'a'` and `'a\n'` have 1, and
-   `'\n'` has 1 empty line. A lone `\r` is part of the line's text.
+1. Each text is split at `\n`, `\r\n`, and a lone `\r`. A line ending closes a
+   line and does not start another, so `''` has 0 lines, `'a'` and `'a\n'` have
+   1, and `'\n'` has 1 empty line. A lone `\r` counts because browsers turn it
+   into a line break when they parse server markup.
 2. Two lines are equal when their texts are identical, without the line ending.
    Whitespace counts.
 3. The result is a line diff. Reading the unchanged and removed lines in order
@@ -171,11 +178,14 @@ interface GhostDiffMessages {
 5. Within one run of changed lines, the removed lines come before the added
    lines.
 6. The same two texts always give the same result, on the server and in the
-   browser.
+   browser. When several results are equally small, equal lines at the start of
+   both texts are paired first, then equal lines at the end; which one is chosen
+   in between is not part of the contract.
 
 **Line endings.** An unchanged line whose ending differs between the texts
 (`\n` against `\r\n`, or a final line break that only one text has) still
-shows as unchanged. The component counts those lines and, when there are any,
+shows as unchanged. The component counts those lines, as paired in the
+result it shows, and, when there are any,
 renders `messages.lineEndings(count)` under the header. So two texts that are
 not identical never look identical, and a file converted from CRLF does not
 show every line twice ([D6](#design-decisions)).
@@ -221,7 +231,8 @@ A highlighter needs the whole file to tokenize correctly, so a consumer
 highlights `before` and `after` once each and picks the line by number:
 `beforeTokens[line.beforeLine - 1]` for a removed line and
 `afterTokens[line.afterLine - 1]` for any other. While an async highlighter
-loads, the consumer renders `line.text` in the slot. The component never calls
+loads, and whenever the loaded tokens were made from an earlier text, the
+consumer renders `line.text` in the slot. The component never calls
 `v-html`; rendering highlighter HTML is the consumer's trust decision, as in
 [`GhostCodeBlock`](/specs/code-block).
 
@@ -231,8 +242,16 @@ Exposed (template ref):
 interface GhostDiffExposed {
   /** Root element; `null` before mount and after unmount. */
   element: HTMLElement | null
+  /** Number of added lines. */
+  added: number
+  /** Number of removed lines. */
+  removed: number
 }
 ```
+
+`added` and `removed` are current after each update, so a page that renders its
+diffs can show the same counts in a file list. An app that needs counts without
+rendering a diff computes them itself.
 
 ## State model
 
@@ -320,7 +339,9 @@ when either text or `contextLines` changes.
   new line number, change, and text. Screen reader table commands then read a
   line's number, change, and text, or move down one column. The header row's
   texts are visually hidden, because the columns are clear to sighted readers.
-  The table's name is `messages.label(title)`.
+  The table's name is `messages.label(title)`, from the `title` prop only. A
+  page with more than one diff must pass `title`, or every table is called
+  "Changes" ([D12](#design-decisions)).
 - **Change cell.** `+` or `-` is visible and hidden from assistive technology;
   "Added" or "Removed" is visually hidden. For an unchanged line the cell is
   empty. The sign and the text do not depend on color.
@@ -342,7 +363,7 @@ No custom key handlers.
 | ------------------- | -------- | --------------------------------------------------------------------------------------- |
 | `Tab` / `Shift+Tab` | diff     | Controls in the header, then the viewport when it is a tab stop, or controls in a line. |
 | Arrow keys          | viewport | Native scrolling.                                                                       |
-| `Ctrl+C` / `⌘C`     | anywhere | Native copy of the selection. Line numbers and signs are not selectable.                |
+| `Ctrl+C` / `⌘C`     | anywhere | Native copy of the selection. Only line text is selectable in the table.                |
 
 ### Focus behavior
 
@@ -376,8 +397,8 @@ Headless inline styles, so the component is correct without a theme:
   texts stay inside it;
 - line text: `white-space: pre`, or `white-space: pre-wrap` with
   `overflow-wrap: anywhere` when `wrap` is true;
-- line numbers and signs: `user-select: none`, so selecting across lines copies
-  only the text.
+- header row, line numbers, signs, and skipped-line markers:
+  `user-select: none`, so selecting across lines copies only line text.
 
 Other nesting and class names are not part of the contract.
 
@@ -438,9 +459,9 @@ controls of its own, so there are no touch targets to size.
   fold over a single text, and a table of lines cannot sit inside it
   ([D1](#design-decisions)).
 - The viewport's overflow measurement and tab-stop rule are the ones in
-  `useGhostCodeBlock`. The build moves them into an internal helper that both
-  use. `GhostCodeBlock`'s output does not change, and its existing tests pass
-  unmodified.
+  `useGhostCodeBlock`, through the same internal helpers
+  (`measureScrollOverflow`, `hasTabbableDescendants`). `GhostCodeBlock` itself
+  does not change.
 - `GhostTable` is not rendered, since its parts would bring the table recipe
   into the diff. The native elements are the same.
 - The `GhostVisuallyHidden` inline styles hide the header and change texts.
@@ -458,24 +479,25 @@ controls of its own, so there are no touch targets to size.
   random pairs; two 10,000-line texts with nothing in common finish.
 - **Vue component.** Line numbers, signs, and hidden texts per change; context
   of 0, 3, and `Infinity`; markers at the start, middle, and end, and for one
-  line; the development warning and fallback for an invalid `contextLines`;
-  no table when nothing changed; the line-ending note with and without other
+  line; the development warning and fallback for an invalid `contextLines`; no
+  table when nothing changed; the line-ending note with and without other
   changes; every slot, with the `line` slot's props; messages, including
-  reactive updates; `class`, `style`, and attribute fallthrough; markup in a
-  text renders as text.
-- **SSR.** Server output for each state, and hydration without warnings.
+  reactive updates; the exposed counts after an update; `class`, `style`, and
+  attribute fallthrough; markup in a text renders as text.
+- **SSR.** Server output for each state, and hydration without warnings,
+  including texts with `\r\n` and a lone `\r`.
 - **Browser** (`tests/e2e/ghost-diff.spec.ts`). A long line scrolls inside the
   viewport by keyboard and the page does not, at 390 px; the viewport is a named
   tab stop only while it overflows; `wrap` removes the overflow; copying a
-  selection across an added and an unchanged line gives only their text; a
-  right-to-left page keeps the column order.
+  selection that spans changed lines and a skipped-line marker, and select-all
+  inside the table, give only line text; a right-to-left page keeps the column
+  order.
 - **Accessibility.** Axe in light, dark, and forced colors for a changed file,
   a wrapped diff, and no changes; the accessibility tree of a removed and an
   added row; forced colors keep the signs and row edges visible.
 - **Types.** `before` and `after` are required; `line` slot props are typed;
   themed and headless props are assignable to each other.
-- **Regression.** `GhostCodeBlock`'s existing suites pass after the shared
-  helper moves.
+
 - **Planned manual checks**, before promotion past `experimental`: NVDA with
   Firefox and VoiceOver with Safari read a row's number, change, and text by
   table navigation and in continuous reading; a selection copied in Safari and
@@ -484,7 +506,9 @@ controls of its own, so there are no touch targets to size.
 ## Documentation plan
 
 - `docs/components/diff.md`: a changed file; highlighted lines through the
-  `line` slot; a wrapped prose change; header actions; new and deleted files;
+  `line` slot; a wrapped prose change, with what line-by-line comparison means
+  for paragraphs; `title` when a page has several diffs; counts for a file list;
+  header actions; new and deleted files;
   the line-ending note; the size guidance; the accessibility table; generated
   API and hook tables.
 - Examples under `examples/diff/`: `file-change` (themed), `highlighted`
@@ -538,6 +562,11 @@ Changesets: minor for `@ghostvue/vue` and `@ghostvue/themes`.
   equivalent, unlike `+3 −1`.
 - **D11. The name is `GhostDiff`.** It is the name an app builder reached for,
   and it does not suggest that only code can be compared.
+- **D12. The table is named from the `title` prop.** `GhostCodeBlock` names its
+  region from the title element, because the file name alone describes a sample.
+  Here "Changes in auth.ts" says more than "auth.ts", and the words around the
+  name have to come from `messages`, so a title given only through the slot
+  cannot be used.
 
 ## Open architectural questions
 
