@@ -122,16 +122,19 @@ const lastText = computed(() =>
 </template>
 
 <style scoped>
-.bar-chart-reference :deep([data-part='plot']) {
+.bar-chart-reference :deep([data-part='plot']),
+.bar-chart-reference__dialog :deep([data-part='plot']) {
   height: 18rem;
 }
-.bar-chart-reference :deep([data-part='legend']) {
+.bar-chart-reference :deep([data-part='legend']),
+.bar-chart-reference__dialog :deep([data-part='legend']) {
   display: flex;
   gap: 1rem;
   list-style: none;
   padding: 0;
 }
-.bar-chart-reference :deep([data-part='readout']) {
+.bar-chart-reference :deep([data-part='readout']),
+.bar-chart-reference__dialog :deep([data-part='readout']) {
   background: Canvas;
   border: 1px solid GrayText;
   display: flex;

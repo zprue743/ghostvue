@@ -210,19 +210,22 @@ const smallSeries: LineChartSeries[] = [
 </template>
 
 <style scoped>
-.line-chart-reference :deep([data-part='plot']) {
+.line-chart-reference :deep([data-part='plot']),
+.line-chart-reference__dialog :deep([data-part='plot']) {
   height: 18rem;
 }
 .line-chart-reference__frame[data-width='narrow'] {
   max-width: 375px;
 }
-.line-chart-reference :deep([data-part='legend']) {
+.line-chart-reference :deep([data-part='legend']),
+.line-chart-reference__dialog :deep([data-part='legend']) {
   display: flex;
   gap: 1rem;
   list-style: none;
   padding: 0;
 }
-.line-chart-reference :deep([data-part='readout']) {
+.line-chart-reference :deep([data-part='readout']),
+.line-chart-reference__dialog :deep([data-part='readout']) {
   background: Canvas;
   border: 1px solid GrayText;
   display: flex;
