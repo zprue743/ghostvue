@@ -86,6 +86,13 @@ Resolution is explicit and one layer per tag:
   install hint, and unknown modes or stylesheet names fail with the accepted
   values.
 
+### SSR
+
+Components render deterministic markup and IDs on the server and hydrate
+without mismatches. The repository builds a Nuxt fixture in both modes and
+checks the server HTML, hydration console output, interactivity, and injected
+CSS in a browser (`pnpm test:nuxt`).
+
 ### One themed component in a headless app {#one-themed-component}
 
 In the default headless mode, an auto-imported tag is the unstyled component
@@ -147,24 +154,15 @@ const plan = ref<string | undefined>('team')
 
 - Import from `@ghostvue/themes/components`, not `@ghostvue/themes`. The main
   entry also loads `default.css`, which contains every recipe.
-- Setting `ghostvue.css` also makes the module add `@ghostvue/themes` to
-  `build.transpile`, which server rendering needs. If you load the palette
-  another way, such as through Nuxt's own `css` list, add it yourself:
-  `build: { transpile: ['@ghostvue/themes'] }`. Without it, the server fails
-  with `ERR_MODULE_NOT_FOUND`.
+- Load the palette with `ghostvue.css`, as above, rather than in Nuxt's own
+  `css` list. That option also makes the module prepare `@ghostvue/themes` for
+  server rendering.
 - `ghostvue.css` accepts `'tokens'` for the default palette. Do not use
   `'default'` here, because `default.css` already contains every recipe.
 - The board, data grid, Gantt, query builder, and scheduler recipes work the
   other way: they style the headless component, so its auto-imported tag is the
   right one. See
   [which import each recipe needs](./themes/default.md#recipe-imports).
-
-### SSR
-
-Components render deterministic markup and IDs on the server and hydrate
-without mismatches. The repository builds a Nuxt fixture in both modes and
-checks the server HTML, hydration console output, interactivity, and injected
-CSS in a browser (`pnpm test:nuxt`).
 
 ## Vite and other bundlers: `unplugin-vue-components`
 
