@@ -141,6 +141,16 @@ list carries the `ariaLabel`, and each step is a `span` with the same
 position, label and status text, so browse mode reads "Step 3 of 4, Payment,
 current step". Use it for a progress header that is not a navigation.
 
+### Running job {#running-job}
+
+<GhostExample id="stepper/running-job" />
+
+The stepper has no loading state of its own. To show that the current step is
+running, put a `GhostSpinner` in the `indicator` slot. The indicator is
+`aria-hidden`, so also say it in text: here the running step has the
+description "Running now", and a `role="status"` line above the list announces
+each change. Press **Finish step** to move the job on.
+
 ## Accessibility
 
 | Topic             | Behavior                                                                                                                                                                                                                                                      |

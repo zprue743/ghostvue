@@ -54,6 +54,9 @@ position. Slot content remains rendered so the button keeps the same accessible
 name. The application still owns the asynchronous operation, errors,
 cancellation, and any success or failure announcement.
 
+The headless button sets the same attributes but draws no ring. To draw one
+with your own CSS, copy the [headless loading example](#headless-loading).
+
 ## Icon-only actions
 
 Icon-only buttons require an accessible name. Hide decorative icon content from
@@ -163,6 +166,16 @@ treatment. You own visible focus indication, contrast, and touch target size.
 For an icon-only unstyled button, set `data-icon-only` yourself; the themed
 `iconOnly` prop sets the same hook.
 
+### Loading {#headless-loading}
+
+<GhostExample id="button/headless-loading" />
+
+The unstyled button draws nothing while it is loading, so the ring here is a
+`::before` on `[data-state='loading']`. Press **Save changes** to see it start
+and stop. The label stays visible beside the ring, so the button keeps its name
+and width. With reduced motion the ring fades instead of spinning, and in forced
+colors it uses `ButtonText`.
+
 ### Composable
 
 <GhostExample id="button/composable" />
@@ -192,9 +205,11 @@ loading, it sets `data-state="disabled"`.
 
 ```css
 .ghost-button[data-state='loading'] {
-  /* Applies only while the action is pending. */
+  cursor: progress;
 }
 ```
+
+[Loading](#headless-loading) uses the same hook to draw a ring.
 
 These hooks are the stable styling API (see the
 [styling hook contract](../architecture/styling.md#styling-hooks)), so utility

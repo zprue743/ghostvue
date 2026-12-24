@@ -87,7 +87,8 @@
     "stepper/booking-wizard",
     "stepper/basic",
     "stepper/vertical",
-    "stepper/status-only"
+    "stepper/status-only",
+    "stepper/running-job"
   ],
   "spec": {
     "path": "docs/components/stepper-spec.md",
