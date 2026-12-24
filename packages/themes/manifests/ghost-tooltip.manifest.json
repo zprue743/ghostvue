@@ -114,6 +114,6 @@
   "spec": {
     "path": "docs/components/tooltip-spec.md",
     "status": "approved",
-    "evidence": "Approved for minimal `GhostTooltip` (GHO-79)."
+    "evidence": "Approved for minimal `GhostTooltip` (GHO-79). zprue743 approved the shared tooltip amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Not yet implemented."
   }
 }
