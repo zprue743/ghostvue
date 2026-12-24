@@ -173,12 +173,13 @@ export function extractGradientStopColors(gradientCss) {
 
 /**
  * @param {{ name: string, tier: string, type: string, value: { light: string, dark: string } }[]} tokens
+ * @param {{ fg: string, bg: string, reason: string }[]} [extraPairs] Pairs to check after the standard ones.
  */
-export function evaluateContrast(tokens) {
+export function evaluateContrast(tokens, extraPairs = []) {
   const byName = new Map(tokens.map((token) => [token.name, token]))
   const results = []
 
-  for (const pair of contrastPairs(tokens)) {
+  for (const pair of [...contrastPairs(tokens), ...extraPairs]) {
     const fgToken = byName.get(pair.fg)
     const bgToken = byName.get(pair.bg)
     if (!fgToken || !bgToken) continue

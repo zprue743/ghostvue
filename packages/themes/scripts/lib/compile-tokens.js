@@ -698,10 +698,16 @@ function isModeInvariant(token) {
   )
 }
 
-function splitByMode(tokens) {
+/**
+ * Tokens named in `perModeTokens` stay in the mode rules even when both modes
+ * resolve to one value. Only defineTheme overrides pass it.
+ */
+function splitByMode(tokens, perModeTokens) {
+  const once = (token) =>
+    isModeInvariant(token) && !perModeTokens?.has(token.name)
   return {
-    invariant: tokens.filter(isModeInvariant),
-    varying: tokens.filter((token) => !isModeInvariant(token)),
+    invariant: tokens.filter(once),
+    varying: tokens.filter((token) => !once(token)),
   }
 }
 
@@ -987,7 +993,7 @@ export function renderTokenCss(tokens, options = {}) {
   const restTokens = restSemanticTokens(tokens)
   const durationTokenList = durationTokens(tokens)
   const radiusTokens = roundnessTokens(tokens)
-  const rest = splitByMode(restTokens)
+  const rest = splitByMode(restTokens, options.perModeTokens)
   const durations = splitByMode(durationTokenList)
   const radii = splitByMode(radiusTokens)
   const invariantVars = renderCustomProperties(rest.invariant, 'light')

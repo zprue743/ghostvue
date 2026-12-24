@@ -114,12 +114,102 @@ the light seed and donate hue/chroma to the independently-tuned dark
 template lightness. Defaults: `neutralTint` from the primary hue at library
 neutral chroma; status seeds from `default`; `roundness = 1`;
 `density = 'comfortable'`; `motionIntensity = 1`; `elevation = 'standard'`;
-`gradient = 'subtle'`; `interactivity = 'subtle'`; `fontFamily` unset (the
+`gradient = 'subtle'`; `interactivity = 'subtle'`; `ink = 'fixed'`;
+`overrides` unset; `fontFamily` unset (the
 system UI sans stack); `monoFamily` unset (the system monospace stack).
 
-Invalid names, hues, colors, enums, ranges, or font family lists **throw**. After the generator
+Invalid names, hues, colors, enums, ranges, overrides, or font family lists **throw**. After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
 meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+
+## Use exact brand colors
+
+Seeds derive a palette. When a brand has an approved one, with its own page,
+panel, line and text colors in light and dark, pass those as `overrides` and let
+the seeds fill in the rest:
+
+```ts
+const panel = { light: '#fffaf0', dark: '#211a11' }
+
+const harbor = defineTheme({
+  name: 'harbor',
+  primary: '#8a5a00',
+  neutralTint: '#7a6a4f',
+  ink: 'tinted',
+  status: { info: '#5b6b3a' },
+  overrides: {
+    'surface.bg': { light: '#f7f1e6', dark: '#17120b' },
+    'surface.subtle.bg': { light: '#f1e8d8', dark: '#1d160e' },
+    'surface.muted.bg': { light: '#eadfca', dark: '#2c2318' },
+    'elevation.1.bg': panel,
+    'elevation.2.bg': panel,
+    'elevation.3.bg': panel,
+    'elevation.4.bg': panel,
+    'elevation.5.bg': panel,
+    'surface.fg': { light: '#2b2013', dark: '#f3e9d8' },
+    'text.muted': { light: '#6a5a43', dark: '#bfae92' },
+    'text.subtle': { light: '#75654c', dark: '#a89878' },
+    'border.default': { light: '#ddd0b8', dark: '#3d3222' },
+    'border.hairline': {
+      light: 'rgb(43 32 19 / 0.16)',
+      dark: 'rgb(243 233 216 / 0.16)',
+    },
+  },
+})
+```
+
+The generated sheet covers every way a region can be light or dark, so you do
+not need the mode selectors that a hand-written override does.
+
+### Text and focus colors that follow the tint {#ink}
+
+`neutralTint` moves muted text, borders and dark surfaces, but body text, the
+focus color and inverse surfaces keep the library's slate ink. `ink: 'tinted'`
+moves those onto the neutral hue too, at the same lightness. With
+`neutralTint: 'none'` they lose their hue. Use it on its own when the brand has no
+exact text color, or with `overrides` so the tokens you leave out still match.
+The default, `ink: 'fixed'`, generates the same CSS as before.
+
+### Tokens you can override {#override-tokens}
+
+| Token                                      | Colors                                                                                             |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `surface.bg`                               | The page. In light mode, raised surfaces too unless you set them                                   |
+| `surface.fg`                               | Text on surfaces. `text.default` follows it unless you set that too                                |
+| `surface.subtle.bg`, `surface.muted.bg`    | Quiet fills, such as table headers, hovered items and code blocks. They do not follow `surface.bg` |
+| `surface.inverse.bg`, `surface.inverse.fg` | Inverse areas. `text.inverse` follows `surface.inverse.fg`                                         |
+| `elevation.1.bg` to `elevation.5.bg`       | Raised surfaces: cards, menus, popovers and dialogs                                                |
+| `text.default`, `text.muted`               | Body and secondary text                                                                            |
+| `text.subtle`, `text.inverse`              | Tertiary text, and text on inverse areas                                                           |
+| `text.primary`                             | Text in the brand color                                                                            |
+| `border.default`, `border.muted`           | Standard and quiet lines                                                                           |
+| `border.strong`, `border.hairline`         | Emphasized lines, and the thin line around cards, menus and other panels                           |
+| `border.primary`                           | Lines in the brand color                                                                           |
+| `border.focus`                             | The focus color. It also sets the focus ring, `focus.ring.color`                                   |
+
+- **Both modes.** Every entry needs `light` and `dark`. An unknown token, or an
+  entry with one mode, throws a `DefineThemeError` that names the token.
+- **Exact colors.** Values are absolute CSS colors, written to the sheet as hex.
+  A color outside sRGB throws, because hex would change it. Colors must be opaque,
+  except on borders other than `border.focus`.
+- **Contrast.** Overrides are applied before the contrast check. A generated text
+  color that no longer reads on an overridden surface is replaced with one that
+  does, which can be the darkest or lightest candidate, so set `text.muted` and
+  `text.subtle` yourself to keep a hierarchy. Your own colors are never
+  replaced: if one falls below 4.5:1 on a surface it is checked against,
+  `defineTheme` throws and names the pair. `border.focus` needs 3:1 on
+  `surface.bg`. Other borders are not checked, as with generated themes.
+- **Status colors.** They take seeds, not overrides. `info` stays sky blue until you
+  set `status.info`, as the example does; `success`, `warning` and `danger`
+  work the same way.
+
+Component tokens, such as control sizes and button fills, cannot be overridden
+here. The CLI takes the same inputs, with the overrides as a JSON file:
+
+```bash
+pnpm --filter @ghostvue/themes define-theme --name harbor --primary '#8a5a00' \
+  --neutral-tint '#7a6a4f' --ink tinted --overrides harbor.json --out harbor.css
+```
 
 ## Check generated palette sheets
 

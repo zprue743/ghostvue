@@ -75,6 +75,8 @@ export interface CompileTokenOptions {
   themeName?: string
   progressIntensityBaseline?: number
   defaultDensity?: 'compact' | 'comfortable' | 'spacious'
+  /** Tokens kept in the mode rules even when both modes share one value. */
+  perModeTokens?: ReadonlySet<string>
 }
 
 export function compileTokenDocuments(

@@ -5,6 +5,38 @@ export type ThemeDensity = 'compact' | 'comfortable' | 'spacious'
 export type ElevationFlavor = 'subtle' | 'standard' | 'dramatic'
 export type GradientFlavor = 'none' | 'subtle' | 'aurora'
 export type InteractivityFlavor = 'none' | 'subtle' | 'expressive'
+export type InkFlavor = 'fixed' | 'tinted'
+
+/** Tokens that `overrides` can set. */
+export type ThemeOverrideToken =
+  | 'surface.bg'
+  | 'surface.fg'
+  | 'surface.subtle.bg'
+  | 'surface.muted.bg'
+  | 'surface.inverse.bg'
+  | 'surface.inverse.fg'
+  | 'elevation.1.bg'
+  | 'elevation.2.bg'
+  | 'elevation.3.bg'
+  | 'elevation.4.bg'
+  | 'elevation.5.bg'
+  | 'text.default'
+  | 'text.muted'
+  | 'text.subtle'
+  | 'text.inverse'
+  | 'text.primary'
+  | 'border.default'
+  | 'border.muted'
+  | 'border.strong'
+  | 'border.hairline'
+  | 'border.primary'
+  | 'border.focus'
+
+/** Exact colors for one token. Both modes are required. */
+export interface ThemeColorOverride {
+  light: string
+  dark: string
+}
 
 export interface DefineThemeInput {
   /** `data-ghost-theme` value. Kebab-case. Not `default`. */
@@ -31,6 +63,21 @@ export interface DefineThemeInput {
   gradient?: GradientFlavor
   /** Spotlight glow recipe. Default `'subtle'` (authored default tokens). */
   interactivity?: InteractivityFlavor
+  /**
+   * Whether text, focus and inverse-surface colors follow the neutral hue.
+   * `'fixed'` keeps the library's slate ink; `'tinted'` moves it onto
+   * `neutralTint` at the same lightness (no hue with `neutralTint: 'none'`).
+   * Default `'fixed'`.
+   */
+  ink?: InkFlavor
+  /**
+   * Exact colors for named surface, text and border tokens, applied before the
+   * contrast checks. Generated text is re-picked to stay readable on them; an
+   * override that is itself unreadable throws. Colors must be in sRGB, and
+   * opaque except on borders other than `border.focus`, which also sets the
+   * focus ring.
+   */
+  overrides?: Partial<Record<ThemeOverrideToken, ThemeColorOverride>>
   /**
    * CSS `font-family` list for this theme, such as `'"Inter", system-ui, sans-serif'`.
    * Sets `--ghost-type-family-sans` and `--ghost-action-label-family`. Quoted

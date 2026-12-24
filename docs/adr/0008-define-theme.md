@@ -391,6 +391,62 @@ calls behave as before.
   `theme` and `density` switching, and browser generation are still not
   approved.
 
+## Amendment: `ink` and `overrides` inputs (2026-12-23) {#exact-colors-amendment}
+
+`defineTheme` derived every surface, text and border color from its seeds. A
+brand with an approved palette had to generate a sheet and then override about
+twenty tokens by hand, which skipped the contrast check and repeated the dark-mode
+selectors. Separately, `surface.fg`, `text.default` and the focus color alias the
+fixed `color.ink`, `color.mist` and white primitives, so they stayed slate
+whatever `neutralTint` was.
+
+Decision (approved by @zprue743 on 2026-12-23): add two optional inputs.
+Without them, generated CSS, including the flagships, stays byte-identical.
+
+**`ink?: 'fixed' | 'tinted'`**, default `'fixed'`. `'tinted'` moves `color.ink`
+and `color.mist` onto the neutral hue at their own lightness, as the generator
+already does for the dark surfaces, and points the dark focus color at
+`color.mist`. Everything that reads the ink follows: body text, the focus color,
+inverse surfaces, and dark labels on filled actions. It is opt-in because it
+changes the text color of every generated theme.
+
+**`overrides?: Partial<Record<ThemeOverrideToken, { light: string; dark: string }>>`**,
+limited to these semantic tokens:
+
+- `surface.bg`, `surface.fg`, `surface.subtle.bg`, `surface.muted.bg`,
+  `surface.inverse.bg`, `surface.inverse.fg`
+- `elevation.1.bg` to `elevation.5.bg`
+- `text.default`, `text.muted`, `text.subtle`, `text.inverse`, `text.primary`
+- `border.default`, `border.muted`, `border.strong`, `border.hairline`,
+  `border.primary`, `border.focus`
+
+Details settled with the build:
+
+- **Raised surfaces are included.** Cards, menus and dialogs fill with
+  `elevation.*.bg`. In dark mode those do not follow `surface.bg`, so a list
+  without them could not express a brand's panel color.
+- **Status tokens are not.** `status.*` already takes a seed per tone.
+- **Contrast.** Overrides are applied before the contrast pass. Generated
+  foregrounds are still adjusted around them. An override is never adjusted: an
+  unreadable one throws and names the pair. Themes with overrides also check
+  body and muted text on `surface.subtle.bg` and `surface.muted.bg`, which
+  generated palettes satisfy by construction.
+- **`border.focus` sets the focus ring.** It aliases `focus.ring.color`, and the
+  two are one indicator, so the override writes the ring color. It must reach
+  3:1 on `surface.bg` (WCAG 2 1.4.11). That is also checked when only
+  `surface.bg` is overridden, because nothing adjusts the focus color.
+- **Both modes are required**, and an unknown token throws. Colors that hex would
+  change throw instead of being altered: anything outside sRGB, and
+  translucent surfaces, text or focus colors. Other borders may be translucent, as
+  the default hairline is.
+- **`paletteCss`.** An override can give both modes one color. Colors that vary by
+  mode without overrides stay in the mode rules, so the difference sheet still
+  replaces every shared declaration.
+- The CLI accepts `--ink` and `--overrides <file.json>`.
+
+Component tokens, the `default` theme, the flagship palettes and browser
+generation are out of scope.
+
 ## Amendment (proposed): browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
 
 > [!IMPORTANT]
