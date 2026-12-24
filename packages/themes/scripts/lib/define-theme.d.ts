@@ -122,7 +122,7 @@ export class DefineThemeError extends Error {
 
 export function applyContrastAdjustments(
   tokens: CompiledToken[],
-  extraPairs?: readonly ContrastPair[],
+  pairs?: readonly ContrastPair[],
 ): CompiledToken[]
 
 export function defineTheme(input: DefineThemeInput): DefinedTheme

@@ -28,8 +28,10 @@ import {
   TOKEN_DENSITIES,
 } from './compile-tokens.js'
 import {
+  contrastPairs,
   evaluateContrast,
   isHexColor,
+  WCAG_AA_GRAPHICS,
   WCAG_AA_NORMAL_TEXT,
 } from './contrast.js'
 import {
@@ -87,9 +89,12 @@ const OVERRIDE_CONTRAST_PAIRS = [
   ['text.default', 'surface.muted.bg'],
   ['text.muted', 'surface.subtle.bg'],
   ['text.muted', 'surface.muted.bg'],
-].map(([fg, bg]) => ({ fg, bg, reason: 'text on recessed surface' }))
-/** WCAG 2 non-text contrast (1.4.11), for a focus indicator. */
-const WCAG_AA_NON_TEXT = 3
+].map(([fg, bg]) => ({
+  fg,
+  bg,
+  reason: 'text on recessed surface',
+  minimum: WCAG_AA_NORMAL_TEXT,
+}))
 /** Rounding slack for colors converted from OKLCH that sit on the sRGB edge. */
 const SRGB_TOLERANCE = 0.002
 const RELATIVE_COLOR = /\bfrom\b/i
@@ -882,12 +887,28 @@ function applyOverrides(semantic, semanticDark, overrides) {
 }
 
 /**
+ * The pairs a theme with `overrides` must meet. Chart series colors are one
+ * fixed set that no input changes, so on a surface the caller set they are the
+ * caller's to check: a failure here would reject a brand's page color with no
+ * way to fix it.
+ */
+function overrideContrastPairs(tokens, overrides) {
+  const names = new Set(overrides.map(([token]) => token))
+  return [
+    ...contrastPairs(tokens).filter(
+      ({ fg, bg }) => !(fg.startsWith('chart.series.') && names.has(bg)),
+    ),
+    ...OVERRIDE_CONTRAST_PAIRS,
+  ]
+}
+
+/**
  * Throws when a color the caller set is unreadable. Runs before the automatic
  * foreground adjustment, which would otherwise replace the exact color.
  */
-function assertOverrideContrast(tokens, overrides) {
+function assertOverrideContrast(tokens, overrides, pairs) {
   const names = new Set(overrides.map(([token]) => token))
-  const failures = evaluateContrast(tokens, OVERRIDE_CONTRAST_PAIRS)
+  const failures = evaluateContrast(tokens, pairs)
     .filter((row) => !row.passesWcagAa && names.has(row.fg))
     // Raised surfaces often share the page's color. Report each color pair
     // once, under its `surface.*` name when it has one.
@@ -915,9 +936,9 @@ function assertOverrideContrast(tokens, overrides) {
     const focus = tokens.find((token) => token.name === 'border.focus')
     for (const mode of ['light', 'dark']) {
       const ratio = wcagContrast(focus.value[mode], surface.value[mode])
-      if (ratio < WCAG_AA_NON_TEXT) {
+      if (ratio < WCAG_AA_GRAPHICS) {
         failures.push(
-          `border.focus ${focus.value[mode]} on surface.bg ${surface.value[mode]} (${mode}) is ${ratio.toFixed(2)}:1, needs ${WCAG_AA_NON_TEXT}:1`,
+          `border.focus ${focus.value[mode]} on surface.bg ${surface.value[mode]} (${mode}) is ${ratio.toFixed(2)}:1, needs ${WCAG_AA_GRAPHICS}:1`,
         )
       }
     }
@@ -1094,12 +1115,12 @@ export function ensureReadableActionFills(tokens) {
 /**
  * Walks white/ink and related ramps to pick an on-color that meets WCAG AA
  * against every paired background in that mode. Does not mutate the caller's
- * primary seed. Throws when no candidate works. `extraPairs` are checked and
- * adjusted along with the standard semantic pairs.
+ * primary seed. Throws when no candidate works. Checks the standard semantic
+ * pairs unless given others.
  */
-export function applyContrastAdjustments(tokens, extraPairs = []) {
+export function applyContrastAdjustments(tokens, pairs) {
   const tokensByName = new Map(tokens.map((token) => [token.name, token]))
-  const results = evaluateContrast(tokens, extraPairs)
+  const results = evaluateContrast(tokens, pairs)
   const failingKeys = new Set(
     results
       .filter((row) => !row.passesWcagAa)
@@ -1147,7 +1168,7 @@ export function applyContrastAdjustments(tokens, extraPairs = []) {
     fgToken.value[group.mode] = best
   }
 
-  const remaining = evaluateContrast(tokens, extraPairs).filter(
+  const remaining = evaluateContrast(tokens, pairs).filter(
     (row) => !row.passesWcagAa,
   )
   if (remaining.length > 0) {
@@ -1224,7 +1245,6 @@ function compileTheme(input) {
   const interactivity = input.interactivity ?? 'subtle'
   const ink = input.ink ?? 'fixed'
   const overrides = resolveOverrides(input.overrides)
-  const extraPairs = overrides.length > 0 ? OVERRIDE_CONTRAST_PAIRS : []
 
   const seeds = buildSeeds(input)
   const primitives = clone(primitivesTemplate)
@@ -1339,14 +1359,18 @@ function compileTheme(input) {
     compiled = compileTokenDocuments(documents, compileOptions)
   }
 
-  assertOverrideContrast(compiled.tokens, overrides)
+  const pairs =
+    overrides.length > 0
+      ? overrideContrastPairs(compiled.tokens, overrides)
+      : undefined
+  assertOverrideContrast(compiled.tokens, overrides, pairs)
   const beforeContrast = snapshotTokenValues(compiled.tokens)
-  applyContrastAdjustments(compiled.tokens, extraPairs)
+  applyContrastAdjustments(compiled.tokens, pairs)
   if (
     syncChangedTokens(beforeContrast, compiled.tokens, semantic, semanticDark)
   ) {
     compiled = compileTokenDocuments(documents, compileOptions)
-    const remaining = evaluateContrast(compiled.tokens, extraPairs).filter(
+    const remaining = evaluateContrast(compiled.tokens, pairs).filter(
       (row) => !row.passesWcagAa,
     )
     if (remaining.length > 0) {

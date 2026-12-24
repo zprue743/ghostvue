@@ -33,6 +33,12 @@
       "title": "Themed",
       "description": "Elevation-3 surface tokens for rich preview cards.",
       "layer": "themed"
+    },
+    {
+      "id": "hover-card/touch",
+      "title": "Reachable by touch",
+      "description": "Link previews on hover and focus, with the same details in a popover that opens on a tap.",
+      "layer": "themed"
     }
   ]
 }

@@ -268,6 +268,31 @@ without auto-moving focus into the card.
 ### Mobile and touch
 
 - Pointer show/hide uses `pointerenter` / `pointerleave` (with grace delay).
+- There is no tap behavior. On 2026-12-23 @zprue743 decided against an opt-in
+  where a first tap opens the card: click-to-toggle stays with `GhostPopover`
+  ([non-goals](#non-goals)). The guide documents the pattern instead: keep
+  essential content on the page and offer the rest in a popover, as in
+  `examples/hover-card/touch.vue`.
+- A tap's pointer enters and leaves at once, which cancels the pending open, so
+  only focus can open the card. Results with the default `openDelay`
+  (`tests/e2e/ghost-hover-card-touch.spec.ts`, Playwright with touch input):
+
+  | Trigger                                | Chromium, Firefox and WebKit                                     |
+  | -------------------------------------- | ---------------------------------------------------------------- |
+  | `button`                               | The tap focuses it and the card opens after `openDelay`.         |
+  | `a`, the link loads another page       | The tap follows the link and the page unloads. No card is shown. |
+  | `a`, the link keeps the trigger around | The tap focuses the link and the card opens after `openDelay`.   |
+
+  The last row covers a client-side route whose layout keeps the trigger, and a
+  fragment link with no target on the page. A fragment link with a target moves
+  focus off the trigger, so the card stays closed. When the next
+  page takes longer than `openDelay` to load, the card opens before the current
+  page unloads.
+
+  Playwright's WebKit is not Safari on iOS, which was not tested and may not
+  focus a tapped button. The card then stays closed, so a button trigger is not
+  a substitute for the pattern above.
+
 - `useFloating` (`shift: true`, `flip: true`) keeps cards in view.
 
 ## Performance
@@ -309,6 +334,8 @@ without auto-moving focus into the card.
 - **Link triggers (`tests/e2e/hover-triggers.spec.ts`):** a link trigger is
   found by the link role, opens on focus, navigates on `Enter`, still navigates
   when `disabled`, and passes Axe open and closed.
+- **Touch (`tests/e2e/ghost-hover-card-touch.spec.ts`):** taps on button and
+  link triggers in all three engines, and the popover in the touch example.
 - **Tab order (`tests/e2e/ghost-hover-card-tab-order.spec.ts`,
   `tests/e2e/ghost-hover-card.spec.ts`):** the
   [Tab order amendment](#tab-order-amendment) tests on the test-only
@@ -317,7 +344,8 @@ without auto-moving focus into the card.
 ## Documentation plan
 
 - `docs/components/hover-card.md` with headless and themed executable examples
-  (`examples/hover-card/basic.vue`, `examples/hover-card/themed.vue`), API
+  (`examples/hover-card/basic.vue`, `examples/hover-card/themed.vue`,
+  `examples/hover-card/touch.vue`), API
   tables, and hover/focus accessibility guidance.
 - Playground `HoverCardReference.vue` section with unique copy for strict
   locators.

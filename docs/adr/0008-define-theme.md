@@ -435,6 +435,11 @@ Details settled with the build:
   two are one indicator, so the override writes the ring color. It must reach
   3:1 on `surface.bg` (WCAG 2 1.4.11). That is also checked when only
   `surface.bg` is overridden, because nothing adjusts the focus color.
+- **Chart series colors are not checked on an overridden surface.** They are one
+  fixed set that no input changes, so a failure on `surface.bg` or
+  `surface.muted.bg` would reject a brand's page color with no way to fix it. The
+  guide asks authors to check them. Surfaces that are not overridden keep the
+  check.
 - **Both modes are required**, and an unknown token throws. Colors that hex would
   change throw instead of being altered: anything outside sRGB, and
   translucent surfaces, text or focus colors. Other borders may be translucent, as
