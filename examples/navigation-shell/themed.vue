@@ -63,7 +63,7 @@ const currentPage = computed(() =>
         <strong>Harbor Supply</strong>
       </header>
       <section v-if="currentPage" class="shop__page">
-        <h3>{{ currentPage.title }}</h3>
+        <h2>{{ currentPage.title }}</h2>
         <p>{{ currentPage.summary }}</p>
       </section>
     </GhostNavigationShellContent>
@@ -144,7 +144,7 @@ const currentPage = computed(() =>
   padding: var(--ghost-space-inset-md);
 }
 
-.shop__page h3 {
+.shop__page h2 {
   font-size: var(--ghost-type-size-lg);
   margin: 0 0 var(--ghost-space-gap-xs);
 }
