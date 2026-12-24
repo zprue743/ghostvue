@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the specification on 2026-12-23, accepting each of the decisions B1–B9 as written, with patterned fills by default (B5), after an independent review whose recommended changes were all applied; the specification merged in PR #964: https://github.com/zprue743/ghostvue/pull/964. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-bar-chart.manifest.json
 sections:
   purpose:
     applicable: true

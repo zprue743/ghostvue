@@ -224,6 +224,26 @@ With an empty response, the chart renders its `empty` slot and every tile
 reads "No data". Check **Chart an empty response** in the example to see
 this.
 
+## Small charts {#small-charts}
+
+<GhostExample id="line-chart/small" />
+
+For a trend beside a number, use the same component at a smaller size. A small
+chart keeps its Tab stop, arrow keys, readout and values table, so nothing is
+lost with the space:
+
+- Give `plot` a height of about 10rem, and less room to the axes and the
+  readout with the lengths under [styling hooks](#styling). The readout band
+  still needs one line of text.
+- Set `direct-labels="never"`. With one series, the title names it, so the
+  example also hides the legend.
+- Show the latest value as text next to the title. Readers should not have to
+  read it off the line.
+
+Keep the chart at least 12rem wide, so two point labels fit. For a line inside
+a sentence or a table cell, use text or a drawing of your own: this chart is
+too large for that.
+
 ## Pointer, touch and screen readers {#pointer}
 
 - **Hover** inspects the point nearest the pointer and, among series measured
@@ -498,7 +518,8 @@ budget in `pnpm size`.
 
 ## Not in this release {#not-yet}
 
-Other chart types, time-scaled x axes, zoom and selection, downsampling,
+Time-scaled x axes, zoom and selection, downsampling,
 curved lines, interactive legends, live value announcements, dual or
 logarithmic axes, annotations, and a themed `GhostLineChart` in
-`@ghostvue/themes`. See the specification's non-goals.
+`@ghostvue/themes`. See the specification's non-goals. For bars, use
+[GhostBarChart](./bar-chart.md).

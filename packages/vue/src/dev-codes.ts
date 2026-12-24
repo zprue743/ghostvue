@@ -667,6 +667,49 @@ export const ghostCodes = {
       'GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.',
     relatedDocs: './components/field.md#label-the-control',
   },
+  // Reserved range GHOST150–GHOST159: GhostBarChart
+  GHOST150: {
+    level: 'warn',
+    title: 'Duplicate GhostBarChart key',
+    message:
+      'GhostBarChart has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/bar-chart.md',
+  },
+  GHOST151: {
+    level: 'warn',
+    title: 'Duplicate GhostBarChart value',
+    message:
+      'GhostBarChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/bar-chart.md',
+  },
+  GHOST152: {
+    level: 'warn',
+    title: 'GhostBarChart value dropped',
+    message:
+      'GhostBarChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").',
+    relatedDocs: './components/bar-chart.md',
+  },
+  GHOST153: {
+    level: 'warn',
+    title: 'GhostBarChart bar outside valueDomain',
+    message:
+      'GhostBarChart draws series "{series}" cut off at point "{point}": its value {value} stacks past valueDomain [{low}, {high}]. Its cell name and table text still state the value. Only the first cut-off bar is reported.',
+    relatedDocs: './components/bar-chart.md',
+  },
+  GHOST154: {
+    level: 'warn',
+    title: 'GhostBarChart valueDomain cannot be used',
+    message:
+      'GhostBarChart valueDomain [{low}, {high}] is not two finite numbers in ascending order that include 0, so the automatic domain is used. Bars start at zero, so a range without it would misstate their length.',
+    relatedDocs: './components/bar-chart.md',
+  },
+  GHOST155: {
+    level: 'warn',
+    title: 'GhostBarChart fill patterns repeat',
+    message:
+      'GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.',
+    relatedDocs: './components/bar-chart.md',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -720,6 +763,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // A label attribute passed to GhostField (docs/components/field.md#label-the-control).
   { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
+  // GhostBarChart (docs/components/bar-chart-spec.md).
+  { component: 'GhostBarChart', first: 'GHOST150', last: 'GHOST159' },
 ]
 
 /**

@@ -55,6 +55,7 @@ import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
  */
 const pendingStylingHooks = new Set([
   'GhostBadge',
+  'GhostBarChart',
   'GhostBoard',
   'GhostButton',
   'GhostCalendar',

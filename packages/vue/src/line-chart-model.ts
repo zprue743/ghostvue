@@ -2,8 +2,9 @@ import {
   at,
   computeScale,
   pathData,
-  pointText,
   readLengths,
+  extendSharedMessages,
+  summaryText,
   type ChartScale,
   type ChartSlot,
 } from './chart-model'
@@ -498,36 +499,10 @@ export function resolvePress(
 
 // ---- Messages --------------------------------------------------------------------------
 
-export const defaultLineChartMessages: LineChartMessages = {
-  noData: 'No data',
-  cellName: (observation, valueText) =>
-    `${observation.series.label}, ${pointText(observation.point)}: ${valueText}`,
-  summary: ({ series, points }) => {
-    const names = series.map((entry) => entry.label).join(', ')
-    const first = points[0]
-    const last = points[points.length - 1]
-    const range =
-      points.length === 1 && first
-        ? `1 point: ${first.label}.`
-        : first && last
-          ? `${String(points.length)} points from ${first.label} to ${last.label}.`
-          : '0 points.'
-    return `Line chart, ${String(series.length)} series: ${names}. ${range} Use the arrow keys to inspect values.`
-  },
-  activateHint: 'Press Enter to open a value.',
-  noDataToOpen: (observation) =>
-    `No data for ${observation.series.label}, ${observation.point.label}. There is nothing to open.`,
-  notOpenable: (observation) =>
-    `${observation.series.label}, ${observation.point.label} cannot be opened.`,
-  showTable: 'Show exact values',
-  hideTable: 'Hide exact values',
-  tableCaption: (label) => `${label}, exact values`,
-  pointColumn: 'Point',
-  tableButtonContext: (observation) =>
-    `, ${observation.series.label}, ${observation.point.label}`,
-  legendLabel: 'Series',
-  empty: 'No data to chart',
-}
+export const defaultLineChartMessages: LineChartMessages =
+  /* @__PURE__ */ extendSharedMessages<Pick<LineChartMessages, 'summary'>>({
+    summary: ({ series, points }) => summaryText('Line chart', series, points),
+  })
 
 /** Merges overrides over the English defaults; `undefined` members keep the default. */
 export function resolveLineChartMessages(

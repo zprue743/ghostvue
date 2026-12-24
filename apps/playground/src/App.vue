@@ -33,6 +33,7 @@ import {
 } from '@ghostvue/themes'
 
 import AmbientReference from './AmbientReference.vue'
+import BarChartReference from './BarChartReference.vue'
 import BoardReference from './BoardReference.vue'
 import ButtonStateMatrix from './ButtonStateMatrix.vue'
 import CheckboxGroupReference from './CheckboxGroupReference.vue'
@@ -2056,6 +2057,7 @@ function submitPlaygroundComment(event: Event): void {
     <BoardReference />
     <SchedulerReference />
     <LineChartReference />
+    <BarChartReference />
   </main>
 </template>
 

@@ -1,6 +1,7 @@
 import type {
   LineChartDirection,
   LineChartMeasuredObservation,
+  LineChartMessages,
   LineChartObservation,
   LineChartPoint,
   LineChartPointKey,
@@ -473,9 +474,60 @@ export function applyMove(
   }
 }
 
-/** A point's label with its description, as cell names spell it. */
-export function pointText(point: LineChartPoint): string {
+// ---- Messages --------------------------------------------------------------------------
+
+function pointText(point: LineChartPoint): string {
   return point.description
     ? `${point.label}, ${point.description}`
     : point.label
+}
+
+/** Summary sentence: kind, series names and the range of points. */
+export function summaryText(
+  kind: string,
+  series: readonly LineChartSeries[],
+  points: readonly LineChartPoint[],
+): string {
+  const names = series.map((entry) => entry.label).join(', ')
+  const first = points[0]
+  const last = points[points.length - 1]
+  const range =
+    points.length === 1 && first
+      ? `1 point: ${first.label}.`
+      : first && last
+        ? `${String(points.length)} points from ${first.label} to ${last.label}.`
+        : '0 points.'
+  return `${kind}, ${String(series.length)} series: ${names}. ${range} Use the arrow keys to inspect values.`
+}
+
+/** English defaults that read the same in both charts. */
+export const sharedChartMessages: Readonly<Omit<LineChartMessages, 'summary'>> =
+  {
+    noData: 'No data',
+    cellName: (observation, valueText) =>
+      `${observation.series.label}, ${pointText(observation.point)}: ${valueText}`,
+    activateHint: 'Press Enter to open a value.',
+    noDataToOpen: (observation) =>
+      `No data for ${observation.series.label}, ${observation.point.label}. There is nothing to open.`,
+    notOpenable: (observation) =>
+      `${observation.series.label}, ${observation.point.label} cannot be opened.`,
+    showTable: 'Show exact values',
+    hideTable: 'Hide exact values',
+    tableCaption: (label) => `${label}, exact values`,
+    pointColumn: 'Point',
+    tableButtonContext: (observation) =>
+      `, ${observation.series.label}, ${observation.point.label}`,
+    legendLabel: 'Series',
+    empty: 'No data to chart',
+  }
+
+/**
+ * One chart's defaults over the shared ones. Annotate module-level calls as
+ * pure: bundlers keep a top-level object spread, and with it this module, in
+ * every app that imports anything from the package.
+ */
+export function extendSharedMessages<Own extends object>(
+  own: Own,
+): Omit<typeof sharedChartMessages, keyof Own> & Own {
+  return { ...sharedChartMessages, ...own }
 }

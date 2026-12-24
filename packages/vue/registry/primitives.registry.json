@@ -70,7 +70,8 @@
     "gantt",
     "board",
     "scheduler",
-    "line-chart"
+    "line-chart",
+    "bar-chart"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
