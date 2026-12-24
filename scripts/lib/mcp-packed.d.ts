@@ -26,6 +26,13 @@ export function renderInstallSizeReport(
   measurement: InstallSizeMeasurement & { packageCount: number },
 ): string
 
+/** One successful tool call the stdio smoke test made. */
+export interface McpCallResult {
+  name: string
+  args: Record<string, unknown>
+  structuredContent: Record<string, unknown>
+}
+
 export function runMcpStdioSmoke(options: {
   command: string
   args?: readonly string[]
@@ -35,4 +42,13 @@ export function runMcpStdioSmoke(options: {
   /** When set, every tool's `ghostvue.manifestSchemaId` stamp must equal it. */
   manifestSchemaId?: string
   timeoutMs?: number
-}): Promise<{ tools: string[]; calls: string[] }>
+}): Promise<{ tools: string[]; calls: string[]; results: McpCallResult[] }>
+
+export function runMcpCommandSmoke(options: {
+  command: string
+  args?: readonly string[]
+  cwd: string
+  env?: NodeJS.ProcessEnv
+  results: readonly McpCallResult[]
+  timeoutMs?: number
+}): Promise<string[]>

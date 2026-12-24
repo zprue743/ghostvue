@@ -6,13 +6,16 @@
  * the tarball `pnpm pack` produces, installed with production dependencies
  * only into a scratch project outside the monorepo.
  */
-import { spawn } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { lstat, readdir, realpath } from 'node:fs/promises'
 import { createInterface } from 'node:readline'
 import { join, sep } from 'node:path'
+import { isDeepStrictEqual, promisify } from 'node:util'
 
 import Ajv from 'ajv'
 import Ajv2020 from 'ajv/dist/2020.js'
+
+const execFileAsync = promisify(execFile)
 
 /**
  * Installed-size budget for production `node_modules`, excluding the bundled
@@ -194,6 +197,12 @@ async function callEveryTool(call) {
 }
 
 /**
+ * One successful tool call the stdio smoke test made.
+ *
+ * @typedef {{ name: string, args: Record<string, unknown>, structuredContent: Record<string, unknown> }} McpCallResult
+ */
+
+/**
  * Start an MCP stdio server, list its tools, and call each one, as an MCP
  * host would. Every tool result must be a success whose `structuredContent`
  * matches the tool's declared `outputSchema` and carries the expected
@@ -209,7 +218,7 @@ async function callEveryTool(call) {
  *   manifestSchemaId?: string
  *   timeoutMs?: number
  * }} options
- * @returns {Promise<{ tools: string[], calls: string[] }>}
+ * @returns {Promise<{ tools: string[], calls: string[], results: McpCallResult[] }>}
  */
 export async function runMcpStdioSmoke(options) {
   const timeoutMs = options.timeoutMs ?? 30_000
@@ -328,8 +337,8 @@ export async function runMcpStdioSmoke(options) {
         return [tool.name, { ajv, validate: ajv.compile(schema) }]
       }),
     )
-    /** @type {string[]} */
-    const calls = []
+    /** @type {McpCallResult[]} */
+    const results = []
 
     await callEveryTool(async (name, args) => {
       const result = resultOf(
@@ -364,11 +373,11 @@ export async function runMcpStdioSmoke(options) {
           `${name} reported manifestSchemaId ${String(stamp?.manifestSchemaId)}, expected ${options.manifestSchemaId}`,
         )
       }
-      calls.push(name)
+      results.push({ name, args, structuredContent: structured })
       return structured
     })
 
-    return { tools: names, calls }
+    return { tools: names, calls: results.map(({ name }) => name), results }
   } finally {
     child.stdin.end()
     // The server exits when stdin closes; kill only if it hangs.
@@ -380,4 +389,47 @@ export async function runMcpStdioSmoke(options) {
     await exited
     clearTimeout(timer)
   }
+}
+
+/**
+ * Run each recorded tool call again as a one-shot command
+ * (`ghostvue-mcp get-component --name GhostButton`) and require the same
+ * payload the server returned, so the two interfaces cannot drift in the
+ * installed package. stdin stays open, as it does in a terminal: a command
+ * that waited on it would time out.
+ *
+ * @param {{
+ *   command: string
+ *   args?: readonly string[]
+ *   cwd: string
+ *   env?: NodeJS.ProcessEnv
+ *   results: readonly McpCallResult[]
+ *   timeoutMs?: number
+ * }} options
+ * @returns {Promise<string[]>} The commands that ran.
+ */
+export async function runMcpCommandSmoke(options) {
+  return Promise.all(
+    options.results.map(async ({ name, args, structuredContent }) => {
+      const command = name.replaceAll('_', '-')
+      const flags = Object.entries(args).flatMap(([key, value]) => [
+        `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
+        String(value),
+      ])
+      const { stdout } = await execFileAsync(
+        options.command,
+        [...(options.args ?? []), command, ...flags],
+        {
+          cwd: options.cwd,
+          env: options.env,
+          timeout: options.timeoutMs ?? 30_000,
+          maxBuffer: 64 * 1024 * 1024,
+        },
+      )
+      if (!isDeepStrictEqual(JSON.parse(stdout), structuredContent)) {
+        throw new Error(`${command} printed a different result than ${name}`)
+      }
+      return command
+    }),
+  )
 }

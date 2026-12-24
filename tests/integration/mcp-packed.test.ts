@@ -13,6 +13,7 @@ import {
   evaluateInstallSize,
   publishedContentProblems,
   renderInstallSizeReport,
+  runMcpCommandSmoke,
   runMcpStdioSmoke,
 } from '../../scripts/lib/mcp-packed.js'
 
@@ -283,5 +284,37 @@ describe('runMcpStdioSmoke', () => {
         assetBundleId: stamp.assetBundleId,
       }),
     ).rejects.toThrow(/exited with 1 early:\nno bundle/)
+  })
+})
+
+describe('runMcpCommandSmoke', () => {
+  // Prints the arguments it was given, as JSON.
+  const script = 'console.log(JSON.stringify({ argv: process.argv.slice(1) }))'
+  const smoke = (structuredContent: Record<string, unknown>) =>
+    runMcpCommandSmoke({
+      command: process.execPath,
+      args: ['-e', script, '--'],
+      cwd: tmpdir(),
+      results: [
+        {
+          name: 'get_examples',
+          args: { includeSource: false, limit: 1 },
+          structuredContent,
+        },
+      ],
+    })
+
+  it('runs each recorded call as a command and compares the output', async () => {
+    await expect(
+      smoke({
+        argv: ['get-examples', '--include-source', 'false', '--limit', '1'],
+      }),
+    ).resolves.toEqual(['get-examples'])
+  })
+
+  it('rejects a command that prints something else', async () => {
+    await expect(smoke({ argv: [] })).rejects.toThrow(
+      'get-examples printed a different result than get_examples',
+    )
   })
 })
