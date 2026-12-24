@@ -155,6 +155,7 @@ test.describe('GhostDiff @component:GhostDiff', () => {
       '2 lines differ only in their line ending.',
     )
     await expect(diff.getByRole('table')).toHaveCount(0)
+    expect(await axeViolations(page)).toEqual([])
   })
 
   test('keeps numbers before text on a right-to-left page @cross-browser', async ({
