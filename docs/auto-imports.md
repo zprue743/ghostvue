@@ -93,6 +93,77 @@ without mismatches. The repository builds a Nuxt fixture in both modes and
 checks the server HTML, hydration console output, interactivity, and injected
 CSS in a browser (`pnpm test:nuxt`).
 
+### One themed component in a headless app {#one-themed-component}
+
+In the default headless mode, an auto-imported tag is the unstyled component
+from `@ghostvue/vue`. Adding a recipe such as
+`@ghostvue/themes/recipes/select.css` does not change that: the recipe styles
+the themed parts, so the headless `<GhostSelectTrigger>` stays unstyled and
+nothing warns you. To theme one component and keep every other tag headless,
+load the palette, the shared base, and the recipe, then import that component
+by name.
+
+Install `@ghostvue/themes`, then add the stylesheets and the palette host:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@ghostvue/nuxt'],
+  // The palette. `components` stays 'headless'.
+  ghostvue: { css: ['calm'] },
+  css: [
+    // The shared base every recipe needs.
+    '@ghostvue/themes/base.css',
+    // One recipe per themed component.
+    '@ghostvue/themes/recipes/select.css',
+  ],
+  // On <html>, so the select's teleported list gets the palette too.
+  app: { head: { htmlAttrs: { 'data-ghost-theme': 'calm' } } },
+})
+```
+
+```vue
+<!-- app/components/PlanSelect.vue -->
+<script setup lang="ts">
+import { ref } from 'vue'
+
+// Named imports win over the headless auto-imports in this file only.
+import {
+  GhostSelect,
+  GhostSelectContent,
+  GhostSelectOption,
+  GhostSelectTrigger,
+  GhostSelectValue,
+} from '@ghostvue/themes/components'
+
+const plan = ref<string | undefined>('team')
+</script>
+
+<template>
+  <GhostSelect v-model="plan">
+    <GhostSelectTrigger aria-label="Plan">
+      <GhostSelectValue />
+    </GhostSelectTrigger>
+    <GhostSelectContent>
+      <GhostSelectOption value="solo">Solo</GhostSelectOption>
+      <GhostSelectOption value="team">Team</GhostSelectOption>
+    </GhostSelectContent>
+  </GhostSelect>
+</template>
+```
+
+- Import from `@ghostvue/themes/components`, not `@ghostvue/themes`. The main
+  entry also loads `default.css`, which contains every recipe.
+- Load the palette with `ghostvue.css`, as above, rather than in Nuxt's own
+  `css` list. That option also makes the module prepare `@ghostvue/themes` for
+  server rendering.
+- `ghostvue.css` accepts `'tokens'` for the default palette. Do not use
+  `'default'` here, because `default.css` already contains every recipe.
+- The board, data grid, Gantt, query builder, and scheduler recipes work the
+  other way: they style the headless component, so its auto-imported tag is the
+  right one. See
+  [which import each recipe needs](./themes/default.md#recipe-imports).
+
 ## Vite and other bundlers: `unplugin-vue-components`
 
 For non-Nuxt apps, `@ghostvue/vue/resolver` exports `GhostVueResolver()` for
