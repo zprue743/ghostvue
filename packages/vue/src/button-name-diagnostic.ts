@@ -3,12 +3,17 @@ import { logGhostCode } from './dev-codes'
 /** Content that never contributes to a name, even when it holds text. */
 const NAMELESS_CONTENT = '[aria-hidden="true"], [hidden], style, script, desc'
 
-const NAME_ATTRIBUTES = ['aria-label', 'aria-labelledby', 'title', 'alt']
+const NAME_ATTRIBUTES = ['aria-label', 'aria-labelledby', 'title']
 
 const MAX_MARKUP_LENGTH = 200
 
 function hasNameAttribute(element: Element): boolean {
-  return NAME_ATTRIBUTES.some((name) => element.getAttribute(name)?.trim())
+  return (
+    NAME_ATTRIBUTES.some((name) => element.getAttribute(name)?.trim()) ||
+    // `alt` names an image only; a button or an inline SVG ignores it.
+    (element.localName === 'img' &&
+      Boolean(element.getAttribute('alt')?.trim()))
+  )
 }
 
 function hasNamedContent(root: Element | ShadowRoot): boolean {

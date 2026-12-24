@@ -249,6 +249,8 @@ describe('GhostButton accessible name warning', () => {
     ['aria-hidden text', {}, () => h('span', { 'aria-hidden': 'true' }, 'x')],
     ['hidden text', {}, () => h('span', { hidden: true }, 'Save')],
     ['an image without alt text', {}, () => h('img', { alt: '' })],
+    ['alt on the button', { alt: 'Close' }, icon],
+    ['alt on an SVG', {}, () => h('svg', { alt: 'Close' })],
     [
       'SVG metadata',
       {},
