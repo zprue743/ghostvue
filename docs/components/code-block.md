@@ -47,16 +47,18 @@ The default slot is phrasing content inside the component's own
 `<pre><code>`. It must not contain a `<pre>` or `<code>` of its own; in
 development a nested `<pre>` logs [GHOST035](../warnings.md#ghost035).
 
-| Highlighter  | Use                                                                                                                                                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Shiki        | `codeToHtml(code, { …, structure: 'inline' })` in `v-html` on a `<span>`, or `codeToTokens` / `codeToHast` rendered as Vue nodes. Not the default `codeToHtml` output.   |
-| Prism        | `Prism.highlight(code, grammar, language)` in `v-html` on a `<span>`. Prism theme selectors such as `code[class*='language-']` match, because `<code>` has the class.    |
-| highlight.js | `hljs.highlight(code, { language }).value` in `v-html` on a `<span>`. Token classes (`.hljs-keyword`) work anywhere; the recipe paints the container instead of `.hljs`. |
+| Highlighter  | Use                                                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shiki        | `codeToHtml(code, { …, structure: 'inline' })` in `v-html` on a `<span>`, or `codeToTokens` / `codeToHast` rendered as Vue nodes. Not the default `codeToHtml` output. For line numbers, render `codeToTokens` lines as one element each. |
+| Prism        | `Prism.highlight(code, grammar, language)` in `v-html` on a `<span>`. Prism theme selectors such as `code[class*='language-']` match, because `<code>` has the class.                                                                     |
+| highlight.js | `hljs.highlight(code, { language }).value` in `v-html` on a `<span>`. Token classes (`.hljs-keyword`) work anywhere; the recipe paints the container instead of `.hljs`.                                                                  |
 
 Shiki's default `codeToHtml` output wraps the tokens in its own
 `<pre class="shiki"><code>`, which would nest a second scroll container inside
 the block. `structure: 'inline'` returns only the token spans, with `<br>`
-between lines.
+between lines and no element per line, so it cannot carry
+[line numbers or highlighted lines](#line-numbers). For those, use
+`codeToTokens`.
 
 ```ts
 import { codeToHtml } from 'shiki'
@@ -95,6 +97,116 @@ GhostVue already follows:
 This is one way to set it up, not a contract: token colors are your
 highlighter's. The themed recipe paints only the surface, border, header and
 default text color.
+
+## Number and highlight lines {#line-numbers}
+
+<GhostExample id="code-block/line-numbers" />
+
+Line numbers and highlighted lines need one element per line. GhostCodeBlock
+has no props for them; your markup provides them. Of Shiki's outputs, only
+the default `codeToHtml` / `codeToHast` structure has per-line `.line`
+elements, and it brings its own `<pre><code>`, which the block rules out.
+`structure: 'inline'` has no per-line element. `codeToTokens` returns
+`tokens`, an array with one array of tokens per line, so render each line as
+your own `<span>`:
+
+```ts
+import { codeToTokens } from 'shiki'
+
+const { tokens } = await codeToTokens(code, {
+  lang: 'ts',
+  themes: { light: 'github-light', dark: 'github-dark' },
+  defaultColor: false,
+})
+// A trailing line break gives a last, empty line; drop it.
+const lines = code.endsWith('\n') ? tokens.slice(0, -1) : tokens
+```
+
+```vue
+<GhostCodeBlock
+  :code="code"
+  title="retry.ts, lines 40 to 53"
+  language="ts"
+><span class="quote-lines"
+    ><template v-for="(line, index) in lines" :key="index"
+    ><span
+      class="quote-line"
+      :class="{ 'quote-line--highlighted': highlighted.has(startLine + index) }"
+      :data-line="startLine + index"
+      ><GhostVisuallyHidden v-if="highlighted.has(startLine + index)"
+        >Highlighted: </GhostVisuallyHidden
+      ><span
+        v-for="(token, position) in line"
+        :key="position"
+        :style="token.htmlStyle"
+        >{{ token.content }}</span
+      ></span
+    >{{ index < lines.length - 1 ? '\n' : '' }}</template
+  ></span
+></GhostCodeBlock>
+```
+
+Keep the template free of whitespace between the tags, as above: the slot
+sits inside `<pre>`, where every space and line break renders.
+`GhostVisuallyHidden` comes from `@ghostvue/vue`. The `htmlStyle` custom
+properties work with the [color-mode CSS](#highlighters) above.
+
+```css
+/* One column as wide as the longest line, so highlights span the scroll width. */
+.quote-lines {
+  display: inline-grid;
+  min-inline-size: 100%;
+  vertical-align: top;
+}
+
+.quote-line {
+  position: relative;
+  border-inline-start: var(--ghost-focus-ring-width) solid transparent;
+}
+
+.quote-line::before {
+  display: inline-block;
+  min-inline-size: 3ch;
+  margin-inline-end: 2ch;
+  color: var(--ghost-text-muted);
+  content: attr(data-line);
+  text-align: end;
+  user-select: none;
+}
+
+.quote-line--highlighted {
+  background-color: var(--ghost-surface-muted-bg);
+  border-inline-start-color: var(--ghost-border-primary);
+}
+
+.quote-line--highlighted::before {
+  color: var(--ghost-text-default);
+  font-weight: var(--ghost-type-weight-bold);
+}
+```
+
+- **Start at any line.** The number comes from `data-line`, so set
+  `startLine` to the first quoted line. A CSS counter would need a
+  `counter-reset` per block instead.
+- **Numbers stay out of the copy.** Copy writes `code` (or `copyText`), never
+  the rendered markup, so pass only the quoted source. The numbers are
+  generated content with `user-select: none`, so a manual selection skips them
+  too; give the hidden "Highlighted:" prefix `user-select: none` as well.
+- **Highlights are not color alone.** Each highlighted line has a bar at its
+  start and a bold number besides the background. The bar is a border, so it
+  stays visible in forced colors, where backgrounds are removed. A visually
+  hidden "Highlighted:" opens the line for screen readers, and a visible
+  caption names the range for everyone.
+- **Fold and scroll still work.** Each line is one line box tall, so
+  `fold-lines` clips whole lines; pick a value that keeps the highlighted
+  lines in view. The grid is at least as wide as the viewport and grows with
+  the longest line, so the block scrolls sideways and the highlight runs the
+  full width. Numbers scroll with their line.
+- Take colors from theme tokens, as above, so light, dark and every flagship
+  apply.
+
+This recipe covers line numbers and highlighted lines only. Added and removed
+lines are not covered here.
 
 ## Copy shell commands {#copy-text}
 
@@ -245,25 +357,8 @@ loosens the block. Override the code font on the palette host:
 | `--ghost-code-block-fold-lines` (custom property on code) | The `fold-lines` value while the fold is active.                                           |
 
 Other class names and wrapper nesting are not part of the contract. Line
-numbers, highlighted lines and diff markers depend on your highlighter's
-per-line markup; add them with CSS on those hooks. For Shiki's `.line` spans:
-
-```css
-.numbered [data-part='code'] {
-  counter-reset: line;
-}
-
-.numbered [data-part='code'] .line::before {
-  color: var(--ghost-text-muted);
-  content: counter(line);
-  counter-increment: line;
-  display: inline-block;
-  inline-size: 3ch;
-  margin-inline-end: 1ch;
-  text-align: end;
-  user-select: none;
-}
-```
+numbers and highlighted lines depend on per-line markup you render in the
+default slot; see [Number and highlight lines](#line-numbers).
 
 <!-- @generated docs-api:styling/ghost-code-block begin -->
 

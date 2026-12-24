@@ -28,6 +28,7 @@ import { startStaticServer } from './static-server'
 
 const HIGHLIGHTED = 'code-block/highlighted' satisfies GhostExampleId
 const SHELL = 'code-block/shell' satisfies GhostExampleId
+const LINE_NUMBERS = 'code-block/line-numbers' satisfies GhostExampleId
 
 const FAILED_TEXT =
   "Copy failed. The code is now selected; copy it with Ctrl+C, ⌘C, or your device's Copy menu."
@@ -561,6 +562,142 @@ test.describe('GhostCodeBlock @component:GhostCodeBlock', () => {
       (el) => getComputedStyle(el, '::after').content,
     )
     expect(['none', 'normal']).toContain(fade)
+  })
+
+  for (const mode of ['light', 'dark'] as const) {
+    test(`line numbers: start line, highlighted lines, fold and sideways scroll at 390px in ${mode} mode`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await scriptClipboard(page, [])
+      const block = await openExample(page, playgroundUrl, LINE_NUMBERS, mode)
+      const { code, copy, status, toggle, viewport } = parts(block)
+      const lines = code.locator('.line-quote__line')
+      const highlighted = code.locator('.line-quote__line--highlighted')
+
+      await expect(viewport).toHaveAttribute('data-overflow', 'horizontal')
+      await expect(block).toHaveAttribute('data-fold', 'collapsed')
+      await expect(toggle).toHaveText('Show all 14 lines')
+      await expect(lines).toHaveCount(14)
+      await expect(highlighted).toHaveCount(3)
+
+      // Numbering starts at the quoted file's line, not at 1.
+      const numbers = await lines.evaluateAll((elements) =>
+        elements.map((el) => getComputedStyle(el, '::before').content),
+      )
+      expect(numbers[0]).toBe('"40"')
+      expect(numbers.at(-1)).toBe('"53"')
+
+      // Collapsed, the block shows exactly eleven whole lines, and all three
+      // highlighted lines sit inside the clip.
+      const clip = await code.evaluate((el) => {
+        const box = el.getBoundingClientRect()
+        return {
+          top: box.top,
+          bottom: box.bottom,
+          height: box.height,
+          lineHeight: Number.parseFloat(getComputedStyle(el).lineHeight),
+        }
+      })
+      expect(clip.height).toBeCloseTo(clip.lineHeight * 11, 0)
+      for (const line of await highlighted.all()) {
+        const box = await line.boundingBox()
+        expect(box).not.toBeNull()
+        if (!box) continue
+        expect(box.height).toBeCloseTo(clip.lineHeight, 0)
+        expect(box.y).toBeGreaterThanOrEqual(clip.top - 0.5)
+        expect(box.y + box.height).toBeLessThanOrEqual(clip.bottom + 0.5)
+      }
+
+      // Not color alone: a bar at the line start and a bold number, and the
+      // highlight runs the full scroll width, past the long comment line.
+      const styles = await highlighted.first().evaluate((el) => {
+        const style = getComputedStyle(el)
+        const pre = el.closest('pre')
+        return {
+          barWidth: Number.parseFloat(style.borderInlineStartWidth),
+          barStyle: style.borderInlineStartStyle,
+          background: style.backgroundColor,
+          numberWeight: Number(getComputedStyle(el, '::before').fontWeight),
+          width: el.getBoundingClientRect().width,
+          scrollWidth: pre ? pre.scrollWidth : 0,
+          clientWidth: pre ? pre.clientWidth : 0,
+          paddingInline: pre
+            ? Number.parseFloat(getComputedStyle(pre).paddingInlineStart) +
+              Number.parseFloat(getComputedStyle(pre).paddingInlineEnd)
+            : 0,
+        }
+      })
+      expect(styles.barWidth).toBeGreaterThan(0)
+      expect(styles.barStyle).toBe('solid')
+      expect(styles.background).not.toBe('rgba(0, 0, 0, 0)')
+      expect(styles.numberWeight).toBeGreaterThanOrEqual(700)
+      expect(styles.scrollWidth).toBeGreaterThan(styles.clientWidth)
+      expect(styles.width).toBeGreaterThanOrEqual(
+        styles.scrollWidth - styles.paddingInline - 1,
+      )
+
+      await expect(highlighted.first()).toContainText('Highlighted:')
+      await expect(block.getByRole('region')).toHaveAccessibleName(
+        'retry.ts, lines 40 to 53',
+      )
+
+      const pageOverflow = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+      )
+      expect(pageOverflow).toBeLessThanOrEqual(0)
+
+      await expectNoAxeViolations(page, { exampleId: LINE_NUMBERS, mode })
+
+      // Copy writes the source alone: no numbers, no screen reader marker.
+      await copy.click()
+      await expect(status).toHaveText('Copied')
+      const calls = await page.evaluate(
+        () =>
+          (window as unknown as { __clipboardCalls: ClipboardCall[] })
+            .__clipboardCalls,
+      )
+      expect(calls).toHaveLength(1)
+      const written = calls[0]?.text ?? ''
+      expect(written.split('\n')[0]).toBe(
+        'export async function fetchWithRetry(',
+      )
+      expect(written).not.toContain('Highlighted')
+      expect(written).not.toMatch(/^\s*\d/m)
+
+      await toggle.click()
+      await expect(block).toHaveAttribute('data-fold', 'expanded')
+      await expect(lines.last()).toBeVisible()
+      await expectNoAxeViolations(page, { exampleId: LINE_NUMBERS, mode })
+    })
+  }
+
+  test('line numbers: highlighted lines keep their bar in forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const block = await openExample(page, playgroundUrl, LINE_NUMBERS)
+    const highlighted = parts(block).code.locator(
+      '.line-quote__line--highlighted',
+    )
+    await expect(highlighted).toHaveCount(3)
+    for (const line of await highlighted.all()) {
+      const bar = await line.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return {
+          width: Number.parseFloat(style.borderInlineStartWidth),
+          style: style.borderInlineStartStyle,
+          color: style.borderInlineStartColor,
+        }
+      })
+      expect(bar.style).toBe('solid')
+      expect(bar.width).toBeGreaterThan(0)
+      expect(bar.color).not.toBe('rgba(0, 0, 0, 0)')
+    }
   })
 
   for (const mode of ['light', 'dark'] as const) {
