@@ -54,8 +54,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The element that opens the menu; aria-expanded mirrors the open state."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "The menu is closed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

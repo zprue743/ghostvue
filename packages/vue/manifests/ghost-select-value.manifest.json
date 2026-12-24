@@ -34,8 +34,18 @@
   ],
   "exposed": [],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "value",
+        "description": "Span showing the selected option labels or the placeholder."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "At least one option is selected; absent while the placeholder shows."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

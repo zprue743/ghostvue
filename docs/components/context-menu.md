@@ -95,17 +95,20 @@ comes from `useGhostMenuCollection` (shared with `GhostDropdownMenu`). The nativ
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                      | Hook                        | Description                                                                                   |
-| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `GhostContextMenuCheckboxItem` | `data-part="checkbox-item"` | The context menu item element with role=menuitemcheckbox.                                     |
-| `GhostContextMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
-| `GhostContextMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
-| `GhostContextMenuCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
-| `GhostContextMenuItem`         | `data-part="item"`          | The context menu item element with role=menuitem.                                             |
-| `GhostContextMenuItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
-| `GhostContextMenuRadioItem`    | `data-part="radio-item"`    | The context menu item element with role=menuitemradio.                                        |
-| `GhostContextMenuRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
-| `GhostContextMenuRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
+| Component                      | Hook                        | Description                                                                                                                                                           |
+| ------------------------------ | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostContextMenuCheckboxItem` | `data-part="checkbox-item"` | The context menu item element with role=menuitemcheckbox.                                                                                                             |
+| `GhostContextMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                                                                                                  |
+| `GhostContextMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                                                                                              |
+| `GhostContextMenuCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                                                                                            |
+| `GhostContextMenuItem`         | `data-part="item"`          | The context menu item element with role=menuitem.                                                                                                                     |
+| `GhostContextMenuItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                                                                                                 |
+| `GhostContextMenuRadioItem`    | `data-part="radio-item"`    | The context menu item element with role=menuitemradio.                                                                                                                |
+| `GhostContextMenuRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.                                                                                    |
+| `GhostContextMenuRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state.                                                                         |
+| `GhostContextMenuTrigger`      | `data-part="trigger"`       | The region that opens the menu on right-click, long press, the ContextMenu key or Shift+F10. Inside a listbox option it is a passive wrapper without popup semantics. |
+| `GhostContextMenuTrigger`      | `data-state="open"`         | The menu is open.                                                                                                                                                     |
+| `GhostContextMenuTrigger`      | `data-state="closed"`       | The menu is closed.                                                                                                                                                   |
 
 The components on this page also set `[aria-checked]`; you can select on them too.
 

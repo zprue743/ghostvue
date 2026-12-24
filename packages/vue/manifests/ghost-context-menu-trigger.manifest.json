@@ -70,8 +70,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The region that opens the menu on right-click, long press, the ContextMenu key or Shift+F10. Inside a listbox option it is a passive wrapper without popup semantics."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "The menu is closed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

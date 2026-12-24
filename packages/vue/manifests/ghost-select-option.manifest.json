@@ -67,8 +67,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "option",
+        "description": "The role=option element."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "The option is selected."
+      },
+      {
+        "name": "disabled",
+        "description": "The option is disabled and not selected. A selected disabled option reports checked."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

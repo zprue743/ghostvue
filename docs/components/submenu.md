@@ -112,10 +112,13 @@ decorative arrow from assistive technology.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component             | Hook                      | Description                       |
-| --------------------- | ------------------------- | --------------------------------- |
-| `GhostSubmenuContent` | `data-part="sub-content"` | Floating child menu surface.      |
-| `GhostSubmenuTrigger` | `data-part="sub-trigger"` | Button that opens the child menu. |
+| Component             | Hook                      | Description                                                                          |
+| --------------------- | ------------------------- | ------------------------------------------------------------------------------------ |
+| `GhostSubmenuContent` | `data-part="sub-content"` | Floating child menu surface.                                                         |
+| `GhostSubmenuContent` | `data-state="open"`       | Always set while the child menu is rendered; it unmounts when the child menu closes. |
+| `GhostSubmenuTrigger` | `data-part="sub-trigger"` | Button that opens the child menu.                                                    |
+| `GhostSubmenuTrigger` | `data-state="open"`       | The child menu is open.                                                              |
+| `GhostSubmenuTrigger` | `data-state="closed"`     | The child menu is closed.                                                            |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 

@@ -41,7 +41,12 @@
         "description": "Floating child menu surface."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "Always set while the child menu is rendered; it unmounts when the child menu closes."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {
