@@ -1,0 +1,20 @@
+/*
+ * Themed GhostIcon. The size token is in `em`, so the icon follows the text or
+ * control it sits in. An icon in the slot fills that box, because icon
+ * libraries set their own pixel size.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-icon) {
+    block-size: var(--ghost-action-icon-size);
+    display: inline-block;
+    flex: none;
+    inline-size: var(--ghost-action-icon-size);
+    vertical-align: middle;
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-icon svg) {
+    block-size: 100%;
+    display: block;
+    inline-size: 100%;
+  }
+}

@@ -377,6 +377,16 @@ const passingMount: MountObservation = {
     gaps: 1,
     action: 'Accept',
   },
+  icons: {
+    path: {
+      themed: true,
+      tag: 'svg',
+      paths: 2,
+      strokeWidth: '1.5',
+      hidden: 'true',
+    },
+    slot: { tag: 'SPAN', role: 'img', hidden: null },
+  },
   barChart: {
     cells: [
       'Open, Scan 1: 9, total 12',
@@ -496,6 +506,7 @@ describe('componentRecipeCssProblems', () => {
     '.ghost-navigation-shell-panel[data-themed][data-shell-layout=wide]{}',
     ':where(.ghost-prose)>p{}',
     ':where(.ghost-theme .ghost-diff){}',
+    ':where(.ghost-theme .ghost-icon){}',
   ].join('')
 
   it('accepts tone, size, and prose rules', () => {
@@ -929,6 +940,27 @@ describe('viteAppMountProblems', () => {
     ).toEqual([
       expect.stringContaining('themed, named table with its action'),
       expect.stringContaining('did not mark the changed lines'),
+    ])
+  })
+
+  it('reports an icon that loses its artwork or hides its name', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        icons: {
+          path: {
+            themed: false,
+            tag: 'svg',
+            paths: 0,
+            strokeWidth: '2',
+            hidden: null,
+          },
+          slot: { tag: 'SPAN', role: null, hidden: 'true' },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining('did not draw its paths'),
+      expect.stringContaining('did not expose its slot content'),
     ])
   })
 

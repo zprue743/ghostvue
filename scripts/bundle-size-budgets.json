@@ -208,7 +208,7 @@
   "@ghostvue/vue:GhostVisuallyHidden": 700,
   "@ghostvue/vue:matchQueryExpression": 1200,
   "@ghostvue/themes": 211500,
-  "@ghostvue/themes/components": 173300,
+  "@ghostvue/themes/components": 174300,
   "@ghostvue/themes/define": 33200,
   "@ghostvue/themes/default.css": 38200,
   "@ghostvue/themes/base.css": 1600,
@@ -359,5 +359,8 @@
   "@ghostvue/themes/recipes/navigation-shell.css": 1000,
   "@ghostvue/vue:GhostNavigationShellContent": 700,
   "@ghostvue/vue:GhostNavigationShellPanel": 10400,
-  "@ghostvue/vue:GhostNavigationShellTrigger": 1800
+  "@ghostvue/vue:GhostNavigationShellTrigger": 1800,
+  "@ghostvue/vue:GhostIcon": 800,
+  "@ghostvue/themes:GhostIcon": 41300,
+  "@ghostvue/themes/recipes/icon.css": 200
 }

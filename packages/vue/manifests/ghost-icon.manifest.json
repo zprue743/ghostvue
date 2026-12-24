@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostIcon",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Draws an icon that the app supplies, as path data or slot content. Decorative by default, painted in the surrounding text color, and exposed as an image once it has aria-label or aria-labelledby. Ships no artwork and no icon names.",
+  "summary": "Draws your own icon, hidden from screen readers unless named.",
+  "props": [
+    {
+      "name": "filled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Fills path instead of stroking its outline.",
+      "deprecated": false
+    },
+    {
+      "name": "path",
+      "type": "readonly string[] | string",
+      "default": "[]",
+      "required": false,
+      "description": "SVG path data, or one entry per path. Not used when the slot is filled.",
+      "deprecated": false
+    },
+    {
+      "name": "viewBox",
+      "type": "string",
+      "default": "0 0 24 24",
+      "required": false,
+      "description": "Coordinate system that path was drawn in.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Artwork to draw instead of path: an icon component or an svg element. The root becomes a span around it."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "icon",
+        "description": "The root: the svg drawn from path, or the span around slot content. Themed controls such as GhostButton and GhostBadge size this part."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "img",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "icon/headless"
+  ]
+}

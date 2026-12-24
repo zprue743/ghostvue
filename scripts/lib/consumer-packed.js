@@ -171,6 +171,9 @@ export function componentRecipeCssProblems(css) {
   if (!hasClassRule(css, 'ghost-diff')) {
     problems.push('no `.ghost-diff` rule; the diff recipe was dropped')
   }
+  if (!hasClassRule(css, 'ghost-icon')) {
+    problems.push('no `.ghost-icon` rule; the icon recipe was dropped')
+  }
   return problems
 }
 
@@ -480,6 +483,7 @@ export function cssTransferSize(stylesheets) {
  *   popoverTab?: PopoverTabObservation
  *   navigationShell?: NavigationShellObservation
  *   diff?: DiffObservation
+ *   icons?: IconsObservation
  *   barChart?: BarChartObservation
  *   linkTriggers?: LinkTriggersObservation
  *   dropzoneClicks?: DropzoneClicksObservation
@@ -637,6 +641,19 @@ export function cssTransferSize(stylesheets) {
  *   gaps?: number | null
  *   action?: string | null
  * }} DiffObservation
+ */
+
+/**
+ * @typedef {{
+ *   path?: {
+ *     themed?: boolean
+ *     tag?: string | null
+ *     paths?: number | null
+ *     strokeWidth?: string | null
+ *     hidden?: string | null
+ *   }
+ *   slot?: { tag?: string | null, role?: string | null, hidden?: string | null }
+ * }} IconsObservation
  */
 
 /**
@@ -1410,7 +1427,7 @@ function focusRecipeMountProblems(result) {
 /**
  * Checks for the 0.8.0 components and fixes in
  * `vite-app/src/ShellRecipes.vue`: the navigation shell's rail and drawer,
- * the diff's rows, the bar chart's cells, keyboard, activation and values
+ * the diff's rows, the icons, the bar chart's cells, keyboard, activation and values
  * table, link triggers that stay links, and a dropzone that only takes drops.
  *
  * @param {MountObservation} result
@@ -1468,6 +1485,22 @@ function shellRecipeMountProblems(result) {
       'added||9|health: /ready',
     ]) && diff?.gaps === 1,
     `GhostDiff did not mark the changed lines and skip the unchanged ones (${JSON.stringify({ changes: diff?.changes, gaps: diff?.gaps })})`,
+  )
+
+  const icons = result.icons
+  expect(
+    icons?.path?.themed === true &&
+      icons.path.tag === 'svg' &&
+      icons.path.paths === 2 &&
+      icons.path.strokeWidth === '1.5' &&
+      icons.path.hidden === 'true',
+    `GhostIcon did not draw its paths as a themed, decorative svg (${JSON.stringify(icons?.path)})`,
+  )
+  expect(
+    icons?.slot?.tag === 'SPAN' &&
+      icons.slot.role === 'img' &&
+      icons.slot.hidden === null,
+    `a named GhostIcon did not expose its slot content as an image (${JSON.stringify(icons?.slot)})`,
   )
 
   const chart = result.barChart
