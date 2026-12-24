@@ -216,6 +216,22 @@ describe('themed GhostFileUpload', () => {
     disabled.wrapper.unmount()
   })
 
+  it('forwards clickToOpen and marks a drop-only zone', () => {
+    const mountZone = (clickToOpen?: boolean) =>
+      mount(GhostFileUpload, {
+        slots: {
+          default: () => h(GhostFileUploadDropzone, { clickToOpen }),
+        },
+      }).get('[data-part="dropzone"]')
+
+    expect(mountZone().attributes('data-drop-only')).toBeUndefined()
+    const dropOnly = mountZone(false)
+    expect(dropOnly.attributes('data-drop-only')).toBe('')
+    expect(dropOnly.attributes('data-themed')).toBe('')
+    // Consumed as a prop, not rendered as an attribute.
+    expect(dropOnly.attributes('clicktoopen')).toBeUndefined()
+  })
+
   it('reports the dragging state through data-state and the slot', async () => {
     const { wrapper } = mountUpload()
     const dropzone = wrapper.get('[data-part="dropzone"]')

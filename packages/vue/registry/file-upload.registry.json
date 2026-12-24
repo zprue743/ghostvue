@@ -81,6 +81,12 @@
       "title": "Themed",
       "description": "Default theme dropzone, trigger, and removable file list with invalid and disabled states.",
       "layer": "themed"
+    },
+    {
+      "id": "file-upload/page-drop",
+      "title": "Page-wide drop target",
+      "description": "A drop-only zone around a page with a link, a checkbox, and a visible trigger.",
+      "layer": "themed"
     }
   ]
 }
