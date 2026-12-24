@@ -203,7 +203,15 @@ function tabExit(
 function resolveTab(event: KeyboardEvent): HTMLElement | null {
   const trigger = context.triggerElement.value
   const content = contentElement.value
-  if (!props.portal || !trigger || !content || !trigger.isConnected) {
+  // Inline after its only trigger, the browser's own order is the right one.
+  // Inline among several, the card is after whichever trigger comes last.
+  const isInline = !props.portal
+  if (
+    (isInline && !context.sharedTriggers?.activeTrigger.value) ||
+    !trigger ||
+    !content ||
+    !trigger.isConnected
+  ) {
     return null
   }
   const active = document.activeElement
@@ -216,6 +224,14 @@ function resolveTab(event: KeyboardEvent): HTMLElement | null {
   }
   if (active === trigger && !backward) {
     return stops[0] ?? null
+  }
+  if (isInline && active instanceof HTMLElement && active !== document.body) {
+    // The active trigger is the only way in, so step over the card from
+    // anything else that is next to it in the document.
+    const next = getTriggerTabNeighbor(active, backward, [], true)
+    if (next && content.contains(next)) {
+      return getTriggerTabNeighbor(active, backward, [content], true)
+    }
   }
   return null
 }

@@ -284,6 +284,48 @@ playgroundTest.describe(
     )
 
     playgroundTest(
+      'an inline card keeps its place after the active trigger',
+      async ({ page, playgroundUrl }) => {
+        await gotoFixture(page, playgroundUrl)
+        await link(page, 'red').focus()
+        await expect(page.getByTestId('inline-value')).toHaveText('red')
+
+        await page.keyboard.press('Tab')
+        await expect(link(page, 'Mix')).toBeFocused()
+        await page.keyboard.press('Shift+Tab')
+        await expect(link(page, 'red')).toBeFocused()
+
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+        await expect(link(page, 'Match')).toBeFocused()
+        await page.keyboard.press('Tab')
+        await expect(link(page, 'green')).toBeFocused()
+      },
+    )
+
+    playgroundTest(
+      'Tab passes an inline card that is open for another trigger, both ways',
+      async ({ page, playgroundUrl }) => {
+        await gotoFixture(page, playgroundUrl)
+        // The pointer keeps the card open for the first link.
+        await link(page, 'red').hover()
+        await expect(page.getByTestId('inline-value')).toHaveText('red')
+
+        // Faster than `openDelay`, so the card does not follow the focus.
+        await link(page, 'Match').focus()
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+        await expect(link(page, 'blue')).toBeFocused()
+        await page.keyboard.press('Tab')
+        await expect(button(page, 'After inline strip')).toBeFocused()
+        await expect(page.getByTestId('inline-value')).toHaveText('red')
+
+        await page.keyboard.press('Shift+Tab')
+        await expect(link(page, 'blue')).toBeFocused()
+      },
+    )
+
+    playgroundTest(
       'names the card by the active cell',
       async ({ page, playgroundUrl }) => {
         await gotoFixture(page, playgroundUrl)

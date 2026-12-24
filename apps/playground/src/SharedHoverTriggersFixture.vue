@@ -131,6 +131,35 @@ async function moveCell(event: KeyboardEvent): Promise<void> {
     <output data-testid="strip-events">{{ stripEvents.join(' ') }}</output>
   </section>
 
+  <!-- The card is inline after the last link, not after the active one. -->
+  <section aria-label="Inline strip">
+    <button type="button">Before inline strip</button>
+    <GhostHoverCard :open-delay="500" :close-delay="300">
+      <GhostHoverCardTrigger
+        v-for="cell in ['red', 'green', 'blue']"
+        :key="cell"
+        as="a"
+        class="cell"
+        :href="`#${cell}`"
+        :trigger-value="cell"
+      >
+        {{ cell }}
+      </GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        v-slot="{ value }"
+        class="surface"
+        data-testid="inline-card"
+        :offset="4"
+        :portal="false"
+      >
+        <p data-testid="inline-value">{{ value }}</p>
+        <a href="#mix">Mix</a>
+        <a href="#match">Match</a>
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+    <button type="button">After inline strip</button>
+  </section>
+
   <section aria-label="Chart">
     <button type="button">Before chart</button>
     <GhostTooltip
