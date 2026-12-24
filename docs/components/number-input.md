@@ -64,6 +64,11 @@ the spinbutton itself rather than the stepper buttons.
 Enter, buttons, or keyboard stepping). While typing, the draft text is local
 until commit.
 
+Moving focus through the field commits nothing. A value shown as `13%` stays
+`0.126` in the model and in submitted form data until someone edits or steps it,
+and a value you set while the field has focus replaces the one on screen unless
+there is unfinished typing.
+
 ## Locale and format parsing contract
 
 `GhostNumberInput` formats and round-trip parses `Intl.NumberFormat` outputs for
