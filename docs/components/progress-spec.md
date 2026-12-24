@@ -49,6 +49,10 @@ unresolvedQuestions:
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed, awaiting maintainer approval):** an `active` prop on
+> the themed `GhostProgress`, for a bar that has a value while work continues,
+> is specified in the [Active motion amendment](#active-motion-amendment).
+
 ## Purpose and user problems
 
 `GhostProgress` is a determinate progress indicator. It tells the user how far
@@ -592,3 +596,105 @@ Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
 `accent` default, and omitted-attribute behavior are unchanged, and
 `@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
 here, requires compatibility review.
+
+## Active motion amendment (proposed) {#active-motion-amendment}
+
+> [!IMPORTANT]
+> **Proposed; awaiting maintainer approval.** This amendment adds a boolean
+> `active` prop to the themed `GhostProgress` in `@ghostvue/themes`. Approval
+> is recorded by the maintainer, not by the author.
+
+### Why active motion
+
+Consumer feedback: with a value, the fill is still between updates, so a long
+step looks stuck. The only motion the recipe has is the indeterminate sweep,
+and dropping a known value to get it would hide how far the task has gone. The
+app that reported this wrote its own bar and animation.
+
+### Contract
+
+Themed `GhostProgress` only:
+
+| Prop     | Type      | Default | Contract                                                                                               |
+| -------- | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `active` | `boolean` | `false` | Moves the fill between value updates. No effect while the bar is indeterminate or complete (`>= max`). |
+
+- **Hook.** The root carries `data-active=""` while `active` is true, the value
+  is known, and the clamped value is below the resolved `max`. The wrapper
+  omits it otherwise, so the attribute always means "moving now", and a bar
+  that reaches `max` stops without the app changing the prop.
+- **Visual only.** `role`, `data-state`, the ARIA value attributes, the
+  accessible name, and the fill's inline `inline-size` do not change. There is
+  no `aria-busy` and no announcement.
+- **Text.** Movement does not say what is happening. The consumer still says it
+  in the label, `valueText`, or visible copy.
+- **When to set it.** The consumer sets `active` while work runs and clears it
+  when work is paused or has failed. The component does not detect a stall.
+- **At zero.** The motion is inside the fill, so a bar at `0` shows none. While
+  there is no first value to report, use the indeterminate fallback.
+- **Headless.** `@ghostvue/vue` does not change: no prop, type, or manifest
+  change. A headless app sets its own attribute through fallthrough and draws
+  its own motion; the guide shows how. The headless indeterminate example gains
+  a sweep and a reduced-motion pulse in consumer CSS. The headless layer still
+  ships no stylesheet.
+
+### Motion
+
+- A soft band crosses the fill from inline-start to inline-end, clipped to the
+  fill, on the indicator's `::after`. It adds no element or text. It reads the
+  same direction property as the indeterminate sweep, so it is mirrored under
+  `dir="rtl"`.
+- One crossing takes two `--ghost-action-spinner-duration` periods, slower than
+  the indeterminate sweep, so the two do not look alike. It scales with
+  `--ghost-motion-intensity`; at `0` the band rests outside the fill and the bar
+  looks as it does without `active`.
+- The band is `--ghost-text-default` at its shoulders and an equal mix of that
+  color and the track at its center, at half opacity. Text color alone would
+  not show on a fill of the same color, such as the Mono accent in light mode,
+  and a lighter band alone would push several fills below 3:1. No new tokens.
+- Under `prefers-reduced-motion: reduce`, nothing travels. The same band stays
+  in place across the fill and pulses once per spinner period.
+- Forced colors keep the `Canvas` track and `Highlight` fill, and draw the band
+  from `CanvasText`.
+
+### Contrast
+
+At every point of the band and on every frame, moving or pulsing, the fill
+keeps at least 3:1 against the track wherever the resting fill has 3:1. Where
+it does not, the band never lowers the resting contrast.
+
+The second case exists today. The resting `accent` and `danger` fills are only
+about 2.1 to 2.4:1 against the track in dark mode in the four flagships, with
+or without `active`. No pulse can lift them to 3:1 without recoloring the tone,
+so raising those fills is separate work and out of scope here.
+
+### Implementation acceptance cases {#active-motion-acceptance-cases}
+
+1. **Wrapper (unit).** `active` renders `data-active` on a determinate bar
+   below `max`, and renders none by default, while indeterminate, or at or
+   above `max`. ARIA attributes and the fill's `inline-size` are the same with
+   and without it.
+2. **Motion (browser).** The band moves from inline-start to inline-end of the
+   fill in LTR and RTL, in every tone and size, and the track and fill boxes do
+   not change.
+3. **Reduced motion (browser).** The band does not travel and its opacity
+   pulses. At the peak, every sampled point of the fill meets the
+   [contrast rule](#contrast) in every tone, in light and dark, in all four
+   flagships.
+4. **Forced colors (browser).** The band is drawn from system colors and the
+   fill stays `Highlight`.
+5. **Headless example (browser).** The indeterminate example travels in LTR and
+   RTL, and pulses in place under reduced motion.
+6. **Defaults unchanged.** Bars without `active` render as before.
+
+### Documentation plan
+
+`docs/components/progress.md` shows `active` in a runnable example whose text
+names the current step and whose motion stops on pause, and gives the CSS a
+headless app needs for the same effect. A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive for `@ghostvue/themes` (minor Changeset). `@ghostvue/vue` is
+untouched. Removing the prop or hook, changing the default, or adding ARIA to
+the active state requires compatibility review.

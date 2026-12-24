@@ -45,7 +45,7 @@
     {
       "id": "progress/indeterminate",
       "title": "Indeterminate",
-      "description": "Fallback when the current value is unknown.",
+      "description": "Unknown value with a sweep animation and a reduced-motion pulse in plain CSS.",
       "layer": "headless"
     },
     {
@@ -64,6 +64,12 @@
       "id": "progress/status-tones",
       "title": "Sync jobs",
       "description": "Success and warning bars, determinate and indeterminate, each saying its status in text.",
+      "layer": "themed"
+    },
+    {
+      "id": "progress/active",
+      "title": "Release steps",
+      "description": "A bar with a known value that keeps moving while a long step runs, and stops when paused or done.",
       "layer": "themed"
     }
   ]
