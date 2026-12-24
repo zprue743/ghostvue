@@ -86,6 +86,79 @@ Resolution is explicit and one layer per tag:
   install hint, and unknown modes or stylesheet names fail with the accepted
   values.
 
+### One themed component in a headless app {#one-themed-component}
+
+In the default headless mode, an auto-imported tag is the unstyled component
+from `@ghostvue/vue`. Adding a recipe such as
+`@ghostvue/themes/recipes/select.css` does not change that: the recipe styles
+the themed parts, so the headless `<GhostSelectTrigger>` stays unstyled and
+nothing warns you. To theme one component and keep every other tag headless,
+load the palette, the shared base, and the recipe, then import that component
+by name.
+
+Install `@ghostvue/themes`, then add the stylesheets and the palette host:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@ghostvue/nuxt'],
+  // The palette. `components` stays 'headless'.
+  ghostvue: { css: ['calm'] },
+  css: [
+    // The shared base every recipe needs.
+    '@ghostvue/themes/base.css',
+    // One recipe per themed component.
+    '@ghostvue/themes/recipes/select.css',
+  ],
+  // On <html>, so the select's teleported list gets the palette too.
+  app: { head: { htmlAttrs: { 'data-ghost-theme': 'calm' } } },
+})
+```
+
+```vue
+<!-- app/components/PlanSelect.vue -->
+<script setup lang="ts">
+import { ref } from 'vue'
+
+// Named imports win over the headless auto-imports in this file only.
+import {
+  GhostSelect,
+  GhostSelectContent,
+  GhostSelectOption,
+  GhostSelectTrigger,
+  GhostSelectValue,
+} from '@ghostvue/themes/components'
+
+const plan = ref<string | undefined>('team')
+</script>
+
+<template>
+  <GhostSelect v-model="plan">
+    <GhostSelectTrigger aria-label="Plan">
+      <GhostSelectValue />
+    </GhostSelectTrigger>
+    <GhostSelectContent>
+      <GhostSelectOption value="solo">Solo</GhostSelectOption>
+      <GhostSelectOption value="team">Team</GhostSelectOption>
+    </GhostSelectContent>
+  </GhostSelect>
+</template>
+```
+
+- Import from `@ghostvue/themes/components`, not `@ghostvue/themes`. The main
+  entry also loads `default.css`, which contains every recipe.
+- Setting `ghostvue.css` also makes the module add `@ghostvue/themes` to
+  `build.transpile`, which server rendering needs. If you load the palette
+  another way, such as through Nuxt's own `css` list, add it yourself:
+  `build: { transpile: ['@ghostvue/themes'] }`. Without it, the server fails
+  with `ERR_MODULE_NOT_FOUND`.
+- `ghostvue.css` accepts `'tokens'` for the default palette. Do not use
+  `'default'` here, because `default.css` already contains every recipe.
+- The board, data grid, Gantt, query builder, and scheduler recipes work the
+  other way: they style the headless component, so its auto-imported tag is the
+  right one. See
+  [which import each recipe needs](./themes/default.md#recipe-imports).
+
 ### SSR
 
 Components render deterministic markup and IDs on the server and hydrate

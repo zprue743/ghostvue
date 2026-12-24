@@ -125,7 +125,9 @@ loads until you import them.
 - **Recipes.** `@ghostvue/themes/recipes/<family>.css` uses the component family
   name in kebab case: `GhostDropdownMenu` and its parts use
   `dropdown-menu.css`, and `GhostRadioGroupItem` uses `radio-group.css`.
-  A component without a recipe stays unstyled; nothing fails at runtime.
+  A component without a recipe stays unstyled; nothing fails at runtime. These
+  recipes style the themed parts, not the headless ones. See
+  [which import each recipe needs](#recipe-imports).
 - **Families that need two recipes.** `GhostDatePicker` renders the calendar
   recipe's parts, so import both `date-picker.css` and `calendar.css`.
   `GhostLink` with `appearance="button"` uses the button recipe, so import
@@ -174,6 +176,36 @@ In a production Vite build of the packed consumer fixture
 490 KB of CSS (40.0 KB gzip). The opt-in setup with the button, dialog,
 field, and input recipes emits about 115 KB (9.7 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
+
+### Which import each recipe needs {#recipe-imports}
+
+A recipe styles only the components it was written for. Load it with the
+matching import:
+
+| Recipe                                                                                   | Import the component from                                     | Theme scope                                                                                                                         |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Every component recipe not named below, such as `button.css`, `select.css`, `dialog.css` | `@ghostvue/themes/components`, or `@ghostvue/themes` (all-in) | The themed part brings its own. It only needs a palette host above it.                                                              |
+| `board.css`, `data-grid.css`, `gantt.css`, `query-builder.css`, `scheduler.css`          | `@ghostvue/vue`                                               | Put `class="ghost-theme"` on the palette host, next to `data-ghost-theme`. With `data-ghost-theme` alone, these recipes do nothing. |
+| `prose.css`, `layout.css`                                                                | No component                                                  | See [Prose](./prose.md) and [Layout utilities](./layout.md).                                                                        |
+
+Do not count on a recipe from the first row to style the headless part of the
+same name from `@ghostvue/vue`. The result depends on the component, and
+nothing warns you:
+
+- Many headless parts lack the class the recipe selects.
+  `GhostSelectTrigger` from `@ghostvue/vue` has no `ghost-select-trigger`
+  class, so `select.css` loads and the trigger stays unstyled.
+- Some headless parts do have it. `GhostButton` from `@ghostvue/vue` has the
+  `ghost-button` class, so `button.css` styles it inside `.ghost-theme`, but
+  not under `data-ghost-theme` alone.
+
+Parts that `@ghostvue/themes` does not export, such as `GhostTableRow`, are the
+exception: the recipe of the themed component around them styles them. See
+[what a themed app imports from `@ghostvue/vue`](../getting-started.md#what-a-themed-app-imports-from-ghostvue-vue).
+
+In a Nuxt app, auto-imported tags are headless by default, so a recipe needs a
+named import. See
+[one themed component in a headless Nuxt app](../auto-imports.md#one-themed-component).
 
 ## Several palettes
 
