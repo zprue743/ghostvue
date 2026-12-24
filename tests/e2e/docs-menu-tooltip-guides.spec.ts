@@ -277,6 +277,7 @@ const guides: readonly Guide[] = [
     slug: 'tooltip',
     order: [
       ['tooltip/themed', 'themed'],
+      ['tooltip/shared', 'themed'],
       ['tooltip/basic', 'headless'],
       ['tooltip-provider/skip-delay', 'headless'],
     ],
@@ -284,6 +285,7 @@ const guides: readonly Guide[] = [
     anchors: [
       'dashboard-actions',
       'shared-provider-and-skip-delay',
+      'shared',
       'advanced-headless-composition',
       'basic-use',
       'api',

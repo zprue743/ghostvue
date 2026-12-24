@@ -24,6 +24,10 @@ const GhostHoverCardTriggerComponent = defineComponent({
       type: Boolean,
       default: false,
     },
+    triggerValue: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostHoverCardTriggerExposed | null>(null)
@@ -48,6 +52,7 @@ const GhostHoverCardTriggerComponent = defineComponent({
           ref: inner,
           as: props.as,
           disabled: props.disabled,
+          triggerValue: props.triggerValue,
         },
         slots,
       )

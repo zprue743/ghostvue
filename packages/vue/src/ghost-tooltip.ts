@@ -8,6 +8,7 @@ import type {
 } from 'vue'
 
 import type { GhostPortalTarget } from './ghost-portal'
+import type { GhostSharedTriggers } from './shared-hover-triggers'
 import { resolvePopoverHtmlElement } from './ghost-popover'
 
 /** Valid `as` targets for {@link GhostTooltipTrigger}. */
@@ -81,6 +82,19 @@ export interface GhostTooltipProps {
 /** Props passed to the {@link GhostTooltip} default slot. */
 export interface GhostTooltipSlotProps {
   open: boolean
+  /**
+   * The active trigger's `triggerValue` while the tooltip is open, otherwise
+   * `undefined`. For marking the active trigger outside the tooltip.
+   */
+  activeValue: string | undefined
+}
+
+/** Props passed to the {@link GhostTooltipContent} default slot. */
+export interface GhostTooltipContentSlotProps {
+  /**
+   * The active trigger's `triggerValue`. `undefined` when the trigger has none.
+   */
+  value: string | undefined
 }
 
 /** Props for {@link GhostTooltipTrigger}. */
@@ -95,6 +109,12 @@ export interface GhostTooltipTriggerProps {
    * @default false
    */
   disabled?: boolean
+  /**
+   * Lets several triggers share one tooltip, and says what it is about while this
+   * trigger is active. Reaches the content slot as `value`.
+   * @default undefined
+   */
+  triggerValue?: string | undefined
 }
 
 /** Props for {@link GhostTooltipContent}. */
@@ -196,6 +216,12 @@ export interface GhostTooltipContext {
   setTriggerId: (id: string | null) => void
   setTriggerRegistered: (registered: boolean) => void
   setContentId: (id: string | null) => void
+  /**
+   * Where triggers with a `triggerValue` report. Optional so that a context
+   * provided by an app keeps type-checking; without it such a trigger acts as
+   * the only one.
+   */
+  sharedTriggers?: GhostSharedTriggers
 }
 
 export const ghostTooltipContextKey: InjectionKey<GhostTooltipContext> =

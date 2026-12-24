@@ -20,6 +20,10 @@ const GhostTooltipTriggerComponent = defineComponent({
       type: Boolean,
       default: false,
     },
+    triggerValue: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostTooltipTriggerExposed | null>(null)
@@ -44,6 +48,7 @@ const GhostTooltipTriggerComponent = defineComponent({
           ref: inner,
           as: props.as,
           disabled: props.disabled,
+          triggerValue: props.triggerValue,
         },
         slots,
       )

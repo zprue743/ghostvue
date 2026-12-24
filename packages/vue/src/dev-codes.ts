@@ -683,6 +683,14 @@ export const ghostCodes = {
       'GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches at md (48rem). Pass md, lg, or a length in px, rem or em such as 900px.',
     relatedDocs: './components/navigation-shell.md#choose-a-breakpoint',
   },
+  // Reserved range GHOST160–GHOST160: Shared hover triggers
+  GHOST160: {
+    level: 'warn',
+    title: 'Several triggers in one root without triggerValue',
+    message:
+      '{component} has more than one trigger, and at least one has no triggerValue, so the content cannot tell which trigger it is about. Give every trigger in the root a triggerValue, or give each trigger its own {component}.',
+    relatedDocs: './components/hover-card.md#shared',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -744,6 +752,11 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     component: 'GhostNavigationShell',
     first: 'GHOST140',
     last: 'GHOST140',
+  },
+  {
+    component: 'Shared hover triggers',
+    first: 'GHOST160',
+    last: 'GHOST160',
   },
 ]
 

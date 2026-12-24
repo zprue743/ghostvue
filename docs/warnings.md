@@ -767,3 +767,13 @@ GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches a
 
 Related: [./components/navigation-shell.md#choose-a-breakpoint](./components/navigation-shell.md#choose-a-breakpoint)
 
+<!-- Reserved range GHOST160–GHOST160: Shared hover triggers -->
+
+## GHOST160
+
+**Warning:** Several triggers in one root without triggerValue
+
+{component} has more than one trigger, and at least one has no triggerValue, so the content cannot tell which trigger it is about. Give every trigger in the root a triggerValue, or give each trigger its own {component}.
+
+Related: [./components/hover-card.md#shared](./components/hover-card.md#shared)
+

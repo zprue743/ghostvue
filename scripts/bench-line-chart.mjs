@@ -20,14 +20,13 @@
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { extname, join, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /* global window -- page.evaluate callbacks run in the fixture page. */
 import { chromium } from '@playwright/test'
 
+import { serveStatic } from './lib/bench-server.js'
 import { bundleFixture, collectFixtures } from './lib/bundle-size.js'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
@@ -81,49 +80,6 @@ function summarize(samples) {
   }
 }
 
-const contentTypes = {
-  '.css': 'text/css; charset=utf-8',
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2',
-}
-
-function serve(root) {
-  const server = createServer((request, response) => {
-    const url = new URL(request.url ?? '/', 'http://127.0.0.1')
-    const path = resolve(root, `.${decodeURIComponent(url.pathname)}`)
-    if (!path.startsWith(root)) {
-      response.writeHead(403).end()
-      return
-    }
-    readFile(path).then(
-      (body) => {
-        response
-          .writeHead(200, {
-            'content-type':
-              contentTypes[extname(path)] ?? 'application/octet-stream',
-          })
-          .end(body)
-      },
-      () => {
-        response.writeHead(404).end()
-      },
-    )
-  })
-  return new Promise((resolvePromise) => {
-    server.listen(0, '127.0.0.1', () => {
-      const address = server.address()
-      const port = typeof address === 'object' && address ? address.port : 0
-      resolvePromise({
-        url: `http://127.0.0.1:${String(port)}`,
-        close: () => new Promise((done) => server.close(() => done())),
-      })
-    })
-  })
-}
-
 async function bundleBytes() {
   // Needs built packages (`pnpm build`); without them the row says so.
   if (!existsSync(resolve(repositoryRoot, 'packages/vue/dist')))
@@ -156,7 +112,7 @@ if (!existsSync(join(distRoot, 'line-chart-bench.html'))) {
   process.exit(1)
 }
 
-const server = await serve(distRoot)
+const server = await serveStatic(distRoot)
 const browser = await chromium.launch()
 const results = {}
 let failed = false
