@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Slider pointer fixture</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      // Styles the themed sliders; see calendar-focus.html for why every page
+      // imports it.
+      import '@ghostvue/themes/default.css'
+      import SliderPointerFixture from './src/SliderPointerFixture.vue'
+
+      createApp(SliderPointerFixture).mount('#app')
+    </script>
+  </body>
+</html>
