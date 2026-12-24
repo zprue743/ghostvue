@@ -33,6 +33,10 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   focus and form fixes: a themed vertical GhostToggleGroup, a required
   `multiple` GhostCombobox inside a required GhostField in a form, and a
   GhostPopover with its default portaled content followed by another button.
+  `src/ShellRecipes.vue` adds the 0.8.0 components and fixes: a themed
+  GhostNavigationShell and GhostDiff, a headless GhostBarChart with a missing
+  value, GhostHoverCard and GhostTooltip triggers rendered as links, and two
+  file dropzones, one with `click-to-open` off.
   `src/App.vue` also lists each `cssVar` from the 0.4.0 `semanticTokens`
   export, so the build fails if the packed entry drops it. The
   production bundle is mounted in jsdom by `mount.mjs`, which reads each
@@ -68,7 +72,14 @@ workspace build, lint, or typecheck; the consumer's own tools check them.
   visible input keeping `aria-required` but no native `required`); and
   presses Tab on the popover's last stop and Shift+Tab on its first, which
   must reach the button after the trigger and the trigger, with the popover
-  still open. `opt-in.html` is a second page, built on its own with
+  still open. For 0.8.0 it adds a `matchMedia` that answers pixel `min-width`
+  queries for a window width it can change: it checks the shell's rail, then
+  its menu button and drawer on a narrow window, follows a drawer link (which
+  must close it), and widens the window again. It reads the diff's changed
+  rows and skipped-line marker; the chart's value names, one tab stop,
+  ArrowRight, an Enter activation, and the values table with its totals; the
+  link triggers' native role; and whether a click on each dropzone opens the
+  picker. `opt-in.html` is a second page, built on its own with
   `GHOSTVUE_SMOKE_VARIANT=opt-in`, that uses the opt-in theme CSS path (one
   palette, `base.css`, and selected `recipes/*.css` with components from
   `@ghostvue/themes/components`); the smoke test compares both pages' CSS

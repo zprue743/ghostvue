@@ -250,6 +250,37 @@ for (const [name, size] of [
   })
 }
 
+/*
+ * GhostNavigationShell (ShellRecipes.vue) picks its layout with `matchMedia`,
+ * which jsdom lacks. Only pixel `min-width` queries are modeled, against a
+ * window width that `resizeTo` changes; every other query (reduced motion,
+ * print, pointer) does not match.
+ */
+let windowWidth = 1280
+const mediaQueries = new Set()
+window.matchMedia = (media) => {
+  const minWidth = /^\(min-width: (\d+)px\)$/.exec(media)?.[1]
+  const query = new window.EventTarget()
+  Object.defineProperties(query, {
+    media: { value: media },
+    matches: {
+      get: () => minWidth !== undefined && windowWidth >= Number(minWidth),
+    },
+  })
+  mediaQueries.add(query)
+  return query
+}
+const resizeTo = (width) => {
+  const before = new Map(
+    [...mediaQueries].map((query) => [query, query.matches]),
+  )
+  windowWidth = width
+  for (const [query, matched] of before) {
+    if (query.matches !== matched)
+      query.dispatchEvent(new window.Event('change'))
+  }
+}
+
 // The code block's Copy writes through the async Clipboard API, which jsdom
 // lacks. Node's own `navigator` is the global the bundle sees, so the stub
 // goes there and records what was written.
@@ -1321,6 +1352,133 @@ if (smoke('focus-host')) {
   key(document.activeElement ?? document.body, { key: 'Escape' })
   await settle()
   document.activeElement?.blur()
+}
+
+if (smoke('shell-host')) {
+  const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+  const texts = (nodes) => [...(nodes ?? [])].map(text)
+  const key = (target, name) =>
+    target?.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        bubbles: true,
+        cancelable: true,
+        key: name,
+      }),
+    )
+
+  // Navigation shell: a rail on the wide window, then a drawer that following
+  // a link closes, then the rail again.
+  const shellState = () => {
+    const nav = document.querySelector('nav[aria-label="Docs"]')
+    return {
+      menuButton: Boolean(smoke('shell-trigger')),
+      links: texts(nav?.querySelectorAll('a')),
+      inDialog: Boolean(nav?.closest('[role="dialog"]')),
+    }
+  }
+  const wide = shellState()
+  resizeTo(600)
+  await settle()
+  const narrow = shellState()
+  smoke('shell-trigger')?.click()
+  await settle()
+  const opened = shellState()
+  const portal = portalPlacement('.ghost-navigation-shell-drawer')
+  document.querySelector('nav[aria-label="Docs"] a[href="#guides"]')?.click()
+  await settle()
+  const afterLink = { ...shellState(), hash: window.location.hash }
+  resizeTo(1280)
+  await settle()
+  result.navigationShell = {
+    wide,
+    narrow,
+    opened,
+    portal,
+    afterLink,
+    wideAgain: shellState(),
+  }
+
+  // Diff: `+` and `-` rows with their line numbers, and the skipped lines.
+  const diff = smoke('diff')
+  const part = (host, name) => host?.querySelector(`[data-part="${name}"]`)
+  result.diff = {
+    themed: Boolean(diff?.closest('.ghost-themed-scope')),
+    label: diff?.querySelector('table')?.getAttribute('aria-label') ?? null,
+    changes: [
+      ...(diff?.querySelectorAll(
+        '[data-part="line"]:not([data-change="unchanged"])',
+      ) ?? []),
+    ].map((row) =>
+      [
+        row.getAttribute('data-change'),
+        text(part(row, 'before-line')),
+        text(part(row, 'after-line')),
+        text(part(row, 'text')),
+      ].join('|'),
+    ),
+    gaps: diff?.querySelectorAll('[data-part="gap"]').length ?? null,
+    action: text(diff?.querySelector('button')),
+  }
+
+  // Bar chart: one tab stop, arrow keys to the missing value, Enter on a
+  // value, and the values table with totals.
+  const chart = smoke('bar-chart')
+  const cells = [...(chart?.querySelectorAll('[role="gridcell"]') ?? [])]
+  const tabStops = cells.filter((cell) => cell.tabIndex === 0)
+  tabStops[0]?.focus()
+  key(tabStops[0], 'Enter')
+  await settle()
+  key(document.activeElement, 'ArrowRight')
+  await settle()
+  const focusAfterArrow = document.activeElement?.getAttribute('aria-label')
+  document.activeElement?.blur()
+  part(chart, 'table-toggle')?.click()
+  await settle()
+  result.barChart = {
+    cells: cells.map((cell) => cell.getAttribute('aria-label')),
+    tabStops: tabStops.length,
+    bars: chart?.querySelectorAll('[data-part="bar"]').length ?? null,
+    focusAfterArrow: focusAfterArrow ?? null,
+    activations: texts(smoke('bar-activations')?.querySelectorAll('li')),
+    table: [...(chart?.querySelectorAll('table tr') ?? [])].map((row) =>
+      texts(row.children).join('|'),
+    ),
+  }
+
+  // Link triggers keep the native role and tab stop.
+  const link = (name) => {
+    const node = smoke(name)
+    return node
+      ? {
+          tag: node.tagName,
+          href: node.getAttribute('href'),
+          role: node.getAttribute('role'),
+          tabindex: node.getAttribute('tabindex'),
+        }
+      : null
+  }
+  result.linkTriggers = {
+    hoverCard: link('hover-card-link'),
+    tooltip: link('tooltip-link'),
+  }
+
+  // Dropzones: a click on the text opens the picker only while
+  // `clickToOpen` is on.
+  const pickerOpens = async (name) => {
+    const host = smoke(name)
+    let opens = 0
+    const picker = host?.querySelector('input[type="file"]')
+    picker?.addEventListener('click', () => {
+      opens += 1
+    })
+    host?.querySelector('p')?.click()
+    await settle()
+    return picker ? opens : null
+  }
+  result.dropzoneClicks = {
+    byDefault: await pickerOpens('upload-default'),
+    dropOnly: await pickerOpens('upload-drop-only'),
+  }
 }
 
 smoke('dialog-trigger')?.click()
