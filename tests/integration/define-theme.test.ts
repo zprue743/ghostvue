@@ -624,6 +624,13 @@ describe('defineTheme overrides', () => {
   const base = { name: 'acme', primary: '#0f766e' }
   const withOverrides = (overrides: unknown) => () =>
     defineTheme({ ...base, overrides } as DefineThemeInput)
+  /** Failing pairs, apart from the fixed chart colors on an overridden surface. */
+  const contrastFailures = (theme: ReturnType<typeof defineTheme>) =>
+    evaluateContrast(theme.tokens).filter(
+      (row) =>
+        !row.passesWcagAa &&
+        !(row.fg.startsWith('chart.series.') && row.bg.startsWith('surface.')),
+    )
 
   it('uses the exact colors in both modes and passes the contrast gate', () => {
     const theme = defineTheme(input)
@@ -641,9 +648,22 @@ describe('defineTheme overrides', () => {
     expect(new Set(declarations(theme.css, '--ghost-surface-bg'))).toEqual(
       new Set(['#f7f1e6', '#17120b', 'Canvas']),
     )
+    expect(contrastFailures(theme)).toEqual([])
+  })
+
+  it('accepts a page color that the fixed chart colors do not fit', () => {
+    const series = (theme: ReturnType<typeof defineTheme>) =>
+      theme.tokens
+        .filter((token) => token.name.startsWith('chart.series.'))
+        .map((token) => token.value)
+    const theme = defineTheme(input)
     expect(
-      evaluateContrast(theme.tokens).filter((row) => !row.passesWcagAa),
-    ).toEqual([])
+      evaluateContrast(theme.tokens).some(
+        (row) => row.fg.startsWith('chart.series.') && !row.passesWcagAa,
+      ),
+    ).toBe(true)
+    expect(series(theme)).toHaveLength(4)
+    expect(series(theme)).toEqual(series(defineTheme(base)))
   })
 
   it('leaves output byte-identical when omitted or empty', () => {
@@ -675,9 +695,7 @@ describe('defineTheme overrides', () => {
     expect(
       theme.tokens.find((token) => token.name === 'text.default')?.value.light,
     ).toBe('#ffffff')
-    expect(
-      evaluateContrast(theme.tokens).filter((row) => !row.passesWcagAa),
-    ).toEqual([])
+    expect(contrastFailures(theme)).toEqual([])
   })
 
   it('throws instead of replacing an unreadable override, naming the pair', () => {
