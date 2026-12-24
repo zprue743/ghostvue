@@ -285,14 +285,15 @@ useRovingFocus(listboxRef, { orientation: 'vertical', loop: true })
 
 /*
  * Arrow keys, Home, End and typeahead also focus with `preventScroll`, so the
- * list follows them here. A pointer press focuses an option too, but moving
- * the list between press and release would make the click miss it, so only
- * keyboard focus (`:focus-visible`) scrolls.
+ * list follows them here. This listens on the surface, after the listbox's
+ * own handlers have moved focus, and not to `focusin`: `End` on the last
+ * option moves no focus but must still show it, and a pointer press moves
+ * focus but must not move the list, or the release would miss the option.
  */
-function onListboxFocusin(): void {
+function onSurfaceKeydown(event: KeyboardEvent): void {
   const option = focusedOption()
   const surface = contentElement.value
-  if (option && surface && option.matches(':focus-visible')) {
+  if (option && surface && event.defaultPrevented) {
     revealInContainer(option, surface, 'nearest')
   }
 }
@@ -438,13 +439,9 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       :is="as"
       ref="host"
       v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
+      @keydown="onSurfaceKeydown"
     >
-      <div
-        ref="listbox"
-        v-bind="listboxAttrs"
-        @focusin="onListboxFocusin"
-        @keydown="onListboxKeydown"
-      >
+      <div ref="listbox" v-bind="listboxAttrs" @keydown="onListboxKeydown">
         <slot />
       </div>
     </component>

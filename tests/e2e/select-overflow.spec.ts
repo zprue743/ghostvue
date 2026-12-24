@@ -171,7 +171,7 @@ test.describe('GhostSelect long lists', () => {
     playgroundUrl,
   }) => {
     await openPage(page, playgroundUrl, 'selected=1')
-    const { trigger, option } = parts(page)
+    const { trigger, content, option } = parts(page)
     await trigger.focus()
     await page.keyboard.press('Enter')
     await expect(option('Option 1')).toBeFocused()
@@ -184,6 +184,13 @@ test.describe('GhostSelect long lists', () => {
 
     await page.keyboard.press('End')
     await expect(option('Option 50')).toBeFocused()
+    await expectOptionInList(page, 'Option 50')
+
+    // End again after scrolling away: focus does not move, the list does.
+    await content.evaluate((node) => {
+      node.scrollTop = 0
+    })
+    await page.keyboard.press('End')
     await expectOptionInList(page, 'Option 50')
 
     await page.keyboard.press('Home')
