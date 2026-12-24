@@ -51,7 +51,16 @@
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-type",
+        "values": [
+          "error"
+        ],
+        "description": "On error toasts (`type: 'error'`); omitted for default toasts."
+      }
+    ]
   },
   "accessibility": {
     "role": "generic",

@@ -496,6 +496,215 @@ describe('GhostNumberInput', () => {
     wrapper.unmount()
   })
 
+  describe('without an edit', () => {
+    function mountForm(
+      initial: number | null,
+      props: Record<string, unknown> = {},
+    ) {
+      const model = ref(initial)
+      const updates: (number | null)[] = []
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h('form', [
+                h(GhostNumberInput, {
+                  modelValue: model.value,
+                  name: 'rate',
+                  locale: 'en-US',
+                  ...props,
+                  'onUpdate:modelValue': (next: number | null) => {
+                    updates.push(next)
+                    model.value = next
+                  },
+                }),
+              ])
+          },
+        }),
+        { attachTo: document.body },
+      )
+      return {
+        wrapper,
+        model,
+        updates,
+        input: wrapper.get('[role="spinbutton"]').element as HTMLInputElement,
+        submitted: () => new FormData(wrapper.get('form').element).get('rate'),
+      }
+    }
+
+    const percent = { formatOptions: { style: 'percent' } }
+
+    function type(input: HTMLInputElement, text: string): void {
+      input.value = text
+      input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    }
+
+    function press(input: HTMLInputElement, key: string): void {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+    }
+
+    it.each([{ readonly: true }, { readonly: false }])(
+      'keeps full precision through focus and blur with %o',
+      async ({ readonly }) => {
+        const { wrapper, model, updates, input, submitted } = mountForm(0.126, {
+          ...percent,
+          readonly,
+        })
+        expect(input.value).toBe('13%')
+
+        input.focus()
+        await nextTick()
+        input.blur()
+        await nextTick()
+
+        expect(updates).toEqual([])
+        expect(model.value).toBe(0.126)
+        expect(submitted()).toBe('0.126')
+        expect(input.value).toBe('13%')
+        wrapper.unmount()
+      },
+    )
+
+    it('keeps full precision on Enter', async () => {
+      const { wrapper, updates, input, submitted } = mountForm(0.126, percent)
+
+      input.focus()
+      press(input, 'Enter')
+      await nextTick()
+
+      expect(updates).toEqual([])
+      expect(submitted()).toBe('0.126')
+      wrapper.unmount()
+    })
+
+    it('keeps a value outside the bounds on blur', async () => {
+      const { wrapper, updates, input } = mountForm(20, { max: 9 })
+
+      input.focus()
+      input.blur()
+      await nextTick()
+
+      expect(updates).toEqual([])
+      expect(input.value).toBe('20')
+      wrapper.unmount()
+    })
+
+    it('shows and keeps an external update that arrives during focus', async () => {
+      const { wrapper, model, updates, input, submitted } = mountForm(4)
+
+      input.focus()
+      model.value = 18
+      await nextTick()
+      expect(input.value).toBe('18')
+      input.blur()
+      await nextTick()
+
+      expect(updates).toEqual([])
+      expect(model.value).toBe(18)
+      expect(input.value).toBe('18')
+      expect(submitted()).toBe('18')
+      wrapper.unmount()
+    })
+
+    it('keeps an external update that arrives after Enter commits an edit', async () => {
+      const { wrapper, model, updates, input } = mountForm(4)
+
+      input.focus()
+      type(input, '5')
+      press(input, 'Enter')
+      await nextTick()
+      model.value = 18
+      await nextTick()
+      input.blur()
+      await nextTick()
+
+      expect(updates).toEqual([5])
+      expect(input.value).toBe('18')
+      wrapper.unmount()
+    })
+
+    it('commits a typed edit over an external update', async () => {
+      const { wrapper, model, updates, input } = mountForm(4)
+
+      input.focus()
+      type(input, '7')
+      model.value = 18
+      await nextTick()
+      expect(input.value).toBe('7')
+      input.blur()
+      await nextTick()
+
+      expect(updates).toEqual([7])
+      expect(input.value).toBe('7')
+      wrapper.unmount()
+    })
+
+    it.each(['keyboard', 'button'])(
+      'steps by %s from the exact value, not its rounded display',
+      async (via) => {
+        const { wrapper, updates, input } = mountForm(0.126, {
+          ...percent,
+          step: 0.01,
+        })
+
+        input.focus()
+        if (via === 'keyboard') press(input, 'ArrowUp')
+        else wrapper.get<HTMLElement>('[data-part="increment"]').element.click()
+        await nextTick()
+
+        expect(updates).toEqual([0.136])
+        wrapper.unmount()
+      },
+    )
+
+    it('accumulates steps taken before the parent re-renders', async () => {
+      const { wrapper, updates, input, submitted } = mountForm(0.126, {
+        ...percent,
+        step: 0.01,
+      })
+
+      input.focus()
+      press(input, 'ArrowUp')
+      press(input, 'ArrowUp')
+      press(input, 'ArrowDown')
+      await nextTick()
+
+      expect(updates).toEqual([0.136, 0.146, 0.136])
+      expect(submitted()).toBe('0.136')
+      expect(input.value).toBe('14%')
+      wrapper.unmount()
+    })
+
+    it('drops a draft when the field turns read-only before blur', async () => {
+      const readonly = ref(false)
+      const updates: unknown[] = []
+      const wrapper = mount(
+        () =>
+          h(GhostNumberInput, {
+            modelValue: 4,
+            readonly: readonly.value,
+            'onUpdate:modelValue': (next: number | null) => {
+              updates.push(next)
+            },
+          }),
+        { attachTo: document.body },
+      )
+      const input = wrapper.get('[role="spinbutton"]')
+        .element as HTMLInputElement
+
+      input.focus()
+      type(input, '9')
+      readonly.value = true
+      await nextTick()
+      input.blur()
+      await nextTick()
+
+      expect(updates).toEqual([])
+      expect(input.value).toBe('4')
+      wrapper.unmount()
+    })
+  })
+
   it('renders deterministically on the server', async () => {
     const html = await renderToString(
       h(GhostNumberInput, { defaultValue: 4, min: 0, max: 10 }),

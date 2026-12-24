@@ -734,6 +734,14 @@ export const ghostCodes = {
       '{component} has more than one trigger, and at least one has no triggerValue, so the content cannot tell which trigger it is about. Give every trigger in the root a triggerValue, or give each trigger its own {component}.',
     relatedDocs: './components/hover-card.md#shared',
   },
+  // Reserved range GHOST161–GHOST161: GhostButton
+  GHOST161: {
+    level: 'warn',
+    title: 'GhostButton without an accessible name',
+    message:
+      'GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.',
+    relatedDocs: './components/button.md#icon-only-actions',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -803,6 +811,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST160',
     last: 'GHOST160',
   },
+  // A button without an accessible name (docs/components/button.md#icon-only-actions).
+  { component: 'GhostButton', first: 'GHOST161', last: 'GHOST161' },
 ]
 
 /**

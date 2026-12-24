@@ -121,7 +121,16 @@
         "description": "The listbox is closed; the content is hidden."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-select-available-height",
+        "description": "Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it."
+      },
+      {
+        "name": "--ghost-select-trigger-width",
+        "description": "Set by the component while open: the trigger's width in pixels. Use it as the list's inline-size or min-inline-size."
+      }
+    ]
   },
   "accessibility": {
     "role": "listbox",

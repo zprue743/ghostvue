@@ -186,6 +186,14 @@ Do not synchronously restore the spinbutton DOM after emit while controlled;
 reconcile on `nextTick` only when the parent ignored the emit, matching
 `GhostInput`.
 
+Only text the user types is a draft. Focus, blur, and Enter without an edit
+never emit and never re-parse the display, so a value keeps the precision its
+format rounds away, and a value outside the bounds stays as supplied until an
+edit or step. A step without a draft starts from the exact model value. While
+there is no draft, a focused field shows external model updates; while there is
+one, the draft stays visible and wins on commit. Turning the field disabled or
+readonly discards its draft on blur.
+
 `defaultValue` seeds uncontrolled state once at setup and is the GhostVue form
 reset baseline. Later `defaultValue` changes are ignored. Form reset follows
 the [GhostInput policy](/specs/input#v-model-contracts): it requests the
@@ -327,11 +335,14 @@ decides the rendered `aria-invalid`.
 - Vue tests: defaults, uncontrolled/control, min/max/step clamping, increment
   buttons, arrow/home/end keys, locale format and parse, disabled/readonly/
   invalid/required, `data-state`, form reset, controlled `nextTick` reconcile,
-  exposed methods, fallthrough attrs on spinbutton.
+  exposed methods, fallthrough attrs on spinbutton, focus and blur without an
+  edit.
 - Browser tests: labeled playground and examples, keyboard stepping, axe on
   registry examples (light/dark). `ghost-number-input-keyboard.spec.ts`
   (`@cross-browser`) presses every documented key on the `bounds` example;
   the manifest maps each key to it.
+  `ghost-number-input.spec.ts` tabs through rounded values and reads native form
+  data.
 - Type tests: props and exposed ref contracts.
 - Visual: themed example baselines.
 

@@ -184,3 +184,51 @@ describe('default theme recipe import table', () => {
     }
   })
 })
+
+describe('component page recipe imports', () => {
+  const componentDocs = resolve(process.cwd(), 'docs/components')
+
+  it.each([
+    'badge',
+    'button',
+    'checkbox',
+    'input',
+    'kbd',
+    'link',
+    'progress',
+    'separator',
+    'skeleton',
+    'spinner',
+    'switch',
+    'textarea',
+  ])('tells %s readers which stylesheets the opt-in path needs', (slug) => {
+    // These pages once said that importing the themed component loads the
+    // default stylesheet. That is false for @ghostvue/themes/components,
+    // where a missing recipe fails silently (GhostSpinner draws nothing).
+    const page = readFileSync(resolve(componentDocs, `${slug}.md`), 'utf8')
+    expect(page).toContain('`@ghostvue/themes/components`')
+    expect(page).toContain('`@ghostvue/themes/base.css`')
+    expect(page).toContain(`\`@ghostvue/themes/recipes/${slug}.css\``)
+    expect(page).toContain('(/themes/default#recipe-imports)')
+  })
+
+  it('names only recipe files that exist', () => {
+    const sources = new Set(readdirSync(themesSrc))
+    const missing: string[] = []
+    let named = 0
+    for (const file of readdirSync(componentDocs)) {
+      if (!file.endsWith('.md')) continue
+      const page = readFileSync(resolve(componentDocs, file), 'utf8')
+      for (const match of page.matchAll(
+        /@ghostvue\/themes\/recipes\/([\w-]+\.css)/g,
+      )) {
+        const recipe = match[1] ?? ''
+        named += 1
+        // Published recipes/<slug>.css files are built from ghost-<slug>.css.
+        if (!sources.has(`ghost-${recipe}`)) missing.push(`${file}: ${recipe}`)
+      }
+    }
+    expect(named).toBeGreaterThan(0)
+    expect(missing).toEqual([])
+  })
+})

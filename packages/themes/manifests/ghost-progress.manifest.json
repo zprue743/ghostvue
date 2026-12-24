@@ -4,8 +4,8 @@
   "name": "GhostProgress",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed wrapper around headless GhostProgress. Same behavioral props plus tone and size. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written because the wrapper is a .ts defineComponent.",
-  "summary": "Styled progress bar with tones and sizes.",
+  "description": "Themed wrapper around headless GhostProgress. Same behavioral props plus tone, size, and active. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written because the wrapper is a .ts defineComponent.",
+  "summary": "Styled progress bar with tones, sizes, and active motion.",
   "props": [
     {
       "name": "value",
@@ -51,6 +51,14 @@
       "required": false,
       "description": "Track thickness. The default omits data-size so CSS can treat a missing hook as md.",
       "deprecated": false
+    },
+    {
+      "name": "active",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Moves the fill while work continues between value updates. Visual only: the label, valueText, or visible copy still has to say what is happening. No effect while the bar is indeterminate or complete.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -72,6 +80,13 @@
       {
         "name": "indeterminate",
         "description": "Present on the root when value is unknown. Recipe swaps translation for a reduced-motion pulse."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-active",
+        "values": [],
+        "description": "Present on the root while active is true and the value is known and below max."
       }
     ],
     "cssProperties": [
@@ -117,11 +132,15 @@
       },
       {
         "name": "--ghost-action-spinner-duration",
-        "description": "Indeterminate loop period. The reduced-motion pulse uses the same period so it does not flicker."
+        "description": "Indeterminate loop period. The reduced-motion pulse uses the same period so it does not flicker. The active band takes two periods to cross the fill."
       },
       {
         "name": "--ghost-action-spinner-opacity",
         "description": "Reduced-motion pulse trough opacity."
+      },
+      {
+        "name": "--ghost-text-default",
+        "description": "Color of the band that crosses an active fill, mixed with the track at its center."
       }
     ]
   },
@@ -138,7 +157,8 @@
     "progress/upload-queue",
     "progress/report-export",
     "progress/themed",
-    "progress/status-tones"
+    "progress/status-tones",
+    "progress/active"
   ],
   "spec": {
     "path": "docs/components/progress-spec.md",

@@ -48,7 +48,9 @@ const tray = useTemplateRef<HTMLElement>('tray')
 ```
 
 Changing `to` moves the content to the new target. Several portals with the
-same target append in the order they mount.
+same target append in the order they move into it, and a portal nested in
+another one always comes after it. Turning `disabled` off again moves the
+content to the end of the target.
 
 ### A target that is not found
 

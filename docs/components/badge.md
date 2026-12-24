@@ -25,8 +25,12 @@ of its row ("v2.13.4-lts … Deprecated").
 
 <GhostExample id="badge/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper:
+Importing `GhostBadge` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/badge.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-badge begin -->
 

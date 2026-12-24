@@ -111,6 +111,28 @@ changes only colors, so the control never shifts. In the list, long option
 labels wrap, hovered options get a muted fill, and the selected option is
 muted and medium weight.
 
+### List size and position {#list-size-and-position}
+
+The themed list opens under the trigger, lined up with its start edge (the right
+edge in RTL), and is at least as wide as the trigger. Set `placement` on
+`GhostSelectContent` to move it, for example `placement="bottom"` to center it.
+A list that does not fit below opens above when there is more room. A long list
+is capped to the room on its side and scrolls.
+
+A list opens with the selected option in view. The arrow keys, `Home`, `End` and
+typeahead scroll the list to the option they move to. The page never scrolls.
+
+While the list is open, `GhostSelectContent` sets two custom properties that
+your own CSS can read, with or without a theme:
+
+```css
+.my-select-list {
+  inline-size: var(--ghost-select-trigger-width);
+  max-block-size: min(20rem, var(--ghost-select-available-height));
+  overflow: auto;
+}
+```
+
 ### Default chevron {#default-chevron}
 
 The themed trigger draws a chevron at its inline end (the left in RTL), so a
@@ -189,20 +211,22 @@ headless field wiring is the `select/field` example on the
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component            | Hook                    | Description                                                                                         |
-| -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
-| `GhostSelectContent` | `data-part="content"`   | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed.      |
-| `GhostSelectContent` | `data-part="listbox"`   | The role=listbox element inside the content that holds the options and is named by the trigger.     |
-| `GhostSelectContent` | `data-state="open"`     | The listbox is open and positioned.                                                                 |
-| `GhostSelectContent` | `data-state="closed"`   | The listbox is closed; the content is hidden.                                                       |
-| `GhostSelectOption`  | `data-part="option"`    | The role=option element.                                                                            |
-| `GhostSelectOption`  | `data-state="checked"`  | The option is selected.                                                                             |
-| `GhostSelectOption`  | `data-state="disabled"` | The option is disabled and not selected. A selected disabled option reports checked.                |
-| `GhostSelectTrigger` | `data-part="trigger"`   | The combobox control (a button by default) that opens the listbox; aria-controls names the listbox. |
-| `GhostSelectTrigger` | `data-state="open"`     | The listbox is open.                                                                                |
-| `GhostSelectTrigger` | `data-state="closed"`   | The listbox is closed.                                                                              |
-| `GhostSelectValue`   | `data-part="value"`     | Span showing the selected option labels or the placeholder.                                         |
-| `GhostSelectValue`   | `data-state="checked"`  | At least one option is selected; absent while the placeholder shows.                                |
+| Component            | Hook                              | Description                                                                                                                                                             |
+| -------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostSelectContent` | `data-part="content"`             | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed.                                                                          |
+| `GhostSelectContent` | `data-part="listbox"`             | The role=listbox element inside the content that holds the options and is named by the trigger.                                                                         |
+| `GhostSelectContent` | `data-state="open"`               | The listbox is open and positioned.                                                                                                                                     |
+| `GhostSelectContent` | `data-state="closed"`             | The listbox is closed; the content is hidden.                                                                                                                           |
+| `GhostSelectContent` | `--ghost-select-available-height` | Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it. |
+| `GhostSelectContent` | `--ghost-select-trigger-width`    | Set by the component while open: the trigger's width in pixels. Use it as the list's inline-size or min-inline-size.                                                    |
+| `GhostSelectOption`  | `data-part="option"`              | The role=option element.                                                                                                                                                |
+| `GhostSelectOption`  | `data-state="checked"`            | The option is selected.                                                                                                                                                 |
+| `GhostSelectOption`  | `data-state="disabled"`           | The option is disabled and not selected. A selected disabled option reports checked.                                                                                    |
+| `GhostSelectTrigger` | `data-part="trigger"`             | The combobox control (a button by default) that opens the listbox; aria-controls names the listbox.                                                                     |
+| `GhostSelectTrigger` | `data-state="open"`               | The listbox is open.                                                                                                                                                    |
+| `GhostSelectTrigger` | `data-state="closed"`             | The listbox is closed.                                                                                                                                                  |
+| `GhostSelectValue`   | `data-part="value"`               | Span showing the selected option labels or the placeholder.                                                                                                             |
+| `GhostSelectValue`   | `data-state="checked"`            | At least one option is selected; absent while the placeholder shows.                                                                                                    |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 
