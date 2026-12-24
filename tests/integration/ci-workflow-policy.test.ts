@@ -13,7 +13,11 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { heavyIntegrationTestFiles } from '../../scripts/ci-heavy-integration-tests.mjs'
+import {
+  ciBuildCoveredIntegrationTestFiles,
+  docsCheckTestFiles,
+  heavyIntegrationTestFiles,
+} from '../../scripts/ci-heavy-integration-tests.mjs'
 
 const repositoryRoot = process.cwd()
 const workflowsDir = resolve(repositoryRoot, '.github/workflows')
@@ -295,6 +299,49 @@ describe('CI workflow', () => {
     expect(verify).toContain(
       'elif [[ "${{ needs.verify-scaffold.result }}" != "skipped" && "${{ needs.verify-scaffold.result }}" != "success" ]]; then',
     )
+  })
+
+  it('runs the docs tests on docs-only PRs and gates verify on them', () => {
+    // A docs-only PR skips verify-unit, so before this job a prose edit that
+    // broke a docs test passed review and first failed on master.
+    const docs = jobBlock(workflow, 'docs-check')
+    expect(docs).toMatch(/^ {4}needs: changes$/m)
+    expect(docs).toContain(
+      "if: success() && needs.changes.outputs.skip_heavy == 'true'",
+    )
+    expect(docs).toMatch(/node-version: 22/)
+    expect(docs).toContain(
+      'run: pnpm exec vitest run --reporter=default $(node scripts/vitest-ci-args.mjs docs-check)',
+    )
+    expect(docs).not.toContain('--coverage')
+
+    const verify = jobBlock(workflow, 'verify')
+    const needs = /needs:\s*\[([^\]]+)\]/.exec(verify)
+    expect(needs?.[1]?.split(',').map((need) => need.trim())).toContain(
+      'docs-check',
+    )
+    const skipStep = jobSteps(verify).find((step) =>
+      step.includes('name: Skip heavy verify'),
+    )
+    expect(skipStep).toContain("if: needs.changes.outputs.skip_heavy == 'true'")
+    expect(skipStep).toContain(
+      'if [[ "${{ needs.docs-check.result }}" != "success" ]]; then',
+    )
+    expect(skipStep).toContain('exit 1')
+  })
+
+  it('keeps the docs test list runnable and covered by verify-unit', () => {
+    expect(docsCheckTestFiles).toContain(
+      'tests/integration/docs-english-copy.test.ts',
+    )
+    for (const file of docsCheckTestFiles) {
+      expect(existsSync(resolve(repositoryRoot, file)), file).toBe(true)
+      // On code PRs these run in verify-unit, which runs every test the two
+      // lists below leave out. docs-check builds no packages.
+      expect(heavyIntegrationTestFiles, file).not.toContain(file)
+      expect(ciBuildCoveredIntegrationTestFiles, file).not.toContain(file)
+    }
+    expect(new Set(docsCheckTestFiles).size).toBe(docsCheckTestFiles.length)
   })
 
   it('runs browsers from the Playwright image matching @playwright/test', () => {
