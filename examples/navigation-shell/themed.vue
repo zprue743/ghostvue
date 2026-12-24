@@ -113,6 +113,7 @@ const currentPage = computed(() =>
   justify-content: space-between;
   min-block-size: var(--ghost-control-size-md-min);
   padding-inline: var(--ghost-space-inset-sm);
+  position: relative;
   text-decoration: none;
 }
 
@@ -121,8 +122,17 @@ const currentPage = computed(() =>
 }
 
 .shop__link[aria-current='page'] {
-  background: var(--ghost-surface-subtle-bg);
+  background: var(--ghost-surface-muted-bg);
   font-weight: var(--ghost-type-weight-semibold);
+}
+
+/* A border, not a background, so forced colors keep the marker. */
+.shop__link[aria-current='page']::before {
+  border-inline-start: 3px solid var(--ghost-action-primary-bg);
+  content: '';
+  inset-block: var(--ghost-space-gap-sm);
+  inset-inline-start: 0;
+  position: absolute;
 }
 
 .shop__link:focus-visible {
