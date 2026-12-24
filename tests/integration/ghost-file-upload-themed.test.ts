@@ -217,15 +217,15 @@ describe('themed GhostFileUpload', () => {
   })
 
   it('forwards clickToOpen and marks a drop-only zone', () => {
-    const mountZone = (clickToOpen?: boolean) =>
+    const mountZone = (props: { clickToOpen?: boolean } = {}) =>
       mount(GhostFileUpload, {
         slots: {
-          default: () => h(GhostFileUploadDropzone, { clickToOpen }),
+          default: () => h(GhostFileUploadDropzone, props),
         },
       }).get('[data-part="dropzone"]')
 
     expect(mountZone().attributes('data-drop-only')).toBeUndefined()
-    const dropOnly = mountZone(false)
+    const dropOnly = mountZone({ clickToOpen: false })
     expect(dropOnly.attributes('data-drop-only')).toBe('')
     expect(dropOnly.attributes('data-themed')).toBe('')
     // Consumed as a prop, not rendered as an attribute.
