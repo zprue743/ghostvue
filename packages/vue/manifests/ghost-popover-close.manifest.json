@@ -9,7 +9,7 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostPopoverCloseElement",
+      "type": "GhostPopoverCloseElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the close control.",

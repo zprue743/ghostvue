@@ -254,6 +254,33 @@ export default [
 See [ESLint plugin](/tooling/eslint-plugin) for rule details and configuration
 options.
 
+### Strict template type checking
+
+GhostVue's published types support `vueCompilerOptions.strictTemplates` in
+vue-tsc. Vue has no types for `data-*` attributes, so the theme utility
+attributes are typed by GhostVue itself, and those types apply only when they
+are part of your program:
+
+- `data-gradient` and `data-material` load with `@ghostvue/themes`, so any
+  file that imports from it brings them in. An app that imports components
+  only from `@ghostvue/themes/components` or `@ghostvue/vue` needs the first
+  reference below.
+- `data-layout`, `data-layout-gap` and `--ghost-layout-min` from the
+  [layout utilities](/themes/layout#typing) are opt-in and need the second
+  reference.
+
+Add the lines once to a declaration file that your `tsconfig.json` includes,
+such as `env.d.ts`:
+
+```ts
+// env.d.ts
+/// <reference types="@ghostvue/themes" />
+/// <reference types="@ghostvue/themes/layout" />
+```
+
+See [data and utility attributes](/standards/typescript#data-and-utility-attributes)
+for other `data-*` attributes.
+
 ## Try it from a checkout
 
 Contributors can run the local playground and docs with Node.js 22.12+ and pnpm 11+.

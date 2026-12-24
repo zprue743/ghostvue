@@ -6,7 +6,7 @@ import {
   type GhostDialogCloseExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostDialogCloseComponent = defineComponent({
   name: 'GhostDialogClose',
@@ -52,9 +52,10 @@ const GhostDialogCloseComponent = defineComponent({
 
 /** Themed {@link GhostDialogClose} wrapper. */
 export const GhostDialogClose =
-  GhostDialogCloseComponent as GhostThemedComponent<
+  GhostDialogCloseComponent as GhostThemedPolymorphicComponent<
     typeof GhostDialogCloseComponent,
-    typeof GhostUnstyledDialogClose
+    GhostDialogCloseElement,
+    'button'
   >
 
 export type { GhostDialogCloseElement, GhostDialogCloseExposed }
