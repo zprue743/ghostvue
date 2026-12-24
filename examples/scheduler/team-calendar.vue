@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
 import { shallowRef, useTemplateRef } from 'vue'
 
 import {
@@ -8,10 +7,12 @@ import {
 } from '@ghostvue/themes'
 import {
   GhostScheduler,
+  parseZonedDateTime,
   type SchedulerEvent,
   type SchedulerOutcome,
   type SchedulerRequest,
   type SchedulerView,
+  type ZonedDateTime,
 } from '@ghostvue/vue'
 import '@ghostvue/themes/recipes/scheduler.css'
 

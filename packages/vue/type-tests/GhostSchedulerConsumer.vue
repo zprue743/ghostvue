@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue'
-import { parseZonedDateTime, Time } from '@internationalized/date'
+import { Time } from '@internationalized/date'
 
 import {
   GhostScheduler,
+  parseZonedDateTime,
   type SchedulerEvent,
   type SchedulerEventId,
   type SchedulerEventSlotProps,
