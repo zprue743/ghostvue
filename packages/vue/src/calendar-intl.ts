@@ -35,26 +35,46 @@ export function formatWeekdayLabels(
   return labels
 }
 
+/**
+ * Format the calendar day itself, independent of the client time zone.
+ * `new Date(year, …)` and `Date.UTC` read years 0–99 as 1900–1999, so the year
+ * is set separately. A year below 100 is shown with its era: "January 1" alone
+ * reads as a day of the month, and 1 BC pads the grid of January of year 1.
+ */
+function formatDay(
+  date: CalendarDate,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const isBc = date.era === 'BC'
+  const day = new Date(0)
+  // ISO years count 1 BC as year 0.
+  day.setUTCFullYear(isBc ? 1 - date.year : date.year, date.month - 1, date.day)
+  return new Intl.DateTimeFormat(locale, {
+    ...options,
+    ...(isBc || date.year < 100 ? { era: 'short' } : {}),
+    timeZone: 'UTC',
+  }).format(day)
+}
+
 export function formatMonthYearLabel(
   month: CalendarDate,
   locale: string,
 ): string {
-  const js = new Date(month.year, month.month - 1, 1)
-  return new Intl.DateTimeFormat(locale, {
+  return formatDay(month.set({ day: 1 }), locale, {
     month: 'long',
     year: 'numeric',
-  }).format(js)
+  })
 }
 
 export function formatCalendarDateLabel(
   date: CalendarDate,
   locale: string,
 ): string {
-  const js = new Date(date.year, date.month - 1, date.day)
-  return new Intl.DateTimeFormat(locale, {
+  return formatDay(date, locale, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(js)
+  })
 }

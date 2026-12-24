@@ -8,10 +8,13 @@ import {
 import { computed, ref, shallowRef, toValue, watch } from 'vue'
 
 import {
+  addCalendarDays,
   addCalendarDuration,
   chunkWeekRows,
+  clampToSupportedDates,
   compareCalendarDate,
   getMonthGridDates,
+  isSupportedCalendarDate,
   normalizeVisibleMonth,
   resolveWeekStartName,
   toCalendarDate,
@@ -159,6 +162,7 @@ export function useGhostCalendar(
 
   function isWithinBounds(date: CalendarDate): boolean {
     return (
+      isSupportedCalendarDate(date) &&
       !(minValue.value && compareCalendarDate(date, minValue.value) < 0) &&
       !(maxValue.value && compareCalendarDate(date, maxValue.value) > 0)
     )
@@ -228,7 +232,7 @@ export function useGhostCalendar(
     return date.month !== visibleMonth.value.month
   }
 
-  /** Hard keyboard focus bounds (min/max and root disabled only). */
+  /** Hard keyboard focus bounds (min/max, years 0001–9999, root disabled). */
   function isDateFocusDisabled(date: CalendarDate): boolean {
     return disabled.value || !isWithinBounds(date)
   }
@@ -355,7 +359,7 @@ export function useGhostCalendar(
   }
 
   function clampToFocusBounds(date: CalendarDate): CalendarDate {
-    const normalized = toCalendarDate(date)
+    const normalized = clampToSupportedDates(toCalendarDate(date))
     if (minValue.value && compareCalendarDate(normalized, minValue.value) < 0) {
       return toCalendarDate(minValue.value)
     }
@@ -365,14 +369,20 @@ export function useGhostCalendar(
     return normalized
   }
 
-  /** Steps by day/week until the target is inside min/max, or give up at the bound. */
+  /**
+   * Steps by `days` until the target is inside min/max, or give up at the
+   * bound or at the first or last supported date.
+   */
   function findInBoundsStep(
     from: CalendarDate,
-    step: (date: CalendarDate) => CalendarDate,
+    days: number,
   ): CalendarDate | undefined {
     let current = toCalendarDate(from)
     for (let attempt = 0; attempt < 366; attempt += 1) {
-      const next = toCalendarDate(step(current))
+      const next = addCalendarDays(current, days)
+      if (!next) {
+        return undefined
+      }
       if (!isDateFocusDisabled(next)) {
         return next
       }
@@ -396,18 +406,14 @@ export function useGhostCalendar(
   }
 
   function focusNextDay(reverse = false): void {
-    const step = (date: CalendarDate) =>
-      addCalendarDuration(date, reverse ? { days: -1 } : { days: 1 })
-    const next = findInBoundsStep(keyboardOrigin(), step)
+    const next = findInBoundsStep(keyboardOrigin(), reverse ? -1 : 1)
     if (next) {
       setFocusedDate(next)
     }
   }
 
   function focusNextWeek(reverse = false): void {
-    const step = (date: CalendarDate) =>
-      addCalendarDuration(date, reverse ? { weeks: -1 } : { weeks: 1 })
-    const next = findInBoundsStep(keyboardOrigin(), step)
+    const next = findInBoundsStep(keyboardOrigin(), reverse ? -7 : 7)
     if (next) {
       setFocusedDate(next)
     }
