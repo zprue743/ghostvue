@@ -41,13 +41,6 @@ const summaryLabels = ref<string[]>(['docs', 'perf', 'triage'])
         <GhostSelect v-model="issueLabels" multiple placeholder="Add labels">
           <GhostSelectTrigger v-bind="field">
             <GhostSelectValue />
-            <svg
-              class="multi-labels__chevron"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path d="m4 6 4 4 4-4" />
-            </svg>
           </GhostSelectTrigger>
           <GhostSelectContent :offset="6">
             <GhostSelectOption
@@ -83,13 +76,6 @@ const summaryLabels = ref<string[]>(['docs', 'perf', 'triage'])
                 }}
               </template>
             </GhostSelectValue>
-            <svg
-              class="multi-labels__chevron"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path d="m4 6 4 4 4-4" />
-            </svg>
           </GhostSelectTrigger>
           <GhostSelectContent :offset="6">
             <GhostSelectOption
@@ -122,16 +108,6 @@ const summaryLabels = ref<string[]>(['docs', 'perf', 'triage'])
   gap: var(--ghost-space-stack-lg);
   grid-template-columns: minmax(0, 1fr);
   max-inline-size: 28rem;
-}
-
-.multi-labels__chevron {
-  block-size: 1em;
-  fill: none;
-  inline-size: 1em;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
 }
 
 .multi-labels__selected {

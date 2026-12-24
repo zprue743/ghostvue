@@ -72,4 +72,51 @@ describe('GhostSelect theme CSS tokens', () => {
       )
     }
   })
+
+  it('paints a replaceable currentColor chevron on every recipe trigger', async () => {
+    const css = stripComments(await readFile(cssPath, 'utf8'))
+    const markRule = /:where\(([^{]*)\)::after \{([^}]*)\}/.exec(css)
+    expect(markRule).not.toBeNull()
+    const [, selectors = '', body = ''] = markRule ?? []
+
+    // Same opt-ins as the trigger recipe, so the class-only built-in triggers
+    // of GhostBoard and GhostQueryBuilder are marked under a theme host.
+    for (const optIn of [
+      '.ghost-theme',
+      '.ghost-themed-scope',
+      '.ghost-select-trigger[data-themed]',
+    ]) {
+      expect(selectors).toContain(optIn)
+    }
+    // Each branch yields to direct `expand-indicator` artwork only, never to
+    // Button's `data-part='icon'` sizing hook.
+    expect(
+      selectors.match(
+        /:not\(\s*:has\(> \[data-part='expand-indicator'\]\)\s*\)/g,
+      ),
+    ).toHaveLength(3)
+    expect(selectors).not.toContain("data-part='icon'")
+
+    // No text in `content`, so the accessible name is unchanged; drawn in the
+    // trigger color at the em-based icon size, at the inline end.
+    expect(body).toMatch(/content: '';/)
+    expect(body).toMatch(/background: currentColor;/)
+    expect(body).toMatch(/inline-size: var\(--ghost-action-icon-size\);/)
+    expect(body).toMatch(/block-size: var\(--ghost-action-icon-size\);/)
+    expect(body).toMatch(/margin-inline-start: auto;/)
+    expect(body).toMatch(/clip-path: polygon\(/)
+    // Physical sides would not follow RTL.
+    expect(body).not.toMatch(/\b(?:left|right)\b|margin-left|margin-right/)
+  })
+
+  it('keeps the chevron painted in system colors under forced colors', async () => {
+    const css = stripComments(await readFile(cssPath, 'utf8'))
+    const forced = css.slice(css.indexOf('@media (forced-colors: active)'))
+    expect(forced).toMatch(
+      /\.ghost-select-trigger\[data-themed\]\s*\)::after \{[^}]*forced-color-adjust: none;[^}]*background: ButtonText;/,
+    )
+    expect(forced).toMatch(
+      /\.ghost-select-trigger\[data-themed\]:is\(:disabled, \[aria-disabled='true'\]\)\s*\)::after \{[^}]*background: GrayText;/,
+    )
+  })
 })

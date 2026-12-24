@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet.'
+  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -74,6 +74,12 @@ behavior and the multiple-selection contract approved for implementation in
 > [Control size amendment](#control-size-amendment). The maintainer
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
+
+> **Amendment (approved 2026-12-24):** a default chevron on the themed
+> `GhostSelectTrigger` is specified in the
+> [Default open mark amendment](#default-open-mark-amendment). The maintainer
+> @zprue743 approved the recommended [decisions](#default-open-mark-decisions)
+> (Q1–Q3) on 2026-12-24.
 
 > **Amendment (approved 2026-12-04, implemented for 0.6.0):** a narrower scalar
 > `update:modelValue` type for a select with a string `defaultValue` is
@@ -308,7 +314,9 @@ its floating position styles, portaled or inline.
 Themed `GhostSelectTrigger` follows the
 [form control width rule](../themes/default.md#form-control-widths): content
 width by default, stretched by a `GhostField` or grid cell, and full width with
-its `block` prop (`data-block`).
+its `block` prop (`data-block`). The
+[default open mark](#default-open-mark-amendment) adds a chevron to the themed
+trigger's `::after`.
 
 ## Environment behavior
 
@@ -1566,3 +1574,159 @@ considered.
 3. **Q3 — Release.** Recommended: one implementation change with the Slider
    amendment, with minor Changesets for both packages, in a release the
    maintainer picks. Alternative: ship each component on its own.
+
+## Default open mark amendment (approved) {#default-open-mark-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-24**, with the recommended option for
+> each of [Q1–Q3](#default-open-mark-decisions). The approval is recorded in
+> [PR #989](https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740),
+> which merged the amendment text and its implementation. This amendment adds
+> a default open mark to the themed `GhostSelectTrigger` in
+> `@ghostvue/themes`, under [ADR 0013](../adr/0013-icon-strategy.md) rules 2
+> and 3. Rule 6 makes a new default mark a contract change, which this
+> approval covers. It follows the
+> [accordion disclosure mark](/specs/accordion#default-disclosure-mark-amendment)
+> and uses the same technique.
+
+### Why a default mark
+
+Consumer feedback: a themed trigger that holds only a `GhostSelectValue`
+looks like a text box. Nothing shows that it opens a list, so every consumer
+adds their own chevron to make a themed select look finished, and the
+built-in triggers of `GhostBoard` and `GhostQueryBuilder` have no way to add
+one. ADR 0013 rule 2 allows a themed wrapper to ship a small, replaceable
+default when the component looks broken without one. Headless
+`@ghostvue/vue` still renders no mark.
+
+### Contract
+
+- **Where it applies.** Wherever the trigger recipe applies:
+  `.ghost-theme .ghost-select-trigger`,
+  `.ghost-themed-scope .ghost-select-trigger`, and
+  `.ghost-select-trigger[data-themed]`. The themed wrapper adds the class and
+  `data-themed`. The built-in triggers of `GhostBoard` and `GhostQueryBuilder`
+  carry the class without `data-themed`, so they get the mark under a theme
+  host, exactly as they get the rest of the recipe. A headless
+  `GhostSelectTrigger` renders no `ghost-select-trigger` class, so it stays
+  unmarked even inside a theme host. Unlike the accordion header, the select
+  trigger has no nested structure a headless select could recreate, so the
+  class alone is a safe opt-in.
+- **How it is painted.** The trigger's `::after` with `content: ''`, so it
+  adds no text. It is an `--ghost-action-icon-size` square (`1.1em`) filled
+  with `background: currentColor` and cut to the accordion's down chevron with
+  `clip-path: polygon()`. No SVG, no new token, and no per-component color:
+  the trigger's text color, disabled color, and theme mode all apply. The
+  mark does not use the muted placeholder color, because the placeholder is
+  the value part's color, not the trigger's.
+- **Placement.** `flex: none` and `margin-inline-start: auto` inside the
+  existing `inline-flex` trigger, after any consumer children, so the mark
+  sits at the inline end in LTR and on the left in RTL. A down chevron is
+  symmetric, so RTL needs no glyph override. It stays inside the button, so
+  the hit target, minimum size, and focus ring do not change.
+- **Size and density.** `1.1em` follows the trigger's font size, which reads
+  `control.size.<size>.font`, so the mark scales with `size` and density.
+- **State.** The mark is static. A select chevron says the control opens a
+  list; the open listbox and `aria-expanded` already show the state, and a
+  native `<select>` does not turn its arrow either.
+- **Forced colors.** Under `@media (forced-colors: active)` the `::after` sets
+  `forced-color-adjust: none` and paints `ButtonText`, or `GrayText` when the
+  trigger is `:disabled` or `[aria-disabled='true']`, matching the trigger's
+  existing forced-colors disabled color.
+
+### Replacing or removing the mark
+
+- **Replace.** A decorative direct child of the trigger marked
+  `data-part="expand-indicator"` turns the default off for that trigger:
+  `:not(:has(> [data-part='expand-indicator']))`. The consumer marks its own
+  artwork `aria-hidden="true"` (and `focusable="false"` on SVG), as ADR 0013
+  rule 5 requires.
+- **Why `expand-indicator` and not `icon`.** `data-part="icon"` is
+  `GhostButton`'s sizing hook for leading and trailing artwork. A select
+  trigger often carries a leading icon (a status dot, a flag) next to the
+  value; keyed to `icon`, that icon would silently remove the chevron.
+  `expand-indicator` is specific to "this control opens something", and it
+  is already the replacement hook on the themed accordion trigger, so one
+  name covers both themed default marks. The trigger has `aria-expanded`,
+  so the name describes it accurately.
+- **Remove.** The rule has zero specificity in `@layer ghostvue-theme`, so any
+  consumer rule that sets `content: none` on the trigger's `::after` removes
+  it without `!important`. No prop is added for this.
+
+### Accessibility
+
+- The mark is decorative and has no text (`content: ''`). The combobox's
+  accessible name still comes from its label (`aria-labelledby`,
+  `aria-label`, or the field label). A text glyph in `content` is not
+  allowed: generated content can contribute to a name from content.
+- `aria-expanded` on the trigger still carries the state. Roles, keyboard,
+  and focus do not change.
+- The mark uses the trigger text color, which already meets text contrast,
+  so it meets the 3:1 non-text minimum in every theme and mode.
+
+### Implementation acceptance cases {#default-open-mark-acceptance-cases}
+
+1. **Painted (browser).** A themed trigger's `::after` has computed
+   `content` `""`, width and height equal to the resolved
+   `--ghost-action-icon-size`, and a background equal to the trigger's
+   `color`, at `sm`, `md`, and `lg`.
+2. **Placement and RTL (browser).** The mark's box ends at the trigger's
+   inline-end content edge in LTR, and starts at the inline-end (left) content
+   edge under `dir="rtl"`.
+3. **Forced colors (browser).** With `forcedColors: 'active'` emulated, the
+   mark is still painted (`forced-color-adjust: none`, `ButtonText`), and a
+   disabled trigger's mark uses `GrayText`.
+4. **Replacement (browser).** A direct child with
+   `data-part="expand-indicator"` turns the default off. The same attribute
+   on a non-direct descendant, and `data-part="icon"`, do not.
+5. **Headless isolation (browser).** A headless trigger under `.ghost-theme`
+   has no painted `::after`.
+6. **Name and axe (browser).** The trigger's accessible name is unchanged and
+   axe reports no violations with the list closed and open.
+7. **Built-in triggers.** The `GhostBoard` and `GhostQueryBuilder` built-in
+   triggers show the mark under a theme host; their visual baselines are
+   updated.
+8. **Examples and baselines.** Themed select examples that drew their own
+   identical chevron drop it; `select/billing-preferences` keeps its artwork
+   with `data-part="expand-indicator"` to show replacement. Baselines are
+   updated with `pnpm test:visual:docker`.
+
+### Documentation plan
+
+- `docs/components/select.md` says the themed trigger shows a chevron by
+  default and shows the `expand-indicator` replacement and the one-line CSS
+  that removes it.
+- The themed `GhostSelectTrigger` manifest lists the `::after` default and the
+  `expand-indicator` opt-in.
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+- `@ghostvue/themes` changes how it renders (minor Changeset). Every themed
+  trigger, and every board and query builder trigger under a theme host,
+  gains the mark. A themed select that already places its own chevron in the
+  trigger shows two marks until that artwork is marked
+  `data-part="expand-indicator"`. The Changeset says this in its migration
+  line.
+- `@ghostvue/vue` is untouched: no markup, prop, slot, type, or manifest
+  change.
+- **Combobox.** The themed `GhostComboboxTrigger` is out of scope. It is an
+  optional companion button beside an editable input, documented as
+  icon-only with consumer artwork and an `aria-label`; the input itself is a
+  text field and should look like one. A default mark would double the
+  artwork every existing combobox trigger already carries.
+
+### Decisions for the maintainer {#default-open-mark-decisions}
+
+The maintainer @zprue743 approved the recommended option for each question on
+2026-12-24. Each question lists that option first, with the alternative
+considered.
+
+1. **Q1 — Replacement hook.** Recommended: `data-part="expand-indicator"`,
+   shared with the accordion. Alternative: `data-part="icon"`, which would
+   let a leading label icon remove the chevron.
+2. **Q2 — Scope.** Recommended: every trigger the recipe styles, including
+   the board and query builder built-ins. Alternative: only
+   `[data-themed]` triggers, which would leave those built-ins unmarked.
+3. **Q3 — Open state.** Recommended: a static mark. Alternative: turn it
+   180° on `data-state="open"` like the accordion.

@@ -4,7 +4,7 @@
   "name": "GhostSelectTrigger",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed GhostSelectTrigger with the ghost-select-trigger surface. Takes its content width unless a GhostField or grid cell stretches it, or block is set.",
+  "description": "Themed GhostSelectTrigger with the ghost-select-trigger surface and a default chevron at its inline end. Takes its content width unless a GhostField or grid cell stretches it, or block is set.",
   "summary": "Styled button that opens the select list.",
   "props": [
     {
@@ -51,7 +51,11 @@
     "parts": [
       {
         "name": "trigger",
-        "description": "ghost-select-trigger surface aligned to control tokens."
+        "description": "ghost-select-trigger surface aligned to control tokens. Its ::after paints a default down chevron in currentColor at the inline end; set content: none on it to remove the mark."
+      },
+      {
+        "name": "expand-indicator",
+        "description": "Consumer opt-in: decorative artwork placed as a direct child of the trigger with this data-part replaces the default chevron. Mark it aria-hidden."
       }
     ],
     "states": [
@@ -82,6 +86,6 @@
   "spec": {
     "path": "docs/components/select-spec.md",
     "status": "approved",
-    "evidence": "On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet."
+    "evidence": "On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740."
   }
 }
