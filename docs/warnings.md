@@ -817,3 +817,13 @@ GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use 
 
 Related: [./components/bar-chart.md](./components/bar-chart.md)
 
+<!-- Reserved range GHOST160–GHOST160: Shared hover triggers -->
+
+## GHOST160
+
+**Warning:** Several triggers in one root without triggerValue
+
+{component} has more than one trigger, and at least one has no triggerValue, so the content cannot tell which trigger it is about. Give every trigger in the root a triggerValue, or give each trigger its own {component}.
+
+Related: [./components/hover-card.md#shared](./components/hover-card.md#shared)
+

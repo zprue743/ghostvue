@@ -53,6 +53,33 @@ describe('getTriggerTabNeighbor', () => {
     expect(getTriggerTabNeighbor(byId('trigger'), false, [])).toBeNull()
   })
 
+  it('finds the stops around a trigger that is not one, on request', () => {
+    render(`
+      <button id="late">Late</button>
+      <button id="ordered" tabindex="1">First in the Tab order</button>
+      <div id="trigger">
+        Not a stop
+        <a id="nested" href="#">Nested</a>
+      </div>
+      <button id="cell" tabindex="-1">Roving neighbor</button>
+      <div id="surface"><button id="inside">Inside</button></div>
+      <button id="after">After</button>
+    `)
+    const trigger = byId('trigger')
+    const around = (backward: boolean) =>
+      getTriggerTabNeighbor(trigger, backward, [byId('surface')], true)
+
+    expect(around(false)).toBe(byId('after'))
+    // The surface sits after the whole trigger, so its own stop comes before.
+    expect(around(true)).toBe(byId('nested'))
+    byId('nested').remove()
+    expect(around(true)).toBe(byId('late'))
+    byId('after').remove()
+    expect(around(false)).toBeNull()
+    byId('late').remove()
+    expect(around(true)).toBeNull()
+  })
+
   it('counts a named radio group as one stop', () => {
     render(`
       <button id="trigger">Trigger</button>

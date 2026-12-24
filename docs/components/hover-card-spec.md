@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Not yet implemented.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -411,9 +411,8 @@ parity.
 
 ## Shared card amendment {#shared-card-amendment}
 
-> [!IMPORTANT]
-> **Approved 2026-12-24, not yet implemented.** Until it ships,
-> each `GhostHoverCard` still takes one trigger.
+> [!NOTE]
+> Approved 2026-12-24 and implemented.
 
 **Problem.** A dense grid shows one card at a time but needs a root, a trigger
 and a content part for every cell. An app with a strip of 286 linked cells
@@ -604,22 +603,21 @@ worked in the [tooltip spec](/specs/tooltip#shared-tooltip-cases).
 
 ### Mount cost {#shared-card-cost}
 
-286 links with a closed card or tooltip, mounted with layout in a production
-build, median of 20 mounts after a warm-up mount in headless Chromium. "Shared"
-is one root and one content part around 286 of today's triggers, each with one
-extra generated id. It stands in for the implementation.
+`pnpm bench:hover-triggers` mounts 286 links with a closed card or tooltip, with
+layout, in a production build. It takes the median of 20 mounts after a warm-up
+mount in headless Chromium, and fails when the shared case needs more than 60%
+of the time of one root per trigger. That share holds across machines; the
+milliseconds do not. Recorded with the implementation:
 
-| Case                                  | Card  | Tooltip | Plain links |
-| ------------------------------------- | ----- | ------- | ----------- |
-| One root per trigger                  | 16 ms | 14 ms   | 1.4 ms      |
-| Shared                                | 7 ms  | 6 ms    | 1.4 ms      |
-| One root per trigger, 4x CPU slowdown | 75 ms | 66 ms   | 6 ms        |
-| Shared, 4x CPU slowdown               | 30 ms | 29 ms   | 6 ms        |
+| Case                                  | Card   | Tooltip | Plain links |
+| ------------------------------------- | ------ | ------- | ----------- |
+| One root per trigger                  | 24 ms  | 23 ms   | 4 ms        |
+| Shared                                | 13 ms  | 11 ms   | 4 ms        |
+| One root per trigger, 4x CPU slowdown | 124 ms | 116 ms  | 15 ms       |
+| Shared, 4x CPU slowdown               | 59 ms  | 50 ms   | 15 ms       |
 
-Most of what is left is one component instance for each trigger. The build adds
-the measuring script beside `scripts/bench-line-chart.mjs`, with these cases in
-one run, and the shared case must mount in at most 60% of the time of one root
-per trigger. It adds no listener on `document` or `window` while closed.
+Most of what is left is one component instance for each trigger. A shared root
+adds no listener on `document` or `window` while closed.
 
 ### Out of scope {#shared-card-non-goals}
 

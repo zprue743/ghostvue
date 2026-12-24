@@ -1,4 +1,4 @@
-import { defineComponent, h, type PropType } from 'vue'
+import { defineComponent, h, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostHoverCard as GhostUnstyledHoverCard,
@@ -35,6 +35,10 @@ const GhostHoverCardComponent = defineComponent({
   emits: {
     'update:open': (open: boolean) => typeof open === 'boolean',
   },
+  // Mirrors the headless slot so themed templates infer the same slot props.
+  slots: Object as SlotsType<{
+    default?: (slotProps: GhostHoverCardSlotProps) => unknown
+  }>,
   setup(props, { attrs, emit, slots }) {
     return () =>
       h(
@@ -50,9 +54,7 @@ const GhostHoverCardComponent = defineComponent({
             emit('update:open', next)
           },
         },
-        slots as {
-          default?: (slotProps: GhostHoverCardSlotProps) => unknown
-        },
+        slots,
       )
   },
 })

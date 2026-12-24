@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hover trigger measurements</title>
+  </head>
+  <body>
+    <!--
+      Own page for `pnpm bench:hover-triggers`
+      (scripts/bench-hover-triggers.mjs): 286 links and nothing else.
+    -->
+    <main id="host"></main>
+    <script type="module">
+      // Same first import as every playground entry, so chunks split alike.
+      import '@ghostvue/themes/default.css'
+      import { installHoverTriggersBench } from './src/hover-triggers-bench.ts'
+
+      installHoverTriggersBench(document.getElementById('host'))
+    </script>
+  </body>
+</html>

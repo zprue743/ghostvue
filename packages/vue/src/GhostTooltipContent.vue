@@ -25,10 +25,18 @@ import {
 } from './ghost-tooltip'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
+import { useMovedSurface } from './use-moved-surface'
 
 defineOptions({
   inheritAttrs: false,
 })
+
+defineSlots<{
+  default?: (props: {
+    /** The active trigger's `triggerValue`. */
+    value: string | undefined
+  }) => unknown
+}>()
 
 const props = withDefaults(
   defineProps<
@@ -121,8 +129,24 @@ useEscapeDismissableLayer(contentElement, () => {
   context.hideImmediate()
 })
 
+// `useFloating` reports a new anchor as not positioned until its coordinates
+// resolve, which is before the next paint. A tooltip that moves between
+// triggers stays visible through that.
+const isMovedSurface = useMovedSurface(
+  () => context.sharedTriggers?.activeTrigger.value != null,
+  contentElement,
+  floating.isPositioned,
+)
+
 const isPositioned = computed(
-  () => !context.triggerRegistered.value || floating.isPositioned.value,
+  () =>
+    !context.triggerRegistered.value ||
+    floating.isPositioned.value ||
+    isMovedSurface.value,
+)
+
+const slotValue = computed(() =>
+  context.sharedTriggers?.activeTrigger.value?.value(),
 )
 
 const contentAttrs = computed(() => {
@@ -223,7 +247,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       @pointerenter="handlePointerEnter"
       @pointerleave="handlePointerLeave"
     >
-      <slot />
+      <slot :value="slotValue" />
     </component>
   </GhostPortal>
 </template>

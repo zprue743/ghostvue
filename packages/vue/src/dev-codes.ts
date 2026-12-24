@@ -726,6 +726,14 @@ export const ghostCodes = {
       'GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.',
     relatedDocs: './components/bar-chart.md',
   },
+  // Reserved range GHOST160–GHOST160: Shared hover triggers
+  GHOST160: {
+    level: 'warn',
+    title: 'Several triggers in one root without triggerValue',
+    message:
+      '{component} has more than one trigger, and at least one has no triggerValue, so the content cannot tell which trigger it is about. Give every trigger in the root a triggerValue, or give each trigger its own {component}.',
+    relatedDocs: './components/hover-card.md#shared',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -790,6 +798,11 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // GhostBarChart (docs/components/bar-chart-spec.md).
   { component: 'GhostBarChart', first: 'GHOST150', last: 'GHOST159' },
+  {
+    component: 'Shared hover triggers',
+    first: 'GHOST160',
+    last: 'GHOST160',
+  },
 ]
 
 /**
