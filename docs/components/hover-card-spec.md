@@ -424,7 +424,7 @@ this contract there and lists what differs.
 
 **Decision.** Several triggers may register with one root. The single card
 belongs to the **active trigger**: it is anchored to it, named by it, placed
-after it in the Tab order, and given its `value`. Considered and not chosen: an
+after it in the Tab order, and given its value. Considered and not chosen: an
 `anchor` prop on the content, which leaves hover, focus, delays and ARIA to
 every app, and guidance only, which leaves the roots in place.
 
@@ -432,27 +432,42 @@ every app, and guidance only, which leaves the roots in place.
 
 | Part                    | Addition                        | Contract                                                                                                                                    |
 | ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostHoverCardTrigger` | `value?: string` prop           | Makes the trigger a **shared trigger** and says what the card is about when it is active. Not rendered to the DOM.                          |
-| `GhostHoverCardContent` | default slot prop `value`       | `string \| undefined`. The active trigger's `value`. Keeps its last value while the exit motion runs.                                       |
+| `GhostHoverCardTrigger` | `triggerValue?: string` prop    | Makes the trigger a **shared trigger** and says what the card is about when it is active. Not rendered to the DOM.                          |
+| `GhostHoverCardContent` | default slot prop `value`       | `string \| undefined`. The active trigger's `triggerValue`. Keeps its last value while the exit motion runs.                                |
 | `GhostHoverCard`        | default slot prop `activeValue` | `string \| undefined`. The same value while the card is open, `undefined` while it is closed. For marking the active cell outside the card. |
 
-- `value` is a `string`, as in `GhostTabs` and `GhostAccordion`: an id the app
-  looks its record up by. It types the slot without a cast and stays the same
-  when the app replaces its data. Two triggers may share a `value`, for example
-  a cell and its legend entry; the root tells triggers apart by element.
-- Whether a trigger is shared is read once, at setup, from whether `value` is
-  defined. A shared trigger's `value` may change later, and the open card's slot
-  follows it.
-- The themed wrappers forward `value` and both slot props.
+- The prop is not called `value` because triggers forward that attribute to
+  their host today: a submit button posts it, and
+  `:as="GhostToggleGroupItem"` requires it. A host `value` still falls through.
+- `triggerValue` is a `string`, like the values of `GhostTabs` and
+  `GhostAccordion`: an id the app looks its record up by. It types the slot
+  without a cast and stays the same when the app replaces its data. Two triggers
+  may share one, for example a cell and its legend entry; the root tells
+  triggers apart by element.
+- Whether a trigger is shared is read once, at setup, from whether
+  `triggerValue` is defined. It may change to another string later, and the
+  open card's slot follows it.
+- The slot's `value` can outlive its record: when the app removes the active
+  record, the card closes but renders until its exit motion ends. Card content
+  handles a missing record.
+- A consumer `tabindex` wins on every host. Today both triggers drop it on a
+  native button and on component hosts, which rules out a roving `tabindex`
+  there. This applies to every trigger, shared or not.
+- The themed wrappers forward `triggerValue` and both slot props.
 - No new prop on the root, no new event, and no new part. `openDelay`,
   `closeDelay` and `closeOnEscape` apply to the one card.
-- The exported `GhostHoverCardContext` type only gains members. Its
-  `triggerElement` and `triggerId` describe the active trigger.
+- The exported `GhostHoverCardContext` type gains optional members only, so an
+  app that provides or injects it keeps compiling. Its `triggerElement` and
+  `triggerId` describe the active trigger. The existing setters and `notify`
+  functions, which name no trigger, keep acting for the one trigger without a
+  `triggerValue`.
+- `useGhostHoverCard` is unchanged and returns one `triggerId`. Shared triggers
+  are available through the components only.
 
-A root with one trigger and no `value` renders the same DOM, ids and timing as
-today. Two triggers mounted in one root when either has no `value` is a
-mistake, since the card cannot say what it shows: a development warning with a
-new `GHOST` code names the root.
+A root with one trigger and no `triggerValue` renders the same DOM, ids and
+timing as today. Two triggers mounted in one root when either has no
+`triggerValue` is a mistake, since the card cannot say what it shows: a
+development warning with a new `GHOST` code names the root.
 
 ### Which trigger is active {#shared-card-active}
 
@@ -463,40 +478,54 @@ or focused last wins.
 | Card   | What happens                                             | Result                                                                                                                                              |
 | ------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Closed | A trigger is entered or focused                          | `openDelay` starts. Entering or focusing another trigger starts it again. When it ends, the card opens on the held trigger.                         |
-| Open   | Focus moves to another trigger                           | The card moves at once.                                                                                                                             |
+| Open   | Focus moves from one trigger to another                  | The card moves at once.                                                                                                                             |
+| Open   | Focus leaves the card for another trigger                | The card does not move yet. It closes after `closeDelay`, and the newly focused trigger starts `openDelay`, as with separate cards.                 |
 | Open   | The pointer moves onto another trigger                   | The card stays for `closeDelay`, counted from when the pointer left the active trigger or the card. It then moves to the trigger under the pointer. |
 | Open   | The pointer moves on to a third trigger within that time | The count is not restarted, so a card follows a slow sweep instead of closing.                                                                      |
 | Open   | The pointer reaches the card within that time            | The card stays on the trigger it belongs to.                                                                                                        |
-| Open   | `closeDelay` ends with the pointer on no trigger         | The card moves to the focused trigger, or closes when there is none.                                                                                |
+| Open   | `closeDelay` ends with the pointer on no trigger         | The card moves to the focused trigger if that one matches `:focus-visible` and is not waiting for its own `openDelay`. Otherwise it closes.         |
 | Open   | Focus is inside the card                                 | The pointer never moves the card. `Escape` and an outside press still close it.                                                                     |
 
 - **Why the pointer waits.** The card can hold links, and in a grid the path
   from a cell to its card crosses other cells. An immediate move would take the
-  card away from a pointer that is on its way to it
-  ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).
+  card away from a pointer that is on its way to it ([WCAG
+  1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)).
   `closeDelay` is already the time allowed for that trip, so it needs no new
   prop. A pointer that enters another trigger while the active one is still
   focused starts the same count.
-- **Scrolling does not move an open card.** Scrolling under a still pointer
-  fires `pointerenter` with no `pointermove`. While the card is open, another
-  trigger counts as entered at its first `pointermove`. Otherwise arrow keys
-  that scroll a grid would hand the card to whatever cell lands under the mouse.
+- **Why focus leaving the card waits.** If the card moved at once, `Tab`
+  through a strip would enter the card at every cell. Waiting keeps today's
+  promise that pressing `Tab` before `openDelay` ends moves on without entering
+  the card. If `openDelay` ends first, the card moves then.
+- **Why `:focus-visible`.** Clicking a chart column leaves focus on it. Without
+  this rule the card would jump back to that column whenever the pointer left
+  the chart. A keyboard user whose card was borrowed by a stray pointer still
+  gets it back.
+- **Scrolling does not move an open card.** Arrow keys that scroll a grid would
+  otherwise hand the card to whatever cell lands under a still mouse. While the
+  card is open, a trigger other than the active one counts as entered at its
+  first `pointermove` whose screen position differs from the previous pointer
+  event's. An uncounted `pointerenter` is made good by that same event after
+  the card has closed, so the trigger is never dead.
 - **Before anything is active** (`defaultOpen`, or a controlled `open` that no
   trigger started), the first registered trigger is active.
-- **An active trigger that unmounts closes the card** at once, as when a
-  virtualized row scrolls away. An app that removes a trigger while focus is in
+- **An active trigger that unmounts closes the card** at once and without exit
+  motion, since there is nothing left to anchor to, as when a virtualized row
+  scrolls away. An app that removes a trigger while focus is in
   its card moves focus itself, as for any removed content.
 - A pending trigger changes nothing on screen: the active trigger changes only
   when the card opens or moves. A closing card keeps its anchor and `value`
-  until its exit motion ends.
+  until its exit motion ends or it opens again.
 
 ### Moving without a flash {#shared-card-move}
 
 A move changes the anchor, the slot's `value` and the ARIA attributes in one
-update. The content element stays mounted, `data-state` stays `open`, no exit
-or entry motion runs, and `update:open` is not emitted. The new position is
-applied before the next paint, so no frame shows the new content at the old
-trigger or a hidden card.
+update. The content element stays mounted, `data-state` stays `open`, no exit or
+entry motion runs, and `update:open` is not emitted. The new position is applied
+before the next paint, so no painted frame shows the new content at the old
+trigger or a hidden card. `useFloating` resets `isPositioned` when its anchor
+changes; that public behavior stays, and the content part keeps the surface
+visible through a move instead of hiding it on that reset.
 
 Because the element stays, so does state inside it, such as scroll position. An
 app that wants a fresh subtree for each trigger puts `:key="value"` on its own
@@ -512,22 +541,29 @@ element in the slot.
 | `data-state`    | `open`                    | `closed`                   |
 
 - With the card closed, every shared trigger is in the second column. A trigger
-  without a `value` keeps `aria-controls` at all times, as today.
+  without a `triggerValue` keeps `aria-controls` at all times, as today.
 - The card is `aria-labelledby` the active trigger, so its name changes with
   each move. Each shared trigger gets its own generated `id`, which a consumer
   `id` overrides.
-- These rules depend on `value`, never on how many triggers have registered, so
-  server and client markup match.
+- These rules depend on `triggerValue`, never on how many triggers have
+  registered, so server and client markup match.
+- With `defaultOpen` on the server, the root slot renders before any trigger
+  registers: `activeValue` is `undefined` beside a first trigger that has
+  `aria-expanded="true"`. A content part placed before the triggers renders with
+  `value` `undefined` and no `aria-labelledby`. The client's first render is the
+  same, and both fill in after mount. Put the content after the triggers.
 - **Tab order.** The card takes the place right after the active trigger, by the
   rules in [Keyboard interaction](#keyboard-interaction). `Tab` from the card's
-  last stop reaches the stop after the active trigger; if that is another
-  shared trigger, the card moves to it. `Shift+Tab` from the first stop returns
-  to the active trigger. `Tab` from a focused trigger that is not active is the
-  browser's own.
+  last stop reaches the stop after the active trigger, and `Shift+Tab` from the
+  first stop returns to the active trigger. When the active trigger is not
+  itself a Tab stop, as a cell the pointer opened in a roving grid, `Tab` goes
+  to the first stop after it in document order and `Shift+Tab` to the last stop
+  before it. `Tab` from a focused trigger that is not active is the browser's
+  own.
 - Pressing any trigger of the root is not an outside press.
 - Arrow keys across a grid, and which cell has the grid's Tab stop, belong to
-  the app. A consumer `tabindex` on a trigger wins, so a roving `tabindex` works,
-  and the card follows focus as the keys move it.
+  the app. With a roving `tabindex` on the triggers, the card follows focus as
+  the keys move it.
 
 ### Worked cases {#shared-card-cases}
 
@@ -540,17 +576,20 @@ A strip of linked cells, one card:
       <GhostHoverCardTrigger
         as="a"
         :href="`/rules/${rule.id}`"
-        :value="rule.id"
+        :trigger-value="rule.id"
         :aria-label="rule.title"
         :class="{ 'strip__cell--active': rule.id === activeValue }"
       />
     </li>
   </ol>
   <GhostHoverCardContent v-slot="{ value }">
-    <RulePreview v-if="value !== undefined" :rule="rulesById.get(value)" />
+    <RulePreview v-if="value !== undefined" :rule-id="value" />
   </GhostHoverCardContent>
 </GhostHoverCard>
 ```
+
+`RulePreview` is the app's own component. It looks the rule up by id and
+renders nothing when the rule is gone.
 
 The cells stay links ([link triggers](#link-triggers)). Resting on a cell opens
 the card after `openDelay`. Sliding along the strip moves it, at most once every
@@ -566,8 +605,7 @@ worked in the [tooltip spec](/specs/tooltip#shared-tooltip-cases).
 286 links with a closed card or tooltip, mounted with layout in a production
 build, median of 20 mounts after a warm-up mount in headless Chromium. "Shared"
 is one root and one content part around 286 of today's triggers, each with one
-extra generated id. It stands in for the implementation, which the build issue
-measures again.
+extra generated id. It stands in for the implementation.
 
 | Case                                  | Card  | Tooltip | Plain links |
 | ------------------------------------- | ----- | ------- | ----------- |
@@ -576,9 +614,10 @@ measures again.
 | One root per trigger, 4x CPU slowdown | 75 ms | 66 ms   | 6 ms        |
 | Shared, 4x CPU slowdown               | 30 ms | 29 ms   | 6 ms        |
 
-Most of what is left is one component instance for each trigger. The build must
-not exceed the shared figures by more than a quarter on the same machine, and
-adds no listener on `document` or `window` while closed.
+Most of what is left is one component instance for each trigger. The build adds
+the measuring script beside `scripts/bench-line-chart.mjs`, with these cases in
+one run, and the shared case must mount in at most 60% of the time of one root
+per trigger. It adds no listener on `document` or `window` while closed.
 
 ### Out of scope {#shared-card-non-goals}
 
@@ -595,15 +634,21 @@ adds no listener on `document` or `window` while closed.
   timers; the attribute table; slot values through open, move, close and exit;
   a `value` that changes while open; unmounting the active and an inactive
   trigger; a disabled trigger; the warning, and its absence when `v-if` swaps
-  one trigger for another; controlled `open` whose parent ignores the event.
+  one trigger for another; controlled `open` whose parent ignores the event; a
+  consumer `tabindex` on button, component, link and other hosts; a host `value`
+  still reaching a submit button.
 - **SSR and hydration:** closed and `defaultOpen` with three shared triggers,
   with the content before and after them.
 - **Browser, all three engines:** the pointer crosses other cells to reach a
   link in the card; a slow sweep moves one mounted content element with no
   `update:open` and no hidden or misplaced frame; arrow keys that scroll the
-  grid under a still pointer; Tab into, out of and back from the card with a
-  roving `tabindex`; axe closed, open and after a move.
-- **Types:** `value` in both slots is `string | undefined`, headless and themed.
+  grid under a still pointer, then a small pointer move; repeated `Tab` through
+  a strip without entering each card; Tab out of and back from a card whose
+  trigger is not a Tab stop; a clicked trigger that keeps focus after the
+  pointer leaves; axe closed, open and after a move.
+- **Types:** `value` and `activeValue` are `string | undefined`, headless and
+  themed; `:as="GhostToggleGroupItem" value="bold"` still type-checks and
+  forwards; an existing `GhostHoverCardContext` provider still compiles.
 - **Docs:** a guide section with one example of a linked strip, the manifests of
   all three parts, and a minor Changeset for `@ghostvue/vue` and
   `@ghostvue/themes`.

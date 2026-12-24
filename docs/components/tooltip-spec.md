@@ -337,12 +337,12 @@ Tooltip content is not in the tab order and must not receive focus.
 Several triggers may register with one `GhostTooltip`, which shows one tooltip
 for the active trigger. The API, the active-trigger rules, moving without a
 flash, ids, the development warning, the mount cost and what is out of scope are
-those of the
-[shared card amendment](/specs/hover-card#shared-card-amendment), with
-`GhostTooltipTrigger` taking `value`, `GhostTooltipContent` passing `value` to
-its slot, and `GhostTooltip` passing `activeValue` to its slot. A tooltip has no
-stops and never takes focus, so the rules about focus inside the card and Tab
-order do not apply.
+those of the [shared card amendment](/specs/hover-card#shared-card-amendment),
+with `GhostTooltipTrigger` taking `triggerValue`, `GhostTooltipContent` passing
+`value` to its slot, and `GhostTooltip` passing `activeValue` to its slot. A
+tooltip has no stops and never takes focus, so the rules about focus inside or
+leaving the card and Tab order do not apply. `GhostTooltipContext` gains
+optional members only, on the same terms, and `useGhostTooltip` is unchanged.
 
 ### What differs from the card {#shared-tooltip-differences}
 
@@ -357,6 +357,8 @@ order do not apply.
   trigger. No `aria-expanded`, `aria-controls` or `aria-haspopup`, as today.
   When focus moves to another trigger, its description is in place in the same
   update instead of after `delayDuration`.
+- **No exit motion.** A tooltip unmounts as soon as it closes, so nothing keeps
+  its last `value`.
 - **`disableHoverableContent`** closes at once when the pointer leaves for
   something other than a trigger. Moving to another trigger still moves the
   tooltip.
@@ -375,7 +377,7 @@ Hover and keyboard details for the columns of a hand-built stacked column chart:
       v-for="month in months"
       :key="month.id"
       class="column"
-      :value="month.id"
+      :trigger-value="month.id"
       :aria-label="`${month.label}: ${month.total} findings`"
       @click="openMonth(month.id)"
     >
@@ -387,17 +389,19 @@ Hover and keyboard details for the columns of a hand-built stacked column chart:
     </GhostTooltipTrigger>
   </div>
   <GhostTooltipContent v-slot="{ value }">
-    <MonthTotals v-if="value !== undefined" :month="monthsById.get(value)" />
+    <MonthTotals v-if="value !== undefined" :month-id="value" />
   </GhostTooltipContent>
 </GhostTooltip>
 ```
 
 Each column is a button because it acts on click, and its name carries the total
-so the tooltip stays supplemental. The tooltip follows the pointer and focus
-from column to column, and `flip` and `shift` keep it in view at the chart's
-edges. A chart whose marks do nothing on click should not make each one a button
-for the sake of a tooltip. `GhostLineChart` has its own readout with one Tab stop
-and does not use this.
+so the tooltip stays supplemental. After a click, the column keeps focus but
+does not pull the tooltip back when the pointer leaves
+([`:focus-visible`](/specs/hover-card#shared-card-active)). The tooltip follows
+the pointer and focus from column to column, and `flip` and `shift` keep it in
+view at the chart's edges. A chart whose marks do nothing on click should not
+make each one a button for the sake of a tooltip. `GhostLineChart` has its own
+readout with one Tab stop and does not use this.
 
 ### Tests and documentation {#shared-tooltip-tests}
 
@@ -410,4 +414,5 @@ tooltip. The guide gets a section with one example of chart columns.
 ## Related primitives
 
 - `GhostTooltipProvider` (GHO-118) coordinates open-delay skipping between
-  adjacent tooltips. See [GhostTooltipProvider specification](/specs/tooltip-provider).
+  adjacent tooltips. See [GhostTooltipProvider
+  specification](/specs/tooltip-provider).
