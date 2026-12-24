@@ -7,6 +7,7 @@ import {
   provide,
   shallowRef,
   watch,
+  watchPostEffect,
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
@@ -83,45 +84,39 @@ watch(
 
 // Portals with one target stack in body order, so a portal must land after
 // the one that contains it: a list opened from a dialog has the dialog's
-// z-index and would otherwise render behind it. When both mount together Vue
-// moves the inner one first, because Teleport patches its children before it
-// moves them. A nested portal therefore stays inline until the portal around
-// it has settled: moved into its target, or known to stay inline.
-const containerSettled = inject(ghostPortalSettledKey, null)
-const settled = shallowRef(false)
-provide(ghostPortalSettledKey, settled)
-const canMove = computed(
-  () => mounted.value && (containerSettled?.value ?? true),
+// z-index and would otherwise render behind it. When both move in one update
+// Vue moves the inner one first, because Teleport patches its children before
+// it moves them. A nested portal therefore stays inline, inside the content
+// that is moving, until the portal around it has settled: every pending move
+// is in the DOM, or it is known to stay inline.
+const containerSettled = inject(ghostPortalSettledKey, { value: true })
+const canMove = computed(() => mounted.value && containerSettled.value)
+const destination = computed(() =>
+  props.disabled || !canMove.value ? null : resolvedTarget.value,
 )
-// Post flush, so our own move is in the DOM. The nested portals it releases
-// still update in the same tick.
-watch(
-  canMove,
-  (value) => {
-    if (value) settled.value = true
-  },
-  { flush: 'post' },
+const placedIn = shallowRef<Element | null>(null)
+// Post flush, so the move is in the DOM. The nested portals it releases still
+// update in the same tick.
+watchPostEffect(() => {
+  placedIn.value = destination.value
+})
+provide(
+  ghostPortalSettledKey,
+  computed(() => canMove.value && placedIn.value === destination.value),
 )
 
-const teleportDisabled = computed(
-  () => props.disabled || !canMove.value || resolvedTarget.value == null,
-)
 // A selector while disabled, the resolved element while enabled: never the
 // same value for both, so Teleport sees a target change on every enable and
 // appends to the end of the target. With an unchanged target it would reuse
 // the slot it reserved at mount, which a nested portal reserves before the
 // portal around it, and which does not exist when the selector matched nothing.
-const teleportTarget = computed(() =>
-  teleportDisabled.value
-    ? typeof props.to === 'string'
-      ? props.to
-      : 'body'
-    : resolvedTarget.value,
+const teleportTarget = computed(
+  () => destination.value ?? (typeof props.to === 'string' ? props.to : 'body'),
 )
 </script>
 
 <template>
-  <Teleport :to="teleportTarget" :disabled="teleportDisabled" :defer="defer">
+  <Teleport :to="teleportTarget" :disabled="!destination" :defer="defer">
     <slot />
   </Teleport>
 </template>
