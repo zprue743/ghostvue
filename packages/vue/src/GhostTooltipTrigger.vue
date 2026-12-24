@@ -20,6 +20,7 @@ import {
   type GhostTooltipTriggerElement,
   type GhostTooltipTriggerExposed,
 } from './ghost-tooltip'
+import { isNativeLinkHost } from './hover-trigger-host'
 
 defineOptions({
   inheritAttrs: false,
@@ -42,7 +43,7 @@ const {
     /** Tag name or component rendered for the trigger control. */
     // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
     as?: TTarget | GhostTooltipTriggerElement
-    /** Prevents scheduling show on hover or focus when `true`. */
+    /** Prevents scheduling show on hover or focus when `true`. A native link trigger (`as="a"` with an `href`) still navigates. */
     disabled?: boolean
   } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
 >()
@@ -60,6 +61,7 @@ const element = computed(() => resolveTooltipHtmlElement(hostRef.value))
 
 const isNativeButtonTag = computed(() => as === 'button')
 const isComponentHost = computed(() => typeof as !== 'string')
+const isLinkHost = computed(() => isNativeLinkHost(as, attrs['href']))
 
 const triggerId = computed(() => {
   const custom = attrs['id']
@@ -137,6 +139,15 @@ const triggerAttrs = computed(() => {
     base['disabled'] = disabled
     if (customType !== undefined) {
       base['type'] = customType
+    }
+  } else if (isLinkHost.value) {
+    // No `aria-disabled` either: a disabled trigger only stops the tooltip,
+    // and the link still navigates.
+    if (customRole !== undefined) {
+      base['role'] = customRole
+    }
+    if (customTabindex !== undefined) {
+      base['tabindex'] = customTabindex
     }
   } else {
     base['role'] = customRole ?? 'button'

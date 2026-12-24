@@ -88,6 +88,12 @@ Sets `type="button"` (when `as="button"`), `aria-haspopup="dialog"`,
 hide on `pointerleave` / `focusout` when not `disabled`. Exposes
 `{ element, focus, blur }`.
 
+For a link preview, render the trigger as the link itself:
+`<GhostHoverCardTrigger as="a" href="/people/ada">`. It stays a link for
+assistive technology and `Enter` follows it. Other tags, including an `a`
+without an `href`, get `role="button"`. `disabled` stops the card but not the
+link; leave out `href` to remove the link too.
+
 ### `GhostHoverCardContent`
 
 Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets

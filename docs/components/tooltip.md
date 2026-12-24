@@ -145,6 +145,11 @@ ids with the tooltip id while open,
 `pointerenter` / `focusin` and hide on `pointerleave` / `focusout` when not
 `disabled`. Exposes `{ element, focus, blur }`.
 
+With `as="a"` and an `href` the trigger stays a link for assistive technology
+and `Enter` follows it. Other tags, including an `a` without an `href`, get
+`role="button"`. `disabled` stops the tooltip but not the link; leave out `href`
+to remove the link too.
+
 ### `GhostTooltipContent`
 
 Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
