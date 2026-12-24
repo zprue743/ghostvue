@@ -796,3 +796,4 @@ Related: [./components/bar-chart.md](./components/bar-chart.md)
 GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.
 
 Related: [./components/bar-chart.md](./components/bar-chart.md)
+
