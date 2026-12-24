@@ -208,17 +208,35 @@ describe('@ghostvue/themes recipes/scheduler.css', () => {
     expect(forced).toContain('outline-color: Highlight')
   })
 
-  it('does not restyle the built-in buttons, inputs, fields or dialog', () => {
-    expect(css).not.toMatch(/ghost-button|ghost-dialog|ghost-input|ghost-field/)
-    expect(
-      declarations.some((line) => line.startsWith('--ghost-button-')),
-    ).toBe(false)
-    // Rules aimed at the per-event buttons only place them in the agenda
-    // grid (screen) or hide them (print).
+  it('quiets Reschedule and Select through the button inputs and restyles no other control', () => {
+    expect(css).not.toMatch(
+      /(?<!--)ghost-button|ghost-dialog|ghost-input|ghost-field/,
+    )
+    expect(css).not.toMatch(/--_ghost-button-/)
+    // One rule sets the button recipe's input properties, on the per-event
+    // buttons only (the neutral outline look); Save keeps the solid primary.
+    const quiet = rules.filter((rule) =>
+      rule.declarations.some((line) => line.startsWith('--ghost-button-')),
+    )
+    expect(quiet.map((rule) => rule.declarations)).toEqual([
+      [
+        '--ghost-button-background: transparent',
+        '--ghost-button-border-color: var(--ghost-action-neutral-border)',
+        '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
+        '--ghost-button-fill: none',
+        '--ghost-button-shadow: none',
+      ],
+    ])
+    expect(quiet[0]?.prelude.replace(/\s+/g, ' ')).toBe(
+      "& :where([data-part='time'], [data-part='item']) > :where([data-part='reschedule-button'], [data-part='select-button'])",
+    )
+    // Other rules aimed at the per-event buttons only place them in the
+    // agenda grid (screen) or hide them (print).
     const placement =
       /^(?:grid-row|grid-column|justify-self|margin-block-start|display)\s*:/
     for (const rule of rules) {
       if (!/reschedule-button|select-button/.test(rule.prelude)) continue
+      if (quiet.includes(rule)) continue
       for (const line of rule.declarations) {
         expect(placement.test(line), `${rule.prelude}: ${line}`).toBe(true)
       }

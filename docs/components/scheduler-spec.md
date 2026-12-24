@@ -2153,6 +2153,12 @@ blocked on `@ghostvue/vue`.)
   input custom properties (`--ghost-inline-alert-background`,
   `--ghost-inline-alert-border-color` and `--ghost-inline-alert-foreground`),
   as the board recipe does for its notices, so import order does not matter.
+  (Updated 2026-12-24, additive: `scheduler.css` paints each event's
+  Reschedule and Select as neutral outline buttons, with a transparent fill,
+  the `action.neutral.border` border and `action.neutral.bg` text, set only
+  through the button recipe's zero-specificity `--ghost-button-*` inputs, so
+  per-event controls never outweigh the page's primary action while the
+  editor's Save stays solid and a consumer rule still wins.)
 - **Targets.** Reschedule and Select buttons keep at least a 24×24 CSS pixel
   target and grow to 44×44 under `pointer: coarse`. In a block too short
   for them, the buttons are reached in the details panel, so the small

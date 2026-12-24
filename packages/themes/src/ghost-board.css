@@ -20,8 +20,9 @@
  *
  * Built-in controls: Move to…, the select triggers, the dialog, its fields,
  * alerts and buttons carry their standalone recipe classes and are themed by
- * those recipes. This file only adds what the board owns: Cancel's outline
- * look and the move error's and info notice's tone. It sets them through the
+ * those recipes. This file only adds what the board owns: the outline look
+ * of Move to… and Cancel, and the move error's and info notice's tone.
+ * Confirm stays the solid primary. It sets them through the
  * input properties the button and inline alert recipes read and never
  * declare, so importing this file before or after `button.css` and
  * `inline-alert.css` paints the same.
@@ -264,6 +265,26 @@
       > :where([data-part='move-status']) {
       color: var(--ghost-text-muted);
       font-size: var(--ghost-control-size-sm-font);
+    }
+
+    /*
+     * Move to… repeats on every card, so it takes the neutral outline look
+     * (the tokens of a themed outline GhostButton) instead of the solid
+     * default and never outweighs the page's primary action. Set only
+     * through the button recipe's inputs: hover, focus, disabled and forced
+     * colors stay the button recipe's, and a consumer rule still wins.
+     */
+    &
+      > :where([data-part='region'])
+      > :where([data-part='column'])
+      > :where([data-part='cards'])
+      > :where([data-part='card'])
+      > :where([data-part='move-button']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
     }
 
     &

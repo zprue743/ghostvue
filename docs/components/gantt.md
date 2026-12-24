@@ -279,7 +279,10 @@ import '@ghostvue/themes/recipes/gantt.css'
 
 The Gantt recipe styles only the chart. Its **Edit dates** button, the editor
 dialog and its date pickers are themed by their own recipes, which
-`default.css` already includes. With a palette plus `base.css` instead, import
+`default.css` already includes. The Gantt recipe only turns each row's Edit
+dates into a neutral outline button, through the button recipe's
+`--ghost-button-*` input properties, so your own value for them wins and
+Save stays solid. With a palette plus `base.css` instead, import
 those recipes too:
 
 ```ts

@@ -168,18 +168,38 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     ).toBe(true)
   })
 
-  it('does not restyle the built-in buttons, inputs or dialog surface', () => {
+  it('quiets Edit dates through the button inputs and restyles no other control', () => {
     // Those carry ghost-button / ghost-dialog-* and their own recipes. The
-    // print block only hides the Edit dates button (checked below).
+    // recipe only sets the button recipe's input properties on the per-row
+    // Edit dates (the neutral outline look), and the print block hides it
+    // (checked below). Save keeps the solid primary look.
     const screen = rules.filter(
       (rule) => !rule.ancestors.includes('@media print'),
     )
+    const edit = screen.filter((rule) => rule.prelude.includes('edit-button'))
+    expect(edit.map((rule) => rule.declarations)).toEqual([
+      [
+        '--ghost-button-background: transparent',
+        '--ghost-button-border-color: var(--ghost-action-neutral-border)',
+        '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
+        '--ghost-button-fill: none',
+        '--ghost-button-shadow: none',
+      ],
+    ])
+    expect(edit[0]?.prelude.replace(/\s+/g, ' ')).toBe(
+      "& > :where([data-part='treegrid']) > :where([data-part='row']) > :where([data-part='dates']) > :where([data-part='edit-button'])",
+    )
     for (const rule of screen) {
+      if (edit.includes(rule)) continue
       expect(rule.prelude).not.toMatch(
         /ghost-button|ghost-dialog|edit-button|\bbutton\b|\binput\b/,
       )
+      for (const line of rule.declarations) {
+        expect(line, rule.prelude).not.toMatch(/^--ghost-button-/)
+      }
     }
-    expect(css).not.toMatch(/ghost-button|ghost-dialog|\binput\b/)
+    expect(css).not.toMatch(/(?<!--)ghost-button|ghost-dialog|\binput\b/)
+    expect(css).not.toMatch(/--_ghost-button-/)
     expect(css).not.toMatch(/data-ghost-gantt-editor-overlay/)
   })
 

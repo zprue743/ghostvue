@@ -32,10 +32,11 @@
  * group dashed connectors. A disabled or read-only builder dashes its group
  * frames instead of dimming, so text keeps its contrast.
  *
- * Built-in controls are not restyled here: the Field, Operator and choice
- * Value triggers carry `ghost-select-trigger`, Add condition, Add group and
- * Remove carry `ghost-button`, and the portaled lists are themed by their
- * own recipes, not by this file.
+ * Built-in controls: the Field, Operator and choice Value triggers carry
+ * `ghost-select-trigger`, Add condition, Add group and Remove carry
+ * `ghost-button`, and the portaled lists are themed by their own recipes,
+ * not by this file. It only gives the buttons the neutral outline look,
+ * through the button recipe's input properties.
  */
 @layer ghostvue-theme {
   :where(
@@ -77,6 +78,29 @@
       > :where(:not([data-part='add-rule'], [data-part='add-group'])) {
       flex: 1 1 100%;
       min-inline-size: 0;
+    }
+
+    /*
+     * Add condition, Add group and Remove repeat on every group and
+     * condition, so they take the neutral outline look (the tokens of a
+     * themed outline GhostButton) instead of the solid default and never
+     * outweigh the app's own Apply. Set only through the button recipe's
+     * inputs: hover, focus, disabled and forced colors stay the button
+     * recipe's, and a consumer rule still wins.
+     */
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='add-rule'], [data-part='add-group']),
+    &
+      :where([data-part='group'][data-depth])
+      > :where([data-part='group-header'])
+      > :where([data-part='remove']),
+    & :where([data-part='rule'][data-depth]) > :where([data-part='remove']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
     }
 
     /* Nested groups are framed; each level alternates its surface. */

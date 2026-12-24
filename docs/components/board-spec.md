@@ -1381,6 +1381,12 @@ that copy.
   `--_ghost-inline-alert-*` properties are declared by those recipes on the
   same element), so the board recipe's build adds them to the two control
   recipes.
+  (Updated 2026-12-24, additive: `board.css` also paints each card's
+  `move-button` as a neutral outline button, with a transparent fill, the
+  `action.neutral.border` border and `action.neutral.bg` text, through the
+  same zero-specificity button inputs, so per-card controls never outweigh
+  the page's primary action while Confirm stays solid and a consumer rule
+  still wins.)
 - **Motion.** The recipe does not animate moves. Same-column reorders stay
   with the move-only `moveTransition` hook ([Motion](#board-motion)), so
   apps keep control of it.

@@ -5,6 +5,10 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
+import {
+  expectQuietButton,
+  expectQuietButtonDefers,
+} from '../support/recipe-buttons'
 
 /*
  * Evidence for the opt-in board recipe
@@ -969,6 +973,50 @@ test.describe('Board recipe @component:GhostBoard', () => {
         }
       }
     }
+  })
+})
+
+/*
+ * docs/components/board-spec.md#board-recipe-contract: Move to… repeats on
+ * every card, so the recipe paints it as a neutral outline button that never
+ * outweighs the solid Confirm.
+ */
+test.describe('Board recipe per-card buttons @component:GhostBoard', () => {
+  test('Move to… is a quiet outline button with readable text, hover and focus in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const region = await openRecipe(page, playgroundUrl, { theme, mode })
+        await showStates(page, region)
+        // Fix login sits on the failed card's danger surface.
+        for (const title of ['Update docs', 'Fix login']) {
+          await expectQuietButton(
+            moveTo(region, title),
+            `${theme} ${mode} ${title}`,
+          )
+        }
+        await requestMoveTo(page, region, 'Update docs', 'Done')
+        await expect(confirmButton(page)).not.toHaveCSS(
+          'background-color',
+          'rgba(0, 0, 0, 0)',
+        )
+        await cancelButton(page).click()
+      }
+    }
+  })
+
+  test('a consumer rule wins over the quiet look and forced colors repaint it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl)
+    await expectQuietButtonDefers(
+      moveTo(region, 'Update docs'),
+      "[data-part='move-button']",
+      'Move to…',
+    )
   })
 })
 
