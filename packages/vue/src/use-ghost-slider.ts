@@ -78,6 +78,27 @@ function resolveStep(step: number | undefined): number {
   return step
 }
 
+/** Decimal places in the shortest decimal form of `value`. */
+function decimalPlaces(value: number): number {
+  const [mantissa = '', exponent = '0'] = String(value).split('e')
+  const fraction = mantissa.split('.')[1] ?? ''
+  return Math.max(0, fraction.length - Number(exponent))
+}
+
+/**
+ * Removes floating-point noise such as `0.30000000000000004` from a point on
+ * the step grid. A sum of `min` and whole steps has no more decimals than those
+ * two, so rounding to that many keeps every digit before the decimal point: a
+ * fixed count of significant digits would drop single units from integers as
+ * large as millisecond timestamps. An operand with more than 12 decimals is
+ * itself a computed value (`1 / 3`, `0.1 + 0.2`) whose decimals are noise, so
+ * it falls back to 12 significant digits.
+ */
+function roundToGrid(value: number, min: number, step: number): number {
+  const places = Math.max(decimalPlaces(min), decimalPlaces(step))
+  return Number(places > 12 ? value.toPrecision(12) : value.toFixed(places))
+}
+
 function snapValue(
   value: number,
   min: number,
@@ -88,7 +109,7 @@ function snapValue(
   const steps = Math.round((clamped - min) / step)
   const snapped = min + steps * step
   // Floating-point guard: clamp again after arithmetic.
-  return Math.min(max, Math.max(min, Number(snapped.toPrecision(12))))
+  return Math.min(max, Math.max(min, roundToGrid(snapped, min, step)))
 }
 
 function valuesEqual(a: GhostSliderValue, b: GhostSliderValue): boolean {

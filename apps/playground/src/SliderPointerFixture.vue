@@ -20,6 +20,11 @@ const bandUpdates = ref<(readonly [number, number])[]>([])
 
 /** Never applied: this parent declines every update. */
 const declinedUpdates = ref<number[]>([])
+
+/* Millisecond timestamps: one unit is the thirteenth significant digit. */
+const POINT_MIN = 1_700_000_000_000
+const point = ref(POINT_MIN)
+const pointUpdates = ref<number[]>([])
 </script>
 
 <template>
@@ -57,6 +62,26 @@ const declinedUpdates = ref<number[]>([])
     />
     <output data-testid="updates-declined">{{
       JSON.stringify(declinedUpdates)
+    }}</output>
+  </section>
+
+  <section aria-labelledby="large-title">
+    <h2 id="large-title">Large integers</h2>
+    <form dir="ltr" data-testid="large-form">
+      <GhostSlider
+        v-model="point"
+        class="pointer-slider"
+        name="point"
+        aria-label="Point"
+        :min="POINT_MIN"
+        :max="POINT_MIN + 100"
+        :step="1"
+        @update:model-value="pointUpdates.push($event)"
+      />
+    </form>
+    <output data-testid="value-large">{{ point }}</output>
+    <output data-testid="updates-large">{{
+      JSON.stringify(pointUpdates)
     }}</output>
   </section>
 

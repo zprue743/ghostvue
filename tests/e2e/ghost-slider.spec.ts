@@ -412,4 +412,53 @@ test.describe('GhostSlider', () => {
       await playground.close()
     }
   })
+
+  test('steps one unit at a time between large integers', async ({ page }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(`${playground.url}/slider-pointer.html`)
+
+      // Millisecond timestamps, 1700000000000 to 1700000000100 in steps of 1.
+      const min = 1_700_000_000_000
+      const max = min + 100
+      const thumb = page.getByRole('slider', { name: 'Point' })
+      const form = page.getByTestId('large-form')
+      const expectPoint = async (value: number) => {
+        await expect(thumb).toHaveAttribute('aria-valuenow', String(value))
+        await expect(page.getByTestId('value-large')).toHaveText(String(value))
+        await expect
+          .poll(() =>
+            form.evaluate((element) =>
+              element instanceof HTMLFormElement
+                ? new FormData(element).get('point')
+                : null,
+            ),
+          )
+          .toBe(String(value))
+        await expect(thumb).toBeFocused()
+      }
+
+      await thumb.focus()
+      await expectPoint(min)
+      const steps = [
+        ['ArrowLeft', min],
+        ['ArrowRight', min + 1],
+        ['ArrowRight', min + 2],
+        ['ArrowLeft', min + 1],
+        ['End', max],
+        ['ArrowRight', max],
+        ['ArrowLeft', max - 1],
+      ] as const
+      for (const [key, value] of steps) {
+        await page.keyboard.press(key)
+        await expectPoint(value)
+      }
+      await expect(page.getByTestId('updates-large')).toHaveText(
+        JSON.stringify([min + 1, min + 2, min + 1, max, max - 1]),
+      )
+    } finally {
+      await playground.close()
+    }
+  })
 })
