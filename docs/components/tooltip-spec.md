@@ -112,10 +112,10 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostTooltipTrigger`
 
-| Prop       | Type                                                 | Default    | Contract                                                                                                                             |
-| ---------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `as`       | `GhostTooltipTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                                                |
-| `disabled` | `boolean`                                            | `false`    | Prevents show scheduling when `true`. Uses native `disabled` on `<button>` / button components and `aria-disabled="true"` otherwise. |
+| Prop       | Type                                                 | Default    | Contract                                                                                                                                                                                   |
+| ---------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`       | `GhostTooltipTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                                                                                                      |
+| `disabled` | `boolean`                                            | `false`    | Prevents show scheduling when `true`. Uses native `disabled` on `<button>` / button components and `aria-disabled="true"` otherwise. A [native link trigger](#link-triggers) gets neither. |
 
 Native attributes and listeners fall through to the rendered root element.
 
@@ -171,7 +171,8 @@ Native attributes and listeners fall through to the floating content element.
 ### Loading, empty, disabled, read-only, and error states
 
 `GhostTooltipTrigger` supports `disabled`. A disabled trigger does not schedule
-show on hover or focus.
+show on hover or focus. `disabled` is about the tooltip, not the trigger's own
+action: a [native link trigger](#link-triggers) still navigates.
 
 ## Consumer data
 
@@ -192,6 +193,24 @@ Follows WAI-ARIA APG Tooltip pattern and WCAG 1.4.13 (Content on Hover or Focus)
   consumer `id`), `role="tooltip"`, no `tabindex`, `data-part="content"`,
   `data-state="open"`, and **must not** contain focusable or interactive
   descendants.
+
+#### Link triggers {#link-triggers}
+
+`GhostTooltipTrigger` has no activation behavior of its own, so a trigger
+rendered as a native link (`as="a"` with an `href`) stays a link:
+
+- No `role` and no `tabindex` are added. The element keeps its implicit `link`
+  role and its own Tab stop, and `Enter` follows it.
+- `disabled` stops the tooltip only. The link still navigates, so it gets no
+  `aria-disabled`, which would announce a working link as unavailable. To
+  remove the link itself, leave out `href`.
+- A consumer `role` or `tabindex` still wins.
+
+`as="a"` without an `href`, and every other non-button tag, gets
+`role="button"` and `tabindex="0"`; when `disabled`, it gets
+`aria-disabled="true"` and no added `tabindex`.
+Component hosts such as `:as="GhostLink"` own their semantics and get no
+`role`.
 
 ### Keyboard interaction
 
@@ -286,7 +305,9 @@ Tooltip content is not in the tab order and must not receive focus.
   Axe violations. `tests/e2e/tooltip-layers.spec.ts` covers tooltips inside a
   modal dialog (inline and portaled, controlled state) and a popover: one
   `Escape` per layer, real focus, outside-pointer pass-through, and Axe with
-  overlays open and closed.
+  overlays open and closed. `tests/e2e/hover-triggers.spec.ts` covers
+  [link triggers](#link-triggers): found by the link role, open on focus,
+  navigation on `Enter`, `disabled`, and Axe.
 
 ## Documentation plan
 
