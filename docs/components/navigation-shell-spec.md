@@ -9,7 +9,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests:
   - packages/vue/manifests/ghost-navigation-shell.manifest.json
   - packages/vue/manifests/ghost-navigation-shell-trigger.manifest.json
@@ -48,10 +50,10 @@ unresolvedQuestions: []
 
 # GhostNavigationShell specification
 
-> [!IMPORTANT] **Status:** Proposed for `0.8.0`. On 2026-12-24 zprue743 approved
+> [!IMPORTANT] **Status:** Approved for `0.8.0`. On 2026-12-24 zprue743 approved
 > building a navigation shell for that release, as an exception to the direction
-> that no new components ship before 1.0. The contract below still needs
-> approval; see [Decisions for review](#navigation-shell-decisions).
+> that no new components ship before 1.0, and then approved this contract with
+> [decisions](#navigation-shell-decisions) N1 to N8.
 
 ## Purpose and user problems
 
@@ -469,7 +471,7 @@ the drawer and the focus rules are behavior. The stack, inline, grid and
 three-pane decisions stand, and the app shell recipe stays for apps that want
 only CSS.
 
-## Decisions for review {#navigation-shell-decisions}
+## Decisions {#navigation-shell-decisions}
 
 | Id  | Decision                                                                                                         | Alternative not taken                                                                                                      |
 | --- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

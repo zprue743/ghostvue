@@ -3,7 +3,7 @@
   "slug": "navigation-shell",
   "docs": {
     "title": "GhostNavigationShell",
-    "specStatus": "draft",
+    "specStatus": "approved",
     "link": "/components/navigation-shell",
     "specLink": "/specs/navigation-shell",
     "category": "navigation-disclosure",

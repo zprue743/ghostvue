@@ -113,5 +113,10 @@
       "aria-label"
     ]
   },
-  "examples": []
+  "examples": [],
+  "spec": {
+    "path": "docs/components/navigation-shell-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion."
+  }
 }
