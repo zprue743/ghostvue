@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostTooltip` (GHO-79).'
+  evidence: 'Approved for minimal `GhostTooltip` (GHO-79). zprue743 approved the shared tooltip amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Not yet implemented.'
 manifests:
   - packages/vue/manifests/ghost-tooltip.manifest.json
   - packages/vue/manifests/ghost-tooltip-trigger.manifest.json
@@ -50,8 +50,8 @@ unresolvedQuestions: []
 
 **Status:** Approved for minimal `GhostTooltip` (GHO-79).
 
-> **Amendment (proposed, not approved):** several triggers may share one
-> tooltip, which moves to the active one. See the
+> **Amendment (approved 2026-12-24, not yet implemented):** several triggers
+> may share one tooltip, which moves to the active one. See the
 > [Shared tooltip amendment](#shared-tooltip-amendment).
 
 ## Purpose and user problems
@@ -328,11 +328,11 @@ Tooltip content is not in the tab order and must not receive focus.
 - Additive minor change (`minor` Changeset) for `@ghostvue/vue` and
   `@ghostvue/themes`.
 
-## Shared tooltip amendment (proposed) {#shared-tooltip-amendment}
+## Shared tooltip amendment {#shared-tooltip-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved and not implemented.** Until a maintainer approves
-> it, each `GhostTooltip` still takes one trigger.
+> **Approved 2026-12-24, not yet implemented.** Until it ships,
+> each `GhostTooltip` still takes one trigger.
 
 Several triggers may register with one `GhostTooltip`, which shows one tooltip
 for the active trigger. The API, the active-trigger rules, moving without a

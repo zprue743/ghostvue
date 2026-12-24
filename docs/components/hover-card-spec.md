@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Not yet implemented.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -50,8 +50,8 @@ unresolvedQuestions: []
 
 **Status:** Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
-> **Amendment (proposed, not approved):** several triggers may share one
-> card, which moves to the active one. See the
+> **Amendment (approved 2026-12-24, not yet implemented):** several triggers
+> may share one card, which moves to the active one. See the
 > [Shared card amendment](#shared-card-amendment).
 
 ## Purpose and user problems
@@ -409,11 +409,11 @@ after `closeDelay`; `Shift+Tab` from the first stop returns to the trigger with
 the card open; a card with no stops; `Tab` before `openDelay`; `portal=false`
 parity.
 
-## Shared card amendment (proposed) {#shared-card-amendment}
+## Shared card amendment {#shared-card-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved and not implemented.** Until a maintainer approves
-> it, each `GhostHoverCard` still takes one trigger.
+> **Approved 2026-12-24, not yet implemented.** Until it ships,
+> each `GhostHoverCard` still takes one trigger.
 
 **Problem.** A dense grid shows one card at a time but needs a root, a trigger
 and a content part for every cell. An app with a strip of 286 linked cells
