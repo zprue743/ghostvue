@@ -756,3 +756,4 @@ Related: [./components/field.md#label-the-control](./components/field.md#label-t
 GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches at md (48rem). Pass md, lg, or a length in px, rem or em such as 900px.
 
 Related: [./components/navigation-shell.md#choose-a-breakpoint](./components/navigation-shell.md#choose-a-breakpoint)
+
