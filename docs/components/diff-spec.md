@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -41,8 +43,8 @@ unresolvedQuestions: []
 # GhostDiff specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.8.0`. Not approved yet; see
-> [Approval](#approval). The design decisions D1–D12 are listed under
+> **Status:** Approved on 2026-12-24 by zprue743 for `0.8.0` (see
+> [Approval](#approval)). The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
 ## Purpose and user problems
@@ -574,6 +576,12 @@ None.
 
 ## Approval {#approval}
 
-Not approved yet. The maintainer approved adding a diff view to `0.8.0` on
-2026-12-24; approval of this contract will be recorded here and in the front
-matter.
+zprue743 approved this specification on 2026-12-24, after an independent review.
+Every recommendation of the review was applied except one: beyond the comparison
+limit it suggested showing the middle of the two texts as all removed, then all
+added. That would mark unchanged lines as changed in a large edit, so the
+specification keeps partial matching. Recorded in
+[PR #965](https://github.com/zprue743/ghostvue/pull/965).
+
+This is design approval only. It is not merge approval of any implementation or
+a release inclusion decision.
