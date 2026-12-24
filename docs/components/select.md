@@ -42,7 +42,10 @@ time: change the severity or channel, then press **Reset** and each trigger
 returns to its default.
 
 A form reset with no `default-value` clears a single select, so its `v-model`
-type is `string | undefined`. A string `default-value` is the reset target in
+type is `string | undefined`. The trigger shows the placeholder again, the
+field submits an empty string, and `required` validation fails until the user
+chooses an option. Setting the bound value to `undefined` yourself clears the
+select the same way. A string `default-value` is the reset target in
 controlled mode too, so the select can never emit `undefined` and its
 `v-model` type narrows to `string`: `<GhostSelect v-model="region"
 default-value="us-east">` binds to a `ref<string>`.

@@ -140,7 +140,7 @@ Themed `@ghostvue/themes`:
 
 | Prop           | Type                   | Default     | Contract                                                                                                                           |
 | -------------- | ---------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `string \| undefined`  | `undefined` | Controlled selected value. `undefined` is uncontrolled.                                                                            |
+| `modelValue`   | `string \| undefined`  | `undefined` | Controlled selected value. Once defined, a later `undefined` clears the selection (`allowControlledUndefined`).                    |
 | `defaultValue` | `string \| undefined`  | `undefined` | Initial value when uncontrolled; omitted means no selection. Form reset restores the current `defaultValue`.                       |
 | `name`         | `string`               | `undefined` | Visually hidden input `name` for native submit. When omitted, the control does not submit.                                         |
 | `disabled`     | `boolean`              | `false`     | Disables trigger and options; omits value from submit.                                                                             |
@@ -199,7 +199,11 @@ nearest preceding `GhostSelectLabel` id in the same group subtree.
 | Open     | `open`       | `update:open`       | `defaultOpen`          |
 
 Both use `useControllableState`. Switching controlled ↔ uncontrolled after setup
-is unsupported ([GHOST001](../warnings.md#ghost001)).
+is unsupported ([GHOST001](../warnings.md#ghost001)). In single mode, `undefined`
+is also the controlled empty value: once `modelValue` has been a string, a later
+`undefined` clears the selection and stays controlled
+(`allowControlledUndefined`), so a parent that accepts a form reset without a
+`defaultValue` shows the placeholder, submits `''`, and fails `required`.
 
 Unregistering an option (conditional rendering, consumer filtering, reordering,
 or remounting) only removes it from the keyboard and typeahead registry. It never
@@ -584,7 +588,7 @@ sign-off. It does not switch to a separate root or to an untyped
 | Prop           | Type                                           | Default     | Contract                                                                                                                                   |
 | -------------- | ---------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `multiple`     | `Multiple` (`boolean`)                         | `false`     | Selects the multiple model. Read once at setup (S7).                                                                                       |
-| `modelValue`   | `GhostSelectValueInput<Multiple> \| undefined` | `undefined` | Multiple: controlled `readonly string[]`. `undefined` is uncontrolled, as in single mode. `[]` is the controlled empty value.              |
+| `modelValue`   | `GhostSelectValueInput<Multiple> \| undefined` | `undefined` | Multiple: controlled `readonly string[]`. `undefined` is uncontrolled. `[]` is the controlled empty value.                                 |
 | `defaultValue` | `GhostSelectValueInput<Multiple> \| undefined` | `undefined` | Multiple: uncontrolled seed, copied at setup and again at form reset. Omitted means `[]`.                                                  |
 | `messages`     | `GhostSelectMessages`                          | `undefined` | Adds `listSeparator?: string` (default `', '`) for the default multiple value text (S4). `required` keeps its default `'Select a value.'`. |
 
@@ -680,8 +684,9 @@ parent's array, or an assignment to `.value`. Additions:
   `replaceSelection(values)`, which copies (see
   [`useGhostSelect`](#useghostselect-s6)).
 - **Empty value.** `[]`. Multiple mode never emits `undefined`. A controlled
-  parent that passes `undefined` makes the root uncontrolled, as in single
-  mode (GHOST001 covers switching).
+  parent that passes `undefined` makes the root uncontrolled (GHOST001 covers
+  switching); pass `[]` to clear it. Single mode has no other empty value, so
+  there a later `undefined` clears the selection.
 - **`''` as an option value** is unsupported in both modes. Single mode already
   treats `''` as "no selection" for `required`, and its keyboard path ignores
   an option whose `data-value` is empty. Multiple mode treats a `''` member in a

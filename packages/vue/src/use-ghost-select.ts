@@ -132,6 +132,9 @@ export function useGhostSelect(
     )
   }
 
+  // `allowControlledUndefined`: a form reset without a `defaultValue` emits
+  // `undefined`. A `v-model` parent that accepts it must clear the selection,
+  // not fall back to the last value, which kept submitting the old option.
   const singleState = initialMultiple
     ? null
     : useControllableState<string | undefined>({
@@ -146,6 +149,7 @@ export function useGhostSelect(
         onChange: (next) => {
           options.onValueChange?.(next)
         },
+        allowControlledUndefined: true,
       })
 
   const multipleState = initialMultiple
