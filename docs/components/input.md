@@ -25,8 +25,12 @@ when the field also needs a hint or error.
 
 <GhostExample id="input/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper:
+Importing `GhostInput` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/input.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-input begin -->
 

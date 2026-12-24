@@ -27,8 +27,12 @@ put "On" / "Off" in the accessible name; the name must stay stable while
 
 <GhostExample id="switch/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props
-exist only on this wrapper:
+Importing `GhostSwitch` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/switch.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-switch begin -->
 

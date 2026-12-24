@@ -28,8 +28,13 @@ When the spinner is the only status text, give it a `label` instead, as in the
 
 <GhostExample id="spinner/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper:
+Importing `GhostSpinner` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/spinner.css`. Without
+that recipe the spinner is invisible: it has no size and draws no ring. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-spinner begin -->
 
