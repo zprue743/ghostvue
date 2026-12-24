@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
-
-import { GhostScheduler, type SchedulerEvent } from '@ghostvue/vue'
+import {
+  GhostScheduler,
+  parseZonedDateTime,
+  type SchedulerEvent,
+  type ZonedDateTime,
+} from '@ghostvue/vue'
 import '@ghostvue/themes/recipes/scheduler.css'
 
 /*

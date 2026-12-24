@@ -189,6 +189,7 @@ test.describe('docs FileUpload guide', () => {
         'forms',
         'messages',
         'dropzone',
+        'page-wide-drop-target',
         'document-drop-guard',
         'disabled',
         'themed-use',
@@ -212,6 +213,7 @@ test.describe('docs FileUpload guide', () => {
       expect(ids).toEqual([
         [LEAD_ID, 'themed'],
         ['file-upload/themed', 'themed'],
+        ['file-upload/page-drop', 'themed'],
         ['file-upload/basic', 'headless'],
       ])
       const order = await page.evaluate(() => {

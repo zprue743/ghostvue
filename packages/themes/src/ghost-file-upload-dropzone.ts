@@ -11,7 +11,10 @@ import type { GhostThemedComponent } from './themed-component'
 const GhostFileUploadDropzoneComponent = defineComponent({
   name: 'GhostFileUploadDropzone',
   inheritAttrs: false,
-  setup(_props, { attrs, slots, expose }) {
+  props: {
+    clickToOpen: { type: Boolean, default: true },
+  },
+  setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostFileUploadDropzoneExposed | null>(null)
 
     expose({
@@ -26,6 +29,7 @@ const GhostFileUploadDropzoneComponent = defineComponent({
         {
           ...attrs,
           ref: inner,
+          clickToOpen: props.clickToOpen,
           'data-themed': '',
         },
         slots as {

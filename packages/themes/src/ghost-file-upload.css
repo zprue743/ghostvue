@@ -56,6 +56,14 @@
     --_ghost-file-upload-dropzone-bg: var(--ghost-surface-muted-bg);
   }
 
+  /*
+   * Drop-only (`clickToOpen: false`): a click does nothing, so hover keeps the
+   * idle fill. Placed before the dragging rule, which still changes it.
+   */
+  :where(.ghost-file-upload-dropzone[data-themed][data-drop-only]) {
+    --_ghost-file-upload-dropzone-bg: var(--ghost-surface-subtle-bg);
+  }
+
   :where(.ghost-file-upload-dropzone[data-themed][data-state='dragging']) {
     --_ghost-file-upload-dropzone-bg: var(--ghost-surface-muted-bg);
     --_ghost-file-upload-dropzone-border: var(--ghost-border-primary);
@@ -74,6 +82,11 @@
   :where(.ghost-file-upload-dropzone[data-themed][data-state='disabled']) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  /* After the disabled rule: a click has nothing to allow or refuse either way. */
+  :where(.ghost-file-upload-dropzone[data-themed][data-drop-only]) {
+    cursor: inherit;
   }
 
   /* Trigger: neutral action button. */

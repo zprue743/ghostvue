@@ -4,9 +4,18 @@
   "name": "GhostFileUploadDropzone",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Drop target for file drags (div, no role, not a tab stop). A click on a non-interactive area opens the picker as a pointer convenience; the trigger stays the keyboard control. Cancels file drags even when disabled so a drop never navigates the page, and installs the shared document drop guard while mounted and enabled.",
+  "description": "Drop target for file drags (div, no role, not a tab stop). A click on a non-interactive area opens the picker as a pointer convenience, unless clickToOpen is false; the trigger stays the keyboard control. Cancels file drags even when disabled so a drop never navigates the page, and installs the shared document drop guard while mounted and enabled.",
   "summary": "Area where people can drop files to add them.",
-  "props": [],
+  "props": [
+    {
+      "name": "clickToOpen",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Whether a click on a non-interactive area opens the picker. Set `false`\nfor a drop-only zone, such as one that wraps a whole page.",
+      "deprecated": false
+    }
+  ],
   "models": [],
   "events": [],
   "slots": [
@@ -49,6 +58,13 @@
       {
         "name": "disabled",
         "description": "Root is disabled; drags and clicks are ignored."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-drop-only",
+        "values": [],
+        "description": "Present while clickToOpen is false, so a click never opens the picker."
       }
     ],
     "cssProperties": []

@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { parseZonedDateTime, type ZonedDateTime } from '@internationalized/date'
 import { computed, shallowRef } from 'vue'
 
 import {
   GhostScheduler,
+  parseZonedDateTime,
   type SchedulerEvent,
   type SchedulerOutcome,
   type SchedulerRequest,
   type SchedulerView,
+  type ZonedDateTime,
 } from '@ghostvue/vue'
 
 /*

@@ -547,6 +547,88 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     await expect(page.getByRole('listitem')).toHaveCount(3)
   })
 
+  test('a page-sized drop-only zone keeps links and controls working and still takes drops', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'file-upload/page-drop', { mode })
+    }
+    const trigger = await openExample(
+      page,
+      playgroundUrl,
+      'file-upload/page-drop',
+    )
+    const zone = page.locator('[data-part="dropzone"]')
+    await expect(zone).toHaveAttribute('data-drop-only', '')
+    let choosers = 0
+    page.on('filechooser', () => {
+      choosers += 1
+    })
+
+    // Plain text, empty space, a link, and a checkbox: none opens the picker.
+    await zone.getByText('Ships on Thursday.').click()
+    const box = await zone.boundingBox()
+    if (!box) throw new Error('The dropzone has no box')
+    await zone.click({ position: { x: box.width / 2, y: box.height - 8 } })
+    await page.getByRole('link', { name: 'checklist' }).click()
+    await expect(page).toHaveURL(/#page-drop-checklist$/)
+    const checkbox = page.getByRole('checkbox', {
+      name: 'Release notes reviewed',
+    })
+    await checkbox.click()
+    await expect(checkbox).toBeChecked()
+    expect(choosers).toBe(0)
+
+    // The trigger is the keyboard path.
+    await trigger.focus()
+    await chooseFiles(page, () => page.keyboard.press('Enter'), [
+      { name: 'build.zip', mimeType: 'application/zip' },
+    ])
+    await expect(trigger).toBeFocused()
+    await expect(page.getByRole('listitem')).toHaveCount(1)
+
+    // A drop on content inside the page still adds the file.
+    const text = zone.getByText('Ships on Thursday.')
+    await dispatchFileDrag(text, 'dragenter')
+    await expect(zone).toHaveAttribute('data-state', 'dragging')
+    await expect(
+      zone.getByText('Drop to attach to this release.'),
+    ).toBeVisible()
+    await dispatchFileDrag(text, 'drop', { names: ['notes.txt'] })
+    await expect(zone).not.toHaveAttribute('data-state', 'dragging')
+    await expect(page.getByRole('listitem')).toHaveCount(2)
+  })
+
+  test('a themed drop-only zone shows no pointer cursor or hover fill', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await openExample(page, playgroundUrl, 'file-upload/themed')
+    const zone = page.locator('[data-part="dropzone"]')
+    const look = () =>
+      zone.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return { cursor: style.cursor, fill: style.backgroundColor }
+      })
+    const idle = await look()
+    await zone.hover({ position: { x: 4, y: 4 } })
+    const hovered = await look()
+    expect(hovered.cursor).toBe('pointer')
+    expect(hovered.fill).not.toBe(idle.fill)
+
+    // The recipe keys on the hook; the component test covers setting it.
+    await zone.evaluate((element) => {
+      element.setAttribute('data-drop-only', '')
+    })
+    expect(await look()).toEqual({ cursor: 'auto', fill: idle.fill })
+    await dispatchFileDrag(zone, 'dragenter')
+    await expect(zone).toHaveAttribute('data-state', 'dragging')
+    expect((await look()).fill).not.toBe(idle.fill)
+  })
+
   test('themed parts render forced-colors system colors', async ({
     page,
     playgroundUrl,

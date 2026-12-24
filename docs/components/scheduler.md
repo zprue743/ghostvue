@@ -14,8 +14,12 @@ themed with `@ghostvue/themes`, import the opt-in recipe
 `@ghostvue/themes/recipes/scheduler.css` to get the timeline, the agenda,
 every state and the Reschedule editor's layout, as the examples do; otherwise
 bring your own CSS through the [styling hooks](#advanced-styling). Event times are `ZonedDateTime` values from
-[`@internationalized/date`](https://react-spectrum.adobe.com/internationalized/date/),
-which your app installs and imports itself. The [advanced section](#advanced-styling)
+[`@internationalized/date`](https://react-spectrum.adobe.com/internationalized/date/).
+Import `parseZonedDateTime`, `toZoned` and the `ZonedDateTime` type from
+`@ghostvue/vue`, which re-exports them from the copy of the library it depends on, so
+your app does not need to install it or keep a second copy in step. The
+scheduler compares instants with `compare()`, which reads a value made by a
+different copy of the library as a clock time without its zone or offset. The [advanced section](#advanced-styling)
 covers styling, and the full contract is the
 [GhostScheduler specification](/specs/scheduler).
 
@@ -47,7 +51,7 @@ proposal: an untouched draft follows the event's start, and a typed, valid
 draft is rewritten in the new zone.
 
 ```ts
-import { parseZonedDateTime } from '@internationalized/date'
+import { parseZonedDateTime } from '@ghostvue/vue'
 
 const range = {
   start: parseZonedDateTime('2027-06-08T07:00-05:00[America/Chicago]'),

@@ -1,7 +1,11 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostPopoverCloseElement = 'button'"
+>
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostPopoverContextKey,
   resolvePopoverHtmlElement,
@@ -13,20 +17,27 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the close control. */
-      as?: GhostPopoverCloseElement
-      /** Disables closing on click or keyboard activation. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
+// Destructure defaults rather than `withDefaults`, which cannot resolve the
+// declared keys next to the type-parameterized `@vue-ignore` attributes. See
+// docs/standards/typescript.md#polymorphic-as.
+const {
+  as = 'button',
+  // Vue already casts an absent Boolean prop to `false`; the default keeps it
+  // in the manifest and docs API table.
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment
+  disabled = false,
+} = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    // `| GhostPopoverCloseElement` keeps `h(Component, props)` and `mount()`
+    // working: relating this generic SFC to a non-generic function type can
+    // infer a single member of the constraint, which then rejects the props.
+    /** Tag name or component rendered for the close control. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    as?: TTarget | GhostPopoverCloseElement
+    /** Disables closing on click or keyboard activation. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 
 const injected = inject(ghostPopoverContextKey)
 if (!injected) {
@@ -38,8 +49,8 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolvePopoverHtmlElement(hostRef.value))
 
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isComponentHost = computed(() => typeof props.as !== 'string')
+const isNativeButtonTag = computed(() => as === 'button')
+const isComponentHost = computed(() => typeof as !== 'string')
 
 const closeAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
@@ -66,16 +77,16 @@ const closeAttrs = computed(() => {
 
   if (isNativeButtonTag.value) {
     base['type'] = customType ?? 'button'
-    base['disabled'] = props.disabled
+    base['disabled'] = disabled
   } else if (isComponentHost.value) {
-    base['disabled'] = props.disabled
+    base['disabled'] = disabled
     if (customType !== undefined) {
       base['type'] = customType
     }
   } else {
     base['role'] = customRole ?? 'button'
-    base['tabindex'] = customTabindex ?? (props.disabled ? undefined : 0)
-    if (props.disabled) {
+    base['tabindex'] = customTabindex ?? (disabled ? undefined : 0)
+    if (disabled) {
       base['aria-disabled'] = 'true'
     }
   }
@@ -96,7 +107,7 @@ function invokeAttrHandler(handler: unknown, event: Event): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  if (props.disabled) {
+  if (disabled) {
     event.preventDefault()
     event.stopImmediatePropagation()
     return
@@ -108,13 +119,13 @@ function handleClick(event: MouseEvent): void {
 }
 
 function handleKeydown(event: KeyboardEvent): void {
-  if (!props.disabled) {
+  if (!disabled) {
     invokeAttrHandler(attrs['onKeydown'], event)
   }
   if (event.key !== 'Enter' && event.key !== ' ') {
     return
   }
-  if (props.disabled) {
+  if (disabled) {
     event.preventDefault()
     return
   }

@@ -155,15 +155,19 @@ removal, selection, and a comparison with a date-only Gantt move.
 
 ### Exports
 
-| Export                                    | Package         | Role                                                                 |
-| ----------------------------------------- | --------------- | -------------------------------------------------------------------- |
-| `GhostScheduler`                          | `@ghostvue/vue` | Headless component that renders the timeline, agenda and the editor. |
-| `SchedulerEvent`, `SchedulerRequest`, `…` | `@ghostvue/vue` | Public types listed in [Types](#scheduler-types).                    |
+| Export                                           | Package         | Role                                                                 |
+| ------------------------------------------------ | --------------- | -------------------------------------------------------------------- |
+| `GhostScheduler`                                 | `@ghostvue/vue` | Headless component that renders the timeline, agenda and the editor. |
+| `SchedulerEvent`, `SchedulerRequest`, `…`        | `@ghostvue/vue` | Public types listed in [Types](#scheduler-types).                    |
+| `parseZonedDateTime`, `toZoned`, `ZonedDateTime` | `@ghostvue/vue` | Re-exported from `@internationalized/date` for building event times. |
 
 The composable behind the component stays internal in the first delivery
 ([S12](#scheduler-decisions)). Instants are `ZonedDateTime` values and typed
 times are `Time` values from `@internationalized/date`, which
 `@ghostvue/vue` already depends on for `GhostCalendar` and `GhostDatePicker`.
+`@ghostvue/vue` re-exports `parseZonedDateTime`, `toZoned` and the
+`ZonedDateTime`, `CalendarDateTime` and `Time` types, so apps build instants
+from the same copy of the library that the scheduler compares them with.
 
 ### Types (exact contracts) {#scheduler-types}
 
@@ -173,7 +177,7 @@ import type {
   CalendarDateTime,
   Time,
   ZonedDateTime,
-} from '@internationalized/date'
+} from '@ghostvue/vue'
 
 /** Stable event identity. Never an array index or DOM position. */
 export type SchedulerEventId = string

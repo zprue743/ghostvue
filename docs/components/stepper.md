@@ -3,12 +3,14 @@
 `GhostStepper` shows the steps of a multi-step task, such as a booking wizard,
 onboarding or checkout. It says which step is current, which are complete,
 which are still to do and which hold errors, and it lets the user move between
-the steps they are allowed to reach. Import it from `@ghostvue/themes` for the
-default styling; the behavior and semantics come from the headless component
-in `@ghostvue/vue`. The stepper owns the step list, the states, the
-reachability rule and the accessible text. Your app owns the step content,
-validation and what "complete" means. To style it yourself, see
-[Advanced: headless composition](#advanced-headless-composition).
+the steps they are allowed to reach. To show progress without letting anyone
+click a step, set `navigation="none"`: see [Status only](#status-only).
+
+Import it from `@ghostvue/themes` for the default styling; the behavior and
+semantics come from the headless component in `@ghostvue/vue`. The stepper owns
+the step list, the states, the reachability rule and the accessible text. Your
+app owns the step content, validation and what "complete" means. To style it
+yourself, see [Advanced: headless composition](#advanced-headless-composition).
 
 A screen reader user tabbing through a five-step booking hears "Step 3 of 5,
 Guests, button, current step" instead of a tab.

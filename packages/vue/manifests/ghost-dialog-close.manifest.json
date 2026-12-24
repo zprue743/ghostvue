@@ -9,7 +9,7 @@
   "props": [
     {
       "name": "as",
-      "type": "GhostDialogCloseElement",
+      "type": "GhostDialogCloseElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the close control.",

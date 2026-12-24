@@ -11,6 +11,8 @@
   },
   "vueBarrel": [
     "export { default as GhostScheduler } from './GhostScheduler.vue'",
+    "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
+    "export type {\n  CalendarDateTime,\n  Time,\n  ZonedDateTime,\n} from '@internationalized/date'",
     "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
   ],
   "examples": [

@@ -282,6 +282,11 @@
         "name": "data-themed",
         "values": [],
         "description": "Present on every wrapped file upload part."
+      },
+      {
+        "name": "data-drop-only",
+        "values": [],
+        "description": "On the dropzone while clickToOpen is false: no pointer cursor and no hover fill."
       }
     ]
   },
@@ -293,7 +298,8 @@
   },
   "examples": [
     "file-upload/asset-submission",
-    "file-upload/themed"
+    "file-upload/themed",
+    "file-upload/page-drop"
   ],
   "spec": {
     "path": "docs/components/file-upload-spec.md",

@@ -63,7 +63,7 @@ Compose the parts inside `GhostFileUpload` and render one
 | Part                        | Element  | Role                                                                                 |
 | --------------------------- | -------- | ------------------------------------------------------------------------------------ |
 | `GhostFileUpload`           | `div`    | State owner. Renders the hidden picker, the optional form mirror, and the announcer. |
-| `GhostFileUploadDropzone`   | `div`    | Drop target. Not a tab stop. A click on plain content opens the picker.              |
+| `GhostFileUploadDropzone`   | `div`    | Drop target. Not a tab stop. A click on plain content opens the picker by default.   |
 | `GhostFileUploadTrigger`    | `button` | The keyboard and screen-reader control that opens the picker.                        |
 | `GhostFileUploadList`       | `ul`     | Rendered only while files exist. Give it `aria-label` or `aria-labelledby`.          |
 | `GhostFileUploadItem`       | `li`     | One entry. Takes `file`.                                                             |
@@ -257,8 +257,38 @@ change is applied. Identical messages are announced again.
   `preventDefault`ed, or it landed on an interactive descendant (a link,
   button, input, or anything with `tabindex`). A trigger inside the dropzone
   therefore opens the picker once.
+- Set `:click-to-open="false"` to accept drops only. See
+  [Page-wide drop target](#page-wide-drop-target).
 - A disabled dropzone ignores drags and clicks but still cancels a file drop so
   the page does not navigate.
+
+### Page-wide drop target {#page-wide-drop-target}
+
+<GhostExample id="file-upload/page-drop" />
+
+Wrap a page in `GhostFileUploadDropzone` to accept a drop anywhere on it, and
+set `:click-to-open="false"` so a stray click never opens the file picker:
+
+```vue
+<GhostFileUploadDropzone :click-to-open="false">
+  <!-- the page, including a visible trigger -->
+  <GhostFileUploadTrigger>Attach files</GhostFileUploadTrigger>
+</GhostFileUploadDropzone>
+```
+
+Only the click behavior changes. Drops, `{ dragging }`, and the document drop
+guard work as before, and links, checkboxes, and buttons inside the zone work
+normally. Do not call `preventDefault()` on the zone's click instead: that also
+cancels the links and checkboxes inside it.
+
+**Keep a visible trigger on the page.** Dropping needs a pointer, so
+`GhostFileUploadTrigger` is the only way to add files with a keyboard or a
+screen reader. It opens the picker whether or not `clickToOpen` is on.
+
+The example takes the zone from `@ghostvue/vue`, because the themed zone draws a
+bordered, centered panel that suits a smaller drop area. It styles
+`data-state="dragging"` itself, and the other parts are themed. The themed zone
+accepts `clickToOpen` too, and then drops its pointer cursor and hover fill.
 
 ### Document drop guard
 
@@ -319,7 +349,7 @@ on a themed page stay unstyled.
   your error element and pass `invalid` to the root.
 - **Required:** not conveyed by the control; say it in the label or description.
 - The dropzone has no role and is not a tab stop. Its click is a pointer
-  convenience; the trigger offers every action.
+  convenience; the trigger offers every action, so always render one.
 
 ## Advanced: headless composition {#advanced-headless-composition}
 
@@ -346,7 +376,8 @@ reactive state (`files`, `entries`, `rejections`, `remaining`, `isDisabled`,
 `isInvalid`, `isRequired`, `isDragging`, `announcement`), the actions
 (`addFiles`, `remove`, `clear`, `clearRejections`, `openPicker`,
 `applyFormReset`), registration helpers for dropzones and items, and prop bags
-for the picker, mirror, dropzone, trigger, and live region.
+for the picker, mirror, dropzone, trigger, and live region. For a drop-only
+zone, leave `onClick` out of the `dropzoneProps` bag.
 
 `addFiles(files)` is the single intake path. Use it to build a paste target or a
 custom drop surface.
@@ -372,21 +403,22 @@ region (`announcer`) are not styling hooks.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                   | Hook                      | Description                                                                                         |
-| --------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `GhostFileUpload`           | `data-part="root"`        | State owner element (div). Internal picker, form-input mirror, and announcer are not styling hooks. |
-| `GhostFileUpload`           | `data-state="invalid"`    | invalid prop or native required failure from the mirror. Wins over disabled.                        |
-| `GhostFileUpload`           | `data-state="disabled"`   | Root is disabled.                                                                                   |
-| `GhostFileUploadDropzone`   | `data-part="dropzone"`    | Drop target rendered by GhostFileUploadDropzone.                                                    |
-| `GhostFileUploadDropzone`   | `data-state="dragging"`   | A file drag is over the zone. Wins over invalid and disabled.                                       |
-| `GhostFileUploadDropzone`   | `data-state="invalid"`    | Root is invalid.                                                                                    |
-| `GhostFileUploadDropzone`   | `data-state="disabled"`   | Root is disabled; drags and clicks are ignored.                                                     |
-| `GhostFileUploadItem`       | `data-part="item"`        | List entry rendered by GhostFileUploadItem.                                                         |
-| `GhostFileUploadItemRemove` | `data-part="item-remove"` | Remove button rendered by GhostFileUploadItemRemove.                                                |
-| `GhostFileUploadList`       | `data-part="list"`        | File list rendered by GhostFileUploadList.                                                          |
-| `GhostFileUploadTrigger`    | `data-part="trigger"`     | Picker button rendered by GhostFileUploadTrigger.                                                   |
-| `GhostFileUploadTrigger`    | `data-state="invalid"`    | Root is invalid. Wins over disabled.                                                                |
-| `GhostFileUploadTrigger`    | `data-state="disabled"`   | Root or trigger is disabled.                                                                        |
+| Component                   | Hook                        | Description                                                                                         |
+| --------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `GhostFileUpload`           | `data-part="root"`          | State owner element (div). Internal picker, form-input mirror, and announcer are not styling hooks. |
+| `GhostFileUpload`           | `data-state="invalid"`      | invalid prop or native required failure from the mirror. Wins over disabled.                        |
+| `GhostFileUpload`           | `data-state="disabled"`     | Root is disabled.                                                                                   |
+| `GhostFileUploadDropzone`   | `data-part="dropzone"`      | Drop target rendered by GhostFileUploadDropzone.                                                    |
+| `GhostFileUploadDropzone`   | `data-state="dragging"`     | A file drag is over the zone. Wins over invalid and disabled.                                       |
+| `GhostFileUploadDropzone`   | `data-state="invalid"`      | Root is invalid.                                                                                    |
+| `GhostFileUploadDropzone`   | `data-state="disabled"`     | Root is disabled; drags and clicks are ignored.                                                     |
+| `GhostFileUploadDropzone`   | `data-drop-only` (presence) | Present while clickToOpen is false, so a click never opens the picker.                              |
+| `GhostFileUploadItem`       | `data-part="item"`          | List entry rendered by GhostFileUploadItem.                                                         |
+| `GhostFileUploadItemRemove` | `data-part="item-remove"`   | Remove button rendered by GhostFileUploadItemRemove.                                                |
+| `GhostFileUploadList`       | `data-part="list"`          | File list rendered by GhostFileUploadList.                                                          |
+| `GhostFileUploadTrigger`    | `data-part="trigger"`       | Picker button rendered by GhostFileUploadTrigger.                                                   |
+| `GhostFileUploadTrigger`    | `data-state="invalid"`      | Root is invalid. Wins over disabled.                                                                |
+| `GhostFileUploadTrigger`    | `data-state="disabled"`     | Root or trigger is disabled.                                                                        |
 
 <!-- @generated docs-api:styling/ghost-file-upload end -->
 
@@ -449,8 +481,8 @@ and `clear()`. Browsers may block `openPicker()` outside a user gesture.
 
 - `GhostFileUploadTrigger`: prop `disabled` (combines with the root).
 - `GhostFileUploadItem`: prop `file` (required).
-- `GhostFileUploadDropzone`, `GhostFileUploadList`, and
-  `GhostFileUploadItemRemove` take no props.
+- `GhostFileUploadDropzone`: prop `clickToOpen` (default `true`).
+- `GhostFileUploadList` and `GhostFileUploadItemRemove` take no props.
 
 Every part merges your `class` and `style` and exposes `element`. The trigger
 and remove button also expose `focus()` and `blur()`.

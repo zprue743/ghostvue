@@ -13,7 +13,7 @@ const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const vuePackageDir = resolve(repositoryRoot, 'packages/vue')
 
 describe('@ghostvue/vue external runtime dependencies', () => {
-  it('externalizes @internationalized/date, preserves CalendarDate/parseDate identity, and tree-shakes unused calendar code', async () => {
+  it('externalizes @internationalized/date, preserves the identity of the re-exported date helpers, and tree-shakes unused calendar code', async () => {
     const loaded = await loadConfigFromFile(
       { command: 'build', mode: 'production' },
       resolve(vuePackageDir, 'vite.config.ts'),
@@ -60,12 +60,17 @@ describe('@ghostvue/vue external runtime dependencies', () => {
       const upstreamEsmPath = resolve(datePkgDir, datePkg.exports.import)
       const upstream = (await import(pathToFileURL(upstreamEsmPath).href)) as {
         CalendarDate: new (year: number, month: number, day: number) => object
+        ZonedDateTime: abstract new (...args: never[]) => object
         parseDate: (value: string) => object
+        parseZonedDateTime: (value: string) => object
+        toZoned: (date: object, timeZone: string) => object
       }
 
       const built = (await import(pathToFileURL(builtEntryPath).href)) as {
         CalendarDate: typeof upstream.CalendarDate
         parseDate: typeof upstream.parseDate
+        parseZonedDateTime: typeof upstream.parseZonedDateTime
+        toZoned: typeof upstream.toZoned
       }
 
       expect(built.CalendarDate).toBe(upstream.CalendarDate)
@@ -76,6 +81,19 @@ describe('@ghostvue/vue external runtime dependencies', () => {
       expect(built.parseDate('2026-11-17')).toBeInstanceOf(
         upstream.CalendarDate,
       )
+
+      // GhostScheduler compares instants with `ZonedDateTime#compare`, and
+      // upstream `toZoned` (which `compare` calls) recognizes a zoned value
+      // only by `instanceof`. A value from another copy of the library is
+      // read as a wall-clock time, so the re-exports must be the very
+      // functions the components import.
+      expect(built.parseZonedDateTime).toBe(upstream.parseZonedDateTime)
+      expect(built.toZoned).toBe(upstream.toZoned)
+      const instant = built.parseZonedDateTime(
+        '2026-11-01T01:30-06:00[America/Chicago]',
+      )
+      expect(instant).toBeInstanceOf(upstream.ZonedDateTime)
+      expect(built.toZoned(instant, 'America/Chicago')).toBe(instant)
 
       const consumerEntry = join(consumerDir, 'consumer.ts')
       await writeFile(
