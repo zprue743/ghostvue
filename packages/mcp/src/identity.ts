@@ -95,6 +95,22 @@ async function readJson<Output>(
   return parsed.data
 }
 
+/**
+ * Reads the version of the `@ghostvue/mcp` package alone, for `--version`.
+ * It does not need the asset bundle, so it also answers in an unbuilt or
+ * damaged install, where the version is what a bug report needs.
+ */
+export async function loadPackageVersion(
+  sources: Pick<StampSources, 'packageJson'>,
+): Promise<string> {
+  const { version } = await readJson(
+    sources.packageJson,
+    packageJsonSchema,
+    '@ghostvue/mcp package.json',
+  )
+  return version
+}
+
 function fulfilled<Value>(result: PromiseSettledResult<Value>): Value {
   if (result.status === 'rejected') throw result.reason
   return result.value

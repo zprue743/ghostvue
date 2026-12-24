@@ -154,6 +154,30 @@ describe('ghostvue-mcp over stdio', () => {
     }
   })
 
+  it('passes process arguments to the CLI and exits with stdin still open', async () => {
+    // startNode parses stdout as frames, so read this plain-text output here.
+    const child = spawn(
+      process.execPath,
+      [
+        '--import',
+        resolveTsHook,
+        fileURLToPath(new URL('../src/bin.ts', import.meta.url)),
+        '--help',
+      ],
+      { stdio: ['pipe', 'pipe', 'inherit'] },
+    )
+    let stdout = ''
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk: string) => (stdout += chunk))
+    const code = await new Promise((resolve, reject) => {
+      child.once('error', reject)
+      child.once('close', resolve)
+    })
+
+    expect(code).toBe(0)
+    expect(stdout).toContain('Usage:')
+  })
+
   it('exits 1 with a stderr diagnostic when the package bundle is missing', async () => {
     // From src/, the bin's package-relative assets directory does not exist,
     // which is the state of an unbuilt package.

@@ -40,6 +40,10 @@ Pin the same version as the `@ghostvue/vue` and `@ghostvue/themes` packages
 in your app (for example `@ghostvue/mcp@0.2.0`) so the manifests and tokens
 match the components you use.
 
+`ghostvue-mcp --help` prints this setup and the tool names, and
+`ghostvue-mcp --version` prints the package version. With no arguments the
+program serves MCP and waits for a client.
+
 ## Documentation
 
 [MCP server guide](https://ghostvue.dev/tooling/mcp-server): VS Code setup,

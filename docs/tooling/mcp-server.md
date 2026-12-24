@@ -53,6 +53,12 @@ For a faster start, install it once with `npm install --save-dev
 @ghostvue/mcp@0.1.0` (or globally with `npm install -g`) and set `command` to
 `ghostvue-mcp` with no `args`.
 
+With no arguments, `ghostvue-mcp` serves MCP and waits for a client, so in a
+terminal it looks idle. `--help` (or `-h`) prints what the program is, the tool
+names, and a link to this page; `--version` prints the package version. Both
+exit without starting the server. Any other argument prints a one-line error
+to stderr and exits 2, so leave extra arguments out of a host's `args`.
+
 ### Cursor
 
 Add to `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for every
