@@ -747,3 +747,13 @@ GhostField received a label attribute, but label is not a GhostField prop, so it
 
 Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
 
+<!-- Reserved range GHOST136–GHOST136: GhostDiff -->
+
+## GHOST136
+
+**Warning:** Invalid GhostDiff contextLines
+
+GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.
+
+Related: [./components/diff.md](./components/diff.md)
+

@@ -90,6 +90,7 @@
   "examples": [
     "diff/file-change",
     "diff/highlighted",
+    "diff/line-endings",
     "diff/prose"
   ],
   "spec": {

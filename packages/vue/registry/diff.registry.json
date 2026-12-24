@@ -30,6 +30,12 @@
       "layer": "themed"
     },
     {
+      "id": "diff/line-endings",
+      "title": "Only the line endings changed",
+      "description": "A file saved with Windows and then Unix line endings, with a note that says how many lines differ.",
+      "layer": "themed"
+    },
+    {
       "id": "diff/prose",
       "title": "A wrapped prose change",
       "description": "Two versions of a short policy text whose long lines wrap.",

@@ -57,7 +57,7 @@ const accepted = ref(false)
     <template #actions>
       <GhostButton
         size="sm"
-        variant="secondary"
+        variant="outline"
         :aria-pressed="accepted"
         @click="accepted = !accepted"
       >

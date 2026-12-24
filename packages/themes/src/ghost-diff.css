@@ -159,8 +159,8 @@
       > [data-part='line']
       > [data-part='before-line']
   ) {
-    border-inline-start: var(--ghost-diff-edge-width) solid
-      var(--ghost-diff-edge);
+    border-inline-start: var(--_ghost-diff-edge-width) solid
+      var(--_ghost-diff-edge);
   }
 
   :where(
@@ -173,7 +173,7 @@
       > [data-part='change']
   ) {
     min-inline-size: 1ch;
-    color: var(--ghost-diff-edge);
+    color: var(--_ghost-diff-edge);
     font-weight: var(--ghost-type-weight-semibold);
   }
 
@@ -215,8 +215,8 @@
       > tbody
       > [data-part='line']
   ) {
-    --ghost-diff-edge: transparent;
-    --ghost-diff-edge-width: 3px;
+    --_ghost-diff-edge: transparent;
+    --_ghost-diff-edge-width: 3px;
   }
 
   :where(
@@ -227,7 +227,7 @@
       > tbody
       > [data-part='line'][data-change='added']
   ) {
-    --ghost-diff-edge: var(--ghost-status-success-fg);
+    --_ghost-diff-edge: var(--ghost-status-success-fg);
     background-color: var(--ghost-status-success-bg);
   }
 
@@ -239,7 +239,7 @@
       > tbody
       > [data-part='line'][data-change='removed']
   ) {
-    --ghost-diff-edge: var(--ghost-status-danger-fg);
+    --_ghost-diff-edge: var(--ghost-status-danger-fg);
     background-color: var(--ghost-status-danger-bg);
   }
 
@@ -272,7 +272,7 @@
         > tbody
         > [data-part='line']
     ) {
-      --ghost-diff-edge: Canvas;
+      --_ghost-diff-edge: Canvas;
     }
 
     :where(
@@ -283,7 +283,7 @@
         > tbody
         > [data-part='line']:not([data-change='unchanged'])
     ) {
-      --ghost-diff-edge: CanvasText;
+      --_ghost-diff-edge: CanvasText;
     }
   }
 }

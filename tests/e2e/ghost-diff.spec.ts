@@ -18,6 +18,7 @@ import {
 const FILE = 'diff/file-change' satisfies GhostExampleId
 const HIGHLIGHTED = 'diff/highlighted' satisfies GhostExampleId
 const PROSE = 'diff/prose' satisfies GhostExampleId
+const LINE_ENDINGS = 'diff/line-endings' satisfies GhostExampleId
 const HEADLESS = 'diff/headless' satisfies GhostExampleId
 
 async function openDiff(
@@ -148,8 +149,7 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     page,
     playgroundUrl,
   }) => {
-    await gotoPlayground(page, playgroundUrl)
-    const diff = page.getByTestId('diff-line-endings')
+    const diff = await openDiff(page, playgroundUrl, LINE_ENDINGS)
     await expect(diff).toContainText('No changed lines')
     await expect(diff).toContainText(
       '2 lines differ only in their line ending.',

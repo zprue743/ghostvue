@@ -70,6 +70,8 @@ component does not mark the words that changed inside a line.
   1,000 lines differ, it is still correct, but it can mark more lines than
   necessary.
 
+<GhostExample id="diff/line-endings" />
+
 ### Large files {#large-files}
 
 Comparing is fast for files of about 10,000 lines, and changing `context-lines`
