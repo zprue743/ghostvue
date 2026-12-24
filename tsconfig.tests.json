@@ -32,9 +32,6 @@
     // Imports scripts/lib/component-registries.js, whose declaration would
     // be a guarded file (the helper is imported by guarded check scripts).
     "tests/integration/component-registries.test.ts",
-    // Imports the guarded scripts/ci-heavy-integration-tests.mjs, which has
-    // no declaration; adding one would be a guarded file.
-    "tests/integration/ci-workflow-policy.test.ts",
     // Follow-up: these root-included files outside tests/ still have type
     // errors. The tests below are excluded only because they import them.
     "playwright.config.ts",
