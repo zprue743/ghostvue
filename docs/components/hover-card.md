@@ -100,8 +100,12 @@ Select on these attributes instead of element structure. They are stable public 
 
 | Component               | Hook                  | Description                                                                                                                                                      |
 | ----------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostHoverCardContent` | `data-part="content"` | The role=dialog floating card with class ghost-hover-card-content. It stays mounted while its exit motion plays.                                                 |
 | `GhostHoverCardContent` | `data-state="open"`   | Applied on data-state while mounted and open.                                                                                                                    |
 | `GhostHoverCardContent` | `data-state="closed"` | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostHoverCardTrigger` | `data-part="trigger"` | The element that opens the card on hover or focus; aria-expanded mirrors the open state.                                                                         |
+| `GhostHoverCardTrigger` | `data-state="open"`   | The card is open for this trigger.                                                                                                                               |
+| `GhostHoverCardTrigger` | `data-state="closed"` | The card is closed, or open for another trigger that shares it.                                                                                                  |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 

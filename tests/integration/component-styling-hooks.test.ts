@@ -58,15 +58,11 @@ const pendingStylingHooks = new Set([
   'GhostBarChart',
   'GhostBoard',
   'GhostButton',
-  'GhostContextMenuCheckboxItem',
-  'GhostContextMenuItem',
-  'GhostContextMenuRadioItem',
   'GhostDataGrid',
   'GhostDataTablePreset',
   'GhostDataTableTable',
   'GhostFileUpload',
   'GhostGantt',
-  'GhostHoverCardTrigger',
   'GhostLineChart',
   'GhostQueryBuilder',
   'GhostScheduler',
@@ -75,7 +71,6 @@ const pendingStylingHooks = new Set([
   'GhostToastClose',
   'GhostToastDescription',
   'GhostToastTitle',
-  'GhostTooltipContent',
 ])
 
 interface Observation {
@@ -348,6 +343,73 @@ async function expandCollapsedControls(
 }
 
 /*
+ * Context menus, tooltips and hover cards do not open on click, so the expand
+ * pass never reaches their content. Each context menu trigger then receives
+ * one `contextmenu` event, and each tooltip and hover card trigger is focused
+ * once (the keyboard path to the same surface a hover opens). Their open delay
+ * runs on fake timers so the pass does not wait in real time; timers still
+ * pending when it ends, such as the previous surface's close delay, are
+ * dropped, which only leaves that surface open while the tree is walked.
+ */
+const contextMenuTriggers = new Set<unknown>([headless.GhostContextMenuTrigger])
+const focusOpenedTriggers = new Set<unknown>([
+  headless.GhostHoverCardTrigger,
+  headless.GhostTooltipTrigger,
+])
+
+/** Root elements of every mounted instance of the given components. */
+function rootElementsOf(
+  vnode: VNode | null | undefined,
+  types: ReadonlySet<unknown>,
+  found: HTMLElement[] = [],
+): HTMLElement[] {
+  if (!vnode) return found
+  if (vnode.component) {
+    const { type, vnode: own } = vnode.component
+    if (types.has(type) && own.el instanceof HTMLElement) found.push(own.el)
+    return rootElementsOf(vnode.component.subTree, types, found)
+  }
+  if (vnode.suspense) {
+    return rootElementsOf(vnode.suspense.activeBranch, types, found)
+  }
+  if (Array.isArray(vnode.children)) {
+    for (const child of vnode.children.flat()) {
+      if (isVNode(child)) rootElementsOf(child, types, found)
+    }
+  }
+  return found
+}
+
+async function openContextAndFocusOverlays(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const trigger of rootElementsOf(root.subTree, contextMenuTriggers)) {
+    trigger.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 12,
+        clientY: 34,
+      }),
+    )
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+  for (const trigger of rootElementsOf(root.subTree, focusOpenedTriggers)) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      trigger.focus()
+      vi.runOnlyPendingTimers()
+    } finally {
+      vi.useRealTimers()
+    }
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+}
+
+/*
  * Some parts render only after a native `invalid` event, such as
  * GhostDatePickerContent's error summary, which appears when a required input
  * fails validation while the dialog is open. After the expand pass, each form
@@ -434,6 +496,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       await flushPromises()
       walk(root.subTree, id)
       await expandCollapsedControls(root, id)
+      await openContextAndFocusOverlays(root, id)
       await requestFormValidation(root, id)
     } finally {
       wrapper.unmount()

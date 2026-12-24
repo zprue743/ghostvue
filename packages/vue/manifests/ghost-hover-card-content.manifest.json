@@ -107,7 +107,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "content",
+        "description": "The role=dialog floating card with class ghost-hover-card-content. It stays mounted while its exit motion plays."
+      }
+    ],
     "states": [
       {
         "name": "open",
