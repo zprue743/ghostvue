@@ -281,8 +281,9 @@ closes the table by itself.
 - **Stack order is reading order.** In a column, the first series is at the
   top and the last sits on the baseline. In a row, the first series is at the
   start and the last is at the end. The legend, readout, table and arrow keys
-  use the same order, so Down in a column and Right in a row always move to
-  the next segment on screen ([B2](#bar-chart-decisions)).
+  use the same order, so, among values of one sign, Down in a column and
+  Right in a row move to the next segment on screen
+  ([B2](#bar-chart-decisions)).
 - **Negative values** stack on the other side of the baseline, below it in a
   column and on the start side in a row. Within each side, reading order
   holds. When a point mixes signs, the arrow keys still follow `series` order,
@@ -293,10 +294,11 @@ closes the table by itself.
   never fractional when every value is an integer. No values, or only zeros,
   give `[0, 1]`.
 - **Fixed domain.** `valueDomain` must be finite, ascending and include 0.
-  Otherwise a development warning is logged and the automatic domain is used.
-  A segment past the domain is drawn cut off at the plot edge with
-  `data-clipped`. Its name, readout and table text still state its value. A
-  development warning names the first one.
+  Otherwise a development warning is logged and the automatic domain is used. A
+  segment past the domain is drawn cut off at the plot edge with `data-clipped`.
+  Its name, readout and table text still state its value. A development warning
+  names the first one. A segment wholly outside the domain draws nothing, and
+  its cell is a 24-pixel box at that plot edge.
 - **Total.** The sum of the measured values at a point, positive and negative
   together, rounded to 12 significant digits to hide floating-point noise
   before `formatValue` runs. If a series is missing there, the total is marked
@@ -311,7 +313,7 @@ shorter. The chart tells them apart in text and in the drawing
 
 - A **zero** has a cell named "High, Scan 4: 0" at its place in the stack. A
   point whose measured values are all zero, with none missing, draws a solid
-  line on the baseline (`zero-mark`).
+  line on the baseline (`zero-mark`), as wide as the bar and 3 pixels thick.
 - A **missing** value has a cell that covers the whole column or row band and
   is named "No data". Any point with a missing value draws a dashed line
   (`incomplete-mark`) just past the end of its positive stack, or on the
@@ -342,12 +344,11 @@ None. After changing props, call `focusPoint` after `nextTick()`.
 
 ## Consumer data
 
-Same shape and rules as the
-[line chart](/specs/line-chart#consumer-data): sparse `values` keyed by
-`pointKey`, missing means no entry, records are read by reference and never
-cloned or mutated, and extra fields come back in `activate`, `activatable`,
-`formatValue` and `readout` without casts. A `LineChartSeries` array can be
-passed to `GhostBarChart` as is; `marker` and `dash` are ignored.
+Same shape and rules as the [line chart](/specs/line-chart#consumer-data):
+sparse `values` keyed by `pointKey`, missing means no entry, records are read by
+reference and never cloned or mutated, and extra fields come back in `activate`,
+`activatable`, `formatValue` and `readout` without casts. A `LineChartSeries`
+array can be passed to `GhostBarChart` as is; `marker` and `dash` are ignored.
 
 ## Accessibility contract
 
@@ -363,9 +364,10 @@ summary, a `role="grid"` HTML layer with `aria-readonly="true"` over an
   and columns are points. In `horizontal`, grid rows are points and columns
   are series. `aria-rowcount`, `aria-colcount`, `aria-rowindex`,
   `aria-colindex` and row names follow.
-- **Cell boxes.** A measured cell covers its segment. Along the value axis it
-  is at least 24 pixels long, centered on the segment and moved inside the
-  plotting region. Its other side is the bar's thickness.
+- **Cell boxes.** A measured cell covers its segment. Along the value axis it is
+  at least 24 pixels long, centered on the segment and moved inside the plotting
+  region. Its other side is the bar's thickness, or 24 pixels centered on the
+  bar when the bar is thinner.
 - **Totals.** The readout is hidden from assistive technology, so the total is
   in the cell name and in the table's last column.
 - **Legend.** Rendered only with two or more series. With one series it would
@@ -394,37 +396,48 @@ and End stay first and last. Other keys are not handled.
 
 ### Focus behavior
 
-As the line chart: entry at the last Tab stop, `data-focus-visible` on the
-cell, focus on the activated element before `activate` is emitted, return
-through `focusPoint`, and stable cell elements for as long as their keys and
-the orientation stay the same. The focused or inspected segment also has
-`data-inspected` in the drawing, so a theme can mark a segment thinner than
-its cell box.
+As the line chart: entry at the last Tab stop, `data-focus-visible` on the cell,
+focus on the activated element before `activate` is emitted, return through
+`focusPoint`, and stable cell elements for as long as their keys and the
+orientation stay the same. An overlay's own focus restore does not survive an
+orientation change, because the cells are new elements; call
+`focusPoint(activation, { origin: activation.origin })` on close in that case.
+The focused or inspected segment also has `data-inspected` in the drawing, so a
+theme can mark a segment thinner than its cell box.
 
 ### Assistive technology expectations
 
 Entering the grid reads its name, role and first cell, for example "Findings
 by status, grid, Critical, Scan 1, Dec 1: 2, total 14". The line chart's
 [manual checks](/specs/line-chart#assistive-technology-expectations) apply to
-both orientations and are required before the component leaves
-`experimental`. None is claimed here.
+both orientations, with one more: reaching the `horizontal` readout with a
+screen magnifier at 400% ([readout](#bar-chart-readout)). All are required
+before the component leaves `experimental`. None is claimed here.
 
 ## Pointer and touch {#bar-chart-pointer}
 
 - **Inspection.** The point is the one whose band is nearest the pointer. The
-  series is the one whose segment contains the pointer along the value axis.
-  If none does, it is the nearest segment there; a segment with length wins
-  over a zero, then the earlier series wins. If nothing is measured, it is the
-  first series.
+  series is the one whose segment contains the pointer along the value axis. If
+  none does, it is the nearest segment with length, then the earlier series. A
+  zero is chosen only when no segment there has length. If nothing is measured,
+  it is the first series.
 - **Mouse and pen press.** Focuses the inspected value, and activates it when
-  the press is inside its cell box. Segments never overlap, so the line
-  chart's "focused value keeps the press" rule is not needed here
-  ([B6](#bar-chart-decisions)). A zero has no segment to press; its table
-  button and the keyboard reach it.
+  the press is inside its cell box. Segments never overlap, so the line chart's
+  "focused value keeps the press" rule is not needed here
+  ([B6](#bar-chart-decisions)). A zero is inspected only when no segment at the
+  point has length. A press inside its cell box then focuses and activates it
+  like any other value. At a point that has a segment with length, a zero is
+  never the pointer's target; the keyboard and its table button reach it.
 - **Touch.** `touch-action` is `pan-y`. A first tap focuses. A tap inside the
   focused cell's box activates it, even when it lands on a neighboring thin
-  segment, and otherwise focuses what it hits. A drag scrubs. In `horizontal`
-  the browser may take a vertical drag for scrolling; tapping still works.
+  segment, and otherwise focuses what it hits. For touch, a segment shorter than
+  24 pixels also takes taps anywhere inside its cell box; where such boxes
+  overlap, the nearer segment center wins, then the earlier series. A drag
+  scrubs. In `horizontal` the browser may take a vertical drag for scrolling;
+  tapping still works.
+- **Target size.** With a mouse or pen, a segment shorter than 24 pixels has no
+  24-pixel target of its own. The keyboard and the table buttons are the
+  equivalent controls, and the readout lists every series at the point.
 - **Missing values.** A press on a band where nothing is measured focuses the
   first series there, or keeps a focused missing value at that point. When it
   was already focused, the press announces `noDataToOpen`.
@@ -439,12 +452,21 @@ The readout sits in a band above the plotting region with a reserved height,
 as in the line chart (L17). It lists the point, every series and the total.
 
 In `horizontal`, moving straight up to the band crosses other rows and changes
-the inspection. So the inspection stays while the pointer is anywhere in the
-plot frame, and only moving over the grid changes it. A pointer can go
-sideways into the axis area, then up into the band, and the readout still
-shows the same point ([WCAG 1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html),
-[B7](#bar-chart-decisions)). Escape hides it. It ends when the pointer leaves
-the frame.
+the inspection, so the band cannot be reached by the direct path. Two routes
+keep one point's readout:
+
+- The pointer can go sideways into the point-axis area (when that is at least
+  24 pixels wide) and then up. The inspection stays while the pointer is
+  anywhere in the plot frame, and only moving over the grid changes it.
+- A press focuses the value. After the pointer leaves the frame, the readout
+  shows the focused value, and it stays when the pointer enters the band from
+  outside.
+
+Escape hides the readout. This is a narrower guarantee than the line chart's.
+Hoverability in `horizontal` under [WCAG
+1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html)
+is a manual check with a screen magnifier at 400% before the component leaves
+`experimental`, and is not claimed here ([B7](#bar-chart-decisions)).
 
 ## Rendering and customization
 
@@ -456,12 +478,13 @@ the frame.
 - **Bar thickness.** Three quarters of the space per point, at most
   `--ghost-bar-chart-bar-max-size` and at least 1 pixel.
 - **Patterns** ([B5](#bar-chart-decisions)). Assigned by index in the order
-  solid, diagonal, dots, crosshatch, reverse-diagonal, stripes. Each keeps
-  most of its area filled, so the series color still reads as a color. They
-  are drawn in `currentColor` inside the series group, so coloring
-  `[data-series-index]` colors the pattern too, and an unstyled or
-  forced-colors chart stays readable. Set `pattern: 'solid'` on a series to
-  turn it off.
+  solid, diagonal, dots, crosshatch, reverse-diagonal, stripes. Each keeps most
+  of its area filled, so the series color still reads as a color. They are drawn
+  in `currentColor` inside the series group, so coloring `[data-series-index]`
+  colors the pattern too, and an unstyled or forced-colors chart stays readable.
+  Set `pattern: 'solid'` on a series to turn it off. Six patterns are distinct.
+  From the seventh series they repeat, with a development warning, so charts
+  that rely on the pattern keep to six series.
 - **Ticks.** Value ticks about every 40 pixels in `vertical` and 80 in
   `horizontal`. Point labels are thinned to `--ghost-bar-chart-tick-spacing`
   in `vertical` and to 16 pixels in `horizontal`, always keeping the first.
@@ -470,7 +493,8 @@ the frame.
   always in the readout and the table.
 - **Guide.** The inspected point has a `guide` rectangle behind its bar.
 - **RTL.** `vertical` mirrors the point order. `horizontal` mirrors the value
-  axis, so bars grow from the right.
+  axis, so bars grow from the right. The value axis in `vertical` and the point
+  axis in `horizontal` are on the right.
 
 **Parts:** `root`, `legend`, `legend-item`, `legend-sample`, `summary`,
 `plot`, `drawing`, `axis-point`, `axis-value`, `axis-title`, `tick`,
@@ -481,11 +505,12 @@ the frame.
 
 **State attributes:** `data-orientation` and `data-dir` on the root;
 `data-series-index` and `data-pattern` on `series`, `legend-item` and
-`readout-row`; `data-missing`, `data-activatable`, `data-opened`,
-`data-inspected` and `data-focus-visible` on `cell`; `data-activatable`,
-`data-inspected` and `data-clipped` on `bar`; `data-incomplete` on
-`readout-total`; `data-press-activates` on `grid`; `data-side` on `readout`;
-`data-open` on `table-toggle`; `data-opened` on `table-button`.
+`readout-row`; `data-point-index` on `bar` and `cell`; `data-missing`,
+`data-activatable`, `data-opened`, `data-inspected` and `data-focus-visible` on
+`cell`; `data-activatable`, `data-inspected` and `data-clipped` on `bar`;
+`data-incomplete` on `readout-total`; `data-press-activates` on `grid`;
+`data-side` on `readout`; `data-open` on `table-toggle`; `data-opened` on
+`table-button`.
 
 **Geometry variables,** read once per measurement, in pixels:
 
@@ -501,9 +526,11 @@ The readout sets `--ghost-bar-chart-readout-x`, the position of the inspected
 column (`vertical`) or the end of the inspected bar (`horizontal`), as a
 percentage of the plot width.
 
-**Colors.** The chart ships none. The examples color series from the themes'
-categorical chart tokens when those are defined, with fixed fallbacks, and
-set the drawing to `CanvasText` in forced colors.
+**Colors.** The chart ships none. A theme colors series by `data-series-index`,
+or single bars by `data-point-index` when the series is `solid` (a pattern takes
+its color from the series group). The examples color series from the themes'
+categorical chart tokens when those are defined, with fixed fallbacks, and set
+the drawing to `CanvasText` in forced colors.
 
 ## Environment behavior
 
@@ -541,10 +568,11 @@ readable.
 
 - **Shared with the line chart, internal only.** Indexing, the scale, Tab stop
   repair, moves, press and click handling, the readout's Escape layer,
-  announcements, focus return, measurement and the values table state move to
-  an internal composable that both charts use. `GhostLineChart`'s public API,
+  announcements, focus return, measurement and the values table state move to an
+  internal composable that both charts use. `GhostLineChart`'s public API,
   markup and behavior do not change, and its existing unit, SSR and browser
-  tests pass without edits ([B9](#bar-chart-decisions)).
+  tests pass without edits ([B9](#bar-chart-decisions)). The extraction is its
+  own commit, before the bar chart, so it can be reviewed and reverted alone.
 - Reuses `GhostVisuallyHidden`, `useGhostId`, `useControllableState` and
   `useEscapeDismissableLayer`.
 - The readout is the chart's own part, as in the line chart. It does not mount
@@ -662,8 +690,9 @@ The implementation can merge once this specification is on `master` with
    cannot match a segment to its legend entry for every reader. Alternative:
    solid fills by default and patterns only in forced colors, which looks
    plainer but leaves some readers relying on the readout.
-6. **B6: A mouse press takes the segment under it.** Only touch keeps the
-   focused value, so a second tap on a thin segment works.
+6. **B6: A mouse press takes the segment under it.** Only touch widens thin
+   segments and keeps the focused value, so a thin segment can be tapped, and
+   tapped again to open.
 7. **B7: The inspection lasts while the pointer is in the plot frame.**
    Alternative: a floating tooltip beside the bar, which covers other bars.
 8. **B8: `points` and `values[].pointKey`, as in the line chart,** instead of
