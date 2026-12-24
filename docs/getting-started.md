@@ -99,6 +99,7 @@ themed app imports them from there next to its themed components:
 | `GhostGantt`                                                                                                                         | Headless, with an opt-in recipe that no `@ghostvue/themes` import loads. Import the component from `@ghostvue/vue` and add `import '@ghostvue/themes/recipes/gantt.css'`. See [Gantt chart theme recipe](/components/gantt#theme-recipe).                              |
 | `GhostQueryBuilder`, `useGhostQueryBuilder`, `defineQueryFields`                                                                     | Headless, with an opt-in recipe that no `@ghostvue/themes` import loads. Import the component from `@ghostvue/vue` and add `import '@ghostvue/themes/recipes/query-builder.css'`. See [query builder theme recipe](/components/query-builder#theme-recipe).            |
 | `GhostScheduler`                                                                                                                     | Headless, with an opt-in recipe that no `@ghostvue/themes` import loads. Import the component from `@ghostvue/vue` and add `import '@ghostvue/themes/recipes/scheduler.css'` after the field recipe. See [scheduler theme recipe](/components/scheduler#theme-recipe). |
+| `GhostBarChart`                                                                                                                      | Headless only for now, with no recipe; style it with its `data-part` hooks. See [bar chart styling hooks](/components/bar-chart#styling).                                                                                                                              |
 | `GhostLineChart`                                                                                                                     | Headless only for now, with no recipe; style it with its `data-part` hooks. See [line chart styling hooks](/components/line-chart#styling).                                                                                                                            |
 | Most `useGhost*` composables, plus shared ones such as `useGhostId` and `useFloating`                                                | Composables drive your own markup, so they carry no theme.                                                                                                                                                                                                             |
 
@@ -253,6 +254,33 @@ export default [
 
 See [ESLint plugin](/tooling/eslint-plugin) for rule details and configuration
 options.
+
+### Strict template type checking
+
+GhostVue's published types support `vueCompilerOptions.strictTemplates` in
+vue-tsc. Vue has no types for `data-*` attributes, so the theme utility
+attributes are typed by GhostVue itself, and those types apply only when they
+are part of your program:
+
+- `data-gradient` and `data-material` load with `@ghostvue/themes`, so any
+  file that imports from it brings them in. An app that imports components
+  only from `@ghostvue/themes/components` or `@ghostvue/vue` needs the first
+  reference below.
+- `data-layout`, `data-layout-gap` and `--ghost-layout-min` from the
+  [layout utilities](/themes/layout#typing) are opt-in and need the second
+  reference.
+
+Add the lines once to a declaration file that your `tsconfig.json` includes,
+such as `env.d.ts`:
+
+```ts
+// env.d.ts
+/// <reference types="@ghostvue/themes" />
+/// <reference types="@ghostvue/themes/layout" />
+```
+
+See [data and utility attributes](/standards/typescript#data-and-utility-attributes)
+for other `data-*` attributes.
 
 ## Try it from a checkout
 

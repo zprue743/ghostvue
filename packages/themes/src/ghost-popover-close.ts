@@ -6,7 +6,7 @@ import {
   type GhostPopoverCloseExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostPopoverCloseComponent = defineComponent({
   name: 'GhostPopoverClose',
@@ -52,9 +52,10 @@ const GhostPopoverCloseComponent = defineComponent({
 
 /** Themed {@link GhostPopoverClose} wrapper. */
 export const GhostPopoverClose =
-  GhostPopoverCloseComponent as GhostThemedComponent<
+  GhostPopoverCloseComponent as GhostThemedPolymorphicComponent<
     typeof GhostPopoverCloseComponent,
-    typeof GhostUnstyledPopoverClose
+    GhostPopoverCloseElement,
+    'button'
   >
 
 export type { GhostPopoverCloseElement, GhostPopoverCloseExposed }

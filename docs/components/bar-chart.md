@@ -1,0 +1,380 @@
+# GhostBarChart
+
+`GhostBarChart` is a headless, native SVG bar chart for a few series over an
+ordered set of points, such as findings by status for each scan. It draws
+stacked columns or stacked rows, and plain bars when there is one series.
+Every value can be inspected with a keyboard, a pointer, touch or a screen
+reader, and, when your app opts in, **activated**, so your app can open the
+matching records.
+
+Import it from `@ghostvue/vue`. It is headless, so it ships structure, ARIA
+and positions but no colors: bring your own CSS through the
+[styling hooks](#styling). The full contract is the
+[GhostBarChart specification](/specs/bar-chart). The component is
+`experimental`.
+
+<GhostExample id="bar-chart/findings-by-status" />
+
+Hover a column, or `Tab` into the plot and use the arrow keys. The readout
+lists every status and the total. Scan 3 has no Accepted count, so its total
+says "incomplete" and a dashed line caps the column. Scan 6 found nothing, so
+it shows a line on the baseline.
+
+## Bar or line chart? {#which-chart}
+
+Both charts take the same `points` and `series`, so you can pass one dataset
+to either.
+
+- Use a **bar chart** to show what a total is made of, or to compare a few
+  categories. Bars always start at zero.
+- Use a [line chart](./line-chart.md) to show how values change over many
+  points, or to compare series that do not add up to a total.
+
+## Data {#data}
+
+```ts
+import type { BarChartPoint, BarChartSeries } from '@ghostvue/vue'
+
+const points: BarChartPoint[] = [
+  { key: 'scan-3', label: 'Scan 3', description: 'Dec 8' },
+  { key: 'scan-4', label: 'Scan 4', description: 'Dec 11' },
+]
+
+const series: BarChartSeries[] = [
+  {
+    key: 'open',
+    label: 'Open',
+    values: [
+      { pointKey: 'scan-3', value: 7 },
+      { pointKey: 'scan-4', value: 5 },
+    ],
+  },
+  // No entry for scan-3: a missing value, not a zero.
+  {
+    key: 'accepted',
+    label: 'Accepted',
+    values: [{ pointKey: 'scan-4', value: 3 }],
+  },
+]
+```
+
+- `points` are the columns (start to end) or rows (top to bottom), in array
+  order. `label` is the axis label, the readout heading and the table row
+  header. The optional `description` is added to cell names and the row header.
+- Each series lists sparse `values` keyed by `pointKey`, in any order. **Missing
+  means no entry.**
+- Your records may carry extra fields. The chart is generic over them, never
+  changes them, and hands them back in `activate`, `activatable`,
+  `formatValue` and the `readout` slot without casts.
+- Duplicate keys, a second value for the same point, a value for an unknown
+  point and a value that is not finite are dropped. The first occurrence wins,
+  and development builds warn ([GHOST150–GHOST152](../warnings.md)).
+
+## Columns and rows {#orientation}
+
+`orientation="vertical"` (the default) draws columns. `orientation="horizontal"`
+draws rows, which leave more room for long labels. One series needs no legend
+and no totals, so the chart leaves them out.
+
+<GhostExample id="bar-chart/severity-rows" />
+
+Point labels are one line of text and are not shortened. Raise
+`--ghost-bar-chart-point-axis-size` when row labels are long. Give the plot a
+height in CSS; for rows, use a height per row.
+
+## Stacking order, scale and totals {#stacking}
+
+**Series stack in reading order.** The first series is at the top of a column
+or at the start of a row. The legend, the readout, the table and the arrow keys
+use the same order, so `ArrowDown` in a column moves to the segment below. To
+put a series on the baseline of a column, list it last.
+
+Negative values stack on the other side of the baseline.
+
+The value axis always includes zero and ends on a rounded tick. Pass
+`valueDomain` to fix the range, for example `[0, 100]`, or to give two charts
+the same scale. A range without zero is not used, and development builds warn
+([GHOST154](../warnings.md#ghost154)), because the length of a bar would no
+longer show its value. A bar that runs past a fixed range is cut off at the
+plot edge with `data-clipped`; its name and table text still state the value.
+
+With two or more series, the total at each point is part of every cell name,
+the readout and the table. Set `:totals="false"` when a sum has no meaning, such
+as for averages.
+
+## Zero and missing values {#zero-and-missing}
+
+In a stack, a zero and a missing value both just make the bar shorter, so the
+chart tells them apart:
+
+- A **zero** has a cell named "Open, Scan 6, Dec 18: 0". When every value at a
+  point is zero, a solid line marks the baseline (`zero-mark`).
+- A **missing** value has a cell named "No data" that covers the whole column or
+  row. The total says "12, incomplete", and a dashed line marks the end of the
+  bar (`incomplete-mark`).
+
+## Keyboard {#keyboard}
+
+The plot is one `Tab` stop. In `toggle` mode the "Show exact values" button is
+the next one; table buttons are never in the Tab order.
+
+| Key                        | Columns (`vertical`)                                                                                   | Rows (`horizontal`)                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `ArrowRight` / `ArrowLeft` | Next or previous point, same series.                                                                   | Next or previous series, same point. |
+| `ArrowDown` / `ArrowUp`    | Next or previous series, same point.                                                                   | Next or previous point, same series. |
+| `Home` / `End`             | First or last point, same series.                                                                      | First or last series, same point.    |
+| `Ctrl+Home` / `Ctrl+End`   | First point of the first series, or last point of the last series.                                     | Same.                                |
+| `Enter`                    | Activate an activatable value; otherwise announce why there is nothing to open.                        | Same.                                |
+| `Escape`                   | Hide the readout while it shows. Otherwise not handled, so an enclosing dialog or drawer still closes. | Same.                                |
+
+Movement stops at the edges. In right-to-left layouts `ArrowRight` and
+`ArrowLeft` swap.
+
+## Activation and drill-down {#activation}
+
+Set `activatable` to `true`, or to a function of the measured value, and listen
+for `activate`. The payload has the same members as the
+[line chart's](./line-chart.md#activation): the series and point keys, your own
+records, the value the chart showed, and `origin`.
+
+```vue
+<GhostBarChart
+  ref="chart"
+  label="Findings by status"
+  :points="scans"
+  :series="statuses"
+  :activatable="(observation) => observation.value > 0"
+  :opened-point="opened"
+  @activate="open"
+/>
+```
+
+`activate` is emitted after focus is on the activated cell or table button, so
+your handler can move focus. Set `openedPoint` while your app shows the
+records. To come back, call
+`focusPoint(activation, { origin: activation.origin })` on the template ref. The
+line chart guide shows the same pattern for
+[an inline table, a route and a dialog](./line-chart.md#activation).
+
+If `orientation` can change while a dialog is open, call `focusPoint` when the
+dialog closes, because the cells are new elements.
+
+## Pointer, touch and screen readers {#pointer}
+
+- **Hover** inspects the column or row nearest the pointer and the segment under
+  it. Focus does not move.
+- **Mouse and pen.** A press focuses that value, and activates it when the press
+  is inside its box. The grid has `data-press-activates` while a press would
+  activate: use it for `cursor: pointer`.
+- **Touch.** A first tap focuses. A second tap on the focused value activates
+  it. Segments shorter than 24 pixels also take taps close to them.
+- **Zeros and thin segments.** A pointer cannot reach a zero that shares its bar
+  with other values, and a very thin segment is hard to press with a mouse. The
+  keyboard and the values table reach every value.
+- **Screen readers and voice control.** A bare `click` on a cell acts on exactly
+  that cell.
+
+## The readout {#readout}
+
+The readout lists every series and the total at the inspected point. It sits in
+a band above the plotting region whose height is always reserved, so it never
+covers a bar. The inspection lasts while the pointer is inside the plot, so in a
+row chart you can move sideways off the bars and then up to the readout.
+`Escape` hides it until the inspected value changes.
+
+Replace its content with the `readout` slot, which receives `point`, `rows`,
+`total` and `activeSeriesKey`. Keep it non-interactive: the readout is
+`aria-hidden`, because the focused cell already says the same.
+
+## The values table {#values-table}
+
+The chart renders an exact-values `<table>`: rows are points, columns are
+series, and the last column is the total. By default it sits behind a
+disclosure button (`valuesTable="toggle"`); bind `v-model:values-table-open` to
+control it. `valuesTable="visible"` always shows it, without a button.
+
+## Patterns and colors {#patterns}
+
+Each series has a fill pattern as well as a color: solid, diagonal, dots,
+crosshatch, reverse diagonal and stripes, in that order. The pattern lets a
+reader match a segment to the legend without telling colors apart. Set `pattern`
+on a series to choose one, or `pattern: 'solid'` to turn it off. After six
+series the patterns repeat, and development builds warn
+([GHOST155](../warnings.md#ghost155)).
+
+Bars and patterns are drawn with `currentColor`, so an unstyled chart is
+readable. Color series by `data-series-index`, which is on the series group, its
+legend item and its readout row:
+
+```css
+.my-chart [data-series-index='0'] {
+  color: var(--ghost-chart-series-0);
+}
+.my-chart [data-series-index='1'] {
+  color: var(--ghost-chart-series-1);
+}
+.my-chart [data-series-index='2'] {
+  color: var(--ghost-chart-series-2);
+}
+.my-chart [data-series-index='3'] {
+  color: var(--ghost-chart-series-3);
+}
+/* Text keeps the text color, so series colors need only 3:1 contrast. */
+.my-chart [data-part='legend-item'] > span,
+.my-chart [data-part='readout-row'] {
+  color: var(--ghost-surface-fg);
+}
+```
+
+See [chart colors](../architecture/tokens.md#chart-colors) for these tokens and
+the ones to use for grid lines, labels and status. To color single bars, such as
+one severity in a row chart, use `data-point-index` on a solid series:
+
+```css
+.my-chart [data-part='bar'][data-point-index='0'] {
+  color: var(--ghost-text-danger);
+}
+```
+
+## Styling hooks {#styling}
+
+The focused cell's own box is the focus indicator: style
+`[data-part='cell'][data-focus-visible]` with at least 3:1 contrast against the
+bars and the surface. The examples use an outline with a ring in the surface
+color inside it, and set the drawing to `CanvasText` under
+`@media (forced-colors: active)`. They carry a complete stylesheet to copy.
+
+The chart reads the `--ghost-bar-chart-*` lengths below from the root once per
+measurement, in pixels, and sets `--ghost-bar-chart-readout-x` on the readout.
+
+<!-- @generated docs-api:styling/ghost-bar-chart begin -->
+
+<!-- Source: styling in packages/vue/manifests/ghost-bar-chart.manifest.json. Run pnpm docs:api:write after they change. -->
+
+Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
+
+| Component       | Hook                                    | Description                                                                                                                                                                      |
+| --------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostBarChart` | `data-part="root"`                      | Outer element. Native attributes, class and style land here. Carries data-orientation and data-dir.                                                                              |
+| `GhostBarChart` | `data-part="legend"`                    | The series legend, a &lt;ul&gt; named by messages.legendLabel. Rendered with two or more series.                                                                                 |
+| `GhostBarChart` | `data-part="legend-item"`               | One legend entry: a decorative sample and the series label.                                                                                                                      |
+| `GhostBarChart` | `data-part="legend-sample"`             | aria-hidden SVG sample of the series fill pattern.                                                                                                                               |
+| `GhostBarChart` | `data-part="summary"`                   | Visually hidden summary before the grid, referenced by the grid's aria-describedby.                                                                                              |
+| `GhostBarChart` | `data-part="plot"`                      | Plot frame holding the drawing, the readout band and the grid layer. Give it a height in CSS; the chart measures it.                                                             |
+| `GhostBarChart` | `data-part="drawing"`                   | The decorative, aria-hidden &lt;svg&gt;. Bars and patterns use currentColor.                                                                                                     |
+| `GhostBarChart` | `data-part="axis-point"`                | Group of point labels and the point-axis title.                                                                                                                                  |
+| `GhostBarChart` | `data-part="axis-value"`                | Group of value ticks, grid lines and the value-axis title.                                                                                                                       |
+| `GhostBarChart` | `data-part="axis-title"`                | pointLabel or valueLabel text inside its axis group.                                                                                                                             |
+| `GhostBarChart` | `data-part="tick"`                      | One tick label. Value ticks use formatValue; point labels are thinned to the space they have.                                                                                    |
+| `GhostBarChart` | `data-part="gridline"`                  | Line across the bars at a value tick.                                                                                                                                            |
+| `GhostBarChart` | `data-part="baseline"`                  | Line at zero.                                                                                                                                                                    |
+| `GhostBarChart` | `data-part="guide"`                     | Rectangle behind the bar of the inspected point.                                                                                                                                 |
+| `GhostBarChart` | `data-part="series"`                    | Group of one series' bars and its fill pattern.                                                                                                                                  |
+| `GhostBarChart` | `data-part="bar"`                       | One segment, for a value that is not zero.                                                                                                                                       |
+| `GhostBarChart` | `data-part="zero-mark"`                 | Solid line on the baseline at a point whose values are all zero.                                                                                                                 |
+| `GhostBarChart` | `data-part="incomplete-mark"`           | Dashed line past the end of the bar at a point where a series has no value.                                                                                                      |
+| `GhostBarChart` | `data-part="grid"`                      | The role="grid" layer over the plotting region. Receives every pointer, click and key event; touch-action is pan-y.                                                              |
+| `GhostBarChart` | `data-part="row"`                       | One series in vertical, or one point in horizontal (role="row").                                                                                                                 |
+| `GhostBarChart` | `data-part="cell"`                      | One value (role="gridcell"): a box over its segment, at least 24 pixels on each side, or the whole band of a missing value. The roving focus target and its own focus indicator. |
+| `GhostBarChart` | `data-part="readout-band"`              | Band above the plotting region that holds the readout. Its height is reserved whether or not the readout shows.                                                                  |
+| `GhostBarChart` | `data-part="readout"`                   | aria-hidden readout listing every series and the total at the inspected point. Holds the readout slot.                                                                           |
+| `GhostBarChart` | `data-part="readout-heading"`           | Default readout heading: the point label.                                                                                                                                        |
+| `GhostBarChart` | `data-part="readout-row"`               | Default readout row: a series label and its value or "No data".                                                                                                                  |
+| `GhostBarChart` | `data-part="readout-total"`             | Default readout total, when totals are shown.                                                                                                                                    |
+| `GhostBarChart` | `data-part="status"`                    | Visually hidden role="status" element that carries announcements.                                                                                                                |
+| `GhostBarChart` | `data-part="table-toggle"`              | Native disclosure button for the values table in toggle mode.                                                                                                                    |
+| `GhostBarChart` | `data-part="table"`                     | The exact-values &lt;table&gt;: rows are points, columns are series, then the total.                                                                                             |
+| `GhostBarChart` | `data-part="table-button"`              | Native button (tabindex="-1") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext.                                           |
+| `GhostBarChart` | `data-part="empty"`                     | Focusable (tabindex="-1") empty state when points or series are empty. Holds the empty slot.                                                                                     |
+| `GhostBarChart` | `data-state="data-orientation"`         | On root: vertical or horizontal.                                                                                                                                                 |
+| `GhostBarChart` | `data-state="data-dir"`                 | On root: ltr or rtl, the plot and arrow direction.                                                                                                                               |
+| `GhostBarChart` | `data-state="data-series-index"`        | On series, legend-item and readout-row: 0-based series position, for coloring series.                                                                                            |
+| `GhostBarChart` | `data-state="data-pattern"`             | On series, legend-item and readout-row: the series fill pattern.                                                                                                                 |
+| `GhostBarChart` | `data-state="data-point-index"`         | On bar and cell: 0-based point position, for coloring single bars of a solid series.                                                                                             |
+| `GhostBarChart` | `data-state="data-missing"`             | On cell: the series has no value at the point.                                                                                                                                   |
+| `GhostBarChart` | `data-state="data-activatable"`         | On cell and bar: the value can be activated.                                                                                                                                     |
+| `GhostBarChart` | `data-state="data-opened"`              | On cell and table-button: the value is openedPoint (also aria-current="true").                                                                                                   |
+| `GhostBarChart` | `data-state="data-inspected"`           | On cell and bar: the value the readout is about.                                                                                                                                 |
+| `GhostBarChart` | `data-state="data-focus-visible"`       | On cell: focused and the browser reports :focus-visible.                                                                                                                         |
+| `GhostBarChart` | `data-state="data-clipped"`             | On bar: the segment runs past a fixed valueDomain and is cut off at the plot edge.                                                                                               |
+| `GhostBarChart` | `data-state="data-incomplete"`          | On readout-total: a series has no value at the point.                                                                                                                            |
+| `GhostBarChart` | `data-state="data-press-activates"`     | On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer.                                                                            |
+| `GhostBarChart` | `data-state="data-side"`                | On readout: start or end, the half of the plot it is anchored in.                                                                                                                |
+| `GhostBarChart` | `data-state="data-open"`                | On table-toggle: the table is open.                                                                                                                                              |
+| `GhostBarChart` | `--ghost-bar-chart-point-axis-size`     | Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal.                                                                                          |
+| `GhostBarChart` | `--ghost-bar-chart-value-axis-size`     | Read by the chart: room for value ticks. Default 40px in vertical, 28px in horizontal.                                                                                           |
+| `GhostBarChart` | `--ghost-bar-chart-tick-spacing`        | Read by the chart: minimum distance between point labels in vertical. Default 56px.                                                                                              |
+| `GhostBarChart` | `--ghost-bar-chart-bar-max-size`        | Read by the chart: largest bar thickness. Default 48px.                                                                                                                          |
+| `GhostBarChart` | `--ghost-bar-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                                 |
+| `GhostBarChart` | `--ghost-bar-chart-readout-x`           | Set on the readout: the inspected column, or the end of the inspected row's bar, as a percentage of the plot width.                                                              |
+
+The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`; you can select on them too.
+
+<!-- @generated docs-api:styling/ghost-bar-chart end -->
+
+## RTL and server rendering {#rtl-ssr}
+
+With `dir="rtl"`, columns run from right to left, and rows grow from the right.
+Without `dir`, the chart reads the root's computed direction after mount.
+
+Server rendering lays out at `initialSize` (`640 × 320` by default), and the
+first client render matches it, so markup hydrates without mismatches. After
+mount the chart measures the plot and lays out again in the next frame.
+
+## Performance {#performance}
+
+The chart supports up to 8 series × 60 points. Layout work is linear in
+series × points and runs once per data or size change. Moving focus or the
+pointer does not lay out again.
+
+## API
+
+<!-- @generated docs-api:vue/ghost-bar-chart begin -->
+
+<!-- Source: packages/vue/manifests/ghost-bar-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+| Prop              | Type                                                                                      | Default                         | Description                                                                                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activatable`     | `((observation: BarChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing values never are. Called during render: keep it synchronous and side-effect free.                           |
+| `dir`             | `LineChartDirection`                                                                      | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                     |
+| `formatValue`     | `((value: number, observation?: BarChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table, totals and value ticks. `observation` is `undefined` for totals and ticks. Defaults to `Intl.NumberFormat(locale)`.         |
+| `initialSize`     | `LineChartSize`                                                                           | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                  |
+| `label`           | `string`                                                                                  | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                 |
+| `locale`          | `string`                                                                                  | `"en-US"`                       | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                        |
+| `messages`        | `Partial<BarChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                   |
+| `openedPoint`     | `LineChartPointRef`                                                                       | —                               | The value whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored. |
+| `orientation`     | `BarChartOrientation`                                                                     | `"vertical"`                    | `vertical` draws columns; `horizontal` draws rows.                                                                                                          |
+| `pointLabel`      | `string`                                                                                  | —                               | Visible title of the point axis and the table's first column header (`messages.pointColumn` when unset).                                                    |
+| `points`          | `readonly TPoint[]`                                                                       | Required                        | Ordered columns (start to end) or rows (top to bottom), shared by every series.                                                                             |
+| `series`          | `readonly TSeries[]`                                                                      | Required                        | App-owned series. Order is stack, legend, readout and table column order: the first series is at the top of a column or the start of a row.                 |
+| `totals`          | `boolean`                                                                                 | `true`                          | Shows the total at each point in cell names, the readout and the table. No effect with one series. Turn it off when a sum has no meaning.                   |
+| `valueDomain`     | `readonly [number, number]`                                                               | —                               | Fixed value range, such as `[0, 100]`, or one range shared by two charts. Must include 0. Automatic when omitted.                                           |
+| `valueLabel`      | `string`                                                                                  | —                               | Visible title of the value axis. Not part of cell names; put units in `formatValue`.                                                                        |
+| `valuesTable`     | `'toggle' \| 'visible'`                                                                   | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                |
+| `valuesTableOpen` | `boolean`                                                                                 | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.             |
+
+| Event      | Payload                               | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activate` | `BarChartActivation<TSeries, TPoint>` | Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again. |
+
+| Slot      | Slot props | Description                                                                          |
+| --------- | ---------- | ------------------------------------------------------------------------------------ |
+| `empty`   | —          | Replaces the empty-state content (`messages.empty` by default).                      |
+| `readout` | —          | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
+
+<!-- @generated docs-api:vue/ghost-bar-chart end -->
+
+### Template ref {#template-ref}
+
+- `focusPoint(ref, { origin })` focuses a value's plot cell, or its table button
+  with `origin: 'table'` while the table is open, and makes it the plot's Tab
+  stop. Missing values can be focused. Returns `false` when the keys are not
+  rendered. After changing props, call it after `nextTick()`.
+- `focusPlot()` focuses the plot's current Tab stop, or returns `false` when
+  nothing is charted.
+
+## Not in this release {#not-yet}
+
+Side-by-side bars, 100% stacking, values printed on the bars, reference lines,
+interactive legends, and a themed `GhostBarChart` in `@ghostvue/themes`. See the
+specification's [non-goals](/specs/bar-chart#non-goals).

@@ -121,8 +121,10 @@ function markEdited(): void {
                 <GhostSelectValue />
                 <svg
                   class="billing__chevron"
+                  data-part="expand-indicator"
                   viewBox="0 0 16 16"
                   aria-hidden="true"
+                  focusable="false"
                 >
                   <path d="m4 6 4 4 4-4" />
                 </svg>
@@ -159,8 +161,10 @@ function markEdited(): void {
                   <GhostSelectValue />
                   <svg
                     class="billing__chevron"
+                    data-part="expand-indicator"
                     viewBox="0 0 16 16"
                     aria-hidden="true"
+                    focusable="false"
                   >
                     <path d="m4 6 4 4 4-4" />
                   </svg>
@@ -191,8 +195,10 @@ function markEdited(): void {
                   <GhostSelectValue />
                   <svg
                     class="billing__chevron"
+                    data-part="expand-indicator"
                     viewBox="0 0 16 16"
                     aria-hidden="true"
+                    focusable="false"
                   >
                     <path d="m4 6 4 4 4-4" />
                   </svg>
@@ -230,8 +236,10 @@ function markEdited(): void {
                 <GhostSelectValue />
                 <svg
                   class="billing__chevron"
+                  data-part="expand-indicator"
                   viewBox="0 0 16 16"
                   aria-hidden="true"
+                  focusable="false"
                 >
                   <path d="m4 6 4 4 4-4" />
                 </svg>
@@ -260,8 +268,10 @@ function markEdited(): void {
                 <GhostSelectValue />
                 <svg
                   class="billing__chevron"
+                  data-part="expand-indicator"
                   viewBox="0 0 16 16"
                   aria-hidden="true"
+                  focusable="false"
                 >
                   <path d="m4 6 4 4 4-4" />
                 </svg>
@@ -342,7 +352,11 @@ function markEdited(): void {
   overflow-wrap: anywhere;
 }
 
-/* Decorative; inherits the trigger color, including the disabled tone. */
+/*
+ * Decorative stroked chevron. `data-part="expand-indicator"` on a direct child
+ * of the trigger replaces the themed trigger's default mark, so it is not
+ * drawn twice. Inherits the trigger color, including the disabled tone.
+ */
 .billing__chevron {
   block-size: 1em;
   fill: none;

@@ -767,6 +767,56 @@ GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches a
 
 Related: [./components/navigation-shell.md#choose-a-breakpoint](./components/navigation-shell.md#choose-a-breakpoint)
 
+<!-- Reserved range GHOST150–GHOST159: GhostBarChart -->
+
+## GHOST150
+
+**Warning:** Duplicate GhostBarChart key
+
+GhostBarChart has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.
+
+Related: [./components/bar-chart.md](./components/bar-chart.md)
+
+## GHOST151
+
+**Warning:** Duplicate GhostBarChart value
+
+GhostBarChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.
+
+Related: [./components/bar-chart.md](./components/bar-chart.md)
+
+## GHOST152
+
+**Warning:** GhostBarChart value dropped
+
+GhostBarChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").
+
+Related: [./components/bar-chart.md](./components/bar-chart.md)
+
+## GHOST153
+
+**Warning:** GhostBarChart bar outside valueDomain
+
+GhostBarChart draws series "{series}" cut off at point "{point}": its value {value} stacks past valueDomain [{low}, {high}]. Its cell name and table text still state the value. Only the first cut-off bar is reported.
+
+Related: [./components/bar-chart.md](./components/bar-chart.md)
+
+## GHOST154
+
+**Warning:** GhostBarChart valueDomain cannot be used
+
+GhostBarChart valueDomain [{low}, {high}] is not two finite numbers in ascending order that include 0, so the automatic domain is used. Bars start at zero, so a range without it would misstate their length.
+
+Related: [./components/bar-chart.md](./components/bar-chart.md)
+
+## GHOST155
+
+**Warning:** GhostBarChart fill patterns repeat
+
+GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.
+
+Related: [./components/bar-chart.md](./components/bar-chart.md)
+
 <!-- Reserved range GHOST160–GHOST160: Shared hover triggers -->
 
 ## GHOST160

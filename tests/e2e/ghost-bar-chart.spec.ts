@@ -1,0 +1,549 @@
+import type { CDPSession, Locator, Page } from '@playwright/test'
+
+import { axeScan, expectNoAxeViolations } from '../support/axe'
+import { waitForExamplePreview } from '../support/examples'
+import {
+  expect,
+  gotoPlayground,
+  playgroundAxeScope,
+  playgroundTest as test,
+} from '../support/playground'
+
+/*
+ * GhostBarChart browser evidence (docs/components/bar-chart-spec.md, "Test
+ * plan", browser tests). Keys are pressed for real and focus is asserted with
+ * toBeFocused() and ARIA names. Pointer cases press the drawn bars with the
+ * mouse and, through the Chrome DevTools Protocol, with touch.
+ */
+
+const STATUS = 'Findings by status'
+const AGE = 'Open findings by severity and age'
+
+const OPEN_1 = 'Open, Scan 1, Dec 1: 9, total 14'
+const ACCEPTED_2 = 'Accepted, Scan 2, Dec 4: 2, total 14'
+const ACCEPTED_3 = 'Accepted, Scan 3, Dec 8: No data, total 12, incomplete'
+
+async function openExample(
+  page: Page,
+  playgroundUrl: string,
+  id: 'bar-chart/findings-by-status' | 'bar-chart/severity-rows',
+  chart: string,
+): Promise<{ preview: Locator; root: Locator; grid: Locator }> {
+  const preview = await waitForExamplePreview(page, playgroundUrl, id)
+  const grid = preview.getByRole('grid', { name: chart, exact: true })
+  await expect(grid).toBeVisible()
+  const root = preview
+    .locator('[data-ghost-bar-chart]')
+    .filter({ has: page.getByRole('grid', { name: chart, exact: true }) })
+  // Wait for the measured layout so pointer targets are final.
+  await expect(root.locator('[data-part="drawing"]')).not.toHaveAttribute(
+    'viewBox',
+    '0 0 640 320',
+  )
+  return { preview, root, grid }
+}
+
+function cell(scope: Locator, name: string): Locator {
+  return scope.getByRole('gridcell', { name, exact: true })
+}
+
+/** Focuses the plot's Tab stop and presses keys, never by clicking. */
+async function focusPlot(page: Page, grid: Locator, keys: string[] = []) {
+  await grid.locator('[tabindex="0"]').focus()
+  for (const key of keys) await page.keyboard.press(key)
+}
+
+/** The drawn bar of a series at a point, by index. */
+function bar(root: Locator, seriesIndex: number, pointIndex: number): Locator {
+  return root.locator(
+    `[data-part="series"][data-series-index="${String(seriesIndex)}"] [data-part="bar"][data-point-index="${String(pointIndex)}"]`,
+  )
+}
+
+/* Focusing can scroll the page, so measure right before pressing. */
+async function center(target: Locator): Promise<{ x: number; y: number }> {
+  await target.scrollIntoViewIfNeeded()
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Target is not rendered')
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+async function tap(cdp: CDPSession, point: { x: number; y: number }) {
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ ...point, id: 1 }],
+  })
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  })
+}
+
+test.describe('GhostBarChart @component:GhostBarChart', () => {
+  test('vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/findings-by-status',
+      STATUS,
+    )
+    const toggle = preview.getByRole('button', { name: 'Show exact values' })
+    await toggle.focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(cell(grid, OPEN_1)).toBeFocused()
+    await expect(cell(grid, OPEN_1)).toHaveAttribute('data-focus-visible', '')
+    await expect(root.locator('[data-part="readout-heading"]')).toHaveText(
+      'Scan 1',
+    )
+
+    // Edges stop, and the page does not scroll.
+    const scrollBefore = await page.evaluate(() => window.scrollY)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowUp')
+    await expect(cell(grid, OPEN_1)).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore)
+
+    // Down goes to the next segment on screen.
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
+    await expect(cell(grid, ACCEPTED_2)).toBeFocused()
+    const open = await center(bar(root, 0, 1))
+    const accepted = await center(bar(root, 1, 1))
+    expect(accepted.y).toBeGreaterThan(open.y)
+
+    await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, ACCEPTED_3)).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('ArrowLeft')
+    await expect(cell(grid, 'Open, Scan 2, Dec 4: 8, total 14')).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(cell(grid, 'Open, Scan 8, Dec 29: 2, total 18')).toBeFocused()
+    await page.keyboard.press('Home')
+    await expect(cell(grid, OPEN_1)).toBeFocused()
+    await page.keyboard.press('Control+End')
+    await expect(
+      cell(grid, 'Fixed, Scan 8, Dec 29: 12, total 18'),
+    ).toBeFocused()
+    await page.keyboard.press('Control+Home')
+    await expect(cell(grid, OPEN_1)).toBeFocused()
+
+    // One Tab stop: Tab leaves, Shift+Tab returns to the remembered cell.
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(cell(grid, 'Open, Scan 2, Dec 4: 8, total 14')).toBeFocused()
+  })
+
+  test('horizontal keys follow the rows, and RTL swaps Left and Right', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/severity-rows',
+      AGE,
+    )
+    await focusPlot(page, grid)
+    await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, '7 to 30 days, Critical: 1, total 3')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(cell(grid, '7 to 30 days, High: 5, total 14')).toBeFocused()
+    // The next series is the next segment along the row.
+    const middle = await center(bar(root, 1, 1))
+    await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, 'Over 30 days, High: 3, total 14')).toBeFocused()
+    expect((await center(bar(root, 2, 1))).x).toBeGreaterThan(middle.x)
+    await page.keyboard.press('Home')
+    await expect(cell(grid, 'Under 7 days, High: 6, total 14')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(cell(grid, 'Under 7 days, High: 6, total 14')).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(cell(grid, 'Over 30 days, High: 3, total 14')).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(cell(grid, 'Over 30 days, Critical: 0, total 3')).toBeFocused()
+    await page.keyboard.press('Control+End')
+    await expect(cell(grid, 'Over 30 days, Low: 5, total 9')).toBeFocused()
+    await page.keyboard.press('Control+Home')
+    await expect(cell(grid, 'Under 7 days, Critical: 2, total 3')).toBeFocused()
+
+    // RTL, from the page's computed direction.
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    // The direction is read again with each measurement.
+    await page.setViewportSize({ width: 700, height: 720 })
+    await expect(root).toHaveAttribute('data-dir', 'rtl')
+    await page.keyboard.press('ArrowLeft')
+    await expect(cell(grid, '7 to 30 days, Critical: 1, total 3')).toBeFocused()
+    expect((await center(bar(root, 1, 1))).x).toBeLessThan(
+      (await center(bar(root, 0, 1))).x,
+    )
+    await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, 'Under 7 days, Critical: 2, total 3')).toBeFocused()
+  })
+
+  test('Enter opens a value and says why a missing one cannot open', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/findings-by-status',
+      STATUS,
+    )
+    const status = root.locator('[data-part="status"]')
+    await focusPlot(page, grid, ['ArrowRight', 'ArrowDown', 'ArrowRight'])
+    await expect(cell(grid, ACCEPTED_3)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText(
+      'No data for Accepted, Scan 3. There is nothing to open.',
+    )
+    await expect(cell(grid, ACCEPTED_3)).toBeFocused()
+
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+    await expect(
+      preview.getByRole('heading', { name: 'Accepted findings, Scan 2' }),
+    ).toBeFocused()
+    await expect(preview.getByRole('listitem')).toHaveCount(5)
+    await expect(cell(grid, ACCEPTED_2)).toHaveAttribute('aria-current', 'true')
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(cell(grid, ACCEPTED_2)).toBeFocused()
+
+    // Scan 6 has only zeros, which this chart does not open.
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('ArrowLeft')
+    await expect(
+      cell(grid, 'Accepted, Scan 6, Dec 18: 0, total 0'),
+    ).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Accepted, Scan 6 cannot be opened.')
+  })
+
+  test('readout: hover, the sideways path to the band, and Escape', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/severity-rows',
+      AGE,
+    )
+    const readout = root.locator('[data-part="readout"]')
+    const heading = root.locator('[data-part="readout-heading"]')
+    const medium = await center(bar(root, 1, 2))
+    await page.mouse.move(medium.x, medium.y)
+    await expect(heading).toHaveText('Medium')
+    await expect(root.locator('[data-part="readout-row"]')).toHaveText([
+      'Under 7 days 8',
+      '7 to 30 days 12',
+      'Over 30 days 7',
+    ])
+    await expect(root.locator('[data-part="readout-total"]')).toHaveText(
+      'Total 27',
+    )
+    // It stays inside its band, so it covers no bar and no legend item.
+    const band = await root.locator('[data-part="readout-band"]').boundingBox()
+    const box = await readout.boundingBox()
+    const gridBox = await grid.boundingBox()
+    if (!band || !box || !gridBox) throw new Error('Readout is not rendered')
+    expect(box.y).toBeGreaterThanOrEqual(band.y - 0.5)
+    expect(box.y + box.height).toBeLessThanOrEqual(band.y + band.height + 0.5)
+
+    // Sideways into the label area, up beside the rows, then onto the readout.
+    await page.mouse.move(gridBox.x - 20, medium.y, { steps: 6 })
+    await page.mouse.move(gridBox.x - 20, box.y + box.height / 2, { steps: 6 })
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+      steps: 6,
+    })
+    await expect(heading).toHaveText('Medium')
+
+    // Straight up crosses other rows, so it changes the inspected one.
+    await page.mouse.move(medium.x, medium.y)
+    const high = await center(bar(root, 1, 1))
+    await page.mouse.move(high.x, high.y)
+    await expect(heading).toHaveText('High')
+
+    // Escape hides it with focus outside the plot, until the row changes.
+    await page.keyboard.press('Escape')
+    await expect(readout).toHaveCount(0)
+    await page.mouse.move(medium.x, medium.y)
+    await expect(heading).toHaveText('Medium')
+    // Leaving the plot frame ends the inspection.
+    await page.mouse.move(gridBox.x, gridBox.y + gridBox.height + 200)
+    await expect(readout).toHaveCount(0)
+  })
+
+  test('a mouse press opens the segment under it; beside a bar it only focuses', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/findings-by-status',
+      STATUS,
+    )
+    for (const [seriesIndex, label] of [
+      [0, 'Open'],
+      [1, 'Accepted'],
+      [2, 'Fixed'],
+    ] as const) {
+      const point = await center(bar(root, seriesIndex, 7))
+      await page.mouse.move(point.x, point.y)
+      await expect(grid).toHaveAttribute('data-press-activates', '')
+      await page.mouse.click(point.x, point.y)
+      await expect(
+        preview.getByRole('heading', { name: `${label} findings, Scan 8` }),
+      ).toBeFocused()
+    }
+    // Beside the bar, still in its column.
+    const fixed = bar(root, 2, 7)
+    const point = await center(fixed)
+    const box = await fixed.boundingBox()
+    if (!box) throw new Error('Bar is not rendered')
+    await page.mouse.move(box.x - 12, point.y)
+    await expect(grid).not.toHaveAttribute('data-press-activates', '')
+    await page.mouse.click(box.x - 12, point.y)
+    await expect(
+      cell(grid, 'Fixed, Scan 8, Dec 29: 12, total 18'),
+    ).toBeFocused()
+  })
+
+  test('touch: a tap focuses a thin segment and a second tap opens it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Tall enough that focusing the results does not scroll the page.
+    await page.setViewportSize({ width: 1280, height: 1100 })
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/findings-by-status',
+      STATUS,
+    )
+    await expect(grid).toHaveCSS('touch-action', 'pan-y')
+    const cdp = await page.context().newCDPSession(page)
+    // Accepted at scan 1 is thinner than 24 pixels. Tap just past its edge.
+    const thin = bar(root, 1, 0)
+    const box = await thin.boundingBox()
+    if (!box) throw new Error('Bar is not rendered')
+    expect(box.height).toBeLessThan(20)
+    const point = { x: box.x + box.width / 2, y: box.y - 1 }
+    await tap(cdp, point)
+    await expect(
+      cell(grid, 'Accepted, Scan 1, Dec 1: 2, total 14'),
+    ).toBeFocused()
+    await expect(preview.getByRole('listitem').getByText('F-')).toHaveCount(0)
+    await tap(cdp, point)
+    await expect(
+      preview.getByRole('heading', { name: 'Accepted findings, Scan 1' }),
+    ).toBeFocused()
+  })
+
+  test('the values table opens a value and gets focus back', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/findings-by-status',
+      STATUS,
+    )
+    await preview.getByRole('button', { name: 'Show exact values' }).click()
+    const table = preview.getByRole('table', {
+      name: `${STATUS}, exact values`,
+    })
+    const row = table.getByRole('row').filter({ hasText: 'Scan 3, Dec 8' })
+    await expect(row.getByRole('cell').last()).toHaveText('12, incomplete')
+    // Chromium separates the visually hidden context with a space.
+    const button = row.getByRole('button', { name: /^5 ?, Fixed, Scan 3$/ })
+    await button.click()
+    await expect(
+      preview.getByRole('heading', { name: 'Fixed findings, Scan 3' }),
+    ).toBeFocused()
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(button).toBeFocused()
+  })
+
+  test('narrow and wide layouts keep the readout in its band', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [375, 960]) {
+      await page.setViewportSize({ width, height: 900 })
+      const { root, grid } = await openExample(
+        page,
+        playgroundUrl,
+        'bar-chart/findings-by-status',
+        STATUS,
+      )
+      await focusPlot(page, grid, ['ArrowRight', 'ArrowRight'])
+      const readout = await root.locator('[data-part="readout"]').boundingBox()
+      const band = await root
+        .locator('[data-part="readout-band"]')
+        .boundingBox()
+      if (!readout || !band) throw new Error('Readout is not rendered')
+      expect(readout.y).toBeGreaterThanOrEqual(band.y - 0.5)
+      expect(readout.y + readout.height).toBeLessThanOrEqual(
+        band.y + band.height + 0.5,
+      )
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true)
+    }
+  })
+
+  test('playground: negative values, orientation, RTL, fixed domain, empty state and dialogs', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const section = page.locator('section[aria-labelledby="bar-chart-heading"]')
+    await section.scrollIntoViewIfNeeded()
+    const grid = section.getByRole('grid', { name: 'Weekly change' })
+    const baseline = section.locator('[data-part="baseline"]')
+
+    // Added findings are above the baseline and removed ones below it.
+    const zero = await center(baseline)
+    expect((await center(bar(section, 0, 0))).y).toBeLessThan(zero.y)
+    expect((await center(bar(section, 2, 0))).y).toBeGreaterThan(zero.y)
+
+    // Changing the orientation keeps focus on the same value.
+    await focusPlot(page, grid, ['ArrowRight', 'ArrowDown'])
+    const reopened = cell(grid, 'Reopened, Week 2: 3, total 2')
+    await expect(reopened).toBeFocused()
+    await section.getByLabel('Orientation').evaluate((select) => {
+      if (!(select instanceof HTMLSelectElement)) return
+      select.value = 'horizontal'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await expect(grid).toHaveAttribute('aria-rowcount', '5')
+    await expect(reopened).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(cell(grid, 'Reopened, Week 3: 0, total 3')).toBeFocused()
+
+    await section.getByLabel('Bar direction').selectOption('rtl')
+    await focusPlot(page, grid, ['ArrowLeft'])
+    await expect(cell(grid, 'Fixed, Week 3: -4, total 3')).toBeFocused()
+
+    // A dialog opened from activate returns focus to the cell on close.
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', {
+      name: 'Opened Fixed, Week 3: -4',
+    })
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(cell(grid, 'Fixed, Week 3: -4, total 3')).toBeFocused()
+
+    await section.getByLabel('Fixed domain').check()
+    await expect(
+      section.locator('[data-part="bar"][data-clipped]').first(),
+    ).toBeAttached()
+    await section.getByLabel('No weeks').check()
+    await expect(section.locator('[data-part="empty"]')).toHaveText(
+      'No weeks to chart.',
+    )
+    await section.getByLabel('No weeks').uncheck()
+    await expectNoAxeViolations(page, {
+      include: playgroundAxeScope('bar-chart'),
+    })
+
+    // Escape inside a dialog: the first hides the readout, the dialog stays.
+    await section
+      .getByRole('button', { name: 'Open bar chart in a dialog' })
+      .click()
+    const chartDialog = page.getByRole('dialog', { name: 'Change by week' })
+    await focusPlot(
+      page,
+      chartDialog.getByRole('grid', { name: 'Change by week' }),
+    )
+    await expect(chartDialog.locator('[data-part="readout"]')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(chartDialog.locator('[data-part="readout"]')).toHaveCount(0)
+    await expect(chartDialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(chartDialog).toHaveCount(0)
+  })
+
+  test('forced colors keep bars, patterns and focus visible', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const { root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/findings-by-status',
+      STATUS,
+    )
+    const canvasText = await page.evaluate(() => {
+      const probe = document.createElement('span')
+      probe.style.color = 'CanvasText'
+      document.body.append(probe)
+      const { color } = getComputedStyle(probe)
+      probe.remove()
+      return color
+    })
+    for (const seriesIndex of [0, 1, 2]) {
+      await expect(bar(root, seriesIndex, 0)).toHaveCSS('stroke', canvasText)
+    }
+    // Series stay apart by pattern, which draws in the same color.
+    await expect(
+      root.locator('[data-part="series"] pattern path').first(),
+    ).toHaveCSS('stroke', canvasText)
+    await focusPlot(page, grid, ['ArrowRight'])
+    const focused = cell(grid, 'Open, Scan 2, Dec 4: 8, total 14')
+    await expect(focused).toBeFocused()
+    await expect(focused).toHaveCSS('outline-style', 'solid')
+    await expect(focused).toHaveCSS('outline-width', '2px')
+  })
+
+  test('axe: both examples, with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'bar-chart/findings-by-status', {
+        mode,
+      })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      // Focus a value, so the scan also reads the readout's text.
+      await focusPlot(page, page.getByRole('grid', { name: STATUS }))
+      await expectNoAxeViolations(page)
+    }
+    await axeScan(page, playgroundUrl, 'bar-chart/severity-rows')
+  })
+})
+
+test.describe('GhostBarChart roles @cross-browser @component:GhostBarChart', () => {
+  test('grid and cells are reachable by role and name', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/severity-rows',
+      AGE,
+    )
+    await expect(grid.getByRole('row', { name: 'Medium' })).toBeAttached()
+    await expect(
+      cell(grid, 'Over 30 days, Critical: 0, total 3'),
+    ).toBeAttached()
+    await focusPlot(page, grid, ['ArrowDown'])
+    await expect(cell(grid, 'Under 7 days, High: 6, total 14')).toBeFocused()
+  })
+})

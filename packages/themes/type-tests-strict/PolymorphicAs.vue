@@ -1,7 +1,7 @@
 <script setup lang="ts">
-// Group 2: props for a component `as` target. GhostLink, GhostBreadcrumbLink
-// and the overlay, menu and disclosure triggers take the target as a type
-// parameter, so the target's props are checked (RouterLink requires `to`,
+// Group 2: props for a component `as` target. GhostLink, GhostBreadcrumbLink,
+// the overlay, menu and disclosure triggers and the overlay close parts take
+// the target as a type parameter, so the target's props are checked (RouterLink requires `to`,
 // GhostButton's `size` is a union) and an element target keeps its own
 // attributes.
 import { defineComponent, h } from 'vue'
@@ -15,10 +15,15 @@ import {
   GhostContextMenu as GhostHeadlessContextMenu,
   GhostContextMenuTrigger as GhostHeadlessContextMenuTrigger,
   GhostDialog as GhostHeadlessDialog,
+  GhostDialogClose as GhostHeadlessDialogClose,
   GhostDialogTrigger as GhostHeadlessDialogTrigger,
+  GhostDrawer as GhostHeadlessDrawer,
+  GhostDrawerClose as GhostHeadlessDrawerClose,
   GhostDropdownMenu as GhostHeadlessDropdownMenu,
   GhostDropdownMenuTrigger as GhostHeadlessDropdownMenuTrigger,
   GhostLink as GhostHeadlessLink,
+  GhostPopover as GhostHeadlessPopover,
+  GhostPopoverClose as GhostHeadlessPopoverClose,
 } from '@ghostvue/vue'
 
 import {
@@ -33,8 +38,10 @@ import {
   GhostContextMenu,
   GhostContextMenuTrigger,
   GhostDialog,
+  GhostDialogClose,
   GhostDialogTrigger,
   GhostDrawer,
+  GhostDrawerClose,
   GhostDrawerTrigger,
   GhostDropdownMenu,
   GhostDropdownMenuTrigger,
@@ -45,6 +52,7 @@ import {
   GhostMenubarMenu,
   GhostMenubarTrigger,
   GhostPopover,
+  GhostPopoverClose,
   GhostPopoverTrigger,
   GhostTooltip,
   GhostTooltipTrigger,
@@ -328,4 +336,78 @@ const HrefLink = defineComponent({
       >
     </GhostAccordionItem>
   </GhostAccordion>
+
+  <!--
+    Close parts. The dialog, drawer and popover close parts follow the
+    triggers: a close part composed onto a themed button checks `variant` and
+    `size`, and its own `disabled` wins over the target's.
+  -->
+
+  <!-- Headless close parts -->
+  <GhostHeadlessDialog>
+    <GhostHeadlessDialogClose :as="GhostButton" variant="ghost" size="sm">
+      Close
+    </GhostHeadlessDialogClose>
+    <GhostHeadlessDialogClose aria-label="Close" @click="onClick">
+      Close
+    </GhostHeadlessDialogClose>
+    <GhostHeadlessDialogClose as="a" href="#settings"
+      >Close</GhostHeadlessDialogClose
+    >
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostHeadlessDialogClose :as="GhostButton" size="xl">
+      Close
+    </GhostHeadlessDialogClose>
+    <!-- @vue-expect-error RouterLink requires `to`. -->
+    <GhostHeadlessDialogClose :as="RouterLink">Close</GhostHeadlessDialogClose>
+  </GhostHeadlessDialog>
+  <GhostHeadlessDrawer>
+    <GhostHeadlessDrawerClose :as="GhostButton" variant="ghost" disabled>
+      Close
+    </GhostHeadlessDrawerClose>
+    <!-- @vue-expect-error `variant` must be a GhostButton variant. -->
+    <GhostHeadlessDrawerClose :as="GhostButton" variant="loud">
+      Close
+    </GhostHeadlessDrawerClose>
+  </GhostHeadlessDrawer>
+  <GhostHeadlessPopover>
+    <GhostHeadlessPopoverClose :as="GhostButton" variant="ghost" icon-only>
+      x
+    </GhostHeadlessPopoverClose>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostHeadlessPopoverClose :as="GhostButton" size="xl">
+      x
+    </GhostHeadlessPopoverClose>
+  </GhostHeadlessPopover>
+
+  <!-- Themed close parts -->
+  <GhostDialog>
+    <GhostDialogClose :as="GhostButton" variant="ghost" size="sm" disabled>
+      Close
+    </GhostDialogClose>
+    <GhostDialogClose :as="RouterLink" to="/settings">Close</GhostDialogClose>
+    <GhostDialogClose type="button" @click="onClick">Close</GhostDialogClose>
+    <!-- @vue-expect-error `variant` must be a GhostButton variant. -->
+    <GhostDialogClose :as="GhostButton" variant="loud">Close</GhostDialogClose>
+    <!-- @vue-expect-error RouterLink requires `to`. -->
+    <GhostDialogClose :as="RouterLink">Close</GhostDialogClose>
+    <!-- @vue-expect-error `href` belongs to an anchor, not the default button. -->
+    <GhostDialogClose href="/settings">Close</GhostDialogClose>
+  </GhostDialog>
+  <GhostDrawer>
+    <GhostDrawerClose :as="GhostButton" variant="ghost" size="lg">
+      Close
+    </GhostDrawerClose>
+    <GhostDrawerClose as="a" href="#details">Close</GhostDrawerClose>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostDrawerClose :as="GhostButton" size="xl">Close</GhostDrawerClose>
+  </GhostDrawer>
+  <GhostPopover>
+    <GhostPopoverClose :as="GhostButton" variant="outline" size="sm">
+      Close
+    </GhostPopoverClose>
+    <GhostPopoverClose as="a" href="#details">Close</GhostPopoverClose>
+    <!-- @vue-expect-error `size` must be a GhostButton size. -->
+    <GhostPopoverClose :as="GhostButton" size="xl">Close</GhostPopoverClose>
+  </GhostPopover>
 </template>

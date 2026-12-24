@@ -71,6 +71,7 @@
     "board",
     "scheduler",
     "line-chart",
+    "bar-chart",
     "diff",
     "navigation-shell"
   ],

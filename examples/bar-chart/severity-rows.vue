@@ -1,0 +1,357 @@
+<script setup lang="ts">
+import {
+  GhostBarChart,
+  type BarChartPoint,
+  type BarChartSeries,
+} from '@ghostvue/vue'
+
+/*
+ * Bar rows. The first chart has one series, so it draws no legend and no
+ * totals. The second splits the same rows by age, and Right Arrow moves along
+ * a row.
+ */
+
+const severities: BarChartPoint[] = [
+  { key: 'critical', label: 'Critical' },
+  { key: 'high', label: 'High' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'low', label: 'Low' },
+]
+
+const open: BarChartSeries[] = [
+  {
+    key: 'open',
+    label: 'Open findings',
+    values: [
+      { pointKey: 'critical', value: 3 },
+      { pointKey: 'high', value: 14 },
+      { pointKey: 'medium', value: 27 },
+      { pointKey: 'low', value: 9 },
+    ],
+  },
+]
+
+const byAge: BarChartSeries[] = [
+  {
+    key: 'week',
+    label: 'Under 7 days',
+    values: [
+      { pointKey: 'critical', value: 2 },
+      { pointKey: 'high', value: 6 },
+      { pointKey: 'medium', value: 8 },
+      { pointKey: 'low', value: 1 },
+    ],
+  },
+  {
+    key: 'month',
+    label: '7 to 30 days',
+    values: [
+      { pointKey: 'critical', value: 1 },
+      { pointKey: 'high', value: 5 },
+      { pointKey: 'medium', value: 12 },
+      { pointKey: 'low', value: 3 },
+    ],
+  },
+  {
+    key: 'older',
+    label: 'Over 30 days',
+    values: [
+      { pointKey: 'critical', value: 0 },
+      { pointKey: 'high', value: 3 },
+      { pointKey: 'medium', value: 7 },
+      { pointKey: 'low', value: 5 },
+    ],
+  },
+]
+</script>
+
+<template>
+  <div class="severity-demo">
+    <figure class="bar-chart-demo">
+      <figcaption class="bar-chart-demo__title">
+        Open findings by severity
+      </figcaption>
+      <GhostBarChart
+        orientation="horizontal"
+        label="Open findings by severity"
+        :points="severities"
+        :series="open"
+        point-label="Severity"
+      />
+    </figure>
+    <figure class="bar-chart-demo">
+      <figcaption class="bar-chart-demo__title">
+        Open findings by severity and age
+      </figcaption>
+      <GhostBarChart
+        orientation="horizontal"
+        label="Open findings by severity and age"
+        :points="severities"
+        :series="byAge"
+        point-label="Severity"
+      />
+    </figure>
+  </div>
+</template>
+
+<style>
+/*
+ * Headless GhostBarChart draws every bar with currentColor and ships
+ * positions, ARIA and state attributes only, so this sample brings its own
+ * consumer CSS. It is unscoped on purpose so the block can be copied into an
+ * app stylesheet as is; the `bar-chart-demo` class keeps it from reaching
+ * other charts. Every bar chart example carries this same block
+ * (tests/integration/bar-chart-examples-styles.test.ts keeps the copies
+ * identical), so copy it once per app.
+ *
+ * It reads only semantic tokens the GhostVue palettes define, so a themed page
+ * follows the active palette and color mode, and falls back to CSS system
+ * colors or fixed colors without a theme.
+ *
+ * The four series colors default to the themes' chart.series tokens. Set the
+ * four custom properties to use your app's own colors. A fifth series starts
+ * the colors again, and each series' fill pattern stays as the cue that needs
+ * no color.
+ */
+
+.bar-chart-demo {
+  --bar-chart-demo-series-0: var(
+    --ghost-chart-series-0,
+    light-dark(#002c3c, #c2ebff)
+  );
+  --bar-chart-demo-series-1: var(
+    --ghost-chart-series-1,
+    light-dark(#b06100, #bc6900)
+  );
+  --bar-chart-demo-series-2: var(
+    --ghost-chart-series-2,
+    light-dark(#4e1500, #ffded2)
+  );
+  --bar-chart-demo-series-3: var(
+    --ghost-chart-series-3,
+    light-dark(#2370ea, #2e79f5)
+  );
+
+  color: var(--ghost-surface-fg, CanvasText);
+  container-type: inline-size;
+  font-size: 0.875rem;
+  margin: 0;
+  max-inline-size: 60rem;
+}
+
+.bar-chart-demo__title {
+  font-weight: 600;
+  margin-block-end: 0.5rem;
+}
+
+/* The plot's height comes from CSS; the chart measures it. Columns take a
+ * third of the container's width, but never under 16rem. Rows take a fixed
+ * height per row: set --bar-chart-demo-rows on the chart. */
+.bar-chart-demo [data-orientation='vertical'] [data-part='plot'] {
+  block-size: max(16rem, 33cqi);
+}
+.bar-chart-demo [data-orientation='horizontal'] [data-part='plot'] {
+  block-size: calc(var(--bar-chart-demo-rows, 4) * 2.5rem + 5.5rem);
+}
+
+.bar-chart-demo [data-part='legend'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  list-style: none;
+  margin: 0 0 0.25rem;
+  padding: 0;
+}
+.bar-chart-demo [data-part='legend-item'] {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.375rem;
+}
+
+/* Series colors by index; the fill pattern stays the redundant cue. */
+.bar-chart-demo :is([data-series-index='0'], [data-series-index='4']) {
+  --bar-chart-demo-series: var(--bar-chart-demo-series-0);
+}
+.bar-chart-demo :is([data-series-index='1'], [data-series-index='5']) {
+  --bar-chart-demo-series: var(--bar-chart-demo-series-1);
+}
+.bar-chart-demo :is([data-series-index='2'], [data-series-index='6']) {
+  --bar-chart-demo-series: var(--bar-chart-demo-series-2);
+}
+.bar-chart-demo :is([data-series-index='3'], [data-series-index='7']) {
+  --bar-chart-demo-series: var(--bar-chart-demo-series-3);
+}
+.bar-chart-demo [data-series-index] {
+  color: var(--bar-chart-demo-series);
+}
+/* Text keeps the page's text color, so your own series colors need only the
+ * contrast of a shape (3:1). In the readout a small square shows them. */
+.bar-chart-demo [data-part='legend-item'] > span,
+.bar-chart-demo [data-part='readout-row'] {
+  color: var(--ghost-surface-fg, CanvasText);
+}
+.bar-chart-demo [data-part='readout-row']::before {
+  background: var(--bar-chart-demo-series);
+  block-size: 0.625rem;
+  content: '';
+  display: inline-block;
+  inline-size: 0.625rem;
+  margin-inline-end: 0.25rem;
+}
+
+.bar-chart-demo [data-part='tick'],
+.bar-chart-demo [data-part='axis-title'] {
+  fill: var(--ghost-text-muted, GrayText);
+  font-size: 0.75rem;
+}
+
+/* The focused cell's own box is the focus indicator. A second ring in the
+ * surface color keeps it visible on a bar of a similar color. */
+.bar-chart-demo [data-part='cell'] {
+  border-radius: 0.125rem;
+}
+.bar-chart-demo [data-part='cell']:focus {
+  outline: none;
+}
+.bar-chart-demo [data-part='cell'][data-opened] {
+  outline: 2px solid var(--ghost-surface-fg, CanvasText);
+  outline-offset: 1px;
+}
+.bar-chart-demo [data-part='cell'][data-focus-visible] {
+  outline: 2px solid var(--ghost-focus-ring-color, Highlight);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ghost-surface-bg, Canvas);
+}
+
+/* SVG text and shapes keep their own colors in forced colors, so set them. */
+@media (forced-colors: active) {
+  .bar-chart-demo [data-part='drawing'],
+  .bar-chart-demo [data-part='legend-sample'] {
+    color: CanvasText;
+  }
+  .bar-chart-demo [data-part='drawing'] [data-series-index] {
+    color: inherit;
+  }
+  .bar-chart-demo :is([data-part='tick'], [data-part='axis-title']) {
+    fill: CanvasText;
+  }
+  /* Every square would be the same color. */
+  .bar-chart-demo [data-part='readout-row']::before {
+    display: none;
+  }
+  .bar-chart-demo [data-part='cell'][data-focus-visible] {
+    outline-color: Highlight;
+  }
+}
+
+.bar-chart-demo [data-part='grid'][data-press-activates] {
+  cursor: pointer;
+}
+
+/* A narrow chart's readout wraps to two lines, so its band is taller. */
+@container (max-width: 36rem) {
+  .bar-chart-demo [data-part='root'] {
+    --ghost-bar-chart-readout-band-height: 56px;
+  }
+}
+
+/* The readout sits in its band above the plot, beside the inspected column or
+ * the end of the inspected row. */
+.bar-chart-demo [data-part='readout'] {
+  background: var(--ghost-surface-bg, Canvas);
+  border: 1px solid var(--ghost-border-default, GrayText);
+  border-radius: var(--ghost-radius-md, 0.375rem);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  gap: 0 0.75rem;
+  inset-block-end: 0.5rem;
+  max-inline-size: calc(100% - 0.5rem);
+  padding: 0.25rem 0.5rem;
+  position: absolute;
+  white-space: nowrap;
+}
+.bar-chart-demo [data-part='readout'][data-side='start'] {
+  inset-inline-start: clamp(
+    0.25rem,
+    var(--ghost-bar-chart-readout-x),
+    max(0.25rem, calc(100% - 24rem))
+  );
+}
+.bar-chart-demo [data-part='readout'][data-side='end'] {
+  inset-inline-end: clamp(
+    0.25rem,
+    calc(100% - var(--ghost-bar-chart-readout-x)),
+    max(0.25rem, calc(100% - 24rem))
+  );
+}
+.bar-chart-demo [data-dir='rtl'] [data-part='readout'][data-side='start'] {
+  inset-inline-start: clamp(
+    0.25rem,
+    calc(100% - var(--ghost-bar-chart-readout-x)),
+    max(0.25rem, calc(100% - 24rem))
+  );
+}
+.bar-chart-demo [data-dir='rtl'] [data-part='readout'][data-side='end'] {
+  inset-inline-end: clamp(
+    0.25rem,
+    var(--ghost-bar-chart-readout-x),
+    max(0.25rem, calc(100% - 24rem))
+  );
+}
+.bar-chart-demo [data-part='readout-heading'],
+.bar-chart-demo [data-part='readout-total'] {
+  font-weight: 600;
+}
+
+.bar-chart-demo [data-part='table-toggle'],
+.bar-chart-demo [data-part='table-button'] {
+  background: none;
+  border: 1px solid var(--ghost-border-default, GrayText);
+  border-radius: var(--ghost-radius-sm, 0.25rem);
+  color: inherit;
+  font: inherit;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
+  padding: 0.125rem 0.5rem;
+}
+.bar-chart-demo [data-part='table-toggle'] {
+  margin-block-start: 0.5rem;
+}
+.bar-chart-demo [data-part='table-button'][data-opened] {
+  font-weight: 600;
+}
+@media (pointer: coarse) {
+  .bar-chart-demo [data-part='table-button'] {
+    min-block-size: 2.75rem;
+    min-inline-size: 2.75rem;
+  }
+}
+
+.bar-chart-demo [data-part='table'] {
+  border-collapse: collapse;
+  margin-block-start: 0.5rem;
+}
+.bar-chart-demo [data-part='table'] caption {
+  font-weight: 600;
+  text-align: start;
+}
+.bar-chart-demo [data-part='table'] :is(th, td) {
+  border-block-end: 1px solid var(--ghost-border-default, GrayText);
+  padding: 0.25rem 0.75rem;
+  text-align: start;
+}
+
+.bar-chart-demo [data-part='empty'] {
+  padding: 2rem;
+  text-align: center;
+}
+</style>
+
+<style>
+.severity-demo {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+}
+</style>

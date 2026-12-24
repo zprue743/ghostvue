@@ -63,6 +63,13 @@ unresolvedQuestions: []
 > retyped. Without it, reopening still starts from the current value. See the
 > [Rejected draft text amendment](#grid-rejected-draft-amendment).
 
+> **Amendment (approved 2026-12-24, not yet implemented):** header and
+> body cells carry `data-column-id`, a column may set `align: 'start' | 'end'`
+> (reflected as `data-align` and styled by the recipe), column widths are set
+> with documented CSS on `[data-column-id]`, and the recipe keeps a long cell
+> error from widening its column. See the
+> [Column hooks amendment](#grid-column-hooks-amendment).
+
 ## Purpose and user problems
 
 Phase one deliberately keeps `GhostDataTable` a native `<table>` with ordinary
@@ -855,7 +862,9 @@ leaving the editor: the editor and draft remain when the user comes back.
   the remembered active cell, `data-editing="true"` while its editor is open,
   `data-readonly="true"` for read-only cells, and `data-invalid="true"` for
   cells with a `cellErrors` entry. Consumer `class` and `style` merge; they are
-  never overwritten.
+  never overwritten. The approved
+  [Column hooks amendment](#grid-column-hooks-amendment) adds
+  `data-column-id` and `data-align` to header and body cells.
 - **Scroll container.** The grid does not create a scroll container. An
   application that wraps it in one must give that wrapper `role="region"` and
   an accessible name, per the repository rule for scrollable regions; page
@@ -1829,3 +1838,419 @@ The implementation PR adds:
   API tables are regenerated, and the Changeset is minor for `@ghostvue/vue`.
 - **Manual:** no new manual check before `stable`; the existing NVDA + Firefox
   and VoiceOver + Safari review includes reopening a rejected edit.
+
+## Column hooks amendment (approved) {#grid-column-hooks-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-24.** The amendment text merged in
+> [PR #990](https://github.com/zprue743/ghostvue/pull/990), after an independent
+> review, is accepted as written, including the proposed answers to the review
+> questions. **Not yet implemented**: until it ships, the grid renders neither
+> hook. This is design approval only: it assigns no implementation release and
+> is not merge approval of any implementation.
+>
+> The amendment adds one styling hook, one optional column field with its
+> reflected hook, a documented way to size columns, and a recipe rule that
+> keeps a long cell error from widening its column. The implementation carries
+> minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
+
+### Problem {#grid-column-hooks-problem}
+
+Feedback from an app built on `0.7.0` shows that the grid gives column
+styling nothing to hold on to:
+
+- `DataGridColumnDef` has no alignment or width field. Header cells carry
+  only `data-part` and a `ghost-table-*` class, and body cells add the state
+  hooks; neither carries a column identifier. To right-align a numeric column the app
+  wraps every value in a `<span>` through `cell` and aligns the header with an
+  `:nth-child()` rule, which styles the wrong column as soon as the column
+  order changes.
+- The grid has no width input. With the table recipe the grid fills its
+  container (`inline-size: 100%`), and automatic table layout gives spare width
+  to columns in proportion to their widest content. A `cellErrors` sentence is
+  usually the widest content in its column, so adding an error widens that
+  column and shifts every other column; removing it shifts them back.
+
+This amendment fixes both with hooks on the existing cells. It changes no
+role, name, state, key, focus rule or event.
+
+### Public API {#grid-column-hooks-api}
+
+One optional field on `DataGridColumnDef` and one exported type alias, both
+from `@ghostvue/vue`. The `columns` prop of `GhostDataGrid` and the `columns`
+option of `useGhostDataGrid` keep their type, so both entry points get the
+field. No prop, event, slot, exposed member, part or custom property is added.
+
+```ts
+/** Inline alignment of a column's header and body cells, in logical terms. */
+export type DataGridColumnAlign = 'start' | 'end'
+
+export interface DataGridColumnDef<TData> {
+  // …existing fields unchanged…
+  /**
+   * Inline alignment of this column's header and body cells. Reflected as
+   * `data-align` on those cells; the grid itself applies no style, and the
+   * data grid recipe turns it into `text-align`. `start` and `end` follow the
+   * grid's direction, so `end` is the right edge in LTR and the left edge in
+   * RTL. Changes appearance only, never reading order or semantics.
+   * @default undefined (no `data-align`; cells keep the inherited alignment)
+   */
+  align?: DataGridColumnAlign | undefined
+}
+```
+
+`DataGridColumnAlign` follows the `DataGridEditorInputMode` precedent of a
+named alias for a column field's union. `| undefined` lets an application pass
+a computed value under `exactOptionalPropertyTypes`, as the
+[rejected draft text](#grid-rejected-draft-api) field does.
+
+### Styling hooks {#grid-column-hooks-hooks}
+
+Both hooks go on every `columnheader` cell and every body cell (`gridcell`
+and `rowheader`), and nowhere else: not on the `empty` cell (it spans every
+column), the rows, the editor, the `cell-error` text or the status element.
+
+| Hook             | Value                                                         | Present when                                     |
+| ---------------- | ------------------------------------------------------------- | ------------------------------------------------ |
+| `data-column-id` | The column's `id`, exactly as given: not trimmed or prefixed. | Always, on header and body cells.                |
+| `data-align`     | `start` or `end`, copied from `column.align`.                 | Only when `column.align` is `'start'` or `'end'` |
+
+- **Pure hooks.** Neither hook changes behavior. Navigation, editing, focus
+  recovery and announcements still use the grid's internal cell keys, never
+  these attributes, and the grid adds no inline style for them.
+- **Follows the column.** Both are derived from the column definition at
+  render time, so they move with a column when `columns` is reordered,
+  appear when a column is inserted and update when `align` changes on a
+  replaced column definition. The grid reads `columns` by reference and
+  never mutates it, as [Consumer data](#consumer-data) already says.
+- **Unknown values.** A JavaScript caller that passes any other `align`
+  value, such as `'right'` or `'center'`, gets no `data-align` attribute and
+  no warning; the type is the guard. `center` is left out on purpose: it is
+  rarely right for data, and adding it later is additive.
+- **Same name as the board.** `GhostBoard` already renders `data-column-id`
+  on its columns with the raw column ID. The grid uses the same name and
+  encoding, so one convention covers both.
+- **Custom markup.** `useGhostDataGrid`'s `getCellProps(cell)` includes both
+  hooks, so custom markup that spreads the cell bag gets them. The composable
+  has no header bag, and this amendment adds none: custom markup already
+  renders its own header cells from `columns`, so it adds
+  `:data-column-id="column.id"` and, when set, `:data-align="column.align"`
+  itself. The guide's custom markup section shows that, and says the recipe
+  styles header alignment only when the header carries the hook.
+- **Manifest.** `styling.attributes` in the `GhostDataGrid` manifest gains
+  `data-column-id` (free value: the column ID) and `data-align` (`start`,
+  `end`). Both are public and compatibility-reviewed like props.
+
+### Column IDs in attribute values {#grid-column-hooks-escaping}
+
+- **Markup.** The ID is bound as an ordinary Vue attribute. Server rendering
+  escapes it as an attribute value, and the browser sets it with
+  `setAttribute`, so an ID containing quotes, `<`, `&` or spaces cannot break
+  the markup or inject content. The grid does not slugify or encode it, so a
+  selector written against the column's `id` matches.
+- **Selectors.** The grid never builds a CSS selector or a `querySelector`
+  call from a column ID, and the implementation must keep it that way; if it
+  ever needs one, it uses `CSS.escape`. Application CSS quotes the value
+  (`[data-column-id='unit-price']`); an ID with a quote, a backslash or a
+  newline needs CSS escaping, and selectors built in script from IDs that come
+  from user data must use `CSS.escape`. The guide recommends simple,
+  developer-chosen IDs for columns that CSS targets.
+- **Not an ID reference.** `data-column-id` is not an `id`, is not used in any
+  `aria-*` reference and need not be unique on the page. Two grids with the
+  same column IDs are valid; the application scopes its selectors with a
+  class on each grid (consumer `class` lands on the `<table>`).
+
+### Alignment in the recipe {#grid-column-hooks-alignment}
+
+The [data grid recipe](#grid-recipe-contract) adds rules for the hook. Its
+scope, layer, zero specificity and load order are unchanged, so any consumer
+rule still wins.
+
+- `[data-part='columnheader'][data-align='end']` and
+  `[data-part='cell'][data-align='end']` get `text-align: end`;
+  `[data-align='start']` gets `text-align: start`, which is what the table
+  recipe already sets, so with both recipes it changes nothing. It matters
+  without the table recipe, where browsers center header cells, including the
+  row header column. An application rule that sets `text-align` on the cells
+  beats both values, like any consumer rule. Header rules follow the recipe's
+  child-combinator shape through `.ghost-table-head > .ghost-table-row`, as
+  the body rules do through `.ghost-table-body`.
+- **Editor.** The editor takes `text-align: inherit`, so its text opens on
+  the same edge as the value it replaces and does not jump. The browser
+  places the caret; the grid handles no arrow keys in the editor.
+- **Error text.** The `cell-error` sentence keeps `text-align: start` in an
+  end-aligned cell. A wrapped sentence aligned to the end edge is harder to
+  read, and the sentence is prose, not a number to compare down the column.
+  See the [review question](#grid-column-hooks-error-alignment).
+- **Block content.** `text-align` moves inline content and is inherited, so
+  text inside a plain block from a `cell` render hook follows it. The items
+  of a flex or grid container, and a box with its own width, are not moved by
+  it; such content aligns itself (for example `justify-content: flex-end` on
+  a flex container), and the guide says so next to the `cell` option.
+- **Invalid border.** The danger border stays on the inline-start edge in
+  every alignment; nothing else about the invalid treatment changes.
+- **No numeric styling.** `align` means alignment only. The recipe does not
+  add `font-variant-numeric: tabular-nums` or any other number styling; an
+  app that wants it targets `[data-column-id]` (the guide shows it).
+- **Without the recipe.** The headless grid ships no styles, so `data-align`
+  alone changes nothing. The guide's [consumer CSS](/components/data-grid#consumer-css)
+  example gains the same three declarations (`text-align` on the cell and
+  header, `inherit` on the editor, `start` on the error text).
+- **Direction, forced colors, print.** Logical values mirror under
+  `dir="rtl"` with no extra rule. `text-align` survives forced colors and
+  print, so neither block changes.
+
+Why a field and not only CSS on `data-column-id`: alignment has to be
+coordinated across four elements (header, value, editor and error text) and
+is direction-sensitive, which is exactly the kind of rule the recipe exists to
+get right once. Column definitions are often generated from a schema that
+knows a column is numeric but not the app's CSS, and a field gives
+`GhostDataTable` a name to share later (see
+[Relation to GhostDataTable](#grid-column-hooks-data-table)). An app can still
+align with CSS on `data-column-id` alone.
+
+### Column width {#grid-column-hooks-width}
+
+**Documented CSS on `[data-column-id]`, no `width` field.** The
+application sets the width on the column's header cell, which is in the
+grid's first row:
+
+```css
+.budget-grid [data-part='columnheader'][data-column-id='amount'] {
+  inline-size: 8rem;
+}
+```
+
+- **Automatic layout (default).** A header cell's `inline-size` is that
+  column's preferred content width; the cell's padding is added to it. The
+  browser can still widen the column to fit content that cannot wrap, narrow
+  it when the grid is narrower than the widths ask for, or give it spare
+  width when every column has a width and the table is wider than their sum.
+  Leaving at least one column without a width gives it the spare space.
+- **Exact widths.** For widths that content never changes, the application
+  sets `table-layout: fixed` on the grid through its own class. Browsers
+  apply fixed layout only to a table that has an inline size. The table
+  recipe gives the grid `inline-size: 100%`; an application without the
+  recipe sets an inline size in the same rule. Fixed layout takes column
+  widths from the first row, which is why the hook is on the header cells.
+  Content wider than a fixed column wraps or overflows within the cell, as
+  the application's cell CSS decides.
+- **Scoped styles.** In `<style scoped>`, the application reaches the header
+  cells through a wrapper with `:deep()`, as the guide's consumer CSS already
+  does.
+- **Units.** The guide uses `rem` or `ch`, so widths grow with text size and
+  200% text zoom does not clip values in a fixed layout.
+- **Recipe.** The recipe sets no width. The grid still adds no scroll
+  container; a grid wider than its container scrolls in the application's
+  named region, as today.
+
+Reasons for CSS over a field:
+
+- It needs no new API: `data-column-id` is needed for alignment and for
+  column-specific styling anyway, and width is a layout decision that belongs
+  in CSS.
+- Media and container queries, `min()` and `clamp()` work, so widths can
+  change at narrow sizes without script.
+- No inline `style` attribute. A field would have to reach CSS through an
+  inline custom property in server markup, which a strict Content Security
+  Policy without `'unsafe-inline'` for style attributes blocks. Other
+  components already render inline custom properties, so this cost is not
+  new, but the grid has none today. The [slider spec](/specs/slider) removed
+  inline sizing so that author classes and media queries win; a custom
+  property read by a zero-specificity recipe rule keeps that, so this is a
+  reason about markup, not about the cascade.
+- A headless app would still need CSS to read the value, so a field saves
+  nothing outside the recipe.
+- The [styling architecture](../architecture/styling.md#styling-hooks) asks
+  for styling through hooks and CSS, not per-part style props.
+
+**Alternative recorded: `width?: string` on the column,** rendered as
+`style="--ghost-data-grid-column-width: 8rem"` on the header cell and read by
+the recipe (`inline-size: var(--ghost-data-grid-column-width, auto)`).
+Observable gains: the width is typed and travels with generated column
+definitions, needs no selector escaping and works from scoped styles without
+`:deep()`. Costs: the inline style and CSP issue above, one value per column
+(responsive widths still need CSS on the header cell, which keeps winning), a
+new public custom property, and no effect without the recipe. It can be added
+later on top of `data-column-id` without breaking anything if the CSS route
+proves too awkward.
+
+**Alternative rejected: a `<colgroup>` with one `<col>` per column.** It adds
+markup and still needs cell hooks for alignment, because `<col>` takes only
+width, background, border and visibility.
+
+### A long cell error stays inside its column {#grid-column-hooks-error-wrap}
+
+No API change. The recipe's `cell-error` rule (already a block on its own
+line) stops the sentence from contributing to its column's width and lets it
+wrap at any point if it must:
+
+- The sentence takes the cell's width instead of adding its own, for example
+  with the technique the recipe already uses for the editor (`inline-size: 0`
+  with `min-inline-size: 100%`). The observable result below is the contract;
+  the declarations are the build's choice.
+- `overflow-wrap: anywhere`, so a long unbroken token, such as a URL or an
+  ID, breaks inside the cell instead of overflowing it.
+
+Observable result: the sentence adds nothing to any column's width in
+automatic or fixed layout, so adding, changing or removing a `cellErrors`
+entry does not move the columns. One exception is not caused by the sentence:
+the invalid border of a cell in the first column lies half on the table's
+edge, so an error there narrows the columns by half that border's width in
+total, 1 CSS pixel with the default tokens. The sentence wraps within the
+width the header and values give the column, and
+the row grows taller instead. In a narrow column the sentence can wrap to
+several lines; an application that wants more room sets a width. The guide's
+consumer CSS example gains the same two declarations. This part needs none of
+the API above and can ship in its own recipe change.
+
+### Accessibility {#grid-column-hooks-a11y}
+
+- **Semantics unchanged.** No role, accessible name, description, state or
+  `aria-*` attribute is added or changed. `text-align` and widths change
+  only where text is drawn, not the DOM order, so reading order, the
+  browse-mode table reading, column header association and the editor's
+  name ("Estimate, Build") stay the same.
+- **Keyboard unchanged.** No element becomes focusable, and arrow keys still
+  follow the physical neighbor using the computed `direction`
+  ([Right-to-left](#right-to-left)). Alignment never moves a cell.
+- **Alignment carries no meaning.** It is presentation only, so nothing
+  relies on it as a cue.
+- **Error text.** The sentence stays visible and wraps rather than being
+  clipped, so it remains readable at 400% zoom and with increased text
+  spacing; `aria-describedby` is unchanged.
+- **Magnification.** In a wide grid, an end-aligned value can sit far from
+  its row header. The guide suggests giving numeric columns a width instead
+  of letting them stretch, which keeps values near their labels.
+
+### Environment {#grid-column-hooks-environment}
+
+- **SSR and hydration.** Both hooks are pure functions of `columns`, so the
+  server renders the same attributes the client hydrates, with no
+  measurement and no mismatch. Recipe and consumer CSS keyed on them apply
+  before hydration, so there is no flash.
+- **RTL.** Logical `start` and `end` resolve against the grid's direction,
+  including an inherited `dir`.
+- **Touch and performance.** Unaffected: two static attributes per cell,
+  computed with the existing cell bag, no observers or measurement.
+
+### Relation to GhostDataTable {#grid-column-hooks-data-table}
+
+`GhostDataTable` currently renders no column identifier and no alignment hook
+on its cells, and its guide tells apps to end-align a numeric column with
+`text-align: end` on the header cell and its values, plus
+`justify-content: flex-end` on that header's sort button. This amendment does
+not change `GhostDataTable`; the [non-goal](#non-goals) that excludes any
+change to it stands.
+
+The names are intended to be shared so the two do not drift: if
+`GhostDataTable` gains column hooks, it should use `data-column-id` with the
+raw column ID, `data-align` with `start` and `end`, and an `align` field of
+the same union on `DataTableColumnDef`, with the same logical meaning. That
+needs its own amendment to the [data table specification](/specs/data-table),
+which would also decide how `data-align='end'` moves the sort button. Moving
+the union to a shared type, if the table adopts it, is a type-only change.
+
+### Out of scope {#grid-column-hooks-out-of-scope}
+
+- **Footer or totals row.** The grid has no footer, so applications show
+  totals outside it. A totals row raises its own questions (`tfoot` or
+  another row, navigation and `Tab` order, editing, announcements) and is a
+  separate decision for the maintainer; this amendment does not propose one.
+- Custom editors, in-cell buttons and header controls stay
+  [non-goals](#non-goals).
+- Column resizing by the user, a `className` column field and `center`
+  alignment are not proposed.
+
+### Compatibility {#grid-column-hooks-compatibility}
+
+- Additive. Existing column definitions render the same markup plus
+  `data-column-id`; no existing hook, type, prop or event changes.
+- **Visible change for existing apps.** With the recipe imported, a cell error
+  stops widening its column and wraps instead, so rows with errors can get
+  taller. The editor now takes its cell's alignment, so in a column the app
+  already end-aligns with its own CSS, the editor text moves to the end edge.
+  An app with CSS that selects on `[data-column-id]` for its own purposes
+  inside the grid would start matching; this is unlikely, and the Changeset
+  names the new attribute.
+- **Changesets for the build.** Minor for `@ghostvue/vue` (the `align` field,
+  `DataGridColumnAlign`, and the `data-column-id` and `data-align` hooks) and
+  minor for `@ghostvue/themes` (alignment rules and the error wrap in
+  `recipes/data-grid.css`). The `@ghostvue/vue` entry tells apps to replace
+  wrapper spans and `:nth-child()` rules with `align` and `[data-column-id]`.
+  The component stays `beta`.
+- This amendment is documentation only and needs no Changeset.
+
+### Review questions {#grid-column-hooks-questions}
+
+Resolved 2026-12-24: both proposed answers are accepted as written.
+
+#### Width input {#grid-column-hooks-width-question}
+
+- **Proposed answer:** documented CSS on `[data-column-id]`, no field
+  ([Column width](#grid-column-hooks-width)).
+- **Alternative:** a `width` field reflected as a custom property.
+  Observable consequence: widths live in column definitions and need no
+  selector, but SSR markup carries inline styles, a strict CSP blocks them,
+  and responsive widths still need CSS.
+
+#### Error text alignment in an end-aligned cell {#grid-column-hooks-error-alignment}
+
+- **Proposed answer:** the sentence stays start-aligned while the value is
+  end-aligned, so wrapped prose has an even starting edge.
+- **Alternative:** the sentence inherits `end`. Observable consequence: value
+  and message share an edge, but a wrapped message is ragged on its start
+  side.
+
+### Evidence {#grid-column-hooks-evidence}
+
+The build PR adds:
+
+- **Vue component tests:** every header and body cell, including the row
+  header column, carries `data-column-id` equal to its column's `id`, and the
+  `empty` cell, editor and error text do not; an ID with spaces, quotes, `<`
+  and `&` round-trips exactly through `getAttribute`; `data-align` is present
+  only for `'start'` and `'end'`, on header and body cells, and absent for
+  `undefined` and for an unknown value supplied by an untyped JavaScript
+  fixture; reordering,
+  inserting and replacing columns moves and updates both hooks with their
+  column; frozen `columns` fixtures prove the grid does not mutate them;
+  `getCellProps` returns both hooks for custom markup.
+- **SSR test:** server markup contains both hooks with the escaped ID, and
+  hydration logs no mismatch.
+- **Type test:** `align` accepts `'start'`, `'end'` and `undefined` under
+  `exactOptionalPropertyTypes` and rejects `'right'`; column definitions
+  without it still type-check; `DataGridColumnAlign` is exported.
+- **Recipe tests** in `ghost-data-grid-theme-css.test.ts`: the new rules are
+  in the `ghostvue-theme` layer with zero specificity and use logical values
+  only, and a consumer single-class rule overrides them.
+- **Browser tests (Playwright):** in the new example, the end-aligned
+  column's header text and values share their right edge in LTR and their
+  left edge under `dir="rtl"`; opening the editor in that column keeps the
+  text on the same edge; adding and removing a long `cellErrors` sentence,
+  including an unbroken 80-character token, on a cell outside the first
+  column leaves every column's measured width unchanged in automatic and
+  fixed layout, the same change on a first-column cell moves no column by
+  more than 1 CSS pixel, and the sentence stays inside its cell. Arrow keys
+  still move by physical neighbor in both directions with real focus asserted.
+- **Axe** on the new example with an error shown and the editor open and
+  closed. **Visual references** of the new example with the recipe, light and
+  dark, LTR and RTL, at 1280 and 390 CSS pixels, with baselines created only
+  through `pnpm test:visual:docker`.
+- **Styling hooks test:** both attributes are listed in the manifest. While
+  `GhostDataGrid` stays pending in `component-styling-hooks.test.ts`, the
+  manifest entries are checked by the component tests above.
+- **Docs:** a new `data-grid/column-layout` example (manifest example ID)
+  with an end-aligned numeric column, a fixed-width column and a long error,
+  using `align` and `[data-column-id]` CSS with no wrapper spans or
+  `:nth-child()` rules; the guide's column options table gains `align`; the
+  styling hooks table and the generated table gain both hooks; a "Column
+  width" passage shows automatic and fixed layout, the inline size that fixed
+  layout needs without the table recipe, the `rem`/`ch` advice and selector
+  quoting; the consumer CSS example gains the alignment and error
+  wrap declarations; the custom markup section shows the header attributes.
+  `pnpm manifests:write` and `pnpm docs:api:write` regenerate the manifest and
+  tables.
+- **Manual:** no new manual assistive-technology check; the existing NVDA +
+  Firefox and VoiceOver + Safari review before `stable` covers reading an
+  end-aligned column.

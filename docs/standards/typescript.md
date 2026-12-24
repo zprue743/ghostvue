@@ -62,13 +62,13 @@ ordinary usage. It stays optional for consumers.
 
 Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 
-| Group                                                                                      | Fixture                     | Status                                                                     |
-| ------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------- |
-| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                     |
-| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for the components listed under [Polymorphic `as`](#polymorphic-as) |
-| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                   |
-| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                     |
-| 5. Opt-in `data-layout`, `data-layout-gap` and `--ghost-layout-min`                        | `LayoutAttributes.vue`      | Passes                                                                     |
+| Group                                                                                      | Fixture                     | Status                                                                                       |
+| ------------------------------------------------------------------------------------------ | --------------------------- | -------------------------------------------------------------------------------------------- |
+| 1. Native attributes and listeners (`id`, `name`, `placeholder`, `href`, `role`, `@click`) | `FallthroughAttributes.vue` | Passes                                                                                       |
+| 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for links, triggers and overlay close parts (see [Polymorphic `as`](#polymorphic-as)) |
+| 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                                     |
+| 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                                       |
+| 5. Opt-in `data-layout`, `data-layout-gap` and `--ghost-layout-min`                        | `LayoutAttributes.vue`      | Passes                                                                                       |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -89,9 +89,10 @@ so counts are lower bounds.
 
 When the fixtures were added, they produced 18 diagnostics (9, 1, 4 and 4 for
 groups 1 to 4). They now produce none. Group 2 is fixed for the
-components listed under [Polymorphic `as`](#polymorphic-as), which
-`PolymorphicAs.vue` covers; other components that accept `as` still type only
-their default target. Library source templates
+links, triggers and overlay close parts listed under
+[Polymorphic `as`](#polymorphic-as), which `PolymorphicAs.vue` covers. Other
+components that accept `as`, such as content, item and label parts, still
+type only their default target. Library source templates
 produce 264 more, mostly `data-part` on plain elements. The check reports those
 but does not fail on them, because consumers compile against the published
 declarations, not GhostVue's templates.
@@ -198,12 +199,16 @@ These components adopt it, headless and themed:
 - Menu triggers: `GhostDropdownMenuTrigger`, `GhostContextMenuTrigger`,
   `GhostMenubarTrigger`.
 - Disclosure triggers: `GhostCollapsibleTrigger`, `GhostAccordionTrigger`.
+- Overlay close parts: `GhostDialogClose`, `GhostDrawerClose`,
+  `GhostPopoverClose`. (`GhostToastClose` always renders a native button and
+  has no `as`.)
 
-So `<GhostDialogTrigger :as="GhostButton" variant="soft" size="sm">` types
-`variant` and `size` against `GhostButton`. A trigger's own props win over
-the target's: `disabled` is the trigger's prop. Every converted trigger except
-`GhostContextMenuTrigger` (which sets `aria-disabled` instead) also forwards
-it to a component target.
+So `<GhostDialogTrigger :as="GhostButton" variant="soft" size="sm">` and
+`<GhostDialogClose :as="GhostButton" variant="ghost">` type `variant` and
+`size` against `GhostButton`. A trigger's or close part's own props win over
+the target's: `disabled` is the part's prop. Every converted trigger except
+`GhostContextMenuTrigger` (which sets `aria-disabled` instead), and every
+converted close part, also forwards it to a component target.
 
 Every other component that accepts `as` still types only its default target:
 global attributes such as `id`, `role` and `aria-*` work for any target, but
@@ -293,7 +298,7 @@ The pattern, as `GhostLink` uses it:
   `@ghostvue/themes` for this fixture only), a `@vue-expect-error` for a
   missing and for a mistyped required prop, and an element target. For a
   family, cover every themed member and at least one headless member;
-  triggers also check `GhostButton` as a target (`variant` and `size`, and a
+  triggers and close parts also check `GhostButton` as a target (`variant` and `size`, and a
   `@vue-expect-error` for a value outside their unions).
 - **Compatibility.** An element target now admits only that element's
   attributes, so `GhostBreadcrumbLink as="button" href="..."` becomes an
