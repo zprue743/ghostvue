@@ -165,6 +165,44 @@
   }
 
   /*
+   * Default open mark (select spec, "Default open mark amendment"; ADR 0013
+   * rules 2 and 3). Without it a trigger holding only a value reads as a text
+   * box. A chevron painted on `::after` with `content: ''`, so it adds nothing
+   * to the combobox's accessible name: a text glyph in `content` would be read
+   * as part of it. `aria-expanded` still carries the open state.
+   *
+   * It matches wherever the trigger recipe does, so the built-in triggers of
+   * GhostBoard and GhostQueryBuilder, which carry `ghost-select-trigger`
+   * without `data-themed`, get it under `.ghost-theme` too. The class is the
+   * opt-in: a headless trigger has none, so it stays unmarked inside a theme.
+   *
+   * Consumer artwork marked `data-part="expand-indicator"` as a direct child
+   * replaces it, as on the themed accordion trigger. That name, not Button's
+   * `data-part="icon"`, so a leading icon in the label keeps the default. The
+   * rule has zero specificity in the theme layer, so any consumer rule that
+   * sets `content: none` on the trigger's `::after` removes it.
+   */
+  :where(
+    .ghost-theme
+      .ghost-select-trigger:not(:has(> [data-part='expand-indicator'])),
+    .ghost-themed-scope
+      .ghost-select-trigger:not(:has(> [data-part='expand-indicator'])),
+    .ghost-select-trigger[data-themed]:not(
+        :has(> [data-part='expand-indicator'])
+      )
+  )::after {
+    content: '';
+    flex: none;
+    /* Inline end in LTR and RTL; the down chevron needs no mirroring. */
+    margin-inline-start: auto;
+    inline-size: var(--ghost-action-icon-size);
+    block-size: var(--ghost-action-icon-size);
+    background: currentColor;
+    /* The same chevron as the accordion mark and the descending sort mark. */
+    clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+  }
+
+  /*
    * Keyboard focus and the open state share one token ring. Without the
    * :focus-visible rule the closed trigger fell back to the browser outline.
    */
@@ -352,6 +390,29 @@
       forced-color-adjust: none;
       /* A focus ring drawn inset on the row must contrast with Highlight. */
       outline-color: HighlightText;
+    }
+
+    /*
+     * Forced colors replace backgrounds, so the background-painted open mark
+     * would vanish. Opt it out and paint the trigger's system text color,
+     * like the accordion mark: ButtonText, or GrayText when disabled.
+     */
+    :where(
+      .ghost-theme .ghost-select-trigger,
+      .ghost-themed-scope .ghost-select-trigger,
+      .ghost-select-trigger[data-themed]
+    )::after {
+      forced-color-adjust: none;
+      background: ButtonText;
+    }
+
+    :where(
+      .ghost-theme .ghost-select-trigger:is(:disabled, [aria-disabled='true']),
+      .ghost-themed-scope
+        .ghost-select-trigger:is(:disabled, [aria-disabled='true']),
+      .ghost-select-trigger[data-themed]:is(:disabled, [aria-disabled='true'])
+    )::after {
+      background: GrayText;
     }
   }
 
