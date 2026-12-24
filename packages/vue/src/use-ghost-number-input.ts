@@ -1,7 +1,6 @@
 import {
   computed,
   nextTick,
-  ref,
   shallowRef,
   toValue,
   watch,
@@ -523,8 +522,14 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
     },
   })
 
-  const editing = shallowRef(false)
-  const draftText = ref('')
+  // Text the user has typed since the last commit, or null when there is none.
+  // Focus alone never creates a draft: the display is rounded, so parsing it
+  // back would lose precision or overwrite a newer value from the parent.
+  const draft = shallowRef<string | null>(null)
+
+  // A write the parent has not rendered yet. Until then `value` still reads the
+  // old prop, so a second step in the same tick has to continue from here.
+  let proposal: { value: number | null } | undefined
 
   const isDisabled = computed(() => Boolean(toValue(options.disabled)))
   const isReadonly = computed(() => Boolean(toValue(options.readonly)))
@@ -540,12 +545,6 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
   const locale = computed(() => toValue(options.locale))
   const formatOptions = computed(() => toValue(options.formatOptions) ?? {})
 
-  function currentDraftText(): string {
-    const el = toValue(options.element)
-    if (editing.value) return el?.value ?? draftText.value
-    return el?.value ?? draftText.value
-  }
-
   function syncHiddenInput(nextValue: number | null): void {
     const hidden = toValue(options.formInput)
     if (!hidden) return
@@ -553,160 +552,95 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
     if (hidden.value !== next) hidden.value = next
   }
 
-  function syncSpinbuttonDisplay(nextValue: number | null): void {
-    const el = toValue(options.element)
-    if (!el || editing.value) return
+  function syncSpinbuttonDisplay(
+    nextValue: number | null,
+    target?: HTMLInputElement,
+  ): void {
+    const el = target ?? toValue(options.element)
+    if (!el || draft.value !== null) return
     const display = formatNumber(nextValue, locale.value, formatOptions.value)
     if (el.value !== display) el.value = display
   }
 
-  function revertDraftToCommitted(target?: HTMLInputElement): void {
-    const display = formatNumber(value.value, locale.value, formatOptions.value)
-    draftText.value = display
-    const el = target ?? toValue(options.element)
-    if (el && el.value !== display) el.value = display
+  /**
+   * Requests `next` and shows it in both native inputs immediately, so commits
+   * and steps feel instant. A controlled parent may reject or transform it, and
+   * Vue only re-patches `value` when the bound prop changes, so both inputs are
+   * reconciled with the authoritative model after the parent's v-model flush.
+   * A draft typed in the meantime stays visible.
+   */
+  function proposeValue(next: number | null, target?: HTMLInputElement): void {
+    const current = { value: next }
+    proposal = current
+    value.value = next
+    draft.value = null
+    syncSpinbuttonDisplay(next, target)
+    syncHiddenInput(next)
+
+    void nextTick(() => {
+      // A newer proposal reconciles in its own callback.
+      if (proposal !== current) return
+      proposal = undefined
+      syncSpinbuttonDisplay(value.value, target)
+      syncHiddenInput(value.value)
+    })
   }
 
+  /** Commits typed text, if any, and returns the value to continue from. */
   function commitDraft(target?: HTMLInputElement): number | null {
-    const parsed = parseDraft(
-      target?.value ?? currentDraftText(),
-      locale.value,
-      formatOptions.value,
-    )
+    const current = proposal ? proposal.value : value.value
+    if (draft.value === null) return current
 
+    const parsed = parseDraft(draft.value, locale.value, formatOptions.value)
     if (parsed.kind === 'invalid') {
-      revertDraftToCommitted(target)
-      return value.value
+      draft.value = null
+      syncSpinbuttonDisplay(current, target)
+      return current
     }
 
     const committed =
       parsed.kind === 'empty'
         ? null
         : clampNumber(parsed.value, min.value, max.value)
-
-    if (!Object.is(committed, value.value)) {
-      value.value = committed
-    }
-
-    const display = formatNumber(committed, locale.value, formatOptions.value)
-    draftText.value = display
-    const el = target ?? toValue(options.element)
-    if (el && el.value !== display) el.value = display
-    syncHiddenInput(committed)
-
-    // Controlled parents apply v-model updates on the next tick; keep the
-    // committed draft visible now, then reconcile if the parent rejected it.
-    void nextTick(() => {
-      if (draftText.value !== display) return
-      const expected = formatNumber(
-        value.value,
-        locale.value,
-        formatOptions.value,
-      )
-      if (draftText.value !== expected) {
-        draftText.value = expected
-      }
-      const currentEl = target ?? toValue(options.element)
-      if (currentEl && currentEl.value !== expected) {
-        currentEl.value = expected
-      }
-      syncHiddenInput(value.value)
-    })
-
+    proposeValue(committed, target)
     return committed
   }
 
   function applyFormReset(): void {
-    value.value = seed
-    editing.value = false
-    draftText.value = ''
-    syncSpinbuttonDisplay(seed)
-    syncHiddenInput(seed)
-
-    const controlled = toValue(options.modelValue) !== undefined
-    if (!controlled) return
-
-    void nextTick(() => {
-      syncSpinbuttonDisplay(value.value)
-      syncHiddenInput(value.value)
-    })
-  }
-
-  function setValueFromStep(next: number): void {
-    value.value = next
-    editing.value = false
-    const proposed = formatNumber(next, locale.value, formatOptions.value)
-    draftText.value = proposed
-    syncSpinbuttonDisplay(next)
-    syncHiddenInput(next)
-
-    // The step result is written to both native inputs immediately so stepping
-    // feels instant, but a controlled parent may reject (or transform) it. Vue
-    // only re-patches `value` when the bound prop changes, so after the
-    // parent's v-model flush reconcile both inputs with the authoritative
-    // model. Only text still showing the proposed step is overwritten, so a
-    // newer edit or step queued in the same tick wins.
-    void nextTick(() => {
-      const committed = value.value
-      const expected = formatNumber(
-        committed,
-        locale.value,
-        formatOptions.value,
-      )
-      if (draftText.value === proposed) draftText.value = expected
-      const el = toValue(options.element)
-      if (el?.value === proposed && proposed !== expected) {
-        el.value = expected
-      }
-      syncHiddenInput(committed)
-    })
+    proposeValue(seed)
   }
 
   function increment(): void {
     if (isDisabled.value || isReadonly.value) return
     const current = commitDraft()
     if (!canStep(current, 1, step.value, min.value, max.value)) return
-    setValueFromStep(stepFrom(current, 1, step.value, min.value, max.value))
+    proposeValue(stepFrom(current, 1, step.value, min.value, max.value))
   }
 
   function decrement(): void {
     if (isDisabled.value || isReadonly.value) return
     const current = commitDraft()
     if (!canStep(current, -1, step.value, min.value, max.value)) return
-    setValueFromStep(stepFrom(current, -1, step.value, min.value, max.value))
+    proposeValue(stepFrom(current, -1, step.value, min.value, max.value))
   }
 
   function onFocus(): void {
-    editing.value = true
-    draftText.value =
-      value.value === null
-        ? ''
-        : formatNumber(value.value, locale.value, formatOptions.value)
+    // Disabling a focused field can skip its blur event and strand a draft.
+    draft.value = null
   }
 
   function onInput(event: Event): void {
     const target = event.target
     if (!(target instanceof HTMLInputElement)) return
     if (isDisabled.value || isReadonly.value) return
-    draftText.value = target.value
+    draft.value = target.value
   }
 
   function onBlur(event: FocusEvent): void {
     const target = event.target
     if (!(target instanceof HTMLInputElement)) return
-    editing.value = false
-    commitDraft(target)
-
-    void nextTick(() => {
-      if (!target.isConnected) return
-      const expected = formatNumber(
-        value.value,
-        locale.value,
-        formatOptions.value,
-      )
-      if (target.value === expected) return
-      target.value = expected
-    })
+    if (isDisabled.value || isReadonly.value) draft.value = null
+    syncSpinbuttonDisplay(commitDraft(target), target)
   }
 
   function onKeydown(event: KeyboardEvent): void {
@@ -735,47 +669,40 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
 
     const input =
       event.target instanceof HTMLInputElement ? event.target : undefined
-    if (input) {
-      editing.value = true
-      draftText.value = input.value
-    }
-
     const current = commitDraft(input)
 
     if (event.key === 'ArrowUp') {
       event.preventDefault()
       if (canStep(current, 1, step.value, min.value, max.value)) {
-        setValueFromStep(stepFrom(current, 1, step.value, min.value, max.value))
+        proposeValue(stepFrom(current, 1, step.value, min.value, max.value))
       }
       return
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       if (canStep(current, -1, step.value, min.value, max.value)) {
-        setValueFromStep(
-          stepFrom(current, -1, step.value, min.value, max.value),
-        )
+        proposeValue(stepFrom(current, -1, step.value, min.value, max.value))
       }
       return
     }
     if (event.key === 'PageUp') {
       event.preventDefault()
-      setValueFromStep(stepFrom(current, 10, step.value, min.value, max.value))
+      proposeValue(stepFrom(current, 10, step.value, min.value, max.value))
       return
     }
     if (event.key === 'PageDown') {
       event.preventDefault()
-      setValueFromStep(stepFrom(current, -10, step.value, min.value, max.value))
+      proposeValue(stepFrom(current, -10, step.value, min.value, max.value))
       return
     }
     if (event.key === 'Home' && min.value !== undefined) {
       event.preventDefault()
-      setValueFromStep(min.value)
+      proposeValue(min.value)
       return
     }
     if (event.key === 'End' && max.value !== undefined) {
       event.preventDefault()
-      setValueFromStep(max.value)
+      proposeValue(max.value)
     }
   }
 
@@ -783,22 +710,19 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
     () => value.value,
     (next) => {
       syncHiddenInput(next)
-      if (!editing.value) {
-        syncSpinbuttonDisplay(next)
-      }
+      syncSpinbuttonDisplay(next)
     },
   )
 
   watch([locale, formatOptions], () => {
-    if (!editing.value) {
-      syncSpinbuttonDisplay(value.value)
-    }
+    syncSpinbuttonDisplay(value.value)
   })
 
-  const displayValue = computed(() => {
-    if (editing.value) return draftText.value
-    return formatNumber(value.value, locale.value, formatOptions.value)
-  })
+  const displayValue = computed(
+    () =>
+      draft.value ??
+      formatNumber(value.value, locale.value, formatOptions.value),
+  )
 
   const rootProps = computed((): GhostNumberInputRootProps => {
     const state = isInvalid.value

@@ -34,7 +34,9 @@ Validation can be async. The form reports that it is validating only while
 the latest check runs: results that resolve out of order, or after a reset,
 are discarded. In a submit handler, pass an async save to `waitUntil(promise)`.
 The form then stays submitting, busy, and protected from duplicate submits
-until the save settles.
+until the save settles. Call `waitUntil` once per request when a submit makes
+several: the form waits for all of them, even after one fails, and `submit()`
+then rejects with the first failure.
 
 Map server validation errors back to fields with `setFieldErrors`, or to a
 [`GhostInlineAlert`](./inline-alert.md) with `setFormErrors`. Both helpers come
@@ -163,7 +165,7 @@ actions. The template ref exposes the actions and the native form element.
 | ----------------------------------------------------------- | ----------- | ---------- | --------------------------------------------------------------------------- |
 | `fieldErrors`, `formErrors`, `issues`                       | Yes         | No         | Current errors by field path, form-level errors, and the raw schema issues. |
 | `isValidating`                                              | Yes         | No         | `true` while the latest validation runs.                                    |
-| `isSubmitting`                                              | Yes         | No         | `true` from submit until any `waitUntil` promise settles.                   |
+| `isSubmitting`                                              | Yes         | No         | `true` from submit until every `waitUntil` promise settles.                 |
 | `isPending`                                                 | Yes         | No         | `true` while validating or submitting.                                      |
 | `fieldProps(path)`                                          | Yes         | No         | The `name` and `invalid` bindings for a field path.                         |
 | `validate()`, `validateField(path)`                         | Yes         | Yes        | Run the schema for the whole form or one field.                             |

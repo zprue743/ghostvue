@@ -76,8 +76,12 @@ For a complete chat view built on this, see
 
 <GhostExample id="textarea/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props
-exist only on this wrapper:
+Importing `GhostTextarea` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/textarea.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-textarea begin -->
 

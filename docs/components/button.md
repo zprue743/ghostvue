@@ -67,6 +67,12 @@ their accessible name from the slot. You can also forward `aria-labelledby` or
 `aria-describedby`, or compose with `GhostVisuallyHidden` when the name should
 be translated as content.
 
+In development, a button that renders without a name logs
+[`GHOST161`](../warnings.md#ghost161) once, with its markup so you can find it.
+Text, `aria-label`, `aria-labelledby`, `title`, an image's `alt`, and a
+`<label>` all count as a name; content with `aria-hidden="true"` does not. The
+check runs after the button mounts and is not part of production builds.
+
 GhostButton ships no icons and has no icon prop or icon slot. Put your own icon
 component or SVG in the default slot and add `data-part="icon"` so the themed
 wrapper sizes it with `--ghost-action-icon-size`; it inherits the button color
@@ -79,8 +85,13 @@ replaces the themed default loading ring. See
 
 <GhostExample id="button/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper; see its [generated reference](/reference/themes/ghost-button).
+Importing `GhostButton` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/button.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper; see its [generated
+reference](/reference/themes/ghost-button).
 
 Themed size, padding, gap, radius, and type come from density, spacing, and
 roundness tokens. A medium button at comfortable density is 36px tall, with a

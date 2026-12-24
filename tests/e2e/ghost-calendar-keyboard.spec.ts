@@ -135,6 +135,64 @@ playgroundTest.describe('GhostCalendar keyboard', () => {
     },
   )
 
+  for (const limit of [
+    {
+      name: 'First supported date',
+      date: '0001-01-01',
+      month: 'January 1 AD',
+      outward: ['ArrowLeft', 'ArrowUp', 'Home', 'PageUp', 'Shift+PageUp'],
+      inward: 'ArrowRight',
+      inwardDate: '0001-01-02',
+      outwardButton: 'Previous month',
+    },
+    {
+      name: 'Last supported date',
+      date: '9999-12-31',
+      month: 'December 9999',
+      outward: ['ArrowRight', 'ArrowDown', 'End', 'PageDown', 'Shift+PageDown'],
+      inward: 'ArrowLeft',
+      inwardDate: '9999-12-30',
+      outwardButton: 'Next month',
+    },
+  ]) {
+    playgroundTest(
+      `keys and buttons stop at ${limit.date} and move back @cross-browser`,
+      async ({ page, playgroundUrl }) => {
+        await page.goto(`${playgroundUrl}/calendar-focus.html`)
+        const region = page.getByRole('region', {
+          name: limit.name,
+          exact: true,
+        })
+        const grid = region.getByRole('grid', { name: limit.month })
+        const day = (iso: string) =>
+          region.locator(`[data-ghost-calendar-date="${iso}"]`)
+
+        await day(limit.date).focus()
+        for (const key of limit.outward) {
+          await page.keyboard.press(key)
+          await expect(day(limit.date)).toBeFocused()
+        }
+        await expect(grid).toBeVisible()
+
+        const button = region.getByRole('button', { name: limit.outwardButton })
+        await button.focus()
+        await page.keyboard.press('Enter')
+        await expect(button).toBeFocused()
+        await expect(grid).toBeVisible()
+
+        await day(limit.date).focus()
+        await page.keyboard.press(limit.inward)
+        await expect(day(limit.inwardDate)).toBeFocused()
+        await page.keyboard.press('Enter')
+        await expect(day(limit.inwardDate)).toHaveAttribute(
+          'aria-selected',
+          'true',
+        )
+        await expectNoAxeViolations(page)
+      },
+    )
+  }
+
   playgroundTest(
     'Tab skips a month with every date out of bounds @cross-browser',
     async ({ page, playgroundUrl }) => {

@@ -470,7 +470,9 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   const rangeProps = computed((): GhostSliderRangeProps => ({
     'data-part': 'range',
     'aria-hidden': 'true',
-    style: rangeFillStyle(),
+    // The fill is a sibling painted over the track. Presses must fall through
+    // to the track, with or without a theme.
+    style: { ...rangeFillStyle(), pointerEvents: 'none' },
   }))
 
   const thumbProps = computed((): GhostSliderThumbProps[] => {

@@ -37,4 +37,46 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
       await expect(input).toBeFocused()
     },
   )
+
+  playgroundTest(
+    'selecting an option renamed in place shows its current label @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await gotoPlayground(page, playgroundUrl)
+      const input = page.getByTestId('combobox-relabel-input')
+      const content = page.getByTestId('combobox-relabel-content')
+      const form = page.getByTestId('combobox-relabel-form')
+      await input.scrollIntoViewIfNeeded()
+
+      await page.getByTestId('combobox-relabel-change').click()
+      await input.click()
+      await expect(content).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      const option = content.getByRole('option', {
+        name: 'Red apple',
+        exact: true,
+      })
+      await expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        (await option.getAttribute('id')) ?? '',
+      )
+      await page.keyboard.press('Enter')
+
+      await expect(content).toBeHidden()
+      await expect(input).toBeFocused()
+      await expect(input).toHaveValue('Red apple')
+      expect(
+        await form.evaluate((element) =>
+          element instanceof HTMLFormElement
+            ? new FormData(element).get('fruit')
+            : null,
+        ),
+      ).toBe('a')
+
+      await page.keyboard.press('ArrowDown')
+      await expect(content).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(content).toBeHidden()
+      await expect(input).toHaveValue('Red apple')
+    },
+  )
 })
