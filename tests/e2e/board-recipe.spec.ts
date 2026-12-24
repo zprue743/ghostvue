@@ -606,6 +606,32 @@ test.describe('Board recipe @component:GhostBoard', () => {
     expect(button?.height).toBeGreaterThanOrEqual(24)
   })
 
+  test('the Column and Position lists open above the dialog and take a click', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl)
+    await moveTo(region, 'Crash on save').click()
+    await expect(dialog(page)).toBeVisible()
+
+    // The board mounts its dialog already open, and the dialog and the lists
+    // share one z-index, so a list is on top only when it comes later in the
+    // body. A real click fails if anything covers the option.
+    for (const [name, choice] of [
+      ['Column', 'To do'],
+      ['Position', 'End of column'],
+    ] as const) {
+      const field = dialog(page).getByRole('combobox', { name })
+      await field.click()
+      const list = page.getByRole('listbox')
+      await list
+        .getByRole('option', { name: choice, exact: true })
+        .click({ timeout: 5_000 })
+      await expect(list).toBeHidden()
+      await expect(field).toHaveText(choice)
+    }
+  })
+
   test('axe passes on the themed board and with the Move to… dialog open', async ({
     page,
     playgroundUrl,

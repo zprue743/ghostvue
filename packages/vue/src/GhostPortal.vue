@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, onMounted, shallowRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  onBeforeMount,
+  onMounted,
+  provide,
+  shallowRef,
+  watch,
+} from 'vue'
 
 import { logGhostCode } from './dev-codes'
-import type { GhostPortalTarget } from './ghost-portal'
+import { ghostPortalSettledKey, type GhostPortalTarget } from './ghost-portal'
 
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
@@ -33,14 +41,12 @@ const mounted = shallowRef(false)
 // warning. GhostPortal resolves the target itself at the same moment and keeps
 // the content inline, with a development warning, while nothing matches.
 const resolvedTarget = shallowRef<Element | null>(null)
-// Whether Teleport itself was left with that null target at mount.
-const teleportTargetMissing = shallowRef(false)
 let warnedSelector: string | undefined
 
-function resolveTarget(to: GhostPortalTarget | undefined): Element | null {
+function resolveTarget(to: GhostPortalTarget | undefined): void {
   if (typeof to !== 'string') {
     resolvedTarget.value = to ?? null
-    return resolvedTarget.value
+    return
   }
   const element = document.querySelector(to)
   resolvedTarget.value = element
@@ -52,13 +58,6 @@ function resolveTarget(to: GhostPortalTarget | undefined): Element | null {
     warnedSelector = to
     logGhostCode('GHOST123', { target: to })
   }
-  return element
-}
-
-function resolveMountTarget(): void {
-  // `to: null` reaches Teleport as 'body', which always resolves.
-  teleportTargetMissing.value =
-    resolveTarget(props.to) == null && props.to != null
 }
 
 // Without `defer`, Teleport looks the selector up while this component's
@@ -67,11 +66,11 @@ function resolveMountTarget(): void {
 // count, exactly as for Teleport. With `defer`, the lookup waits for the
 // mounted tree, which onMounted sees.
 onBeforeMount(() => {
-  if (!props.defer) resolveMountTarget()
+  if (!props.defer) resolveTarget(props.to)
 })
 
 onMounted(() => {
-  if (props.defer) resolveMountTarget()
+  if (props.defer) resolveTarget(props.to)
   mounted.value = true
 })
 
@@ -82,21 +81,42 @@ watch(
   },
 )
 
-const teleportDisabled = computed(
-  () => props.disabled || !mounted.value || resolvedTarget.value == null,
+// Portals with one target stack in body order, so a portal must land after
+// the one that contains it: a list opened from a dialog has the dialog's
+// z-index and would otherwise render behind it. When both mount together Vue
+// moves the inner one first, because Teleport patches its children before it
+// moves them. A nested portal therefore stays inline until the portal around
+// it has settled: moved into its target, or known to stay inline.
+const containerSettled = inject(ghostPortalSettledKey, null)
+const settled = shallowRef(false)
+provide(ghostPortalSettledKey, settled)
+const canMove = computed(
+  () => mounted.value && (containerSettled?.value ?? true),
 )
-// Teleport gets `to` (or 'body' while `to` is null) so it has a valid prop
-// while disabled. Only when its own mount-time lookup failed does it get the
-// resolved element instead: a selector string equal to the one it failed on
-// would read as "same target" and move the content into null, while an
-// element always reads as a target change and is looked up again.
-const teleportTarget = computed(
-  () =>
-    (teleportTargetMissing.value && mounted.value
-      ? resolvedTarget.value
-      : null) ??
-    props.to ??
-    'body',
+// Post flush, so our own move is in the DOM. The nested portals it releases
+// still update in the same tick.
+watch(
+  canMove,
+  (value) => {
+    if (value) settled.value = true
+  },
+  { flush: 'post' },
+)
+
+const teleportDisabled = computed(
+  () => props.disabled || !canMove.value || resolvedTarget.value == null,
+)
+// A selector while disabled, the resolved element while enabled: never the
+// same value for both, so Teleport sees a target change on every enable and
+// appends to the end of the target. With an unchanged target it would reuse
+// the slot it reserved at mount, which a nested portal reserves before the
+// portal around it, and which does not exist when the selector matched nothing.
+const teleportTarget = computed(() =>
+  teleportDisabled.value
+    ? typeof props.to === 'string'
+      ? props.to
+      : 'body'
+    : resolvedTarget.value,
 )
 </script>
 

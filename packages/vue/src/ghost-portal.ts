@@ -1,3 +1,5 @@
+import type { InjectionKey, Ref } from 'vue'
+
 /** Target CSS selector, DOM element, or `null` when unavailable. */
 export type GhostPortalTarget = string | Element | null
 
@@ -20,3 +22,10 @@ export interface GhostPortalProps {
    */
   defer?: boolean
 }
+
+/**
+ * Whether the nearest containing portal has moved its content, or stays
+ * inline. Portals nested in it wait for this so they stack above it. Internal.
+ */
+export const ghostPortalSettledKey: InjectionKey<Readonly<Ref<boolean>>> =
+  Symbol('ghostPortalSettled')
