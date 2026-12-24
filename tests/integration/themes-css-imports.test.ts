@@ -180,9 +180,7 @@ describe('default theme recipe import table', () => {
           `packages/vue/manifests/ghost-${slug}.manifest.json`,
         ),
       )
-      expect(hasComponent ? headless : plain, file).toContain(
-        `\`${slug}.css\``,
-      )
+      expect(hasComponent ? headless : plain, file).toContain(`\`${slug}.css\``)
     }
   })
 })
