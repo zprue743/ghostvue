@@ -352,20 +352,21 @@ Select on these attributes instead of element structure. They are stable public 
 
 | Component                | Hook                            | Description                                                                                                                                                      |
 | ------------------------ | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostDatePicker`        | `data-part="input"`             | Native text input from GhostDatePickerInput (data-input-part single/start/end).                                                                                  |
-| `GhostDatePicker`        | `data-part="trigger"`           | Native button from GhostDatePickerTrigger that opens the calendar dialog.                                                                                        |
-| `GhostDatePicker`        | `data-part="content"`           | Positioned modal dialog surface from GhostDatePickerContent.                                                                                                     |
-| `GhostDatePicker`        | `data-part="close"`             | Built-in Close control inside the content.                                                                                                                       |
-| `GhostDatePicker`        | `data-part="error-summary"`     | Focusable in-dialog error summary shown after an invalid event while open.                                                                                       |
-| `GhostDatePicker`        | `data-part="status"`            | Polite status line for the range instruction and calendar validation feedback.                                                                                   |
 | `GhostDatePicker`        | `data-part="format-hint"`       | Visually hidden format description linked to every input.                                                                                                        |
 | `GhostDatePicker`        | `data-part="error-description"` | Visually hidden per-input error text linked while errors are shown.                                                                                              |
-| `GhostDatePicker`        | `data-state="open"`             | Trigger data-state while the calendar dialog is open.                                                                                                            |
-| `GhostDatePicker`        | `data-state="invalid"`          | Input data-state when it has errors or the consumer marked it invalid.                                                                                           |
-| `GhostDatePicker`        | `data-state="disabled"`         | Input data-state when disabled.                                                                                                                                  |
-| `GhostDatePicker`        | `data-state="readonly"`         | Input data-state when readonly.                                                                                                                                  |
+| `GhostDatePickerContent` | `data-part="content"`           | The positioned modal dialog surface, rendered through GhostDialogContent.                                                                                        |
+| `GhostDatePickerContent` | `data-part="close"`             | The built-in Close button inside the dialog.                                                                                                                     |
+| `GhostDatePickerContent` | `data-part="error-summary"`     | Focusable error summary shown after an invalid event while the dialog is open.                                                                                   |
+| `GhostDatePickerContent` | `data-part="status"`            | Polite status line for the range instruction and calendar validation feedback.                                                                                   |
 | `GhostDatePickerContent` | `data-state="open"`             | Applied on data-state while mounted and open.                                                                                                                    |
 | `GhostDatePickerContent` | `data-state="closed"`           | Applied on data-state while the surface plays its exit motion after logical close; the surface is also inert with inline pointer-events: none until it unmounts. |
+| `GhostDatePickerInput`   | `data-part="input"`             | The native text input; data-input-part names single, start or end.                                                                                               |
+| `GhostDatePickerInput`   | `data-state="invalid"`          | The input has errors or the consumer marked it invalid.                                                                                                          |
+| `GhostDatePickerInput`   | `data-state="disabled"`         | The input is disabled.                                                                                                                                           |
+| `GhostDatePickerInput`   | `data-state="readonly"`         | The input is readonly.                                                                                                                                           |
+| `GhostDatePickerTrigger` | `data-part="trigger"`           | The native button that opens the calendar dialog.                                                                                                                |
+| `GhostDatePickerTrigger` | `data-state="open"`             | The calendar dialog is open.                                                                                                                                     |
+| `GhostDatePickerTrigger` | `data-state="closed"`           | The calendar dialog is closed.                                                                                                                                   |
 
 The components on this page also set `[aria-expanded]`, `[aria-invalid]`, `[aria-selected]`; you can select on them too.
 

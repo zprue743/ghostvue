@@ -99,8 +99,34 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "cell",
+        "description": "The role=gridcell date control (a button by default); it also sets data-today and data-outside-month."
+      }
+    ],
+    "states": [
+      {
+        "name": "selected",
+        "description": "The date is the single selection, or both ends of a one-day range."
+      },
+      {
+        "name": "range-start",
+        "description": "The date starts the selected range."
+      },
+      {
+        "name": "range-middle",
+        "description": "The date lies strictly inside the selected range."
+      },
+      {
+        "name": "range-end",
+        "description": "The date ends the selected range."
+      },
+      {
+        "name": "none",
+        "description": "The date is not selected."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

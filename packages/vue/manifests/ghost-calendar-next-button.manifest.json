@@ -46,7 +46,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "next",
+        "description": "The control that moves to the next month."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

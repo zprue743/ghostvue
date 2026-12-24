@@ -187,12 +187,17 @@ immediately and the traveling ghost is hidden.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component        | Hook                                  | Description                                                                 |
-| ---------------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| `GhostScrollSpy` | `data-part="root"`                    | Navigation landmark hosting scroll measurement and CSS custom properties.   |
-| `GhostScrollSpy` | `data-state="travel"`                 | Present as data-travel="up" \| "down" while the scroll container is moving. |
-| `GhostScrollSpy` | `--ghost-scroll-spy-progress`         | Overall normalized scroll progress (0..1).                                  |
-| `GhostScrollSpy` | `--ghost-scroll-spy-section-progress` | Interpolated marker position between registered sections (0..1).            |
+| Component            | Hook                                  | Description                                                                  |
+| -------------------- | ------------------------------------- | ---------------------------------------------------------------------------- |
+| `GhostScrollSpy`     | `data-part="root"`                    | Navigation landmark hosting scroll measurement and CSS custom properties.    |
+| `GhostScrollSpy`     | `data-state="travel"`                 | Present as data-travel="up" \| "down" while the scroll container is moving.  |
+| `GhostScrollSpy`     | `--ghost-scroll-spy-progress`         | Overall normalized scroll progress (0..1).                                   |
+| `GhostScrollSpy`     | `--ghost-scroll-spy-section-progress` | Interpolated marker position between registered sections (0..1).             |
+| `GhostScrollSpyItem` | `data-part="item"`                    | Wrapper for one entry in the scroll spy list.                                |
+| `GhostScrollSpyItem` | `data-state="active"`                 | The item's target section is the active one; absent otherwise.               |
+| `GhostScrollSpyLink` | `data-part="link"`                    | The link to a section; it also sets aria-current="location" while active.    |
+| `GhostScrollSpyLink` | `data-state="active"`                 | The link's section is active and the link is not disabled; absent otherwise. |
+| `GhostScrollSpyList` | `data-part="list"`                    | The list element that groups the scroll spy items.                           |
 
 <!-- @generated docs-api:styling/ghost-scroll-spy end -->
 
