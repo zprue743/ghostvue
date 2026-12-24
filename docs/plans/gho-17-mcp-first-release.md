@@ -25,7 +25,7 @@
 
 - **Transport:** MCP over **stdio** ([Model Context Protocol](https://modelcontextprotocol.io/) JSON-RPC framing on stdin/stdout).
 - **Mutability:** All tools are **read-only**; no prompts/resources that write disk or call network except what the MCP host already does.
-- **Invocation:** Consumer runs the published bin **`ghostvue-mcp`** (e.g. `npx @ghostvue/mcp` resolves the same executable). The server loads bundled assets from its package directory only.
+- **Invocation:** Consumer runs the published bin **`ghostvue-mcp`** (e.g. `npx @ghostvue/mcp` resolves the same executable). The server loads bundled assets from its package directory only. With arguments, the bin runs one tool once and exits instead of serving ([ADR 0015 amendment](../adr/0015-mcp-server-first-release.md#amendment-one-shot-commands)).
 - **Capabilities:** `tools` only for v1 (no `resources` / `prompts` unless a later issue adds curated prompts without expanding scope).
 
 ## 3. Release and asset identity
