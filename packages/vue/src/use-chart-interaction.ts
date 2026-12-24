@@ -1,0 +1,944 @@
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  watch,
+  type ComputedRef,
+  type Ref,
+  type ShallowRef,
+} from 'vue'
+
+import {
+  PRESS_SLOP,
+  applyMove,
+  asMeasured,
+  moveForKey,
+  observationAt,
+  repairTabStop,
+  slotKey,
+  slotStop,
+  type ChartIndex,
+  type ChartSlot,
+  type ChartTabStop,
+} from './chart-model'
+import { logGhostCode, type GhostCode } from './dev-codes'
+import type {
+  GhostLineChartProps,
+  LineChartActivation,
+  LineChartDirection,
+  LineChartFocusOptions,
+  LineChartMeasuredObservation,
+  LineChartMessages,
+  LineChartPoint,
+  LineChartPointRef,
+  LineChartSeries,
+  LineChartSize,
+} from './ghost-line-chart'
+import { useControllableState } from './use-controllable-state'
+import { useEscapeDismissableLayer } from './use-dismissable-layer'
+
+/*
+ * Interaction shared by GhostLineChart and GhostBarChart: measurement, the
+ * roving Tab stop, keys, pointer and touch presses, the readout's lifetime,
+ * announcements and focus return. Each chart keeps its own layout, drawing
+ * and hit testing, and passes the last in as `inspectAt` and `resolvePress`.
+ *
+ * Internal to the package. The line chart's behavior is specified in
+ * docs/components/line-chart-spec.md and the bar chart's differences in
+ * docs/components/bar-chart-spec.md.
+ */
+
+type ElementRef = Readonly<ShallowRef<HTMLElement | null>>
+
+// ---- Measurement -----------------------------------------------------------------------
+
+export interface UseChartMeasurementOptions<Geometry extends object> {
+  readonly elements: { readonly root: ElementRef; readonly plot: ElementRef }
+  /** The `dir` prop. Without it the root's computed direction is read. */
+  readonly dir: () => LineChartDirection | undefined
+  readonly initialSize: LineChartSize
+  readonly defaultGeometry: Geometry
+  readonly readGeometry: (read: (property: string) => string) => Geometry
+}
+
+/** Plot size, geometry variables and direction, measured after mount. */
+export function useChartMeasurement<Geometry extends object>(
+  options: UseChartMeasurementOptions<Geometry>,
+): {
+  size: ShallowRef<LineChartSize>
+  geometry: ShallowRef<Geometry>
+  dir: ComputedRef<LineChartDirection>
+} {
+  const { elements } = options
+  const size = shallowRef<LineChartSize>({
+    width: options.initialSize.width,
+    height: options.initialSize.height,
+  })
+  const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
+  // Server markup is LTR; the browser reads the computed direction after mount.
+  const measuredDir = shallowRef<LineChartDirection>('ltr')
+  const dir = computed(() => options.dir() ?? measuredDir.value)
+
+  let resizeObserver: ResizeObserver | undefined
+  let measureFrame = 0
+
+  function measure(): void {
+    measureFrame = 0
+    const plot = elements.plot.value
+    const root = elements.root.value
+    if (!root) return
+    const style = getComputedStyle(root)
+    if (options.dir() === undefined) {
+      measuredDir.value = style.direction === 'rtl' ? 'rtl' : 'ltr'
+    }
+    if (!plot) return
+    const width = plot.clientWidth
+    const height = plot.clientHeight
+    // A chart that is not laid out (display: none, or a test DOM) keeps its layout.
+    if (width <= 0 || height <= 0) return
+    const nextGeometry = options.readGeometry((property) =>
+      style.getPropertyValue(property),
+    )
+    if (!sameGeometry(nextGeometry, geometry.value))
+      geometry.value = nextGeometry
+    if (width !== size.value.width || height !== size.value.height) {
+      size.value = { width, height }
+    }
+  }
+
+  function scheduleMeasure(): void {
+    if (measureFrame !== 0) return
+    measureFrame = requestAnimationFrame(measure)
+  }
+
+  function observePlot(): void {
+    resizeObserver?.disconnect()
+    if (!elements.plot.value) return
+    if (typeof ResizeObserver === 'undefined') {
+      scheduleMeasure()
+      return
+    }
+    resizeObserver ??= new ResizeObserver(scheduleMeasure)
+    resizeObserver.observe(elements.plot.value)
+  }
+
+  onMounted(() => {
+    observePlot()
+    // The plot is re-created after the empty state; observe the new element.
+    watch(elements.plot, observePlot, { flush: 'post' })
+  })
+
+  onBeforeUnmount(() => {
+    resizeObserver?.disconnect()
+    resizeObserver = undefined
+    if (measureFrame !== 0) cancelAnimationFrame(measureFrame)
+    measureFrame = 0
+  })
+
+  return { size, geometry, dir }
+}
+
+function sameGeometry<Geometry extends object>(
+  a: Geometry,
+  b: Geometry,
+): boolean {
+  return (Object.keys(a) as (keyof Geometry)[]).every(
+    (name) => a[name] === b[name],
+  )
+}
+
+// ---- Interaction -----------------------------------------------------------------------
+
+/** What a press at a position means, after the chart's own hit testing. */
+export interface ChartPressTarget extends ChartSlot {
+  /** The press is inside the target's box, so a mouse press can activate it. */
+  readonly inside: boolean
+  /** The press landed on the observation that already had focus. */
+  readonly onFocused: boolean
+}
+
+export interface UseChartInteractionOptions<
+  TSeries extends LineChartSeries,
+  TPoint extends LineChartPoint,
+> {
+  readonly index: ComputedRef<ChartIndex<TSeries, TPoint>>
+  readonly dir: Readonly<Ref<LineChartDirection>>
+  readonly elements: {
+    readonly plot: ElementRef
+    readonly grid: ElementRef
+    readonly readout: ElementRef
+    readonly empty: ElementRef
+  }
+  /** Size of the layout that `inspectAt` and `resolvePress` coordinates use. */
+  readonly layoutSize: () => LineChartSize
+  readonly inspectAt: (x: number, y: number) => ChartSlot
+  readonly resolvePress: (
+    x: number,
+    y: number,
+    focused: ChartSlot | undefined,
+    touch: boolean,
+  ) => ChartPressTarget
+  readonly isActivatable: (
+    observation: LineChartMeasuredObservation<TSeries, TPoint>,
+  ) => boolean
+  readonly messages: () => Pick<
+    LineChartMessages,
+    'empty' | 'noDataToOpen' | 'notOpenable'
+  >
+  readonly onActivate: (
+    activation: LineChartActivation<TSeries, TPoint>,
+  ) => void
+  /** Whether a pointer leaving the grid for this element keeps its inspection. */
+  readonly keepsInspection: (target: Node) => boolean
+  /**
+   * Whether grid rows are points and columns are series. A change replaces
+   * every cell. Omit when rows are always series.
+   */
+  readonly pointRows?: () => boolean
+}
+
+function transpose(slot: ChartSlot): ChartSlot {
+  return { seriesIndex: slot.pointIndex, pointIndex: slot.seriesIndex }
+}
+
+function activeElement(): Element | null {
+  return typeof document === 'undefined' ? null : document.activeElement
+}
+
+function focusElement(element: HTMLElement | undefined | null): boolean {
+  if (!element) return false
+  element.focus({ preventScroll: true })
+  return true
+}
+
+/* Older engines throw on the selector; treat that as not focus-visible. */
+function matchesFocusVisible(element: HTMLElement): boolean {
+  try {
+    return element.matches(':focus-visible')
+  } catch {
+    return false
+  }
+}
+
+// The returned members are inferred: they are read by the two charts only.
+export function useChartInteraction<
+  TSeries extends LineChartSeries,
+  TPoint extends LineChartPoint,
+>(options: UseChartInteractionOptions<TSeries, TPoint>) {
+  const { index, elements } = options
+  const structure = () => options.pointRows?.() ?? false
+
+  // ---- Tab stop and focus ----------------------------------------------------------------
+
+  /*
+   * The index the DOM currently shows. `focusPoint` resolves against it, so a
+   * call in the same tick as a prop change sees what is rendered, as the spec
+   * requires; it is replaced after each render.
+   */
+  let renderedIndex: ChartIndex<TSeries, TPoint> = index.value
+  const isEmpty = () =>
+    index.value.series.length === 0 || index.value.points.length === 0
+
+  const tabStop = shallowRef<ChartTabStop | undefined>(
+    repairTabStop(undefined, index.value),
+  )
+  const plotFocused = shallowRef(false)
+  const focusVisibleKey = shallowRef<string | undefined>()
+
+  const tabStopKey = computed(() =>
+    tabStop.value
+      ? slotKey(tabStop.value.seriesKey, tabStop.value.pointKey)
+      : undefined,
+  )
+
+  /* Elements by slot key, and the reverse, kept by per-key ref callbacks. */
+  const cellElements = new Map<string, HTMLElement>()
+  const cellSlots = new WeakMap<HTMLElement, { s: string; p: string }>()
+  const tableButtons = new Map<string, HTMLElement>()
+  const refCallbacks = new Map<string, (element: unknown) => void>()
+
+  function elementRef(
+    registry: Map<string, HTMLElement>,
+    prefix: string,
+    seriesKey: string,
+    pointKey: string,
+  ): (element: unknown) => void {
+    const key = slotKey(seriesKey, pointKey)
+    const cacheKey = `${prefix}${key}`
+    let callback = refCallbacks.get(cacheKey)
+    if (!callback) {
+      callback = (element: unknown) => {
+        if (element instanceof HTMLElement) {
+          registry.set(key, element)
+          cellSlots.set(element, { s: seriesKey, p: pointKey })
+        } else {
+          registry.delete(key)
+        }
+      }
+      refCallbacks.set(cacheKey, callback)
+    }
+    return callback
+  }
+
+  const cellRef = (seriesKey: string, pointKey: string) =>
+    elementRef(cellElements, 'cell', seriesKey, pointKey)
+  const tableButtonRef = (seriesKey: string, pointKey: string) =>
+    elementRef(tableButtons, 'button', seriesKey, pointKey)
+
+  function stopAt(
+    idx: ChartIndex<TSeries, TPoint>,
+    slot: ChartSlot,
+  ): ChartTabStop {
+    return slotStop(idx, slot.seriesIndex, slot.pointIndex)
+  }
+
+  /** Focuses a rendered slot and makes it the Tab stop. */
+  function focusSlot(slot: ChartSlot): boolean {
+    const stop = stopAt(renderedIndex, slot)
+    const element = cellElements.get(slotKey(stop.seriesKey, stop.pointKey))
+    if (!element) return false
+    tabStop.value = stop
+    return focusElement(element)
+  }
+
+  function renderedSlot(ref: LineChartPointRef): ChartSlot | undefined {
+    const seriesIndex = renderedIndex.seriesPosition.get(ref.seriesKey)
+    const pointIndex = renderedIndex.pointPosition.get(ref.pointKey)
+    if (seriesIndex === undefined || pointIndex === undefined) return undefined
+    return { seriesIndex, pointIndex }
+  }
+
+  function tabStopSlot(): ChartSlot | undefined {
+    return tabStop.value ? renderedSlot(tabStop.value) : undefined
+  }
+
+  /*
+   * Data changes keep the Tab stop by keys (spec "Data changes"). When the plot
+   * or the empty state held focus, focus follows after the render, so the
+   * screen reader reads the moved cell, or the empty state says why. A structure
+   * change replaces every cell, and focus follows it the same way.
+   */
+  let followFocus = false
+  watch(
+    [index, structure],
+    ([next]) => {
+      const active = activeElement()
+      followFocus =
+        active !== null &&
+        ((elements.grid.value?.contains(active) ?? false) ||
+          (elements.empty.value?.contains(active) ?? false))
+      tabStop.value = repairTabStop(tabStop.value, next)
+      pointerSlot.value = undefined
+    },
+    { flush: 'pre' },
+  )
+
+  watch(
+    [index, structure],
+    ([next]) => {
+      renderedIndex = next
+      if (!followFocus) return
+      followFocus = false
+      if (next.series.length === 0 || next.points.length === 0) {
+        plotFocused.value = false
+        focusElement(elements.empty.value)
+        announce(options.messages().empty)
+        return
+      }
+      const slot = tabStopSlot()
+      if (
+        slot &&
+        activeElement() !== cellElements.get(tabStopKey.value ?? '')
+      ) {
+        focusSlot(slot)
+      }
+    },
+    { flush: 'post' },
+  )
+
+  // ---- Announcements ---------------------------------------------------------------------
+
+  const statusMessage = shallowRef('')
+
+  function announce(message: string): void {
+    if (message.length === 0) return
+    if (statusMessage.value === message) {
+      // Live regions ignore identical text; clear it first.
+      statusMessage.value = ''
+      void nextTick(() => {
+        statusMessage.value = message
+      })
+    } else {
+      statusMessage.value = message
+    }
+  }
+
+  // ---- Activation ------------------------------------------------------------------------
+
+  /** Enter, an exact click, or a qualifying press on a slot that already has focus. */
+  function activateOrAnnounce(slot: ChartSlot, origin: 'plot' | 'table'): void {
+    const observation = observationAt(
+      renderedIndex,
+      slot.seriesIndex,
+      slot.pointIndex,
+    )
+    const measured = asMeasured(observation)
+    if (!measured) {
+      announce(options.messages().noDataToOpen(observation))
+      return
+    }
+    if (!options.isActivatable(measured)) {
+      announce(options.messages().notOpenable(observation))
+      return
+    }
+    const activation: LineChartActivation<TSeries, TPoint> = {
+      seriesKey: measured.seriesKey,
+      pointKey: measured.pointKey,
+      series: measured.series,
+      point: measured.point,
+      value: measured.value,
+      origin,
+    }
+    options.onActivate(activation)
+  }
+
+  function onTableButtonClick(seriesKey: string, pointKey: string): void {
+    const slot = renderedSlot({ seriesKey, pointKey })
+    if (!slot) return
+    // Safari does not focus a clicked button; the handler expects focus here.
+    focusElement(tableButtons.get(slotKey(seriesKey, pointKey)))
+    activateOrAnnounce(slot, 'table')
+  }
+
+  // ---- Keyboard --------------------------------------------------------------------------
+
+  function handleKeydown(event: KeyboardEvent): void {
+    if (event.altKey || event.metaKey || event.isComposing) return
+    const current = tabStopSlot()
+    if (!current) return
+    if (event.key === 'Enter') {
+      if (event.ctrlKey || event.shiftKey) return
+      event.preventDefault()
+      activateOrAnnounce(current, 'plot')
+      return
+    }
+    const isArrow = event.key.startsWith('Arrow')
+    if (isArrow && (event.ctrlKey || event.shiftKey)) return
+    const move = moveForKey(event.key, event.ctrlKey, options.dir.value)
+    if (!move) return
+    // Handled keys are consumed at edges too, so the page does not scroll.
+    event.preventDefault()
+    const seriesCount = renderedIndex.series.length
+    const pointCount = renderedIndex.points.length
+    focusSlot(
+      options.pointRows?.()
+        ? // Moves are named for series rows; with point rows the axes swap.
+          transpose(
+            applyMove(transpose(current), move, pointCount, seriesCount),
+          )
+        : applyMove(current, move, seriesCount, pointCount),
+    )
+  }
+
+  function handleFocusin(event: FocusEvent): void {
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+    const slot = cellSlots.get(target)
+    if (!slot) return
+    plotFocused.value = true
+    // Assistive technology can move focus to any cell; it becomes the Tab stop.
+    const rendered = renderedSlot({ seriesKey: slot.s, pointKey: slot.p })
+    if (rendered) tabStop.value = stopAt(renderedIndex, rendered)
+    focusVisibleKey.value = matchesFocusVisible(target)
+      ? slotKey(slot.s, slot.p)
+      : undefined
+  }
+
+  function handleFocusout(event: FocusEvent): void {
+    const next = event.relatedTarget
+    if (next instanceof Node && elements.grid.value?.contains(next)) return
+    plotFocused.value = false
+    focusVisibleKey.value = undefined
+  }
+
+  // ---- Pointer ---------------------------------------------------------------------------
+
+  /** Pointer-inspected slot; set on hover or a touch drag. */
+  const pointerSlot = shallowRef<ChartSlot | undefined>()
+  const pressActivates = shallowRef(false)
+  const readoutDismissed = shallowRef(false)
+
+  interface PressState {
+    readonly pointerId: number
+    readonly pointerType: string
+    readonly startX: number
+    readonly startY: number
+    readonly focused: ChartSlot | undefined
+    dragged: boolean
+  }
+
+  let press: PressState | undefined
+  /* The click that follows a pointerup the grid handled (spec "programmatic clicks"). */
+  let clickMarker:
+    { pointerId: number; clientX: number; clientY: number } | undefined
+  let pendingMove: { x: number; y: number; pointerType: string } | undefined
+  let moveFrame = 0
+
+  function toFrame(clientX: number, clientY: number): { x: number; y: number } {
+    const plot = elements.plot.value
+    const { width, height } = options.layoutSize()
+    if (!plot) return { x: 0, y: 0 }
+    const rect = plot.getBoundingClientRect()
+    const scaleX = rect.width > 0 ? width / rect.width : 1
+    const scaleY = rect.height > 0 ? height / rect.height : 1
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+    }
+  }
+
+  function focusedSlotNow(): ChartSlot | undefined {
+    const active = activeElement()
+    if (!(active instanceof HTMLElement)) return undefined
+    const slot = cellSlots.get(active)
+    return slot
+      ? renderedSlot({ seriesKey: slot.s, pointKey: slot.p })
+      : undefined
+  }
+
+  function wouldActivate(x: number, y: number): boolean {
+    const resolved = options.resolvePress(x, y, focusedSlotNow(), false)
+    if (!resolved.inside) return false
+    const measured = asMeasured(
+      observationAt(renderedIndex, resolved.seriesIndex, resolved.pointIndex),
+    )
+    return measured !== undefined && options.isActivatable(measured)
+  }
+
+  function flushMove(): void {
+    moveFrame = 0
+    const move = pendingMove
+    pendingMove = undefined
+    if (!move || isEmpty()) return
+    pointerSlot.value = options.inspectAt(move.x, move.y)
+    pressActivates.value =
+      move.pointerType !== 'touch' && wouldActivate(move.x, move.y)
+  }
+
+  function scheduleMove(event: PointerEvent): void {
+    pendingMove = {
+      ...toFrame(event.clientX, event.clientY),
+      pointerType: event.pointerType,
+    }
+    if (moveFrame === 0) moveFrame = requestAnimationFrame(flushMove)
+  }
+
+  function handlePointerdown(event: PointerEvent): void {
+    clickMarker = undefined
+    if (!event.isPrimary || event.button !== 0) {
+      press = undefined
+      return
+    }
+    press = {
+      pointerId: event.pointerId,
+      pointerType: event.pointerType,
+      startX: event.clientX,
+      startY: event.clientY,
+      focused: focusedSlotNow(),
+      dragged: false,
+    }
+  }
+
+  function handleMousedown(event: MouseEvent): void {
+    // Focus moves only to the resolved observation, never by hit-testing the
+    // overlapping cells (spec "Press resolution").
+    event.preventDefault()
+  }
+
+  function handlePointermove(event: PointerEvent): void {
+    if (press?.pointerId === event.pointerId && !press.dragged) {
+      if (
+        Math.hypot(event.clientX - press.startX, event.clientY - press.startY) >
+        PRESS_SLOP
+      ) {
+        press.dragged = true
+      }
+    }
+    // Touch inspects only while dragging; mouse and pen inspect on hover.
+    if (event.pointerType === 'touch' && !(press?.dragged ?? false)) return
+    scheduleMove(event)
+  }
+
+  function handlePointerup(event: PointerEvent): void {
+    const current = press
+    press = undefined
+    if (current?.pointerId !== event.pointerId) return
+    clickMarker = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    }
+    if (current.dragged || isEmpty()) return
+    handlePress(current, toFrame(event.clientX, event.clientY))
+  }
+
+  function handlePress(
+    current: PressState,
+    point: { x: number; y: number },
+  ): void {
+    const touch = current.pointerType === 'touch'
+    const resolved = options.resolvePress(
+      point.x,
+      point.y,
+      current.focused,
+      touch,
+    )
+    const slot = {
+      seriesIndex: resolved.seriesIndex,
+      pointIndex: resolved.pointIndex,
+    }
+    focusSlot(slot)
+    if (touch) {
+      // A first tap only focuses; a tap on the already focused observation acts.
+      if (resolved.onFocused) activateOrAnnounce(slot, 'plot')
+      return
+    }
+    const measured = asMeasured(
+      observationAt(renderedIndex, slot.seriesIndex, slot.pointIndex),
+    )
+    if (
+      measured
+        ? resolved.inside &&
+          (options.isActivatable(measured) || resolved.onFocused)
+        : resolved.onFocused
+    ) {
+      activateOrAnnounce(slot, 'plot')
+    }
+  }
+
+  function handlePointercancel(): void {
+    press = undefined
+    clickMarker = undefined
+  }
+
+  function staysInspecting(target: EventTarget | null): boolean {
+    return target instanceof Node && options.keepsInspection(target)
+  }
+
+  function endInspection(): void {
+    if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
+    moveFrame = 0
+    pendingMove = undefined
+    pointerSlot.value = undefined
+    pressActivates.value = false
+  }
+
+  function onGridPointerleave(event: PointerEvent): void {
+    // Moving onto the readout band keeps the inspection and freezes it.
+    if (event.pointerType !== 'touch' && staysInspecting(event.relatedTarget)) {
+      if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
+      moveFrame = 0
+      pendingMove = undefined
+      return
+    }
+    endInspection()
+  }
+
+  /** For the element around the grid whose own leave ends the inspection. */
+  function onAreaPointerleave(event: PointerEvent): void {
+    if (staysInspecting(event.relatedTarget)) return
+    endInspection()
+  }
+
+  function handleClick(event: MouseEvent): void {
+    const marker = clickMarker
+    clickMarker = undefined
+    if (marker) {
+      const pointerId = (event as Partial<PointerEvent>).pointerId
+      const matches =
+        typeof pointerId === 'number'
+          ? pointerId === marker.pointerId
+          : Math.abs(event.clientX - marker.clientX) <= 1 &&
+            Math.abs(event.clientY - marker.clientY) <= 1
+      // The press rules already handled this click.
+      if (matches) return
+    }
+    const target = event.target
+    if (!(target instanceof HTMLElement)) return
+    const slot = cellSlots.get(target)
+    if (!slot) return
+    const rendered = renderedSlot({ seriesKey: slot.s, pointKey: slot.p })
+    if (!rendered) return
+    // Screen-reader, voice-control and programmatic clicks act on their cell exactly.
+    focusSlot(rendered)
+    activateOrAnnounce(rendered, 'plot')
+  }
+
+  // ---- Readout ---------------------------------------------------------------------------
+
+  const inspected = computed<ChartSlot | undefined>(() => {
+    if (isEmpty()) return undefined
+    if (pointerSlot.value) return pointerSlot.value
+    if (!plotFocused.value || !tabStop.value) return undefined
+    return {
+      seriesIndex: tabStop.value.seriesIndex,
+      pointIndex: tabStop.value.pointIndex,
+    }
+  })
+
+  const inspectedKey = computed(() => {
+    const slot = inspected.value
+    if (!slot) return undefined
+    const series = index.value.series[slot.seriesIndex]
+    const point = index.value.points[slot.pointIndex]
+    return series && point ? slotKey(series.key, point.key) : undefined
+  })
+
+  watch(inspectedKey, () => {
+    readoutDismissed.value = false
+  })
+
+  const readoutVisible = computed(
+    () => inspectedKey.value !== undefined && !readoutDismissed.value,
+  )
+
+  // One Escape hides the readout from any focus position; the next goes to an
+  // enclosing overlay. The layer exists only while the readout is rendered.
+  useEscapeDismissableLayer(elements.readout, () => {
+    readoutDismissed.value = true
+  })
+
+  // ---- Exposed ---------------------------------------------------------------------------
+
+  function focusPoint(
+    ref: LineChartPointRef,
+    focusOptions?: LineChartFocusOptions,
+  ): boolean {
+    const slot = renderedSlot(ref)
+    if (!slot) return false
+    const key = slotKey(ref.seriesKey, ref.pointKey)
+    if (!cellElements.has(key)) return false
+    if (focusOptions?.origin === 'table') {
+      const button = tableButtons.get(key)
+      if (button) {
+        tabStop.value = stopAt(renderedIndex, slot)
+        return focusElement(button)
+      }
+    }
+    return focusSlot(slot)
+  }
+
+  function focusPlot(): boolean {
+    const slot = tabStopSlot()
+    return slot ? focusSlot(slot) : false
+  }
+
+  onMounted(() => {
+    renderedIndex = index.value
+  })
+
+  onBeforeUnmount(() => {
+    if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
+    moveFrame = 0
+  })
+
+  return {
+    tabStopKey,
+    focusVisibleKey,
+    cellRef,
+    tableButtonRef,
+    statusMessage,
+    pressActivates,
+    inspected,
+    inspectedKey,
+    readoutVisible,
+    /** Listeners for the grid element, bound with `v-on`. */
+    gridListeners: {
+      pointerdown: handlePointerdown,
+      pointermove: handlePointermove,
+      pointerup: handlePointerup,
+      pointercancel: handlePointercancel,
+      pointerleave: onGridPointerleave,
+      mousedown: handleMousedown,
+      click: handleClick,
+      keydown: handleKeydown,
+      focusin: handleFocusin,
+      focusout: handleFocusout,
+    },
+    onAreaPointerleave,
+    onTableButtonClick,
+    focusPoint,
+    focusPlot,
+  }
+}
+
+// ---- Value text and activation -----------------------------------------------------------
+
+/** Formats values for cells and ticks, and resolves the `activatable` prop. */
+export function useChartValues<
+  TSeries extends LineChartSeries,
+  TPoint extends LineChartPoint,
+>(
+  props: Pick<
+    GhostLineChartProps<TSeries, TPoint>,
+    'activatable' | 'formatValue' | 'locale'
+  >,
+): {
+  formatMeasured: (
+    observation: LineChartMeasuredObservation<TSeries, TPoint>,
+  ) => string
+  /** For numbers that are not one observation: ticks and totals. */
+  formatNumber: (value: number) => string
+  isActivatable: (
+    observation: LineChartMeasuredObservation<TSeries, TPoint>,
+  ) => boolean
+} {
+  const numberFormat = computed(() => new Intl.NumberFormat(props.locale))
+  return {
+    formatMeasured: (observation) =>
+      props.formatValue
+        ? props.formatValue(observation.value, observation)
+        : numberFormat.value.format(observation.value),
+    formatNumber: (value) =>
+      props.formatValue
+        ? props.formatValue(value)
+        : numberFormat.value.format(value),
+    isActivatable: (observation) =>
+      typeof props.activatable === 'function'
+        ? props.activatable(observation)
+        : props.activatable === true,
+  }
+}
+
+// ---- Values table ----------------------------------------------------------------------
+
+/** Open state of the values table in `toggle` mode, and whether it is shown. */
+export function useChartValuesTable(options: {
+  readonly mode: () => 'toggle' | 'visible'
+  readonly open: () => boolean | undefined
+  readonly onChange: (open: boolean) => void
+}): {
+  tableOpen: Readonly<Ref<boolean>>
+  tableShown: ComputedRef<boolean>
+  toggleTable: () => void
+} {
+  const tableOpen = useControllableState<boolean>({
+    prop: options.open,
+    defaultValue: false,
+    onChange: options.onChange,
+  })
+  return {
+    tableOpen,
+    tableShown: computed(() => options.mode() === 'visible' || tableOpen.value),
+    toggleTable: () => {
+      tableOpen.value = !tableOpen.value
+    },
+  }
+}
+
+// ---- Development warnings --------------------------------------------------------------
+
+/** Each chart's own codes, so a warning names the component and its guide. */
+export interface ChartWarningCodes {
+  readonly duplicateKey: GhostCode
+  readonly duplicateValue: GhostCode
+  readonly droppedValue: GhostCode
+  readonly outsideDomain: GhostCode
+  readonly invalidDomain: GhostCode
+}
+
+/**
+ * Reports dropped input, an unusable fixed domain and the first value past a
+ * usable one. Call it inside a `process.env.NODE_ENV !== 'production'` check,
+ * so consumer bundlers strip it and its messages.
+ */
+export function warnAboutChartData(options: {
+  readonly codes: ChartWarningCodes
+  readonly index: ComputedRef<ChartIndex>
+  /** The fixed domain prop, used or not. */
+  readonly domain: () => readonly [number, number] | undefined
+  readonly isUsableDomain: (domain: readonly [number, number]) => boolean
+  /** Whether the value at a slot is drawn cut off by a usable domain. */
+  readonly isOutside: (
+    slot: ChartSlot,
+    value: number,
+    domain: readonly [number, number],
+  ) => boolean
+}): void {
+  const { codes, index } = options
+  watch(
+    () => index.value.issues,
+    (issues) => {
+      for (const issue of issues) {
+        switch (issue.kind) {
+          case 'duplicate-series':
+          case 'duplicate-point':
+            logGhostCode(codes.duplicateKey, {
+              kind: issue.kind === 'duplicate-series' ? 'series' : 'point',
+              key: issue.key,
+            })
+            break
+          case 'duplicate-value':
+            logGhostCode(codes.duplicateValue, {
+              series: issue.seriesKey,
+              point: issue.pointKey,
+            })
+            break
+          case 'unknown-point':
+            logGhostCode(codes.droppedValue, {
+              series: issue.seriesKey,
+              point: issue.pointKey,
+              problem: 'names no point in points',
+            })
+            break
+          case 'non-finite':
+            logGhostCode(codes.droppedValue, {
+              series: issue.seriesKey,
+              point: issue.pointKey,
+              problem: `is not a finite number (${String(issue.value)})`,
+            })
+            break
+        }
+      }
+    },
+    { immediate: true },
+  )
+  watch(
+    options.domain,
+    (domain) => {
+      if (domain === undefined || options.isUsableDomain(domain)) return
+      logGhostCode(codes.invalidDomain, {
+        low: String(domain[0]),
+        high: String(domain[1]),
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    () => [index.value, options.domain()] as const,
+    ([idx, domain]) => {
+      if (domain === undefined || !options.isUsableDomain(domain)) return
+      for (const [seriesIndex, row] of idx.values.entries()) {
+        for (const [pointIndex, value] of row.entries()) {
+          if (
+            value === undefined ||
+            !options.isOutside({ seriesIndex, pointIndex }, value, domain)
+          ) {
+            continue
+          }
+          logGhostCode(codes.outsideDomain, {
+            series: idx.series[seriesIndex]?.key ?? '',
+            point: idx.points[pointIndex]?.key ?? '',
+            value: String(value),
+            low: String(domain[0]),
+            high: String(domain[1]),
+          })
+          return
+        }
+      }
+    },
+    { immediate: true },
+  )
+}

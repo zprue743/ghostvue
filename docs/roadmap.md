@@ -100,6 +100,7 @@ build order, not package boundaries.
 `GhostAccordionTrigger`,
 `GhostAvatar`,
 `GhostBadge`,
+`GhostBarChart`,
 `GhostBoard`,
 `GhostBreadcrumb`,
 `GhostBreadcrumbEllipsis`,

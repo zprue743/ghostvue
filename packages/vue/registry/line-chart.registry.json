@@ -25,6 +25,12 @@
       "title": "Weekly issue closures with drill-down",
       "description": "KPI tiles built from GhostCard, a heading, text and GhostBadge say whether Week 4 changed, in words, with \"No data\" and \"Not comparable\" states. Enter or a click on a value opens the matching issues in a data table under the chart, with the count now and when charted. Back to chart returns focus to the value; a late response is ignored and a failed request shows an alert.",
       "layer": "themed"
+    },
+    {
+      "id": "line-chart/small",
+      "title": "Small trend charts",
+      "description": "Three one-series charts side by side, each with its latest value as text next to the title. Smaller axes and a 10rem plot; the keyboard, readout and exact values work as in the full-size chart.",
+      "layer": "headless"
     }
   ]
 }

@@ -9,6 +9,7 @@
   "@ghostvue/vue:GhostAccordionTrigger": 2000,
   "@ghostvue/vue:GhostAvatar": 1300,
   "@ghostvue/vue:GhostBadge": 400,
+  "@ghostvue/vue:GhostBarChart": 14300,
   "@ghostvue/vue:GhostBoard": 37800,
   "@ghostvue/vue:GhostBreadcrumb": 800,
   "@ghostvue/vue:GhostBreadcrumbEllipsis": 15100,
