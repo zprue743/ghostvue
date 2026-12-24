@@ -349,5 +349,11 @@
   "@ghostvue/themes:GhostToolbar": 41200,
   "@ghostvue/themes:GhostTooltip": 39900,
   "@ghostvue/themes:GhostTree": 42800,
-  "@ghostvue/vue:GhostLineChart": 12400
+  "@ghostvue/vue:GhostLineChart": 12400,
+  "@ghostvue/vue:GhostNavigationShell": 2300,
+  "@ghostvue/themes:GhostNavigationShell": 42100,
+  "@ghostvue/themes/recipes/navigation-shell.css": 1000,
+  "@ghostvue/vue:GhostNavigationShellContent": 700,
+  "@ghostvue/vue:GhostNavigationShellPanel": 10400,
+  "@ghostvue/vue:GhostNavigationShellTrigger": 1800
 }

@@ -667,6 +667,14 @@ export const ghostCodes = {
       'GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.',
     relatedDocs: './components/field.md#label-the-control',
   },
+  // Reserved range GHOST140–GHOST140: GhostNavigationShell
+  GHOST140: {
+    level: 'warn',
+    title: 'GhostNavigationShell breakpoint is not valid',
+    message:
+      'GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches at md (48rem). Pass md, lg, or a length in px, rem or em such as 900px.',
+    relatedDocs: './components/navigation-shell.md#choose-a-breakpoint',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -720,6 +728,13 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // A label attribute passed to GhostField (docs/components/field.md#label-the-control).
   { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
+  // An unusable breakpoint (docs/components/navigation-shell-spec.md). The gap
+  // before it leaves room for components developed at the same time.
+  {
+    component: 'GhostNavigationShell',
+    first: 'GHOST140',
+    last: 'GHOST140',
+  },
 ]
 
 /**

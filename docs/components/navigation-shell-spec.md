@@ -10,7 +10,12 @@ packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
 specStatus: proposed
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-navigation-shell.manifest.json
+  - packages/vue/manifests/ghost-navigation-shell-trigger.manifest.json
+  - packages/vue/manifests/ghost-navigation-shell-panel.manifest.json
+  - packages/vue/manifests/ghost-navigation-shell-content.manifest.json
+  - packages/themes/manifests/ghost-navigation-shell.manifest.json
 sections:
   purpose:
     applicable: true

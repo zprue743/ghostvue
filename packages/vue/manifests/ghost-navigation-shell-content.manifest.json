@@ -1,0 +1,65 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostNavigationShellContent",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless second column of GhostNavigationShell: the page beside the rail. It has no behavior of its own.",
+  "summary": "The page beside the navigation.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostNavigationShellContentElement | TTarget",
+      "default": "div",
+      "required": false,
+      "description": "Tag name or component rendered for the page beside the rail.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "The page, usually a header with the menu button and a main element."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the content element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The content element, or null while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the content element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "The page beside the rail."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/landmarks/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": []
+}

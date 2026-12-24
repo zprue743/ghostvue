@@ -1,0 +1,117 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostNavigationShellPanel",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless navigation landmark of GhostNavigationShell. Renders its slot once: as a rail in the wide layout, or inside a modal drawer with a close button while the drawer is open in the narrow one. Attributes and listeners reach the nav element in both forms.",
+  "summary": "The navigation: a side rail or the open drawer.",
+  "props": [
+    {
+      "name": "closeLabel",
+      "type": "string",
+      "default": "Close",
+      "required": false,
+      "description": "Text of the drawer's close button.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "default": "Main navigation",
+      "required": false,
+      "description": "Names the navigation landmark, and the dialog that holds it in the narrow layout.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Where the drawer is teleported. Unused by the rail.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "close",
+      "props": [],
+      "description": "Content of the drawer's close button. Falls back to closeLabel."
+    },
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Closes the drawer. Does nothing in the rail."
+        },
+        {
+          "name": "layout",
+          "type": "GhostNavigationShellLayout",
+          "description": "Which form this content is in: the rail (wide) or the drawer (narrow)."
+        }
+      ],
+      "description": "The navigation links and anything else that belongs beside them."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the nav element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The nav element, or null while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the nav element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "panel",
+        "description": "The nav element, in the rail and in the drawer."
+      },
+      {
+        "name": "close",
+        "description": "The drawer's close button."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-shell-layout",
+        "values": [
+          "wide",
+          "narrow"
+        ],
+        "description": "Which form the panel is in. Always present on the nav element."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "navigation",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Tab": "Moves to the next tabbable element, wrapping inside the open drawer.",
+      "Shift+Tab": "Moves to the previous tabbable element, wrapping inside the open drawer.",
+      "Escape": "Closes the drawer when it is the topmost open layer."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": []
+}

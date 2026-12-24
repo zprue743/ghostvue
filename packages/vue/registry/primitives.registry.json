@@ -70,7 +70,8 @@
     "gantt",
     "board",
     "scheduler",
-    "line-chart"
+    "line-chart",
+    "navigation-shell"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -408,7 +409,8 @@
     "ghost-listbox.css",
     "ghost-chat-message.css",
     "ghost-code-block.css",
-    "ghost-prose.css"
+    "ghost-prose.css",
+    "ghost-navigation-shell.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

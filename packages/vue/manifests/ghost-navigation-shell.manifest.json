@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostNavigationShell",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless application frame. Shows one navigation panel as a side rail on a wide viewport and in a modal drawer behind a menu button on a narrow one. Owns the switch between them, the drawer state, closing after navigation, and focus when a switch removes the focused element.",
+  "summary": "App frame with a side rail that becomes a drawer.",
+  "props": [
+    {
+      "name": "breakpoint",
+      "type": "GhostNavigationShellBreakpoint",
+      "default": "md",
+      "required": false,
+      "description": "Viewport width from which the layout is wide: `md` (48rem), `lg` (64rem), or a CSS length in `px`, `rem` or `em`.",
+      "deprecated": false
+    },
+    {
+      "name": "closeOnNavigate",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Closes the drawer when the user follows a link in it, or goes back or forward in history.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled state of the drawer. Omit for uncontrolled mode.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model binding for `open`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Closes the drawer."
+        },
+        {
+          "name": "layout",
+          "type": "GhostNavigationShellLayout | null",
+          "description": "Current layout, or null until the shell has mounted."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the drawer is shown. Always false in the wide layout."
+        }
+      ],
+      "description": "The panel, the content part, and any full-width row such as a banner."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the root element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The root element, or null while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the root element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The frame around the panel and the content."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-shell-layout",
+        "values": [
+          "wide",
+          "narrow"
+        ],
+        "description": "Current layout. Absent until the shell has mounted."
+      },
+      {
+        "name": "data-breakpoint",
+        "values": [
+          "md",
+          "lg",
+          "custom"
+        ],
+        "description": "Which breakpoint the shell uses; custom for a CSS length. Always present."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Enter": "On the menu button, opens the drawer. On a link in the drawer, follows it and closes the drawer. On the close button, closes the drawer.",
+      "Space": "On the menu button, opens the drawer. On the close button, closes it.",
+      "Tab": "Moves to the next tabbable element in the drawer, wrapping from the last to the first.",
+      "Shift+Tab": "Moves to the previous tabbable element in the drawer, wrapping from the first to the last.",
+      "Escape": "Closes the topmost open layer and returns focus to the menu button."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls",
+      "aria-modal"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, keeps Tab and Shift+Tab inside, closes from Escape, Close and a link, and restores focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/navigation-shell.spec.ts",
+              "title": "GhostNavigationShell keyboard › opens from Enter and Space, wraps Tab and Shift+Tab, and closes from Escape in the themed example",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "navigation-shell/basic"
+  ]
+}
