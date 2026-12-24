@@ -1965,10 +1965,12 @@ rule still wins.
 - `[data-part='columnheader'][data-align='end']` and
   `[data-part='cell'][data-align='end']` get `text-align: end`;
   `[data-align='start']` gets `text-align: start`, which is what the table
-  recipe already sets, so the explicit value stays correct if an app changes
-  the table default. Header rules follow the recipe's child-combinator shape
-  through `.ghost-table-head > .ghost-table-row`, as the body rules do
-  through `.ghost-table-body`.
+  recipe already sets, so with both recipes it changes nothing. It matters
+  without the table recipe, where browsers center header cells, including the
+  row header column. An application rule that sets `text-align` on the cells
+  beats both values, like any consumer rule. Header rules follow the recipe's
+  child-combinator shape through `.ghost-table-head > .ghost-table-row`, as
+  the body rules do through `.ghost-table-body`.
 - **Editor.** The editor takes `text-align: inherit`, so its text opens on
   the same edge as the value it replaces and does not jump. The browser
   places the caret; the grid handles no arrow keys in the editor.
@@ -1976,11 +1978,11 @@ rule still wins.
   end-aligned cell. A wrapped sentence aligned to the end edge is harder to
   read, and the sentence is prose, not a number to compare down the column.
   See the [review question](#grid-column-hooks-error-alignment).
-- **Block content.** `text-align` moves inline content. Display content from
-  a `cell` render hook that is itself a block, flex or grid container is not
-  moved by it; such content aligns itself (for example `justify-content:
-flex-end` on a flex container), and the guide says so next to the `cell`
-  option.
+- **Block content.** `text-align` moves inline content and is inherited, so
+  text inside a plain block from a `cell` render hook follows it. The items
+  of a flex or grid container, and a box with its own width, are not moved by
+  it; such content aligns itself (for example `justify-content: flex-end` on
+  a flex container), and the guide says so next to the `cell` option.
 - **Invalid border.** The danger border stays on the inline-start edge in
   every alignment; nothing else about the invalid treatment changes.
 - **No numeric styling.** `align` means alignment only. The recipe does not
@@ -2016,15 +2018,19 @@ grid's first row:
 ```
 
 - **Automatic layout (default).** A header cell's `inline-size` is that
-  column's preferred width. The browser can still widen the column to fit
-  content that cannot wrap, or give it spare width when every column has a
-  width and the table is wider than their sum. Leaving at least one column
-  without a width gives it the spare space.
+  column's preferred content width; the cell's padding is added to it. The
+  browser can still widen the column to fit content that cannot wrap, narrow
+  it when the grid is narrower than the widths ask for, or give it spare
+  width when every column has a width and the table is wider than their sum.
+  Leaving at least one column without a width gives it the spare space.
 - **Exact widths.** For widths that content never changes, the application
-  sets `table-layout: fixed` on the grid through its own class. Fixed layout
-  takes column widths from the first row, which is why the hook is on the
-  header cells. Content wider than a fixed column wraps or overflows within
-  the cell, as the application's cell CSS decides.
+  sets `table-layout: fixed` on the grid through its own class. Browsers
+  apply fixed layout only to a table that has an inline size. The table
+  recipe gives the grid `inline-size: 100%`; an application without the
+  recipe sets an inline size in the same rule. Fixed layout takes column
+  widths from the first row, which is why the hook is on the header cells.
+  Content wider than a fixed column wraps or overflows within the cell, as
+  the application's cell CSS decides.
 - **Scoped styles.** In `<style scoped>`, the application reaches the header
   cells through a wrapper with `:deep()`, as the guide's consumer CSS already
   does.
@@ -2043,9 +2049,12 @@ Reasons for CSS over a field:
   change at narrow sizes without script.
 - No inline `style` attribute. A field would have to reach CSS through an
   inline custom property in server markup, which a strict Content Security
-  Policy without `'unsafe-inline'` for style attributes blocks, and an inline
-  value beats ordinary author CSS. The slider spec avoided inline sizing for
-  the same reason, so that author classes and media queries win.
+  Policy without `'unsafe-inline'` for style attributes blocks. Other
+  components already render inline custom properties, so this cost is not
+  new, but the grid has none today. The [slider spec](/specs/slider) removed
+  inline sizing so that author classes and media queries win; a custom
+  property read by a zero-specificity recipe rule keeps that, so this is a
+  reason about markup, not about the cascade.
 - A headless app would still need CSS to read the value, so a field saves
   nothing outside the recipe.
 - The [styling architecture](../architecture/styling.md#styling-hooks) asks
@@ -2056,10 +2065,11 @@ Reasons for CSS over a field:
 the recipe (`inline-size: var(--ghost-data-grid-column-width, auto)`).
 Observable gains: the width is typed and travels with generated column
 definitions, needs no selector escaping and works from scoped styles without
-`:deep()`. Costs: the inline style and CSP issue above, one width per column
-with no responsive values, a new public custom property, and no effect without
-the recipe. It can be added later on top of `data-column-id` without breaking
-anything if the CSS route proves too awkward.
+`:deep()`. Costs: the inline style and CSP issue above, one value per column
+(responsive widths still need CSS on the header cell, which keeps winning), a
+new public custom property, and no effect without the recipe. It can be added
+later on top of `data-column-id` without breaking anything if the CSS route
+proves too awkward.
 
 **Alternative rejected: a `<colgroup>` with one `<col>` per column.** It adds
 markup and still needs cell hooks for alignment, because `<col>` takes only
@@ -2078,9 +2088,13 @@ wrap at any point if it must:
 - `overflow-wrap: anywhere`, so a long unbroken token, such as a URL or an
   ID, breaks inside the cell instead of overflowing it.
 
-Observable result: adding, changing or removing a `cellErrors` entry leaves
-every column's width unchanged in both automatic and fixed layout. The
-sentence wraps within the width the header and values give the column, and
+Observable result: the sentence adds nothing to any column's width in
+automatic or fixed layout, so adding, changing or removing a `cellErrors`
+entry does not move the columns. One exception is not caused by the sentence:
+the invalid border of a cell in the first column lies half on the table's
+edge, so an error there narrows the columns by half that border's width in
+total, 1 CSS pixel with the default tokens. The sentence wraps within the
+width the header and values give the column, and
 the row grows taller instead. In a narrow column the sentence can wrap to
 several lines; an application that wants more room sets a width. The guide's
 consumer CSS example gains the same two declarations. This part needs none of
@@ -2150,9 +2164,11 @@ the union to a shared type, if the table adopts it, is a type-only change.
   `data-column-id`; no existing hook, type, prop or event changes.
 - **Visible change for existing apps.** With the recipe imported, a cell error
   stops widening its column and wraps instead, so rows with errors can get
-  taller. An app with CSS that selects on `[data-column-id]` for its own
-  purposes inside the grid would start matching; this is unlikely, and the
-  Changeset names the new attribute.
+  taller. The editor now takes its cell's alignment, so in a column the app
+  already end-aligns with its own CSS, the editor text moves to the end edge.
+  An app with CSS that selects on `[data-column-id]` for its own purposes
+  inside the grid would start matching; this is unlikely, and the Changeset
+  names the new attribute.
 - **Changesets for the build.** Minor for `@ghostvue/vue` (the `align` field,
   `DataGridColumnAlign`, and the `data-column-id` and `data-align` hooks) and
   minor for `@ghostvue/themes` (alignment rules and the error wrap in
@@ -2208,10 +2224,11 @@ The build PR adds:
   column's header text and values share their right edge in LTR and their
   left edge under `dir="rtl"`; opening the editor in that column keeps the
   text on the same edge; adding and removing a long `cellErrors` sentence,
-  including an unbroken 80-character token, leaves every column's measured
-  width unchanged in automatic and fixed layout, and the sentence stays inside
-  its cell. Arrow keys still move by physical neighbor in both directions with
-  real focus asserted.
+  including an unbroken 80-character token, on a cell outside the first
+  column leaves every column's measured width unchanged in automatic and
+  fixed layout, the same change on a first-column cell moves no column by
+  more than 1 CSS pixel, and the sentence stays inside its cell. Arrow keys
+  still move by physical neighbor in both directions with real focus asserted.
 - **Axe** on the new example with an error shown and the editor open and
   closed. **Visual references** of the new example with the recipe, light and
   dark, LTR and RTL, at 1280 and 390 CSS pixels, with baselines created only
@@ -2224,8 +2241,9 @@ The build PR adds:
   using `align` and `[data-column-id]` CSS with no wrapper spans or
   `:nth-child()` rules; the guide's column options table gains `align`; the
   styling hooks table and the generated table gain both hooks; a "Column
-  width" passage shows automatic and fixed layout, the `rem`/`ch` advice and
-  selector quoting; the consumer CSS example gains the alignment and error
+  width" passage shows automatic and fixed layout, the inline size that fixed
+  layout needs without the table recipe, the `rem`/`ch` advice and selector
+  quoting; the consumer CSS example gains the alignment and error
   wrap declarations; the custom markup section shows the header attributes.
   `pnpm manifests:write` and `pnpm docs:api:write` regenerate the manifest and
   tables.
