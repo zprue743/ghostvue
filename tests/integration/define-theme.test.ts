@@ -18,6 +18,7 @@ import {
   DefineThemeError,
   FLAGSHIP_THEME_INPUTS,
   sharedSheetHash,
+  type DefineThemeInput,
 } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   evaluateContrast,
@@ -526,6 +527,252 @@ describe('defineTheme monoFamily', () => {
   })
 })
 
+describe('defineTheme ink', () => {
+  const tokenValue = (theme: ReturnType<typeof defineTheme>, name: string) => {
+    const token = theme.tokens.find((entry) => entry.name === name)
+    if (!token) throw new Error(`Missing token ${name}`)
+    return token.value
+  }
+  const inkTokens = ['surface.fg', 'text.default', 'border.focus']
+
+  it('keeps the fixed ink and byte-identical CSS by default', () => {
+    const input = { name: 'acme', primary: '#8a5a00', neutralTint: '#7a6a4f' }
+    const plain = defineTheme(input)
+    const fixed = defineTheme({ ...input, ink: 'fixed' })
+    expect(fixed.css).toBe(plain.css)
+    expect(fixed.paletteCss).toBe(plain.paletteCss)
+    expect(tokenValue(plain, 'text.default')).toEqual({
+      light: '#0f172a',
+      dark: '#f8fafc',
+    })
+  })
+
+  it('moves text and focus colors onto the neutral hue', () => {
+    const theme = defineTheme({
+      name: 'acme',
+      primary: '#8a5a00',
+      neutralTint: '#7a6a4f',
+      ink: 'tinted',
+    })
+    for (const name of inkTokens) {
+      for (const mode of ['light', 'dark'] as const) {
+        const hex = tokenValue(theme, name)[mode]
+        const [r = 0, , b = 0] = [1, 3, 5].map((index) =>
+          Number.parseInt(hex.slice(index, index + 2), 16),
+        )
+        // Slate is bluer than it is red; a warm tint is the reverse.
+        expect(r, `${name} ${mode} ${hex}`).toBeGreaterThan(b)
+      }
+    }
+    expect(tokenValue(theme, 'focus.ring.color')).toEqual(
+      tokenValue(theme, 'border.focus'),
+    )
+    expect(
+      evaluateContrast(theme.tokens).filter((row) => !row.passesWcagAa),
+    ).toEqual([])
+  })
+
+  it('drops the hue with neutralTint none', () => {
+    const theme = defineTheme({
+      name: 'acme',
+      primary: '#8a5a00',
+      neutralTint: 'none',
+      ink: 'tinted',
+    })
+    for (const name of inkTokens) {
+      for (const mode of ['light', 'dark'] as const) {
+        expect(tokenValue(theme, name)[mode]).toMatch(/^#(..)\1\1$/)
+      }
+    }
+  })
+
+  it('rejects unknown flavors', () => {
+    expect(() =>
+      defineTheme({ name: 'acme', primary: 200, ink: 'warm' } as never),
+    ).toThrow(/ink must be one of fixed, tinted/)
+  })
+})
+
+describe('defineTheme overrides', () => {
+  // The brand palette in docs/themes/define-theme.md. Keep the two in sync.
+  const panel = { light: '#fffaf0', dark: '#211a11' }
+  const input: DefineThemeInput = {
+    name: 'harbor',
+    primary: '#8a5a00',
+    neutralTint: '#7a6a4f',
+    ink: 'tinted',
+    status: { info: '#5b6b3a' },
+    overrides: {
+      'surface.bg': { light: '#f7f1e6', dark: '#17120b' },
+      'surface.subtle.bg': { light: '#f1e8d8', dark: '#1d160e' },
+      'surface.muted.bg': { light: '#eadfca', dark: '#2c2318' },
+      'elevation.1.bg': panel,
+      'elevation.2.bg': panel,
+      'elevation.3.bg': panel,
+      'elevation.4.bg': panel,
+      'elevation.5.bg': panel,
+      'surface.fg': { light: '#2b2013', dark: '#f3e9d8' },
+      'text.muted': { light: '#6a5a43', dark: '#bfae92' },
+      'text.subtle': { light: '#75654c', dark: '#a89878' },
+      'border.default': { light: '#ddd0b8', dark: '#3d3222' },
+      'border.hairline': {
+        light: 'rgb(43 32 19 / 0.16)',
+        dark: 'rgb(243 233 216 / 0.16)',
+      },
+    },
+  }
+  const base = { name: 'acme', primary: '#0f766e' }
+  const withOverrides = (overrides: unknown) => () =>
+    defineTheme({ ...base, overrides } as DefineThemeInput)
+
+  it('uses the exact colors in both modes and passes the contrast gate', () => {
+    const theme = defineTheme(input)
+    for (const [name, value] of Object.entries(input.overrides ?? {})) {
+      const token = theme.tokens.find((entry) => entry.name === name)
+      if (name === 'border.hairline') {
+        expect(token?.value).toEqual({ light: '#2b201329', dark: '#f3e9d829' })
+        continue
+      }
+      expect(token?.value, name).toEqual(value)
+    }
+    // Aliases follow the token they read.
+    const text = theme.tokens.find((entry) => entry.name === 'text.default')
+    expect(text?.value).toEqual({ light: '#2b2013', dark: '#f3e9d8' })
+    expect(new Set(declarations(theme.css, '--ghost-surface-bg'))).toEqual(
+      new Set(['#f7f1e6', '#17120b', 'Canvas']),
+    )
+    expect(
+      evaluateContrast(theme.tokens).filter((row) => !row.passesWcagAa),
+    ).toEqual([])
+  })
+
+  it('leaves output byte-identical when omitted or empty', () => {
+    const plain = defineTheme(base)
+    for (const overrides of [undefined, {}]) {
+      const theme = withOverrides(overrides)()
+      expect(theme.css).toBe(plain.css)
+      expect(theme.paletteCss).toBe(plain.paletteCss)
+    }
+  })
+
+  it('does not change the input object', () => {
+    const before = structuredClone(input)
+    defineTheme(input)
+    expect(input).toEqual(before)
+  })
+
+  it('re-picks generated text that an overridden surface makes unreadable', () => {
+    const night = { light: '#17120b', dark: '#17120b' }
+    const theme = defineTheme({
+      ...base,
+      overrides: {
+        'surface.bg': night,
+        'surface.subtle.bg': night,
+        'surface.muted.bg': night,
+        'border.focus': { light: '#e0a84a', dark: '#e0a84a' },
+      },
+    })
+    expect(
+      theme.tokens.find((token) => token.name === 'text.default')?.value.light,
+    ).toBe('#ffffff')
+    expect(
+      evaluateContrast(theme.tokens).filter((row) => !row.passesWcagAa),
+    ).toEqual([])
+  })
+
+  it('throws instead of replacing an unreadable override, naming the pair', () => {
+    expect(
+      withOverrides({ 'text.muted': { light: '#b0a89a', dark: '#bfae92' } }),
+    ).toThrow(DefineThemeError)
+    expect(
+      withOverrides({ 'text.muted': { light: '#b0a89a', dark: '#bfae92' } }),
+    ).toThrow(/text\.muted #b0a89a on surface\.bg #ffffff \(light\) is 2\.36:1/)
+    // Both sides overridden, and only on a recessed surface.
+    expect(
+      withOverrides({
+        'text.muted': { light: '#666666', dark: '#cccccc' },
+        'surface.muted.bg': { light: '#bbbbbb', dark: '#222222' },
+      }),
+    ).toThrow(/text\.muted #666666 on surface\.muted\.bg #bbbbbb \(light\)/)
+  })
+
+  it('checks the focus color against the page at 3:1', () => {
+    expect(
+      withOverrides({ 'border.focus': { light: '#ffeeaa', dark: '#ffeeaa' } }),
+    ).toThrow(/border\.focus #ffeeaa on surface\.bg #ffffff \(light\).*3:1/)
+    // A new page color can hide the generated focus color.
+    expect(
+      withOverrides({ 'surface.bg': { light: '#17120b', dark: '#17120b' } }),
+    ).toThrow(/border\.focus #0f172a on surface\.bg #17120b \(light\)/)
+  })
+
+  it('sets the focus ring with border.focus', () => {
+    const value = { light: '#8a5a00', dark: '#e0a84a' }
+    const theme = withOverrides({ 'border.focus': value })()
+    for (const name of ['border.focus', 'focus.ring.color']) {
+      expect(
+        theme.tokens.find((token) => token.name === name)?.value,
+        name,
+      ).toEqual(value)
+    }
+  })
+
+  it('rejects unknown tokens and incomplete values, naming the token', () => {
+    const white = { light: '#ffffff', dark: '#ffffff' }
+    for (const token of ['surface.nope', 'status.info.bg', 'color.ink']) {
+      expect(withOverrides({ [token]: white })).toThrow(
+        new RegExp(`cannot set "${token.replaceAll('.', '\\.')}"`),
+      )
+    }
+    const cases: [unknown, RegExp][] = [
+      [{ light: '#ffffff' }, /"surface\.bg"\] is missing its dark color/],
+      [{ dark: '#000000' }, /"surface\.bg"\] is missing its light color/],
+      [{ ...white, print: '#fff' }, /"surface\.bg"\].*unknown key "print"/],
+      ['#ffffff', /"surface\.bg"\] must be an object/],
+      [null, /"surface\.bg"\] must be an object/],
+      [{ light: 200, dark: '#000' }, /"surface\.bg"\]\.light must be a CSS/],
+      [
+        { light: 'var(--brand)', dark: '#000' },
+        /"surface\.bg"\]\.light is not a parseable/,
+      ],
+      [
+        { light: 'color(display-p3 0 1 0)', dark: '#000' },
+        /"surface\.bg"\]\.light is outside the sRGB gamut/,
+      ],
+      [
+        { light: '#ffffff', dark: 'rgb(0 0 0 / 0.5)' },
+        /"surface\.bg"\]\.dark must be opaque/,
+      ],
+    ]
+    for (const [value, message] of cases) {
+      const run = withOverrides({ 'surface.bg': value })
+      expect(run).toThrow(DefineThemeError)
+      expect(run).toThrow(message)
+    }
+    expect(withOverrides([])).toThrow(/overrides must be an object/)
+  })
+
+  it('keeps paletteCss complete when both modes share a color', () => {
+    // border.focus and text are shared by the built-in palettes, which declare
+    // them per mode. A palette that declared them once would inherit the
+    // shared sheet's dark value.
+    const theme = withOverrides({
+      'border.focus': { light: '#0f7a70', dark: '#0f7a70' },
+    })()
+    expect(() => {
+      checkPaletteSheet(theme.paletteCss)
+    }).not.toThrow()
+    for (const cssVar of ['--ghost-border-focus', '--ghost-focus-ring-color']) {
+      expect(declarations(theme.paletteCss, cssVar), cssVar).toEqual(
+        declarations(theme.css, cssVar),
+      )
+      expect(declarations(theme.css, cssVar).length).toBe(
+        declarations(defineTheme(base).css, cssVar).length,
+      )
+    }
+  })
+})
+
 describe('defineTheme paletteCss', () => {
   const generated = resolve(process.cwd(), 'packages/themes/src/generated')
 
@@ -726,6 +973,40 @@ describe('define-theme CLI', () => {
 
       expect(check([]).status).not.toBe(0)
       expect(check([join(dir, 'missing.css')]).status).not.toBe(0)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('passes --ink and an --overrides file through', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'ghost-define-overrides-'))
+    try {
+      const overrides = {
+        'surface.bg': { light: '#f7f1e6', dark: '#17120b' },
+      }
+      const file = join(dir, 'colors.json')
+      await writeFile(file, JSON.stringify(overrides))
+      const { code, css } = await runCli([
+        '--ink',
+        'tinted',
+        '--overrides',
+        file,
+      ])
+      expect(code).toBe(0)
+      expect(css).toBe(
+        defineTheme({
+          name: 'ledger',
+          primary: '#0f766e',
+          ink: 'tinted',
+          overrides,
+        }).css,
+      )
+
+      await writeFile(file, '{ not json')
+      const invalid = await runCli(['--overrides', file])
+      expect(invalid.code).not.toBe(0)
+      expect(invalid.css).toBe('')
+      expect(invalid.stderr).toContain(`Cannot read --overrides ${file}`)
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
