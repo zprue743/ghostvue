@@ -475,16 +475,17 @@ A trigger is **held** while the pointer is over it or focus is in it. Disabled
 triggers are never held. Where two triggers are held, the one that was entered
 or focused last wins.
 
-| Card   | What happens                                             | Result                                                                                                                                              |
-| ------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Closed | A trigger is entered or focused                          | `openDelay` starts. Entering or focusing another trigger starts it again. When it ends, the card opens on the held trigger.                         |
-| Open   | Focus moves from one trigger to another                  | The card moves at once.                                                                                                                             |
-| Open   | Focus leaves the card for another trigger                | The card does not move yet. It closes after `closeDelay`, and the newly focused trigger starts `openDelay`, as with separate cards.                 |
-| Open   | The pointer moves onto another trigger                   | The card stays for `closeDelay`, counted from when the pointer left the active trigger or the card. It then moves to the trigger under the pointer. |
-| Open   | The pointer moves on to a third trigger within that time | The count is not restarted, so a card follows a slow sweep instead of closing.                                                                      |
-| Open   | The pointer reaches the card within that time            | The card stays on the trigger it belongs to.                                                                                                        |
-| Open   | `closeDelay` ends with the pointer on no trigger         | The card moves to the focused trigger if that one matches `:focus-visible` and is not waiting for its own `openDelay`. Otherwise it closes.         |
-| Open   | Focus is inside the card                                 | The pointer never moves the card. `Escape` and an outside press still close it.                                                                     |
+| Card   | What happens                                                            | Result                                                                                                                                                             |
+| ------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Closed | A trigger is entered or focused                                         | `openDelay` starts. Entering or focusing another trigger starts it again. When it ends, the card opens on the held trigger.                                        |
+| Open   | Focus moves from one trigger to another                                 | The card moves at once, unless the first trigger is still waiting for its `openDelay` (two rows down).                                                             |
+| Open   | Focus leaves the card for another trigger                               | The card does not move yet. It closes after `closeDelay`, and the newly focused trigger starts `openDelay`, as with separate cards.                                |
+| Open   | Focus moves on from a trigger that is still waiting for its `openDelay` | The card does not move, and the `closeDelay` count goes on. `openDelay` starts again for the newly focused trigger. If that is the active trigger, the card stays. |
+| Open   | The pointer moves onto another trigger                                  | The card stays for `closeDelay`, counted from when the pointer left the active trigger or the card. It then moves to the trigger under the pointer.                |
+| Open   | The pointer moves on to a third trigger within that time                | The count is not restarted, so a card follows a slow sweep instead of closing.                                                                                     |
+| Open   | The pointer reaches the card within that time                           | The card stays on the trigger it belongs to.                                                                                                                       |
+| Open   | `closeDelay` ends with the pointer on no trigger                        | The card moves to the focused trigger if that one matches `:focus-visible` and is not waiting for its own `openDelay`. Otherwise it closes.                        |
+| Open   | Focus is inside the card                                                | The pointer never moves the card. `Escape` and an outside press still close it.                                                                                    |
 
 - **Why the pointer waits.** The card can hold links, and in a grid the path
   from a cell to its card crosses other cells. An immediate move would take the
@@ -496,7 +497,8 @@ or focused last wins.
 - **Why focus leaving the card waits.** If the card moved at once, `Tab`
   through a strip would enter the card at every cell. Waiting keeps today's
   promise that pressing `Tab` before `openDelay` ends moves on without entering
-  the card. If `openDelay` ends first, the card moves then.
+  the card, however many triggers are passed. If `openDelay` ends first, the
+  card moves then.
 - **Why `:focus-visible`.** Clicking a chart column leaves focus on it. Without
   this rule the card would jump back to that column whenever the pointer left
   the chart. A keyboard user whose card was borrowed by a stray pointer still
@@ -642,8 +644,9 @@ per trigger. It adds no listener on `document` or `window` while closed.
 - **Browser, all three engines:** the pointer crosses other cells to reach a
   link in the card; a slow sweep moves one mounted content element with no
   `update:open` and no hidden or misplaced frame; arrow keys that scroll the
-  grid under a still pointer, then a small pointer move; repeated `Tab` through
-  a strip without entering each card; Tab out of and back from a card whose
+  grid under a still pointer, then a small pointer move; after
+  leaving a card, repeated `Tab` presses faster than both delays that enter no
+  other card; Tab out of and back from a card whose
   trigger is not a Tab stop; a clicked trigger that keeps focus after the
   pointer leaves; axe closed, open and after a move.
 - **Types:** `value` and `activeValue` are `string | undefined`, headless and
