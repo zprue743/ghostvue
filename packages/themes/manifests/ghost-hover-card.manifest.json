@@ -29,7 +29,8 @@
   },
   "examples": [
     "hover-card/basic",
-    "hover-card/themed"
+    "hover-card/themed",
+    "hover-card/touch"
   ],
   "spec": {
     "path": "docs/components/hover-card-spec.md",

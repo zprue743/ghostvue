@@ -13,6 +13,25 @@ The delay lets the pointer move from the trigger into the card, and the card
 stays open while focus is inside. Press `Escape` to dismiss it. Put essential
 information on the page so it remains available without opening the preview.
 
+## Touch screens {#touch}
+
+A hover card is for a mouse and a keyboard. It has no tap behavior: a tap on a
+link trigger follows the link, so the card is never seen, and a tap on a button
+trigger opens it only where the browser focuses a tapped button. Give people on
+a touch screen another way to the same content:
+
+- Keep what they need to use the page on the page itself.
+- Put the rest in a [`GhostPopover`](./popover.md), which opens on a tap, a
+  click, `Enter` or `Space`.
+
+<GhostExample id="hover-card/touch" />
+
+Each name is a link with a hover card, the review status stays on the page, and
+**Details** opens the same details in a popover. The button is there on every
+screen, so nothing has to detect touch, and it also works on a laptop with a
+touch screen. To show it only where there is a touch screen, hide it by default
+and reveal it inside `@media (any-pointer: coarse)`.
+
 ## Advanced: headless composition
 
 ### Basic use

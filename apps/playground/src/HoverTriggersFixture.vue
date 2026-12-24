@@ -44,6 +44,35 @@ import {
     </GhostHoverCard>
   </section>
 
+  <!-- Tapped by the touch tests; a real `openDelay` keeps their timing honest. -->
+  <section aria-label="Touch triggers">
+    <GhostHoverCard>
+      <GhostHoverCardTrigger>Button preview</GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-button-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown from a button.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+
+    <GhostHoverCard>
+      <GhostHoverCardTrigger as="a" href="?visited=touch">
+        Link preview
+      </GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-link-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown from a link.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+  </section>
+
   <section aria-label="Tooltip links">
     <button type="button">Before tooltip link</button>
     <GhostTooltip :delay-duration="100" :close-delay="100">
