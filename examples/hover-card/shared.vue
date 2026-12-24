@@ -64,7 +64,7 @@ function findCheck(id: string | undefined): Check | undefined {
 <template>
   <GhostCard class="checks">
     <template #header>
-      <h3 class="checks__title">Accessibility checks</h3>
+      <h2 class="checks__title">Accessibility checks</h2>
       <p class="checks__summary">24 checks, 2 failed</p>
     </template>
 

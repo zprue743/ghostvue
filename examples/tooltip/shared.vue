@@ -40,7 +40,7 @@ function toShare(count: number): string {
 <template>
   <GhostCard class="findings">
     <template #header>
-      <h3 class="findings__title">Findings by month</h3>
+      <h2 class="findings__title">Findings by month</h2>
     </template>
 
     <!-- One root and one tooltip for every column. -->
