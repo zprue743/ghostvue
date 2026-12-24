@@ -19,8 +19,8 @@ import { wcagContrastRatio } from '../support/wcag-contrast'
  * the same unscoped `line-chart-demo` block so the shown and copied source
  * stays self-contained. These checks keep the copies identical, keep every
  * `--ghost-*` read in them and in the guide's CSS snippets pointed at a
- * property a palette or the chart defines, and record the contrast of the
- * four default series colors in every flagship palette and mode.
+ * property a palette or the chart defines, and hold the four default series
+ * colors to their contrast minimums in every flagship palette and mode.
  */
 
 const root = process.cwd()
@@ -64,7 +64,7 @@ const definedProperties = new Set([
 function seriesDefaults(css: string): string[] {
   const defaults = [
     ...css.matchAll(
-      /--line-chart-demo-series-(\d):\s*var\((--ghost-[a-z0-9-]+),/g,
+      /--line-chart-demo-series-(\d):\s*var\(\s*(--ghost-[a-z0-9-]+),/g,
     ),
   ].map((match) => ({ index: Number(match[1]), token: match[2] ?? '' }))
   expect(defaults.map((entry) => entry.index)).toEqual([0, 1, 2, 3])
@@ -111,7 +111,7 @@ describe('line chart example styles', () => {
     expect(reads.filter((name) => !definedProperties.has(name))).toEqual([])
   })
 
-  it('series defaults reach 3:1 against surface.bg in every flagship palette and mode; neighbors are recorded', async () => {
+  it('series defaults are text-safe on surface.bg and 3:1 from their neighbors in every flagship palette and mode', async () => {
     const defaults = seriesDefaults(sharedBlock('line-chart/read-only'))
     const compiled = await compileThemeTokens(
       resolve(root, 'packages/themes/tokens'),
@@ -132,7 +132,6 @@ describe('line chart example styles', () => {
       [2, 3],
       [3, 0],
     ] as const
-    const unseparated: Record<string, string[]> = {}
 
     for (const catalog of catalogs) {
       for (const mode of ['light', 'dark'] as const) {
@@ -151,32 +150,16 @@ describe('line chart example styles', () => {
           expect(
             wcagContrastRatio(color, surface),
             `${label} series ${String(index)} vs surface.bg`,
-          ).toBeGreaterThanOrEqual(3)
+          ).toBeGreaterThanOrEqual(4.5)
         })
 
-        unseparated[label] = neighbors
-          .filter(
-            ([a, b]) => wcagContrastRatio(colors[a] ?? '', colors[b] ?? '') < 3,
-          )
-          .map(([a, b]) => `${String(a)}/${String(b)}`)
+        for (const [a, b] of neighbors) {
+          expect(
+            wcagContrastRatio(colors[a] ?? '', colors[b] ?? ''),
+            `${label} series ${String(a)} vs ${String(b)}`,
+          ).toBeGreaterThanOrEqual(3)
+        }
       }
     }
-
-    // The semantic tokens cannot separate neighboring series by 3:1: the
-    // status text tones are close in luminance in every palette, and only
-    // mono's near-black primary clears 3:1 against warning in light mode.
-    // Each series' marker shape and dash pattern carry these pairs. A token
-    // change that moves this record should update the guide's note too.
-    const all = ['0/1', '1/2', '2/3', '3/0']
-    expect(unseparated).toEqual({
-      'default light': all,
-      'default dark': all,
-      'calm light': all,
-      'calm dark': all,
-      'vibrant light': all,
-      'vibrant dark': all,
-      'mono light': ['1/2', '2/3', '3/0'],
-      'mono dark': all,
-    })
   })
 })

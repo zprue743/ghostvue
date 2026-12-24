@@ -17,6 +17,7 @@ import {
   extractGradientStopColors,
 } from '../../packages/themes/scripts/lib/contrast.js'
 import {
+  applyContrastAdjustments,
   defineTheme,
   FLAGSHIP_THEME_INPUTS,
 } from '../../packages/themes/scripts/lib/define-theme.js'
@@ -141,6 +142,62 @@ describe('semantic contrast gate', () => {
     const failures = results.filter((result) => !result.passesWcagAa)
     expect(failures, JSON.stringify(failures, null, 2)).toEqual([])
     expect(results.every((result) => Number.isFinite(result.apca))).toBe(true)
+  })
+
+  it('holds chart series to text contrast on the canvas and 3:1 between neighbors', () => {
+    const seriesPairs = contrastPairs(
+      [
+        'surface.bg',
+        'surface.muted.bg',
+        'chart.series.0',
+        'chart.series.1',
+        'chart.series.2',
+      ].map((name) => ({ name, tier: 'semantic', type: 'color' })),
+    ).map(({ fg, bg, minimum }) => `${fg} on ${bg} ${String(minimum)}`)
+
+    expect(seriesPairs).toEqual([
+      'chart.series.0 on chart.series.1 3',
+      'chart.series.0 on surface.bg 4.5',
+      'chart.series.0 on surface.muted.bg 3',
+      'chart.series.1 on chart.series.2 3',
+      'chart.series.1 on surface.bg 4.5',
+      'chart.series.1 on surface.muted.bg 3',
+      'chart.series.2 on chart.series.0 3',
+      'chart.series.2 on surface.bg 4.5',
+      'chart.series.2 on surface.muted.bg 3',
+    ])
+  })
+
+  it('gives every palette the same four series colors', async () => {
+    const compiled = await compileThemeTokens(tokensDir)
+    const seriesOf = (tokens: typeof compiled.tokens) =>
+      tokens
+        .filter((token) => token.name.startsWith('chart.series.'))
+        .map((token) => [token.cssVar, token.value])
+
+    const expected = seriesOf(compiled.tokens)
+    expect(expected.map(([cssVar]) => cssVar)).toEqual([
+      '--ghost-chart-series-0',
+      '--ghost-chart-series-1',
+      '--ghost-chart-series-2',
+      '--ghost-chart-series-3',
+    ])
+    for (const input of FLAGSHIP_THEME_INPUTS) {
+      expect(seriesOf(defineTheme(input).tokens), input.name).toEqual(expected)
+    }
+  })
+
+  it('reports a failing series color instead of replacing it', async () => {
+    const { tokens } = await compileThemeTokens(tokensDir)
+    const failing = tokens.map((token) =>
+      token.name === 'chart.series.1'
+        ? { ...token, value: { ...token.value, light: '#ffd9a8' } }
+        : token,
+    )
+
+    expect(() => applyContrastAdjustments(failing)).toThrow(
+      /chart\.series\.1 on surface\.bg \(light\)/,
+    )
   })
 
   it('validates rendered gradient stops against action foregrounds', () => {

@@ -614,7 +614,9 @@ zoom, and target size in their full interface.
 
 `startThemeTransition(element, mode)` is an optional helper that crossfades
 `data-ghost-mode` with the View Transitions API when it exists and reduced
-motion is not requested. This is a new public export.
+motion is not requested. Pass `null` as the mode to remove the attribute, so the
+element returns to its inherited or system mode. See the
+[three-way switch](./motion.md#theme-crossfade-helper).
 
 ## Print
 

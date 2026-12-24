@@ -112,10 +112,10 @@ Themed exports from `@ghostvue/themes`:
 
 #### `GhostHoverCardTrigger`
 
-| Prop       | Type                                                   | Default    | Contract                                                                                                                             |
-| ---------- | ------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `as`       | `GhostHoverCardTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                                                |
-| `disabled` | `boolean`                                              | `false`    | Prevents show scheduling when `true`. Uses native `disabled` on `<button>` / button components and `aria-disabled="true"` otherwise. |
+| Prop       | Type                                                   | Default    | Contract                                                                                                                                                                                   |
+| ---------- | ------------------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `as`       | `GhostHoverCardTriggerElement` (`Component \| string`) | `'button'` | Element tag or component (for example `GhostButton`).                                                                                                                                      |
+| `disabled` | `boolean`                                              | `false`    | Prevents show scheduling when `true`. Uses native `disabled` on `<button>` / button components and `aria-disabled="true"` otherwise. A [native link trigger](#link-triggers) gets neither. |
 
 Native attributes and listeners fall through to the rendered root element.
 
@@ -175,7 +175,8 @@ Native attributes and listeners fall through to the floating content element.
 ### Loading, empty, disabled, read-only, and error states
 
 `GhostHoverCardTrigger` supports `disabled`. A disabled trigger does not schedule
-show on hover or focus.
+show on hover or focus. `disabled` is about the card, not the trigger's own
+action: a [native link trigger](#link-triggers) still navigates.
 
 ## Consumer data
 
@@ -198,6 +199,24 @@ Follows WAI-ARIA APG non-modal dialog / disclosure-on-hover guidance and WCAG
   `data-state="open"`, and `aria-labelledby="<triggerId>"` by default unless the
   consumer provides `aria-label` or `aria-labelledby`. No `aria-modal="true"`.
   Interactive descendants are allowed.
+
+#### Link triggers {#link-triggers}
+
+`GhostHoverCardTrigger` has no activation behavior of its own, so a trigger
+rendered as a native link (`as="a"` with an `href`) stays a link:
+
+- No `role` and no `tabindex` are added. The element keeps its implicit `link`
+  role and its own Tab stop, and `Enter` follows it.
+- `disabled` stops the card only. The link still navigates, so it gets no
+  `aria-disabled`, which would announce a working link as unavailable. To
+  remove the link itself, leave out `href`.
+- A consumer `role` or `tabindex` still wins.
+
+`as="a"` without an `href`, and every other non-button tag, gets
+`role="button"` and `tabindex="0"`; when `disabled`, it gets
+`aria-disabled="true"` and no added `tabindex`.
+Component hosts such as `:as="GhostLink"` own their semantics and get no
+`role`.
 
 ### Keyboard interaction
 
@@ -287,6 +306,9 @@ without auto-moving focus into the card.
   `tests/e2e/docs-examples.spec.ts`):** hover/focus show with delay, grace delay
   on leave, pointer onto interactive content, `Escape` dismissal, disabled
   trigger, and zero Axe violations.
+- **Link triggers (`tests/e2e/hover-triggers.spec.ts`):** a link trigger is
+  found by the link role, opens on focus, navigates on `Enter`, still navigates
+  when `disabled`, and passes Axe open and closed.
 - **Tab order (`tests/e2e/ghost-hover-card-tab-order.spec.ts`,
   `tests/e2e/ghost-hover-card.spec.ts`):** the
   [Tab order amendment](#tab-order-amendment) tests on the test-only

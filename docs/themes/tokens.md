@@ -164,6 +164,19 @@ tokens that alias them.
 
 :::
 
+### chart
+
+::: details Show 4 chart tokens
+
+| Token | CSS | Type | Light | Dark | Description |
+| --- | --- | --- | --- | --- | --- |
+| `chart.series.0` | `--ghost-chart-series-0` | color | `#002c3c` | `#c2ebff` | Color of the first chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.1` | `--ghost-chart-series-1` | color | `#b06100` | `#bc6900` | Color of the second chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.2` | `--ghost-chart-series-2` | color | `#4e1500` | `#ffded2` | Color of the third chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
+| `chart.series.3` | `--ghost-chart-series-3` | color | `#2370ea` | `#2e79f5` | Color of the fourth chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it. |
+
+:::
+
 ### control
 
 ::: details Show 13 control tokens

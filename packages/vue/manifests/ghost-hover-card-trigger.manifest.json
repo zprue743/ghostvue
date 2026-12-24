@@ -20,7 +20,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Prevents scheduling show on hover or focus when `true`.",
+      "description": "Prevents scheduling show on hover or focus when `true`. A native link trigger (`as=\"a\"` with an `href`) still navigates.",
       "deprecated": false
     }
   ],

@@ -3,6 +3,8 @@ import { formatHex, parse, wcagContrast } from 'culori'
 import { apcaContrast } from './apca.js'
 
 export const WCAG_AA_NORMAL_TEXT = 4.5
+/** WCAG 2 AA minimum for graphics and for adjacent colors (1.4.11). */
+export const WCAG_AA_GRAPHICS = 3
 export const TOKEN_MODES = ['light', 'dark']
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
@@ -14,7 +16,9 @@ export function isHexColor(value) {
 /**
  * Semantic text/background pairs that must meet WCAG 2 AA.
  * Includes `text.*` on the canvas and every `*.fg` with a matching `*.bg`
- * (plus hover/active backgrounds).
+ * (plus hover/active backgrounds). Chart series colors are held to the text
+ * minimum on the canvas, and to the graphics minimum on a muted surface and
+ * against the next series, including the wrap from the last to the first.
  *
  * @param {{ name: string, tier: string, type: string }[]} tokens
  */
@@ -23,11 +27,11 @@ export function contrastPairs(tokens) {
   const pairs = []
   const seen = new Set()
 
-  const add = (fg, bg, reason) => {
+  const add = (fg, bg, reason, minimum = WCAG_AA_NORMAL_TEXT) => {
     const key = `${fg} on ${bg}`
     if (seen.has(key) || !names.has(fg) || !names.has(bg)) return
     seen.add(key)
-    pairs.push({ fg, bg, reason })
+    pairs.push({ fg, bg, reason, minimum })
   }
 
   add('surface.fg', 'surface.bg', 'surface')
@@ -81,6 +85,16 @@ export function contrastPairs(tokens) {
   add('text.default', 'material.solid.bg', 'text on solid material')
   add('surface.fg', 'material.grain.bg', 'text on grain')
   add('text.default', 'material.grain.bg', 'text on grain')
+
+  const series = [...names].filter((name) => /^chart\.series\.\d+$/.test(name))
+  series.forEach((name, index) => {
+    add(name, 'surface.bg', 'chart series on canvas')
+    add(name, 'surface.muted.bg', 'chart series on muted', WCAG_AA_GRAPHICS)
+    if (series.length > 1) {
+      const next = series[(index + 1) % series.length]
+      add(name, next, 'neighboring chart series', WCAG_AA_GRAPHICS)
+    }
+  })
 
   return pairs.sort(
     (left, right) =>
@@ -202,7 +216,7 @@ export function evaluateContrast(tokens) {
             bgValue: stopHex,
             wcag,
             apca,
-            passesWcagAa: wcag >= WCAG_AA_NORMAL_TEXT,
+            passesWcagAa: wcag >= pair.minimum,
           })
         }
         continue
@@ -218,7 +232,7 @@ export function evaluateContrast(tokens) {
         bgValue,
         wcag,
         apca,
-        passesWcagAa: wcag >= WCAG_AA_NORMAL_TEXT,
+        passesWcagAa: wcag >= pair.minimum,
       })
     }
   }
@@ -229,7 +243,8 @@ export function evaluateContrast(tokens) {
 export function formatContrastReport(results) {
   const header =
     `Checked ${String(results.length)} semantic contrast pairs ` +
-    `(WCAG 2 AA ${String(WCAG_AA_NORMAL_TEXT)}:1 required; APCA Lc advisory).`
+    `(WCAG 2 AA ${String(WCAG_AA_NORMAL_TEXT)}:1 required, ` +
+    `${String(WCAG_AA_GRAPHICS)}:1 for chart graphics; APCA Lc advisory).`
   const rows = results.map((row) => {
     const status = row.passesWcagAa ? 'pass' : 'FAIL'
     const wcag = row.wcag.toFixed(2).padStart(5)

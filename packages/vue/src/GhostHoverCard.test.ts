@@ -228,6 +228,103 @@ describe('GhostHoverCard', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull()
   })
 
+  describe('on a native link host', () => {
+    function mountTrigger(props: Record<string, unknown>) {
+      return mountAttached(
+        defineComponent({
+          setup() {
+            return () =>
+              h(
+                GhostHoverCard,
+                { openDelay: 0 },
+                {
+                  default: () => [
+                    h(
+                      GhostHoverCardTrigger,
+                      { id: 'host-trigger', ...props },
+                      () => 'Trigger',
+                    ),
+                    h(GhostHoverCardContent, null, () => 'Details'),
+                  ],
+                },
+              )
+          },
+        }),
+      ).get('#host-trigger')
+    }
+
+    it('keeps the implicit link role and native Tab stop of an anchor with an href', () => {
+      const trigger = mountTrigger({ as: 'a', href: '#profile' })
+
+      expect(trigger.attributes('href')).toBe('#profile')
+      expect(trigger.attributes('role')).toBeUndefined()
+      expect(trigger.attributes('tabindex')).toBeUndefined()
+      expect(trigger.attributes('data-state')).toBe('closed')
+    })
+
+    it('keeps the implicit link role when the href is empty', () => {
+      const trigger = mountTrigger({ as: 'a', href: '' })
+
+      expect(trigger.attributes('role')).toBeUndefined()
+      expect(trigger.attributes('tabindex')).toBeUndefined()
+    })
+
+    it.each([
+      ['an anchor without an href', { as: 'a' }],
+      ['an anchor with a nullish href', { as: 'a', href: undefined }],
+      ['another tag', { as: 'span' }],
+      ['another tag with a stray href', { as: 'span', href: '#profile' }],
+    ])('exposes %s as a focusable button', (_, props) => {
+      const trigger = mountTrigger(props)
+
+      expect(trigger.attributes('role')).toBe('button')
+      expect(trigger.attributes('tabindex')).toBe('0')
+    })
+
+    it('lets a consumer role and tabindex win on a link', () => {
+      const trigger = mountTrigger({
+        as: 'a',
+        href: '#profile',
+        role: 'menuitem',
+        tabindex: -1,
+      })
+
+      expect(trigger.attributes('role')).toBe('menuitem')
+      expect(trigger.attributes('tabindex')).toBe('-1')
+    })
+
+    it('stops only the card when a link trigger is disabled', async () => {
+      const trigger = mountTrigger({
+        as: 'a',
+        href: '#profile',
+        disabled: true,
+      })
+
+      // The link still navigates, so it must not be announced as unavailable.
+      expect(trigger.attributes('aria-disabled')).toBeUndefined()
+      expect(trigger.attributes('disabled')).toBeUndefined()
+      expect(trigger.attributes('href')).toBe('#profile')
+
+      await trigger.trigger('pointerenter')
+      await trigger.trigger('focusin')
+      vi.runAllTimers()
+      await flushPromises()
+      expect(trigger.attributes('data-state')).toBe('closed')
+
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      trigger.element.dispatchEvent(click)
+      expect(click.defaultPrevented).toBe(false)
+    })
+
+    it('still marks a disabled non-link host as unavailable', () => {
+      const trigger = mountTrigger({ as: 'span', disabled: true })
+
+      expect(trigger.attributes('role')).toBe('button')
+      expect(trigger.attributes('aria-disabled')).toBe('true')
+      expect(trigger.attributes('tabindex')).toBeUndefined()
+    })
+  })
+
   it('supports controlled open and clears timers on unmount', () => {
     const open = ref(true)
     const wrapper = mountAttached(

@@ -7,6 +7,9 @@
 contract`). The `packages/mcp` scaffold (GHO-225) implements decision 1.
 - Decision owners: Zac (product), repository maintainers
 
+> **Amended 2026-12-23:** the bin also runs each read-only tool once from the
+> command line. See [Amendment: one-shot commands](#amendment-one-shot-commands).
+
 ## Context
 
 [ADR 0006](./0006-component-manifest-schema.md) and [ADR 0007](./0007-token-pipeline.md) name a future MCP server as a consumer of manifests, examples, and token JSON. [ADR 0006](./0006-component-manifest-schema.md) rejected creating `@ghostvue/mcp` before a server existed. Linear GHO-17 and direction option A (2026-11-17) approve the first slice: **local stdio**, **read-only**, **five tools**, **offline bundles**, **no Vue runtime** in the tooling package.
@@ -50,3 +53,38 @@ Register in `scripts/workspace-packages.mjs` with `allowedDependencies: ['@ghost
 New optional npm package; no change to Vue components, themes, or SSR. MIT runtime dependencies (`@modelcontextprotocol/sdk`, `zod`, `ajv`) approved per
 GHO-17 (Nov 22, 2026). First npm publish remains gated on GHO-57; package stays
 `private` until then. No accessibility impact (read-only metadata).
+
+## Amendment: one-shot commands
+
+- Date: 2026-12-23 (maintainer decision)
+
+Some agents and scripts run in a host that cannot attach an MCP server. They
+read the files in `dist/assets/` instead, which are internal and carry no
+stability promise. Decision 7 is extended: `ghostvue-mcp` keeps serving stdio
+when it gets no arguments, and also accepts one command per read-only tool.
+
+- **One to one with the tools.** A command is the tool name with hyphens
+  (`get-component` for `get_component`). Its options are the tool's inputs in
+  kebab case (`--include-source false` for `includeSource: false`), array
+  inputs repeat the option, and a tool's single required input can also be
+  given without its option name (`get-component GhostSelect`). Commands,
+  options, and help are read from the tool descriptors, so a new tool or input
+  needs no second definition.
+- **Same result.** A command calls the same handler with the same validation
+  and version guard, and prints the tool's `structuredContent` as JSON on
+  stdout. The payload is versioned by `schemaVersion`, as it is over MCP.
+- **Errors.** Nothing goes to stdout. A failed lookup writes the tool's JSON
+  error envelope to stderr and exits 1, as does a missing asset bundle with a
+  text line. Arguments the program does not understand write one line to stderr
+  and exit 2.
+- **Unchanged.** The server, its transport, and exclusion 6 stay as decided:
+  commands are read-only, offline, and limited to the bundled assets. No
+  runtime dependency is added; arguments are parsed with `node:util`.
+
+Alternatives: **document the asset files as a supported read path** was
+rejected, because it would freeze the bundle layout and skip the validation,
+themed-export lookup, and docs ranking that live in the handlers. **No change**
+was rejected, because agents already read those internal files.
+
+Command names and options are public API from the release that ships them.
+Renaming a tool or an input is breaking for both interfaces.

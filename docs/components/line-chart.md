@@ -291,22 +291,30 @@ the redundant cue:
 
 ```css
 .my-chart [data-series-index='0'] {
-  color: var(--ghost-text-primary);
+  color: var(--ghost-chart-series-0);
 }
 .my-chart [data-series-index='1'] {
-  color: var(--ghost-text-warning);
+  color: var(--ghost-chart-series-1);
+}
+.my-chart [data-series-index='2'] {
+  color: var(--ghost-chart-series-2);
+}
+.my-chart [data-series-index='3'] {
+  color: var(--ghost-chart-series-3);
 }
 ```
 
-These are placeholders: replace them with your app's own series colors. The
-themes define no chart series colors yet, so the examples borrow the primary
-and status text tones (`text.primary`, `text.warning`, `text.success`,
-`text.danger`). Each has at least 3:1 contrast against `surface.bg` in every
-flagship palette and mode, but neighboring tones do not reach 3:1 against each
-other, and a status tone can suggest a meaning, such as "danger", that the data
-does not have. Whatever colors you choose, keep at least 3:1 against the
-surface and let the marker shape and dash pattern tell neighboring series
-apart.
+The themes define four series colors, `chart.series.0` to `chart.series.3`.
+They are the same in every palette and change only with the color mode. Each
+has at least 4.5:1 contrast against `surface.bg`, so a label colored like its
+line stays readable, and at least 3:1 against the next series, counting from
+the fourth back to the first. A fifth series reuses the first color. Its
+marker differs, so keep the marker shape and dash pattern.
+
+To use your app's own colors, set `--ghost-chart-series-0` to
+`--ghost-chart-series-3` on the chart or any element around it, and keep the
+same minimums. See [chart colors](../architecture/tokens.md#chart-colors) for
+the tokens to use for grid lines, labels and status.
 
 ## Styling hooks {#styling}
 

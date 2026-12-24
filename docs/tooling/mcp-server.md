@@ -53,6 +53,13 @@ For a faster start, install it once with `npm install --save-dev
 @ghostvue/mcp@0.1.0` (or globally with `npm install -g`) and set `command` to
 `ghostvue-mcp` with no `args`.
 
+With no arguments, `ghostvue-mcp` serves MCP and waits for a client, so in a
+terminal it looks idle. `--help` (or `-h`) prints what the program is, the tool
+names, and a link to this page; `--version` prints the package version. A tool
+name with hyphens runs [one lookup](#command-line-lookups). All of these exit
+without starting the server. Any other argument prints a one-line error to
+stderr and exits 2, so leave extra arguments out of a host's `args`.
+
 ### Cursor
 
 Add to `.cursor/mcp.json` in the project, or `~/.cursor/mcp.json` for every
@@ -192,6 +199,42 @@ size is the MCP SDK's HTTP stack, which a stdio server installs but never
 loads.
 
 Tool responses use MCP **structured content** (`structuredContent`) with a declared `outputSchema` per tool; each payload includes top-level `schemaVersion` (`1.0.0` for the GhostVue MCP tool contract) and a `ghostvue` stamp (`version`, `assetBundleId`, `manifestSchemaId`). Every tool accepts an optional `expectedGhostvueVersion`; when it differs from the server version, the call fails with `VERSION_MISMATCH` before doing any work. Details: [GHO-17 plan §5](../plans/gho-17-mcp-first-release.md).
+
+## Command-line lookups
+
+When a host cannot attach an MCP server, or a script needs one answer, run a
+tool once from the command line. This needs `@ghostvue/mcp` 0.8.0 or later:
+
+```bash
+npm install --save-dev @ghostvue/mcp
+npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
+npx ghostvue-mcp get-examples --component select --layer themed
+npx ghostvue-mcp search-docs "color mode" --limit 3
+npx ghostvue-mcp get-tokens --prefix action.primary
+npx ghostvue-mcp list-components --query date --status beta --status stable
+```
+
+There is one command per tool, with the same inputs and the same result:
+
+- The command is the tool name with hyphens: `get-component` runs
+  `get_component`.
+- Each option is a tool input in kebab case and always takes a value:
+  `includeSource: false` is `--include-source false`. Repeat an option to pass
+  several values, as with `--status` above.
+- `get-component` and `search-docs` each have one required input, which can be
+  given without its option name. Quote a value that contains spaces.
+- `ghostvue-mcp <command> --help` lists the options.
+
+stdout gets only the tool's structured content, as JSON. Errors go to stderr:
+
+| Exit code | Meaning                                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| `0`       | The result is on stdout.                                                                                      |
+| `1`       | The lookup failed. stderr has the [error envelope](#errors), or a text line when the asset bundle is missing. |
+| `2`       | The command or an option is not known, or an option has no value. stderr has one line that says which.        |
+
+Use the commands instead of reading files in `dist/assets/`. Those files are
+internal and can move or change shape in any release.
 
 ## Components
 

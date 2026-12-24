@@ -15,7 +15,8 @@
  * 3. Starts the installed `ghostvue-mcp` bin over stdio with every proxy
  *    variable pointed at a closed local port, lists the five tools, and calls
  *    each one once (plan §9), checking that every `ghostvue.manifestSchemaId`
- *    stamp is the hosted schema URL (GHO-217).
+ *    stamp is the hosted schema URL (GHO-217). Then repeats each call as a
+ *    one-shot command and requires the same payload.
  *
  * Nothing is published; the package stays `"private": true`.
  */
@@ -40,6 +41,7 @@ import {
   evaluateInstallSize,
   publishedContentProblems,
   renderInstallSizeReport,
+  runMcpCommandSmoke,
   runMcpStdioSmoke,
 } from './lib/mcp-packed.js'
 import { execPackageManagerSync } from './lib/package-manager.js'
@@ -177,7 +179,7 @@ try {
     ),
   )
   const bin = join(installed, 'dist', 'bin.js')
-  const smoke = await runMcpStdioSmoke({
+  const launch = {
     // The `.bin` shim exercises the `bin` link and shebang; Windows shims are
     // `.cmd` files that `spawn` cannot run without a shell.
     ...(process.platform === 'win32'
@@ -187,12 +189,20 @@ try {
     // by relative path.
     cwd: consumer,
     env: offlineEnv(),
+  }
+  const smoke = await runMcpStdioSmoke({
+    ...launch,
     assetBundleId,
     manifestSchemaId,
   })
   console.log(
     `ghostvue-mcp stdio smoke passed offline: listed ${smoke.tools.join(', ')}; called ${smoke.calls.join(', ')}; manifestSchemaId ${manifestSchemaId}.`,
   )
+  const commands = await runMcpCommandSmoke({
+    ...launch,
+    results: smoke.results,
+  })
+  console.log(`One-shot commands match the server: ${commands.join(', ')}.`)
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
   process.exitCode = 1

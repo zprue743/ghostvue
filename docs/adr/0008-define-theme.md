@@ -14,7 +14,8 @@ Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zac-2
 > theme-aware `startThemeTransition` are measured and drafted in
 > [Amendment (proposed): browser generation and theme transitions](#browser-generation-amendment).
 > They await a maintainer decision. Until then the accepted text below stays
-> authoritative.
+> authoritative. One part is decided separately: see
+> [`null` mode in `startThemeTransition`](#null-mode-amendment).
 >
 > **Approved amendment (2026-12-04), implemented:** a shared palette
 > sheet with small per-palette difference sheets, as an additive opt-in, is
@@ -366,6 +367,30 @@ byte-identical. `fontFamily` keeps its scope: it still does not set the code
 face. The input is unrelated to the `mono` flagship palette. Font loading stays
 out of scope. The CLI accepts the same value as `--mono-family`.
 
+## Amendment: `null` mode in `startThemeTransition` (2026-12-23) {#null-mode-amendment}
+
+`startThemeTransition(element, mode)` accepted only `'light'` and `'dark'`. The
+system mode is the absence of `data-ghost-mode`, so an app with a Light, Dark
+and System switch could crossfade two of its three choices and had to rebuild
+the View Transitions pattern for the third.
+
+Decision (approved by @zprue743 on 2026-12-23): `mode` also accepts `null`,
+which removes `data-ghost-mode` from `element`. The removal follows the same
+path as a write: inside the transition when there is one, and immediately under
+reduced motion, without View Transitions, or without a `document`. Existing
+calls behave as before.
+
+- **What applies afterwards** depends on context, not on the helper. The
+  element takes the mode of its nearest ancestor that sets `data-ghost-mode`,
+  and follows `prefers-color-scheme` only when no ancestor sets one.
+- **`null`, not `'system'`.** `null` says what happens to the attribute.
+  `'system'` would promise the system preference, which is wrong under an
+  ancestor that sets a mode.
+- **Still mode-only.** This takes only the mode part of Q5 in the
+  [proposed amendment](#browser-generation-amendment) below. Its options form,
+  `theme` and `density` switching, and browser generation are still not
+  approved.
+
 ## Amendment (proposed): browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
 
 > [!IMPORTANT]
@@ -605,7 +630,8 @@ Recommended options first.
 5. **Q5 — `null` means remove.** Recommended: yes, for all three keys, as
    plain attribute removal with the context-dependent result described above.
    Alternative: no removal, which keeps today's inability to return mode to
-   the system preference.
+   the system preference. (Decided for `mode` only, in the positional form, by
+   the [`null` mode amendment](#null-mode-amendment).)
 
 ### Follow-up work if approved
 
