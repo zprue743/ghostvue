@@ -75,6 +75,27 @@ describe('ghost-select-content theme wrapper', () => {
     ).toBe(listboxId)
   })
 
+  it('starts at the trigger edge by default', async () => {
+    const wrapper = mount(
+      () =>
+        h(GhostSelect, { defaultOpen: true }, () => [
+          h(GhostSelectTrigger, { 'aria-label': 'Fruit' }, () =>
+            h(GhostSelectValue),
+          ),
+          h(GhostSelectContent, { portal: false }, () =>
+            h(GhostSelectOption, { value: 'apple' }, () => 'Apple'),
+          ),
+        ]),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await flushPromises()
+
+    expect(
+      wrapper.get('[data-part="content"]').attributes('data-placement'),
+    ).toBe('bottom-start')
+  })
+
   it('forwards placement and portals to the requested target by default', async () => {
     const target = document.createElement('div')
     target.id = 'select-portal-target'

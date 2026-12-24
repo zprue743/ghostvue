@@ -81,6 +81,10 @@ behavior and the multiple-selection contract approved for implementation in
 > @zprue743 approved the recommended [decisions](#default-open-mark-decisions)
 > (Q1–Q3) on 2026-12-24.
 
+> **Amendment (proposed 2026-12-24):** the open list's height, width, scroll
+> position and themed default placement are specified in the
+> [List size and position amendment](#list-size-and-position-amendment).
+
 > **Amendment (approved 2026-12-04, implemented for 0.6.0):** a narrower scalar
 > `update:modelValue` type for a select with a string `defaultValue` is
 > specified in the
@@ -302,6 +306,9 @@ duplicate activation from native button semantics (same guard pattern as
   the trigger when there is none). A portaled list sits at the end of
   `<body>`, so the browser's own tab order would otherwise leave the page.
 - `visibility: hidden` on content until `useFloating().isPositioned` is true.
+- The option that takes focus is scrolled into view inside the list, never by
+  scrolling the page. See the
+  [List size and position amendment](#list-size-and-position-amendment).
 
 ## Rendering and customization
 
@@ -343,6 +350,8 @@ trigger's `::after`.
 Reuses `GhostPortal`, `useFloating`, `useDismissableLayer`, and
 `useFocusScope` exactly as `GhostPopoverContent` does. Content defaults:
 `placement: bottom`, `flip: true`, `shift: true`, `portal: true`, `portalTo: body`.
+The themed content defaults to `placement: bottom-start`
+([List size and position amendment](#list-size-and-position-amendment)).
 
 ### Native fallback and mobile
 
@@ -1730,3 +1739,108 @@ considered.
    `[data-themed]` triggers, which would leave those built-ins unmarked.
 3. **Q3 — Open state.** Recommended: a static mark. Alternative: turn it
    180° on `data-state="open"` like the accordion.
+
+## List size and position amendment (proposed) {#list-size-and-position-amendment}
+
+> [!IMPORTANT]
+> **Proposed on 2026-12-24.** This amendment waits for approval by @zprue743.
+> It covers `GhostSelectContent` in `@ghostvue/vue` and `@ghostvue/themes`.
+
+### Problem
+
+Consumer feedback on 0.7.0, measured in Chromium at 1000 x 700 with 50 options
+and option 40 selected:
+
+- The themed list was capped to the window height, not to the room beside the
+  trigger, so 304px of it was below the window.
+- The list opened scrolled to the top. Option 40 had focus and could not be
+  seen. Arrow keys, `Home`, `End` and typeahead moved focus out of view the same
+  way, because focus moves with `preventScroll`.
+- The list was centered on the trigger and its width had no relation to the
+  trigger's. An app had no way to read either size.
+
+### Contract {#list-size-and-position-contract}
+
+- **Size properties.** While the list is open and has a trigger, the content
+  element carries two custom properties in its inline style. They are public
+  API, set by the headless part and removed on close:
+
+  | Property                          | Value                                                                                                                                                 |
+  | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `--ghost-select-available-height` | Pixels between the list's edge at the trigger and the end of the window, or of the clipping ancestor, on the side the list opened on. Never negative. |
+  | `--ghost-select-trigger-width`    | The trigger's width in pixels.                                                                                                                        |
+
+  They are updated whenever the position is: on scroll, on resize, and when the
+  trigger or the list changes size. The headless part sets no size itself, so an
+  app without a theme uses them in its own CSS.
+
+- **Side.** The side is still chosen by `flip`: the list keeps its preferred
+  side if it fits there, else moves to the other side if it fits there, else
+  takes the side with more room and scrolls.
+- **Themed size.** The recipe caps the list's block size at the available height
+  and gives it the trigger's width as its minimum. Longer options still widen
+  the list up to the window width. This applies wherever the content recipe
+  does, including the built-in selects of `GhostBoard` and `GhostQueryBuilder`.
+- **Scroll on open.** Once the list is positioned, the option that takes focus is
+  centered in the list if it would be clipped. A list that is open at mount takes
+  no focus but shows the same option.
+- **Scroll on keyboard focus.** `ArrowUp`, `ArrowDown`, `Home`, `End` and
+  typeahead scroll the list by the least that shows the focused option. A pointer
+  press never scrolls the list, because an option that moves between press and
+  release misses its click.
+- **Scroll on resize.** When the available height changes, a focused option that
+  was visible stays visible. A list the user scrolled away from the focused
+  option stays where it is.
+- **The page.** None of these scroll the page or any other ancestor of the
+  content element. Every scroll container between the option and the content is
+  covered, so the app decides which element scrolls.
+- **Themed placement.** The themed `GhostSelectContent` defaults to
+  `placement="bottom-start"`, like the themed context menu, menubar and date
+  picker. An explicit `placement` wins. The start edge is the right edge in RTL.
+  The headless default stays `bottom`.
+
+### Accessibility
+
+A sighted keyboard user can now see the focused option at all times (WCAG 2.2
+[2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
+and
+[2.4.11 Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)).
+Roles, names, keys and focus order do not change.
+
+### Implementation acceptance cases {#list-size-and-position-acceptance-cases}
+
+Browser cases use 50 options with one near the end selected.
+
+1. **Fits.** With the trigger near the top and near the bottom of the window, the
+   whole list is inside the window, on the side with more room, clear of the
+   trigger.
+2. **Selected option.** That option has focus and is visible in the list, also in
+   a list of 1,000 while the enter transition runs. The page does not scroll.
+3. **Resize.** After the window shrinks and grows while the list is open, cases 1
+   and 2 still hold. A list the user scrolled away stays put.
+4. **Multiple.** A `multiple` select opens on its first selected option. Toggling
+   an option does not scroll the list.
+5. **Keyboard.** The arrow keys, `Home`, `End` and typeahead keep the focused
+   option visible.
+6. **Pointer.** A press on a half-clipped option selects that option.
+7. **Width and placement.** The list starts at the trigger's start edge, left in
+   LTR and right in RTL, and is at least as wide as the trigger. An explicit
+   `placement` wins.
+8. **Headless.** App CSS can size the list from both properties without a theme.
+   Both are gone after close.
+
+### Documentation plan
+
+- `docs/components/select.md` describes the list's size and position, and shows
+  the two properties in app CSS.
+- The headless `GhostSelectContent` manifest lists both properties.
+
+### Compatibility
+
+- `@ghostvue/vue`, minor. Two new inline custom properties on the open content.
+  Markup, props, events and types do not change. An app list that scrolls now
+  opens at the focused option.
+- `@ghostvue/themes`, minor. Every themed list lines up with the trigger's start
+  edge and is at least as wide as the trigger. Set `placement="bottom"` to
+  center it again.
+- Combobox and the menus have their own content parts and do not change.
