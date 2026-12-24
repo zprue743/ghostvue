@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet.'
+  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -75,9 +75,11 @@ behavior and the multiple-selection contract approved for implementation in
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
-> **Amendment (proposed, awaiting maintainer approval):** a default chevron
-> on the themed `GhostSelectTrigger` is specified in the
-> [Default open mark amendment](#default-open-mark-amendment).
+> **Amendment (approved 2026-12-24):** a default chevron on the themed
+> `GhostSelectTrigger` is specified in the
+> [Default open mark amendment](#default-open-mark-amendment). The maintainer
+> @zprue743 approved the recommended [decisions](#default-open-mark-decisions)
+> (Q1–Q3) on 2026-12-24.
 
 > **Amendment (approved 2026-12-04, implemented for 0.6.0):** a narrower scalar
 > `update:modelValue` type for a select with a string `defaultValue` is
@@ -312,7 +314,7 @@ its floating position styles, portaled or inline.
 Themed `GhostSelectTrigger` follows the
 [form control width rule](../themes/default.md#form-control-widths): content
 width by default, stretched by a `GhostField` or grid cell, and full width with
-its `block` prop (`data-block`). The proposed
+its `block` prop (`data-block`). The
 [default open mark](#default-open-mark-amendment) adds a chevron to the themed
 trigger's `::after`.
 
@@ -1573,15 +1575,17 @@ considered.
    amendment, with minor Changesets for both packages, in a release the
    maintainer picks. Alternative: ship each component on its own.
 
-## Default open mark amendment (proposed) {#default-open-mark-amendment}
+## Default open mark amendment (approved) {#default-open-mark-amendment}
 
 > [!IMPORTANT]
-> **Proposed; awaiting maintainer approval.** This amendment adds a default
-> open mark to the themed `GhostSelectTrigger` in `@ghostvue/themes`, under
-> [ADR 0013](../adr/0013-icon-strategy.md) rules 2 and 3. Rule 6 makes a new
-> default mark a contract change, so it needs the maintainer's approval
-> before the implementation that ships with it can merge. Approval is
-> recorded by the maintainer, not by the author. It follows the
+> **Approved by @zprue743 on 2026-12-24**, with the recommended option for
+> each of [Q1–Q3](#default-open-mark-decisions). The approval is recorded in
+> [PR #989](https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740),
+> which merged the amendment text and its implementation. This amendment adds
+> a default open mark to the themed `GhostSelectTrigger` in
+> `@ghostvue/themes`, under [ADR 0013](../adr/0013-icon-strategy.md) rules 2
+> and 3. Rule 6 makes a new default mark a contract change, which this
+> approval covers. It follows the
 > [accordion disclosure mark](/specs/accordion#default-disclosure-mark-amendment)
 > and uses the same technique.
 
@@ -1714,7 +1718,9 @@ default when the component looks broken without one. Headless
 
 ### Decisions for the maintainer {#default-open-mark-decisions}
 
-Each question lists the recommended option first.
+The maintainer @zprue743 approved the recommended option for each question on
+2026-12-24. Each question lists that option first, with the alternative
+considered.
 
 1. **Q1 — Replacement hook.** Recommended: `data-part="expand-indicator"`,
    shared with the accordion. Alternative: `data-part="icon"`, which would
