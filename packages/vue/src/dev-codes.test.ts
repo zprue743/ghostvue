@@ -226,6 +226,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST125'
       // Reserved range GHOST136–GHOST136: GhostDiff
       | 'GHOST136'
+      // Reserved range GHOST140–GHOST140: GhostNavigationShell
+      | 'GHOST140'
     >()
   })
 

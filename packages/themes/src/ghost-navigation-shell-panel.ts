@@ -1,0 +1,70 @@
+import { defineComponent, h, ref, type PropType } from 'vue'
+
+import {
+  GhostNavigationShellPanel as GhostUnstyledNavigationShellPanel,
+  type GhostNavigationShellPanelExposed,
+  type GhostNavigationShellPanelSlotProps,
+  type GhostPortalTarget,
+} from '@ghostvue/vue'
+
+import type { GhostThemedComponent } from './themed-component'
+
+const GhostNavigationShellPanelComponent = defineComponent({
+  name: 'GhostNavigationShellPanel',
+  inheritAttrs: false,
+  props: {
+    label: { type: String, default: 'Main navigation' },
+    closeLabel: { type: String, default: 'Close' },
+    portalTo: {
+      type: [String, Object, null] as PropType<GhostPortalTarget>,
+      default: 'body',
+    },
+  },
+  setup(props, { attrs, slots, expose }) {
+    const inner = ref<GhostNavigationShellPanelExposed | null>(null)
+
+    expose({
+      get element() {
+        return inner.value?.element ?? null
+      },
+      focus(options?: FocusOptions) {
+        inner.value?.focus(options)
+      },
+      blur() {
+        inner.value?.blur()
+      },
+    } satisfies GhostNavigationShellPanelExposed)
+
+    return () =>
+      h(
+        GhostUnstyledNavigationShellPanel,
+        {
+          ...attrs,
+          ref: inner,
+          label: props.label,
+          closeLabel: props.closeLabel,
+          portalTo: props.portalTo,
+          'data-themed': '',
+        },
+        slots as {
+          default?: (slotProps: GhostNavigationShellPanelSlotProps) => unknown
+          close?: () => unknown
+        },
+      )
+  },
+})
+
+/**
+ * Themed {@link GhostNavigationShellPanel} wrapper. Sets `data-themed` so the
+ * portaled drawer keeps the themed surface outside the shell's own scope.
+ */
+export const GhostNavigationShellPanel =
+  GhostNavigationShellPanelComponent as GhostThemedComponent<
+    typeof GhostNavigationShellPanelComponent,
+    typeof GhostUnstyledNavigationShellPanel
+  >
+
+export type {
+  GhostNavigationShellPanelExposed,
+  GhostNavigationShellPanelSlotProps,
+}

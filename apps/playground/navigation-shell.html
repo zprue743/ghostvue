@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" class="ghost-theme" data-ghost-theme="default">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Navigation shell fixture</title>
+    <style>
+      body {
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { createApp, createSSRApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import NavigationShellFixture from './src/NavigationShellFixture.vue'
+
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('dir') === 'rtl') {
+        document.documentElement.dir = 'rtl'
+      }
+
+      if (params.has('server')) {
+        // Shows the markup a server sends and waits, so a test can look at the
+        // page before the shell mounts. `window.hydrate()` then mounts it.
+        const { renderToString } = await import('vue/server-renderer')
+        document.querySelector('#app').innerHTML = await renderToString(
+          createSSRApp(NavigationShellFixture),
+        )
+        window.hydrate = () =>
+          createSSRApp(NavigationShellFixture).mount('#app')
+      } else {
+        createApp(NavigationShellFixture).mount('#app')
+      }
+    </script>
+  </body>
+</html>

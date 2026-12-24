@@ -8,7 +8,8 @@ inspectors, and navigation drawers. Import `GhostDrawer`, `GhostDrawerTrigger`,
 `GhostDrawerOverlay`, `GhostDrawerContent`, `GhostDrawerTitle`,
 `GhostDrawerDescription`, and `GhostDrawerClose` from `@ghostvue/vue` for
 headless use, or from `@ghostvue/themes` for the default edge panel, scrim, and
-slide-in entry.
+slide-in entry. For site navigation that is a side rail on wide screens and a
+drawer on narrow ones, use [`GhostNavigationShell`](./navigation-shell.md).
 
 <GhostExample id="drawer/themed" />
 

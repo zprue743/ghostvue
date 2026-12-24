@@ -145,7 +145,10 @@ accessible name, for example `role="region"` with `aria-label`.
 ### App shell
 
 One column on narrow screens; a fixed sidebar beside the content from the
-breakpoint up, with the sidebar sticky and scrolling on its own.
+breakpoint up, with the sidebar sticky and scrolling on its own. This is only
+CSS: on a narrow screen the sidebar stacks above the content. For a sidebar that
+moves into a drawer behind a menu button, use
+[`GhostNavigationShell`](../components/navigation-shell.md).
 
 ```css
 .shell {

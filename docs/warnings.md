@@ -757,3 +757,13 @@ GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or mor
 
 Related: [./components/diff.md](./components/diff.md)
 
+<!-- Reserved range GHOST140–GHOST140: GhostNavigationShell -->
+
+## GHOST140
+
+**Warning:** GhostNavigationShell breakpoint is not valid
+
+GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches at md (48rem). Pass md, lg, or a length in px, rem or em such as 900px.
+
+Related: [./components/navigation-shell.md#choose-a-breakpoint](./components/navigation-shell.md#choose-a-breakpoint)
+
