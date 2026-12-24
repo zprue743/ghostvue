@@ -12,7 +12,7 @@
     vertical-align: middle;
   }
 
-  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-icon svg) {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-icon > svg) {
     block-size: 100%;
     display: block;
     inline-size: 100%;

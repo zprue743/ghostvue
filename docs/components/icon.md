@@ -99,7 +99,7 @@ library decides the size until you style it:
   inline-size: 1em;
 }
 
-.ghost-icon svg {
+.ghost-icon > svg {
   block-size: 100%;
   display: block;
   inline-size: 100%;

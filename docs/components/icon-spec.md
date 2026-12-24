@@ -186,7 +186,7 @@ Stable styling hooks on the root in both cases:
   recipes already size
 
 The themed recipe gives the root a width and height of
-`--ghost-action-icon-size` (`1.1em`), makes an `svg` inside it fill that box, and
+`--ghost-action-icon-size` (`1.1em`), makes an `svg` directly inside it fill that box, and
 stops it from shrinking in a flex row. Because the token is in `em`, one icon
 fits small, medium and large controls. The recipe sets no color.
 
