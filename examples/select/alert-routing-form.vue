@@ -109,13 +109,6 @@ function onOwnerChange(): void {
             <GhostSelect name="severity" default-value="high">
               <GhostSelectTrigger v-bind="field">
                 <GhostSelectValue />
-                <svg
-                  class="routing__chevron"
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                >
-                  <path d="m4 6 4 4 4-4" />
-                </svg>
               </GhostSelectTrigger>
               <GhostSelectContent :offset="6">
                 <GhostSelectOption
@@ -136,13 +129,6 @@ function onOwnerChange(): void {
             <GhostSelect name="channel" default-value="slack">
               <GhostSelectTrigger v-bind="field">
                 <GhostSelectValue />
-                <svg
-                  class="routing__chevron"
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                >
-                  <path d="m4 6 4 4 4-4" />
-                </svg>
               </GhostSelectTrigger>
               <GhostSelectContent :offset="6">
                 <GhostSelectOption
@@ -172,13 +158,6 @@ function onOwnerChange(): void {
             >
               <GhostSelectTrigger v-bind="field">
                 <GhostSelectValue />
-                <svg
-                  class="routing__chevron"
-                  viewBox="0 0 16 16"
-                  aria-hidden="true"
-                >
-                  <path d="m4 6 4 4 4-4" />
-                </svg>
               </GhostSelectTrigger>
               <GhostSelectContent :offset="6">
                 <GhostSelectOption
@@ -279,17 +258,6 @@ function onOwnerChange(): void {
   display: grid;
   gap: var(--ghost-space-stack-lg);
   grid-template-columns: minmax(0, 1fr);
-}
-
-/* Decorative; inherits the trigger color, including the invalid state. */
-.routing__chevron {
-  block-size: 1em;
-  fill: none;
-  inline-size: 1em;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
 }
 
 .routing__footer {

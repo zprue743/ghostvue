@@ -108,6 +108,40 @@ changes only colors, so the control never shifts. In the list, long option
 labels wrap, hovered options get a muted fill, and the selected option is
 muted and medium weight.
 
+### Default chevron {#default-chevron}
+
+The themed trigger draws a chevron at its inline end (the left in RTL), so a
+trigger that holds only a `GhostSelectValue` reads as a select, not a text
+box. The mark is painted with CSS in the trigger's text color, follows the
+trigger's `size` and density, turns gray when the trigger is disabled, and
+stays visible in forced colors. It adds nothing to the accessible name. The
+built-in selects of [`GhostBoard`](./board.md) and
+[`GhostQueryBuilder`](./query-builder.md) show it too on a themed page.
+
+To use your own artwork, put it inside the trigger as a direct child marked
+`data-part="expand-indicator"`, as the billing form above does. The default
+mark then turns off for that trigger. Mark the artwork `aria-hidden="true"`
+(and `focusable="false"` on an SVG). `data-part="icon"` does not turn it off,
+so a leading icon beside the value keeps the chevron.
+
+```vue
+<GhostSelectTrigger v-bind="field">
+  <GhostSelectValue />
+  <svg data-part="expand-indicator" aria-hidden="true" focusable="false">
+    <!-- your chevron -->
+  </svg>
+</GhostSelectTrigger>
+```
+
+To remove it without a replacement, set `content: none` on the trigger's
+`::after`. The theme rule has zero specificity, so no `!important` is needed:
+
+```css
+.my-select-trigger::after {
+  content: none;
+}
+```
+
 ## Size {#size}
 
 <GhostExample id="select/size" />

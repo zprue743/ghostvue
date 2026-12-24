@@ -91,13 +91,6 @@ function onChannelsChange(next: string[]): void {
           >
             <GhostSelectTrigger v-bind="field">
               <GhostSelectValue />
-              <svg
-                class="multi-form__chevron"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <path d="m4 6 4 4 4-4" />
-              </svg>
             </GhostSelectTrigger>
             <GhostSelectContent :offset="6">
               <GhostSelectOption
@@ -162,16 +155,6 @@ function onChannelsChange(next: string[]): void {
   font-size: var(--ghost-type-size-sm);
   line-height: var(--ghost-type-line-snug);
   margin: 0;
-}
-
-.multi-form__chevron {
-  block-size: 1em;
-  fill: none;
-  inline-size: 1em;
-  stroke: currentcolor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.5;
 }
 
 .multi-form__footer {
