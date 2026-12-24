@@ -213,20 +213,20 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     }
   })
 
-  function setThumbValue(index: 0 | 1, rawNext: number): void {
-    if (isDisabled.value) return
+  /** The whole model after moving one thumb, snapped and kept in order. */
+  function valueWithThumb(index: 0 | 1, rawNext: number): GhostSliderValue {
     const { min, max } = bounds.value
     const snapped = snapValue(rawNext, min, max, step.value)
-    if (!isRange.value) {
-      value.value = snapped
-      return
-    }
+    if (!isRange.value) return snapped
     const [low, high] = value.value as readonly [number, number]
-    if (index === 0) {
-      value.value = [Math.min(snapped, high), high] as const
-    } else {
-      value.value = [low, Math.max(snapped, low)] as const
-    }
+    return index === 0
+      ? [Math.min(snapped, high), high]
+      : [low, Math.max(snapped, low)]
+  }
+
+  function setThumbValue(index: 0 | 1, rawNext: number): void {
+    if (isDisabled.value) return
+    value.value = valueWithThumb(index, rawNext)
   }
 
   function largeStep(): number {
@@ -412,14 +412,19 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       target.setPointerCapture(event.pointerId)
     }
 
-    const onMove = (moveEvent: PointerEvent): void => {
-      setThumbValue(
-        index,
-        positionFromPointer(moveEvent.clientX, moveEvent.clientY),
-      )
+    // A controlled value stays the same until the parent's update renders, and
+    // for good when the parent declines it. Comparing with the last request
+    // keeps pointer jitter within one step from repeating it.
+    let requested: GhostSliderValue | undefined
+    const moveTo = ({ clientX, clientY }: PointerEvent): void => {
+      if (isDisabled.value) return
+      const next = valueWithThumb(index, positionFromPointer(clientX, clientY))
+      if (requested !== undefined && valuesEqual(requested, next)) return
+      requested = next
+      value.value = next
     }
     const onUp = (): void => {
-      target.removeEventListener('pointermove', onMove)
+      target.removeEventListener('pointermove', moveTo)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
       if (typeof target.releasePointerCapture === 'function') {
@@ -430,10 +435,10 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
         }
       }
     }
-    target.addEventListener('pointermove', onMove)
+    target.addEventListener('pointermove', moveTo)
     target.addEventListener('pointerup', onUp)
     target.addEventListener('pointercancel', onUp)
-    setThumbValue(index, positionFromPointer(event.clientX, event.clientY))
+    moveTo(event)
   }
 
   function onTrackPointerDown(event: PointerEvent): void {
@@ -444,14 +449,15 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       const [low, high] = value.value as readonly [number, number]
       return Math.abs(next - low) <= Math.abs(next - high) ? 0 : 1
     })()
-    setThumbValue(index, next)
     const thumb = thumbElement(index)
     if (thumb) {
+      // Starting the drag also applies the pressed position. Setting it here
+      // too would emit the same update twice.
       startPointerDrag(index, event, thumb)
-      // preventDefault on the drag target blocks implicit focus; move focus manually.
-      focusThumb(index)
-      return
+    } else {
+      setThumbValue(index, next)
     }
+    // preventDefault on the drag target blocks implicit focus; move focus manually.
     focusThumb(index)
   }
 

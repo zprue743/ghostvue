@@ -154,3 +154,83 @@ test('themed GhostSlider keeps track presses, fill presses and thumb drags', asy
   await dragTrack(page, range, 0.75, 0.9)
   await expectValues(range, [40, 90])
 })
+
+/*
+ * Update counts come from the fixture's log of every emitted payload. The
+ * final value alone would hide a repeated update.
+ */
+test('GhostSlider emits one update for one controlled track click', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoFixture(page, playgroundUrl)
+  const single = page.getByTestId('slider-controlled-single')
+  const singleUpdates = page.getByTestId('updates-controlled-single')
+  await clickTrack(page, single, 0.95)
+  await expectValues(single, [95])
+  await expect(singleUpdates).toHaveText('[95]')
+  await expect(single.getByRole('slider')).toBeFocused()
+
+  // A press that snaps to the current value changes nothing.
+  await clickTrack(page, single, 0.95)
+  await clickTrack(page, single, 0.5)
+  await expectValues(single, [50])
+  await expect(singleUpdates).toHaveText('[95,50]')
+
+  const range = page.getByTestId('slider-controlled-range')
+  await clickTrack(page, range, 0.95)
+  await expectValues(range, [5, 95])
+  await expect(page.getByTestId('updates-controlled-range')).toHaveText(
+    '[[5,95]]',
+  )
+  await expect(range.getByRole('slider').nth(1)).toBeFocused()
+})
+
+test('GhostSlider emits each new value once while dragging', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoFixture(page, playgroundUrl)
+  const single = page.getByTestId('slider-controlled-single')
+  const start = await trackPoint(single, 0.2)
+  await page.mouse.move(start.x, start.y)
+  await page.mouse.down()
+  for (const fraction of [0.2, 0.3, 0.3, 0.4, 0.3]) {
+    const { x, y } = await trackPoint(single, fraction)
+    await page.mouse.move(x, y)
+  }
+  await page.mouse.up()
+  const updates = page.getByTestId('updates-controlled-single')
+  await expect(updates).toHaveText('[20,30,40,30]')
+  await expect(single.getByRole('slider')).toBeFocused()
+
+  // The release ended the drag.
+  const away = await trackPoint(single, 0.9)
+  await page.mouse.move(away.x, away.y)
+  await expectValues(single, [30])
+  await expect(updates).toHaveText('[20,30,40,30]')
+})
+
+test('GhostSlider asks a declining parent once per gesture and position', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoFixture(page, playgroundUrl)
+  const slider = page.getByTestId('slider-declined')
+  const updates = page.getByTestId('updates-declined')
+  const { x, y } = await trackPoint(slider, 0.95)
+
+  // Pointer jitter inside one step repeats the position, not the request.
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x, y + 2)
+  await page.mouse.move(x, y)
+  await page.mouse.up()
+  await expect(updates).toHaveText('[95]')
+  await expectValues(slider, [5])
+
+  // A later gesture asks again.
+  await page.mouse.click(x, y)
+  await expect(updates).toHaveText('[95,95]')
+  await expectValues(slider, [5])
+})
