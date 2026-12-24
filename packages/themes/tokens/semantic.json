@@ -569,6 +569,30 @@
       }
     }
   },
+  "chart": {
+    "series": {
+      "0": {
+        "$type": "color",
+        "$value": "#002c3c",
+        "$description": "Color of the first chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it."
+      },
+      "1": {
+        "$type": "color",
+        "$value": "#b06100",
+        "$description": "Color of the second chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it."
+      },
+      "2": {
+        "$type": "color",
+        "$value": "#4e1500",
+        "$description": "Color of the third chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it."
+      },
+      "3": {
+        "$type": "color",
+        "$value": "#2370ea",
+        "$description": "Color of the fourth chart series. The same in every palette; text-safe on the canvas and at least 3:1 against the series next to it."
+      }
+    }
+  },
   "action": {
     "primary": {
       "bg": {

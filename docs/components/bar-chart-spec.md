@@ -5,7 +5,9 @@ components:
   - GhostBarChart
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-23, accepting each of the decisions B1–B9 as written, with patterned fills by default (B5), after an independent review whose recommended changes were all applied; the specification merged in PR #964: https://github.com/zprue743/ghostvue/pull/964. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -40,10 +42,10 @@ unresolvedQuestions: []
 # GhostBarChart specification
 
 > [!IMPORTANT]
-> **Status:** Proposed. The maintainer approved building chart components for
-> 0.8.0 on 2026-12-24. The contract below, and the choices in
-> [Decisions for review](#bar-chart-decisions), still need approval before the
-> implementation can merge.
+> **Status:** Approved. The maintainer approved this specification on
+> 2026-12-23, accepting each of the decisions in
+> [Decisions for review](#bar-chart-decisions) as written; see
+> [Approval](#approval).
 
 ## Purpose and user problems
 
@@ -701,3 +703,13 @@ The implementation can merge once this specification is on `master` with
    deferred this ([L1](/specs/line-chart#line-chart-decisions)) until a second
    chart existed. Alternative: copy about 700 lines, which would let the two
    charts drift and add their full size twice.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-23, at the revision merged in
+[PR #964](https://github.com/zprue743/ghostvue/pull/964), after an independent
+review whose recommended changes were all applied. Decisions B1 to B9 take the
+option described above, including patterned fills by default (B5). This is
+design approval of the public API only. It releases the
+[implementation gate](#bar-chart-implementation-gate) and is not merge approval
+of any implementation.

@@ -47,7 +47,7 @@ of `pnpm verify`) checks WCAG 2 AA on semantic text/background pairs.
    easing, spring parameters, the 4px spacing scale, control heights, and
    type primitives live here.
 2. **Semantic** — product intent as `role.part.state` across `action`,
-   `surface`, `scrim`, `text`, `border`, `status`, `focus`, `control`,
+   `chart`, `surface`, `scrim`, `text`, `border`, `status`, `focus`, `control`,
    `elevation`, `material`, `gradient`, `motion`, `space`, `radius`,
    `type`, `roundness`, `interactive`, and `state` (`action.primary.bg`,
    `elevation.2.shadow`, `motion.duration.fast`, `space.gap.sm`,
@@ -133,11 +133,39 @@ leaving 40% of the page visible. The default, calm, vibrant, and mono themes
 all inherit this role through the token pipeline. In forced colors it is
 transparent so the backdrop does not obscure the user's high-contrast page.
 
+## Chart colors {#chart-colors}
+
+Charts, whether GhostVue's or your own, read these semantic tokens:
+
+| Role                             | Token                                                      | Custom property                  |
+| -------------------------------- | ---------------------------------------------------------- | -------------------------------- |
+| Series 1 to 4                    | `chart.series.0` to `chart.series.3`                       | `--ghost-chart-series-0` to `-3` |
+| Grid lines, axis rules           | `border.default`                                           | `--ghost-border-default`         |
+| Tick labels, axis titles         | `text.muted`                                               | `--ghost-text-muted`             |
+| Reference lines and their labels | `text.muted`                                               | `--ghost-text-muted`             |
+| Zero line, value labels          | `text.default`                                             | `--ghost-text-default`           |
+| Plot background                  | `surface.bg`                                               | `--ghost-surface-bg`             |
+| Status, when the data has one    | `text.success`, `text.warning`, `text.danger`, `text.info` | `--ghost-text-success` and so on |
+
+Series colors carry no meaning beyond "this series". Use a status token only
+when the value itself is good, bad or needs attention, such as a failed scan,
+and pair it with text or a shape.
+
+The four series colors are fixed per color mode and shared by every palette.
+They alternate between two lightness bands, so neighboring series keep 3:1
+contrast, and their hues sit on the blue and orange axis, which stays distinct
+for people with red-green color blindness. A fifth series reuses the first
+color, so give series another cue such as a marker, dash or fill pattern. In
+forced colors all four become `CanvasText`, and that cue carries the
+difference. The [measurements](../plans/series-color-tokens.md) list every
+ratio.
+
 ## Contrast, forced colors, and follow-ups
 
 WCAG 2 AA (4.5:1) is required for every semantic text/background pair,
 including `*.fg` on matching `*.bg` / `*.bg.hover` / `*.bg.active`, in
-both modes. `pnpm contrast` fails the build on WCAG misses. APCA Lc
+both modes. Chart series colors also need 3:1 on `surface.muted.bg` and 3:1
+against the next series. `pnpm contrast` fails the build on WCAG misses. APCA Lc
 (0.0.98G-4g, implemented locally; no `apca` package) is printed as
 advisory and never fails the build.
 

@@ -201,6 +201,29 @@ optional `expectedGhostvueVersion`; when it differs from the server version,
 the call fails with `VERSION_MISMATCH` instead of answering for the wrong
 release.
 
+### Without an MCP host
+
+Some hosts cannot attach an MCP server, and some agents only have a shell.
+From version 0.8.0, `ghostvue-mcp` also runs each tool once from the command
+line. Install it as a dev dependency, at the same version as your GhostVue
+packages, and call it from the project:
+
+```bash
+pnpm add -D @ghostvue/mcp
+pnpm exec ghostvue-mcp list-components --query collapsible
+pnpm exec ghostvue-mcp get-component GhostCollapsible --package @ghostvue/themes
+pnpm exec ghostvue-mcp get-examples --component collapsible --layer themed
+```
+
+A command is the tool name with hyphens, its options are the tool's inputs in
+kebab case, and it prints the same JSON the tool returns. A failed lookup
+writes an error to stderr and exits non-zero. The rules are in
+[command-line lookups](./mcp-server.md#command-line-lookups).
+
+Do not have an agent read files inside the installed package, such as
+`dist/assets/`. They are internal and can change in any release. If the agent
+cannot run commands either, give it [`llms-full.txt`](#llms-txt-and-llms-full-txt).
+
 ### Discovery sequence
 
 Agents get the right component faster when they call the tools in this
@@ -267,7 +290,8 @@ of the docs site:
 - `/llms-full.txt` concatenates the Markdown of those pages. Live examples are
   inlined as `vue` code blocks, and each page records its source path.
 
-Use them with agents that have no MCP support: add the `llms-full.txt` URL as
+Use them with agents that can neither attach an MCP server nor run
+[commands](#without-an-mcp-host): add the `llms-full.txt` URL as
 a docs source, or attach the file to the conversation. `search_docs` searches
 the same pages (minus internal planning documents), so an agent gets the same
 answers either way. The
@@ -355,8 +379,9 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
   MCP server: `list_components` to find it, `get_component` for props, slots,
   `v-model` bindings, events, styling hooks, and accessibility notes, and
   `get_examples` for working usage. Use `search_docs` for guides and
-  `get_tokens` for design tokens. Without the MCP server, read `llms-full.txt`
-  from the GhostVue docs site.
+  `get_tokens` for design tokens. Without the MCP server, run the same lookups
+  as commands, such as `pnpm exec ghostvue-mcp get-component GhostButton`
+  (`--help` lists them). Do not read files inside `node_modules/@ghostvue/mcp`.
 - Use only the props, slots, models, and events the manifest declares. Do not
   guess names from other UI libraries.
 - Style through the manifest's `styling` hooks (`data-part`, `data-state`,

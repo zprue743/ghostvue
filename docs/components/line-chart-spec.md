@@ -1491,6 +1491,12 @@ graphics.
    `[data-ghost-line-chart]`, `ghostvue-theme` layer with zero specificity,
    states, forced colors, print and a bundle budget).
 
+   _Update, 2026-12-23:_ the
+   [series color tokens](../plans/series-color-tokens.md) are approved and in
+   the themes as `chart.series.0` to `chart.series.3`. The examples and guide
+   use them, so the status-tone caveat no longer applies. The recipe amendment
+   is not drafted.
+
 Alternative: an opt-in `recipes/line-chart.css` now that colors series with
 `primary` and the status tones. It would ship the problems in the first
 bullet of [Why not a recipe yet](#line-chart-recipe-reasons), and changing

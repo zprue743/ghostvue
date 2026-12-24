@@ -40,6 +40,25 @@ Pin the same version as the `@ghostvue/vue` and `@ghostvue/themes` packages
 in your app (for example `@ghostvue/mcp@0.2.0`) so the manifests and tokens
 match the components you use.
 
+`ghostvue-mcp --help` prints this setup and the tool names, and
+`ghostvue-mcp --version` prints the package version. With no arguments the
+program serves MCP and waits for a client.
+
+## Command-line lookups
+
+For scripts, and for agents whose host cannot attach an MCP server, each tool
+is also a command that prints its result as JSON and exits:
+
+```bash
+npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
+npx ghostvue-mcp get-examples --component select
+npx ghostvue-mcp search-docs "color mode"
+```
+
+Options are the tool's inputs in kebab case; `ghostvue-mcp <command> --help`
+lists them. Errors go to stderr with a non-zero exit code. Use the commands
+rather than the files in `dist/assets/`, whose layout is internal.
+
 ## Documentation
 
 [MCP server guide](https://ghostvue.dev/tooling/mcp-server): VS Code setup,
