@@ -59,18 +59,11 @@ const pendingStylingHooks = new Set([
   'GhostBoard',
   'GhostButton',
   'GhostDataGrid',
-  'GhostDataTablePreset',
-  'GhostDataTableTable',
   'GhostFileUpload',
   'GhostGantt',
   'GhostLineChart',
   'GhostQueryBuilder',
   'GhostScheduler',
-  'GhostToast',
-  'GhostToastAction',
-  'GhostToastClose',
-  'GhostToastDescription',
-  'GhostToastTitle',
 ])
 
 interface Observation {
@@ -427,6 +420,37 @@ async function requestFormValidation(
   walk(root.subTree, example)
 }
 
+/*
+ * Toasts appear only when consumer code calls `toast()`, usually from a
+ * button the example renders, so no generic pass reaches them. After the
+ * other passes, the buttons named here are clicked once each, in order, so
+ * the default and slotted toast parts render. `toast/persist-error` publishes
+ * from inside its dialog, which the expand pass has opened by then, and is the
+ * only headless example whose toast has an action.
+ */
+const toastPublishers: Readonly<Record<string, readonly string[]>> = {
+  'toast/basic': ['Save draft'],
+  'toast/persist-error': ['Publish'],
+  'toast/queue-overflow': ['Finish five builds'],
+  'toast-provider/export-queue': ['Export report'],
+  'toast-viewport/inline-section': ['Invite member'],
+}
+
+async function publishExampleToasts(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const label of toastPublishers[example] ?? []) {
+    const button = [
+      ...document.body.querySelectorAll<HTMLButtonElement>('button'),
+    ].find((element) => element.textContent.trim() === label)
+    if (!button) throw new Error(`${example} has no "${label}" button`)
+    button.click()
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+}
+
 const stylingBlocks = readStylingBlocks()
 
 function drift(name: string): string[] {
@@ -498,6 +522,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       await expandCollapsedControls(root, id)
       await openContextAndFocusOverlays(root, id)
       await requestFormValidation(root, id)
+      await publishExampleToasts(root, id)
     } finally {
       wrapper.unmount()
       warn.mockRestore()
