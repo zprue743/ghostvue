@@ -162,7 +162,7 @@
       },
       {
         "name": "range",
-        "description": "Selected interval or fill from min to the value."
+        "description": "Selected interval or fill from min to the value. Ignores pointer events, so a press on it reaches the track."
       },
       {
         "name": "thumb",
