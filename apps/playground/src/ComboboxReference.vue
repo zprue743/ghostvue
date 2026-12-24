@@ -276,29 +276,33 @@ function labelOf(value: string): string {
       </GhostComboboxContent>
     </GhostCombobox>
 
-    <h3 id="combobox-relabel-heading">Option label changed in place</h3>
-    <form data-testid="combobox-relabel-form" @submit.prevent>
-      <GhostCombobox v-model="relabelFruit" name="fruit">
-        <GhostComboboxInput
-          data-testid="combobox-relabel-input"
-          aria-labelledby="combobox-relabel-heading"
-          placeholder="Pick a fruit"
-        />
-        <GhostComboboxContent
-          data-testid="combobox-relabel-content"
-          :offset="6"
+    <div class="combobox-relabel">
+      <h3 id="combobox-relabel-heading">Option label changed in place</h3>
+      <form data-testid="combobox-relabel-form" @submit.prevent>
+        <GhostCombobox v-model="relabelFruit" name="fruit">
+          <GhostComboboxInput
+            data-testid="combobox-relabel-input"
+            aria-labelledby="combobox-relabel-heading"
+            placeholder="Pick a fruit"
+          />
+          <GhostComboboxContent
+            data-testid="combobox-relabel-content"
+            :offset="6"
+          >
+            <GhostComboboxOption value="a">{{
+              relabelText
+            }}</GhostComboboxOption>
+          </GhostComboboxContent>
+        </GhostCombobox>
+        <button
+          type="button"
+          data-testid="combobox-relabel-change"
+          @click="relabelText = 'Red apple'"
         >
-          <GhostComboboxOption value="a">{{ relabelText }}</GhostComboboxOption>
-        </GhostComboboxContent>
-      </GhostCombobox>
-      <button
-        type="button"
-        data-testid="combobox-relabel-change"
-        @click="relabelText = 'Red apple'"
-      >
-        Rename Apple to Red apple
-      </button>
-    </form>
+          Rename Apple to Red apple
+        </button>
+      </form>
+    </div>
   </section>
 </template>
 
@@ -308,5 +312,18 @@ function labelOf(value: string): string {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-block-end: 0.75rem;
+}
+
+/*
+ * A whole-pixel height keeps the sections below at the same fractional page
+ * offset. A fractional shift changes how their text rasterizes and fails the
+ * element screenshots taken further down this page.
+ */
+.combobox-relabel {
+  block-size: 104px;
+}
+
+.combobox-relabel > h3 {
+  margin-block-start: 0;
 }
 </style>
