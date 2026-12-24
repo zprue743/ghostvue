@@ -15,7 +15,10 @@ import type {
   UseGhostCodeBlockOptions,
   UseGhostCodeBlockReturn,
 } from './ghost-code-block'
-import { hasTabbableDescendants } from './has-tabbable-descendants'
+import {
+  FOCUSABILITY_ATTRIBUTES,
+  hasTabbableDescendants,
+} from './has-tabbable-descendants'
 import { measureScrollOverflow } from './measure-scroll-overflow'
 import { useControllableState } from './use-controllable-state'
 import { useGhostClipboard } from './use-ghost-clipboard'
@@ -52,28 +55,6 @@ export function countCodeLines(code: string): number {
 function isValidFoldLines(value: number | undefined): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value > 0
 }
-
-// Attributes that can change whether slot markup holds a tab stop. Mirrors
-// useGhostScrollArea so both apply the same tab-stop rule.
-const FOCUSABILITY_ATTRIBUTES = [
-  'disabled',
-  'tabindex',
-  'inert',
-  'hidden',
-  'aria-hidden',
-  'contenteditable',
-  'href',
-  'controls',
-  'type',
-]
-
-/*
- * Focusability attributes re-run the tab-stop rule; `class` and `style` can
- * change a token's width (and so the viewport's scrollWidth) without resizing
- * the viewport or the code element, which the ResizeObserver would miss.
- * Measuring writes neither, so observing them cannot loop.
- */
-const OBSERVED_ATTRIBUTES = [...FOCUSABILITY_ATTRIBUTES, 'class', 'style']
 
 // The viewport must scroll on its own even without a theme, or a long line
 // would widen the page.
@@ -372,7 +353,13 @@ export function useGhostCodeBlock(
       })
       mutationObserver.observe(viewport, {
         attributes: true,
-        attributeFilter: OBSERVED_ATTRIBUTES,
+        // Focusability attributes re-run the tab-stop rule; `class` and
+        // `style` can change a token's width (and so the viewport's
+        // scrollWidth) without resizing the viewport or the code element,
+        // which the ResizeObserver would miss. Measuring writes neither, so
+        // observing them cannot loop. Merged here and not in a module
+        // constant, because bundlers keep a top-level spread in every import.
+        attributeFilter: [...FOCUSABILITY_ATTRIBUTES, 'class', 'style'],
         characterData: true,
         childList: true,
         subtree: true,

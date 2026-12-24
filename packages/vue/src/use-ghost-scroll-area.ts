@@ -18,7 +18,10 @@ import type {
   GhostScrollAreaScrollToBottomOptions,
   UseGhostScrollAreaOptions,
 } from './ghost-scroll-area'
-import { hasTabbableDescendants } from './has-tabbable-descendants'
+import {
+  FOCUSABILITY_ATTRIBUTES,
+  hasTabbableDescendants,
+} from './has-tabbable-descendants'
 import { measureScrollOverflow } from './measure-scroll-overflow'
 import { useControllableState } from './use-controllable-state'
 
@@ -35,18 +38,6 @@ export interface GhostScrollAreaRootProps {
   role?: 'region'
   'aria-label'?: string
 }
-
-const FOCUSABILITY_ATTRIBUTES = [
-  'disabled',
-  'tabindex',
-  'inert',
-  'hidden',
-  'aria-hidden',
-  'contenteditable',
-  'href',
-  'controls',
-  'type',
-]
 
 /**
  * "At the bottom" tolerance in CSS pixels. Absorbs fractional `scrollTop`

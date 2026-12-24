@@ -12,7 +12,8 @@ import { useConsumerScopeAttrs } from './consumer-scope-attrs'
  *   roots that sit inline or in a flex or grid parent.
  * - `table`: block `div` around a `<table>`, which may not have a `span`
  *   parent in valid HTML.
- * - `code-block`: block `div` around the code block's `<figure>` root.
+ * - `code-block`: block `div` around the root `<div>` of a code block or a
+ *   diff.
  */
 export type ThemedScopeShape = 'contents' | 'table' | 'code-block'
 
