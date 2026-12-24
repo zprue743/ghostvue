@@ -34,6 +34,7 @@ export function evaluateContrast(
     type: string
     value: { light: string; dark: string }
   }[],
+  extraPairs?: readonly ContrastPair[],
 ): ContrastResult[]
 
 export function formatContrastReport(results: ContrastResult[]): string

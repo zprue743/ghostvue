@@ -187,6 +187,7 @@ const mountContext: Record<
   GhostAvatar: { props: { name: 'Ada Lovelace' } },
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
+  GhostDiff: { props: { before: 'a', after: 'b' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
   GhostInput: { props: { 'aria-label': 'Name' } },
@@ -286,7 +287,7 @@ describe('Styling themed components from your app (docs/themes/default.md)', () 
   const rowLabels: Record<ThemedScopeShape, string> = {
     contents: '`display: contents` span',
     table: '`div` around a table',
-    'code-block': '`div` around a code block',
+    'code-block': '`div` around a code block or diff',
   }
 
   // First two cells of each row in the wrapper table, keyed by the first.

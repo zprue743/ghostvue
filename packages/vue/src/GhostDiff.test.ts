@@ -1,0 +1,279 @@
+import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, reactive, ref } from 'vue'
+
+import type { GhostDiffExposed, GhostDiffLine } from './ghost-diff'
+import GhostDiff from './GhostDiff.vue'
+
+const before = '1\n2\n3\n4\n5\n6\n7\n8\n9\n'
+const after = before.replace('5\n', 'five\n')
+
+type Wrapper = ReturnType<typeof mountDiff>
+
+function mountDiff(
+  props: Partial<InstanceType<typeof GhostDiff>['$props']> = {},
+  options: Record<string, unknown> = {},
+) {
+  return mount(GhostDiff, { props: { before, after, ...props }, ...options })
+}
+
+/** Rows as `old|new|sign|hidden text|text`, or the text of a gap. */
+function rows(wrapper: Wrapper): string[] {
+  return wrapper.findAll('tbody > tr').map((row) => {
+    if (row.attributes('data-part') === 'gap') return row.text()
+    const cell = (part: string) => row.get(`[data-part="${part}"]`)
+    const [sign, hidden] = cell('change').findAll('span')
+    return [
+      cell('before-line').text(),
+      cell('after-line').text(),
+      sign?.text() ?? '',
+      hidden?.text() ?? '',
+      cell('text').element.textContent,
+    ].join('|')
+  })
+}
+
+const part = (wrapper: Wrapper, name: string) =>
+  wrapper.find(`[data-part="${name}"]`)
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('GhostDiff', () => {
+  it('renders changed lines with numbers, signs and text equivalents, context and gaps', () => {
+    const wrapper = mountDiff({ contextLines: 1 })
+    expect(rows(wrapper)).toEqual([
+      '3 unchanged lines',
+      '4|4|||4',
+      '5||-|Removed|5',
+      '|5|+|Added|five',
+      '6|6|||6',
+      '3 unchanged lines',
+    ])
+    expect(
+      wrapper
+        .findAll('[data-part="line"]')
+        .map((row) => row.attributes('data-change')),
+    ).toEqual(['unchanged', 'removed', 'added', 'unchanged'])
+    expect(part(wrapper, 'summary').text()).toBe('1 added, 1 removed')
+    // The sign is decoration; the hidden text carries the meaning.
+    for (const cell of wrapper.findAll('[data-part="change"] > :first-child')) {
+      expect(cell.attributes('aria-hidden')).toBe('true')
+    }
+  })
+
+  it('keeps three context lines by default, marks a gap of one line, and shows all lines with Infinity', async () => {
+    const wrapper = mountDiff()
+    expect(rows(wrapper).at(0)).toBe('1 unchanged line')
+    expect(rows(wrapper).at(-1)).toBe('1 unchanged line')
+    await wrapper.setProps({ contextLines: Infinity })
+    expect(rows(wrapper)).toHaveLength(10)
+    expect(part(wrapper, 'gap').exists()).toBe(false)
+    await wrapper.setProps({ contextLines: 0 })
+    expect(rows(wrapper)).toHaveLength(4)
+  })
+
+  it.each([-1, 1.5, Number.NaN])(
+    'warns and keeps three context lines for contextLines %s',
+    (contextLines) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const wrapper = mountDiff({ contextLines })
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('GHOST136'))
+      expect(rows(wrapper)).toHaveLength(10)
+    },
+  )
+
+  it('shows a new file as added and a deleted file as removed, without gaps', async () => {
+    const wrapper = mountDiff({ before: '', after: 'a\nb\n' })
+    expect(rows(wrapper)).toEqual(['|1|+|Added|a', '|2|+|Added|b'])
+    await wrapper.setProps({ before: 'a\nb\n', after: '' })
+    expect(rows(wrapper)).toEqual(['1||-|Removed|a', '2||-|Removed|b'])
+  })
+
+  it('says that nothing changed and renders no table for equal texts', () => {
+    const wrapper = mountDiff({ after: before, title: 'a.ts' })
+    expect(part(wrapper, 'summary').text()).toBe('No changed lines')
+    expect(wrapper.find('table').exists()).toBe(false)
+    expect(part(wrapper, 'note').exists()).toBe(false)
+  })
+
+  it('reports line ending changes with and without other changes', async () => {
+    const wrapper = mountDiff({ before: 'a\r\nb\r\n', after: 'a\nb\n' })
+    expect(part(wrapper, 'note').text()).toBe(
+      '2 lines differ only in their line ending.',
+    )
+    expect(part(wrapper, 'summary').text()).toBe('No changed lines')
+    await wrapper.setProps({ after: 'a\nc\n' })
+    expect(part(wrapper, 'note').text()).toBe(
+      '1 line differs only in its line ending.',
+    )
+    expect(part(wrapper, 'summary').text()).toBe('1 added, 1 removed')
+  })
+
+  it('names the table from the title and heads its four columns', async () => {
+    const wrapper = mountDiff()
+    expect(wrapper.get('table').attributes('aria-label')).toBe('Changes')
+    expect(part(wrapper, 'title').exists()).toBe(false)
+    await wrapper.setProps({ title: 'auth.ts' })
+    expect(wrapper.get('table').attributes('aria-label')).toBe(
+      'Changes in auth.ts',
+    )
+    expect(part(wrapper, 'title').text()).toBe('auth.ts')
+    expect(
+      wrapper.findAll('th[scope="col"]').map((header) => header.text()),
+    ).toEqual(['Old line', 'New line', 'Change', 'Text'])
+  })
+
+  it('renders markup in a text as text and keeps leading spaces', () => {
+    const wrapper = mountDiff({ before: '', after: '    <b>x</b>' })
+    const line = part(wrapper, 'text').element as HTMLElement
+    expect(line.textContent).toBe('    <b>x</b>')
+    expect(line.querySelector('b')).toBeNull()
+    expect(line.style.whiteSpace).toBe('pre')
+    expect(line.getAttribute('translate')).toBe('no')
+  })
+
+  it('wraps long lines and says so on the root with wrap', async () => {
+    const wrapper = mountDiff()
+    expect(wrapper.attributes('data-wrap')).toBeUndefined()
+    await wrapper.setProps({ wrap: true })
+    expect(wrapper.attributes('data-wrap')).toBe('')
+    const line = part(wrapper, 'text').element as HTMLElement
+    expect(line.style.whiteSpace).toBe('pre-wrap')
+  })
+
+  it('renders the title, actions and line slots, once per shown line', () => {
+    const seen: GhostDiffLine[] = []
+    const wrapper = mountDiff(
+      { contextLines: 0 },
+      {
+        slots: {
+          title: () => h('h2', 'auth.ts'),
+          actions: () => h('button', 'Accept'),
+          line: ({ line }: { line: GhostDiffLine }) => {
+            seen.push(line)
+            return h('mark', line.text)
+          },
+        },
+      },
+    )
+    expect(wrapper.get('[data-part="title"] > h2').text()).toBe('auth.ts')
+    expect(wrapper.get('[data-part="header"] > button').text()).toBe('Accept')
+    expect(seen).toEqual([
+      { change: 'removed', text: '5', beforeLine: 5, afterLine: null },
+      { change: 'added', text: 'five', beforeLine: null, afterLine: 5 },
+    ])
+    expect(wrapper.findAll('code > mark')).toHaveLength(2)
+  })
+
+  it('merges messages over the defaults and follows a reactive object', async () => {
+    const messages = reactive({
+      added: 'Neu',
+      skipped: (count: number) => `… ${String(count)}`,
+      label: (title: string | undefined) => `Diff: ${title ?? ''}`,
+    })
+    const wrapper = mountDiff({ messages, title: 'a', contextLines: 0 })
+    expect(rows(wrapper)).toEqual([
+      '… 4',
+      '5||-|Removed|5',
+      '|5|+|Neu|five',
+      '… 4',
+    ])
+    expect(wrapper.get('table').attributes('aria-label')).toBe('Diff: a')
+    messages.added = 'New'
+    await nextTick()
+    expect(rows(wrapper)[2]).toBe('|5|+|New|five')
+  })
+
+  it('merges class and style, passes other attributes to the root and owns its hooks', () => {
+    const wrapper = mountDiff(
+      {},
+      {
+        attrs: {
+          class: 'mine',
+          style: 'color: red',
+          id: 'd',
+          'data-part': 'x',
+        },
+      },
+    )
+    expect(wrapper.classes()).toEqual(['ghost-diff', 'mine'])
+    expect(wrapper.attributes()).toMatchObject({ id: 'd', 'data-part': 'root' })
+    expect((wrapper.element as HTMLElement).style.color).toBe('red')
+  })
+
+  it('exposes the root and counts that follow the texts', async () => {
+    const wrapper = mountDiff()
+    const exposed = wrapper.vm as unknown as GhostDiffExposed
+    expect(exposed.element).toBe(wrapper.element)
+    expect([exposed.added, exposed.removed]).toEqual([1, 1])
+    await wrapper.setProps({ after: `${before}10\n11\n` })
+    expect([exposed.added, exposed.removed]).toEqual([2, 0])
+    wrapper.unmount()
+    expect(exposed.element).toBeNull()
+  })
+
+  describe('viewport tab stop', () => {
+    // jsdom has no layout, so the scroll metrics are the fixture.
+    function stubLayout(scrollWidth: number) {
+      vi.stubGlobal('requestAnimationFrame', (run: () => void) => {
+        run()
+        return 0
+      })
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
+      vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(
+        scrollWidth,
+      )
+    }
+
+    it('is a named region and tab stop only while lines overflow', async () => {
+      stubLayout(300)
+      const wrapper = mountDiff({ title: 'a.ts' }, { attachTo: document.body })
+      await nextTick()
+      expect(part(wrapper, 'viewport').attributes()).toMatchObject({
+        tabindex: '0',
+        role: 'region',
+        'aria-label': 'Changes in a.ts',
+        'data-overflow': 'horizontal',
+        dir: 'ltr',
+      })
+      stubLayout(100)
+      await wrapper.setProps({ wrap: true })
+      await nextTick()
+      const viewport = part(wrapper, 'viewport')
+      expect(viewport.attributes('data-overflow')).toBe('none')
+      expect(viewport.attributes('tabindex')).toBeUndefined()
+      expect(viewport.attributes('role')).toBeUndefined()
+      expect(viewport.attributes('aria-label')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    it('follows controls that a component in the line slot adds or drops', async () => {
+      stubLayout(300)
+      const linked = ref(true)
+      // Reads its own state, so GhostDiff itself does not update.
+      const LineLink = defineComponent({
+        setup: () => () =>
+          linked.value ? h('a', { href: '#line' }, 'line') : h('span', 'line'),
+      })
+      const wrapper = mountDiff(
+        {},
+        { attachTo: document.body, slots: { line: () => h(LineLink) } },
+      )
+      await nextTick()
+      const tabindex = () => part(wrapper, 'viewport').attributes('tabindex')
+      expect(tabindex()).toBeUndefined()
+      linked.value = false
+      await vi.waitFor(() => {
+        expect(tabindex()).toBe('0')
+      })
+      linked.value = true
+      await vi.waitFor(() => {
+        expect(tabindex()).toBeUndefined()
+      })
+      wrapper.unmount()
+    })
+  })
+})

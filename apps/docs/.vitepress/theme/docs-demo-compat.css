@@ -138,9 +138,11 @@
    * Themed GhostTable cells are excluded so the recipe's row rules are not
    * boxed in (the recipe sets only block-end borders); headless GhostTable
    * cells carry the same classes, so the exclusion keys on the themed scope.
+   * GhostDiff rows read as lines of text with or without a theme, so they get
+   * no grid either.
    * Authored cell styles still win because they are unlayered.
    */
-  :where(.ghost-example__preview) :where(table) {
+  :where(.ghost-example__preview) :where(table:not(.ghost-diff table)) {
     border-collapse: collapse;
   }
 
@@ -148,7 +150,8 @@
     :where(
       :is(th, td):not(
         :is(.ghost-theme, .ghost-themed-scope)
-          :is(.ghost-table-header-cell, .ghost-table-cell)
+          :is(.ghost-table-header-cell, .ghost-table-cell),
+        .ghost-diff :is(th, td)
       )
     ) {
     border: 1px solid var(--ghost-border-default);
