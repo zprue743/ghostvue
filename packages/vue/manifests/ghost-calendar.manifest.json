@@ -151,10 +151,15 @@
     "parts": [
       {
         "name": "root",
-        "description": "Neutral content container."
+        "description": "Visually hidden polite live region that announces the visible month after navigation."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "hidden",
+        "description": "Set on the live region while it is visually hidden."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

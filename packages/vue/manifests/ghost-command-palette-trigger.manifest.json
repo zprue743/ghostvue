@@ -63,7 +63,11 @@
     "states": [
       {
         "name": "open",
-        "description": "data-state=\"open\" while the palette is open, otherwise closed."
+        "description": "The palette is open."
+      },
+      {
+        "name": "closed",
+        "description": "The palette is closed."
       }
     ],
     "cssProperties": []

@@ -42,8 +42,18 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "item",
+        "description": "Wrapper for one entry in the scroll spy list."
+      }
+    ],
+    "states": [
+      {
+        "name": "active",
+        "description": "The item's target section is the active one; absent otherwise."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

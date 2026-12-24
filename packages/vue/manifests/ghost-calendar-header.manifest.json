@@ -46,7 +46,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "header",
+        "description": "The role=group navigation row that holds the heading and month buttons."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

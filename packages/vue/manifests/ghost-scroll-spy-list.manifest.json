@@ -34,7 +34,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "list",
+        "description": "The list element that groups the scroll spy items."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

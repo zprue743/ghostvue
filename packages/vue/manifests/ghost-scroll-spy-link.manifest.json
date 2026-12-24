@@ -80,8 +80,18 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "link",
+        "description": "The link to a section; it also sets aria-current=\"location\" while active."
+      }
+    ],
+    "states": [
+      {
+        "name": "active",
+        "description": "The link's section is active and the link is not disabled; absent otherwise."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {
