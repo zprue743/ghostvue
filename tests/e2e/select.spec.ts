@@ -296,4 +296,66 @@ test.describe('GhostSelect', () => {
       await playground.close()
     }
   })
+
+  test('native reset without a default clears a required controlled select, and can be declined', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+
+      const trigger = page.getByTestId('select-reset-trigger')
+      const content = page.getByTestId('select-reset-content')
+      const form = page.getByTestId('select-reset-form')
+      const reset = page.getByTestId('select-reset-button')
+      const model = page.getByTestId('select-reset-model')
+      await trigger.scrollIntoViewIfNeeded()
+
+      const readForm = () =>
+        form.evaluate((element) => ({
+          region: new FormData(element as HTMLFormElement).get('region'),
+          // `matches` reads validity without firing `invalid`, which would
+          // move focus to the trigger.
+          valid: element.matches(':valid'),
+        }))
+
+      await expect(trigger).toHaveText('us-east')
+      expect(await readForm()).toEqual({ region: 'us-east', valid: true })
+
+      // The parent accepts `undefined`: every surface shows the empty state.
+      await reset.click()
+      await expect(model).toHaveText('undefined')
+      await expect(trigger).toHaveText('Choose a region')
+      expect(await readForm()).toEqual({ region: '', valid: false })
+
+      // The same option can be chosen again.
+      await trigger.click()
+      await content.getByRole('option', { name: 'us-east' }).click()
+      await expect(content).toBeHidden()
+      await expect(model).toHaveText('us-east')
+      await expect(trigger).toHaveText('us-east')
+      expect(await readForm()).toEqual({ region: 'us-east', valid: true })
+
+      // The parent declines: wait past the deferred reset handler and the
+      // next render, so a late clear would be caught.
+      await page.getByTestId('select-reset-keep').check()
+      await reset.click()
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            setTimeout(() => {
+              requestAnimationFrame(() => {
+                resolve()
+              })
+            }, 0)
+          }),
+      )
+      await expect(model).toHaveText('us-east')
+      await expect(trigger).toHaveText('us-east')
+      expect(await readForm()).toEqual({ region: 'us-east', valid: true })
+    } finally {
+      await playground.close()
+    }
+  })
 })
