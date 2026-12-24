@@ -1,6 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, ref, withCtx } from 'vue'
+import {
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  ref,
+  withCtx,
+} from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import {
@@ -478,6 +486,31 @@ describe('GhostNavigationShell focus across a layout switch', () => {
     document.querySelector<HTMLElement>('#repos')?.focus()
     await media.resize(NARROW)
     expect(document.activeElement).toBe(triggerElement())
+    wrapper.unmount()
+  })
+
+  it('returns focus to the trigger when the app opened the drawer', async () => {
+    const shell = reactive({
+      open: false,
+      'onUpdate:open': (next: boolean) => {
+        shell.open = next
+      },
+    })
+    const { wrapper } = mountShell({ shell })
+    await flush()
+    for (const opener of ['#page', null]) {
+      if (opener) {
+        document.querySelector<HTMLElement>(opener)?.focus()
+      } else {
+        triggerElement()?.blur()
+      }
+      shell.open = true
+      await flush()
+      expect(dialog()?.contains(document.activeElement)).toBe(true)
+      click('#repos')
+      await flush()
+      expect(document.activeElement).toBe(triggerElement())
+    }
     wrapper.unmount()
   })
 

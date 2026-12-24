@@ -171,6 +171,7 @@ test.describe('GhostNavigationShell in a page', () => {
     await expect(drawer).toBeVisible()
     await page.goBack()
     await expect(drawer).toHaveCount(0)
+    await expect(trigger).toBeFocused()
     await expectPageReleased(page)
   })
 

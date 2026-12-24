@@ -123,11 +123,14 @@ function onPopState(): void {
   }
 }
 
-// `sync` so the direction is known before the drawer renders for the first time.
+// `sync` so this runs before the drawer renders for the first time: it needs the
+// direction, and its focus scope returns focus to whatever had it at that point.
+// That must be the trigger, also when the app opened the drawer itself.
 watch(
   isShown,
   (shown) => {
     if (shown) {
+      drawer.triggerElement.value?.focus({ preventScroll: true })
       drawerDir.value = resolveTextDirection(element.value)
       window.addEventListener('popstate', onPopState)
     } else {

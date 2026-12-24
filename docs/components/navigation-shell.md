@@ -290,7 +290,8 @@ part is not rendered.
   `close` slot.
 - Opening the drawer focuses the close button. Mark another element with
   `data-autofocus` to focus that instead.
-- Closing returns focus to the menu button. If your app moves focus to the new
+- Closing returns focus to the menu button, also when your app opened the drawer
+  itself with `v-model:open`. If your app moves focus to the new
   page after a route change, that happens later and wins.
 - When a resize removes the element that has focus, focus moves to the rail or
   to the menu button. Focus elsewhere in the page does not move.
