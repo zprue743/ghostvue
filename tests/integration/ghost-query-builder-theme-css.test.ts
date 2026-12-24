@@ -209,19 +209,45 @@ describe('@ghostvue/themes recipes/query-builder.css', () => {
     }
   })
 
-  it('leaves buttons, selects and inputs to their own recipes', () => {
+  it('leaves selects and inputs to their own recipes and quiets the buttons through their inputs', () => {
     expect(css).not.toMatch(
       /\.ghost-(?:button|select|input|number-input|date-picker|radio|checkbox|query-builder-listbox|query-builder-calendar)/,
     )
-    expect(css).not.toMatch(/--_?ghost-(?:button|select|input|inline-alert)-/)
+    expect(css).not.toMatch(/--_ghost-(?:button|select|input|inline-alert)-/)
+    expect(css).not.toMatch(/--ghost-(?:select|input|inline-alert)-/)
+    // One rule sets the button recipe's input properties (the neutral
+    // outline look) on Add condition, Add group and both Removes.
+    const quiet = rules.filter((rule) =>
+      rule.declarations.some((line) => line.startsWith('--ghost-button-')),
+    )
+    expect(quiet.map((rule) => rule.declarations)).toEqual([
+      [
+        '--ghost-button-background: transparent',
+        '--ghost-button-border-color: var(--ghost-action-neutral-border)',
+        '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
+        '--ghost-button-fill: none',
+        '--ghost-button-shadow: none',
+      ],
+    ])
+    expect(
+      splitSelectorList(quiet[0]?.prelude ?? '').map((selector) =>
+        selector.replace(/\s+/g, ' '),
+      ),
+    ).toEqual([
+      "& :where([data-part='group'][data-depth]) > :where([data-part='add-rule'], [data-part='add-group'])",
+      "& :where([data-part='group'][data-depth]) > :where([data-part='group-header']) > :where([data-part='remove'])",
+      "& :where([data-part='rule'][data-depth]) > :where([data-part='remove'])",
+    ])
     for (const part of ['add-rule', 'add-group', 'remove']) {
-      // Add condition and Add group are only excluded from full rows.
-      const styled = rules.filter((rule) =>
-        splitSelectorList(rule.prelude).some((selector) =>
-          new RegExp(`> :where\\(\\[data-part='${part}'\\]\\)$`).test(
-            selector.replace(/\s+/g, ' '),
+      // Otherwise Add condition and Add group are only excluded from full rows.
+      const styled = rules.filter(
+        (rule) =>
+          !quiet.includes(rule) &&
+          splitSelectorList(rule.prelude).some((selector) =>
+            new RegExp(`> :where\\(\\[data-part='${part}'\\]\\)$`).test(
+              selector.replace(/\s+/g, ' '),
+            ),
           ),
-        ),
       )
       expect(styled, part).toEqual([])
     }

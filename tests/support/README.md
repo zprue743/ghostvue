@@ -31,6 +31,14 @@ Shared browser-test utilities for GhostVue e2e specs. Import from
 `tests/support` (or `tests/support/index.ts`) instead of duplicating static
 server setup and accessibility scans.
 
+## Quiet recipe buttons (Playwright)
+
+`tests/support/recipe-buttons.ts` provides `expectQuietButton` and
+`expectQuietButtonDefers` for the built-in per-row buttons that the board,
+Gantt, query builder and scheduler recipes paint as neutral outline buttons:
+transparent paint, 4.5:1 label, hover layer, 3:1 focus ring, a consumer rule
+winning and forced colors. Import it directly.
+
 ## Playground fixture
 
 `playgroundTest` extends `@playwright/test` with a `playgroundUrl` fixture that

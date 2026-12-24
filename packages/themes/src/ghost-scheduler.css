@@ -20,11 +20,13 @@
  * drag cancels when the variable does not resolve. It has zero specificity, so
  * a consumer rule on the root or the timeline still wins.
  *
- * Built-in controls are not restyled here: Reschedule, Select, Save and Cancel
- * carry `ghost-button` and the editor carries the dialog, field, input, date
- * picker, radio group and inline alert recipes. This file only lays out the
- * editor form and the Date row, and gives two alerts a tone through the inline
- * alert recipe's input properties. The recipe never animates.
+ * Built-in controls: Reschedule, Select, Save and Cancel carry `ghost-button`
+ * and the editor carries the dialog, field, input, date picker, radio group
+ * and inline alert recipes. This file only gives the per-event Reschedule and
+ * Select the neutral outline look through the button recipe's input
+ * properties (Save stays the solid primary), lays out the editor form and the
+ * Date row, and gives two alerts a tone through the inline alert recipe's
+ * input properties. The recipe never animates.
  */
 @layer ghostvue-theme {
   :where(
@@ -385,6 +387,24 @@
 
     & :where([data-part='event-status']) {
       font-style: italic;
+    }
+
+    /*
+     * Reschedule and Select repeat on every event, so they take the neutral
+     * outline look (the tokens of a themed outline GhostButton) instead of
+     * the solid default and never outweigh the page's primary action. Set
+     * only through the button recipe's inputs: hover, the pressed Select
+     * layer, focus, disabled and forced colors stay the button recipe's, and
+     * a consumer rule still wins.
+     */
+    &
+      :where([data-part='time'], [data-part='item'])
+      > :where([data-part='reschedule-button'], [data-part='select-button']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
     }
 
     /*

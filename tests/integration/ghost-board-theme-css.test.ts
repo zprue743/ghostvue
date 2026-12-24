@@ -185,13 +185,39 @@ describe('@ghostvue/themes recipes/board.css', () => {
     expect(css).not.toMatch(/--_ghost-(?:button|inline-alert)-/)
     expect(css).not.toMatch(/\.ghost-(?:button|inline-alert|dialog|select)/)
     const controlRules = rules.filter((rule) =>
-      /move-cancel|move-error'\]\)|move-notice'\]\[/.test(rule.prelude),
+      /move-button|move-cancel|move-error'\]\)|move-notice'\]\[/.test(
+        rule.prelude,
+      ),
     )
-    expect(controlRules.length).toBe(3)
+    expect(controlRules.length).toBe(4)
     for (const rule of controlRules) {
       for (const line of rule.declarations) {
         const name = line.split(':')[0] ?? ''
         expect([...buttonInputs, ...alertInputs], line).toContain(name)
+      }
+    }
+  })
+
+  it('paints Move to… with the neutral outline tokens and leaves Confirm solid', () => {
+    // docs/components/board-spec.md#board-recipe-contract: the per-card
+    // control is quieter than the page's primary action.
+    const move = rules.filter((rule) =>
+      rule.prelude.includes("[data-part='move-button']"),
+    )
+    expect(move.map((rule) => rule.declarations)).toEqual([
+      [
+        '--ghost-button-background: transparent',
+        '--ghost-button-border-color: var(--ghost-action-neutral-border)',
+        '--ghost-button-foreground: var(--ghost-action-neutral-bg)',
+        '--ghost-button-fill: none',
+        '--ghost-button-shadow: none',
+      ],
+    ])
+    for (const rule of rules.filter((entry) =>
+      entry.prelude.includes('move-confirm'),
+    )) {
+      for (const line of rule.declarations) {
+        expect(line, rule.prelude).not.toMatch(/^--ghost-button-/)
       }
     }
   })

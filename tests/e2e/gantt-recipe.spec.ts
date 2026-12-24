@@ -2,6 +2,10 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
+import {
+  expectQuietButton,
+  expectQuietButtonDefers,
+} from '../support/recipe-buttons'
 
 /*
  * Evidence for the opt-in Gantt recipe
@@ -480,6 +484,54 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
         }
       }
     }
+  })
+})
+
+/*
+ * docs/components/gantt-spec.md#gantt-recipe-contract: Edit dates repeats on
+ * every row, so the recipe paints it as a neutral outline button; the
+ * editor's Save stays the solid primary.
+ */
+test.describe('Gantt recipe per-row buttons @component:GhostGantt', () => {
+  const editDates = (chart: Locator, title: string) =>
+    row(chart, title).locator('[data-part="edit-button"]')
+
+  test('Edit dates is a quiet outline button with readable text, hover and focus in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const chart = await openRecipe(page, playgroundUrl, { theme, mode })
+        for (const title of ['Design', 'Build']) {
+          await expectQuietButton(
+            editDates(chart, title),
+            `${theme} ${mode} ${title}`,
+          )
+        }
+      }
+    }
+    const chart = await openRecipe(page, playgroundUrl)
+    await row(chart, 'Build').focus()
+    await page.keyboard.press('Enter')
+    const editor = page.getByRole('dialog', { name: 'Edit dates: Build' })
+    await expect(editor).toBeVisible()
+    await expect(editor.locator('button[type="submit"]')).not.toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
+    )
+  })
+
+  test('a consumer rule wins over the quiet look and forced colors repaint it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openRecipe(page, playgroundUrl)
+    await expectQuietButtonDefers(
+      editDates(chart, 'Design'),
+      "[data-part='edit-button']",
+      'Edit dates',
+    )
   })
 })
 

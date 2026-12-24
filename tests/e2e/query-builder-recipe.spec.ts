@@ -2,6 +2,10 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
+import {
+  expectQuietButton,
+  expectQuietButtonDefers,
+} from '../support/recipe-buttons'
 
 /*
  * Evidence for the opt-in query builder recipe
@@ -491,6 +495,65 @@ test.describe('Query builder recipe @component:GhostQueryBuilder', () => {
         }
       }
     }
+  })
+})
+
+/*
+ * docs/components/query-builder-spec.md#query-builder-recipe-contract: Add
+ * condition, Add group and Remove repeat on every group and condition, so the
+ * recipe paints them as neutral outline buttons.
+ */
+test.describe('Query builder recipe per-row buttons @component:GhostQueryBuilder', () => {
+  const buttons = (builder: Locator): [string, Locator][] => [
+    ['add condition', group(builder, 1).locator('> [data-part="add-rule"]')],
+    ['add group', group(builder, 1).locator('> [data-part="add-group"]')],
+    [
+      'remove group',
+      group(builder, 2).locator(
+        '> [data-part="group-header"] > [data-part="remove"]',
+      ),
+    ],
+    ['remove condition', titleRule(builder).locator('> [data-part="remove"]')],
+  ]
+
+  test('Add and Remove are quiet outline buttons with readable text, hover and focus in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        const builder = await openRecipe(page, playgroundUrl, { theme, mode })
+        for (const [name, target] of buttons(builder)) {
+          await expectQuietButton(target, `${theme} ${mode} ${name}`)
+        }
+      }
+    }
+  })
+
+  test('disabled buttons keep the button recipe disabled paint', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const builder = await openRecipe(page, playgroundUrl, { disabled: true })
+    for (const [name, target] of buttons(builder)) {
+      await expect(target, name).toBeDisabled()
+      await expect(target, name).not.toHaveCSS(
+        'background-color',
+        'rgba(0, 0, 0, 0)',
+      )
+    }
+  })
+
+  test('a consumer rule wins over the quiet look and forced colors repaint it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const builder = await openRecipe(page, playgroundUrl)
+    await expectQuietButtonDefers(
+      titleRule(builder).locator('> [data-part="remove"]'),
+      "[data-part='rule'] > [data-part='remove']",
+      'Remove',
+    )
   })
 })
 

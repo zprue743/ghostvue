@@ -1314,6 +1314,12 @@ default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
   default solid `ghost-button`, Cancel a neutral one, and the editor's
   headless dialog parts carry `ghost-dialog-overlay` and
   `ghost-dialog-content` beside the `data-ghost-gantt-editor` hooks.)
+  (Updated 2026-12-24, additive: `gantt.css` paints each row's Edit dates
+  as a neutral outline button, with a transparent fill, the
+  `action.neutral.border` border and `action.neutral.bg` text, set only
+  through the button recipe's zero-specificity `--ghost-button-*` inputs, so
+  per-row controls never outweigh the page's primary action while Save stays
+  solid and a consumer rule still wins.)
 - **Motion.** Preview and drop transitions read the motion tokens and stop
   under `prefers-reduced-motion: reduce`.
 

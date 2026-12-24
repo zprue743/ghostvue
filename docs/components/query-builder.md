@@ -503,7 +503,11 @@ import '@ghostvue/themes/recipes/query-builder.css'
 
 The recipe styles the builder's own parts. The Field and Operator triggers,
 the value editors and the Add condition, Add group and Remove buttons are
-themed by their own recipes, which `default.css` already includes. With a
+themed by their own recipes, which `default.css` already includes. The
+query builder recipe only turns Add condition, Add group and Remove into
+neutral outline buttons, through the button recipe's `--ghost-button-*` input
+properties, so they never outweigh your own Apply and your value for those
+properties wins. With a
 palette plus `base.css` instead, import the recipes of the controls you use
 too, such as `button.css`, `select.css`, `input.css`, `radio-group.css` and
 `checkbox.css`.

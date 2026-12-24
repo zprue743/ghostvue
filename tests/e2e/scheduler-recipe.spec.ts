@@ -2,6 +2,10 @@ import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
+import {
+  expectQuietButton,
+  expectQuietButtonDefers,
+} from '../support/recipe-buttons'
 
 /*
  * Evidence for the opt-in scheduler recipe
@@ -873,6 +877,53 @@ async function captureReferences(
     `scheduler-recipe-${name}-clock.png`,
   )
 }
+
+/*
+ * docs/components/scheduler-spec.md#scheduler-recipe-contract: Reschedule and
+ * Select repeat on every event, so the recipe paints them as neutral outline
+ * buttons; the editor's Save stays the solid primary.
+ */
+test.describe('Scheduler recipe per-event buttons @component:GhostScheduler', () => {
+  const buttons = (scope: Locator): [string, Locator][] => [
+    ['reschedule', scope.locator('[data-part="reschedule-button"]')],
+    ['select', scope.locator('[data-part="select-button"]')],
+  ]
+
+  test('Reschedule and Select are quiet outline buttons with readable text, hover and focus in every flagship palette', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
+      for (const mode of ['light', 'dark'] as const) {
+        // The timeline puts them on the event fill, the agenda on the surface.
+        const root = await openRecipe(page, playgroundUrl, { theme, mode })
+        for (const [name, target] of buttons(row(root, 'workshop'))) {
+          await expectQuietButton(target, `${theme} ${mode} timeline ${name}`)
+        }
+        const agenda = await openRecipe(page, playgroundUrl, {
+          theme,
+          mode,
+          view: 'agenda',
+        })
+        for (const [name, target] of buttons(item(agenda, 'workshop'))) {
+          await expectQuietButton(target, `${theme} ${mode} agenda ${name}`)
+        }
+      }
+    }
+  })
+
+  test('a consumer rule wins over the quiet look and forced colors repaint it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl, { view: 'agenda' })
+    await expectQuietButtonDefers(
+      item(root, 'workshop').locator('[data-part="reschedule-button"]'),
+      "[data-part='reschedule-button']",
+      'Reschedule',
+    )
+  })
+})
 
 const densities = ['compact', 'comfortable', 'spacious'] as const
 const widths = [1280, 390] as const

@@ -407,7 +407,10 @@ you add the import. Outside a theme scope it does nothing.
   failed gets a double danger bar and surface, and a card that cannot move
   gets a dashed frame, so no state relies on color alone, including under
   forced colors. What you render in the `card` slot stays yours; render plain
-  content or themed components inside the frame.
+  content or themed components inside the frame. Each card's Move to… is a
+  neutral outline button, so a full board never outweighs your page's
+  primary action; it is set through the same button input properties as
+  Cancel below, so your own value for them wins.
 - **Dialog.** Cancel is an outline button, the move error a danger alert and
   an `info` move notice an info alert. The recipe sets these through input
   properties the button and inline alert recipes read

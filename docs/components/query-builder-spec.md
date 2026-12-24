@@ -1934,6 +1934,12 @@ function matchQueryExpression<
   (Updated 2026-12-07: that prerequisite has landed. Add condition, Add
   group and Remove are `ghost-button`s with `data-tone="neutral"`, and the
   Field, Operator and choice Value triggers carry `ghost-select-trigger`.)
+  (Updated 2026-12-24, additive: `query-builder.css` paints Add condition,
+  Add group and both Remove buttons as neutral outline buttons, with a
+  transparent fill, the `action.neutral.border` border and
+  `action.neutral.bg` text, set only through the button recipe's
+  zero-specificity `--ghost-button-*` inputs, so per-row controls never
+  outweigh the app's own Apply and a consumer rule still wins.)
 
 ### Evidence {#query-builder-recipe-evidence}
 

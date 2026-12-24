@@ -22,9 +22,11 @@
  * fallback fits a Dates cell with its text, the Edit dates button, and one
  * line of error text.
  *
- * Built-in controls are not restyled here: Edit dates, Save and Cancel carry
- * `ghost-button` and the editor carries `ghost-dialog-*`, so the button and
- * dialog recipes theme them. This file only lays out the editor's fields.
+ * Built-in controls: Edit dates, Save and Cancel carry `ghost-button` and the
+ * editor carries `ghost-dialog-*`, so the button and dialog recipes theme
+ * them. This file only gives the per-row Edit dates the neutral outline look,
+ * through the button recipe's input properties (Save stays the solid
+ * primary), and lays out the editor's fields.
  */
 @layer ghostvue-theme {
   :where(
@@ -250,6 +252,25 @@
       font-weight: var(--ghost-type-weight-medium);
       /* Content sets the direction, so LTR text keeps its period in RTL. */
       unicode-bidi: plaintext;
+    }
+
+    /*
+     * Edit dates repeats on every row, so it takes the neutral outline look
+     * (the tokens of a themed outline GhostButton) instead of the solid
+     * default and never outweighs the page's primary action. Set only
+     * through the button recipe's inputs: hover, focus, disabled and forced
+     * colors stay the button recipe's, and a consumer rule still wins.
+     */
+    &
+      > :where([data-part='treegrid'])
+      > :where([data-part='row'])
+      > :where([data-part='dates'])
+      > :where([data-part='edit-button']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
     }
 
     &
