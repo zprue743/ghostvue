@@ -67,9 +67,34 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
-    "cssProperties": []
+    "parts": [
+      {
+        "name": "option",
+        "description": "The role=option element."
+      }
+    ],
+    "states": [
+      {
+        "name": "checked",
+        "description": "The option is selected; wins over active and disabled."
+      },
+      {
+        "name": "active",
+        "description": "The option is highlighted (aria-activedescendant) and not selected."
+      },
+      {
+        "name": "disabled",
+        "description": "The option is disabled and neither selected nor highlighted."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-highlighted",
+        "values": [],
+        "description": "Present while the option is highlighted, whether or not it is selected."
+      }
+    ]
   },
   "accessibility": {
     "role": "option",

@@ -27,7 +27,12 @@
   ],
   "exposed": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "label",
+        "description": "Visible name of the enclosing GhostComboboxGroup."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

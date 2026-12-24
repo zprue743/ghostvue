@@ -48,8 +48,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "input",
+        "description": "The role=combobox text input that keeps focus while the highlight moves."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The listbox is open."
+      },
+      {
+        "name": "closed",
+        "description": "The listbox is closed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {
