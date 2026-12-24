@@ -181,6 +181,43 @@ test.describe('docs motion demos', () => {
     }
   })
 
+  test('system choice returns the card to the mode the page sets', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+
+    try {
+      // The reader picked light in the site header on a dark system, so the
+      // inherited mode and the system preference differ.
+      await page.emulateMedia({ colorScheme: 'dark' })
+      await page.addInitScript(() => {
+        localStorage.setItem('vitepress-theme-appearance', 'light')
+      })
+      await page.goto(`${docs.url}/themes/motion.html`)
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-ghost-mode',
+        'light',
+      )
+
+      const stage = page.getByTestId('motion-docs-stage')
+      const system = page.getByTestId('motion-docs-mode-system')
+      const lightBg = await stage.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      )
+      await page.getByTestId('motion-docs-mode-dark').click()
+      await expect(stage).toHaveAttribute('data-ghost-mode', 'dark')
+      await expect(stage).not.toHaveCSS('background-color', lightBg)
+      await expect(system).toHaveAttribute('aria-pressed', 'false')
+
+      await system.click()
+      await expect(stage).not.toHaveAttribute('data-ghost-mode')
+      await expect(stage).toHaveCSS('background-color', lightBg)
+      await expect(system).toHaveAttribute('aria-pressed', 'true')
+    } finally {
+      await docs.close()
+    }
+  })
+
   test('reduced-motion demo fades instead of traveling', async ({ page }) => {
     const docs = await startStaticServer('apps/docs/.vitepress/dist')
 
