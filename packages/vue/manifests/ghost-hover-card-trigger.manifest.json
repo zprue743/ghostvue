@@ -61,8 +61,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The element that opens the card on hover or focus; aria-expanded mirrors the open state."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The card is open for this trigger."
+      },
+      {
+        "name": "closed",
+        "description": "The card is closed, or open for another trigger that shares it."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

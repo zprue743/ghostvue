@@ -29,7 +29,12 @@
   "slots": [],
   "exposed": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "separator",
+        "description": "Line between sections of the menu; role=separator, or role=none when decorative."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
