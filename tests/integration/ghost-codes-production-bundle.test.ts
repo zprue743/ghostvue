@@ -13,15 +13,7 @@ const vueEntry = fileURLToPath(
   new URL('../../packages/vue/src/index.ts', import.meta.url),
 )
 
-async function bundleConsumer(
-  mode: 'development' | 'production',
-): Promise<string> {
-  const dir = await mkdtemp(join(tmpdir(), 'ghost-codes-'))
-  try {
-    const entry = join(dir, 'consumer.ts')
-    await writeFile(
-      entry,
-      `import { useControllableState } from '@ghostvue/vue'
+const STATE_CONSUMER = `import { useControllableState } from '@ghostvue/vue'
 
 export function createState() {
   return useControllableState({
@@ -29,8 +21,16 @@ export function createState() {
     defaultValue: false,
   })
 }
-`,
-    )
+`
+
+async function bundleConsumer(
+  mode: 'development' | 'production',
+  source = STATE_CONSUMER,
+): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'ghost-codes-'))
+  try {
+    const entry = join(dir, 'consumer.ts')
+    await writeFile(entry, source)
 
     const outDir = join(dir, 'dist')
     // Lib mode matches how apps consume `@ghostvue/vue`. `define` is what a
@@ -81,5 +81,14 @@ describe('GHOST0 production DCE', () => {
     const production = await bundleConsumer('production')
     expect(production).not.toMatch(/GHOST0/)
     expect(production).toContain('useControllableState')
+  }, 60_000)
+  it('keeps the GhostButton name check out of production', async () => {
+    const source = `export { GhostButton } from '@ghostvue/vue'\n`
+
+    expect(await bundleConsumer('development', source)).toContain('GHOST161')
+
+    const production = await bundleConsumer('production', source)
+    expect(production).toContain('ghost-button')
+    expect(production).not.toMatch(/GHOST\d|aria-labelledby|outerHTML/)
   }, 60_000)
 })

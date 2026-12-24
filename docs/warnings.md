@@ -827,3 +827,13 @@ Related: [./components/bar-chart.md](./components/bar-chart.md)
 
 Related: [./components/hover-card.md#shared](./components/hover-card.md#shared)
 
+<!-- Reserved range GHOST161–GHOST161: GhostButton -->
+
+## GHOST161
+
+**Warning:** GhostButton without an accessible name
+
+GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.
+
+Related: [./components/button.md#icon-only-actions](./components/button.md#icon-only-actions)
+
