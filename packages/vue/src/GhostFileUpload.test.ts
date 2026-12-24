@@ -4,6 +4,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  ref,
   shallowRef,
   type PropType,
 } from 'vue'
@@ -538,6 +539,64 @@ describe('GhostFileUpload dropzone', () => {
     await wrapper.setProps({ disabled: true })
     await wrapper.get('#plain').trigger('click')
     expect(click).toHaveBeenCalledTimes(3)
+    wrapper.unmount()
+  })
+
+  it('never opens the picker from a zone click with clickToOpen off', async () => {
+    const onClick = vi.fn()
+    const clickToOpen = ref(false)
+    const wrapper = mount(GhostFileUpload, {
+      attachTo: document.body,
+      slots: {
+        default: () =>
+          h(
+            GhostFileUploadDropzone,
+            { clickToOpen: clickToOpen.value, onClick },
+            () => [
+              h('p', { id: 'plain' }, 'Release notes'),
+              h('a', { href: '#x', id: 'link' }, 'Help'),
+              h('input', { type: 'checkbox', id: 'check' }),
+              h(GhostFileUploadTrigger, { id: 'trigger' }, () => 'Choose'),
+            ],
+          ),
+      },
+    })
+    const zone = wrapper.get('[data-part="dropzone"]')
+    const click = vi.spyOn(picker(), 'click')
+    expect(zone.attributes('data-drop-only')).toBe('')
+
+    await wrapper.get('#plain').trigger('click')
+    await zone.trigger('click')
+    expect(click).not.toHaveBeenCalled()
+    // Consumer listeners on the zone still run.
+    expect(onClick).toHaveBeenCalledTimes(2)
+
+    // Links and controls inside keep their default action.
+    const linkClick = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+    })
+    wrapper.get('#link').element.dispatchEvent(linkClick)
+    expect(linkClick.defaultPrevented).toBe(false)
+    const checkbox = wrapper.get('#check').element as HTMLInputElement
+    checkbox.click()
+    expect(checkbox.checked).toBe(true)
+    expect(click).not.toHaveBeenCalled()
+
+    await wrapper.get('#trigger').trigger('click')
+    expect(click).toHaveBeenCalledTimes(1)
+
+    // Drops do not depend on the click behavior.
+    const dropped = file('a.txt')
+    zone.element.dispatchEvent(dragEvent('drop', [dropped]))
+    await nextTick()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[dropped]]])
+
+    clickToOpen.value = true
+    await nextTick()
+    expect(zone.attributes('data-drop-only')).toBeUndefined()
+    await wrapper.get('#plain').trigger('click')
+    expect(click).toHaveBeenCalledTimes(2)
     wrapper.unmount()
   })
 

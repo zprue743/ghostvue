@@ -134,6 +134,22 @@ describe('GhostFileUpload theme CSS', () => {
     )
   })
 
+  // Every rule has zero specificity, so order decides. The rendered result is
+  // checked in tests/e2e/ghost-file-upload.spec.ts.
+  it('resets hover and cursor for a drop-only zone in the right order', async () => {
+    const css = stripComments(await readFile(cssPath, 'utf8'))
+    const zone = '.ghost-file-upload-dropzone[data-themed]'
+    const hover = css.indexOf(`${zone}[data-state='invalid']:hover`)
+    const fillReset = css.indexOf(`${zone}[data-drop-only]`)
+    const dragging = css.indexOf(`${zone}[data-state='dragging']`)
+    const disabled = css.indexOf(`${zone}[data-state='disabled']`)
+    const cursorReset = css.indexOf('cursor: inherit')
+    expect(hover).toBeGreaterThan(-1)
+    expect(fillReset).toBeGreaterThan(hover)
+    expect(dragging).toBeGreaterThan(fillReset)
+    expect(cursorReset).toBeGreaterThan(disabled)
+  })
+
   // The control-size minimums floor to 44px under `(pointer: coarse)` in the
   // generated tokens, so reading them here is what keeps the touch target.
   it('sizes both buttons from the control height tokens', async () => {

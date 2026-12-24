@@ -135,14 +135,14 @@ guarantee, or a substitute for server validation.
 
 Headless `@ghostvue/vue`:
 
-| Part                        | Element  | `data-part`   | Class                           | Responsibility                                                                                                  |
-| --------------------------- | -------- | ------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `GhostFileUpload`           | `div`    | `root`        | `ghost-file-upload`             | State owner and provider. Renders the transient picker input, the form mirror, and the polite live region.      |
-| `GhostFileUploadDropzone`   | `div`    | `dropzone`    | `ghost-file-upload-dropzone`    | Drop target. Not a tab stop, no role. A click on a non-interactive area opens the picker (pointer convenience). |
-| `GhostFileUploadTrigger`    | `button` | `trigger`     | `ghost-file-upload-trigger`     | The keyboard and assistive-technology control that opens the picker. Works with or without a dropzone.          |
-| `GhostFileUploadList`       | `ul`     | `list`        | `ghost-file-upload-list`        | Rendered only while files exist. Consumers supply `aria-label` or `aria-labelledby`.                            |
-| `GhostFileUploadItem`       | `li`     | `item`        | `ghost-file-upload-item`        | One entry. Takes `file: File` and provides item context to its remove button.                                   |
-| `GhostFileUploadItemRemove` | `button` | `item-remove` | `ghost-file-upload-item-remove` | Removes its item's file. Default accessible name from `messages.removeLabel`. Native `type="button"`.           |
+| Part                        | Element  | `data-part`   | Class                           | Responsibility                                                                                                                 |
+| --------------------------- | -------- | ------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostFileUpload`           | `div`    | `root`        | `ghost-file-upload`             | State owner and provider. Renders the transient picker input, the form mirror, and the polite live region.                     |
+| `GhostFileUploadDropzone`   | `div`    | `dropzone`    | `ghost-file-upload-dropzone`    | Drop target. Not a tab stop, no role. A click on a non-interactive area opens the picker (pointer convenience, on by default). |
+| `GhostFileUploadTrigger`    | `button` | `trigger`     | `ghost-file-upload-trigger`     | The keyboard and assistive-technology control that opens the picker. Works with or without a dropzone.                         |
+| `GhostFileUploadList`       | `ul`     | `list`        | `ghost-file-upload-list`        | Rendered only while files exist. Consumers supply `aria-label` or `aria-labelledby`.                                           |
+| `GhostFileUploadItem`       | `li`     | `item`        | `ghost-file-upload-item`        | One entry. Takes `file: File` and provides item context to its remove button.                                                  |
+| `GhostFileUploadItemRemove` | `button` | `item-remove` | `ghost-file-upload-item-remove` | Removes its item's file. Default accessible name from `messages.removeLabel`. Native `type="button"`.                          |
 
 Also exported:
 
@@ -205,15 +205,20 @@ Native `type="button"`. The trigger stays enabled when the list is full; a file
 chosen at capacity is rejected with `too-many-files`. Consumers that want to hide
 or disable it use the root slot's `remaining`.
 
+#### `GhostFileUploadDropzone`
+
+| Prop          | Type      | Default | Contract                                                                                                                             |
+| ------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `clickToOpen` | `boolean` | `true`  | Whether the zone's [click rule](#dropzone-behavior) applies. `false` turns off only the click behavior and makes the zone drop-only. |
+
 #### `GhostFileUploadItem`
 
 | Prop   | Type   | Default | Contract                                                                                   |
 | ------ | ------ | ------- | ------------------------------------------------------------------------------------------ |
 | `file` | `File` | —       | Required. The entry this item represents; provides context to `GhostFileUploadItemRemove`. |
 
-`GhostFileUploadDropzone`, `GhostFileUploadList`, and `GhostFileUploadItemRemove`
-declare no props. Native attributes and listeners fall through to each part's
-element.
+`GhostFileUploadList` and `GhostFileUploadItemRemove` declare no props. Native
+attributes and listeners fall through to each part's element.
 
 ### Validation and rejections
 
@@ -479,14 +484,14 @@ implementation; they must not change the behavior in this document.
 
 Hooks and attributes:
 
-| Surface     | Attribute / state                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------- |
-| Root        | `data-part="root"`, `data-state="invalid" \| "disabled"` (omitted otherwise)                                        |
-| Dropzone    | `data-part="dropzone"`, `data-state="dragging" \| "invalid" \| "disabled"` (omitted otherwise)                      |
-| Trigger     | `data-part="trigger"`, `data-state="invalid" \| "disabled"` (omitted otherwise), `aria-invalid="true"` when invalid |
-| List        | `data-part="list"`                                                                                                  |
-| Item        | `data-part="item"`                                                                                                  |
-| Item remove | `data-part="item-remove"`                                                                                           |
+| Surface     | Attribute / state                                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Root        | `data-part="root"`, `data-state="invalid" \| "disabled"` (omitted otherwise)                                                                              |
+| Dropzone    | `data-part="dropzone"`, `data-state="dragging" \| "invalid" \| "disabled"` (omitted otherwise), `data-drop-only` (present while `clickToOpen` is `false`) |
+| Trigger     | `data-part="trigger"`, `data-state="invalid" \| "disabled"` (omitted otherwise), `aria-invalid="true"` when invalid                                       |
+| List        | `data-part="list"`                                                                                                                                        |
+| Item        | `data-part="item"`                                                                                                                                        |
+| Item remove | `data-part="item-remove"`                                                                                                                                 |
 
 Precedence (settled by this spec):
 
@@ -568,7 +573,8 @@ Precedence when states overlap: `disabled` blocks intake regardless of
 - **Dropzone:** a plain element with no role and no tabindex. It is deliberately
   not a `role="region"`: it is not keyboard-operable or scrollable, and a named
   region per upload would add landmark noise. Its click-to-browse behavior is a
-  pointer convenience; every action remains available from the trigger (the
+  pointer convenience that `clickToOpen` can turn off; every action remains
+  available from the trigger (the
   click handler is the usual keyboard-equivalent exception, and any lint
   suppression must cite this paragraph).
 - **List and items:** `ul` / `li`. Consumers provide an accessible name for the
@@ -675,6 +681,19 @@ trigger inside or outside the dropzone.
   resolving to an element strictly inside the dropzone. A trigger placed inside
   the dropzone therefore does not open the picker twice. The trigger's own
   `disabled` prop affects only the trigger, not the dropzone.
+- **Drop-only zones:** with `clickToOpen: false` the click rule does not run. The
+  zone adds no click listener, so no click on it or inside it opens the picker,
+  and links and controls inside keep their native behavior. Drag, drop, the
+  document drop guard, the slot props, and consumer `@click` listeners are
+  unchanged, and `GhostFileUploadTrigger` still opens the picker. The setting
+  belongs to one zone, so two zones under a root can differ. Consumers of
+  `useGhostFileUpload` get the same result by leaving `onClick` out of the
+  dropzone prop bag.
+- A drop-only zone needs a visible `GhostFileUploadTrigger` (or another control
+  that calls `openPicker`). Dropping is a pointer action, so that control is the
+  only keyboard and assistive-technology path.
+- The themed zone shows no pointer cursor and no hover fill while drop-only. Its
+  drag, invalid, and disabled styles stay.
 - Dropped folders can surface as empty entries in some browsers. Directory upload
   is a non-goal; `validate` (for example rejecting `size === 0 && type === ''`) is
   the documented guard.
@@ -837,6 +856,17 @@ before `reject`), the focus-after-removal rule, the hook names, and the `message
 keys are public contracts: changing any of them after release is breaking. The
 `messages` shape may be renamed before the first release to align with the
 GHO-43 outcome; after release it is frozen. No new runtime dependency.
+
+## Post-approval amendments
+
+- **Drop-only zones** (requested and approved for 0.8.0 on 2026-12-23 by the
+  maintainer `zprue743`; this text is reviewed in the pull request that adds
+  it). `GhostFileUploadDropzone` gains `clickToOpen`, default `true`, and the
+  `data-drop-only` hook, as described in
+  [Dropzone behavior](#dropzone-behavior). Wrapping a whole page in a zone made
+  every stray click open the picker, and calling `preventDefault()` on the
+  zone's click also canceled the links and checkboxes inside it. The default
+  click rule is unchanged, so the change is additive.
 
 ## Open architectural questions
 

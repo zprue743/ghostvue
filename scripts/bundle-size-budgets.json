@@ -105,7 +105,7 @@
   "@ghostvue/vue:GhostFieldError": 1400,
   "@ghostvue/vue:GhostFieldLabel": 1000,
   "@ghostvue/vue:GhostFileUpload": 5700,
-  "@ghostvue/vue:GhostFileUploadDropzone": 600,
+  "@ghostvue/vue:GhostFileUploadDropzone": 700,
   "@ghostvue/vue:GhostFileUploadItem": 700,
   "@ghostvue/vue:GhostFileUploadItemRemove": 1400,
   "@ghostvue/vue:GhostFileUploadList": 600,
