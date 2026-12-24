@@ -277,10 +277,17 @@ without auto-moving focus into the card.
   only focus can open the card. Results with the default `openDelay`
   (`tests/e2e/ghost-hover-card-touch.spec.ts`, Playwright with touch input):
 
-  | Trigger            | Chromium, Firefox and WebKit                                   |
-  | ------------------ | -------------------------------------------------------------- |
-  | `button`           | The tap focuses it and the card opens after `openDelay`.       |
-  | `a` with an `href` | The tap follows the link before `openDelay`. No card is shown. |
+  | Trigger                                | Chromium, Firefox and WebKit                                     |
+  | -------------------------------------- | ---------------------------------------------------------------- |
+  | `button`                               | The tap focuses it and the card opens after `openDelay`.         |
+  | `a`, the link loads another page       | The tap follows the link and the page unloads. No card is shown. |
+  | `a`, the link keeps the trigger around | The tap focuses the link and the card opens after `openDelay`.   |
+
+  The last row covers a client-side route whose layout keeps the trigger, and a
+  fragment link with no target on the page. A fragment link with a target moves
+  focus off the trigger, so the card stays closed. When the next
+  page takes longer than `openDelay` to load, the card opens before the current
+  page unloads.
 
   Playwright's WebKit is not Safari on iOS, which was not tested and may not
   focus a tapped button. The card then stays closed, so a button trigger is not

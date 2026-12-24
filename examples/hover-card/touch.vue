@@ -46,7 +46,7 @@ const reviewers: readonly Reviewer[] = [
   <GhostCard class="reviewers">
     <ul class="reviewers__list">
       <li v-for="person in reviewers" :key="person.id" class="reviewers__row">
-        <!-- A mouse or keyboard previews the link. A tap follows it. -->
+        <!-- A mouse or keyboard previews the link. Touch has the Details button. -->
         <GhostHoverCard :open-delay="150" :close-delay="120">
           <GhostHoverCardTrigger
             as="a"

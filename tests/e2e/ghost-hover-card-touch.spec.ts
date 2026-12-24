@@ -25,7 +25,7 @@ playgroundTest.describe(
     )
 
     playgroundTest(
-      'a tap on a link trigger follows the link before the card opens',
+      'a tap on a link that loads another page shows no card',
       async ({ page, playgroundUrl }) => {
         await page.goto(`${playgroundUrl}/hover-triggers.html`)
 
@@ -34,6 +34,19 @@ playgroundTest.describe(
         // Past the 700ms default openDelay on the page the link led to.
         await page.waitForTimeout(1000)
         await expect(page.getByTestId('touch-link-content')).toHaveCount(0)
+      },
+    )
+
+    playgroundTest(
+      'a tap on a link that keeps the page focuses it, which opens the card after openDelay',
+      async ({ page, playgroundUrl }) => {
+        await page.goto(`${playgroundUrl}/hover-triggers.html`)
+        const trigger = page.getByRole('link', { name: 'Route preview' })
+
+        await trigger.tap()
+        await expect(trigger).toBeFocused()
+        await expect(page.getByTestId('touch-route-content')).toBeVisible()
+        await expect(page).toHaveURL(/hover-triggers\.html$/)
       },
     )
 
