@@ -165,9 +165,21 @@ once per app when you write your own calendar styles.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook               | Description                |
-| --------------- | ------------------ | -------------------------- |
-| `GhostCalendar` | `data-part="root"` | Neutral content container. |
+| Component                 | Hook                        | Description                                                                                           |
+| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GhostCalendar`           | `data-part="root"`          | Visually hidden polite live region that announces the visible month after navigation.                 |
+| `GhostCalendar`           | `data-state="hidden"`       | Set on the live region while it is visually hidden.                                                   |
+| `GhostCalendarCell`       | `data-part="cell"`          | The role=gridcell date control (a button by default); it also sets data-today and data-outside-month. |
+| `GhostCalendarCell`       | `data-state="selected"`     | The date is the single selection, or both ends of a one-day range.                                    |
+| `GhostCalendarCell`       | `data-state="range-start"`  | The date starts the selected range.                                                                   |
+| `GhostCalendarCell`       | `data-state="range-middle"` | The date lies strictly inside the selected range.                                                     |
+| `GhostCalendarCell`       | `data-state="range-end"`    | The date ends the selected range.                                                                     |
+| `GhostCalendarCell`       | `data-state="none"`         | The date is not selected.                                                                             |
+| `GhostCalendarGrid`       | `data-part="grid"`          | The role=grid element holding the weekday row and the week rows of cells.                             |
+| `GhostCalendarHeader`     | `data-part="header"`        | The role=group navigation row that holds the heading and month buttons.                               |
+| `GhostCalendarHeading`    | `data-part="heading"`       | The month and year label that names the grid.                                                         |
+| `GhostCalendarNextButton` | `data-part="next"`          | The control that moves to the next month.                                                             |
+| `GhostCalendarPrevButton` | `data-part="prev"`          | The control that moves to the previous month.                                                         |
 
 The components on this page also set `[aria-selected]`; you can select on them too.
 

@@ -46,7 +46,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "prev",
+        "description": "The control that moves to the previous month."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

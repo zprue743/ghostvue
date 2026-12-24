@@ -105,8 +105,9 @@ This specification makes those solutions public:
   setup that follows `data-ghost-mode`, as an example, not a contract.
 - **Line numbers, line highlighting, diff markers, and word wrap.** Each
   depends on per-line markup that differs between highlighters. The stable
-  hooks let a consumer add them with CSS; the documentation shows a line-number
-  counter for Shiki's `.line` spans. A later spec can add them.
+  hooks let a consumer add them with CSS; the documentation shows line
+  numbers and highlighted lines on per-line markup rendered from Shiki's
+  `codeToTokens`. A later spec can add them.
 - **Tabs between several files or languages.** Compose `GhostTabs` around
   several code blocks.
 - **Editing.** A code block is read-only. Code editors are out of scope.

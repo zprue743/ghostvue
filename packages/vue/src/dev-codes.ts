@@ -675,6 +675,14 @@ export const ghostCodes = {
       'GhostDiff contextLines is {value}, so 3 is used. Pass a whole number of 0 or more, or Infinity to show every line.',
     relatedDocs: './components/diff.md',
   },
+  // Reserved range GHOST140–GHOST140: GhostNavigationShell
+  GHOST140: {
+    level: 'warn',
+    title: 'GhostNavigationShell breakpoint is not valid',
+    message:
+      'GhostNavigationShell cannot use "{breakpoint}" as a breakpoint, so it switches at md (48rem). Pass md, lg, or a length in px, rem or em such as 900px.',
+    relatedDocs: './components/navigation-shell.md#choose-a-breakpoint',
+  },
   // Reserved range GHOST150–GHOST159: GhostBarChart
   GHOST150: {
     level: 'warn',
@@ -773,6 +781,13 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
   // GhostDiff (docs/components/diff-spec.md).
   { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST136' },
+  // An unusable breakpoint (docs/components/navigation-shell-spec.md). The gap
+  // before it leaves room for components developed at the same time.
+  {
+    component: 'GhostNavigationShell',
+    first: 'GHOST140',
+    last: 'GHOST140',
+  },
   // GhostBarChart (docs/components/bar-chart-spec.md).
   { component: 'GhostBarChart', first: 'GHOST150', last: 'GHOST159' },
 ]

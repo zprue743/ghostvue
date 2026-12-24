@@ -27,6 +27,12 @@
       "layer": "themed"
     },
     {
+      "id": "code-block/line-numbers",
+      "title": "Line numbers and highlighted lines",
+      "description": "Lines 40 to 53 of a file rendered one element per line from codeToTokens-shaped tokens, numbered from 40, with three highlighted lines marked by a bar, a bold number and screen reader text, folded after eleven lines.",
+      "layer": "themed"
+    },
+    {
       "id": "code-block/shell",
       "title": "Shell commands",
       "description": "Install commands whose $ prompts render but are left out of the copied text through copyText, with an icon in the copy slot.",

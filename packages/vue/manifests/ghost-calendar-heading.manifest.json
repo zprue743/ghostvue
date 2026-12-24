@@ -57,7 +57,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "heading",
+        "description": "The month and year label that names the grid."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

@@ -72,7 +72,8 @@
     "scheduler",
     "line-chart",
     "bar-chart",
-    "diff"
+    "diff",
+    "navigation-shell"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -411,7 +412,8 @@
     "ghost-chat-message.css",
     "ghost-code-block.css",
     "ghost-prose.css",
-    "ghost-diff.css"
+    "ghost-diff.css",
+    "ghost-navigation-shell.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

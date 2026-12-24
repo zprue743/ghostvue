@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "navigation-shell",
+  "docs": {
+    "title": "GhostNavigationShell",
+    "specStatus": "approved",
+    "link": "/components/navigation-shell",
+    "specLink": "/specs/navigation-shell",
+    "category": "navigation-disclosure",
+    "sidebarLabel": "Navigation shell"
+  },
+  "vueBarrel": [
+    "export { default as GhostNavigationShell } from './GhostNavigationShell.vue'",
+    "export { default as GhostNavigationShellTrigger } from './GhostNavigationShellTrigger.vue'",
+    "export { default as GhostNavigationShellPanel } from './GhostNavigationShellPanel.vue'",
+    "export { default as GhostNavigationShellContent } from './GhostNavigationShellContent.vue'",
+    "export { ghostNavigationShellBreakpoints } from './ghost-navigation-shell'",
+    "export type {\n  GhostNavigationShellBreakpoint,\n  GhostNavigationShellContentElement,\n  GhostNavigationShellContentExposed,\n  GhostNavigationShellContentProps,\n  GhostNavigationShellExposed,\n  GhostNavigationShellLayout,\n  GhostNavigationShellPanelExposed,\n  GhostNavigationShellPanelProps,\n  GhostNavigationShellPanelSlotProps,\n  GhostNavigationShellProps,\n  GhostNavigationShellSlotProps,\n  GhostNavigationShellTriggerElement,\n  GhostNavigationShellTriggerExposed,\n  GhostNavigationShellTriggerProps,\n} from './ghost-navigation-shell'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostNavigationShell,\n  type GhostNavigationShellBreakpoint,\n  type GhostNavigationShellExposed,\n  type GhostNavigationShellLayout,\n  type GhostNavigationShellSlotProps,\n} from './ghost-navigation-shell'",
+    "export {\n  GhostNavigationShellTrigger,\n  type GhostNavigationShellTriggerElement,\n  type GhostNavigationShellTriggerExposed,\n} from './ghost-navigation-shell-trigger'",
+    "export {\n  GhostNavigationShellPanel,\n  type GhostNavigationShellPanelExposed,\n  type GhostNavigationShellPanelSlotProps,\n} from './ghost-navigation-shell-panel'",
+    "export {\n  GhostNavigationShellContent,\n  type GhostNavigationShellContentElement,\n  type GhostNavigationShellContentExposed,\n} from './ghost-navigation-shell-content'"
+  ],
+  "examples": [
+    {
+      "id": "navigation-shell/themed",
+      "title": "Themed",
+      "description": "Side rail from 48rem up; a menu button and start-side drawer below it. Following a link closes the drawer.",
+      "layer": "themed"
+    },
+    {
+      "id": "navigation-shell/basic",
+      "title": "Basic",
+      "description": "Headless shell that switches at 900px, with the media rule a server-rendered app needs.",
+      "layer": "headless"
+    }
+  ]
+}
