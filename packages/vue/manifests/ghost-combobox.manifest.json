@@ -207,6 +207,10 @@
       {
         "name": "empty",
         "description": "Empty state from GhostComboboxEmpty when no options are registered."
+      },
+      {
+        "name": "announcer",
+        "description": "Visually hidden polite live region that announces the result count, loading and empty results while the list is open."
       }
     ],
     "states": [

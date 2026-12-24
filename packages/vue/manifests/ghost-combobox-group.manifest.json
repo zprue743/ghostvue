@@ -27,7 +27,12 @@
   ],
   "exposed": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "group",
+        "description": "The role=group element; a GhostComboboxLabel inside it names the group."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
