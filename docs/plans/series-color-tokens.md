@@ -1,13 +1,14 @@
-# Categorical series color tokens in `@ghostvue/themes` (proposal)
+# Categorical series color tokens in `@ghostvue/themes`
 
-**Status:** proposed 2026-12-23, awaiting maintainer review. This note answers
-the question the
+**Status:** approved by @zprue743 on 2026-12-23, with the four values, 0-based
+names and one shared set for every palette. The tokens, their contrast rules and
+the example and guide changes are implemented in `@ghostvue/themes`; the line
+chart recipe amendment is not drafted. The rest of this note is the proposal as
+approved, so "today" and "current" describe the themes before the change. It
+answers the question the
 [line chart recipe decision](/specs/line-chart#line-chart-recipe-proposal)
 puts before any line chart recipe: should the themes define categorical series
 colors, and if so how many, how they are derived, and how they meet contrast.
-It changes no package code, token, stylesheet, public API or specification. A
-line chart recipe amendment is drafted only if the maintainer approves the
-tokens.
 
 **Related:** [line chart themed recipe decision](/specs/line-chart#line-chart-themed-recipe-decision)
 ([#878](https://github.com/zprue743/ghostvue/pull/878)),

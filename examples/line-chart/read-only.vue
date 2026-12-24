@@ -61,21 +61,30 @@ function valuesOf(list: readonly (number | undefined)[]) {
  * follows the active palette and color mode, and falls back to CSS system
  * colors or fixed colors without a theme.
  *
- * The four series colors are example inputs, not library API: replace them
- * with your app's own series colors. The defaults reuse the primary and status
- * text tones because the themes define no categorical chart colors yet; a
- * status tone can suggest a meaning (such as "danger") the data does not
- * have. Each default has at least 3:1 contrast against surface.bg in every
- * flagship palette and mode. Neighboring defaults do not reach 3:1 against
- * each other, so each series' marker shape and dash pattern carry the
- * difference.
+ * The four series colors default to the themes' chart.series tokens, which
+ * have at least 4.5:1 contrast against surface.bg and 3:1 against the next
+ * series in every flagship palette and mode. Set the four custom properties to
+ * use your app's own colors. A fifth series starts the colors again, and each
+ * series' marker shape and dash pattern stay as the cue that needs no color.
  */
 
 .line-chart-demo {
-  --line-chart-demo-series-0: var(--ghost-text-primary, LinkText);
-  --line-chart-demo-series-1: var(--ghost-text-warning, #a15c00);
-  --line-chart-demo-series-2: var(--ghost-text-success, #1f7a3a);
-  --line-chart-demo-series-3: var(--ghost-text-danger, #d1242f);
+  --line-chart-demo-series-0: var(
+    --ghost-chart-series-0,
+    light-dark(#002c3c, #c2ebff)
+  );
+  --line-chart-demo-series-1: var(
+    --ghost-chart-series-1,
+    light-dark(#b06100, #bc6900)
+  );
+  --line-chart-demo-series-2: var(
+    --ghost-chart-series-2,
+    light-dark(#4e1500, #ffded2)
+  );
+  --line-chart-demo-series-3: var(
+    --ghost-chart-series-3,
+    light-dark(#2370ea, #2e79f5)
+  );
 
   color: var(--ghost-surface-fg, CanvasText);
   container-type: inline-size;

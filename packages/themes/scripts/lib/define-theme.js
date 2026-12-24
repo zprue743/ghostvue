@@ -909,6 +909,9 @@ export function applyContrastAdjustments(tokens) {
   for (const row of results) {
     const key = `${row.fg}:${row.mode}`
     if (!failingKeys.has(key)) continue
+    // Series colors are one fixed set, so replacing one would break its
+    // separation from its neighbors. Report the failure below instead.
+    if (row.fg.startsWith('chart.series.')) continue
     const group = groups.get(key) ?? {
       fg: row.fg,
       mode: row.mode,

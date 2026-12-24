@@ -345,6 +345,26 @@
       "$value": "oklch(0.96 0.005 250 / 0.16)"
     }
   },
+  "chart": {
+    "series": {
+      "0": {
+        "$type": "color",
+        "$value": "#c2ebff"
+      },
+      "1": {
+        "$type": "color",
+        "$value": "#bc6900"
+      },
+      "2": {
+        "$type": "color",
+        "$value": "#ffded2"
+      },
+      "3": {
+        "$type": "color",
+        "$value": "#2e79f5"
+      }
+    }
+  },
   "action": {
     "primary": {
       "bg": {
