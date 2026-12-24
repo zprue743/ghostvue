@@ -86,6 +86,32 @@ Resolution is explicit and one layer per tag:
   install hint, and unknown modes or stylesheet names fail with the accepted
   values.
 
+### Themed imports in headless mode
+
+The module only configures `@ghostvue/themes` when `components: 'themed'` or
+`css` asks for it. An app that keeps the headless default and imports a few
+themed components by hand configures the package itself. What it needs
+depends on the entry it imports from:
+
+- **`@ghostvue/themes` (main entry).** This entry imports `default.css`, which
+  Node cannot load during server rendering. Add the package to
+  `build.transpile` so Vite handles that import:
+
+  ```ts
+  // nuxt.config.ts
+  export default defineNuxtConfig({
+    modules: ['@ghostvue/nuxt'],
+    build: { transpile: ['@ghostvue/themes'] },
+  })
+  ```
+
+- **`@ghostvue/themes/components`.** This entry exports the same components
+  without importing any CSS, and Node loads it directly, so no transpile entry
+  is needed. Add the theme stylesheets yourself, for example with Nuxt's `css`
+  option (`css: ['@ghostvue/themes/default.css']`) or the base, palette, and
+  recipe files described in
+  [Opt-in theme CSS](./themes/default.md#opt-in-theme-css).
+
 ### SSR
 
 Components render deterministic markup and IDs on the server and hydrate
