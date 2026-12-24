@@ -152,14 +152,20 @@ headless field wiring is the `select/field` example on the
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component     | Hook                   | Description                                       |
-| ------------- | ---------------------- | ------------------------------------------------- |
-| `GhostSelect` | `data-part="trigger"`  | Combobox control from GhostSelectTrigger.         |
-| `GhostSelect` | `data-part="content"`  | Portaled listbox surface from GhostSelectContent. |
-| `GhostSelect` | `data-part="option"`   | Selectable option from GhostSelectOption.         |
-| `GhostSelect` | `data-part="value"`    | Selected label from GhostSelectValue.             |
-| `GhostSelect` | `data-state="open"`    | Listbox is expanded.                              |
-| `GhostSelect` | `data-state="checked"` | Option or value reflects the current selection.   |
+| Component            | Hook                    | Description                                                                                         |
+| -------------------- | ----------------------- | --------------------------------------------------------------------------------------------------- |
+| `GhostSelectContent` | `data-part="content"`   | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed.      |
+| `GhostSelectContent` | `data-part="listbox"`   | The role=listbox element inside the content that holds the options and is named by the trigger.     |
+| `GhostSelectContent` | `data-state="open"`     | The listbox is open and positioned.                                                                 |
+| `GhostSelectContent` | `data-state="closed"`   | The listbox is closed; the content is hidden.                                                       |
+| `GhostSelectOption`  | `data-part="option"`    | The role=option element.                                                                            |
+| `GhostSelectOption`  | `data-state="checked"`  | The option is selected.                                                                             |
+| `GhostSelectOption`  | `data-state="disabled"` | The option is disabled and not selected. A selected disabled option reports checked.                |
+| `GhostSelectTrigger` | `data-part="trigger"`   | The combobox control (a button by default) that opens the listbox; aria-controls names the listbox. |
+| `GhostSelectTrigger` | `data-state="open"`     | The listbox is open.                                                                                |
+| `GhostSelectTrigger` | `data-state="closed"`   | The listbox is closed.                                                                              |
+| `GhostSelectValue`   | `data-part="value"`     | Span showing the selected option labels or the placeholder.                                         |
+| `GhostSelectValue`   | `data-state="checked"`  | At least one option is selected; absent while the placeholder shows.                                |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 

@@ -33,7 +33,16 @@
         "description": "Button that opens the child menu."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "The child menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "The child menu is closed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

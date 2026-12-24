@@ -54,8 +54,22 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The combobox control (a button by default) that opens the listbox; aria-controls names the listbox."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The listbox is open."
+      },
+      {
+        "name": "closed",
+        "description": "The listbox is closed."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

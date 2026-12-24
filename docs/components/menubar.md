@@ -68,11 +68,19 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostMenubarCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
 | `GhostMenubarCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
 | `GhostMenubarCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
+| `GhostMenubarContent`      | `data-part="content"`       | The role=menu surface. It renders only while its menu is open.                                |
+| `GhostMenubarContent`      | `data-state="open"`         | Always set while the content is rendered; the content unmounts when the menu closes.          |
 | `GhostMenubarItem`         | `data-part="item"`          | The menubar menu item element with role=menuitem.                                             |
 | `GhostMenubarItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
+| `GhostMenubarLabel`        | `data-part="label"`         | Non-focusable heading for a section of the menu.                                              |
+| `GhostMenubarRadioGroup`   | `data-part="radio-group"`   | The role=group element around radio items that share one value.                               |
 | `GhostMenubarRadioItem`    | `data-part="radio-item"`    | The menubar menu item element with role=menuitemradio.                                        |
 | `GhostMenubarRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
 | `GhostMenubarRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
+| `GhostMenubarSeparator`    | `data-part="separator"`     | Line between sections of the menu; role=separator, or role=none when decorative.              |
+| `GhostMenubarTrigger`      | `data-part="trigger"`       | Top-level menubar button that opens its menu; aria-expanded mirrors the open state.           |
+| `GhostMenubarTrigger`      | `data-state="open"`         | The menu is open.                                                                             |
+| `GhostMenubarTrigger`      | `data-state="closed"`       | The menu is closed.                                                                           |
 
 The components on this page also set `[aria-expanded]`, `[aria-checked]`; you can select on them too.
 

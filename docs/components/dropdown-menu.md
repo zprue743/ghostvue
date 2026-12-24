@@ -158,11 +158,20 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostDropdownMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
 | `GhostDropdownMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
 | `GhostDropdownMenuCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
+| `GhostDropdownMenuContent`      | `data-part="content"`       | The role=menu surface. It renders only while the menu is open.                                |
+| `GhostDropdownMenuContent`      | `data-state="open"`         | Always set while the content is rendered; the content unmounts when the menu closes.          |
+| `GhostDropdownMenuGroup`        | `data-part="group"`         | The role=group element around related items.                                                  |
 | `GhostDropdownMenuItem`         | `data-part="item"`          | The dropdown menu item element with role=menuitem.                                            |
 | `GhostDropdownMenuItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
+| `GhostDropdownMenuLabel`        | `data-part="label"`         | Non-focusable heading for a section of the menu.                                              |
+| `GhostDropdownMenuRadioGroup`   | `data-part="radio-group"`   | The role=group element around radio items that share one value.                               |
 | `GhostDropdownMenuRadioItem`    | `data-part="radio-item"`    | The dropdown menu item element with role=menuitemradio.                                       |
 | `GhostDropdownMenuRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
 | `GhostDropdownMenuRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
+| `GhostDropdownMenuSeparator`    | `data-part="separator"`     | Line between sections of the menu; role=separator, or role=none when decorative.              |
+| `GhostDropdownMenuTrigger`      | `data-part="trigger"`       | The element that opens the menu; aria-expanded mirrors the open state.                        |
+| `GhostDropdownMenuTrigger`      | `data-state="open"`         | The menu is open.                                                                             |
+| `GhostDropdownMenuTrigger`      | `data-state="closed"`       | The menu is closed.                                                                           |
 
 The components on this page also set `[aria-expanded]`, `[aria-checked]`; you can select on them too.
 

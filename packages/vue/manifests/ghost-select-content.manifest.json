@@ -101,8 +101,26 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
+    "parts": [
+      {
+        "name": "content",
+        "description": "Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed."
+      },
+      {
+        "name": "listbox",
+        "description": "The role=listbox element inside the content that holds the options and is named by the trigger."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The listbox is open and positioned."
+      },
+      {
+        "name": "closed",
+        "description": "The listbox is closed; the content is hidden."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {
