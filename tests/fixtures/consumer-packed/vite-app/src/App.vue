@@ -37,6 +37,7 @@ import FocusRecipes from './FocusRecipes.vue'
 import FormRecipes from './FormRecipes.vue'
 import GanttRecipes from './GanttRecipes.vue'
 import QueryRecipes from './QueryRecipes.vue'
+import ShellRecipes from './ShellRecipes.vue'
 import ToastButton from './ToastButton.vue'
 import VirtualRecipes from './VirtualRecipes.vue'
 
@@ -121,6 +122,8 @@ const semanticCssVars = Object.values(semanticTokens).map(
       <BoardRecipes />
 
       <FocusRecipes />
+
+      <ShellRecipes />
 
       <ul data-smoke="semantic-tokens" hidden>
         <li v-for="cssVar in semanticCssVars" :key="cssVar">{{ cssVar }}</li>
