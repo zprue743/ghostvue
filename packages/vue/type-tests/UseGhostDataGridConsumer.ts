@@ -112,6 +112,7 @@ const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
   columns,
   getRowId: (task) => task.id,
   cellErrors: [{ rowId: 'build', columnId: 'estimate', message: 'Not saved.' }],
+  editOnType: () => numeric,
   onEditRequest: (request) => {
     const rowId: DataTableRowId = request.rowId
     const columnId: string = request.columnId

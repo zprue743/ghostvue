@@ -30,6 +30,13 @@
       "deprecated": false
     },
     {
+      "name": "editOnType",
+      "type": "boolean",
+      "required": false,
+      "description": "Opens the editor of the active editable cell when the user types. A\nprintable key replaces the text, and `Delete` or `Backspace` starts from\nempty text. Only `Enter` or `Tab` then proposes the edit. Skip\n`defaultPrevented` events in single-letter shortcuts of your own.",
+      "deprecated": false
+    },
+    {
       "name": "getRowId",
       "type": "DataTableGetRowId<TData>",
       "required": true,
@@ -159,7 +166,10 @@
       "PageUp": "Same column, back by the same step; clamped and revealed.",
       "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once.",
       "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell.",
-      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. In navigation, unhandled."
+      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. In navigation, unhandled.",
+      "a-z": "With editOnType, any printable character on an editable cell opens its editor with that character in place of the text and the caret after it. Without it, and on a read-only cell, unhandled.",
+      "Delete": "With editOnType, on an editable cell, opens its editor with empty text; the value changes only when Enter or Tab proposes it. Otherwise unhandled.",
+      "Backspace": "Same as Delete."
     },
     "requiredAriaAttributes": [
       "aria-label",
@@ -376,6 +386,42 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "a-z": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › editOnType: typing without delay replaces the text, Escape restores it, Enter proposes once @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › unhandled keys and Meta chords leave the active cell and are not default-prevented",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Delete": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › editOnType: Delete and Backspace open an empty editor @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › unhandled keys and Meta chords leave the active cell and are not default-prevented",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Backspace": [
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › editOnType: Delete and Backspace open an empty editor @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › unhandled keys and Meta chords leave the active cell and are not default-prevented",
               "package": "@ghostvue/vue"
             }
           ]

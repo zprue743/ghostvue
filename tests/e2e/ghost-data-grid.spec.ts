@@ -45,6 +45,20 @@ async function openEstimateEditor(
   return grid
 }
 
+/** The example whose grid sets `edit-on-type`, with focus on its first cell. */
+async function openLockedRows(
+  page: Page,
+  playgroundUrl: string,
+): Promise<Locator> {
+  await page.goto(
+    `${playgroundUrl}/examples.html?id=${encodeURIComponent('data-grid/locked-rows')}`,
+  )
+  const grid = page.getByRole('grid', { name: 'Sprint tasks' })
+  await expect(grid).toBeVisible()
+  await gridCell(grid, 'Design', 'Task').focus()
+  return grid
+}
+
 type ReferenceUpdate =
   | 'insertAbove'
   | 'reverse'
@@ -614,6 +628,112 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
       await expect(estimate).toBeFocused()
     }
     await expect(requests).toHaveText('[]')
+  })
+
+  test('editOnType: typing without delay replaces the text, Escape restores it, Enter proposes once @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const grid = await openLockedRows(page, playgroundUrl)
+    const estimate = gridCell(grid, 'Build', 'Estimate')
+    const editor = grid.getByRole('textbox')
+    await page.keyboard.press('End')
+
+    // Design is done, so its estimate is read-only.
+    const locked = gridCell(grid, 'Design', 'Estimate')
+    await expect(locked).toBeFocused()
+    await page.keyboard.type('9')
+    await page.keyboard.press('Delete')
+    await expect(locked).toBeFocused()
+    await expect(locked).toHaveText('2 days')
+
+    await page.keyboard.press('ArrowDown')
+    await expect(estimate).toBeFocused()
+    await page.keyboard.type('hello')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue('hello')
+    await expect(editor).toHaveAccessibleName('Estimate, Build')
+    await expectNoAxeViolations(page, { include: '[role="grid"]' })
+    await page.keyboard.press('Escape')
+    await expect(estimate).toBeFocused()
+    await expect(estimate).toHaveText('3 days')
+
+    // Chords and Space stay with the browser and the app.
+    for (const key of ['Control+c', 'Alt+x', 'Space', 'Shift+Delete']) {
+      await page.keyboard.press(key)
+      await expect(estimate, key).toBeFocused()
+      await expect(editor, key).toHaveCount(0)
+    }
+
+    await page.keyboard.type('12')
+    await page.keyboard.press('Enter')
+    await expect(estimate).toBeFocused()
+    await expect(estimate).toHaveText('12 days')
+
+    // Enter still opens the current text, wholly selected.
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('4')
+    await page.keyboard.press('Tab')
+    await expect(estimate).toHaveText('4 days')
+    await expect(editor).toHaveCount(0)
+  })
+
+  test('editOnType: Delete and Backspace open an empty editor @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const grid = await openLockedRows(page, playgroundUrl)
+    const estimate = gridCell(grid, 'Build', 'Estimate')
+    const editor = grid.getByRole('textbox')
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowDown')
+    for (const key of ['Delete', 'Backspace']) {
+      await expect(estimate, key).toBeFocused()
+      await page.keyboard.press(key)
+      await expect(editor, key).toBeFocused()
+      await expect(editor, key).toHaveValue('')
+      await page.keyboard.press('Escape')
+      await expect(estimate, key).toHaveText('3 days')
+    }
+    await page.keyboard.press('Delete')
+    await page.keyboard.type('7')
+    await page.keyboard.press('Enter')
+    await expect(estimate).toHaveText('7 days')
+  })
+
+  test('editOnType: an input method composes in the editor from its first key', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const grid = await openLockedRows(page, playgroundUrl)
+    const estimate = gridCell(grid, 'Build', 'Estimate')
+    const editor = grid.getByRole('textbox')
+    await page.keyboard.press('End')
+    await page.keyboard.press('ArrowDown')
+    await expect(estimate).toBeFocused()
+
+    // The key an input method takes, then the composition it starts.
+    const ime = await page.context().newCDPSession(page)
+    await ime.send('Input.dispatchKeyEvent', {
+      type: 'rawKeyDown',
+      key: 'Process',
+      code: 'KeyK',
+      windowsVirtualKeyCode: 229,
+    })
+    await ime.send('Input.imeSetComposition', {
+      text: '8',
+      selectionStart: 1,
+      selectionEnd: 1,
+    })
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue('8')
+    await page.keyboard.press('Enter')
+    await expect(editor).toBeFocused()
+    await ime.send('Input.insertText', { text: '8' })
+    await expect(editor).toHaveValue('8')
+    await page.keyboard.press('Enter')
+    await expect(estimate).toBeFocused()
+    await expect(estimate).toHaveText('8 days')
   })
 
   test('IME: composing Enter and Escape belong to the IME; the next Enter proposes once', async ({

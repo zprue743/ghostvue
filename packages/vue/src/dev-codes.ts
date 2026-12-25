@@ -784,6 +784,7 @@ export const ghostCodes = {
       'GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.',
     relatedDocs: './components/button.md#icon-only-actions',
   },
+  // Reserved range GHOST162–GHOST166: GhostDataGrid
   // Reserved range GHOST170–GHOST179: Form and date components
 } as const satisfies Record<string, GhostCodeEntry>
 
@@ -856,6 +857,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // A button without an accessible name (docs/components/button.md#icon-only-actions).
   { component: 'GhostButton', first: 'GHOST161', last: 'GHOST161' },
+  // Controls inside cells (docs/components/data-grid-spec.md#grid-cell-controls).
+  { component: 'GhostDataGrid', first: 'GHOST162', last: 'GHOST166' },
   // GhostInputGroup, GhostFieldset, GhostFormErrorSummary, GhostPinInput,
   // GhostTimePicker and GhostDateTimePicker (their specs in docs/components/).
   {
