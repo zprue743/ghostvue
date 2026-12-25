@@ -25,6 +25,9 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostSelectContent while its list is open.
   '--ghost-select-available-height',
   '--ghost-select-trigger-width',
+  // Set inline by the menu, submenu and combobox contents while open.
+  '--ghost-menu-available-height',
+  '--ghost-combobox-available-height',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
   // Set inline by GhostGantt: day offsets, spans, row counts and connector

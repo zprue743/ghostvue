@@ -101,4 +101,13 @@ describe('revealInContainer', () => {
     revealInContainer(row(40), container, 'center')
     expect(container.scrollTop).toBeCloseTo(40 * ROW - (100 - ROW) / 2)
   })
+
+  it('leaves the scroll padding of the list free around the item', () => {
+    const { container, row } = list()
+    container.style.setProperty('scroll-padding-block-start', '4px')
+    revealInContainer(row(5), container, 'nearest')
+    expect(container.scrollTop).toBe(6 * ROW - 100 + 4)
+    revealInContainer(row(1), container, 'nearest')
+    expect(container.scrollTop).toBe(ROW - 4)
+  })
 })

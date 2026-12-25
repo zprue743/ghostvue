@@ -27,9 +27,11 @@ import {
   type GhostComboboxShiftOptions,
   type GhostComboboxStrategy,
 } from './ghost-combobox'
+import { fitAvailableHeight } from './fit-available-height'
 import { isFocusable } from './get-tabbable-elements'
+import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFloating } from './use-floating'
+import { useFloatingWithMiddleware } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 
 defineOptions({ inheritAttrs: false })
@@ -94,13 +96,51 @@ onUnmounted(() => {
   context.setContentId(null)
 })
 
-const floating = useFloating(() => context.inputElement.value, contentElement, {
-  placement: () => props.placement,
-  offset: () => props.offset,
-  flip: () => props.flip,
-  shift: () => props.shift,
-  strategy: () => props.strategy,
-})
+/** The option Enter would pick. DOM focus stays in the input. */
+function activeOption(surface: HTMLElement): HTMLElement | null {
+  const id = context.activeDescendantId.value
+  return id ? surface.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null
+}
+
+const floating = useFloatingWithMiddleware(
+  () => context.inputElement.value,
+  contentElement,
+  {
+    placement: () => props.placement,
+    offset: () => props.offset,
+    flip: () => props.flip,
+    shift: () => props.shift,
+    strategy: () => props.strategy,
+  },
+  fitAvailableHeight({
+    property: '--ghost-combobox-available-height',
+    activeItem: activeOption,
+  }),
+)
+
+/*
+ * Nothing scrolls the list for `aria-activedescendant`, so it follows the
+ * input's keys here, after the input has moved the active option. It must not
+ * follow the option itself: hovering one that is half clipped activates it,
+ * and the list would move under the pointer.
+ */
+function onInputKeydown(event: KeyboardEvent): void {
+  const surface = contentElement.value
+  const option = surface && activeOption(surface)
+  if (option && event.defaultPrevented) {
+    revealInContainer(option, surface, 'nearest')
+  }
+}
+watch(
+  () => context.inputElement.value,
+  (input, _previous, onCleanup) => {
+    input?.addEventListener('keydown', onInputKeydown)
+    onCleanup(() => {
+      input?.removeEventListener('keydown', onInputKeydown)
+    })
+  },
+  { immediate: true, flush: 'post' },
+)
 
 const shouldRestoreFocus = shallowRef(true)
 
@@ -185,6 +225,9 @@ watch(
     }
     if (positioned && focusTarget.value !== el) {
       focusTarget.value = el
+      // The key that opened the list may already have moved to an option.
+      const option = activeOption(el)
+      if (option) revealInContainer(option, el, 'center')
     }
   },
   { immediate: true, flush: 'post' },

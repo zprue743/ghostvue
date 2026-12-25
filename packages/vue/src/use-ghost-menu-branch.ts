@@ -34,6 +34,8 @@ export interface MenuLevel {
   readonly parent: MenuLevel | null
   readonly root: MenuRoot
   readonly surface: () => HTMLElement | null
+  /** The surface scrolls, so it cuts off a child rendered inside it. */
+  readonly clips: ReturnType<typeof shallowRef<boolean>>
   readonly visible: () => boolean
   readonly activeChild: () => SubmenuBranch | undefined
   readonly hasChildren: () => boolean
@@ -162,6 +164,7 @@ export function useGhostMenuLevel(
     parent,
     root,
     surface,
+    clips: shallowRef(false),
     visible,
     activeChild: () => activeChild.value,
     hasChildren: () => children.length > 0,

@@ -104,7 +104,7 @@ export function useFloating(
   return useFloatingWithMiddleware(anchor, floating, options)
 }
 
-interface AdditionalFloatingMiddleware {
+export interface AdditionalFloatingMiddleware {
   create(isCurrent: () => boolean): Middleware
   cleanup(element: HTMLElement): void
 }

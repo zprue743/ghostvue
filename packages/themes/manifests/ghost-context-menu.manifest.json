@@ -59,7 +59,7 @@
       },
       {
         "name": "content",
-        "description": "Floating menu surface rendered by GhostContextMenuContent."
+        "description": "Floating menu surface rendered by GhostContextMenuContent. A menu longer than the room on its side is capped to it and scrolls."
       },
       {
         "name": "item",
@@ -87,7 +87,7 @@
       },
       {
         "name": "sub-content",
-        "description": "Themed child menu surface."
+        "description": "Themed child menu surface. A child longer than the window is capped to it and scrolls."
       }
     ],
     "states": [

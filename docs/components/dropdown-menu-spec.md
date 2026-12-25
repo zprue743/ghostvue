@@ -70,6 +70,9 @@ unresolvedQuestions:
 
 The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
+> **Amendment (proposed 2026-12-25):** menus longer than the room beside
+> their trigger are specified in the [Long menus amendment](#long-menus-amendment).
+
 ## Purpose and user problems
 
 `GhostDropdownMenu` exposes a floating **menu button** surface anchored to a
@@ -427,3 +430,77 @@ decides each one:
   that would make them usable are not. Decide whether they are supported types
   before the manifests declare `beta`, because beta removals need migration
   notes.
+
+## Long menus amendment (proposed) {#long-menus-amendment}
+
+> [!IMPORTANT]
+> **Proposed on 2026-12-25.** This amendment waits for approval by @zprue743.
+> It covers `GhostDropdownMenuContent`, `GhostContextMenuContent`,
+> `GhostMenubarContent` and `GhostSubmenuContent` in `@ghostvue/vue` and
+> `@ghostvue/themes`. It follows the select's
+> [List size and position amendment](/specs/select#list-size-and-position-amendment).
+
+### Problem
+
+A themed menu with 50 items at 1000 x 700 was 1806px tall, ran off the window
+and did not scroll. Keyboard focus moved to items nobody could see. A theme
+could not simply scroll every menu, because a scrolling surface cuts off the
+submenus rendered inside it, which is the default for `GhostSubmenuContent`.
+
+### Contract {#long-menus-contract}
+
+- **Available height.** While a menu is open and positioned, its content carries
+  `--ghost-menu-available-height` in its inline style: the pixels it has on the
+  side it opened on. A submenu opens beside its trigger and may shift, so it has
+  the whole window height. The value follows scroll and resize.
+- **Overflow.** The content also carries `data-overflow`: `vertical` when its
+  items need more room than that, else `none`. An open submenu does not count
+  toward its parent's height. Both hooks are public API. The headless parts set
+  no size themselves.
+- **Side.** `flip` still chooses the side: the preferred side if the menu fits
+  there, else the other side if it fits there, else the side with more room.
+- **Themed size.** The recipes cap a menu with `data-overflow="vertical"` at the
+  available height and scroll it. Every other menu renders as before.
+- **Keyboard.** Arrow keys, `Home`, `End`, typeahead, focus on open and focus
+  return from a submenu scroll the menu by the least that shows the item and its
+  focus ring. The recipe states the ring's room as `scroll-padding-block`. A
+  pointer press never scrolls the menu.
+- **Resize.** A focused item that was visible stays visible. A menu the user
+  scrolled away from it stays where it is.
+- **Inline submenus.** A submenu inside a menu that scrolls is positioned
+  `fixed`, so its parent does not cut it off. Its place in the document, name
+  and focus order do not change. An app that puts `transform`, `filter`,
+  `backdrop-filter` or `contain` on a scrolling menu still needs `portal` on
+  the submenu, because those make the menu contain fixed boxes too.
+- **The page** never scrolls for any of this.
+
+### Accessibility
+
+A sighted keyboard user can see the focused item in a long menu (WCAG 2.2
+[2.4.7 Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html)
+and
+[2.4.11 Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)).
+Roles, names, keys and focus order do not change.
+
+### Implementation acceptance cases {#long-menus-acceptance-cases}
+
+Browser cases use 50 items (`tests/e2e/menu-overflow.spec.ts`).
+
+1. **Fits.** In all three hosts, with the trigger near the top and near the
+   bottom of the window, the menu is inside the window on its side and scrolls.
+2. **Keyboard.** The arrow keys, `Home`, `End`, typeahead and opening from the
+   end keep the focused item and its ring visible. The page does not scroll.
+3. **Resize.** Cases 1 and 2 hold after the window shrinks and grows while the
+   menu is open. A menu the user scrolled away stays put.
+4. **Submenus.** A long inline child of a long menu is whole, inside the window
+   and reachable by pointer in all three hosts. Closing it shows its trigger
+   again. A portaled child also fits.
+5. **Short parent.** A short menu with a long child has `data-overflow="none"`
+   and does not clip the child.
+6. **Headless.** App CSS can cap a menu and its submenu without a theme.
+
+### Compatibility
+
+- `@ghostvue/vue`, minor. One inline custom property and one attribute on open
+  content. Markup, props, events and types do not change.
+- `@ghostvue/themes`, minor. Only a menu taller than its room looks different.

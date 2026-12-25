@@ -16,6 +16,7 @@ import {
   submenuKey,
   useGhostMenuLevel,
 } from './use-ghost-menu-branch'
+import { focusMenuItem } from './use-ghost-menu-collection'
 
 const props = withDefaults(
   defineProps<{ open?: boolean | undefined; defaultOpen?: boolean }>(),
@@ -69,7 +70,9 @@ function close(restore: boolean): void {
   if (requested.value) requested.value = false
   if (restore) {
     void nextTick(() => {
-      if (!visible()) trigger.value?.focus({ preventScroll: true })
+      const target = trigger.value
+      const menu = parent.surface()
+      if (!visible() && target && menu) focusMenuItem(menu, target)
     })
   }
 }
