@@ -150,7 +150,7 @@ exit motion finish.
 HoverCard follows the same timing without `useFocusScope`: it never moves focus in,
 and returns focus itself if it was inside.
 
-> **Proposed 2026-12-25, not implemented:** the same rules for menus, submenus,
+> **Approved 2026-12-25, not implemented:** the same rules for menus, submenus,
 > selects and comboboxes ([Exits for menus and lists](/specs/presence#menu-list-exits)),
 > and for toasts, which return focus themselves ([Exit motion](/specs/toast#toast-exit)).
 > Until then those surfaces are removed or hidden in the frame they close.
