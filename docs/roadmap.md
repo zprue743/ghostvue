@@ -43,20 +43,30 @@ menus, popovers, tabs, and toolbars.
 ## In development
 
 0.8.0, and the rest of the work before 1.0, improves, polishes, and hardens
-the components and themes GhostVue already has. New components are added only
-when an existing component needs one to move forward.
+the components and themes GhostVue already has. A few new components join when
+apps built on GhostVue need them.
 
-- **Status**: review the components that are still experimental against the
-  [beta bar](./standards/component-stability.md), starting with scroll spy, file
-  upload, and the line chart.
+- **New components**, all experimental: a
+  [navigation shell](./components/navigation-shell.md), a
+  [diff view](./components/diff.md), a
+  [bar chart](./components/bar-chart.md), and an [icon](./components/icon.md)
+  that draws artwork your app supplies.
+- **Existing components**: one [hover card](./components/hover-card.md) or
+  [tooltip](./components/tooltip.md) for many triggers, long lists and menus
+  that stay inside the window, reference lines on the
+  [line chart](./components/line-chart.md), and data grid columns that can be
+  aligned and sized.
+- **Status**: file upload, the Gantt chart, the line chart, the query builder,
+  and scroll spy move from experimental to beta. The board and the Scheduler
+  stay experimental for now.
 - **Themes**: an opt-in themed recipe for the
-  [Scheduler](./components/scheduler.md), and docs examples that read only
-  theme tokens that exist.
+  [Scheduler](./components/scheduler.md), exact brand colors in `defineTheme`,
+  and four chart series colors.
 - **Docs**: a table of styling hooks on each component page, and headless
   examples with enough CSS to show their state.
-- **Polish**: fixes carried over from 0.7.0, including arrow keys that follow
-  the computed CSS direction in roving-focus groups, and the docs outline's
-  clipped focus ring.
+- **Polish**: fixes for lost or changed values in form controls, overlays that
+  opened behind their dialog, and arrow keys that ignored the computed CSS
+  direction.
 
 ## Component implementation history
 

@@ -1,5 +1,205 @@
 # @ghostvue/vue
 
+## 0.8.0
+
+### Minor Changes
+
+- 3babad0: 5 more components move from `experimental` to `beta`: their manifests (and the published `manifest.json` collections and docs badges) now declare `status: "beta"`. Beta means the API and spec are approved, documented and checked in CI, and a breaking change now needs a Changeset with migration notes, preferably after a deprecation (see the [component stability policy](https://github.com/zprue743/ghostvue/blob/master/docs/standards/component-stability.md)). No runtime behavior or type changes.
+
+  Promoted (`@ghostvue/vue`): `GhostFileUpload`, `GhostGantt`, `GhostLineChart`, `GhostQueryBuilder` and `GhostScrollSpy`. The themed `GhostScrollSpy` in `@ghostvue/themes` is promoted with its root.
+
+  Their compound parts (such as `GhostScrollSpyLink`) and the other themed wrappers keep `experimental` in their own manifests until they meet the bar themselves. `GhostBoard` and `GhostScheduler` stay `experimental` for now.
+
+- 195c841: `GhostDataGrid` columns can be aligned and sized without wrapper elements or position selectors.
+
+  - `DataGridColumnDef` has a new optional `align?: 'start' | 'end'` field, exported as `DataGridColumnAlign`. The grid reflects it as `data-align` on that column's header and body cells, and `@ghostvue/themes/recipes/data-grid.css` turns it into `text-align`.
+  - Every header and body cell now carries `data-column-id` with the column's `id`, exactly as given. Set a column's width with CSS on its header cell, such as `[data-part='columnheader'][data-column-id='amount'] { inline-size: 8rem }`.
+  - `getCellProps` from `useGhostDataGrid` returns both attributes. Custom markup adds them to its own header cells.
+
+  Upgrade note: replace wrapper spans and `:nth-child()` rules with `align` and `[data-column-id]`, which follow the column when the order changes. CSS of your own that already selects `[data-column-id]` now also matches cells inside a grid.
+
+- de42db3: `GhostDataGrid` and `useGhostDataGrid` can reopen a rejected edit from the text the user typed. `DataGridCellError` has a new optional `draftText?: string | undefined` field: while a cell's `cellErrors` entry carries it, opening that cell's editor starts from that text (read once at opening, used as given) instead of the current value, so a typo can be fixed instead of retyped. `Enter` or `Tab` on the untouched reopened text proposes it again, and replacing it with the stored value proposes once, so the application can remove the entry. Entries without `draftText` behave as before.
+
+  Upgrade note: `DataGridEditRequest` also has a `draftText` field. If your app builds entries by spreading the request, such as `{ ...request, message }`, those entries already carry `draftText`, the type check does not flag it, and after this release their editors reopen from the rejected text. To keep reopening from the current value, build entries from `rowId`, `columnId` and `message` only.
+
+- 2274adf: `GhostFileUploadDropzone` accepts `clickToOpen` (default `true`). Set it to `false` to accept drops without opening the file picker on a click, for example when the zone wraps a whole page: links and controls inside keep working, and `GhostFileUploadTrigger` still opens the picker. The zone then carries `data-drop-only`, and the themed zone shows no pointer cursor or hover fill.
+- c5189de: New `GhostBarChart` (`experimental`): a headless SVG bar chart that draws stacked columns or stacked rows, and plain bars with one series. It takes the same `points` and `series` as `GhostLineChart`, so one dataset fits both charts.
+
+  - Each value can be reached with the arrow keys, a mouse, touch or a screen reader. With `activatable`, Enter, a click or a table button emits `activate`, and `focusPoint` returns focus after your drill-down.
+  - The readout, the cell names and the values table include the total. A missing value says "No data" and marks its total as incomplete, and a point with only zeros draws a line on the baseline.
+  - Each series has a fill pattern as well as a color. Set `pattern: 'solid'` on a series to turn it off.
+
+  It has no `@ghostvue/themes` recipe yet. Style it with its `data-part` hooks and the `--ghost-chart-series-0` to `--ghost-chart-series-3` colors; the guide's examples carry a stylesheet to copy.
+
+- e50f3b6: Add `GhostDiff`, a before and after diff view. Pass two texts and it renders a table of lines with added and removed lines marked, a few unchanged lines around each change, and a marker where lines are skipped. It compares the texts without a runtime dependency, reports lines that differ only in their line ending, and takes highlighted markup through the `line` slot. File names and counts keep their reading order on right-to-left pages. `wrap` suits prose, and `contextLines` sets how much of the file stays visible. The themed version ships its recipe in `default.css` and as `recipes/diff.css`.
+- a4734b6: Add `GhostIcon`, which draws an icon that your app supplies. Pass SVG path data (`<GhostIcon path="M5 12.5 10 17.5 19 7" />`) or put a component from your icon library in the slot. The icon paints in the surrounding text color and is hidden from screen readers until you give it an `aria-label` or `aria-labelledby`, which exposes it as an image. The themed version matches the size of the text, button, badge or link it sits in. GhostVue still ships no icons of its own.
+- 1a7b5b8: `GhostLineChart` can draw horizontal reference lines, such as a limit, with the new optional `referenceLines` prop: `:reference-lines="[{ value: 8, label: 'Capacity' }]"`. Each line is drawn behind the series with its label. It is not data, so it is not focusable and stays out of the legend, the arrow keys, the readout and the table body. Its text is stated once in the plot summary and once in the table caption. The automatic y axis grows to include every line; a line outside a fixed `yDomain` is not drawn, and development builds warn. New exported types: `LineChartReferenceLine` and `LineChartReferenceLineText`.
+
+  Upgrade notes:
+
+  - `LineChartMessages` has a new member, `referenceLineSummary`, which writes that text. The `messages` prop still accepts a partial object. If your app declares a complete object typed as `LineChartMessages`, the type check fails until you add the member. If you translate the messages, add it before you use `referenceLines`, or its text stays in English.
+  - `formatValue` is also called for reference line values, without an observation, as it already is for y ticks. If yours treats a missing observation as "this is a tick", it now formats reference lines the same way.
+
+- 7e8424b: Long dropdown menus, context menus, menubar menus, submenus and combobox lists now stay inside the window and scroll.
+
+  - The themed recipes cap a menu or list to the room on the side it opened on. A menu that already fits looks the same.
+  - The arrow keys, `Home`, `End` and typeahead scroll the menu or list to the item they move to. The page does not scroll.
+  - Menu and submenu contents set `--ghost-menu-available-height` and `data-overflow` (`none` or `vertical`) while open, and `GhostComboboxContent` sets `--ghost-combobox-available-height`, so your own CSS can do the same without a theme.
+  - A submenu inside a menu that scrolls is positioned `fixed`, so its parent does not cut it off. If your own CSS puts `transform`, `filter`, `backdrop-filter` or `contain` on such a menu, set `portal` on `GhostSubmenuContent`.
+
+- 6f50957: Add `GhostNavigationShell`, the frame around an application: a side rail of links on a wide screen, and a menu button that opens the same links in a drawer on a narrow one. The navigation is written once, in `GhostNavigationShellPanel`; `GhostNavigationShellTrigger` is the menu button and `GhostNavigationShellContent` the page beside the rail.
+
+  - The switch is at `md` (48rem) by default, `lg` (64rem), or a length such as `900px`, set with `breakpoint`. In a server-rendered app, the themed stylesheet shows the right layout before the shell mounts for `md` and `lg`.
+  - Following a link in the drawer, or going back or forward, closes it. This needs no router setup. Turn it off with `:close-on-navigate="false"`.
+  - Resizing past the breakpoint closes the drawer, frees the page behind it, and moves focus to the rail or the menu button when the focused element goes away.
+
+  The components are `experimental`. See the [navigation shell guide](https://ghostvue.dev/components/navigation-shell).
+
+- b8abcde: `GhostScheduler`'s Reschedule editor now shows a note when the draft starts outside the visible `range`, for example "Starts Wednesday, June 9 at 10:15 PM, outside the times shown." The note is announced once, politely, when a field commit makes it appear. It never blocks: Save sends the same request as before, and `requestReschedule` decides.
+
+  The text comes from a new `SchedulerMessages` member, `draftOutsideRange(proposed, format)`. The `messages` prop still accepts a partial object, and a partial object without the member shows the English default until you add a translation. An object typed as a complete `SchedulerMessages` gets a type error until it adds the member. Style the note through `data-scheduler-part="draft-outside-range"`.
+
+  A mouse press on Save or Cancel straight from a field is also no longer lost when leaving the field makes a note appear above the buttons.
+
+- df9a400: `GhostScheduler` can now show several resources, such as two rooms, on one timeline. Two optional props are new, and without them nothing changes:
+
+  - `countsAsOverlap(a, b)` narrows which events overlap. The scheduler calls it for events whose times intersect; return `false` when the pair does not count, for example because the events are in different rooms. It decides the timeline lanes and every overlap text and announcement. Events that share time but do not count can get the same lane, so place them apart with your own CSS.
+  - `eventAttrs(event)` adds a `class` and `data-*` attributes to each event's timeline row or agenda item, so your CSS can style events by their data. Other names, and the scheduler's own `data-*` names, are dropped with a development warning.
+
+  The types `SchedulerOverlapPredicate` and `SchedulerEventAttrs` are exported from `@ghostvue/vue`.
+
+- 50277a6: `@ghostvue/vue` now re-exports `parseZonedDateTime` and `toZoned` from `@internationalized/date`, with the `ZonedDateTime`, `CalendarDateTime` and `Time` types that the `GhostScheduler` types use. An app can build event times from `@ghostvue/vue` without installing its own copy of `@internationalized/date`. The values come from the same copy that `GhostScheduler` compares them with; a `ZonedDateTime` made by a different copy is read by `compare()` as a clock time without its zone. The Scheduler docs and examples now import them from `@ghostvue/vue`. `@ghostvue/themes` does not mirror them, because `GhostScheduler` has no themed wrapper.
+- 579cafe: A long `GhostSelect` list now stays inside the window and opens with the selected option in view.
+
+  - `GhostSelectContent` sets `--ghost-select-available-height` and `--ghost-select-trigger-width` while it is open, so your own CSS can cap the list to the room beside the trigger and match the trigger's width.
+  - The list scrolls to the option that has focus when it opens, on the arrow keys, Home, End and typeahead, and when the window shrinks. The page does not scroll.
+  - The themed list uses both properties: it is capped to the room on the side it opened on and is at least as wide as the trigger. The built-in selects of `GhostBoard` and `GhostQueryBuilder` get the same.
+  - The themed `GhostSelectContent` now defaults to `placement="bottom-start"`, so the list lines up with the trigger's start edge.
+
+  Migration: set `placement="bottom"` on the themed `GhostSelectContent` to center the list on its trigger again.
+
+- 682b51e: One `GhostHoverCard` or `GhostTooltip` can serve many triggers. Give each `GhostHoverCardTrigger` or `GhostTooltipTrigger` in a root a `triggerValue`; the content slot receives the active trigger's `value`, and the root slot receives it as `activeValue` while open. The open card or tooltip moves between the triggers without closing: a tooltip at once, a card after `closeDelay` so the pointer can cross other cells to reach it. A strip with hundreds of linked cells now needs one root instead of one per cell. See the [hover card](https://ghostvue.dev/components/hover-card#shared) and [tooltip](https://ghostvue.dev/components/tooltip#shared) guides.
+
+  A `tabindex` on either trigger now also reaches native buttons and component hosts, which dropped it before. Several triggers in one root without a `triggerValue` log `GHOST160` in development.
+
+### Patch Changes
+
+- 1180c2b: Leave browser and system shortcuts alone in `GhostAccordion`: arrow, Home and End keys pressed on a trigger with Alt, Control or Meta no longer move focus to another trigger.
+- c37776f: `GhostButton` now logs the development warning `GHOST161` when it renders without an accessible name, for example an icon-only button with only an `aria-hidden` SVG. The message shows the button's markup and says to add text, `aria-label`, or `GhostVisuallyHidden` text. The themed `GhostButton` gets the same warning. Rendering is unchanged, and production builds strip the check.
+- 1e08276: `GhostCalendar` and `GhostDatePicker` no longer hang in December 9999, and January 0001 renders all of its days instead of an empty grid. Keys and the month buttons stop at 0001-01-01 and 9999-12-31, and the padding date before 0001-01-01 is disabled. Month headings and date labels show the real year below 100 with its era ("January 1 AD") instead of a year in the 1900s.
+- a102b36: List the styling hooks that the Calendar, DatePicker, ScrollSpy and CommandPalette trigger parts already render in their `@ghostvue/vue` manifests: `data-part` on every Calendar part and `data-state` on `GhostCalendarCell`, `data-part` and `data-state` on `GhostDatePickerInput` and `GhostDatePickerTrigger`, the `close`, `error-summary` and `status` parts on `GhostDatePickerContent`, `data-part` on the ScrollSpy list, item and link with `data-state="active"` on the item and link, and `data-state="closed"` on `GhostCommandPaletteTrigger`. `GhostCalendar`'s `root` part is now described as the visually hidden month announcer it is. The Calendar, Date Picker, Scroll Spy and Command Palette pages now show each hook against the part that renders it. No runtime behavior changes.
+- 6509b46: Leave browser and system shortcuts alone in `GhostCalendarGrid`: arrow, Home, End and Page keys pressed with Alt, Control or Meta no longer move the date. `Shift+PageUp` and `Shift+PageDown` still move by a year. The grid also keeps its accessible name when a `GhostCalendarHeading` is replaced by another one.
+- e6ce8d6: Three `GhostCalendar` and `GhostDatePicker` fixes:
+
+  - Weeks start on the locale's first day in current browsers. Chromium showed Sunday first for every locale, while `Home` and `End` already used the right day.
+  - Holding or quickly repeating a key across a month change no longer drops key presses or scrolls the page.
+  - A date picker that has only `minValue` or `maxValue` opens on the month of that date instead of January 2024 with every day disabled.
+
+- c862d4c: `GhostLineChart` now handles data that refreshes while someone is using it:
+
+  - Focus on a button in the values table is no longer lost when the refresh moves or removes that button. It stays on the same value, or moves to the button that takes its place, or to the value in the plot when there is no button.
+  - The readout under a resting mouse stays open when the data refreshes.
+  - A value of `-0`, such as a negated count of 0, now reads "0" instead of "-0".
+
+- a17ba85: Type a component `as` target on the dialog, drawer and popover close parts, as the triggers already do. `GhostDialogClose`, `GhostDrawerClose` and `GhostPopoverClose`, headless and themed, now check the target's props under `strictTemplates`, so `<GhostDialogClose :as="GhostButton" variant="ghost" size="sm">` type-checks and a value outside `GhostButton`'s unions is an error. The close part's own `disabled` prop still wins over the target's. No runtime behavior changes.
+
+  Compatibility: an element target now admits only that element's attributes, so an attribute that belongs to a button but not to the chosen element (`<GhostDialogClose as="div" type="button">`) becomes a type error, and `href` is now accepted with `as="a"`.
+
+- fc96b73: The `GhostCollapsibleContent` manifest now lists the `content-inner` part, the animation shell the content renders around its slot when it carries `data-themed`. The collapsible page's generated styling hooks table shows it.
+- 1c19ecd: Fix the highlight in `GhostCombobox`. It is cleared when its option becomes disabled, so Enter can submit the form again (`GhostCommandPalette` clears it too), and a parent that refuses to open the list no longer leaves an option highlighted. `GhostComboboxInput` and `GhostCommandPaletteInput` also leave Ctrl+Home, Ctrl+End and Command+Up/Down to text editing.
+- ff2227c: `GhostComboboxOption` without `textValue` now follows its rendered text when that text changes in place, such as after a locale switch or once an async label resolves. The closed `GhostComboboxInput` shows the option's current label instead of the one it first rendered. An explicit `textValue` still wins.
+- dcaddc4: List the styling hooks that the Combobox parts already render in their `@ghostvue/vue` manifests: `data-part` and `data-state` on `GhostComboboxInput`, `GhostComboboxContent` (with its inner `listbox` part) and `GhostComboboxOption` (plus the `data-highlighted` attribute), `data-part` on `GhostComboboxEmpty`, `GhostComboboxGroup` and `GhostComboboxLabel`, and the visually hidden `announcer` live region on `GhostCombobox`. The Combobox page now shows each hook against the part that renders it. No runtime behavior changes.
+- 2e8942d: `GhostCombobox` no longer keeps the old label in the input after its value is cleared or replaced. In single mode, when your app sets `modelValue` to `undefined` or to another option, or the user deselects with `allowDeselect`, the input text now follows the value and `update:search` is emitted. Text the user is still typing is left alone.
+- 1c19ecd: Call the app's `click` and `keydown` listeners on `GhostComboboxTrigger`. They were dropped without a warning. They run before the trigger's own handling, and `preventDefault()` in one of them stops the list from toggling.
+- f6500c1: `GhostCommandPalette` now scrolls its list to the highlighted command when you move with the arrow keys, `Home` or `End`. Before, the highlight could move out of sight in a long list.
+- dc63e23: Horizontal arrow keys now follow the computed CSS `direction` in `useRovingFocus`, `GhostTabs`, `GhostSegmentedControl`, `GhostToggleGroup`, `GhostToolbar`, `GhostListbox`, `GhostCalendarGrid`, `GhostTree` and `GhostSlider`. Focus moves in the rendered order when a page is right-to-left through CSS alone or `dir="auto"`, and in a `dir="ltr"` calendar inside a right-to-left document. An explicit `dir` prop or option still wins. `GhostTree`'s `data-dir` also updates when an ancestor's `dir` changes after mount.
+
+  One case changes for apps: where CSS `direction` disagrees with the nearest `dir` attribute, the arrow keys now follow CSS.
+
+- 69bb72a: List the styling hooks that the ContextMenu and HoverCard parts already render in their `@ghostvue/vue` manifests: `data-part` and `data-state="open"` on `GhostContextMenuContent`, `data-part` on `GhostContextMenuLabel`, `GhostContextMenuRadioGroup` and `GhostContextMenuSeparator`, `data-part` and `data-state` on `GhostHoverCardTrigger`, and the `content` part on `GhostHoverCardContent`. The Context Menu and Hover Card pages now show each hook against the part that renders it. No runtime behavior changes.
+- e52bb62: Fix lost drafts, focus and Apply in `GhostDataGrid` and `GhostQueryBuilder`.
+
+  - `GhostDataGrid`: selecting text in a cell's editor with the mouse no longer discards the draft when the drag ends on the cell's padding.
+  - `GhostDataGrid`: when your app moves focus out of the grid during an update, for example to an undo button after it removes the focused row, the grid no longer takes focus back.
+  - `GhostQueryBuilder`: a half-typed value no longer blocks Apply after `readonly` turns on, because its editor and text are gone.
+
+- be901a9: Fix a lost edit in `GhostDataGrid` inside a dialog or another focus trap. When the cell editor was the last stop, `Tab` threw away the typed text instead of proposing it through `editRequest`; `Shift+Tab` did the same from the first stop. Both now propose the text once, as they do outside a dialog.
+- ada9a32: Fix sorting, focus and editing edge cases in `GhostDataTable`, `GhostDataGrid` and `GhostQueryBuilder`.
+
+  - `GhostDataTable`: one `NaN` or invalid date in a sorted column no longer leaves the other rows out of order. Without a `sortFn`, these values are placed like missing values, so `sortUndefined` decides where they go (last by default).
+  - `GhostDataTable`: when a detail row collapses and your app moves focus somewhere else, the expand button no longer takes it back.
+  - `GhostDataGrid`: an open editor keeps its text, selection and focus when its column becomes the row header.
+  - `GhostDataGrid`: when a focus trap cancels `Tab`, the editor closes and focus returns to its cell. Before, the editor stayed open but ignored `Enter` and `Escape`.
+  - `GhostQueryBuilder`: after a clear, reset, restore or remove, focus stays where your app moved it.
+  - `GhostQueryBuilder`: the default heading of a NOT group no longer depends on the browser's language, which could differ from the server-rendered text.
+
+- a244b8c: Stop `GhostDataTableViewport` from logging the GHOST066 "too many data rows mounted" warning in development when `rowHeightMode="measured"` finds rows taller than `rowHeight`. The check now counts the mounted rows against the window they were rendered for. A table that renders rows outside the window still reports GHOST066.
+- 0d1cf14: List the styling hooks that the DataTable and Toast parts already render in their `@ghostvue/vue` manifests: the header, search, toolbar, bulk actions, sort, expand, live region and footer parts on `GhostDataTablePreset`, the `sort-button` part on `GhostDataTableTable`, and the `data-type="error"` attribute on `GhostToast`. The Data Table and Toast pages now show each hook against the part that renders it. No runtime behavior changes.
+- 6509b46: Clear a rejected date's error in `GhostDatePickerInput` when Enter or Escape is pressed after the text is back to the committed date. Before, the error stayed until the field lost focus, and Enter could not submit the form.
+- fec6884: Fix dialogs and drawers that opened behind another one. The dialog that opens last is now on top wherever it is declared, so a confirmation declared before the dialog that opens it no longer opens behind that dialog. This covers every component built on the dialog parts: `GhostDialog`, `GhostDrawer`, `GhostCommandPalette`, `GhostDatePicker` and `GhostNavigationShell`.
+- 8768c57: `GhostField` now logs the development warning `GHOST125` when it receives a `label` attribute. `label` is not a `GhostField` prop, so the attribute lands on the root element and leaves the control without an accessible name; the warning says to put the label text in a `GhostFieldLabel` instead. Rendering is unchanged, and production builds strip the warning.
+- f6f24e7: A control in `GhostField` stays linked to its hint or error when one `GhostFieldDescription` or `GhostFieldError` replaces another, for example with `v-if` and `v-else`. Before, `aria-describedby` could lose the new part, so screen readers did not announce it.
+- 6e7316a: Keep `GhostForm` and `useGhostForm` submitting until all work for the current submit settles. When a submit tracked several promises (more than one `waitUntil`, or `waitUntil` plus a promise returned from `onSubmit`), the first rejection cleared `isSubmitting`, `isPending` and `aria-busy` while the others were still running, so a retry could start a duplicate save. Now the form stays busy and further submits return `{ status: 'ignored' }` until every promise settles; `submit()` then rejects with the first failure. The same applies when the submit handler throws after calling `waitUntil`. Later rejections no longer surface as unhandled promise rejections.
+- 5771244: `GhostHoverCard` now returns focus to its trigger when it closes while focus is inside the card, through `Escape`, the `close` slot function or a controlled `open`. Focus fell to the page body before, so the next `Tab` started from the top of the page. The card stays closed after that. An outside press still leaves focus to the pressed element.
+- 25d02f0: A tap on a link no longer opens its `GhostHoverCard`. The tap also focuses the link, so the card used to open over the next view when a client-side route kept the link on screen or the next page was slow to load. This covers `as="a"` with an `href` and components that render a link, such as `RouterLink`. Keyboard focus, a mouse and a tap on a button trigger open the card as before.
+- 5771244: Fix a `GhostHoverCard` that stayed open in Firefox and Safari after its focused element was removed, for example a button that a click replaces. It now closes after `closeDelay`, as in Chromium.
+- 9107e13: `GhostHoverCardTrigger` and `GhostTooltipTrigger` rendered as `as="a"` with an `href` keep their native link semantics: they no longer get `role="button"` or an added `tabindex`, so assistive technology announces a link and `getByRole('link')` finds it. `disabled` on such a trigger stops the card or tooltip only. The link still navigates, so it no longer gets `aria-disabled`. An `a` without an `href` and other non-button tags still get `role="button"`.
+- 1c19ecd: Keep focus on the same option in `GhostListbox` when a list update shows it in another row, as with options keyed by index or options that all get a new `key`. Such an update also no longer logs a false GHOST031 warning about duplicate values.
+- 65de4eb: Live updates to `GhostBoard`, `GhostScheduler` and `GhostGantt` no longer disturb the user:
+
+  - `GhostBoard` stays where the user scrolled it when new `cards` arrive and the focused card has not moved. Every refresh used to scroll the board, and the page, back to that card.
+  - Focus stays on the card or agenda event when its focused **Move to…** or **Reschedule** button goes away because the record became read-only in place, or `requestMove` or `requestReschedule` was unbound. It used to fall to the page.
+  - `GhostGantt` announces a rejection that the app adds to a reactive `taskErrors` array in place, such as with `push()`. The message was shown on the row but never announced.
+
+- 6509b46: Fix two keyboard and state gaps in `GhostDropdownMenu`, `GhostContextMenu` and `GhostMenubar`. Arrow keys now continue from the focused item when it becomes disabled while the menu is open, instead of starting from the top. A radio group whose `modelValue` is set back to `undefined` now shows no checked item.
+- f85626a: List the styling hooks that the Select, DropdownMenu, Menubar, Submenu and ContextMenu parts already render in their `@ghostvue/vue` manifests: `data-part` and `data-state` on `GhostSelectTrigger`, `GhostSelectContent`, `GhostSelectOption`, `GhostSelectValue`, `GhostDropdownMenuTrigger`, `GhostDropdownMenuContent`, `GhostMenubarTrigger`, `GhostMenubarContent` and `GhostContextMenuTrigger`, `data-state` on `GhostSubmenuTrigger` and `GhostSubmenuContent`, and `data-part` on the DropdownMenu and Menubar group, label, radio group and separator parts. The Select, Dropdown Menu, Menubar, Submenu and Context Menu pages now show each hook against the part that renders it. No runtime behavior changes.
+- 31475a9: Fix two gaps in the menu components. `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar` and `GhostSubmenu` now leave arrow, Home and End keys pressed with Alt, Control or Command to the browser, so shortcuts such as Alt+Left (back) and Control+Home (top of page) work while a menu item or a menubar trigger has focus. An open dropdown or menubar menu also keeps its accessible name when its trigger is re-created, for example by a changed `key`.
+- f6500c1: Typing to find an item in a dropdown menu, context menu or menubar now ignores content marked `aria-hidden="true"`, so an item with a check mark or icon character before its label is found. A space typed as part of a label ("show s") no longer toggles the checkbox item that has focus.
+- fec6884: Fix modal dialogs that made each other `inert` when they opened together. With two separate dialogs, or three nested ones, open on the first render, nothing on the page could be used. The innermost one, or the last of separate ones, now stays interactive, and closing it frees the one below.
+- 46fa229: Fix lists and calendars that opened behind their own dialog. When a dialog mounted already open, a `GhostSelect`, `GhostDatePicker` or other overlay inside it could land before the dialog in `<body>` and render underneath it on a themed page. This hid the Column and Position lists in the `GhostBoard` Move to… dialog and the calendar in the `GhostScheduler` Reschedule dialog. `GhostPortal` now moves a nested portal after the portal that contains it, and appends to the end of the target each time it is enabled. Portals that move in the same update keep their declared order, so a dialog that the app opens in its own mounted hook stays above its backdrop.
+- cefe678: `GhostNumberInput` and `useGhostNumberInput` work with input methods. Enter and the arrow keys no longer commit or step while text is being composed, and full-width digits, signs and separators such as `１２．５` are read as numbers instead of being discarded.
+- cefe678: Leave browser, system and text editing shortcuts alone in `GhostNumberInput` and `GhostSlider`: arrow, Home, End and Page keys pressed with Alt, Control or Meta no longer change the value.
+- 6010a76: `GhostNumberInput` and `useGhostNumberInput` no longer change a value nobody edited. Tabbing through a field, or pressing Enter in it, used to parse the displayed text back into the model, so `0.126` shown as `13%` became `0.13` (even with `readonly`), and a value the app set during focus was overwritten by the old one.
+
+  Without typed text, focus, blur and Enter now emit nothing, a focused field shows the app's update, and arrow keys and buttons step from the exact value instead of its rounded display. A value outside `min` and `max` is no longer clamped on blur alone; edits and steps still clamp it. Unfinished typing is discarded if the field turns `readonly` or `disabled` before blur.
+
+- 2e8942d: `GhostComboboxOption` and `GhostSelectOption` now follow a `value` that changes in place, as happens in a `v-for` keyed by index or a recycled virtual row. Before, the combobox could highlight nothing and select the option that used to be in that row, and the select's typeahead, disabled state and label used the old value.
+- 651b28c: `GhostPagination` keeps keyboard focus in two more cases. When `disabled` is set while a page loads, the control that had focus gets it back once the pagination is enabled again. When `pageCount` shrinks and the focused page button goes away, focus moves to the current page instead of the top of the document. Focus that has moved elsewhere in the meantime is left alone.
+- f6500c1: Tabs keep responding after their triggers remount (for example, when a `key` on the tab list changes) or when an index-keyed tab closes. Before, such a tab ignored clicks and lost the link to its panel. `GhostCommandPalette` items in an index-keyed list, and the Tab stop of a remounted `GhostSegmentedControl`, had the same problem and are fixed too.
+- f6f24e7: `GhostRadioGroup` keeps its selection when its options are rebuilt in one update, for example when a list loads again with new keys or a list keyed by index is reordered. Before, an uncontrolled group lost the selected value, and a disabled option could become selectable. `unregisterItem` accepts the item's `getElement` function as an optional second argument.
+- 1180c2b: Keep the accessible name when a trigger or title is replaced while its panel is open, for example by a new `key` or a `v-if` and `v-else` pair. `GhostPopoverContent`, `GhostHoverCardContent`, `GhostCollapsibleContent` and `GhostAccordionContent` stay labeled by the new trigger. `GhostDialogContent` and `GhostDrawerContent` stay linked to the new title and description. Closing a popover, dialog or drawer with Escape or its close button also returns focus to the new trigger instead of dropping it to the page.
+- 25851e8: `GhostScheduler` no longer hangs when its range ends on 9999-12-31, the last date `CalendarDate` can hold.
+- 4f22ffa: `GhostScheduler` text reads more cleanly, follows the `locale`'s hour cycle, and shows a rejected reschedule as an error. Default text changes, so update tests that assert on it:
+
+  - `timeZoneLabel` ends with a full stop, so the clock-change and other sentences after it no longer run on: "Times in Central Time (America/Chicago)." (was "Times in Central Time (America/Chicago)").
+  - In a 24-hour locale (`h23` or `h24`, such as `en-GB`), every clock the scheduler writes pads the hour: axis labels, event and agenda times, clock-change and skipped-time sentences, editor text and announcements read "00:00" and "09:30" (was "0:00" and "9:30"). 12-hour locales such as `en-US` are unchanged ("9:30 AM").
+  - In a 24-hour locale the default Start time prefill is `09:30` (was `9:30 AM`), `timeHint` is "For example, 09:30 or 21:30." (was "For example, 9:30 AM or 21:30.") and `timeUnreadable` is "Enter a time like 09:30 or 21:30." (was "Enter a time like 9:30 AM or 21:30."). The default parser still reads both forms, and 12-hour locales keep the old text.
+  - Agenda times leave out the date their day heading already names, also in a multi-day range: "9:00 AM to 10:00 AM, 1 hour" under "Tuesday, June 8" (was "Tuesday, June 8 at 9:00 AM to Tuesday, June 8 at 10:00 AM, 1 hour"). A start on an earlier date, and an end on a later date than the start, keep their dates. Timeline times and announcements are unchanged.
+  - The Select toggle shows the short visible text "Select" in both views. Its accessible name is still `selectButton` ("Select Workshop"), now through `aria-label`, and starts with the visible text. New message key `selectButtonLabel` (default "Select") overrides the visible text; existing `selectButton` overrides keep naming the toggle. Tests or styles that read the toggle's text content should read its accessible name instead.
+  - The editor's rejection alert (`data-scheduler-part="reschedule-error"`) carries `data-tone="danger"`, so the inline alert recipe shows it in the danger tone. Its text and announcement are unchanged.
+
+- 92b1cc8: Stop `GhostScrollSpy` from logging the GHOST001 controlled/uncontrolled warning in development when `v-model` is bound to an empty ref, with `beforeFirst` set to `'first'` or `'none'`. The root still proposes the first active section itself, and server markup is unchanged. A `modelValue` that a parent sets without applying the root's update still reports GHOST001.
+- 9a69ec3: Fix a single `GhostSelect` that kept its previous selection after a controlled `v-model` became `undefined`, for example after a native form reset without a `default-value`. The trigger now shows the placeholder, the named field submits an empty string, and `required` validation fails, matching the parent. A parent that declines the reset keeps its value, and an explicit `default-value` is still restored. Multiple selects are unchanged.
+- 1c19ecd: Keep keyboard focus in an open single `GhostSelect` when the focused option is removed: it moves to the next option, then the previous one, then the list. In both single and multiple mode, focus now stays on the same option when a refresh gives every option a new `key`.
+- d068db7: An open Select list that was cut to fit now returns to the side of its trigger where all of it fits when the window grows or the page scrolls.
+- 2e8942d: `GhostSelect` typeahead now stays on an option while you type more of its label. Typing "be" in a list with Belgium and Benin used to jump to Benin. Repeating one letter now moves through the options that start with it, and a new letter searches on from the focused option, as in `GhostListbox` and the menus.
+- a333e23: The published package now includes its `CHANGELOG.md`, so release and migration notes can be read offline in `node_modules/@ghostvue/<package>/CHANGELOG.md`.
+- f6f24e7: `GhostSlider` no longer changes its value inside a disabled `fieldset`. Set `disabled` on the slider itself to also mark its thumbs as disabled and remove them from the tab order.
+- eea086e: `GhostSlider` without a theme now responds to a press on its filled part. The fill used to block the track underneath it, so a click could raise a value but not lower it, and a click between two range thumbs did nothing.
+- 17f0dde: `GhostSlider` keeps every step when its values are large, such as millisecond timestamps. It used to round to 12 significant digits, so an arrow key press on a slider from `1700000000000` with a step of 1 did nothing. Values now round to the number of decimals in `min` and `step`, and fractional steps stay free of floating-point noise.
+- 0a0691b: A controlled `GhostSlider` now emits `update:modelValue` once for one track click instead of twice. During a drag it asks for each new value once, also when the parent declines the update.
+- cefe678: A controlled `GhostSlider` or `useGhostSlider` no longer writes its value into other hidden inputs inside its root, such as ones in the default slot.
+- 2274adf: The `GhostStepper` manifest summaries now say that steps can be clickable or status-only, so the existing `navigation="none"` mode is easier to find in the catalog and through the MCP server. No behavior changes.
+- 0c4b17e: List the styling hooks that `GhostTableBody`, `GhostTableCaption`, `GhostTableCell`, `GhostTableFoot`, `GhostTableHead`, `GhostTableRow`, `GhostFieldLabel`, `GhostFieldDescription` and `GhostFieldError` already render in their `@ghostvue/vue` manifests: the `body`, `caption`, `cell`, `foot`, `head`, `row`, `label`, `required-indicator`, `description` and `error` values of `data-part`. The Table and Field pages now show each hook against the part that renders it. No runtime behavior changes.
+- cefe678: `GhostTagsInput` now adds a tag when an on-screen keyboard types one of the `delimiters`. Android keyboards do not say which key was pressed, so a typed comma used to stay in the text.
+- 651b28c: A toast with a `duration` longer than about 24.8 days now stays for that long. Browser timers cannot wait longer than that in one go, so the toast used to close at once.
+- 6509b46: Keep the Tab stop on the pressed `GhostToggleGroupItem` after the items remount, for example when a `key` around them changes.
+- 47533c5: Three fixes for state that changes while a component is in use:
+
+  - `GhostTree`: when an item changes its `value`, for example from a temporary ID to the saved one, focus stays where it was and the children of a branch stay reachable with the keyboard. Update `expanded` in the same change to keep the branch open.
+  - `GhostFileUpload` ignores files dropped on it inside a disabled `fieldset`. Set `disabled` on the upload itself to also show the dropzone as disabled.
+  - `GhostBoard`: a control in a column heading, such as a button that moves the column, keeps focus when the columns are reordered. Focus used to fall to the page.
+
 ## 0.7.0
 
 ### Minor Changes

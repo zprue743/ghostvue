@@ -46,11 +46,11 @@ and tokens match the components you use. Each tool's
 Hosts start the server with `npx`, which downloads the package on first use:
 
 ```bash
-npx -y -p @ghostvue/mcp@0.7.0 ghostvue-mcp
+npx -y -p @ghostvue/mcp@0.8.0 ghostvue-mcp
 ```
 
 For a faster start, install it once with `npm install --save-dev
-@ghostvue/mcp@0.7.0` (or globally with `npm install -g`) and set `command` to
+@ghostvue/mcp@0.8.0` (or globally with `npm install -g`) and set `command` to
 `ghostvue-mcp` with no `args`.
 
 With no arguments, `ghostvue-mcp` serves MCP and waits for a client, so in a
@@ -70,7 +70,7 @@ project:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.7.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
     }
   }
 }
@@ -79,7 +79,7 @@ project:
 ### Claude Code
 
 ```bash
-claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.7.0 ghostvue-mcp
+claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.8.0 ghostvue-mcp
 ```
 
 Add `--scope project` to write the server to `.mcp.json` and share it with the
@@ -95,7 +95,7 @@ restart Claude Desktop:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.7.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
     }
   }
 }
@@ -112,7 +112,7 @@ Add to `.vscode/mcp.json` in the workspace. VS Code uses `servers`, not
     "ghostvue": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp@0.7.0", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.8.0", "ghostvue-mcp"]
     }
   }
 }
@@ -131,22 +131,22 @@ a `.cmd` shim too. Start the server through `cmd.exe` instead:
   "mcpServers": {
     "ghostvue": {
       "command": "cmd.exe",
-      "args": ["/d", "/s", "/c", "npx -y -p @ghostvue/mcp@0.7.0 ghostvue-mcp"]
+      "args": ["/d", "/s", "/c", "npx -y -p @ghostvue/mcp@0.8.0 ghostvue-mcp"]
     }
   }
 }
 ```
 
-This runs `cmd.exe /d /s /c "npx -y -p @ghostvue/mcp@0.7.0 ghostvue-mcp"`.
+This runs `cmd.exe /d /s /c "npx -y -p @ghostvue/mcp@0.8.0 ghostvue-mcp"`.
 For Claude Code on Windows, use
-`claude mcp add ghostvue -- cmd /c npx -y -p @ghostvue/mcp@0.7.0 ghostvue-mcp`.
+`claude mcp add ghostvue -- cmd /c npx -y -p @ghostvue/mcp@0.8.0 ghostvue-mcp`.
 
 To skip `cmd.exe` and `npx`, install the package in your app and run its
 bin file with `node`. Use the absolute path, with `\\` for each backslash in
 JSON:
 
 ```bash
-npm install --save-dev @ghostvue/mcp@0.7.0
+npm install --save-dev @ghostvue/mcp@0.8.0
 ```
 
 ```json

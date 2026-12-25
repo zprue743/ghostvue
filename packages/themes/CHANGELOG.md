@@ -1,5 +1,168 @@
 # @ghostvue/themes
 
+## 0.8.0
+
+### Minor Changes
+
+- 3babad0: 5 more components move from `experimental` to `beta`: their manifests (and the published `manifest.json` collections and docs badges) now declare `status: "beta"`. Beta means the API and spec are approved, documented and checked in CI, and a breaking change now needs a Changeset with migration notes, preferably after a deprecation (see the [component stability policy](https://github.com/zprue743/ghostvue/blob/master/docs/standards/component-stability.md)). No runtime behavior or type changes.
+
+  Promoted (`@ghostvue/vue`): `GhostFileUpload`, `GhostGantt`, `GhostLineChart`, `GhostQueryBuilder` and `GhostScrollSpy`. The themed `GhostScrollSpy` in `@ghostvue/themes` is promoted with its root.
+
+  Their compound parts (such as `GhostScrollSpyLink`) and the other themed wrappers keep `experimental` in their own manifests until they meet the bar themselves. `GhostBoard` and `GhostScheduler` stay `experimental` for now.
+
+- 29871bd: The themes now define four chart series colors: `chart.series.0` to `chart.series.3`, published as `--ghost-chart-series-0` to `--ghost-chart-series-3`. They are the same in every palette and change with the color mode. Each has at least 4.5:1 contrast against `surface.bg` in the flagship palettes, so a label can share its series' color, and at least 3:1 against the next series. In forced colors they become `CanvasText`. Set the custom properties on any scope to use your own colors.
+- 195c841: The opt-in `recipes/data-grid.css` aligns `GhostDataGrid` columns and keeps a long cell error inside its column.
+
+  - `data-align="start"` and `data-align="end"` on a column's cells set logical `text-align` on the header and the values. The error sentence stays start-aligned.
+  - A cell error no longer widens its column. It wraps in the width the column already has, and an unbroken URL or ID breaks inside the cell, so adding or removing an error does not move the columns.
+
+  Two visible changes when you upgrade: rows with a cell error can get taller, because the sentence wraps, and the editor now takes its cell's text alignment, so in a column you already end-align with your own CSS the text you edit moves to the end edge.
+
+- 43fc876: `defineTheme` can use a brand's exact colors. `overrides` sets named surface, raised surface, text and border tokens to `{ light, dark }` colors before the contrast check, so an unreadable pair throws a `DefineThemeError` that names it. The fixed `chart.series` colors are not checked on a surface you override. `ink: 'tinted'` moves body text, focus and inverse-surface colors onto `neutralTint` instead of the fixed slate. The CLI accepts both as `--ink` and `--overrides <file.json>`. Without them, generated CSS is byte-identical.
+- 2274adf: `GhostFileUploadDropzone` accepts `clickToOpen` (default `true`). Set it to `false` to accept drops without opening the file picker on a click, for example when the zone wraps a whole page: links and controls inside keep working, and `GhostFileUploadTrigger` still opens the picker. The zone then carries `data-drop-only`, and the themed zone shows no pointer cursor or hover fill.
+- 0968d13: Add `--ghost-gantt-task-width` to the opt-in Gantt recipe. Set it to a CSS length on the chart or any ancestor to widen the Task column when long titles wrap; the today line and dependency lines follow it. A narrow chart (under 40rem) uses the same value, capped at half the chart's width, so the timeline stays in view on a phone. Unset, the column keeps its current widths: `10rem`, or `8rem` in a narrow chart.
+- e50f3b6: Add `GhostDiff`, a before and after diff view. Pass two texts and it renders a table of lines with added and removed lines marked, a few unchanged lines around each change, and a marker where lines are skipped. It compares the texts without a runtime dependency, reports lines that differ only in their line ending, and takes highlighted markup through the `line` slot. File names and counts keep their reading order on right-to-left pages. `wrap` suits prose, and `contextLines` sets how much of the file stays visible. The themed version ships its recipe in `default.css` and as `recipes/diff.css`.
+- a4734b6: Add `GhostIcon`, which draws an icon that your app supplies. Pass SVG path data (`<GhostIcon path="M5 12.5 10 17.5 19 7" />`) or put a component from your icon library in the slot. The icon paints in the surrounding text color and is hidden from screen readers until you give it an `aria-label` or `aria-labelledby`, which exposes it as an image. The themed version matches the size of the text, button, badge or link it sits in. GhostVue still ships no icons of its own.
+- 238fe02: Add `data-layout-fit` to the opt-in layout utilities. On a `data-layout="grid"` element with fewer items than columns that fit, such as a row of four KPI tiles on a wide page, it stretches the items across the row instead of leaving empty columns at the end. Items still wrap down to one column in a narrow container. The attribute is a switch: write it bare or bind a boolean. The opt-in `@ghostvue/themes/layout` types include it. Grids without the attribute do not change.
+- 7e8424b: Long dropdown menus, context menus, menubar menus, submenus and combobox lists now stay inside the window and scroll.
+
+  - The themed recipes cap a menu or list to the room on the side it opened on. A menu that already fits looks the same.
+  - The arrow keys, `Home`, `End` and typeahead scroll the menu or list to the item they move to. The page does not scroll.
+  - Menu and submenu contents set `--ghost-menu-available-height` and `data-overflow` (`none` or `vertical`) while open, and `GhostComboboxContent` sets `--ghost-combobox-available-height`, so your own CSS can do the same without a theme.
+  - A submenu inside a menu that scrolls is positioned `fixed`, so its parent does not cut it off. If your own CSS puts `transform`, `filter`, `backdrop-filter` or `contain` on such a menu, set `portal` on `GhostSubmenuContent`.
+
+- 6f50957: Add `GhostNavigationShell`, the frame around an application: a side rail of links on a wide screen, and a menu button that opens the same links in a drawer on a narrow one. The navigation is written once, in `GhostNavigationShellPanel`; `GhostNavigationShellTrigger` is the menu button and `GhostNavigationShellContent` the page beside the rail.
+
+  - The switch is at `md` (48rem) by default, `lg` (64rem), or a length such as `900px`, set with `breakpoint`. In a server-rendered app, the themed stylesheet shows the right layout before the shell mounts for `md` and `lg`.
+  - Following a link in the drawer, or going back or forward, closes it. This needs no router setup. Turn it off with `:close-on-navigate="false"`.
+  - Resizing past the breakpoint closes the drawer, frees the page behind it, and moves focus to the rail or the menu button when the focused element goes away.
+
+  The components are `experimental`. See the [navigation shell guide](https://ghostvue.dev/components/navigation-shell).
+
+- c8948d5: Themed `GhostProgress` accepts `active` (default `false`). Set it while work continues on a bar that has a value, and a soft band crosses the fill between updates, or pulses in place under reduced motion. The root carries `data-active` while it moves; the bar stops by itself at `max`, and the value, width, and ARIA attributes do not change.
+- e988ff2: Add the opt-in `@ghostvue/themes/recipes/scheduler.css` recipe for the headless `GhostScheduler`. Imported after a palette and the shared base (and after `default.css` or the field recipe), it themes a scheduler inside `.ghost-theme` or `.ghost-themed-scope` from its documented hooks: the timeline becomes a bordered scroll region with hour labels in a gutter, hour lines, lanes for overlapping events and token-colored event blocks; the agenda gets day headings, a rule beside each event and its buttons at the inline end; and the Reschedule dialog lays out its fields with the date input and calendar button on one row, a danger tone on a rejection and an info tone on the overlap note. Every state has a cue that does not rely on color alone (focus ring, thicker selected border, dashed pending border, danger rejection text, raised drag preview, square dashed clipped edges, italic repeated hours), short events show their details as an attached panel while focused, dragged, pending or rejected, and the clock-change, day-start, now and selected-interval markers each look different. It declares a density-dependent `--ghost-scheduler-hour-size` (48px at comfortable) on the root so drags and page keys work with no consumer CSS, and reads the new `--ghost-scheduler-gutter` input (default `6.5rem`) without declaring it. Forced colors draw blocks and markers with system-color borders, print drops the scroll limit so every hour and day prints with fills and without buttons, and logical properties mirror under `dir="rtl"`. It is not part of `default.css` and no import from `@ghostvue/themes` loads it, so schedulers that already carry consumer CSS look the same until the app imports it; every rule is in the `ghostvue-theme` layer with zero specificity, so consumer rules still win, except that an hour size set on an ancestor above the scheduler root no longer applies once the recipe is imported.
+- 579cafe: A long `GhostSelect` list now stays inside the window and opens with the selected option in view.
+
+  - `GhostSelectContent` sets `--ghost-select-available-height` and `--ghost-select-trigger-width` while it is open, so your own CSS can cap the list to the room beside the trigger and match the trigger's width.
+  - The list scrolls to the option that has focus when it opens, on the arrow keys, Home, End and typeahead, and when the window shrinks. The page does not scroll.
+  - The themed list uses both properties: it is capped to the room on the side it opened on and is at least as wide as the trigger. The built-in selects of `GhostBoard` and `GhostQueryBuilder` get the same.
+  - The themed `GhostSelectContent` now defaults to `placement="bottom-start"`, so the list lines up with the trigger's start edge.
+
+  Migration: set `placement="bottom"` on the themed `GhostSelectContent` to center the list on its trigger again.
+
+- d6881bf: Themed `GhostSelectTrigger` now shows a default chevron at its inline end, so a trigger holding only a value no longer looks like a text box. It is painted in CSS on the trigger's `::after` in `currentColor` at `--ghost-action-icon-size`, scales with `size` and density, sits on the left in RTL, adds no text to the accessible name, and stays visible in forced colors. The built-in selects of `GhostBoard` and `GhostQueryBuilder` show it too under `.ghost-theme` or `.ghost-themed-scope`. Headless select triggers stay unmarked.
+
+  Migration: a themed select that already puts its own chevron in the trigger now shows two marks. Mark your artwork `data-part="expand-indicator"` (a direct child of the trigger) to turn the default off, or set `content: none` on the trigger's `::after`.
+
+- 682b51e: One `GhostHoverCard` or `GhostTooltip` can serve many triggers. Give each `GhostHoverCardTrigger` or `GhostTooltipTrigger` in a root a `triggerValue`; the content slot receives the active trigger's `value`, and the root slot receives it as `activeValue` while open. The open card or tooltip moves between the triggers without closing: a tooltip at once, a card after `closeDelay` so the pointer can cross other cells to reach it. A strip with hundreds of linked cells now needs one root instead of one per cell. See the [hover card](https://ghostvue.dev/components/hover-card#shared) and [tooltip](https://ghostvue.dev/components/tooltip#shared) guides.
+
+  A `tabindex` on either trigger now also reaches native buttons and component hosts, which dropped it before. Several triggers in one root without a `triggerValue` log `GHOST160` in development.
+
+- 999666c: `startThemeTransition(element, null)` now removes `data-ghost-mode`, so a Light, Dark and System switch can crossfade all three choices. The element returns to the mode of its nearest ancestor that sets one, or to the system preference when none does. Calls with `'light'` or `'dark'` are unchanged.
+- 9f44040: Add `success` and `warning` tones to the themed `GhostToast`. They paint the toast from the `--ghost-status-*` tokens, so it matches a `GhostInlineAlert` or `GhostBadge` with the same tone. Choose them in the viewport's `toast` slot. Tone is visual only: `type`, `action`, and `duration` still decide how long a toast stays, and `urgency` still decides how it is announced. The default tone does not change.
+
+### Patch Changes
+
+- a17ba85: Type a component `as` target on the dialog, drawer and popover close parts, as the triggers already do. `GhostDialogClose`, `GhostDrawerClose` and `GhostPopoverClose`, headless and themed, now check the target's props under `strictTemplates`, so `<GhostDialogClose :as="GhostButton" variant="ghost" size="sm">` type-checks and a value outside `GhostButton`'s unions is an error. The close part's own `disabled` prop still wins over the target's. No runtime behavior changes.
+
+  Compatibility: an element target now admits only that element's attributes, so an attribute that belongs to a button but not to the chosen element (`<GhostDialogClose as="div" type="button">`) becomes a type error, and `href` is now accepted with `as="a"`.
+
+- 60c830d: Themed `GhostKbd` keys now draw their edge with `--ghost-border-strong`, so each key reads as a cap on the page canvas in every shipped palette and mode. The fill and shadow still come from elevation 0.
+- cd4fc94: Fix neutral soft surfaces turning pink-brown in dark mode. The themed Badge, InlineAlert, soft Button and Avatar fills and borders now keep the palette's blue-grey instead of painting a red-shifted tint on the default and vibrant palettes. Every `color-mix()` in the theme sheets now mixes in OKLab rather than OKLCH: Chromium treats a near-grey tone and surface as having no hue in OKLCH and puts their chroma at hue 0. Toned dark-mode soft fills (danger, success, warning) and toast tints now blend with the surface's own cast, and the hover fill of a checked danger checkbox in light mode no longer passes through magenta. Light-mode soft fills are unchanged.
+- 76e1452: Themed `GhostProgress` draws its track from `--ghost-border-muted` instead of `--ghost-border-default`, so the fill keeps at least 3:1 against the track in every tone in the bundled themes. In dark mode, `accent` and `danger` fills were at about 2.1 to 2.4:1. The track is a little fainter against the page.
+- 90a3456: `recipes/query-builder.css` keeps a date condition's calendar button on the same row as its date input, in the one-date and `between` editors, with each label above its input. The button no longer drops to its own row and stretches across the Value cell.
+- 5b3b1e0: Quiet the built-in per-row buttons in the opt-in board, Gantt, query builder and scheduler recipes. Board **Move to…**, Gantt **Edit dates**, query builder **Add condition**, **Add group** and **Remove**, and scheduler **Reschedule** and **Select** now render as neutral outline buttons (transparent fill, neutral border and text, the look of a themed `GhostButton` with `variant="outline"` and `tone="neutral"`) instead of solid neutral buttons, so a page full of rows no longer outweighs its primary action. Dialog Save and the board's Confirm stay solid. The recipes set this only through the button recipe's `--ghost-button-*` input properties at zero specificity, so hover, focus, disabled and forced-colors states are unchanged and a consumer rule on those properties still wins. Markup and component APIs are unchanged.
+- a333e23: The published package now includes its `CHANGELOG.md`, so release and migration notes can be read offline in `node_modules/@ghostvue/<package>/CHANGELOG.md`.
+- 2274adf: The `GhostStepper` manifest summaries now say that steps can be clickable or status-only, so the existing `navigation="none"` mode is easier to find in the catalog and through the MCP server. No behavior changes.
+- 8034054: The off track of the themed `GhostSwitch` now uses `--ghost-border-strong` instead of `--ghost-border-default`. In light mode the old track was under 2:1 against the page and the thumb; it is now at least 4:1 in every shipped palette and mode, and an enabled off switch is easier to tell from a disabled one.
+- 47208f3: Themed components accept an explicit `undefined` wherever their `@ghostvue/vue` counterparts do. In an app that sets `exactOptionalPropertyTypes`, `v-model` on an empty ref was a type error on the themed `GhostScrollSpy`, `GhostInput`, `GhostPagination` and `GhostTagsInput`, and so was an undefined optional prop such as `label` or `value` on `GhostProgress`, `min` or `max` on `GhostNumberInput`, `dir` on `GhostTabs`, `GhostSegmentedControl` and `GhostToggleGroup`, or `name` on `GhostAvatar`, `GhostField` and `GhostSwitch`. Types only: nothing changes at runtime.
+- 400cdc1: `@ghostvue/themes/components` now loads in plain Node. Relative imports in the published `dist` JavaScript name their `.js` file, so a server that keeps `@ghostvue/themes` external (for example a headless-mode Nuxt app that imports a few themed components by hand) no longer fails with `ERR_MODULE_NOT_FOUND` and needs no `build.transpile` entry for this entry point. The main `@ghostvue/themes` entry still imports `default.css` and still needs a bundler or `build.transpile` during server rendering; the Nuxt guide now says so. Export names are unchanged.
+- 9f44040: Keep an inline themed `GhostToastViewport` (`:portal="false"`) inside its container. The stack took its width from the window, so in a narrow padded container, such as a card on a phone, the toasts ran past the edge and their close buttons could be cut off.
+- 5f67425: Show which row the pointer is on in light mode. Items in the themed dropdown menu, context menu, menubar and submenu, options in the listbox and rows in the tree turned from white to white on hover. They now get a light tint of the text color, as Tabs do, in light and dark mode. Disabled menu items and tree rows no longer react to the pointer. A theme can set the strength with `--ghost-state-layer-hover`.
+- Updated dependencies [1180c2b]
+- Updated dependencies [3babad0]
+- Updated dependencies [c37776f]
+- Updated dependencies [1e08276]
+- Updated dependencies [a102b36]
+- Updated dependencies [6509b46]
+- Updated dependencies [e6ce8d6]
+- Updated dependencies [c862d4c]
+- Updated dependencies [a17ba85]
+- Updated dependencies [fc96b73]
+- Updated dependencies [1c19ecd]
+- Updated dependencies [ff2227c]
+- Updated dependencies [dcaddc4]
+- Updated dependencies [2e8942d]
+- Updated dependencies [1c19ecd]
+- Updated dependencies [f6500c1]
+- Updated dependencies [dc63e23]
+- Updated dependencies [69bb72a]
+- Updated dependencies [195c841]
+- Updated dependencies [e52bb62]
+- Updated dependencies [de42db3]
+- Updated dependencies [be901a9]
+- Updated dependencies [ada9a32]
+- Updated dependencies [a244b8c]
+- Updated dependencies [0d1cf14]
+- Updated dependencies [6509b46]
+- Updated dependencies [fec6884]
+- Updated dependencies [8768c57]
+- Updated dependencies [f6f24e7]
+- Updated dependencies [2274adf]
+- Updated dependencies [6e7316a]
+- Updated dependencies [c5189de]
+- Updated dependencies [e50f3b6]
+- Updated dependencies [a4734b6]
+- Updated dependencies [5771244]
+- Updated dependencies [25d02f0]
+- Updated dependencies [5771244]
+- Updated dependencies [9107e13]
+- Updated dependencies [1a7b5b8]
+- Updated dependencies [1c19ecd]
+- Updated dependencies [65de4eb]
+- Updated dependencies [7e8424b]
+- Updated dependencies [6509b46]
+- Updated dependencies [f85626a]
+- Updated dependencies [31475a9]
+- Updated dependencies [f6500c1]
+- Updated dependencies [fec6884]
+- Updated dependencies [6f50957]
+- Updated dependencies [46fa229]
+- Updated dependencies [cefe678]
+- Updated dependencies [cefe678]
+- Updated dependencies [6010a76]
+- Updated dependencies [2e8942d]
+- Updated dependencies [651b28c]
+- Updated dependencies [f6500c1]
+- Updated dependencies [5771244]
+- Updated dependencies [f6f24e7]
+- Updated dependencies [1180c2b]
+- Updated dependencies [25851e8]
+- Updated dependencies [b8abcde]
+- Updated dependencies [df9a400]
+- Updated dependencies [4f22ffa]
+- Updated dependencies [50277a6]
+- Updated dependencies [92b1cc8]
+- Updated dependencies [9a69ec3]
+- Updated dependencies [1c19ecd]
+- Updated dependencies [d068db7]
+- Updated dependencies [579cafe]
+- Updated dependencies [2e8942d]
+- Updated dependencies [682b51e]
+- Updated dependencies [a333e23]
+- Updated dependencies [f6f24e7]
+- Updated dependencies [eea086e]
+- Updated dependencies [17f0dde]
+- Updated dependencies [0a0691b]
+- Updated dependencies [cefe678]
+- Updated dependencies [2274adf]
+- Updated dependencies [0c4b17e]
+- Updated dependencies [cefe678]
+- Updated dependencies [651b28c]
+- Updated dependencies [6509b46]
+- Updated dependencies [47533c5]
+  - @ghostvue/vue@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
