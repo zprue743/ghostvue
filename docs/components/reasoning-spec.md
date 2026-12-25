@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the GhostReasoning specification (R1–R8) for 0.9.0 on 2026-12-25, with the changes from an independent review applied. The specification was merged in PR #1083: https://github.com/zprue743/ghostvue/pull/1083. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -41,8 +43,8 @@ unresolvedQuestions: []
 # GhostReasoning specification
 
 > [!NOTE]
-> **Status:** Proposed. Nothing is built until a maintainer approves
-> this contract. Rules are numbered R1 to R8 so tests and reviews can cite them.
+> **Status:** Approved on 2026-12-25 by zprue743 for `0.9.0`. Rules are numbered R1 to R8
+> so tests and reviews can cite them.
 
 ## Purpose and user problems
 
