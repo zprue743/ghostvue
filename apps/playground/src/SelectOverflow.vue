@@ -13,6 +13,7 @@ import * as headless from '@ghostvue/vue'
  * - `width`: trigger width in pixels; its content width when absent.
  * - `count`, `selected`: number of options and the selected ones.
  * - `multiple`, `open`, `headless`: present to turn the variant on.
+ * - `nested`: the options scroll in the app's own box inside the list.
  * - `placement`: passed to the content; its own default when absent.
  *
  * Options match typeahead by number, because Space in a query selects.
@@ -25,6 +26,7 @@ const count = Number(query.get('count') ?? 50)
 const selected = (query.get('selected') ?? '40').split(',')
 const multiple = query.has('multiple')
 const isHeadless = query.has('headless')
+const isNested = query.has('nested')
 const placement = query.get('placement') as headless.GhostSelectPlacement | null
 
 const parts = isHeadless ? headless : themed
@@ -54,17 +56,19 @@ const contentProps = placement ? { placement } : {}
         :is="parts.GhostSelectContent"
         v-bind="contentProps"
         data-testid="overflow-content"
-        :class="{ 'app-list': isHeadless }"
+        :class="{ 'app-list': isHeadless && !isNested }"
       >
-        <component
-          :is="parts.GhostSelectOption"
-          v-for="index in count"
-          :key="index"
-          :value="String(index)"
-          :text-value="String(index)"
-        >
-          Option {{ index }}
-        </component>
+        <div :class="isNested ? 'app-scroller' : 'no-box'" role="presentation">
+          <component
+            :is="parts.GhostSelectOption"
+            v-for="index in count"
+            :key="index"
+            :value="String(index)"
+            :text-value="String(index)"
+          >
+            Option {{ index }}
+          </component>
+        </div>
       </component>
     </component>
   </div>
@@ -83,6 +87,16 @@ const contentProps = placement ? { placement } : {}
   box-sizing: border-box;
   inline-size: var(--ghost-select-trigger-width);
   max-block-size: min(20rem, var(--ghost-select-available-height));
+  overflow: auto;
+}
+
+.no-box {
+  display: contents;
+}
+
+.app-scroller {
+  background: Canvas;
+  max-block-size: var(--ghost-select-available-height);
   overflow: auto;
 }
 </style>

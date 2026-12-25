@@ -184,6 +184,28 @@ test.describe('GhostSelect long lists', () => {
     expect(await content.evaluate((node) => node.scrollTop)).toBe(0)
   })
 
+  test('a resize keeps the place in a scroller inside the list', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openPage(page, playgroundUrl, 'headless&nested&top=150')
+    const { trigger, content, option } = parts(page)
+    await trigger.click()
+    await expect(option('Option 40')).toBeFocused()
+    await expectOptionInList(page, 'Option 40')
+    // Away from the focused option, which would otherwise be revealed again.
+    const scroller = content.locator('.app-scroller')
+    await scroller.evaluate((node) => {
+      node.scrollTop = 60
+    })
+    const heightBefore = await scroller.evaluate((node) => node.clientHeight)
+    await page.setViewportSize({ width: 1000, height: 420 })
+    await expect
+      .poll(() => scroller.evaluate((node) => node.clientHeight))
+      .toBeLessThan(heightBefore)
+    expect(await scroller.evaluate((node) => node.scrollTop)).toBe(60)
+  })
+
   test('a multiple select opens on its first selected option and stays put on toggle', async ({
     page,
     playgroundUrl,

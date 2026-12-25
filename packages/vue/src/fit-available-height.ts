@@ -45,8 +45,8 @@ export function fitAvailableHeight(
     const item = options.activeItem(surface)
     return {
       used: false,
-      // The surface scrolls, or the list directly inside it.
-      offsets: [surface, ...surface.children]
+      // An app can cap a box of its own, at any depth, with the property.
+      offsets: [surface, ...surface.querySelectorAll('*')]
         .filter((element) => element.scrollTop > 0)
         .map((element) => ({ element, top: element.scrollTop })),
       revealedItem: item && isRevealedInContainer(item, surface) ? item : null,
