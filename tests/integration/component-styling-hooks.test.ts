@@ -60,7 +60,6 @@ const pendingStylingHooks = new Set([
   'GhostDataGrid',
   'GhostFileUpload',
   'GhostGantt',
-  'GhostLineChart',
   'GhostScheduler',
 ])
 
@@ -401,6 +400,34 @@ async function openContextAndFocusOverlays(
 }
 
 /*
+ * A chart's readout and the guide behind the inspected value render only while
+ * a value is inspected, by hover or by focus. Each bar and line chart's Tab
+ * stop cell is focused once, the keyboard path to the same readout a pointer
+ * shows, and the tree is walked while it is open.
+ */
+const charts = new Set<unknown>([
+  headless.GhostBarChart,
+  headless.GhostLineChart,
+])
+
+async function inspectChartValues(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const chart of rootElementsOf(root.subTree, charts)) {
+    const cell = chart.querySelector<HTMLElement>(
+      '[role="gridcell"][tabindex="0"]',
+    )
+    if (!cell) continue
+    cell.focus()
+    await flushPromises()
+    walk(root.subTree, example)
+    cell.blur()
+    await flushPromises()
+  }
+}
+
+/*
  * Some parts render only after a native `invalid` event, such as
  * GhostDatePickerContent's error summary, which appears when a required input
  * fails validation while the dialog is open. After the expand pass, each form
@@ -500,6 +527,20 @@ function clickUntilGone(selector: string): ExampleStep {
   }
 }
 
+/** Clicks the checkbox inside the label whose text starts with `text`. */
+function toggle(text: string): ExampleStep {
+  return () => {
+    const label = [...document.body.querySelectorAll('label')].find((element) =>
+      element.textContent.trim().startsWith(text),
+    )
+    const input = label?.querySelector<HTMLInputElement>(
+      'input[type="checkbox"]',
+    )
+    if (!input) throw new Error(`No checkbox labeled ${text}`)
+    input.click()
+  }
+}
+
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
   /*
    * Ask to move Crash on save to Done, then close the dialog while the request
@@ -511,6 +552,11 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  /*
+   * Charting an empty response stands in for a source that returned nothing,
+   * so the line chart shows its empty state.
+   */
+  'line-chart/weekly-closures': [toggle('Chart an empty response')],
   /*
    * Changing Plan from "is" to "is any of" keeps the single choice, which the
    * list editor cannot show, so it is printed as value text. This example
@@ -615,6 +661,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       walk(root.subTree, id)
       await expandCollapsedControls(root, id)
       await openContextAndFocusOverlays(root, id)
+      await inspectChartValues(root, id)
       await requestFormValidation(root, id)
       await publishExampleToasts(root, id)
       await runExampleSteps(root, id)
