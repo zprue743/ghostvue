@@ -303,21 +303,25 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   function onThumbKeydown(index: 0 | 1, event: KeyboardEvent): void {
-    if (ignoresInput() || event.defaultPrevented) return
+    // Alt, Control and Meta combinations are browser and system shortcuts.
+    if (
+      ignoresInput() ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return
+    }
     const move = movementForKey(event.key)
     if (move === undefined) return
     event.preventDefault()
-    const { min, max } = bounds.value
-    const current = thumbValueAt(index)
-    if (move === 'min') {
-      setThumbValue(index, min)
-      return
-    }
-    if (move === 'max') {
-      setThumbValue(index, max)
-      return
-    }
-    setThumbValue(index, current + move)
+    setThumbValue(
+      index,
+      typeof move === 'string'
+        ? bounds.value[move]
+        : thumbValueAt(index) + move,
+    )
   }
 
   function thumbValueAt(index: 0 | 1): number {
@@ -615,12 +619,13 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     void nextTick(() => {
       const root = toValue(options.root)
       if (!root) return
+      const props = inputProps.value
+      // Slot content comes before the slider's own inputs and may hold others.
       const inputs = root.querySelectorAll<HTMLInputElement>(
         'input[type="hidden"]',
       )
-      const props = inputProps.value
       inputs.forEach((input, index) => {
-        const next = props[index]
+        const next = props[index - inputs.length + props.length]
         if (!next) return
         if (input.value !== next.value) input.value = next.value
       })

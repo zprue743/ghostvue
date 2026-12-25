@@ -293,7 +293,8 @@ vertical one ignores `ArrowLeft` / `ArrowRight`. This is narrower than the APG
 slider pattern, which maps both arrow pairs in every orientation; the choice
 is recorded as a non-blocking question in this spec's frontmatter. Arrow keys
 do **not** move focus between thumbs; Tab moves to the next thumb in range
-mode. Disabled thumbs ignore every key. A consumer `keydown` listener cannot
+mode. Keys pressed with Alt, Control, or Meta stay with the browser. Disabled
+thumbs ignore every key. A consumer `keydown` listener cannot
 be attached to a thumb (listeners fall through to the root, where the event
 bubbles after the thumb has handled it).
 

@@ -83,6 +83,62 @@ describe('GhostTagsInput', () => {
     expect(wrapper.emitted('update:modelValue') ?? []).toHaveLength(2)
   })
 
+  it('commits a delimiter that arrives as text without a usable key', async () => {
+    const { wrapper, entry } = editor({
+      defaultValue: ['old'],
+      delimiters: [','],
+    })
+    // On-screen keyboards such as Android's report every key as code 229.
+    async function type(text: string, init: InputEventInit = {}) {
+      const { element } = entry
+      const start = element.selectionStart ?? element.value.length
+      const end = element.selectionEnd ?? start
+      await entry.trigger('keydown', { key: 'Unidentified', keyCode: 229 })
+      element.setRangeText(text, start, end, 'end')
+      element.dispatchEvent(
+        new InputEvent('input', {
+          bubbles: true,
+          data: text,
+          inputType: 'insertText',
+          ...init,
+        }),
+      )
+      await nextTick()
+    }
+    const emitted = (): unknown[] => wrapper.emitted('update:modelValue') ?? []
+
+    // A blank entry ignores the separator, as it does for the comma key.
+    await type(',')
+    expect(entry.element.value).toBe('')
+    expect(emitted()).toEqual([])
+
+    await type('new')
+    await type(',')
+    expect(emitted()).toEqual([[['old', 'new']]])
+    expect(entry.element.value).toBe('')
+
+    // A duplicate stays in the entry, without the separator.
+    await type('old')
+    await type(',')
+    expect(entry.element.value).toBe('old')
+    expect(wrapper.get('[role=status]').text()).toBe('old already exists.')
+
+    // Everywhere else the separator is ordinary text.
+    entry.element.setSelectionRange(1, 1)
+    await type(',')
+    expect(entry.element.value).toBe('o,ld')
+    entry.element.setSelectionRange(1, 4)
+    await type(',')
+    expect(entry.element.value).toBe('o,')
+    await type(';')
+    expect(entry.element.value).toBe('o,;')
+    await type(',', { isComposing: true })
+    expect(entry.element.value).toBe('o,;,')
+    await type(',', { inputType: 'insertFromDrop' })
+    expect(entry.element.value).toBe('o,;,,')
+    expect(emitted()).toHaveLength(1)
+  })
+
   it('preserves native paste and Enter on empty drafts, and leaves IME in charge', async () => {
     const { wrapper, entry } = editor()
     expect(paste(entry.element, 'one,two').defaultPrevented).toBe(false)

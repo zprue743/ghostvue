@@ -178,9 +178,11 @@ locale rules (`notation: 'standard'` across `decimal`, `currency`, `percent`, an
 digits and bidi/sign/affix literals, and validating locale grouping when
 present), clamped to `min`/`max`, committed, and reformatted. An empty draft
 commits `null`. Invalid drafts (including malformed grouping) revert to the
-last committed value without emit. With any other `notation` (`compact`,
-`scientific`, `engineering`) the value still formats and steps, but typed
-drafts cannot be parsed and always revert.
+last committed value without emit. Full-width digits, signs and separators
+(`１，２３４．５`), which East Asian input methods enter, parse like their ASCII
+forms. With any other `notation` (`compact`, `scientific`, `engineering`) the
+value still formats and steps, but typed drafts cannot be parsed and always
+revert.
 
 Do not synchronously restore the spinbutton DOM after emit while controlled;
 reconcile on `nextTick` only when the parent ignored the emit, matching
@@ -275,6 +277,9 @@ On the spinbutton (enabled, not readonly):
 - `Enter`: commit the typed draft (parse, clamp, reformat). The key is not
   prevented, so an owning form still gets the browser's implicit submission
   after the commit.
+- Keys pressed with Alt, Control, or Meta, and keys that belong to an active
+  input method: native text editing, no step or commit. `Enter` with a modifier
+  still commits
 - Printable input follows native text editing until blur or `Enter` commits
 
 Disabled: no edits. Readonly: focus and selection only; no key steps or

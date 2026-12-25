@@ -278,6 +278,37 @@ describe('GhostSlider', () => {
     ).toHaveLength(0)
   })
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves %s combinations to the browser',
+    async (modifier) => {
+      const wrapper = mount(GhostSlider, {
+        props: { defaultValue: 50 },
+        attrs: { 'aria-label': 'Volume' },
+      })
+      const thumb = wrapper.get<HTMLElement>('[role="slider"]')
+      for (const key of [
+        'ArrowLeft',
+        'ArrowRight',
+        'PageUp',
+        'PageDown',
+        'Home',
+        'End',
+      ]) {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+          [modifier]: true,
+        })
+        thumb.element.dispatchEvent(event)
+        await nextTick()
+        expect(event.defaultPrevented, key).toBe(false)
+      }
+      expect(thumb.attributes('aria-valuenow')).toBe('50')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    },
+  )
+
   it('maps vertical arrow keys to value changes', async () => {
     const model = ref(50)
     const wrapper = mount({
@@ -443,6 +474,37 @@ describe('GhostSlider', () => {
     expect(inputs[0]?.attributes('value')).toBe('10')
     expect(inputs[1]?.attributes('name')).toBe('max')
     expect(inputs[1]?.attributes('value')).toBe('90')
+  })
+
+  it('does not write its value into hidden inputs from the slot', async () => {
+    const wrapper = mount(GhostSlider, {
+      props: {
+        range: true,
+        modelValue: [10, 90] as const,
+        name: 'min',
+        nameMax: 'max',
+      },
+      attrs: { 'aria-label': 'Band' },
+      slots: {
+        default: () => [
+          h('input', { type: 'hidden', name: 'unit', value: 'kg' }),
+          h('span', h('input', { type: 'hidden', name: 'id', value: 'a1' })),
+        ],
+      },
+    })
+    await wrapper.setProps({ modelValue: [20, 80] })
+    await nextTick()
+
+    expect(
+      wrapper
+        .findAll<HTMLInputElement>('input[type="hidden"]')
+        .map(({ element }) => [element.name, element.value]),
+    ).toEqual([
+      ['unit', 'kg'],
+      ['id', 'a1'],
+      ['min', '20'],
+      ['max', '80'],
+    ])
   })
 
   it('exposes the root element from a template ref', () => {

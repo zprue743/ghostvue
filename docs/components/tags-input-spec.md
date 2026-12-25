@@ -211,6 +211,8 @@ Blur and Tab preserve the draft without committing or sending an update.
   at the end of the text with no selection. Apply the same trim and duplicate
   rules as Enter. A separator with a blank draft at that position is ignored
   and consumed. At other caret positions leave ordinary text editing intact.
+  An on-screen keyboard that types the separator without a usable key name, as
+  on Android, follows the same rules.
 - **Paste:** With no configured separator, paste is native editing. When a
   paste contains a configured delimiter, replace the selected draft range
   with the clipboard text, split the result on configured delimiters, trim

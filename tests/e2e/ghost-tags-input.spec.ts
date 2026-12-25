@@ -72,6 +72,30 @@ test('TagsInput navigates and removes tags with real focus @cross-browser', asyn
   await expect(status).toHaveText('again removed.')
 })
 
+test('TagsInput commits a delimiter that an on-screen keyboard types @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.goto(`${playgroundUrl}/examples.html?id=tags-input/headless-field`)
+  const entry = page.getByRole('textbox', { name: 'Skills' })
+  await entry.focus()
+
+  // `insertText` sends input events without key events, like Android keyboards.
+  await page.keyboard.insertText('Nuxt')
+  await expect(entry).toHaveValue('Nuxt')
+  await page.keyboard.insertText(',')
+  await expect(
+    page.getByRole('button', { name: 'Remove Nuxt', exact: true }),
+  ).toBeVisible()
+  await expect(entry).toHaveValue('')
+  await expect(entry).toBeFocused()
+
+  await page.keyboard.insertText('Vue')
+  await page.keyboard.insertText(',')
+  await expect(entry).toHaveValue('Vue')
+  await expect(page.getByRole('status')).toHaveText('Vue already exists.')
+})
+
 test('TagsInput saves and resets committed form values and passes axe', async ({
   page,
   playgroundUrl,

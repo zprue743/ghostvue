@@ -470,6 +470,44 @@ describe('useGhostNumberInput round-trip parsing contract', () => {
     signedWrapper.unmount()
   })
 
+  it('parses full-width digits, signs and separators', async () => {
+    const amount = ref<number | null>(5)
+    const locale = ref('ja-JP')
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(GhostNumberInput, {
+              modelValue: amount.value,
+              locale: locale.value,
+              'onUpdate:modelValue': (next: number | null) => {
+                amount.value = next
+              },
+            })
+        },
+      }),
+      { attachTo: document.body },
+    )
+
+    await commitValue(wrapper, '１２')
+    expect(amount.value).toBe(12)
+    await commitValue(wrapper, '－１，２３４．５')
+    expect(amount.value).toBe(-1234.5)
+    await commitValue(wrapper, '＋７', 'enter')
+    expect(amount.value).toBe(7)
+    // Grouping is still validated.
+    await commitValue(wrapper, '１，２')
+    expect(amount.value).toBe(7)
+
+    // The separators keep the meaning the locale gives them.
+    locale.value = 'de-DE'
+    await nextTick()
+    await commitValue(wrapper, '１．２３４，５')
+    expect(amount.value).toBe(1234.5)
+
+    wrapper.unmount()
+  })
+
   it('validates locale grouping and rejects malformed grouping or garbage', async () => {
     const de = ref<number | null>(12)
     const deWrapper = mount(
