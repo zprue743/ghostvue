@@ -45,7 +45,7 @@ sections:
   compatibility:
     applicable: true
 unresolvedQuestions:
-  - question: '`GhostCollapsibleTrigger` drops a consumer `tabindex` or `role` on the default `<button>` host and on a component host; only a non-button string host honors them. Forward both on every host, or keep the restriction as the documented contract.'
+  - question: '`GhostCollapsibleTrigger` drops a consumer `role` on the default `<button>` host and on a component host; only a non-button string host honors it. Forward it on every host, or keep the restriction as the documented contract.'
     blocking: false
     reviewer: zprue743
 ---
@@ -139,9 +139,9 @@ component-owned exceptions:
 - Trigger: `aria-expanded`, `aria-controls`, `data-part`, and `data-state`
   are always set by the component. A consumer `id` is used and becomes the
   panel's `aria-labelledby` target. `type` is honored on a `<button>` or
-  component host. `role` and `tabindex` are honored only on a non-button
-  element host; on the default `<button>` and on a component host they are
-  dropped (see [Open architectural questions](#open-architectural-questions)).
+  component host. `tabindex` is kept on every host. `role` is honored only on a
+  non-button element host; on the default `<button>` and on a component host it
+  is dropped (see [Open architectural questions](#open-architectural-questions)).
   Consumer `click` and `keydown` listeners are called by the trigger, not
   attached natively (see the disabled rules below).
 - Content: `data-part` and `data-state` are always set by the component. A
@@ -240,7 +240,8 @@ Follows
 - **Component host (`as` is a component):** when the component renders a
   `<button>` (for example `GhostButton`), native activation applies;
   otherwise the trigger handles `Enter` and `Space` as above. The trigger does
-  not add `role` or `tabindex` to a component host.
+  not add `role` or `tabindex` to a component host, but it passes on a consumer
+  `tabindex`.
 - **Content:** no roving keys; focus moves normally through focusable descendants
   when the panel is open and visible.
 
@@ -330,11 +331,11 @@ None for the minimal disclosure scope; accordion coordination is explicitly
 out of scope and lives in `GhostAccordion`.
 
 One point is recorded in the frontmatter as non-blocking: the trigger drops
-a consumer `tabindex` or `role` on the default `<button>` host and on a
-component host. A consumer therefore cannot take a button trigger out of the
-tab order with `tabindex="-1"`. The options are to forward both attributes
-on every host (the public API standard's default for native attributes) or
-to keep the restriction as written above.
+a consumer `role` on the default `<button>` host and on a component host. The
+options are to forward it on every host (the public API standard's default for
+native attributes) or to keep the restriction as written above. The same
+question about `tabindex` is settled: every host keeps it, so a widget that
+manages focus itself can take the trigger out of the tab order.
 
 ## Content variant amendment {#content-variant-amendment}
 

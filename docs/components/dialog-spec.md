@@ -233,6 +233,8 @@ Follows WAI-ARIA APG Dialog (Modal) and Alert Dialog patterns:
 - `GhostDialogTrigger`: `type="button"` (when `as="button"`),
   `aria-haspopup="dialog"`, `aria-expanded="true" | "false"`,
   `aria-controls="<contentId>"`, `data-part="trigger"`, `data-state`.
+  A consumer `tabindex` is kept on every host, so a widget that manages focus
+  itself can take the trigger out of the Tab order.
 - `GhostDialogOverlay`: `aria-hidden="true"`, `data-part="overlay"`,
   `data-state="open"`.
 - `GhostDialogContent`: `role="dialog" | "alertdialog"`,

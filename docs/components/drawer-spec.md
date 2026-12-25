@@ -268,7 +268,9 @@ Follows the WAI-ARIA APG Dialog (Modal) and Alert Dialog patterns.
 
 - `GhostDrawerTrigger`: `type="button"` (when `as="button"`),
   `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls="<contentId>"`,
-  `data-part="trigger"`, `data-state`, `data-side`.
+  `data-part="trigger"`, `data-state`, `data-side`. A consumer `tabindex` is
+  kept on every host, so a widget that manages focus itself can take the
+  trigger out of the Tab order.
 - `GhostDrawerOverlay`: `aria-hidden="true"`, `data-part="overlay"`,
   `data-state="open"`, `data-side`.
 - `GhostDrawerContent`: `role="dialog" | "alertdialog"`, `aria-modal="true"`

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.1.0",
+  "scope": "package",
+  "packages": [
+    {
+      "name": "@ghostvue/themes",
+      "version": "0.9.0",
+      "importPaths": ["@ghostvue/themes", "@ghostvue/themes/components"],
+      "exports": ["GhostDatePicker", "GhostForm"]
+    }
+  ],
+  "components": [],
+  "recipes": [
+    {
+      "specifier": "@ghostvue/themes/recipes/board.css",
+      "family": "board",
+      "includedInDefault": true,
+      "scope": "global",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        }
+      ]
+    }
+  ]
+}

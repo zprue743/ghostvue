@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0.0",
+  "scope": "package",
+  "packages": [
+    {
+      "name": "@ghostvue/vue",
+      "version": "0.8.0"
+    }
+  ],
+  "components": []
+}

@@ -81,7 +81,7 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > region. The headless API does not change. See the
 > [Status tone amendment](#toast-status-tone-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** success and warning
+> **Amendment (approved 2026-12-25, not implemented):** success and warning
 > types, timed action toasts, stack placement, a portal target, swipe to dismiss
 > and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
 > Everything above that section describes what ships today.
@@ -108,7 +108,7 @@ SSR and multi-provider trees stay isolated.
 - Rich two-way chat, inbox, or notification center UX (history, grouping, read
   state, pagination).
 - Swipe-to-dismiss gestures in v1 (pointer dismiss uses an explicit close
-  control). An opt-in is [proposed](#toast-swipe).
+  control). An opt-in is [approved](#toast-swipe).
 - Replacing page-level `aria-live` regions owned by other widgets (for example
   `GhostFileUpload` batch announcers).
 - A parallel styling-hooks vocabulary beyond ADR 0004 (`data-part`, class,
@@ -984,10 +984,12 @@ option first, with the alternative considered.
   restyle an error, and a behavior rule attached to a visual prop, which the
   InlineAlert precedent avoids.
 
-## Timing, placement and dismissal (proposed) {#toast-behavior-amendment}
+## Timing, placement and dismissal (approved) {#toast-behavior-amendment}
 
-> **Proposed 2026-12-25, not approved and not implemented.** Each part can be
-> approved or declined by itself.
+> **Approved by @zprue743 on 2026-12-25, not implemented.** All five parts merged in
+> [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) are accepted as
+> written, with decisions [T8–T12](#toast-behavior-decisions). Where a part replaces
+> earlier approved text, that text describes what ships until the part is built.
 
 | Part                                     | What an app can do that it cannot do today                        | New public API                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -1248,9 +1250,9 @@ VoiceOver checks of the announcements stay manual and are not done yet.
 - `aria-label`, roles, the queue, `limit`, Escape, focus return and server rendering
   do not change.
 
-### Decisions for review {#toast-behavior-decisions}
+### Decisions {#toast-behavior-decisions}
 
-| ID  | Proposed                                              | Alternative                                                                                                                         |
+| ID  | Approved                                              | Alternative                                                                                                                         |
 | --- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | T8  | `success` and `warning` are types                     | A themed `tone` option on `toast()`. Headless and themed `useGhostToast` would then differ                                          |
 | T9  | A `duration` works on actions, never on errors        | Also on errors. An app that sets one duration for everything would lose its error messages, which today persist                     |

@@ -467,7 +467,8 @@ export function useDialogTriggerPart(
   })
 
   const triggerAttrs = computed(() => ({
-    ...restAttrs(['id', 'type', 'role', 'tabindex', 'onClick', 'onKeydown']),
+    // `tabindex` is not listed, so every host keeps a given one.
+    ...restAttrs(['id', 'type', 'role', 'onClick', 'onKeydown']),
     id: triggerId.value,
     'aria-haspopup': options.haspopup ?? 'dialog',
     'aria-expanded': String(context.isOpen.value),
@@ -1032,9 +1033,10 @@ export function useDialogContentPart(
     }
 
     if (presence.isExiting.value) {
-      // Focus has already been restored by the time this render commits; the
-      // departing surface leaves the accessibility tree and hit-testing. A
-      // consumer `inert` is passed through above and returns on reopen.
+      // The departing surface leaves the accessibility tree and hit-testing.
+      // Focus is restored right after this render, in the same flush, so the
+      // opener is judged as it is after the close. A consumer `inert` is passed
+      // through above and returns on reopen.
       result.inert = true
       const { style: consumerStyle } = attrs
       result.style = [consumerStyle, { pointerEvents: 'none' }]

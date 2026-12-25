@@ -270,7 +270,9 @@ accessors, object values, or key callbacks.
 
 - `GhostSelectTrigger`: `role="combobox"`, `aria-haspopup="listbox"`,
   `aria-expanded`, `aria-controls` → listbox id, optional `aria-invalid`,
-  `aria-required` when root `required`.
+  `aria-required` when root `required`. A consumer `tabindex` is
+  kept on every host, so a widget that manages focus itself can take the
+  trigger out of the Tab order.
 - `GhostSelectContent`: `role="listbox"` and `aria-labelledby` → trigger id
   unless overridden. While open the listbox container has `tabindex="-1"`.
   While closed it has no `tabindex` and carries `aria-hidden="true"` and

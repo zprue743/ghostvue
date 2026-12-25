@@ -6,6 +6,8 @@ GhostVue exposes a **local, read-only** [Model Context Protocol](https://modelco
 It serves all five v1 tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
+An [approved 2.0.0 contract](../plans/mcp-compact-protocol.md) with compact
+default answers is planned for 0.9.0; it is not implemented yet.
 For the order an agent should call the tools in, from a feature request to
 working example source, see the
 [discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.

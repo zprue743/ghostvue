@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostBoard",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "GhostBoard fixture.",
+  "summary": "GhostBoard fixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "card",
+      "receivesBindings": true,
+      "props": [],
+      "description": "Card content."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "typeParameters": [
+    {
+      "name": "TCard",
+      "constraint": "BoardCard",
+      "description": "Card record, inferred from the cards prop."
+    }
+  ]
+}

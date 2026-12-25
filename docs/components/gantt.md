@@ -137,6 +137,31 @@ announces why ("Design changed to June 2 to June 4. Move canceled." or
 
 Edit dates stays the keyboard path and the precise one on touch screens.
 
+## Undo and redo {#undo}
+
+Your app accepts each change, so it is also the one that knows what to undo. Keep
+the dates before and after every request you accept.
+
+<GhostExample id="gantt/undo" />
+
+Drag **Design** or change it with **Edit dates**, then press `Ctrl`+`Z` (`Command`+`Z`
+on a Mac) in the chart, or **Undo Design**. `Ctrl`+`Shift`+`Z` and `Ctrl`+`Y` redo it.
+
+- **Store the edit, derive the rest.** A step holds the one task the person changed.
+  Release spans its children by this page's rule, so the page works it out again
+  after each undo. If your app also moves other tasks when it accepts a request,
+  store those in the same step, so that one undo restores them all.
+- **Check before you restore.** Press **Teammate moves Build** after you moved Build
+  yourself. Undo then refuses, because restoring the old dates would discard the
+  teammate's change. Changes from other people add no step.
+- **Say what happened.** An undo answers no request, so the chart does not announce
+  it. The page does, with `announce()`.
+- **Keep focus.** With nothing left to undo, the button is `aria-disabled` and not
+  `disabled`, so a keyboard user who pressed it is not sent back to the page.
+
+If you save each change on a server, treat an undo as a new change there too, and
+restore the dates only when the server has accepted it.
+
 ## Selection {#selection}
 
 Rows have no selection state unless you bind `v-model:selected`. Then `Space`

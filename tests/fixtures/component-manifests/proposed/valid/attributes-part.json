@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostTable",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "GhostTable fixture.",
+  "summary": "GhostTable fixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "host": {
+    "kind": "dynamic",
+    "attributesPart": "root"
+  }
+}
