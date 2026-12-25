@@ -955,3 +955,21 @@ GhostTagGroup has no accessible name, so screen readers announce an unnamed list
 
 Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
 
+<!-- Reserved range GHOST210–GHOST229: Layout and feedback components -->
+
+## GHOST210
+
+**Warning:** GhostMeter without an accessible name
+
+GhostMeter has no accessible name, so a value such as "94%" is announced without what it measures. Pass aria-labelledby with the id of visible text, or aria-label.
+
+Related: [./components/meter.md#name](./components/meter.md#name)
+
+## GHOST211
+
+**Warning:** GhostMeter numbers cannot be used
+
+GhostMeter cannot use its input: {problems}. Without a usable value, min and max it renders an empty track that assistive technology skips; a threshold is ignored. When a measurement can be missing, render your own text instead of the meter.
+
+Related: [./components/meter.md#missing-values](./components/meter.md#missing-values)
+

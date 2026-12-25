@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostMeter",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless meter for one measurement in a known range. It renders role=meter with a clamped value, a value text that gets the real number, and an indicator whose inline size is the share of the range. low, high and optimum follow the native <meter> and set data-level. Numbers that cannot be measured give an empty track without a role. useGhostMeter returns the same attributes and the resolved measurement for custom markup. For tasks that finish, use GhostProgress.",
+  "summary": "Measurement in a known range, such as storage used.",
+  "props": [
+    {
+      "name": "high",
+      "type": "number",
+      "required": false,
+      "description": "Values above it are in the high part of the range. Omitted, it is `max`.",
+      "deprecated": false
+    },
+    {
+      "name": "low",
+      "type": "number",
+      "required": false,
+      "description": "Values below it are in the low part of the range. Omitted, it is `min`.",
+      "deprecated": false
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "default": 100,
+      "required": false,
+      "description": "Upper end of the range. Must be above `min`.",
+      "deprecated": false
+    },
+    {
+      "name": "min",
+      "type": "number",
+      "default": 0,
+      "required": false,
+      "description": "Lower end of the range.",
+      "deprecated": false
+    },
+    {
+      "name": "optimum",
+      "type": "number",
+      "required": false,
+      "description": "The best value. It only decides which part is the good one. Omitted, it is\nthe middle of the range.",
+      "deprecated": false
+    },
+    {
+      "name": "value",
+      "type": "number",
+      "required": true,
+      "description": "The measurement. The bar and `aria-valuenow` are clamped to the range; the\ntext gets the real number. When it is not a finite number, the meter shows\nan empty track without a role.",
+      "deprecated": false
+    },
+    {
+      "name": "valueText",
+      "type": "((context: GhostMeterContext) => string) | string",
+      "required": false,
+      "description": "`aria-valuetext`. A string replaces the default, the rounded percentage. A\nfunction gets the resolved numbers and the level.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The element with role=meter after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The track and the element with role=meter. Consumer attributes land here."
+      },
+      {
+        "name": "indicator",
+        "description": "The fill. Its inline-size is set inline, from the inline start."
+      }
+    ],
+    "states": [
+      {
+        "name": "unknown",
+        "description": "On the root when value, min or max cannot be used. The root then has no role, and the track is empty."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-level",
+        "values": [
+          "optimum",
+          "suboptimum",
+          "critical"
+        ],
+        "description": "On the root: how good the value is. Absent when neither low nor high is set."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "meter",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/meter/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-valuemin",
+      "aria-valuemax",
+      "aria-valuenow"
+    ]
+  },
+  "examples": [
+    "meter/headless",
+    "meter/composable"
+  ],
+  "spec": {
+    "path": "docs/components/meter-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
