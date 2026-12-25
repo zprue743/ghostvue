@@ -1,6 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref, type Ref, type VNode } from 'vue'
+import {
+  createCommentVNode,
+  defineComponent,
+  h,
+  ref,
+  type Ref,
+  type VNode,
+} from 'vue'
 
 import GhostContextMenu from './GhostContextMenu.vue'
 import GhostContextMenuCheckboxItem from './GhostContextMenuCheckboxItem.vue'
@@ -654,5 +661,61 @@ describe.each(families)('$name item parts (shared contract)', (family) => {
 
     expect(consumer).not.toHaveBeenCalled()
     expect(open.value).toBe(false)
+  })
+
+  it('matches typeahead on the label after a decorative check mark', async () => {
+    await mountMenu(family, ref(true), () => [
+      family.Item({ 'data-testid': 'item' }, () => 'New'),
+      family.CheckboxItem(
+        { 'data-testid': 'checkbox', defaultChecked: true },
+        () => [
+          h('span', { 'aria-hidden': 'true' }, '✓'),
+          // What an unmet `v-if` leaves in the DOM.
+          createCommentVNode('v-if'),
+          h('b', 'Unread'),
+        ],
+      ),
+    ])
+    const host = byTestId('item')
+    host.focus()
+
+    keydown(host, { key: 'u' })
+
+    expect(document.activeElement).toBe(byTestId('checkbox'))
+  })
+
+  it('types Space into an active typeahead query instead of toggling a checkbox item', async () => {
+    const onChecked = vi.fn()
+    await mountMenu(family, ref(true), () => [
+      family.CheckboxItem(
+        { 'data-testid': 'toolbar', 'onUpdate:checked': onChecked },
+        () => 'Show toolbar',
+      ),
+      family.CheckboxItem(
+        { 'data-testid': 'sidebar', 'onUpdate:checked': onChecked },
+        () => 'Show sidebar',
+      ),
+    ])
+    const toolbar = byTestId('toolbar')
+    toolbar.focus()
+
+    vi.useFakeTimers()
+    try {
+      for (const key of ['s', 'h', 'o', 'w']) {
+        keydown(document.activeElement as HTMLElement, { key })
+      }
+      const space = keydown(document.activeElement as HTMLElement, { key: ' ' })
+      expect(space.defaultPrevented).toBe(true)
+      keydown(document.activeElement as HTMLElement, { key: 's' })
+      expect(document.activeElement).toBe(byTestId('sidebar'))
+      expect(onChecked).not.toHaveBeenCalled()
+
+      // Once the query ends, Space toggles again.
+      vi.advanceTimersByTime(600)
+      keydown(byTestId('sidebar'), { key: ' ' })
+      expect(onChecked).toHaveBeenCalledExactlyOnceWith(true)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

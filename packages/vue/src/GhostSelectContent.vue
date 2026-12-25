@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { size } from '@floating-ui/dom'
 import {
   computed,
   inject,
@@ -28,10 +27,11 @@ import {
   type GhostSelectShiftOptions,
   type GhostSelectStrategy,
 } from './ghost-select'
+import { fitAvailableHeight } from './fit-available-height'
 import { isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { isImeComposing } from './is-ime-composing'
-import { isRevealedInContainer, revealInContainer } from './reveal-in-container'
+import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloatingWithMiddleware } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
@@ -109,9 +109,9 @@ function focusedOption(): HTMLElement | null {
     : null
 }
 
-// Public hooks on the open content (select spec, "List size and position
-// amendment"), so an app's own CSS can size the list like the theme does.
-const availableHeightProperty = '--ghost-select-available-height'
+// Public hook on the open content, like the available height below (select
+// spec, "List size and position amendment"), so an app's own CSS can size the
+// list like the theme does.
 const triggerWidthProperty = '--ghost-select-trigger-width'
 
 const floating = useFloatingWithMiddleware(
@@ -124,37 +124,19 @@ const floating = useFloatingWithMiddleware(
     shift: () => props.shift,
     strategy: () => props.strategy,
   },
-  {
-    // Runs after flip, so a list that fits on either side keeps its full
-    // height and a longer one gets the room of the side it opened on.
-    create: (isCurrent) =>
-      size({
-        apply({ availableHeight, elements, rects }) {
-          if (!isCurrent()) return
-          const surface = elements.floating
-          const option = focusedOption()
-          const wasRevealed =
-            option !== null && isRevealedInContainer(option, surface)
-          surface.style.setProperty(
-            availableHeightProperty,
-            `${String(Math.max(0, availableHeight))}px`,
-          )
-          surface.style.setProperty(
-            triggerWidthProperty,
-            `${String(rects.reference.width)}px`,
-          )
-          // A shorter window must not hide the option the user is on. One they
-          // already scrolled away from stays where they left it.
-          if (wasRevealed) {
-            revealInContainer(option, surface, 'nearest')
-          }
-        },
-      }),
-    cleanup(element) {
-      element.style.removeProperty(availableHeightProperty)
-      element.style.removeProperty(triggerWidthProperty)
+  fitAvailableHeight({
+    property: '--ghost-select-available-height',
+    activeItem: focusedOption,
+    onFit(surface, _availableHeight, { reference }) {
+      surface.style.setProperty(
+        triggerWidthProperty,
+        `${String(reference.width)}px`,
+      )
     },
-  },
+    onCleanup(surface) {
+      surface.style.removeProperty(triggerWidthProperty)
+    },
+  }),
 )
 
 const shouldRestoreFocus = shallowRef(true)

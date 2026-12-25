@@ -1,4 +1,4 @@
-import { size } from '@floating-ui/dom'
+import { size, type ElementRects } from '@floating-ui/dom'
 
 import { isRevealedInContainer, revealInContainer } from './reveal-in-container'
 import type { AdditionalFloatingMiddleware } from './use-floating'
@@ -14,16 +14,18 @@ interface FitAvailableHeightOptions {
   /** Runs before the surface is measured at its full height. */
   onMeasure?: (surface: HTMLElement) => void
   /** Runs while the surface still has its measured height. */
-  onFit?: (surface: HTMLElement, availableHeight: number) => void
+  onFit?: (
+    surface: HTMLElement,
+    availableHeight: number,
+    rects: ElementRects,
+  ) => void
   /** Runs once the surface has its final height. */
   onFitted?: (surface: HTMLElement) => void
   onCleanup?: (surface: HTMLElement) => void
 }
 
 interface ScrollSnapshot {
-  /** Already restored, so the next measurement takes a new one. */
-  used: boolean
-  offsets: { element: Element; top: number }[]
+  offsets: (readonly [scroller: Element, top: number])[]
   revealedItem: HTMLElement | null
 }
 
@@ -40,11 +42,10 @@ export function fitAvailableHeight(
   function takeSnapshot(surface: HTMLElement): ScrollSnapshot {
     const item = options.activeItem(surface)
     return {
-      used: false,
-      // The surface scrolls, or the list directly inside it.
-      offsets: [surface, ...surface.children]
-        .filter((element) => element.scrollTop > 0)
-        .map((element) => ({ element, top: element.scrollTop })),
+      // An app can cap a box of its own, at any depth, with the property.
+      offsets: [surface, ...surface.querySelectorAll('*')]
+        .map((scroller) => [scroller, scroller.scrollTop] as const)
+        .filter(([, top]) => top > 0),
       revealedItem: item && isRevealedInContainer(item, surface) ? item : null,
     }
   }
@@ -55,21 +56,21 @@ export function fitAvailableHeight(
       // and leave a surface scrolling that has all its room on the other one.
       // That drops the scroll position. An update that replaces an unfinished
       // one keeps its snapshot, which still has the position.
-      if (!snapshot || snapshot.used) snapshot = takeSnapshot(surface)
-      const current = snapshot
+      const current = (snapshot ??= takeSnapshot(surface))
       surface.style.setProperty(options.property, UNLIMITED)
       options.onMeasure?.(surface)
 
       return size({
-        apply({ availableHeight }) {
+        apply({ availableHeight, rects }) {
           if (!isCurrent()) return
           const height = Math.max(0, availableHeight)
-          options.onFit?.(surface, height)
+          options.onFit?.(surface, height, rects)
           surface.style.setProperty(options.property, `${String(height)}px`)
-          for (const { element, top } of current.offsets) {
-            element.scrollTop = top
+          for (const [scroller, top] of current.offsets) {
+            scroller.scrollTop = top
           }
-          current.used = true
+          // Restored, so the next measurement takes a new one.
+          snapshot = undefined
           // A shorter window must not hide the item the user is on. One they
           // already scrolled away from stays where they left it.
           if (current.revealedItem) {

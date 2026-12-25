@@ -269,6 +269,8 @@ Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
   toggle on either key without dismissing; `Escape` closes and returns focus to the
   trigger; `Tab` and `Shift+Tab` close and move to the stop after or before the
   trigger. Keys owned by an active IME composition are left to the input method.
+  Typeahead matches the item text without `aria-hidden="true"` content, such as a
+  check mark, and a space typed within a query is part of it.
 - **Name:** The trigger names the menu. Pass `aria-label` or `aria-labelledby` to
   `GhostDropdownMenuContent` to override it.
 - **Dismissal:** Outside pointer and `Escape` use `useDismissableLayer` with the

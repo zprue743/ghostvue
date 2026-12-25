@@ -133,6 +133,41 @@ test.describe('GhostSelect long lists', () => {
     await expectOptionInList(page, 'Option 40')
   })
 
+  test('the list moves back to the side where all of it fits', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openPage(page, playgroundUrl, 'top=1200&count=14&selected=2')
+    const { trigger, content, option } = parts(page)
+    // The page scrolls in the same event that grows the window. In two steps
+    // the list would first fit below, and flip from its full height.
+    const pageTop = (await trigger.boundingBox())?.y ?? 0
+    await page.evaluate((top) => {
+      window.addEventListener('resize', () => {
+        window.scrollTo(0, top - window.innerHeight * 0.7)
+      })
+    }, pageTop)
+    // Capped above its trigger, then given room for the whole of it there. At
+    // its capped height it would also fit below.
+    await page.setViewportSize({ width: 1000, height: 300 })
+    await expect
+      .poll(async () => (await trigger.boundingBox())?.y)
+      .toBeCloseTo(210, 0)
+    await trigger.click()
+    await expect(option('Option 2')).toBeFocused()
+    await expectListInWindow(page, 'above')
+
+    await page.setViewportSize({ width: 1000, height: 1000 })
+    await expect(async () => {
+      const { list, trigger: anchor } = await geometry(page)
+      expect(anchor.y).toBeCloseTo(700, 0)
+      expect(list.bottom).toBeLessThanOrEqual(anchor.y + 0.5)
+      expect(
+        await content.evaluate((node) => node.scrollHeight - node.clientHeight),
+      ).toBe(0)
+    }).toPass({ timeout: 3000 })
+  })
+
   test('a resize leaves a list the user scrolled away where it is', async ({
     page,
     playgroundUrl,
@@ -147,6 +182,28 @@ test.describe('GhostSelect long lists', () => {
     await page.setViewportSize({ width: 1000, height: 420 })
     await expectListInWindow(page, 'below')
     expect(await content.evaluate((node) => node.scrollTop)).toBe(0)
+  })
+
+  test('a resize keeps the place in a scroller inside the list', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openPage(page, playgroundUrl, 'headless&nested&top=150')
+    const { trigger, content, option } = parts(page)
+    await trigger.click()
+    await expect(option('Option 40')).toBeFocused()
+    await expectOptionInList(page, 'Option 40')
+    // Away from the focused option, which would otherwise be revealed again.
+    const scroller = content.locator('.app-scroller')
+    await scroller.evaluate((node) => {
+      node.scrollTop = 60
+    })
+    const heightBefore = await scroller.evaluate((node) => node.clientHeight)
+    await page.setViewportSize({ width: 1000, height: 420 })
+    await expect
+      .poll(() => scroller.evaluate((node) => node.clientHeight))
+      .toBeLessThan(heightBefore)
+    expect(await scroller.evaluate((node) => node.scrollTop)).toBe(60)
   })
 
   test('a multiple select opens on its first selected option and stays put on toggle', async ({
