@@ -906,6 +906,180 @@ describe('GhostDataGrid editing', () => {
   })
 })
 
+describe('GhostDataGrid editOnType', () => {
+  function mountTypingGrid(
+    options: Parameters<typeof mountGrid>[0] = {},
+  ): Harness {
+    return mountGrid({ ...options, attrs: { editOnType: true } })
+  }
+
+  const estimate = () => cell('Build', 'Estimate')
+
+  async function press(eventKey: string, init?: KeyboardEventInit) {
+    estimate().focus()
+    return key(estimate(), eventKey, init)
+  }
+
+  it('a printable key opens the editor with that character and the caret after it', async () => {
+    const { requests } = mountTypingGrid()
+    // Shift only picks the character. A key can also type a character outside
+    // the basic plane, or two code points at once.
+    for (const [eventKey, init] of [
+      ['8', {}],
+      ['H', { shiftKey: true }],
+      ['é', {}],
+      ['\u{1f600}', {}],
+      ['\u0644\u0627', {}],
+    ] as const) {
+      const event = await press(eventKey, init)
+      // The grid writes the character, so the browser must not add it again.
+      expect(event.defaultPrevented, eventKey).toBe(true)
+      const input = editorInput()
+      expect(document.activeElement, eventKey).toBe(input)
+      expect(input.value, eventKey).toBe(eventKey)
+      expect(input.selectionStart, eventKey).toBe(eventKey.length)
+      expect(input.selectionEnd, eventKey).toBe(eventKey.length)
+      await key(input, 'Escape')
+      expect(document.activeElement, eventKey).toBe(estimate())
+      expect(estimate().textContent.trim(), eventKey).toBe('3')
+    }
+    expect(requests).toEqual([])
+  })
+
+  it('proposes the typed text once, against the stored value', async () => {
+    const { requests } = mountTypingGrid()
+    await press('8')
+    await key(editorInput(), 'Enter')
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '8',
+      },
+    ])
+    // Typing the stored value again is no change.
+    await press('3')
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(1)
+  })
+
+  it('Delete and Backspace open an empty editor; Enter then proposes the empty text', async () => {
+    for (const eventKey of ['Delete', 'Backspace']) {
+      const { requests } = mountTypingGrid()
+      const event = await press(eventKey)
+      expect(event.defaultPrevented, eventKey).toBe(true)
+      expect(editorInput().value, eventKey).toBe('')
+      expect(document.activeElement, eventKey).toBe(editorInput())
+      await key(editorInput(), 'Escape')
+      expect(requests, eventKey).toEqual([])
+      expect(estimate().textContent.trim(), eventKey).toBe('3')
+
+      await press(eventKey)
+      await key(editorInput(), 'Enter')
+      expect(requests, eventKey).toEqual([
+        {
+          rowId: 'build',
+          columnId: 'estimate',
+          previousValue: 3,
+          draftText: '',
+        },
+      ])
+      mounted?.unmount()
+    }
+  })
+
+  it('a dead key or an input method key opens an empty editor and stays with the browser', async () => {
+    mountTypingGrid()
+    for (const eventKey of ['Dead', 'Process']) {
+      const event = await press(eventKey)
+      expect(event.defaultPrevented, eventKey).toBe(false)
+      expect(document.activeElement, eventKey).toBe(editorInput())
+      expect(editorInput().value, eventKey).toBe('')
+      await key(editorInput(), 'Escape')
+    }
+  })
+
+  it('replaces a rejected draft; Enter and F2 still reopen it', async () => {
+    mountTypingGrid({
+      cellErrors: [
+        {
+          rowId: 'build',
+          columnId: 'estimate',
+          message: 'Build estimate not saved: enter a whole number of days.',
+          draftText: '1o',
+        },
+      ],
+    })
+    await press('7')
+    expect(editorInput().value).toBe('7')
+    await key(editorInput(), 'Escape')
+    for (const eventKey of ['Enter', 'F2']) {
+      await press(eventKey)
+      expect(editorInput().value, eventKey).toBe('1o')
+      expect(editorInput().selectionStart, eventKey).toBe(0)
+      expect(editorInput().selectionEnd, eventKey).toBe(2)
+      await key(editorInput(), 'Escape')
+    }
+  })
+
+  it('a character typed with AltGraph counts as printable', async () => {
+    mountTypingGrid()
+    // Windows reports AltGraph as Ctrl and Alt together.
+    const event = await press('€', {
+      ctrlKey: true,
+      altKey: true,
+      modifierAltGraph: true,
+    })
+    expect(event.defaultPrevented).toBe(true)
+    expect(editorInput().value).toBe('€')
+  })
+
+  it('leaves Space, chords, named keys and read-only cells to the browser', async () => {
+    mountTypingGrid()
+    const cases: [string, KeyboardEventInit?][] = [
+      [' '],
+      [' ', { shiftKey: true }],
+      ['Delete', { shiftKey: true }],
+      ['Backspace', { shiftKey: true }],
+      ['c', { ctrlKey: true }],
+      ['v', { metaKey: true }],
+      ['å', { altKey: true }],
+      ['Dead', { altKey: true }],
+      ['Delete', { ctrlKey: true }],
+      ['Backspace', { altKey: true }],
+      ['Shift', { shiftKey: true }],
+      ['Escape'],
+      ['F1'],
+      ['Insert'],
+      ['Unidentified'],
+    ]
+    for (const [eventKey, init] of cases) {
+      const event = await press(eventKey, init)
+      expect(event.defaultPrevented, eventKey).toBe(false)
+      expect(editor(), eventKey).toBeNull()
+      expect(document.activeElement, eventKey).toBe(estimate())
+    }
+    const owner = cell('Build', 'Owner')
+    owner.focus()
+    for (const eventKey of ['x', 'Delete', 'Backspace', 'Process']) {
+      const event = await key(owner, eventKey)
+      expect(event.defaultPrevented, eventKey).toBe(false)
+      expect(editor(), eventKey).toBeNull()
+    }
+    expect(document.activeElement).toBe(owner)
+  })
+
+  it('is off by default on an editable cell', async () => {
+    mountGrid()
+    for (const eventKey of ['8', 'Delete', 'Backspace', 'Dead', 'Process']) {
+      const event = await press(eventKey)
+      expect(event.defaultPrevented, eventKey).toBe(false)
+      expect(editor(), eventKey).toBeNull()
+    }
+  })
+})
+
 describe('GhostDataGrid reopening from draftText', () => {
   const MESSAGE = 'Build estimate not saved: enter 1 to 10 days.'
   const buildError = (draftText?: string): DataGridCellError =>

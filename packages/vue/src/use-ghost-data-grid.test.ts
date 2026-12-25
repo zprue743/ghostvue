@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 
 import type {
   DataGridCellError,
@@ -48,7 +48,10 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-function mountCustomGrid(initialErrors: readonly DataGridCellError[]) {
+function mountCustomGrid(
+  initialErrors: readonly DataGridCellError[],
+  editOnType?: Ref<boolean>,
+) {
   const cellErrors = ref<readonly DataGridCellError[]>(initialErrors)
   const requests: DataGridEditRequest[] = []
   const bags: Record<string, unknown>[] = []
@@ -59,6 +62,7 @@ function mountCustomGrid(initialErrors: readonly DataGridCellError[]) {
         columns: COLUMNS,
         getRowId: (task) => task.id,
         cellErrors,
+        editOnType: () => editOnType?.value,
         onEditRequest: (request) => requests.push(request),
       })
       return () =>
@@ -180,6 +184,30 @@ describe('useGhostDataGrid: reopening from draftText', () => {
     expect(editor().value).toBe('3')
     await press(editor(), 'Enter')
     expect(requests).toHaveLength(1)
+  })
+})
+
+describe('useGhostDataGrid: editOnType', () => {
+  it('follows the option while the grid is mounted', async () => {
+    const editOnType = ref(false)
+    const { requests } = mountCustomGrid([], editOnType)
+    buildEstimate().focus()
+    await press(buildEstimate(), '8')
+    expect(document.querySelector('input')).toBeNull()
+
+    editOnType.value = true
+    await press(buildEstimate(), '8')
+    expect(document.activeElement).toBe(editor())
+    expect(editor().value).toBe('8')
+    await press(editor(), 'Enter')
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '8',
+      },
+    ])
   })
 })
 

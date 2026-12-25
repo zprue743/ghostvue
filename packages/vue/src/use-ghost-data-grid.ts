@@ -103,6 +103,25 @@ function hasModifier(event: KeyboardEvent): boolean {
   return event.ctrlKey || event.metaKey || event.altKey
 }
 
+/* Keys that start a composition in whichever input has focus once it begins. */
+const startsComposition = (event: KeyboardEvent) =>
+  event.key === 'Dead' || event.key === 'Process'
+
+/*
+ * Whether a key types text: one character, or several when a layout types two
+ * at once. The names of all other keys are longer than one character and ASCII.
+ * Windows reports AltGraph as Ctrl and Alt together. `Space` scrolls the page.
+ */
+const isTypingKey = (event: KeyboardEvent) =>
+  event.key !== ' ' &&
+  (!hasModifier(event) || event.getModifierState('AltGraph')) &&
+  (startsComposition(event) || /^.$|\P{ASCII}/u.test(event.key))
+
+const isClearingKey = (event: KeyboardEvent) =>
+  (event.key === 'Delete' || event.key === 'Backspace') &&
+  !hasModifier(event) &&
+  !event.shiftKey
+
 /* An ancestor clips its descendants when its overflow is anything but visible. */
 function clipsContent(element: Element): boolean {
   const { overflowY } = getComputedStyle(element)
@@ -337,8 +356,12 @@ export function useDataGridController<TData>(
 
   // ---- Editing ------------------------------------------------------------
 
-  /* The editor is focused, with its whole draft selected (E1), as it mounts. */
+  /*
+   * The editor is focused as it mounts, with its whole draft selected (E1), or
+   * with the caret after the text that opened it.
+   */
   let focusEditorOnMount = false
+  let openedByTyping = false
   let initializedSession: DataGridCellKey | null = null
   let initializedElement: HTMLInputElement | null = null
 
@@ -369,16 +392,17 @@ export function useDataGridController<TData>(
     if (focusEditorOnMount) {
       focusEditorOnMount = false
       moveFocus(editorElement, true)
-      editorElement.select()
+      const end = editorElement.value.length
+      editorElement.setSelectionRange(openedByTyping ? end : 0, end)
     }
   }
 
-  function openEditor(cell: DataGridCellKey): boolean {
+  /** Opens on the cell's own text, or on `typed` in its place. */
+  function openEditor(cell: DataGridCellKey, typed?: string) {
     leavingEditor.value = null
-    focusEditorOnMount = true
-    if (model.openEditor(cell)) return true
-    focusEditorOnMount = false
-    return false
+    openedByTyping = typed !== undefined
+    focusEditorOnMount = model.openEditor(cell)
+    if (typed !== undefined) model.setDraftText(typed)
   }
 
   function syncDraft() {
@@ -540,6 +564,20 @@ export function useDataGridController<TData>(
         event.preventDefault()
         openEditor(cell)
       }
+      return
+    }
+    const clears = isClearingKey(event)
+    if (
+      (clears || isTypingKey(event)) &&
+      toValue(options.editOnType) &&
+      model.isEditable(cell)
+    ) {
+      // The browser would type into the editor, which has focus by then, but
+      // Firefox drops that character. So the grid writes it. A composition is
+      // left to the browser and runs in the empty editor.
+      const composes = startsComposition(event)
+      if (!composes) event.preventDefault()
+      openEditor(cell, clears || composes ? '' : event.key)
       return
     }
     const row = rowIndexes.value.get(cell.rowId)
