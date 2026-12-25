@@ -1019,6 +1019,13 @@ export const ghostCodes = {
       'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
     relatedDocs: './hotkeys.md#one-handler',
   },
+  GHOST196: {
+    level: 'warn',
+    title: 'Repeated GhostTreeSelect item value',
+    message:
+      'GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.',
+    relatedDocs: './components/tree-select.md#items',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

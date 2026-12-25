@@ -431,5 +431,11 @@
   "@ghostvue/vue:GhostMentionOption": 900,
   "@ghostvue/vue:GhostMentionEmpty": 600,
   "@ghostvue/themes:GhostMention": 47400,
-  "@ghostvue/themes/recipes/mention.css": 800
+  "@ghostvue/themes/recipes/mention.css": 800,
+  "@ghostvue/vue:GhostTreeSelect": 5500,
+  "@ghostvue/vue:GhostTreeSelectTrigger": 1800,
+  "@ghostvue/vue:GhostTreeSelectValue": 700,
+  "@ghostvue/vue:GhostTreeSelectContent": 22800,
+  "@ghostvue/themes:GhostTreeSelect": 49600,
+  "@ghostvue/themes/recipes/tree-select.css": 1400
 }

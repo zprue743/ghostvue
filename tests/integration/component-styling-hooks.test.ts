@@ -608,6 +608,21 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="target"] [role="option"]'),
     click('[data-part="remove"]'),
   ],
+  /* The tree, its search results and its texts exist only in the open field. */
+  'tree-select/headless': [
+    click('.ghost-tree-select-trigger'),
+    write('.ghost-tree-select-content [data-part="search"]', 'poe'),
+    write('.ghost-tree-select-content [data-part="search"]', 'zzz'),
+  ],
+  'tree-select/category-field': [
+    click('.ghost-tree-select-trigger'),
+    write('.ghost-tree-select-content [data-part="search"]', 'light'),
+    write('.ghost-tree-select-content [data-part="search"]', 'zzz'),
+  ],
+  'tree-select/server-search': [
+    click('.ghost-tree-select-trigger'),
+    write('.ghost-tree-select-content [data-part="search"]', 'lon'),
+  ],
   /*
    * Charting an empty response stands in for a source that returned nothing,
    * so the line chart shows its empty state.

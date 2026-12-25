@@ -1161,3 +1161,11 @@ These numbers remain reserved and must not be reassigned.
 
 Versions before 0.9.0 log it for a label attribute on GhostField, which had no label prop. Put the text in a GhostFieldLabel there, or update.
 
+## GHOST196
+
+**Warning:** Repeated GhostTreeSelect item value
+
+GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.
+
+Related: [./components/tree-select.md#items](./components/tree-select.md#items)
+

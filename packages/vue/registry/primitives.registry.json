@@ -94,7 +94,9 @@
     "citation",
     "tool-call",
     "prompt-composer",
-    "mention"
+    "mention",
+    "mention",
+    "tree-select"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -453,7 +455,9 @@
     "ghost-citation.css",
     "ghost-tool-call.css",
     "ghost-prompt-composer.css",
-    "ghost-mention.css"
+    "ghost-mention.css",
+    "ghost-mention.css",
+    "ghost-tree-select.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

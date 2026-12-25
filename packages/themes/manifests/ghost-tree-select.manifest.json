@@ -1,0 +1,178 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostTreeSelect",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed parts of the @ghostvue/vue GhostTreeSelect. The trigger looks like GhostSelectTrigger and takes its size and block props, and the content uses the recipes of GhostInput and GhostTree. GhostTreeSelect and GhostTreeSelectValue are the headless parts.",
+  "summary": "Styled form field for one choice from a tree.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "GhostTreeSelectTrigger and GhostTreeSelectContent."
+    },
+    {
+      "name": "item",
+      "props": [
+        {
+          "name": "item",
+          "type": "GhostTreeSelectItemOf<TItem>",
+          "description": "The item of this row."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "Depth in the tree, starting at 1."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "description": "Whether it is the choice."
+        },
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "description": "Whether its branch is open."
+        },
+        {
+          "name": "match",
+          "type": "boolean",
+          "description": "Whether it matches the current search."
+        }
+      ],
+      "description": "Content of a tree row, instead of the label. Must not contain controls."
+    },
+    {
+      "name": "value",
+      "props": [
+        {
+          "name": "item",
+          "type": "GhostTreeSelectItemOf<TItem> | undefined",
+          "description": "The chosen item, or undefined while items does not contain it."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "description": "The chosen value."
+        },
+        {
+          "name": "path",
+          "type": "readonly GhostTreeSelectItemOf<TItem>[]",
+          "description": "From the root to the item. Empty while the item is unknown."
+        }
+      ],
+      "description": "Text of the choice in GhostTreeSelectValue, instead of the label."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the trigger."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The closed field, and the row of an item inside the content."
+      },
+      {
+        "name": "value",
+        "description": "The text of the choice."
+      },
+      {
+        "name": "content",
+        "description": "The floating dialog. data-placement names the resolved side."
+      },
+      {
+        "name": "search",
+        "description": "The search field, a GhostInput. Absent without searchable."
+      },
+      {
+        "name": "tree",
+        "description": "Scroll container around the GhostTree. Absent without rows."
+      },
+      {
+        "name": "item",
+        "description": "One item with the items below it, a GhostTreeItem."
+      },
+      {
+        "name": "toggle",
+        "description": "Empty mark of a branch that only opens or closes it. Draw it yourself; its data-state is open or closed."
+      },
+      {
+        "name": "label",
+        "description": "The label, or the item slot."
+      },
+      {
+        "name": "loading",
+        "description": "Text while the tree, or the children of a branch, are loading."
+      },
+      {
+        "name": "empty",
+        "description": "Text while there is nothing to show."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "On the trigger and the content while open, and on the row and the mark of an open branch."
+      },
+      {
+        "name": "closed",
+        "description": "On the trigger while closed, and on the row and the mark of a closed branch."
+      },
+      {
+        "name": "checked",
+        "description": "On the value while there is a choice."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-placeholder",
+        "values": [],
+        "description": "Present on the value while there is no choice."
+      },
+      {
+        "name": "data-match",
+        "values": [],
+        "description": "Present on an item that matches the search."
+      },
+      {
+        "name": "data-selected",
+        "values": [],
+        "description": "Present on the chosen item and its row."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on a disabled trigger, item or row."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "tree-select/category-field",
+    "tree-select/path-display",
+    "tree-select/leaf-only",
+    "tree-select/load-children",
+    "tree-select/server-search"
+  ],
+  "spec": {
+    "path": "docs/components/tree-select-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostTreeSelectTrigger",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "The closed field. Put its accessible name, or the bindings of GhostFieldControl, on this part; the open content takes the same name.",
+  "summary": "Closed field of a tree select.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostTreeSelectTriggerElement",
+      "default": "button",
+      "required": false,
+      "description": "Tag name or component rendered for the closed field.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables the trigger only.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "GhostTreeSelectValue and any decoration."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The rendered element, or null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The combobox, a button by default."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The content is open."
+      },
+      {
+        "name": "closed",
+        "description": "The content is closed."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present while the field or the trigger is disabled."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/tree-select-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
