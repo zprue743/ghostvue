@@ -176,7 +176,11 @@ defineExpose<GhostDataGridExposed>({
               v-if="isEditing(entry, column)"
               v-bind="grid.getEditorProps()"
             />
-            <CellContent v-else :render="renderCell(entry, column)" />
+            <CellContent
+              v-else
+              :render="renderCell(entry, column)"
+              @vue:updated="grid.settleControl"
+            />
             <template v-if="errorFor(entry, column)">{{ ' ' }}</template>
             <span
               v-if="errorFor(entry, column)"

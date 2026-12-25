@@ -4,8 +4,9 @@ The optional themed layer for GhostVue: wrappers around the
 [`@ghostvue/vue`](https://www.npmjs.com/package/@ghostvue/vue) components with
 `variant`, `tone`, and `size` props, design tokens (`tokens.css`,
 `tokens.json`), and the `default`, `calm`, `vibrant`, and `mono` flagship
-themes. `@ghostvue/themes/define` exports Node-only `defineTheme` for custom
-themes.
+themes. `@ghostvue/themes/define` exports `defineTheme`, which generates custom
+themes in Node, and `@ghostvue/themes/define/browser` runs it in the browser for
+live previews.
 
 ## Install
 

@@ -38,6 +38,8 @@ const series = shallowRef<Severity[]>([
 ])
 const chart = ref<BarChartExposed | null>(null)
 const tableOpen = ref(false)
+const hiddenKeys = ref<string[]>([])
+const linkedKey = ref<string>()
 const opened = shallowRef<BarChartActivation<Severity, Scan> | undefined>()
 
 function onActivate(activation: BarChartActivation<Severity, Scan>): void {
@@ -134,6 +136,16 @@ markUsed(readoutText, badRef, badSeries)
     :activatable="false"
     values-table="visible"
     :initial-size="{ width: 375, height: 280 }"
+  />
+
+  <GhostBarChart
+    v-model:hidden-series="hiddenKeys"
+    label="Legend and link"
+    :points="points"
+    :series="series"
+    :linked-point="linkedKey"
+    interactive-legend
+    @inspect="linkedKey = $event?.pointKey"
   />
 
   <!-- @vue-expect-error points is required. -->

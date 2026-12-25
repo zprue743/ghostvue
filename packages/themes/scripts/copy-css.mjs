@@ -12,12 +12,20 @@ const defineTypesPath = resolve(
   packageRoot,
   'scripts/lib/define-theme-public.d.ts',
 )
+const defineBrowserTypesPath = resolve(
+  packageRoot,
+  'scripts/lib/define-theme-browser-public.d.ts',
+)
 const outputCssPath = resolve(packageRoot, 'dist/default.css')
 const outputBasePath = resolve(packageRoot, 'dist/base.css')
 const outputRecipesDir = resolve(packageRoot, 'dist/recipes')
 const outputTokensPath = resolve(packageRoot, 'dist/tokens.css')
 const outputManifestPath = resolve(packageRoot, 'dist/tokens.json')
 const outputDefineTypesPath = resolve(packageRoot, 'dist/define.d.ts')
+const outputDefineBrowserTypesPath = resolve(
+  packageRoot,
+  'dist/define-browser.d.ts',
+)
 // Types-only entry `@ghostvue/themes/layout`: opt-in template types for
 // `recipes/layout.css`. It lives outside `src/` so the package's own
 // type-check, and every app that does not reference it, never loads it.
@@ -92,4 +100,5 @@ for (const file of await readdir(palettesDir)) {
 }
 
 await copyFile(defineTypesPath, outputDefineTypesPath)
+await copyFile(defineBrowserTypesPath, outputDefineBrowserTypesPath)
 await copyFile(layoutTypesPath, outputLayoutTypesPath)
