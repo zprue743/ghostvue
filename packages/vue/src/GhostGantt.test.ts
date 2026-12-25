@@ -14,6 +14,10 @@ import {
 } from 'vue'
 
 import GhostGantt from './GhostGantt.vue'
+import {
+  provideGhostConfig,
+  type GhostConfigOptions,
+} from './ghost-config-provider'
 import type {
   GanttDependency,
   GanttEditRequest,
@@ -133,6 +137,7 @@ function mountGantt(
     dir?: 'ltr' | 'rtl'
     attrs?: Record<string, unknown>
     empty?: boolean
+    provided?: GhostConfigOptions
   } = {},
 ): Harness {
   const tasks = shallowRef<readonly GanttTask[]>(options.tasks ?? TASKS)
@@ -146,6 +151,7 @@ function mountGantt(
   const focusAtEmit: (Element | null)[] = []
   const Host = defineComponent({
     setup() {
+      if (options.provided) provideGhostConfig(options.provided)
       return () =>
         h('div', [
           h('button', { id: 'outside' }, 'Details'),
@@ -1983,6 +1989,16 @@ describe('GhostGantt portalTo', () => {
     await press(document.activeElement as HTMLElement, 'Escape')
     expect(dialog()).toBeNull()
     expect(document.activeElement).toBe(row('Design'))
+  })
+
+  it('uses the target of the nearest provider', async () => {
+    const target = document.createElement('section')
+    document.body.append(target)
+    mountGantt({ provided: { portalTo: target } })
+    await openCalendar()
+    for (const [name, element] of Object.entries(parts())) {
+      expect(target.contains(element), name).toBe(true)
+    }
   })
 
   it('uses the body without a target', async () => {

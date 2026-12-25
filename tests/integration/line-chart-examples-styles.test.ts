@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
-import { compileThemeTokens } from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import {
   defineTheme,
   FLAGSHIP_THEME_INPUTS,

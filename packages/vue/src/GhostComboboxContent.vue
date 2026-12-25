@@ -13,6 +13,7 @@ import {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import {
   ghostComboboxContextKey,
@@ -47,7 +48,11 @@ const props = withDefaults(
       shift?: boolean | GhostComboboxShiftOptions
       strategy?: GhostComboboxStrategy
       portal?: boolean
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -58,7 +63,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -250,11 +255,13 @@ onUnmounted(() => {
   }
 })
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   const open = isOpen.value
 
   return {
     ...attrs,
+    ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'presentation',
     // Library class first so consumer class bindings (string, array, object)

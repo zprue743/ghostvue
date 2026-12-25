@@ -1,12 +1,10 @@
 /**
- * Node-only brand theme generator (ADR 0008). Builds a complete token sheet
- * from a small input, reusing the DTCG compile pipeline. Not imported from
- * the browser entry — culori stays a themes devDependency.
+ * Brand theme generator (ADR 0008). Builds a complete token sheet from a small
+ * input, reusing the DTCG compile pipeline. It is published for Node and, as
+ * its own entry, for browsers (define-bundles.js), so nothing it imports may
+ * use Node APIs; theme-sources.js is the one module the browser build replaces
+ * for that. The main `@ghostvue/themes` entry never imports it.
  */
-import { existsSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
 import {
   clampChroma,
   converter,
@@ -39,6 +37,15 @@ import {
   RAMP_HUES,
   RAMP_STEPS,
 } from './generate-ramps.js'
+import {
+  packageVersion,
+  primitivesTemplate,
+  seedsTemplate,
+  semanticCompactTemplate,
+  semanticDarkTemplate,
+  semanticSpaciousTemplate,
+  semanticTemplate,
+} from './theme-sources.js'
 
 const toOklch = converter('oklch')
 const toRgb = converter('rgb')
@@ -140,40 +147,6 @@ const KEYWORD_COLORS = new Set([
   'revert-layer',
   'transparent',
 ])
-
-function resolveTokensDir() {
-  const here = dirname(fileURLToPath(import.meta.url))
-  for (const relative of ['tokens', '../../tokens']) {
-    const dir = resolve(here, relative)
-    if (existsSync(resolve(dir, 'seeds.json'))) {
-      return dir
-    }
-  }
-  throw new Error(
-    'defineTheme token templates missing: expected dist/tokens (packed) or packages/themes/tokens (development)',
-  )
-}
-
-const tokensDir = resolveTokensDir()
-
-const seedsTemplate = JSON.parse(
-  readFileSync(resolve(tokensDir, 'seeds.json'), 'utf8'),
-)
-const primitivesTemplate = JSON.parse(
-  readFileSync(resolve(tokensDir, 'primitives.json'), 'utf8'),
-)
-const semanticTemplate = JSON.parse(
-  readFileSync(resolve(tokensDir, 'semantic.json'), 'utf8'),
-)
-const semanticDarkTemplate = JSON.parse(
-  readFileSync(resolve(tokensDir, 'semantic.dark.json'), 'utf8'),
-)
-const semanticCompactTemplate = JSON.parse(
-  readFileSync(resolve(tokensDir, 'semantic.compact.json'), 'utf8'),
-)
-const semanticSpaciousTemplate = JSON.parse(
-  readFileSync(resolve(tokensDir, 'semantic.spacious.json'), 'utf8'),
-)
 
 export const flagshipThemes = ['calm', 'vibrant', 'mono']
 
@@ -1392,7 +1365,7 @@ function compileTheme(input) {
 }
 
 /**
- * Compile a complete theme from brand knobs. Node-only; returns CSS scoped to
+ * Compile a complete theme from brand knobs. Returns CSS scoped to
  * `[data-ghost-theme='name']`, plus `paletteCss`, the same palette as a
  * difference sheet for the shared palette sheet, stamped with that sheet's
  * hash.
@@ -1418,20 +1391,6 @@ export function defineTheme(input) {
     tokens: theme.tokens,
     manifest: theme.manifest,
   }
-}
-
-function readPackageVersion() {
-  const here = dirname(fileURLToPath(import.meta.url))
-  // dist/define.js (packed) or scripts/lib/define-theme.js (development).
-  for (const relative of ['../package.json', '../../package.json']) {
-    const path = resolve(here, relative)
-    if (!existsSync(path)) continue
-    const manifest = JSON.parse(readFileSync(path, 'utf8'))
-    if (manifest.name === '@ghostvue/themes') return manifest.version
-  }
-  throw new Error(
-    'defineTheme could not find the @ghostvue/themes package.json',
-  )
 }
 
 /**
@@ -1499,7 +1458,6 @@ function computeBuiltInPalettes() {
   }
 }
 
-const packageVersion = readPackageVersion()
 const builtInPalettes = computeBuiltInPalettes()
 
 /**

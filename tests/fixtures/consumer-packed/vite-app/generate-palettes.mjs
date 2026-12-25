@@ -2,7 +2,9 @@
 // as an app would at build time: each as a full sheet (`<name>.css`) and as a
 // difference sheet for the shared palette sheet (`<name>.palette.css`). Then
 // runs checkPaletteSheet on every difference sheet, and on a copy stamped for
-// another shared sheet, which must throw. Prints what it observed as JSON.
+// another shared sheet, which must throw. Also runs every input through the
+// packed `@ghostvue/themes/define/browser`, which must return the same theme.
+// Prints what it observed as JSON.
 import { mkdir, writeFile } from 'node:fs/promises'
 
 import {
@@ -10,6 +12,7 @@ import {
   defineTheme,
   sharedSheetHash,
 } from '@ghostvue/themes/define'
+import { defineTheme as defineThemeInBrowser } from '@ghostvue/themes/define/browser'
 
 // The inputs ADR 0008 measured the shared palette sheet with.
 const inputs = [
@@ -51,7 +54,9 @@ for (const input of inputs) {
   } catch {
     checked = false
   }
-  observation.palettes.push({ name: theme.name, checked })
+  const browserMatches =
+    JSON.stringify(defineThemeInBrowser(input)) === JSON.stringify(theme)
+  observation.palettes.push({ name: theme.name, checked, browserMatches })
 }
 try {
   checkPaletteSheet(
