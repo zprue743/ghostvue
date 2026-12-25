@@ -22,6 +22,7 @@ import {
   type GhostMenubarTriggerExposed,
 } from './ghost-menubar'
 import { invokeAttrHandler } from './invoke-attr-handler'
+import { createRegistrationOwner } from './registration-owner'
 
 defineOptions({
   inheritAttrs: false,
@@ -75,6 +76,10 @@ const triggerId = computed(() => {
     : context.defaultTriggerId.value
 })
 
+// A replacement trigger registers before this one unmounts, and then owns the
+// registration that names the open menu.
+const owner = createRegistrationOwner(context)
+owner.claim('trigger')
 context.setTriggerRegistered(true)
 
 watch(
@@ -103,6 +108,9 @@ watch(
 )
 
 onUnmounted(() => {
+  if (!owner.release('trigger')) {
+    return
+  }
   context.setTriggerElement(null)
   context.setTriggerId(null)
   context.setTriggerRegistered(false)
@@ -216,11 +224,15 @@ function handleKeydown(event: KeyboardEvent): void {
   }
 
   const el = element.value
+  // Alt, Control and Meta combinations are browser and system shortcuts.
   const horizontalKey =
-    event.key === 'ArrowLeft' ||
-    event.key === 'ArrowRight' ||
-    event.key === 'Home' ||
-    event.key === 'End'
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    (event.key === 'ArrowLeft' ||
+      event.key === 'ArrowRight' ||
+      event.key === 'Home' ||
+      event.key === 'End')
 
   if (el && horizontalKey) {
     event.preventDefault()

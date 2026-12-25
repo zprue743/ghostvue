@@ -176,6 +176,10 @@ function handleKeydown(event: KeyboardEvent): void {
   if (
     event.defaultPrevented ||
     isImeComposing(event) ||
+    // Browser and system shortcuts, such as Alt+Left for back.
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
     (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') ||
     !(event.target instanceof Element) ||
     event.target.closest('[data-ghost-menu-level]') !== contentElement.value

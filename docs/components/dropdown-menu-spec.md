@@ -309,6 +309,8 @@ Two item behaviors differ from the APG menu pattern, and both are deliberate:
 
 `Enter` and `Space` do not activate an ordinary or radio item while `Ctrl`,
 `Alt`, or `Meta` is held, and typeahead ignores keys pressed with those modifiers.
+Arrow keys, `Home`, and `End` pressed with them in an open menu are left to the
+browser.
 
 Disabled items are omitted from roving and typeahead. Single-character typeahead
 starts searching after the active item to cycle matches; extending a

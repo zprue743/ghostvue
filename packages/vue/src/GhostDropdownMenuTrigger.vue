@@ -20,6 +20,7 @@ import {
 } from './ghost-dropdown-menu'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
+import { createRegistrationOwner } from './registration-owner'
 
 defineOptions({
   inheritAttrs: false,
@@ -68,6 +69,10 @@ const triggerId = computed(() => {
     : context.defaultTriggerId.value
 })
 
+// A replacement trigger registers before this one unmounts, and then owns the
+// registration that names the open menu.
+const owner = createRegistrationOwner(context)
+owner.claim('trigger')
 context.setTriggerRegistered(true)
 
 watch(
@@ -87,6 +92,9 @@ watch(
 )
 
 onUnmounted(() => {
+  if (!owner.release('trigger')) {
+    return
+  }
   context.setTriggerElement(null)
   context.setTriggerId(null)
   context.setTriggerRegistered(false)

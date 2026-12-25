@@ -277,6 +277,12 @@ function handleMenuKeyDown(
     return
   }
 
+  // Alt, Control and Meta combinations are browser and system shortcuts: they
+  // do not move focus, run typeahead or activate an item.
+  if (event.altKey || event.ctrlKey || event.metaKey) {
+    return
+  }
+
   const items = getAllMenuItems(root)
   const enabled = enabledMenuItems(items)
   // An item keeps focus when it becomes disabled, so arrows start from it too.
@@ -326,7 +332,7 @@ function handleMenuKeyDown(
   const isTypeaheadSpace =
     event.key === ' ' && typeaheadState.getTypeahead().length > 0
 
-  if (isPrintableKey(event) && (event.key !== ' ' || isTypeaheadSpace)) {
+  if (event.key.length === 1 && (event.key !== ' ' || isTypeaheadSpace)) {
     const nextQuery = typeaheadState.getTypeahead() + event.key
     typeaheadState.setTypeahead(nextQuery)
     typeaheadState.resetTypeaheadTimer()
@@ -343,12 +349,7 @@ function handleMenuKeyDown(
     return
   }
 
-  if (
-    (event.key === 'Enter' || event.key === ' ') &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey
-  ) {
+  if (event.key === 'Enter' || event.key === ' ') {
     const target = event.target
     if (!(target instanceof HTMLElement) || !root.contains(target)) {
       return
@@ -391,13 +392,6 @@ function loopIndex(index: number, count: number): number {
     return 0
   }
   return (index + count) % count
-}
-
-function isPrintableKey(event: KeyboardEvent): boolean {
-  if (event.ctrlKey || event.metaKey || event.altKey) {
-    return false
-  }
-  return event.key.length === 1
 }
 
 /** Item text without decorative content such as a check mark or an icon. */

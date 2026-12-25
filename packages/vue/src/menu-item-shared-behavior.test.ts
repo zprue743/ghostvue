@@ -764,3 +764,169 @@ describe.each(families)('$name changes while the menu is open', (family) => {
     warn.mockRestore()
   })
 })
+
+describe.each(families)('$name browser shortcuts', (family) => {
+  it.each([
+    ['Alt', { altKey: true }],
+    ['Control', { ctrlKey: true }],
+    ['Meta', { metaKey: true }],
+  ])('leaves %s with a navigation key to the browser', async (_, modifier) => {
+    await mountMenu(family, ref(true), () =>
+      ['a', 'b', 'c'].map((id) => family.Item({ 'data-testid': id }, () => id)),
+    )
+    const item = byTestId('b')
+    item.focus()
+
+    for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+      const event = keydown(item, { key, ...modifier })
+      expect(event.defaultPrevented).toBe(false)
+      expect(document.activeElement).toBe(item)
+    }
+  })
+
+  it('still moves with Shift held', async () => {
+    await mountMenu(family, ref(true), () =>
+      ['a', 'b'].map((id) => family.Item({ 'data-testid': id }, () => id)),
+    )
+    byTestId('a').focus()
+
+    const event = keydown(byTestId('a'), { key: 'ArrowDown', shiftKey: true })
+    expect(event.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(byTestId('b'))
+  })
+})
+
+// A context menu is not named by its trigger, so only these two families have
+// a name to lose.
+const namedFamilies = [
+  {
+    name: 'DropdownMenu',
+    trigger: (props: Record<string, unknown>) =>
+      h(GhostDropdownMenuTrigger, props, () => 'Menu'),
+    render: (parts: (content: VNode) => VNode[]) =>
+      h(GhostDropdownMenu, { defaultOpen: true }, () =>
+        parts(
+          h(GhostDropdownMenuContent, { portal: false }, () =>
+            h(GhostDropdownMenuItem, { 'data-testid': 'item' }, () => 'Item'),
+          ),
+        ),
+      ),
+  },
+  {
+    name: 'Menubar',
+    trigger: (props: Record<string, unknown>) =>
+      h(GhostMenubarTrigger, props, () => 'File'),
+    render: (parts: (content: VNode) => VNode[]) =>
+      h(GhostMenubar, null, () =>
+        h(GhostMenubarMenu, { defaultOpen: true }, () =>
+          parts(
+            h(GhostMenubarContent, { portal: false }, () =>
+              h(GhostMenubarItem, { 'data-testid': 'item' }, () => 'Item'),
+            ),
+          ),
+        ),
+      ),
+  },
+]
+
+describe.each(namedFamilies)(
+  '$name trigger re-created while open',
+  (family) => {
+    async function mountParts(
+      parts: (content: VNode) => VNode[],
+    ): Promise<void> {
+      attached.push(
+        mount(
+          defineComponent({
+            setup() {
+              return () => family.render(parts)
+            },
+          }),
+          { attachTo: document.body },
+        ),
+      )
+      await flushPromises()
+    }
+
+    function expectNamedByTrigger(): HTMLElement {
+      const trigger = document.querySelector('[data-part="trigger"]')
+      if (!(trigger instanceof HTMLElement)) {
+        throw new Error('Expected a menu trigger')
+      }
+      const menu = document.querySelector('[role="menu"]')
+      expect(trigger.id).toBeTruthy()
+      expect(menu?.getAttribute('aria-labelledby')).toBe(trigger.id)
+      return trigger
+    }
+
+    it.each([
+      ['its default id', undefined],
+      ['a custom id', 'custom-trigger'],
+    ])('keeps the menu named by %s', async (_, id) => {
+      const version = ref(0)
+      await mountParts((content) => [
+        family.trigger({ key: version.value, id }),
+        content,
+      ])
+      const previous = expectNamedByTrigger()
+
+      version.value += 1
+      await flushPromises()
+
+      expect(expectNamedByTrigger()).not.toBe(previous)
+    })
+
+    it('keeps the name when the replacement mounts before the old trigger leaves', async () => {
+      const moved = ref(false)
+      // Vue patches siblings in order, so the first wrapper gains a trigger
+      // before the last one drops the old trigger.
+      await mountParts((content) => [
+        h('div', moved.value ? [family.trigger({ id: 'top' })] : []),
+        content,
+        h('div', moved.value ? [] : [family.trigger({ id: 'bottom' })]),
+      ])
+      expect(expectNamedByTrigger().id).toBe('bottom')
+
+      moved.value = true
+      await flushPromises()
+
+      expect(expectNamedByTrigger().id).toBe('top')
+    })
+
+    it('returns focus to the replacement on Escape', async () => {
+      const version = ref(0)
+      await mountParts((content) => [
+        family.trigger({ key: version.value }),
+        content,
+      ])
+      version.value += 1
+      await flushPromises()
+      const trigger = expectNamedByTrigger()
+
+      byTestId('item').focus()
+      keydown(byTestId('item'), { key: 'Escape' })
+      await flushPromises()
+
+      expect(document.querySelector('[role="menu"]')).toBeNull()
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('drops the name when the trigger is removed for good', async () => {
+      const shown = ref(true)
+      await mountParts((content) => [
+        ...(shown.value ? [family.trigger({})] : []),
+        content,
+      ])
+      expectNamedByTrigger()
+
+      shown.value = false
+      await flushPromises()
+
+      expect(
+        document
+          .querySelector('[role="menu"]')
+          ?.hasAttribute('aria-labelledby'),
+      ).toBe(false)
+    })
+  },
+)
