@@ -1044,6 +1044,40 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     },
   )
 
+  test(
+    'canceled Tab: the editor proposes, closes and returns focus to its cell',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const { grid, requests } = await openReference(page, playgroundUrl)
+      const editor = grid.getByRole('textbox')
+      const buildEstimate = gridCell(grid, 'Build', 'Estimate')
+      await buildEstimate.dblclick()
+      await expect(editor).toBeFocused()
+      await page.keyboard.type('8')
+
+      // What a focus trap does when the editor is its only Tab stop.
+      await page.evaluate(() => {
+        document.addEventListener(
+          'keydown',
+          (event) => {
+            if (event.key === 'Tab') event.preventDefault()
+          },
+          { capture: true },
+        )
+      })
+      await page.keyboard.press('Tab')
+      await expect(buildEstimate).toBeFocused()
+      await expect(editor).toHaveCount(0)
+      await expect(requests).toContainText('"draftText":"8"')
+
+      // The cell takes keys again.
+      await page.keyboard.press('Enter')
+      await expect(editor).toBeFocused()
+      await page.keyboard.press('Escape')
+      await expect(buildEstimate).toBeFocused()
+    },
+  )
+
   test('Escape in the editor leaves an enclosing dialog open; Escape in navigation closes it', async ({
     page,
     playgroundUrl,

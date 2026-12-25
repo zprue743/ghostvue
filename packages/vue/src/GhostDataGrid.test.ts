@@ -213,6 +213,12 @@ async function settle() {
   await nextTick()
 }
 
+/** Past the task the grid waits for to see whether a `Tab` was canceled. */
+async function afterKeydown() {
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await settle()
+}
+
 describe('GhostDataGrid semantics', () => {
   it('renders a named grid with row headers, column headers, and one Tab stop', () => {
     mountGrid()
@@ -644,6 +650,50 @@ describe('GhostDataGrid editing', () => {
     expect(editor()).toBeNull()
     expect(tabbable()).toEqual([cell('Build', 'Estimate')])
     expect(requests).toHaveLength(1)
+  })
+
+  it.each(['Enter', 'Escape'])(
+    'closes the editor onto its cell when something cancels Tab, so %s works again',
+    async (nextKey) => {
+      const { requests } = mountGrid()
+      await openBuildEstimate()
+      await type('8')
+      // A focus trap whose only Tab stop is the editor cancels Tab like this.
+      const trap = (event: KeyboardEvent) => {
+        if (event.key === 'Tab') event.preventDefault()
+      }
+      document.addEventListener('keydown', trap)
+      try {
+        await key(editorInput(), 'Tab')
+      } finally {
+        document.removeEventListener('keydown', trap)
+      }
+      await afterKeydown()
+      expect(requests.map((request) => request.draftText)).toEqual(['8'])
+      expect(editor()).toBeNull()
+      expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+      expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+
+      await key(cell('Build', 'Estimate'), 'Enter')
+      await type('9')
+      await key(editorInput(), nextKey)
+      expect(editor()).toBeNull()
+      expect(requests).toHaveLength(nextKey === 'Enter' ? 2 : 1)
+    },
+  )
+
+  it('leaves focus with the app when a canceled Tab moved it', async () => {
+    mountGrid()
+    await openBuildEstimate()
+    const trap = (event: KeyboardEvent) => {
+      event.preventDefault()
+      byId('before').focus()
+    }
+    document.addEventListener('keydown', trap, { once: true })
+    await key(editorInput(), 'Tab')
+    await afterKeydown()
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(byId('before'))
   })
 
   it('ignores keys that belong to an IME composition', async () => {
@@ -1188,6 +1238,36 @@ describe('GhostDataGrid updates and recovery', () => {
     expect(editorInput().value).toBe('8')
     await key(editorInput(), 'Enter')
     expect(requests.map((request) => request.draftText)).toEqual(['8'])
+  })
+
+  it('keeps the draft, caret and focus when the edited column becomes the row header', async () => {
+    const { columns, requests } = mountGrid({
+      columns: [ESTIMATE_COLUMN, OWNER_COLUMN],
+    })
+    const buildEstimate = () =>
+      required(
+        document.querySelectorAll<HTMLElement>(
+          'tbody [data-column-id="estimate"]',
+        )[1],
+        'Build estimate',
+      )
+    buildEstimate().focus()
+    await key(buildEstimate(), 'Enter')
+    await type('845')
+    editorInput().setSelectionRange(1, 2)
+    const before = editorInput()
+
+    columns.value = [{ ...ESTIMATE_COLUMN, rowHeader: true }, OWNER_COLUMN]
+    await settle()
+    expect(buildEstimate().tagName).toBe('TH')
+    expect(editorInput()).not.toBe(before)
+    expect(editorInput().value).toBe('845')
+    expect(document.activeElement).toBe(editor())
+    expect(editorInput().selectionStart).toBe(1)
+    expect(editorInput().selectionEnd).toBe(2)
+
+    await key(editorInput(), 'Enter')
+    expect(requests.map((request) => request.draftText)).toEqual(['845'])
   })
 
   it('discards the draft and refocuses the cell when its value changes', async () => {

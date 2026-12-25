@@ -42,8 +42,12 @@ function needAttention(count: number): string {
     : `${String(count)} conditions need attention.`
 }
 
+/*
+ * Not `toLocaleLowerCase`: a Turkish or Lithuanian browser would render text
+ * that differs from the server's and fail hydration.
+ */
 function lowerFirst(text: string): string {
-  return text.charAt(0).toLocaleLowerCase() + text.slice(1)
+  return text.charAt(0).toLowerCase() + text.slice(1)
 }
 
 function rangeText(
