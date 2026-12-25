@@ -102,7 +102,7 @@
   "@ghostvue/vue:GhostDropdownMenuSeparator": 600,
   "@ghostvue/vue:GhostDropdownMenuTrigger": 1500,
   "@ghostvue/vue:GhostEmptyState": 1000,
-  "@ghostvue/vue:GhostField": 3700,
+  "@ghostvue/vue:GhostField": 3600,
   "@ghostvue/vue:GhostFieldControl": 500,
   "@ghostvue/vue:GhostFieldDescription": 1300,
   "@ghostvue/vue:GhostFieldError": 1400,
