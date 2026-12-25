@@ -78,7 +78,7 @@ const sorting = ref<DataTableColumnSort[]>([])
   >
     <h2 id="data-table-multi-sort-heading">GhostDataTable multi-sort</h2>
     <!-- Four columns are wider than a 320px page. -->
-    <div class="table-scroll">
+    <div class="table-scroll" role="region" aria-label="Multi-sort table">
       <GhostDataTable
         v-model:sorting="sorting"
         :data="data"
