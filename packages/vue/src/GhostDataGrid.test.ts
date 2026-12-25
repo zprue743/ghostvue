@@ -991,8 +991,15 @@ describe('GhostDataGrid editOnType', () => {
 
   it('a dead key or an input method key opens an empty editor and stays with the browser', async () => {
     mountTypingGrid()
-    for (const eventKey of ['Dead', 'Process']) {
-      const event = await press(eventKey)
+    const cases: [string, KeyboardEventInit?][] = [
+      ['Dead'],
+      ['Process'],
+      // Some engines name the physical key and only keyCode shows the IME.
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
+      ['k', { keyCode: 229 }],
+    ]
+    for (const [eventKey, init] of cases) {
+      const event = await press(eventKey, init)
       expect(event.defaultPrevented, eventKey).toBe(false)
       expect(document.activeElement, eventKey).toBe(editorInput())
       expect(editorInput().value, eventKey).toBe('')
@@ -1053,6 +1060,8 @@ describe('GhostDataGrid editOnType', () => {
       ['F1'],
       ['Insert'],
       ['Unidentified'],
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- exercises the legacy `keyCode` IME signal; see is-ime-composing.ts.
+      ['Enter', { keyCode: 229, shiftKey: true }],
     ]
     for (const [eventKey, init] of cases) {
       const event = await press(eventKey, init)

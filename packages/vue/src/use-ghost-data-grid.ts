@@ -575,7 +575,7 @@ export function useDataGridController<TData>(
       // The browser would type into the editor, which has focus by then, but
       // Firefox drops that character. So the grid writes it. A composition is
       // left to the browser and runs in the empty editor.
-      const composes = startsComposition(event)
+      const composes = startsComposition(event) || isImeComposing(event)
       if (!composes) event.preventDefault()
       openEditor(cell, clears || composes ? '' : event.key)
       return
