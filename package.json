@@ -24,6 +24,7 @@
     "consumer:packed": "node scripts/consumer-packed-smoke.mjs",
     "agents-guide": "node scripts/check-ai-agents-guide.mjs",
     "changeset": "changeset",
+    "postchangeset": "node scripts/sync-mcp-version-pins.mjs",
     "changeset:status": "changeset status",
     "release:dry-run": "node scripts/release-dry-run.mjs --dry-run",
     "dev": "pnpm --filter @ghostvue/playground dev",

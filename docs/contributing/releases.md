@@ -314,10 +314,11 @@ The report names what needs attention:
 
 ### Publish an approved version
 
-1. On the selected release branch, commit the exact versions and changelogs
-   and complete the credential-free **Release dry run**. Pass the expected
-   version explicitly. A patch from `release/X.Y.x` is `X.Y.1` or later
-   within that line.
+1. On the selected release branch, run `pnpm changeset version` and commit the
+   exact versions, changelogs, and
+   [updated `@ghostvue/mcp` examples](#mcp-version-examples). Then complete the
+   credential-free **Release dry run**. Pass the expected version explicitly. A
+   patch from `release/X.Y.x` is `X.Y.1` or later within that line.
 2. After explicit maintainer authorization, dispatch **Publish npm release**
    on that branch with `expected_version` set to the version approved for
    all five packages. Review the rehearsal evidence and approve the
@@ -339,6 +340,20 @@ The report names what needs attention:
 5. For a `master` release, **Deploy GhostVue docs** builds the same commit in
    GitHub Actions and publishes the staged site after smoke checks pass. A docs
    deployment failure leaves the npm packages and GitHub Release available.
+
+#### MCP version examples
+
+The `@ghostvue/mcp` README, the [AI agents guide](../tooling/ai-agents.md), and
+the [MCP server guide](../tooling/mcp-server.md) show commands pinned to an
+exact `@ghostvue/mcp` version, and all three ship in the package. After
+`pnpm changeset version` raises the version, the root `postchangeset` script
+runs `scripts/sync-mcp-version-pins.mjs`, which writes the new version into
+those examples. Commit them with the version change.
+
+If the versions were changed another way, run
+`node scripts/sync-mcp-version-pins.mjs`. The unit tests fail when an example
+does not match `packages/mcp/package.json`. Add any new page with a pinned
+example to the list in that script.
 
 ### Move a preview app to the npm release
 
