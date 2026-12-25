@@ -477,6 +477,63 @@ test.describe('GhostGantt @component:GhostGantt', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(scroll)
   })
 
+  for (const direction of ['ltr', 'rtl'] as const) {
+    test(`a sideways page scroll during a drag keeps the bar and the edge under the pointer (${direction})${direction === 'ltr' ? ' @cross-browser' : ''}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { section, chart, requests } = await openReference(
+        page,
+        playgroundUrl,
+      )
+      if (direction === 'rtl') {
+        await section.getByRole('button', { name: 'Direction: ltr' }).click()
+      }
+      await page.addStyleTag({ content: 'body { inline-size: 3000px; }' })
+      const later = direction === 'ltr' ? 1 : -1
+      const dayWidth = REFERENCE_DAY
+      const left = async () => (await chart.boundingBox())?.x ?? 0
+      const scrollPage = async (pixels: number) => {
+        const before = await left()
+        await page.mouse.wheel(pixels, 0)
+        await expect.poll(async () => before - (await left())).toBe(pixels)
+      }
+      // Room to scroll either way.
+      await page.evaluate(() => {
+        window.scrollTo(200, window.scrollY)
+      })
+
+      const bar = timelineTarget(chart, 'Design')
+      const start = await pressAndDrag(page, bar, 2 * later, dayWidth)
+      await scrollPage(3 * dayWidth * later)
+      await expect(ganttRow(chart, 'Design')).toHaveAccessibleName(
+        'Design June 6 to June 8, 3 days',
+      )
+      const box = await bar.boundingBox()
+      if (!box) throw new Error('No bar')
+      expect(
+        Math.abs(box.x + box.width / 2 - (start.x + 2 * later * dayWidth)),
+      ).toBeLessThanOrEqual(dayWidth / 2)
+      await page.mouse.up()
+
+      await pressAndDrag(
+        page,
+        timelineTarget(chart, 'Build', 'finish-edge'),
+        later,
+        dayWidth,
+      )
+      await scrollPage(-2 * dayWidth * later)
+      await expect(ganttRow(chart, 'Build')).toHaveAccessibleName(
+        'Build June 4 to June 5, 2 days',
+      )
+      await page.mouse.up()
+      await expect(requests).toHaveText([
+        'design: move, 2027-06-06 to 2027-06-08',
+        'build: change-finish, 2027-06-04 to 2027-06-05',
+      ])
+    })
+  }
+
   test('Escape cancels a drag without emitting, and is not handled otherwise', async ({
     page,
     playgroundUrl,
