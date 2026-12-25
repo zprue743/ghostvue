@@ -3,9 +3,10 @@
   lang="ts"
   generic="TSeries extends LineChartSeries, TPoint extends LineChartPoint"
 >
-import { computed, useTemplateRef, type CSSProperties } from 'vue'
+import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
 
 import { asMeasured, percent, slotKey, type ChartIndex } from './chart-model'
+import { logGhostCode } from './dev-codes'
 import type {
   GhostLineChartEmits,
   GhostLineChartProps,
@@ -25,6 +26,7 @@ import {
   DEFAULT_GEOMETRY,
   DIRECT_LABEL_LINE_HEIGHT,
   MARKER_BOX,
+  REFERENCE_LABEL_GAP,
   computeYScale,
   createFrame,
   indexLineChart,
@@ -32,6 +34,8 @@ import {
   inspectAt,
   isOpenMarker,
   isValidDomain,
+  keepReferenceLines,
+  layoutReferenceLines,
   markerPath,
   observationAt,
   pathData,
@@ -78,6 +82,7 @@ const props = withDefaults(
     xLabel: undefined,
     yLabel: undefined,
     yDomain: undefined,
+    referenceLines: () => [],
     formatValue: undefined,
     locale: 'en-US',
     dir: undefined,
@@ -120,6 +125,8 @@ const isEmpty = computed(
 
 const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
 
+const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
+
 // ---- Size, geometry and direction ------------------------------------------------------
 
 const { size, geometry, dir } = useChartMeasurement({
@@ -154,7 +161,12 @@ const frame = computed(() => {
     0,
     height - withTitles.readoutBandHeight - withTitles.xAxisHeight,
   )
-  const scale = computeYScale(index.value.values, props.yDomain, regionHeight)
+  const scale = computeYScale(
+    index.value.values,
+    props.yDomain,
+    regionHeight,
+    referenceLines.value,
+  )
   const layout = createFrame({
     width,
     height,
@@ -257,15 +269,27 @@ const anyActivatable = computed(() =>
   rows.value.some((row) => row.cells.some((cell) => cell.activatable)),
 )
 
-const summaryText = computed(() => {
-  const summary = text.value.summary({
-    series: index.value.series,
-    points: index.value.points,
-  })
-  return anyActivatable.value
-    ? `${summary} ${text.value.activateHint}`
-    : summary
+/* The drawing is aria-hidden, so this is the only text the lines have. */
+const referenceText = computed(() => {
+  const lines = referenceLines.value.map((line) => ({
+    line,
+    valueText: formatNumber(line.value),
+  }))
+  return lines.length > 0 && text.value.referenceLineSummary(lines)
 })
+
+const summaryText = computed(() =>
+  [
+    text.value.summary({
+      series: index.value.series,
+      points: index.value.points,
+    }),
+    anyActivatable.value && text.value.activateHint,
+    referenceText.value,
+  ]
+    .filter(Boolean)
+    .join(' '),
+)
 
 const openedKey = computed(() =>
   props.openedPoint
@@ -283,7 +307,6 @@ const drawing = computed(() => {
   const rtl = layout.dir === 'rtl'
   const regionRight = region.left + region.width
   const regionBottom = region.top + region.height
-  const axisStart = rtl ? regionRight : region.left
 
   const yTicks = scale.ticks.map((value) => ({
     key: String(value),
@@ -333,10 +356,7 @@ const drawing = computed(() => {
       ]
     })
     return {
-      key: row.key,
-      seriesIndex: row.seriesIndex,
-      marker: row.marker,
-      dash: row.dash,
+      ...row,
       dashArray: DASH_ARRAY[row.dash],
       open: isOpenMarker(row.marker),
       lines,
@@ -349,45 +369,33 @@ const drawing = computed(() => {
         const rowCenters = centers[row.seriesIndex] ?? []
         for (let p = rowCenters.length - 1; p >= 0; p--) {
           const center = rowCenters[p]
-          if (center) return [{ row, x: center.x, y: center.y }]
+          if (center) return [{ ...row, x: center.x, y: center.y }]
         }
         return []
       })
     : []
   const placed = placeDirectLabels(
-    labelInputs.map((label) => ({
-      seriesIndex: label.row.seriesIndex,
-      y: label.y,
-    })),
+    labelInputs,
     DIRECT_LABEL_LINE_HEIGHT,
     region.top,
     regionBottom,
   )
   const directLabels = labelInputs.map((label) => ({
-    key: label.row.key,
-    seriesIndex: label.row.seriesIndex,
-    marker: label.row.marker,
-    dash: label.row.dash,
+    ...label,
     x: px(rtl ? label.x - 8 : label.x + 8),
-    y: px(placed.get(label.row.seriesIndex) ?? label.y),
-    anchor: rtl ? 'end' : 'start',
-    text: label.row.series.label,
+    y: px(placed.get(label.seriesIndex) ?? label.y),
   }))
 
   return {
-    width: layout.width,
-    height: layout.height,
     viewBox: pathData(0, 0, layout.width, layout.height),
     region,
     regionRight,
     regionBottom,
-    rtl,
     yTickX: px(rtl ? regionRight + 6 : region.left - 6),
     yTickAnchor: rtl ? 'start' : 'end',
     yTicks,
     xTickY: px(regionBottom + 16),
     xTicks,
-    axisStart: px(axisStart),
     baselineY: px(layout.y(baselineValue).y),
     yTitle: props.yLabel
       ? {
@@ -402,6 +410,13 @@ const drawing = computed(() => {
           y: px(regionBottom + 16 + TITLE_SIZE),
         }
       : undefined,
+    labelAnchor: rtl ? 'end' : 'start',
+    references: layoutReferenceLines(referenceLines.value, scale, layout),
+    referenceLabelX: px(
+      rtl
+        ? regionRight - REFERENCE_LABEL_GAP
+        : region.left + REFERENCE_LABEL_GAP,
+    ),
     series,
     directLabels,
   }
@@ -507,9 +522,7 @@ const readout = computed(() => {
     activeSeriesKey: active.key,
     guideX: px(x),
     side: logical <= 0.5 ? 'start' : 'end',
-    style: {
-      '--ghost-line-chart-readout-x': `${String(px(fraction * 100))}%`,
-    },
+    style: { '--ghost-line-chart-readout-x': percent(x, layout.width) },
   }
 })
 
@@ -533,7 +546,6 @@ const tableRows = computed(() =>
       return [
         {
           key: row.key,
-          seriesKey: row.key,
           cell,
           context: text.value.tableButtonContext(cell.observation),
         },
@@ -558,6 +570,37 @@ if (process.env.NODE_ENV !== 'production') {
     isUsableDomain: isValidDomain,
     isOutside: (_slot, value, [low, high]) => value < low || value > high,
   })
+  watch(
+    () => props.referenceLines,
+    (lines) => {
+      lines.forEach((line, position) => {
+        if (keepReferenceLines([line]).length > 0) return
+        logGhostCode('GHOST117', {
+          position: String(position),
+          problem: Number.isFinite(line.value)
+            ? 'an empty label'
+            : `a value that is not a finite number (${String(line.value)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    [referenceLines, () => props.yDomain],
+    ([lines, domain]) => {
+      if (!isValidDomain(domain)) return
+      const [low, high] = domain
+      const outside = lines.find(({ value }) => value < low || value > high)
+      if (!outside) return
+      logGhostCode('GHOST118', {
+        label: outside.label,
+        value: String(outside.value),
+        low: String(low),
+        high: String(high),
+      })
+    },
+    { immediate: true },
+  )
 }
 
 // ---- Exposed ---------------------------------------------------------------------------
@@ -695,6 +738,33 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             :y2="drawing.baselineY"
             stroke="currentColor"
           />
+          <template
+            v-for="reference in drawing.references"
+            :key="reference.index"
+          >
+            <line
+              data-part="reference-line"
+              :data-reference-index="reference.index"
+              :x1="drawing.region.left"
+              :x2="drawing.regionRight"
+              :y1="reference.y"
+              :y2="reference.y"
+              stroke="currentColor"
+              stroke-width="1"
+              stroke-dasharray="12 4"
+            />
+            <text
+              data-part="reference-label"
+              :data-reference-index="reference.index"
+              :x="drawing.referenceLabelX"
+              :y="px(reference.labelY)"
+              :text-anchor="drawing.labelAnchor"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ reference.label }}
+            </text>
+          </template>
           <g
             v-for="entry in drawing.series"
             :key="entry.key"
@@ -747,11 +817,11 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             :data-dash="directLabel.dash"
             :x="directLabel.x"
             :y="directLabel.y"
-            :text-anchor="directLabel.anchor"
+            :text-anchor="drawing.labelAnchor"
             dominant-baseline="middle"
             fill="currentColor"
           >
-            {{ directLabel.text }}
+            {{ directLabel.series.label }}
           </text>
         </svg>
         <div
@@ -849,8 +919,10 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
       <table v-if="tableShown" :id="tableId" data-part="table">
         <caption>
           {{
-            text.tableCaption(label)
-          }}
+            text.tableCaption(label) + (referenceText ? ' ' : '')
+          }}<span v-if="referenceText" data-part="caption-reference-lines">{{
+            referenceText
+          }}</span>
         </caption>
         <thead>
           <tr>
@@ -871,7 +943,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             <td v-for="entry in tableRow.cells" :key="entry.key">
               <button
                 v-if="entry.cell.activatable"
-                :ref="tableButtonRef(entry.seriesKey, tableRow.key)"
+                :ref="tableButtonRef(entry.key, tableRow.key)"
                 type="button"
                 tabindex="-1"
                 data-part="table-button"
@@ -879,7 +951,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
                   openedKey === entry.cell.key ? 'true' : undefined
                 "
                 :data-opened="openedKey === entry.cell.key ? '' : undefined"
-                @click="onTableButtonClick(entry.seriesKey, tableRow.key)"
+                @click="onTableButtonClick(entry.key, tableRow.key)"
               >
                 {{ entry.cell.valueText
                 }}<GhostVisuallyHidden>{{ entry.context }}</GhostVisuallyHidden>

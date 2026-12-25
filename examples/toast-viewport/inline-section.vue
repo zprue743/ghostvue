@@ -67,8 +67,9 @@ function inviteMember({ toast }: UseGhostToastReturn) {
 
 <style scoped>
 .toast-viewport-inline {
-  display: grid;
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
-  justify-items: start;
 }
 </style>

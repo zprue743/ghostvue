@@ -51,6 +51,12 @@
       "layer": "themed"
     },
     {
+      "id": "toast/status-tones",
+      "title": "Status tones",
+      "description": "Success and warning toasts whose tone is chosen in the viewport's toast slot, keyed by toast id. The success toast dismisses itself; the warning stays because it has an action.",
+      "layer": "themed"
+    },
+    {
       "id": "toast-provider/export-queue",
       "title": "Provider settings",
       "description": "One GhostToastProvider sets the limit, duration, and region name for every toast published below it.",

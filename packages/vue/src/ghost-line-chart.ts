@@ -57,6 +57,30 @@ export interface LineChartSeries {
   readonly dash?: LineChartDash
 }
 
+/**
+ * A horizontal line across the plot at one y value, such as a limit. It is
+ * not data: it is drawn behind the series, is not focusable, and is not in
+ * the legend, point navigation, the readout or the table body. Application
+ * records may extend this type; the chart reads it by reference and never
+ * clones or mutates it.
+ */
+export interface LineChartReferenceLine {
+  /** y value, in the units of the series values. Must be finite. */
+  readonly value: number
+  /**
+   * Plain text, not empty. Drawn beside the line, and used in the summary
+   * and the table caption. "Capacity"
+   */
+  readonly label: string
+}
+
+/** One reference line and its formatted value. */
+export interface LineChartReferenceLineText {
+  readonly line: LineChartReferenceLine
+  /** `formatValue(line.value)`, called without an observation, as for y ticks. */
+  readonly valueText: string
+}
+
 /** Identifies one observation slot: a series at a point. */
 export interface LineChartPointRef {
   readonly seriesKey: LineChartSeriesKey
@@ -160,6 +184,13 @@ export interface LineChartMessages {
   hideTable: string
   /** Table caption. "Weekly issue closures by team, exact values" */
   tableCaption: (label: string) => string
+  /**
+   * Text for the reference lines, in `referenceLines` order. Rendered once
+   * after `summary` and once in the table caption, and only when at least
+   * one reference line is kept. "Reference line: Capacity at 8."; with two
+   * lines "Reference lines: Capacity at 8, Minimum at 2."
+   */
+  referenceLineSummary: (lines: readonly LineChartReferenceLineText[]) => string
   /** First column header when `xLabel` is not set. "Point" */
   pointColumn: string
   /**
@@ -227,11 +258,20 @@ export interface GhostLineChartProps<
   /**
    * Fixed y range. Automatic when omitted: from `min(0, smallest value)` to a
    * rounded top tick above the largest value, so zero is always on the scale.
+   * The automatic range also covers every reference line.
    */
   yDomain?: readonly [number, number] | undefined
   /**
-   * Text for cells, readout, table and y ticks. `observation` is `undefined`
-   * for ticks. Defaults to `Intl.NumberFormat(locale)`.
+   * Horizontal lines at y values, such as a limit, in array order. Drawn
+   * behind the series and named in the summary and the table caption only;
+   * they are not data. A line outside a fixed `yDomain` is not drawn.
+   * @default []
+   */
+  referenceLines?: readonly LineChartReferenceLine[]
+  /**
+   * Text for cells, readout, table, y ticks and reference lines.
+   * `observation` is `undefined` for ticks and reference lines. Defaults to
+   * `Intl.NumberFormat(locale)`.
    */
   formatValue?:
     | ((

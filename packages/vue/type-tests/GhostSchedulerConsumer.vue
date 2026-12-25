@@ -6,12 +6,15 @@ import {
   GhostScheduler,
   parseZonedDateTime,
   type SchedulerEvent,
+  type SchedulerEventAttrs,
   type SchedulerEventId,
   type SchedulerEventSlotProps,
   type SchedulerExposed,
+  type SchedulerFormat,
   type SchedulerInterval,
   type SchedulerMessages,
   type SchedulerOutcome,
+  type SchedulerOverlapPredicate,
   type SchedulerRequest,
   type SchedulerSnapMinutes,
 } from '../src'
@@ -67,11 +70,42 @@ const messages: Partial<SchedulerMessages> = {
   duration: (hours, minutes) => `${String(hours)} h ${String(minutes)} min`,
 }
 
+/* draftOutsideRange is a member, and overriding it stays optional. */
+const outside: SchedulerMessages['draftOutsideRange'] = (
+  proposed: SchedulerInterval,
+  format: SchedulerFormat,
+): string => format.time(proposed.start)
+const withNote: Partial<SchedulerMessages> = {
+  ...messages,
+  draftOutsideRange: outside,
+}
+// @ts-expect-error A complete message object needs the member.
+const incomplete: Pick<SchedulerMessages, 'draftOutsideRange'> = {}
+
+/* The default predicate sees the fields every event has. */
+const anyOverlap: SchedulerOverlapPredicate = (a, b) => a.id !== b.id
+
+/* An annotated literal names class and data-* only. */
+const marks: SchedulerEventAttrs = {
+  class: ['room', 'booked'],
+  'data-room': 'Room 4',
+  'data-seats': 12,
+  'data-booked': true,
+  'data-hold': undefined,
+}
+// @ts-expect-error role is the scheduler's.
+const withRole: SchedulerEventAttrs = { role: 'button' }
+// @ts-expect-error Style through application CSS, keyed by a class or data-*.
+const withStyle: SchedulerEventAttrs = { style: 'color: red' }
+// @ts-expect-error Listeners are not attributes.
+const withListener: SchedulerEventAttrs = { onClick: () => undefined }
+
 function onEvent(props: SchedulerEventSlotProps<Appointment>): string {
   return `${props.event.room} ${String(props.pending)} ${props.rescheduleError ?? ''}`
 }
 
-markUsed(reason, missingMessage, badSnap, onEvent, () => {
+markUsed(anyOverlap, marks, withRole, withStyle, withListener)
+markUsed(reason, missingMessage, badSnap, withNote, incomplete, onEvent, () => {
   const focused: boolean | undefined = scheduler.value?.focusEvent('workshop')
   const opened: boolean | undefined =
     scheduler.value?.openReschedule('workshop')
@@ -110,6 +144,44 @@ markUsed(reason, missingMessage, badSnap, onEvent, () => {
     time-zone="America/Chicago"
     :range="range"
     :request-reschedule="asyncReschedule"
+  />
+
+  <!-- Both callbacks infer the application's event type. -->
+  <GhostScheduler
+    aria-label="Schedule"
+    :events="events"
+    time-zone="America/Chicago"
+    :range="range"
+    :counts-as-overlap="(a, b) => a.room === b.room"
+    :event-attrs="
+      (event) => ({
+        class: { booked: event.room !== '' },
+        'data-room': event.room,
+      })
+    "
+  />
+  <GhostScheduler
+    aria-label="Schedule"
+    :events="events"
+    time-zone="America/Chicago"
+    :range="range"
+    :event-attrs="(event) => (event.editable ? { class: 'open' } : undefined)"
+  />
+
+  <!-- TypeScript does not check a callback's inferred return for extra names,
+       so this compiles; the scheduler drops style when it renders. -->
+  <GhostScheduler
+    aria-label="Schedule"
+    :events="events"
+    time-zone="America/Chicago"
+    :range="range"
+    :event-attrs="
+      (event) => ({
+        class: ['room'],
+        'data-room': event.room,
+        style: 'color: red',
+      })
+    "
   />
 
   <!-- @vue-expect-error events is required. -->

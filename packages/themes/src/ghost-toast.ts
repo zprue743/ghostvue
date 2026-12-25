@@ -15,9 +15,13 @@ export type GhostToastVariant = 'surface' | 'solid'
 /**
  * Semantic color intent, independent of {@link GhostToastVariant}. When it is
  * not set, the record's `type` picks it: `'error'` maps to `danger`, anything
- * else to `neutral`.
+ * else to `neutral`. `success` and `warning` are never picked for you.
+ *
+ * Tone is visual only: `type`, `action`, and `duration` decide how long the
+ * toast stays, and `urgency` decides how it is announced.
  */
-export type GhostToastTone = 'neutral' | 'accent' | 'danger'
+export type GhostToastTone =
+  'neutral' | 'accent' | 'danger' | 'success' | 'warning'
 
 const GhostToastComponent = defineComponent({
   name: 'GhostToast',

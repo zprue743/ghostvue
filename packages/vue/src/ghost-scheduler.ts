@@ -62,6 +62,35 @@ export type SchedulerOutcome =
       readonly message: string
     }
 
+/**
+ * Whether two shown events whose times intersect count as overlapping.
+ * Called only for pairs whose intervals intersect; return `false` to say
+ * that the pair does not overlap, for example because the events belong to
+ * different resources. Must be pure, synchronous and symmetric, and should
+ * decide from fields other than the times.
+ *
+ * Timeline lanes follow the same answers. Two events that share time and do
+ * not count as overlapping can get the same lane, so the timeline draws one
+ * over the other until application CSS, keyed by `eventAttrs`, places them
+ * apart.
+ */
+export type SchedulerOverlapPredicate<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> = (a: TEvent, b: TEvent) => boolean
+
+/**
+ * Attributes for an event's root element: the timeline row and the agenda
+ * item. Only `class` and `data-*` names are accepted, and the scheduler's
+ * own `data-*` names are protected: a protected name is dropped, with a
+ * warning in development.
+ */
+export interface SchedulerEventAttrs {
+  readonly class?:
+    string | readonly string[] | Readonly<Record<string, boolean>> | undefined
+  readonly [name: `data-${string}`]:
+    string | number | boolean | null | undefined
+}
+
 /** Which view renders. App-owned; the scheduler never changes it. */
 export type SchedulerView = 'timeline' | 'agenda'
 
@@ -127,7 +156,10 @@ export interface SchedulerEventSlotProps<
   readonly view: SchedulerView
   /** Proposed times while this event is being dragged. */
   readonly preview: SchedulerInterval | undefined
-  /** Titles of the other shown events that overlap the shown times. */
+  /**
+   * Titles of the other shown events that overlap the shown times, as
+   * `countsAsOverlap` decides.
+   */
   readonly overlaps: readonly string[]
   readonly selected: boolean | undefined
   /** `true` while a request for this event is outstanding. */
@@ -233,6 +265,14 @@ export interface SchedulerMessages {
   endsAt: (proposed: SchedulerInterval, format: SchedulerFormat) => string
   /** Overlap note for the draft. "Overlaps Design review." Never blocks. */
   draftOverlaps: (titles: readonly string[]) => string
+  /**
+   * Note under the fields while the draft starts outside `range`. Never
+   * blocks. "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."
+   */
+  draftOutsideRange: (
+    proposed: SchedulerInterval,
+    format: SchedulerFormat,
+  ) => string
   /** Button. "Save" */
   save: string
   /** Button. "Cancel" */
@@ -389,6 +429,24 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * @default 'timeline'
    */
   view?: SchedulerView
+  /**
+   * Narrows which events overlap. Called for each pair of shown events whose
+   * times intersect; return `false` when the pair does not count, for example
+   * because the events belong to different resources. Drives the timeline
+   * lanes and every overlap text and announcement. Define it once: a new
+   * function on every render recomputes the layout every time. Without it,
+   * every intersecting pair overlaps.
+   * @default undefined
+   */
+  countsAsOverlap?: SchedulerOverlapPredicate<TEvent> | undefined
+  /**
+   * Adds a `class` and `data-*` attributes to each shown event's root
+   * element, the timeline row or the agenda item, for application CSS. Called
+   * during render, on the server too, so it must be pure. Any other name, and
+   * the scheduler's own `data-*` names, are dropped.
+   * @default undefined
+   */
+  eventAttrs?: ((event: TEvent) => SchedulerEventAttrs | undefined) | undefined
   /**
    * Makes editable events reschedulable. Called at most once per confirmed,
    * changed move with the original and proposed intervals in the display
