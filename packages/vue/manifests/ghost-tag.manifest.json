@@ -1,0 +1,179 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostTag",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "A short label with an optional remove button, for applied filters, selected recipients and assigned topics. The button is named after the tag's text, and the tag asks for removal without hiding itself: the app owns the list. Inside GhostTagGroup it renders a list item.",
+  "summary": "Short label with an optional button to remove it.",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "The remove button stays focusable, is announced as unavailable and ignores\nactivation. No effect without `removable`.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostTagMessages>",
+      "required": false,
+      "description": "Text overrides.",
+      "deprecated": false
+    },
+    {
+      "name": "removable",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Renders the remove button.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "remove",
+      "payloadType": "void",
+      "description": "The user activated the remove button. Remove the item from your own list; the tag never hides itself."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "The tag's label: text, a decorative icon, and at most one link or button of your own."
+    },
+    {
+      "name": "removeIcon",
+      "props": [],
+      "description": "Replaces the default mark in the remove button. Hidden from assistive technology."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The `li` or `span`; null while unmounted."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Focuses the remove button. Does nothing without one."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "One tag: an li inside GhostTagGroup, else a span."
+      },
+      {
+        "name": "label",
+        "description": "The default slot."
+      },
+      {
+        "name": "remove",
+        "description": "Native remove button. Absent without removable."
+      },
+      {
+        "name": "remove-icon",
+        "description": "aria-hidden wrapper around the removeIcon slot. Absent when the slot is empty; the theme then draws a cross."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "On a removable tag whose button is disabled."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+    "keyboard": {
+      "Tab": "Moves to the next remove button, disabled ones included, then on through the page. A static tag is not a stop.",
+      "Shift+Tab": "Moves to the previous remove button, then back through the page.",
+      "Enter": "Emits remove once. A held key does not repeat.",
+      "Space": "Same as Enter.",
+      "Delete": "Emits remove once and prevents the browser default.",
+      "Backspace": "Same as Delete."
+    },
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-labelledby",
+      "aria-disabled"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-tag.spec.ts",
+              "title": "GhostTag @component:GhostTag › Tab and Shift+Tab move between remove buttons and skip a static tag @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-tag.spec.ts",
+              "title": "GhostTag @component:GhostTag › Tab and Shift+Tab move between remove buttons and skip a static tag @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-tag.spec.ts",
+              "title": "GhostTag @component:GhostTag › Enter removes one tag, also while held, and focus takes its place @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-tag.spec.ts",
+              "title": "GhostTag @component:GhostTag › Space removes one tag, also while held, and focus takes its place @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Delete": [
+            {
+              "spec": "tests/e2e/ghost-tag.spec.ts",
+              "title": "GhostTag @component:GhostTag › Delete removes one tag, also while held, and focus takes its place @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Backspace": [
+            {
+              "spec": "tests/e2e/ghost-tag.spec.ts",
+              "title": "GhostTag @component:GhostTag › Backspace removes one tag, also while held, and focus takes its place @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "tag/headless"
+  ],
+  "spec": {
+    "path": "docs/components/tag-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

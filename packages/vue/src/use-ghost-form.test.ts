@@ -1025,10 +1025,11 @@ describe('useGhostForm', () => {
       expect(form.fieldErrors.value).toEqual({ owner: ['Unknown owner.'] })
       expect(form.formErrors.value).toEqual(['Not saved.'])
 
-      // A later edit starts a newer check, which replaces them as usual.
+      // Editing the field answers its error. The form error has no field, so it
+      // stays until the next explicit check.
       state.value.owner = 'grace'
       await flushPromises()
-      expect(form.issues.value).toEqual([])
+      expect(form.issues.value).toEqual([{ message: 'Not saved.' }])
       wrapper.unmount()
     })
 
@@ -1041,6 +1042,257 @@ describe('useGhostForm', () => {
       expect(form.issues.value).toEqual([])
       saves[1]?.payload.setFieldErrors('slug', ['Still taken.'])
       expect(form.getFieldErrors('slug')).toEqual(['Still taken.'])
+      wrapper.unmount()
+    })
+  })
+
+  describe('errors the app set', () => {
+    interface AccountValues {
+      email: string
+      name: string
+      guests: { name: string }[]
+    }
+
+    function mountAccount(
+      options: {
+        revalidateOn?: 'change' | 'blur' | 'submit'
+        initialIssues?: readonly StandardSchemaV1.Issue[]
+      } = {},
+      wait: () => Promise<unknown> | undefined = () => undefined,
+    ) {
+      const values = reactive<AccountValues>({
+        email: 'taken@example.com',
+        name: 'Ada',
+        guests: [{ name: 'Grace' }],
+      })
+      const mounted = mountComposable<
+        StandardSchemaV1<AccountValues>,
+        AccountValues
+      >(() =>
+        useGhostForm({
+          ...options,
+          values,
+          schema: {
+            '~standard': {
+              version: 1,
+              vendor: 'test',
+              validate(raw) {
+                const data = raw as AccountValues
+                const issues: StandardSchemaV1.Issue[] = []
+                if (!data.email.includes('@')) {
+                  issues.push({ message: 'Not an email.', path: ['email'] })
+                }
+                if (!data.name) {
+                  issues.push({ message: 'Enter a name.', path: ['name'] })
+                }
+                if (data.name === data.email) {
+                  issues.push({ message: 'Name and email are the same.' })
+                }
+                const result: StandardSchemaV1.Result<AccountValues> =
+                  issues.length > 0 ? { issues } : { value: data }
+                const pending = wait()
+                return pending ? pending.then(() => result) : result
+              },
+            },
+          },
+        }),
+      )
+      return { ...mounted, values }
+    }
+
+    describe.each([
+      ['a sync schema', (): undefined => undefined],
+      ['an async schema', () => Promise.resolve()],
+    ] as const)('with %s', (_name, wait) => {
+      it.each(['change', 'blur'] as const)(
+        'keeps them through other fields, until their own changed (%s)',
+        async (revalidateOn) => {
+          const { form, wrapper, values } = mountAccount({ revalidateOn }, wait)
+          async function edit(path: 'email' | 'name', value: string) {
+            values[path] = value
+            await flushPromises()
+            form.blurField(path)
+            await flushPromises()
+          }
+          await form.submit()
+          form.setFieldErrors('email', ['Taken.'])
+          form.setFormErrors(['Not saved.'])
+
+          await edit('name', '')
+          expect(form.fieldErrors.value).toEqual({
+            email: ['Taken.'],
+            name: ['Enter a name.'],
+          })
+          await edit('name', 'Grace')
+          expect(form.fieldErrors.value).toEqual({ email: ['Taken.'] })
+
+          await edit('email', 'free@example.com')
+          expect(form.fieldErrors.value).toEqual({})
+          expect(form.formErrors.value).toEqual(['Not saved.'])
+          expect(form.isInvalid.value).toBe(true)
+
+          expect((await form.submit()).status).toBe('submitted')
+          expect(form.isInvalid.value).toBe(false)
+          wrapper.unmount()
+        },
+      )
+
+      it('drops them all for validate(), and one for validateField()', async () => {
+        const { form, wrapper } = mountAccount({ revalidateOn: 'submit' }, wait)
+        await form.submit()
+        form.setFieldErrors('email', ['Taken.'])
+        form.setFieldErrors('name', ['Unknown name.'])
+        form.setFormErrors(['Not saved.'])
+
+        expect(await form.validateField('email')).toEqual([])
+        expect(form.fieldErrors.value).toEqual({ name: ['Unknown name.'] })
+        expect(form.formErrors.value).toEqual(['Not saved.'])
+
+        expect((await form.validate()).valid).toBe(true)
+        expect(form.issues.value).toEqual([])
+        wrapper.unmount()
+      })
+    })
+
+    it('keeps them after an edit until a check runs, with revalidateOn="submit"', async () => {
+      const { form, wrapper, values } = mountAccount({ revalidateOn: 'submit' })
+      await form.submit()
+      form.setFieldErrors('email', ['Taken.'])
+      values.email = 'free@example.com'
+      await flushPromises()
+      expect(form.getFieldErrors('email')).toEqual(['Taken.'])
+      await form.submit()
+      expect(form.issues.value).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('is about the value it was set for, also right after an edit', async () => {
+      const { form, wrapper, values } = mountAccount()
+      await form.submit()
+      const [guest] = values.guests
+      if (!guest) throw new Error('missing guest')
+
+      // The app corrects the values and reports on them in one go.
+      values.email = 'ada@example.org'
+      guest.name = 'Edsger'
+      form.setFieldErrors('email', ['Taken.'])
+      form.setFieldErrors('guests', ['A guest is already registered.'])
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({
+        email: ['Taken.'],
+        guests: ['A guest is already registered.'],
+      })
+      expect(form.isFieldDirty('email')).toBe(true)
+
+      values.email = 'free@example.com'
+      guest.name = 'Barbara'
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({})
+      wrapper.unmount()
+    })
+
+    it('is answered by an edit made before an error above it is set', async () => {
+      const { form, wrapper, values } = mountAccount()
+      await form.submit()
+      form.setFieldErrors('guests.0.name', ['Unknown guest.'])
+      const [guest] = values.guests
+      if (guest) guest.name = 'Edsger'
+      form.setFieldErrors('guests', ['A guest is already registered.'])
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({
+        guests: ['A guest is already registered.'],
+      })
+      wrapper.unmount()
+    })
+
+    it('is answered by a change below its path', async () => {
+      const { form, wrapper, values } = mountAccount()
+      await form.submit()
+      form.setFieldErrors('guests', ['A guest is already registered.'])
+      values.name = 'Grace'
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({
+        guests: ['A guest is already registered.'],
+      })
+      const [guest] = values.guests
+      if (guest) guest.name = 'Edsger'
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({})
+      wrapper.unmount()
+    })
+
+    it('waits for the newest check when an answer is overtaken', async () => {
+      const checks: Deferred<undefined>[] = []
+      const { form, wrapper, values } = mountAccount({}, () => {
+        const check = createDeferred<undefined>()
+        checks.push(check)
+        return check.promise
+      })
+      const submitted = form.submit()
+      checks[0]?.resolve(undefined)
+      await submitted
+      form.setFieldErrors('email', ['Taken.'])
+
+      values.email = 'free@example.com'
+      await nextTick()
+      values.name = 'Grace'
+      await nextTick()
+      expect(checks).toHaveLength(3)
+      checks[1]?.resolve(undefined)
+      await flushPromises()
+      expect(form.getFieldErrors('email')).toEqual(['Taken.'])
+      checks[2]?.resolve(undefined)
+      await flushPromises()
+      expect(form.getFieldErrors('email')).toEqual([])
+
+      // An error set during a check describes the current value.
+      values.name = 'Ada'
+      await nextTick()
+      form.setFieldErrors('email', ['Also taken.'])
+      checks[3]?.resolve(undefined)
+      await flushPromises()
+      expect(form.getFieldErrors('email')).toEqual(['Also taken.'])
+      wrapper.unmount()
+    })
+
+    it('lists the messages of the schema first', async () => {
+      const { form, wrapper, values } = mountAccount({ revalidateOn: 'submit' })
+      values.email = 'nope'
+      form.setFieldErrors('email', ['Taken.'])
+      form.setFormErrors(['Not saved.'])
+      await form.validateField('name')
+      expect(form.fieldErrors.value).toEqual({
+        email: ['Not an email.', 'Taken.'],
+      })
+      expect(form.issues.value).toEqual([
+        { message: 'Not an email.', path: ['email'] },
+        { message: 'Taken.', path: ['email'] },
+        { message: 'Not saved.' },
+      ])
+      form.setFieldErrors('email', [])
+      form.setFormErrors([])
+      expect(form.issues.value).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('never blocks a submit, and goes with a reset', async () => {
+      const { form, wrapper } = mountAccount()
+      form.setFieldErrors('email', ['Taken.'])
+      expect((await form.submit()).status).toBe('submitted')
+      form.setFieldErrors('email', ['Taken.'])
+      form.reset()
+      expect(form.issues.value).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('replaces initialIssues with the first check of any kind', async () => {
+      const { form, wrapper, values } = mountAccount({
+        initialIssues: [{ message: 'Taken.', path: ['email'] }],
+      })
+      expect(form.getFieldErrors('email')).toEqual(['Taken.'])
+      values.name = 'Grace'
+      await flushPromises()
+      expect(form.issues.value).toEqual([])
       wrapper.unmount()
     })
   })

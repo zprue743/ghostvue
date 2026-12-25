@@ -1176,6 +1176,115 @@ describe('GhostLineChart reference lines', () => {
   })
 })
 
+describe('GhostLineChart point positions', () => {
+  // Weeks 1 to 4, with week 3 and 4 close together and a long pause before.
+  const days: Readonly<Record<string, number>> = {
+    '2027-W01': 0,
+    '2027-W02': 7,
+    '2027-W03': 97,
+    '2027-W04': 100,
+  }
+  const four = weeks.slice(0, 4)
+  const dayOf = (point: WeekPoint) => days[point.key] ?? NaN
+  const markerX = (wrapper: VueWrapper) =>
+    wrapper
+      .findAll('[data-series-index="1"] > [data-part="marker"]')
+      .map((marker) => {
+        const [x = NaN] = (marker.attributes('d') ?? '')
+          .slice(1)
+          .trim()
+          .split(' ')
+          .map(Number)
+        return x
+      })
+  const short = () => ({
+    points: four,
+    series: teamSeries().map((entry) => ({
+      ...entry,
+      values: entry.values.filter(({ pointKey }) => pointKey in days),
+    })),
+  })
+
+  it('spaces markers, guide and cells by position and nothing else', async () => {
+    const even = setup(short())
+    const names = (wrapper: VueWrapper) =>
+      wrapper
+        .findAll('[role="gridcell"]')
+        .map((entry) => entry.attributes('aria-label'))
+    const evenNames = names(even.wrapper)
+    const evenSummary = even.wrapper.get('[data-part="summary"]').text()
+    const evenX = markerX(even.wrapper)
+    even.wrapper.unmount()
+
+    const { wrapper, chart } = setup({ ...short(), pointPosition: dayOf })
+    const x = markerX(wrapper)
+    const [first = NaN, second = NaN, third = NaN, last = NaN] = x
+    expect(first).toBe(evenX[0])
+    expect(last).toBe(evenX[3])
+    expect((second - first) / (last - first)).toBeCloseTo(0.07, 3)
+    expect((third - first) / (last - first)).toBeCloseTo(0.97, 3)
+    expect(names(wrapper)).toEqual(evenNames)
+    expect(wrapper.get('[data-part="summary"]').text()).toBe(evenSummary)
+
+    // The arrow keys still go from point to point.
+    chart.value?.focusPoint({ seriesKey: 'design', pointKey: '2027-W02' })
+    await press(wrapper, 'ArrowRight')
+    expect(document.activeElement?.getAttribute('aria-label')).toMatch(
+      /^Design, Week 3,/,
+    )
+    const guide = Number(wrapper.get('[data-part="guide"]').attributes('x1'))
+    // The marker is a shape around its center.
+    expect(Math.abs(guide - third)).toBeLessThan(6)
+    // Week 2 is too close to week 1 for a label, and week 4 to week 3.
+    expect(
+      wrapper
+        .findAll('[data-part="axis-x"] > [data-part="tick"]')
+        .map((tick) => tick.text()),
+    ).toEqual(['Week 1', 'Week 3'])
+  })
+
+  it('follows new points and a position function that is added later', async () => {
+    const { wrapper } = setup(short())
+    const evenX = markerX(wrapper)
+    await wrapper.setProps({ extra: { pointPosition: dayOf } })
+    const [first = NaN, second = NaN] = markerX(wrapper)
+    expect(second - first).toBeLessThan((evenX[1] ?? NaN) - first)
+    await wrapper.setProps({ points: four.slice(0, 2) })
+    const [start = NaN, end = NaN] = markerX(wrapper)
+    expect(start).toBe(evenX[0])
+    expect(end).toBe(evenX[3])
+  })
+
+  it('spaces every point evenly and warns once when one does not grow', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const even = setup(short())
+    const evenX = markerX(even.wrapper)
+    even.wrapper.unmount()
+    expect(warn).not.toHaveBeenCalled()
+
+    const { wrapper } = setup({
+      ...short(),
+      pointPosition: (point: WeekPoint) =>
+        point.key === '2027-W03' ? 7 : dayOf(point),
+    })
+    expect(markerX(wrapper)).toEqual(evenX)
+    await nextTick()
+    const messages = warn.mock.calls.map((call) => String(call[0]))
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatch(/GHOST119.*"2027-W03"/s)
+  })
+
+  it('does not place duplicates, which are dropped before', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const [one, ...rest] = four
+    if (!one) throw new Error('missing week')
+    setup({ ...short(), points: [one, one, ...rest], pointPosition: dayOf })
+    const messages = warn.mock.calls.map((call) => String(call[0])).join()
+    expect(messages).toMatch(/GHOST112/)
+    expect(messages).not.toMatch(/GHOST119/)
+  })
+})
+
 describe('GhostLineChart development warnings', () => {
   it('warns for each dropped input', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

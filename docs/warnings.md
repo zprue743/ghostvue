@@ -771,6 +771,14 @@ GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {h
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST119
+
+**Warning:** GhostLineChart point positions unusable
+
+GhostLineChart pointPosition returned a value for point "{key}" that is not a finite number greater than the one before it, so all points are evenly spaced. Sort the points by position, and give each one a position of its own. Only the first such point is reported.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
@@ -904,4 +912,14 @@ Related: [./components/button.md#icon-only-actions](./components/button.md#icon-
 <!-- Reserved range GHOST162–GHOST166: GhostDataGrid -->
 
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
+
+<!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
+
+## GHOST190
+
+**Warning:** GhostTagGroup without an accessible name
+
+GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.
+
+Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
 
