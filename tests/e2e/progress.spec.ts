@@ -482,7 +482,7 @@ test.describe('GhostProgress', () => {
   })
 
   for (const theme of ['default', 'calm', 'vibrant', 'mono'] as const) {
-    test(`pulses the active fill in place and keeps its contrast in ${theme}`, async ({
+    test(`keeps every fill at 3:1 against the track, at rest and while the active band pulses, in ${theme}`, async ({
       page,
       playgroundUrl,
     }) => {
@@ -595,10 +595,8 @@ test.describe('GhostProgress', () => {
           expect.soft(sample.stops, description).toBe(5)
           expect.soft(sample.transform, description).toBe('none')
           expect.soft(sample.opacity, description).toBeCloseTo(0.5)
-          // Dark accent and danger rest under 3:1; the band must not lower them.
-          expect
-            .soft(sample.lowest, description)
-            .toBeGreaterThanOrEqual(Math.min(3, sample.resting) - 0.01)
+          expect.soft(sample.resting, description).toBeGreaterThanOrEqual(3)
+          expect.soft(sample.lowest, description).toBeGreaterThanOrEqual(3)
           // The pulse stays visible even on a text-colored fill.
           expect.soft(sample.shown, description).toBeGreaterThan(1.15)
         }

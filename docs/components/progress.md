@@ -74,7 +74,8 @@ Defaults omit `data-size` / `data-tone` so CSS can treat a missing hook as `md`
 8px at every density and theme, so `sm` stays visible under compact Calm). Fill uses
 `--ghost-action-*-bg` for `accent`, `neutral`, and `danger`, and
 `--ghost-status-success-fg` / `--ghost-status-warning-fg` for the status tones.
-The track is `--ghost-border-default`.
+The track is `--ghost-border-muted`, which keeps every tone's fill at 3:1 or more
+against it in the bundled themes, light and dark.
 
 ### Status tones {#status-tones}
 

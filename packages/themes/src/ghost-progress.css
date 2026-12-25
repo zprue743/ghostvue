@@ -10,7 +10,8 @@
  */
 @layer ghostvue-theme {
   :where(.ghost-theme .ghost-progress, .ghost-themed-scope .ghost-progress) {
-    --_ghost-progress-track: var(--ghost-border-default);
+    /* Muted, not default: dark accent and danger are under 3:1 on default. */
+    --_ghost-progress-track: var(--ghost-border-muted);
     --_ghost-progress-fill: var(--ghost-action-primary-bg);
     --_ghost-progress-size: var(--ghost-track-thickness-md);
     --_ghost-progress-band: var(--ghost-text-default);
@@ -135,8 +136,8 @@
   /*
    * Text color moves every fill away from the track, but cannot show on a fill
    * that is already text-colored (Mono accent), so the core is half track. At
-   * half opacity each tone shows the band in every flagship, and no point of it
-   * is under 3:1 against the track unless the resting fill already is.
+   * half opacity each tone shows the band in every flagship, and every point of
+   * it keeps 3:1 against the track.
    */
   :where(
     .ghost-theme
