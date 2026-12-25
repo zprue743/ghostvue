@@ -130,6 +130,8 @@ loads until you import them.
   [which import each recipe needs](#recipe-imports).
 - **Families that need two recipes.** `GhostDatePicker` renders the calendar
   recipe's parts, so import both `date-picker.css` and `calendar.css`.
+  `GhostNavigationShell` opens a drawer on narrow screens, so import
+  `drawer.css` as well as `navigation-shell.css`.
   `GhostLink` with `appearance="button"` uses the button recipe, so import
   `button.css` as well as `link.css`. `GhostInteractiveSurface` needs only
   `base.css`.

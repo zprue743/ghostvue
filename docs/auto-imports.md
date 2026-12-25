@@ -51,19 +51,28 @@ export default defineNuxtConfig({
   modules: ['@ghostvue/nuxt'],
   ghostvue: {
     components: 'themed',
-    css: ['calm'],
+    // The base stylesheet, then the palette.
+    css: ['default', 'calm'],
+  },
+  app: {
+    head: {
+      htmlAttrs: { class: 'ghost-theme', 'data-ghost-theme': 'calm' },
+    },
   },
 })
 ```
 
-```vue
-<!-- app.vue -->
-<template>
-  <main data-ghost-theme="calm">
-    <NuxtPage />
-  </main>
-</template>
-```
+- **Keep the theme host on `<html>`.** Dialogs, drawers, menus, tooltips and
+  toasts teleport to `<body>`. With `data-ghost-theme` on an element in
+  `app.vue`, they lose the palette and render without colors, spacing or
+  position.
+- **Keep `class="ghost-theme"`.** It paints the page background, text color and
+  font, and the
+  [opt-in recipes](./themes/default.md#recipe-imports), such as the data grid's,
+  do nothing without it.
+- **Keep `'default'` in `css`.** Nuxt loads each page's styles on demand, so
+  without it a page that uses no themed component keeps the browser's font and
+  background.
 
 Resolution is explicit and one layer per tag:
 

@@ -35,6 +35,12 @@ host on `<html>` covers them too. Importing from
 production builds, so you do not need a separate
 `@ghostvue/themes/default.css` import.
 
+The exception is an app that loads its routes on demand. There the base
+stylesheet arrives with the first route that uses a themed component, and routes
+before it keep the browser's font and background. Add
+`import '@ghostvue/themes/default.css'` above the flagship import in `main.ts` so
+that every route has it.
+
 ```ts
 // main.ts
 import { createApp } from 'vue'
@@ -228,9 +234,10 @@ Named imports stay the primary API, and the steps above work unchanged in
 any Vue 3.5 app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
 `Ghost*` components and `useGhost*` composables from `@ghostvue/vue` and adds
 no CSS by default. To get the themed result from this guide through
-auto-imports, opt in with `components: 'themed'` and `css: ['calm']` under the
-module's `ghostvue` key and give the `<html>` element the same
-`class="ghost-theme"` and `data-ghost-theme="calm"` host as above.
+auto-imports, opt in with `components: 'themed'` and
+`css: ['default', 'calm']` under the module's `ghostvue` key and give the
+`<html>` element the same `class="ghost-theme"` and `data-ghost-theme="calm"`
+host as above.
 Other Vite apps can use `GhostVueResolver()` from `@ghostvue/vue/resolver`
 with `unplugin-vue-components`. See [Nuxt and auto-imports](/auto-imports).
 

@@ -55,6 +55,7 @@ content slot receives the `value` of the trigger the tooltip is open for:
     :key="month.id"
     :trigger-value="month.id"
     :aria-label="`${month.label}: ${month.total} findings`"
+    class="column"
     @click="openMonth(month.id)"
   />
   <GhostTooltipContent v-slot="{ value }">
@@ -62,6 +63,9 @@ content slot receives the `value` of the trigger the tooltip is open for:
   </GhostTooltipContent>
 </GhostTooltip>
 ```
+
+Give `.column` a size and draw the bar inside it, as the example does. Without
+styles, each trigger is a small empty button.
 
 <GhostExample id="tooltip/shared" />
 

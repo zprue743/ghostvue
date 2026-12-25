@@ -71,14 +71,29 @@ wrote, when the user selects them. See
 ## Generate a theme
 
 `defineTheme` turns a small brand input into a complete token sheet scoped to
-`data-ghost-theme`. It runs in Node at build time, not in the browser.
+`data-ghost-theme`. It runs in Node at build time, not in the browser. Put the
+call in a script, and run it with `node theme.mjs` whenever the inputs change:
 
 ```ts
+// theme.mjs
 import { writeFileSync } from 'node:fs'
 import { defineTheme } from '@ghostvue/themes/define'
 
 const acme = defineTheme({ name: 'acme', primary: '#0f766e', roundness: 0.5 })
 writeFileSync('src/acme.css', acme.css)
+```
+
+Then import the sheet where you would import a flagship's, and name it on the
+theme host:
+
+```ts
+// main.ts
+import './acme.css'
+```
+
+```html
+<!-- index.html -->
+<html lang="en" class="ghost-theme" data-ghost-theme="acme"></html>
 ```
 
 This is the sheet that call produces, rendered on the same screen as the
@@ -87,25 +102,13 @@ matches the current generator.
 
 <DefineThemeResult />
 
-A thin CLI wraps the same function:
-
-```bash
-pnpm --filter @ghostvue/themes define-theme --name acme --primary '#0f766e' --out acme.css
-```
-
 `defineTheme` also returns `paletteCss`, the same palette as a difference
 sheet for the [shared palette sheet](./default.md#several-palettes). Write it
 instead of `css` when the app loads several palettes with
-`@ghostvue/themes/palettes/shared.css`; the CLI writes it with
-`--palette-only`:
+`@ghostvue/themes/palettes/shared.css`:
 
 ```ts
 writeFileSync('src/acme.palette.css', acme.paletteCss)
-```
-
-```bash
-pnpm --filter @ghostvue/themes define-theme --name acme --primary '#0f766e' \
-  --palette-only --out acme.palette.css
 ```
 
 `primary` is an OKLCH hue in `[0, 360]` or an absolute CSS color. Hue-only
@@ -210,12 +213,7 @@ The default, `ink: 'fixed'`, generates the same CSS as before.
   work the same way.
 
 Component tokens, such as control sizes and button fills, cannot be overridden
-here. The CLI takes the same inputs, with the overrides as a JSON file:
-
-```bash
-pnpm --filter @ghostvue/themes define-theme --name harbor --primary '#8a5a00' \
-  --neutral-tint '#7a6a4f' --ink tinted --overrides harbor.json --out harbor.css
-```
+here.
 
 ## Check generated palette sheets
 
@@ -237,10 +235,11 @@ changes, so a release that leaves it alone needs no regeneration. The version
 is there for people reading the file.
 
 Apps that generate sheets during their build are always in step. Apps that
-check generated sheets in should verify them in CI, with the function or the
-CLI:
+check generated sheets in should verify them in CI with a script like this one,
+which exits non-zero when a sheet does not match:
 
 ```ts
+// check-themes.mjs
 import { readFileSync } from 'node:fs'
 import { checkPaletteSheet, sharedSheetHash } from '@ghostvue/themes/define'
 
@@ -250,13 +249,8 @@ checkPaletteSheet(readFileSync('src/acme.palette.css', 'utf8'))
 console.log(sharedSheetHash) // the hash this installed version ships
 ```
 
-```bash
-pnpm --filter @ghostvue/themes define-theme --check src/acme.palette.css src/ocean.palette.css
-```
-
-`--check` prints `ok <file>` for each matching sheet and exits non-zero when
-any sheet is unstamped or stamped for another shared sheet. On a mismatch,
-regenerate the sheet with `defineTheme` from the installed version.
+On a mismatch, regenerate the sheet with `defineTheme` from the installed
+version.
 
 If a palette's full sheet lacks a declaration that the shared sheet makes,
 `defineTheme` throws rather than return a `paletteCss` that would inherit the
@@ -274,11 +268,6 @@ const ledger = defineTheme({
   primary: '#0f766e',
   fontFamily: '"JetBrains Mono", ui-monospace, monospace',
 })
-```
-
-```bash
-pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
-  --font-family '"JetBrains Mono", ui-monospace, monospace' --out ledger.css
 ```
 
 | Token                         | Read by                                                       |
@@ -328,11 +317,6 @@ const ledger = defineTheme({
   primary: '#0f766e',
   monoFamily: '"JetBrains Mono", ui-monospace, monospace',
 })
-```
-
-```bash
-pnpm --filter @ghostvue/themes define-theme --name ledger --primary '#0f766e' \
-  --mono-family '"JetBrains Mono", ui-monospace, monospace' --out ledger.css
 ```
 
 `monoFamily` follows the same rules as `fontFamily`: the same entry syntax,
@@ -478,6 +462,10 @@ not re-exported from `@ghostvue/themes`, so application bundles cannot pull
 `culori` by accident. `culori` stays a themes `devDependency`, but its code is
 bundled into `dist/define.js`; see `packages/themes/THIRD_PARTY_NOTICES.md` for
 the MIT license text.
+
+The npm package has no command-line tool. In a checkout of the GhostVue
+repository, `pnpm --filter @ghostvue/themes define-theme` wraps the same
+function; `packages/themes/scripts/define-theme.mjs` lists its flags.
 
 `default` remains hand-authored DTCG; flagships are checked-in `defineTheme`
 calls compiled at package build. The signed-off contract is

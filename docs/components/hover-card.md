@@ -49,12 +49,16 @@ content slot receives the `value` of the trigger the card is open for:
     :href="`/checks/${check.id}`"
     :trigger-value="check.id"
     :aria-label="check.title"
+    class="cell"
   />
   <GhostHoverCardContent v-slot="{ value }">
     <CheckDetails :check-id="value" />
   </GhostHoverCardContent>
 </GhostHoverCard>
 ```
+
+A trigger has no size or color of its own, and these are empty links, so nothing
+shows until you style `.cell`. The example's style block has rules to copy.
 
 <GhostExample id="hover-card/shared" />
 
