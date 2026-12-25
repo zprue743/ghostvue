@@ -120,6 +120,10 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
     await form.getByRole('textbox').fill('c')
     await form.getByRole('textbox').press('Enter')
   },
+  async GhostTimePicker(form) {
+    await form.getByRole('textbox').fill('11:00 AM')
+    await form.getByRole('textbox').press('Tab')
+  },
   async GhostTransfer(form) {
     await form.getByRole('option', { name: 'b' }).click()
     await form.getByRole('button', { name: /^Add/ }).click()

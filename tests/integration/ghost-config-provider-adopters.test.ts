@@ -1,4 +1,4 @@
-import { CalendarDate, parseZonedDateTime } from '@internationalized/date'
+import { CalendarDate, parseZonedDateTime, Time } from '@internationalized/date'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -119,6 +119,21 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     german: '14. Juni 2024',
     french: '14 juin 2024',
     fallback: 'June 14, 2024',
+  },
+  GhostTimePicker: {
+    render: (library, props) =>
+      h(
+        part(library, 'GhostTimePicker'),
+        { defaultValue: new Time(14, 30), ...props },
+        () => [
+          h(part(library, 'GhostTimePickerInput'), { 'aria-label': 'Start' }),
+        ],
+      ),
+    read: () => document.querySelector('input')?.value,
+    // Both write the same time, so only the fallback tells them apart.
+    german: '14:30',
+    french: '14:30',
+    fallback: '2:30 PM',
   },
   GhostNumberInput: {
     render: (library, props) =>
@@ -272,6 +287,7 @@ const surfaces: Record<string, Surface> = {
   GhostSelectContent: family('GhostSelect'),
   GhostComboboxContent: family('GhostCombobox'),
   GhostDatePickerContent: family('GhostDatePicker'),
+  GhostTimePickerContent: family('GhostTimePicker'),
   GhostMenubarContent: (library, content) =>
     h(part(library, 'GhostMenubar'), { 'aria-label': 'Editor' }, () => [
       h(part(library, 'GhostMenubarMenu'), { defaultOpen: true }, () => [

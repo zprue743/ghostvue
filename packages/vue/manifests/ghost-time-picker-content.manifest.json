@@ -1,0 +1,190 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostTimePickerContent",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "The list of times, from the earliest to the latest. Focus stays in the field while it is open.",
+  "summary": "List of times below the field.",
+  "relations": {
+    "family": "time-picker",
+    "root": "GhostTimePicker"
+  },
+  "props": [
+    {
+      "name": "flip",
+      "type": "boolean | GhostComboboxFlipOptions",
+      "default": true,
+      "required": false,
+      "description": "Moves to the other side when there is no room.",
+      "deprecated": false
+    },
+    {
+      "name": "offset",
+      "type": "boolean | GhostComboboxOffsetOptions",
+      "required": false,
+      "description": "Distance or axis offsets passed to the floating layer.",
+      "deprecated": false
+    },
+    {
+      "name": "placement",
+      "type": "Placement",
+      "default": "bottom-start",
+      "required": false,
+      "description": "Preferred side and alignment relative to the input.",
+      "deprecated": false
+    },
+    {
+      "name": "portal",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Moves the list out of its place in the page while open.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Target of the portal. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
+      "deprecated": false
+    },
+    {
+      "name": "shift",
+      "type": "boolean | GhostComboboxShiftOptions",
+      "default": true,
+      "required": false,
+      "description": "Shifts along the input to stay in view.",
+      "deprecated": false
+    },
+    {
+      "name": "strategy",
+      "type": "Strategy",
+      "default": "absolute",
+      "required": false,
+      "description": "CSS positioning strategy.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "option",
+      "receivesBindings": true,
+      "bindingType": "GhostTimePickerOption",
+      "props": [
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "Whether isTimeDisabled excludes it."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "description": "Whether it is the committed time."
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "description": "The time in the locale of the picker."
+        },
+        {
+          "name": "time",
+          "type": "Time",
+          "description": "The time."
+        }
+      ],
+      "description": "Content of one time. Defaults to its text."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or null before mount and while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTimePicker"
+        ],
+        "required": true,
+        "description": "Time value, open state and limits."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "The positioned surface around the list. Rendered only while it is open."
+      },
+      {
+        "name": "listbox",
+        "description": "The list of times inside the content."
+      },
+      {
+        "name": "option",
+        "description": "One time."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The list is open. On the trigger and the content."
+      },
+      {
+        "name": "checked",
+        "description": "The option is the committed time."
+      },
+      {
+        "name": "disabled",
+        "description": "The input is disabled, or isTimeDisabled excludes the option."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label",
+      "aria-selected",
+      "aria-disabled"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

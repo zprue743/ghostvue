@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostTimePickerInput",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostTimePickerInput with the look and the sizes of GhostInput.",
+  "summary": "Styled text field for a time of day.",
+  "relations": {
+    "family": "time-picker",
+    "root": "GhostTimePicker",
+    "wraps": {
+      "name": "GhostTimePickerInput",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "block",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Stretch to the available inline size via data-block.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Control size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "Rendered DOM element, or null before mount and while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "input",
+        "description": "The text field."
+      }
+    ],
+    "states": [
+      {
+        "name": "block",
+        "description": "data-block fills the container's inline size."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-size",
+        "values": [
+          "sm",
+          "lg"
+        ],
+        "description": "Control size on the input. Absent for the default md size."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls",
+      "aria-activedescendant",
+      "aria-invalid"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

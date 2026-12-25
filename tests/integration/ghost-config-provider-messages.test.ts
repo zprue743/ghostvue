@@ -342,6 +342,15 @@ const rows: Record<Family, Row> = {
     callable: true,
     fallback: 'Remove bug',
   },
+  timePicker: {
+    render: (part, props) =>
+      h(part('GhostTimePicker'), props, () => [
+        h(part('GhostTimePickerInput'), { 'aria-label': 'Start' }),
+        h(part('GhostTimePickerTrigger')),
+      ]),
+    member: 'trigger',
+    fallback: 'Choose a time',
+  },
   toolCall: {
     render: (part, props) =>
       h(part('GhostToolCall'), {

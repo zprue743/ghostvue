@@ -32,7 +32,10 @@ import {
   GhostSwitch,
   GhostTagsInput,
   GhostTextarea,
+  GhostTimePicker,
+  GhostTimePickerInput,
   GhostTransfer,
+  Time,
 } from '@ghostvue/vue'
 
 /**
@@ -196,6 +199,12 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
     props: label,
     initial: 'a',
     other: 'b',
+  },
+  GhostTimePicker: {
+    component: GhostTimePicker,
+    initial: new Time(9),
+    other: new Time(10),
+    children: () => h(GhostTimePickerInput, label),
   },
   GhostTransfer: {
     component: GhostTransfer,

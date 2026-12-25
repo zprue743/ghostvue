@@ -912,6 +912,13 @@ export const ghostCodes = {
       'GhostFormErrorSummary found no enabled, visible control for "{path}" after its entry was pressed. Show the field in a select handler. If that takes longer than one update, call preventDefault() in it and focusItem("{path}") once the field is there.',
     relatedDocs: './components/form-error-summary.md#fields-that-are-not-shown',
   },
+  GHOST175: {
+    level: 'warn',
+    title: 'GhostTimePicker misconfigured',
+    message:
+      'GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.',
+    relatedDocs: './components/time-picker.md#api',
+  },
   // Reserved range GHOST180–GHOST189: AI chat components
   GHOST180: {
     level: 'warn',

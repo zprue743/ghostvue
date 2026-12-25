@@ -1043,6 +1043,14 @@ GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelle
 
 Related: [./components/prompt-composer.md#name-the-input](./components/prompt-composer.md#name-the-input)
 
+## GHOST175
+
+**Warning:** GhostTimePicker misconfigured
+
+GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.
+
+Related: [./components/time-picker.md#api](./components/time-picker.md#api)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190

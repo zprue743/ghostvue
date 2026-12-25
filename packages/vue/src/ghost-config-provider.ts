@@ -37,6 +37,7 @@ import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
+import type { GhostTimePickerMessages } from './ghost-time-picker'
 import type { GhostToolCallMessages } from './ghost-tool-call'
 import type { GhostTransferMessages } from './ghost-transfer'
 
@@ -82,6 +83,7 @@ export interface GhostConfigMessages {
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
+  timePicker?: Partial<GhostTimePickerMessages> | undefined
   toolCall?: Partial<GhostToolCallMessages> | undefined
   transfer?: Partial<GhostTransferMessages> | undefined
 }

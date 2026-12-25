@@ -54,6 +54,8 @@ const bypassAllowlist: Record<string, string> = {
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
   './ghost-date-picker-content.ts':
     'The scope node wraps the content slot inside the portaled content root, which forwards the scope id itself.',
+  './ghost-time-picker.ts':
+    'The headless root renders no element, so there is no inner root for `class` or the scope id.',
 }
 
 interface ScannedWrapper {

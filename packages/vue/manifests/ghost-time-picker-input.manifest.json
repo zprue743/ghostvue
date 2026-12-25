@@ -1,0 +1,129 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostTimePickerInput",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "The text field. Keeps typed text as it is until Enter or leaving the picker commits it. A combobox while a GhostTimePickerContent is mounted, and a plain text input otherwise.",
+  "summary": "Text field for typing a time.",
+  "relations": {
+    "family": "time-picker",
+    "root": "GhostTimePicker"
+  },
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Combines with the root `disabled` (for example from `GhostFieldControl`).",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Combines with root errors (for example from `GhostFieldControl`).",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Combines with the root `required` (for example from `GhostFieldControl`).",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLInputElement | null",
+      "description": "Rendered DOM element, or null before mount and while it is not rendered."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "input"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTimePicker"
+        ],
+        "required": true,
+        "description": "Time value, open state and limits."
+      },
+      {
+        "names": [
+          "GhostField"
+        ],
+        "required": false,
+        "description": "Ids, description and invalid state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "input",
+        "description": "The text field."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The input has an error, or the invalid prop is set."
+      },
+      {
+        "name": "disabled",
+        "description": "The input is disabled, or isTimeDisabled excludes the option."
+      },
+      {
+        "name": "readonly",
+        "description": "The input is read-only."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls",
+      "aria-activedescendant",
+      "aria-invalid"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}
