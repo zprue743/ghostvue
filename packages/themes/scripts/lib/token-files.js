@@ -40,6 +40,7 @@ function renderTokenObject(token) {
   const lines = [
     `    name: ${JSON.stringify(token.name)},`,
     token.cssVar ? `    cssVar: ${JSON.stringify(token.cssVar)},` : null,
+    token.cssDeclared === false ? '    cssDeclared: false,' : null,
     token.highDpr ? `    highDpr: ${JSON.stringify(token.highDpr)},` : null,
     token.reducedMotion
       ? `    reducedMotion: ${JSON.stringify(token.reducedMotion)},`
@@ -217,7 +218,11 @@ export function renderTokenDocs(tokens) {
             token.type,
             `\`${token.value.light}\``,
             `\`${token.value.dark}\``,
-            escapeMarkdownCell(token.description),
+            escapeMarkdownCell(
+              token.cssDeclared === false
+                ? `${token.description} Not declared by the stylesheets.`
+                : token.description,
+            ),
           ]),
         ),
       ),

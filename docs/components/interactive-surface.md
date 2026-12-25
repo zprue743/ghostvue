@@ -33,12 +33,33 @@ removing the wrapper. Copy stays readable when the glow is off.
 ## Themed GhostButton opt-in
 
 Themed `GhostButton` stays inert unless you pass `interactive="spotlight"`.
-Off by default — existing screenshots do not change.
 
 <GhostExample id="interactive-surface/button" />
 
 That sets `data-interactive="spotlight"` and tracks on
 `data-interactive-state` so loading and disabled keep `data-state`.
+
+## Glow color {#glow-color}
+
+The glow has the theme's primary action color. A solid `GhostButton` has a glow
+of its own for each tone, `--ghost-action-primary-spotlight`,
+`--ghost-action-neutral-spotlight` and `--ghost-action-danger-spotlight`, chosen
+to stand out from the fill and to keep the label at 4.5:1 or more. If you change
+a button's fill in CSS, check the label under the glow.
+
+To use one color everywhere, set `--ghost-interactive-spotlight-color` on the
+page or on any element. It is used unchanged, also on solid buttons, so check
+the contrast of the text over it. GhostVue's stylesheets do not declare this
+variable. If your own CSS reads it, give it a fallback:
+
+```css
+.my-glow {
+  background: var(
+    --ghost-interactive-spotlight-color,
+    var(--ghost-action-primary-bg)
+  );
+}
+```
 
 ## Theme knob
 
@@ -47,7 +68,7 @@ That sets `data-interactive="spotlight"` and tracks on
 authored default is **subtle** (`10rem` / `0.28`). **none** zeros the glow.
 **expressive** enlarges it (`20rem` / `0.75`). Flagships: calm and mono use
 subtle (mono’s chroma-0 primary is the hairline color); vibrant uses
-expressive.
+expressive. `defineTheme` also picks the solid button glows for its palette.
 
 ## Accessibility and environment behavior
 

@@ -20,6 +20,7 @@
     --_ghost-button-tone-color: var(--ghost-action-primary-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-primary-fg);
     --_ghost-button-tone-border: var(--ghost-action-primary-border);
+    --_ghost-button-spotlight: var(--ghost-action-primary-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
       var(--ghost-gradient-action-primary)
@@ -121,6 +122,7 @@
     --_ghost-button-tone-color: var(--ghost-action-neutral-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-neutral-fg);
     --_ghost-button-tone-border: var(--ghost-action-neutral-border);
+    --_ghost-button-spotlight: var(--ghost-action-neutral-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
       var(--ghost-gradient-action-neutral)
@@ -142,6 +144,7 @@
     --_ghost-button-tone-color: var(--ghost-action-danger-bg);
     --_ghost-button-tone-contrast: var(--ghost-action-danger-fg);
     --_ghost-button-tone-border: var(--ghost-action-danger-border);
+    --_ghost-button-spotlight: var(--ghost-action-danger-spotlight);
     --_ghost-button-fill: var(
       --ghost-button-fill,
       var(--ghost-gradient-action-danger)
@@ -183,6 +186,7 @@
     );
     --_ghost-button-fill: none;
     --_ghost-button-shadow: none;
+    --_ghost-button-spotlight: initial;
   }
 
   :where(
@@ -209,6 +213,7 @@
     --_ghost-button-fill: none;
     --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
     --_ghost-button-shadow: none;
+    --_ghost-button-spotlight: initial;
   }
 
   :where(
@@ -232,6 +237,7 @@
     --_ghost-button-fill: none;
     --_ghost-button-focus-ring-color: var(--_ghost-inline-alert-button-color);
     --_ghost-button-shadow: none;
+    --_ghost-button-spotlight: initial;
   }
 
   :where(

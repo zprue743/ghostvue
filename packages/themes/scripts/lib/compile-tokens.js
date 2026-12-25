@@ -236,6 +236,11 @@ function readTouchMin(node) {
   return readExtensionString(node, 'touchMin')
 }
 
+/** `false` for a token that is documented but left out of the stylesheets. */
+function readCssDeclared(node) {
+  return node.$extensions?.ghostvue?.cssDeclared !== false
+}
+
 function parseAlias(value) {
   const match = value.match(ALIAS)
   return match ? match[1] : null
@@ -271,6 +276,7 @@ function flattenTokens(node, path, file) {
       highDpr: readHighDpr(node),
       reducedMotion: readReducedMotion(node),
       touchMin: readTouchMin(node),
+      cssDeclared: readCssDeclared(node),
     })
     // A rest-state token may nest interaction states (bg + bg.hover).
     for (const [key, child] of Object.entries(node)) {
@@ -461,6 +467,7 @@ export function compileTokenDocuments(documents, options = {}) {
         highDpr: entry.highDpr,
         reducedMotion: entry.reducedMotion,
         touchMin: entry.touchMin,
+        cssDeclared: entry.cssDeclared,
         densityAuthored: undefined,
       })
     }
@@ -491,6 +498,9 @@ export function compileTokenDocuments(documents, options = {}) {
       }
       if (token.tier === 'semantic') {
         compiled.cssVar = cssVariableName(token.name)
+      }
+      if (!token.cssDeclared) {
+        compiled.cssDeclared = false
       }
       if (token.highDpr) {
         compiled.highDpr = token.highDpr
@@ -934,7 +944,8 @@ function joinDeclarations(...groups) {
   return groups.filter(Boolean).join('\n')
 }
 
-export function renderTokenCss(tokens, options = {}) {
+export function renderTokenCss(allTokens, options = {}) {
+  const tokens = allTokens.filter((token) => token.cssDeclared !== false)
   const themeName = options.themeName ?? DEFAULT_THEME_NAME
   const defaultDensity = options.defaultDensity ?? DEFAULT_DENSITY
   const cssHost = themeHostSelector(themeName)

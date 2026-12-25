@@ -14,6 +14,7 @@ import {
   wcagContrast,
 } from 'culori'
 
+import { applyButtonSpotlights } from './button-spotlight.js'
 import {
   compileTokenDocuments,
   computeSharedPaletteSheet,
@@ -1339,6 +1340,7 @@ function compileTheme(input) {
   assertOverrideContrast(compiled.tokens, overrides, pairs)
   const beforeContrast = snapshotTokenValues(compiled.tokens)
   applyContrastAdjustments(compiled.tokens, pairs)
+  applyButtonSpotlights(compiled.tokens)
   if (
     syncChangedTokens(beforeContrast, compiled.tokens, semantic, semanticDark)
   ) {
