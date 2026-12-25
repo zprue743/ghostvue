@@ -434,17 +434,31 @@ test.describe('GhostTree @component:GhostTree', () => {
       await expect(treeItem(page, 'docs')).toBeFocused()
       await expect(tree.locator('[tabindex="0"]')).toHaveCount(1)
 
-      // Focus the user has moved out of the tree stays where it is.
+      // Focus moved out of the tree stays where it is, also when the
+      // application moves it in the same step that hides the row.
       const docs = treeItem(page, 'docs')
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('ArrowRight')
       await expect(treeItem(page, 'readme.md')).toBeFocused()
+      const before = page.getByRole('button', { name: 'Before tree' })
       await focusBefore(tree)
       await hide('docs/readme.md')
       await expect(docs).toHaveAttribute('tabindex', '0')
-      await expect(
-        page.getByRole('button', { name: 'Before tree' }),
-      ).toBeFocused()
+      await expect(before).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(docs).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      const guides = treeItem(page, 'guides')
+      await expect(guides).toBeFocused()
+      await guides.evaluate((element) => {
+        element.hidden = true
+        element
+          .closest('[role="tree"]')
+          ?.parentElement?.querySelector('button')
+          ?.focus()
+      })
+      await expect(docs).toHaveAttribute('tabindex', '0')
+      await expect(before).toBeFocused()
     } finally {
       await playground.close()
     }

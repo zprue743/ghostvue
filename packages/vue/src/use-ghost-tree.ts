@@ -208,11 +208,7 @@ export function useGhostTree(
     ) {
       return []
     }
-    return [
-      ...(focused !== undefined && isEligible(focused) ? [focused] : []),
-      ...selected,
-      ...eligible,
-    ]
+    return [focused ?? [], selected, eligible].flat().filter(isEligible)
   }
 
   const tabStopValue = computed<string | undefined>(() => {
@@ -454,14 +450,16 @@ export function useGhostTree(
       }
       hiddenValues.value = hidden
     }
+    const element = getElement(focusedValue.value)
     if (ownsDomFocus && isHidden(focusedValue.value)) {
-      const { next, previous } = neighborsOf(
-        getElement(focusedValue.value),
-        getNavigableValues(),
-      )
-      const target = next ?? previous
       ownsDomFocus = false
-      if (target !== undefined) {
+      const { next, previous } = neighborsOf(element, getNavigableValues())
+      const target = next ?? previous
+      // The application may have hidden the item and focused something else.
+      if (
+        target !== undefined &&
+        (holdsDomFocus(element) || document.activeElement === document.body)
+      ) {
         focusNode(target, { preventScroll: true })
       }
     }

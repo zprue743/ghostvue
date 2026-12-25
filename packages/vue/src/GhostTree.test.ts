@@ -494,6 +494,20 @@ describe('GhostTree items hidden in place', () => {
     expect(tabStops()).toEqual(['docs'])
   })
 
+  it('leaves focus on a control focused right after the item was hidden', async () => {
+    mountTree()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    await settle()
+    item('src').focus()
+    item('src').hidden = true
+    outside.focus()
+    await settle()
+    expect(document.activeElement).toBe(outside)
+    expect(tabStops()).toEqual(['docs'])
+    outside.remove()
+  })
+
   it('leaves focus alone once the user has left the tree', async () => {
     mountTree()
     const outside = document.createElement('button')

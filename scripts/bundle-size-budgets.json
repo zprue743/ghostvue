@@ -201,7 +201,7 @@
   "@ghostvue/vue:GhostTooltipContent": 9800,
   "@ghostvue/vue:GhostTooltipProvider": 600,
   "@ghostvue/vue:GhostTooltipTrigger": 1800,
-  "@ghostvue/vue:GhostTree": 4400,
+  "@ghostvue/vue:GhostTree": 4500,
   "@ghostvue/vue:GhostTreeGroup": 1800,
   "@ghostvue/vue:GhostTreeItem": 2500,
   "@ghostvue/vue:GhostTreeTrigger": 1200,
