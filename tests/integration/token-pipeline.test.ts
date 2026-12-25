@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -25,6 +26,17 @@ import {
   semanticTokens,
   tokens,
 } from '../../packages/themes/src/generated/tokens'
+
+/** A token value that differs by mode, as the sheets declare it. */
+function switched(light: string, dark: string) {
+  return `var(--_ghost-light, ${light})var(--_ghost-dark, ${dark})`
+}
+
+/** The mode switches, as declared inside a top-level rule of a sheet. */
+const lightOn =
+  '--_ghost-light: initial;\n    --_ghost-dark: var(--_ghost-off,);'
+const darkOn =
+  '--_ghost-light: var(--_ghost-off,);\n    --_ghost-dark: initial;'
 
 const repositoryRoot = process.cwd()
 const themesRoot = resolve(repositoryRoot, 'packages/themes')
@@ -103,8 +115,9 @@ describe('token pipeline', () => {
     expect(compiled.docsMarkdown).toBe(
       await readFile(resolve(repositoryRoot, 'docs/themes/tokens.md'), 'utf8'),
     )
-    expect(compiled.css).toContain('--ghost-action-primary-bg: #1d4ed8;')
-    expect(compiled.css).toContain('--ghost-action-primary-bg: #60a5fa;')
+    expect(compiled.css).toContain(
+      `--ghost-action-primary-bg: ${switched('#1d4ed8', '#60a5fa')};`,
+    )
     expect(compiled.css).toContain("[data-ghost-mode='dark']")
     expect(compiled.css).toContain('.ghost-theme:not([data-ghost-theme])')
     expect(compiled.css).not.toMatch(
@@ -386,7 +399,7 @@ describe('token pipeline', () => {
     ).toThrow(/has no base token/)
   })
 
-  it('scopes inherited ancestor mode to nested theme hosts without explicit mode', () => {
+  it('lets a nested theme host without a mode inherit its ancestor mode', () => {
     const compiled = compileTokenDocuments(
       [
         {
@@ -416,14 +429,24 @@ describe('token pipeline', () => {
       { themeName: 'calm' },
     )
 
+    // The switches sit on any element with a mode, inside a theme host or
+    // not, and inherit; the host resolves its tokens against them.
     expect(compiled.css).toContain(
-      "@scope ([data-ghost-mode='light']) to ([data-ghost-mode]) {",
+      `  :where([data-ghost-mode='light']) {\n    ${lightOn}\n  }`,
     )
     expect(compiled.css).toContain(
-      "@scope ([data-ghost-mode='dark']) to ([data-ghost-mode]) {",
+      `  :where([data-ghost-mode='dark']) {\n    ${darkOn}\n  }`,
     )
     expect(compiled.css).toContain(
-      ":where(:where([data-ghost-theme='calm']):not([data-ghost-mode]))",
+      `  :where(:where([data-ghost-theme='calm'])) {\n    color-scheme: ${switched('light', 'dark')};\n    --ghost-action-primary-bg: ${switched('#006c7e', '#00b6d4')};\n  }`,
+    )
+    // Without a mode on the host or above it, the system preference decides,
+    // on screen only.
+    const systemHost =
+      ":where(:where([data-ghost-theme='calm']):not([data-ghost-mode]):not(:where([data-ghost-mode] *)))"
+    expect(compiled.css).toContain(`  ${systemHost} {\n    ${lightOn}\n  }`)
+    expect(compiled.css).toContain(
+      `  @media screen and (prefers-color-scheme: dark) {\n    ${systemHost} {\n      ${darkOn.replace('\n', '\n  ')}\n    }\n  }`,
     )
   })
 
@@ -485,9 +508,9 @@ describe('token pipeline', () => {
     expect(compiled.css).toContain(
       `${nearestHostScope}\n      :where([data-ghost-mode]) {\n        --ghost-surface-bg: Canvas;`,
     )
-    expect(compiled.css).toContain(
-      `@scope ([data-ghost-mode]) to ([data-ghost-mode]) {\n      :where(${host}:not([data-ghost-mode])) {`,
-    )
+    // The unscoped host rules above reach a nested host under a forced mode
+    // too, so nothing restates them for it.
+    expect(compiled.css).not.toContain('@scope ([data-ghost-mode')
   })
 
   it('stops descendant mode and density rules at the nearest theme host', () => {
@@ -527,13 +550,17 @@ describe('token pipeline', () => {
 
     const host = ":where([data-ghost-theme='calm'])"
     const nearestHostScope = `@scope (${host}) to (.ghost-theme, [data-ghost-theme]) {`
+    const modeVarying = [
+      `color-scheme: ${switched('light', 'dark')};`,
+      `--ghost-action-primary-bg: ${switched('#006c7e', '#00b6d4')};`,
+    ]
     // The host rule stays unscoped; the descendant branch is scoped, so it
     // cannot match a nested host of another theme.
     expect(compiled.css).toContain(
-      `  :where(${host}:where([data-ghost-mode='light'])) {\n    color-scheme: light;`,
+      `  :where(${host}) {\n    ${modeVarying.join('\n    ')}\n  }`,
     )
     expect(compiled.css).toContain(
-      `  ${nearestHostScope}\n    :where([data-ghost-mode='light']) {\n      color-scheme: light;\n      --ghost-action-primary-bg: #006c7e;`,
+      `  ${nearestHostScope}\n    :where([data-ghost-mode]) {\n      ${modeVarying.join('\n      ')}\n    }\n  }`,
     )
     expect(compiled.css).toContain(
       `  ${nearestHostScope}\n    :where([data-ghost-density='compact']) {\n      --ghost-space-inset-md: 0.75rem;`,
@@ -542,23 +569,14 @@ describe('token pipeline', () => {
     expect(compiled.css).not.toMatch(
       /\n {2}[^@\n]*:where\(\[data-ghost-theme='calm'\]\) :where\(\[data-ghost-(mode|density)/,
     )
-    // Mode-invariant tokens are declared once on the host. Mode rules hold
-    // only what changes between light and dark, so a nested mode element
-    // inherits the host's density instead of resetting it.
+    // Mode-invariant tokens are declared on the host only, so a nested mode
+    // element inherits the host's density instead of resetting it.
     expect(compiled.css).toContain(
       `  ${host} {\n    --_ghost-progress-intensity-baseline: 1;\n    --ghost-space-inset-md: 1rem;\n  }`,
     )
-    expect(compiled.css).toContain(
-      `  ${nearestHostScope}\n    :where([data-ghost-mode='dark']) {\n      color-scheme: dark;\n      --ghost-action-primary-bg: #00b6d4;\n    }`,
-    )
-    // Nothing invariant reaches the inherited-mode blocks, so nested hosts
-    // under a forced mode need no density restatement.
-    expect(compiled.css).not.toContain(
-      ":not([data-ghost-mode]):where([data-ghost-density='compact'])",
-    )
   })
 
-  it('keeps tokens that vary by mode in the mode rules and restates their density', () => {
+  it('lets density override tokens that vary by mode', () => {
     const compiled = compileTokenDocuments(
       [
         {
@@ -598,17 +616,15 @@ describe('token pipeline', () => {
     expect(compiled.css).toContain(
       `  ${host} {\n    --_ghost-progress-intensity-baseline: 1;\n  }`,
     )
+    const varying = `--ghost-space-inset-md: ${switched('1rem', '1.25rem')};`
     expect(compiled.css).toContain(
-      `  :where(${host}:where([data-ghost-mode='dark'])) {\n    color-scheme: dark;\n    --ghost-space-inset-md: 1.25rem;`,
+      `  :where(${host}) {\n    color-scheme: ${switched('light', 'dark')};\n    ${varying}`,
     )
-    // A nested host under a forced mode restates its density after the
-    // inherited-mode blocks, in the same scope.
-    const inheritedDensity = `  @scope ([data-ghost-mode]) to ([data-ghost-mode]) {\n    :where(${host}:not([data-ghost-mode]):where([data-ghost-density='compact'])) {\n      --ghost-space-inset-md: 0.75rem;`
-    expect(compiled.css).toContain(inheritedDensity)
-    expect(compiled.css.indexOf(inheritedDensity)).toBeGreaterThan(
-      compiled.css.indexOf(
-        "@scope ([data-ghost-mode='dark']) to ([data-ghost-mode]) {",
-      ),
+    // Same specificity, so the density rule has to come later in source.
+    const density = `  :where(${host}:where([data-ghost-density='compact'])) {\n    --ghost-space-inset-md: 0.75rem;`
+    expect(compiled.css).toContain(density)
+    expect(compiled.css.indexOf(density)).toBeGreaterThan(
+      compiled.css.lastIndexOf(varying),
     )
   })
 })
@@ -735,6 +751,8 @@ describe('shared palette sheet', () => {
     ])
     expect(declaredProperties(model.css)).toEqual(
       new Set([
+        '--_ghost-dark',
+        '--_ghost-light',
         '--_ghost-progress-intensity-baseline',
         '--ghost-focus-ring-width',
         'color-scheme',
@@ -789,5 +807,41 @@ describe('shared palette sheet', () => {
     expect(readPaletteSheetStamp(sheets.differences['calm'] ?? '')).toBeNull()
     // Only a leading stamp counts; one buried in a concatenation does not.
     expect(readPaletteSheetStamp(`/* other */\n${stamped}`)).toBeNull()
+  })
+})
+
+describe('palette sheet size', () => {
+  const sheets = builtInPaletteSheets()
+
+  /*
+   * Bytes of the generated sheets, unminified and gzipped, about 5% above
+   * the measured size. `pnpm size` holds the minified, gzipped exports to
+   * their own budgets. Gzip hides repeated rules well (a sheet that repeats
+   * each palette for every mode rule was 48% larger here but only 15% larger
+   * gzipped), so the raw size is what catches that coming back.
+   */
+  const FULL_LIMIT = { raw: 70_500, gzip: 7_350 }
+  const DIFFERENCE_LIMIT = { raw: 41_600, gzip: 3_550 }
+  const SHARED_LIMIT = { raw: 29_800, gzip: 4_050 }
+
+  function size(css: string) {
+    return {
+      raw: Buffer.byteLength(css),
+      gzip: gzipSync(css, { level: 9 }).length,
+    }
+  }
+
+  it.each([
+    ...Object.entries(sheets.full).map(
+      ([name, css]) => [`${name}.css`, css, FULL_LIMIT] as const,
+    ),
+    ...Object.entries(sheets.differences).map(
+      ([name, css]) => [`palettes/${name}.css`, css, DIFFERENCE_LIMIT] as const,
+    ),
+    ['palettes/shared.css', sheets.shared, SHARED_LIMIT] as const,
+  ])('keeps %s within its raw and gzipped limits', (_name, css, limit) => {
+    const measured = size(css)
+    expect(measured.raw).toBeLessThanOrEqual(limit.raw)
+    expect(measured.gzip).toBeLessThanOrEqual(limit.gzip)
   })
 })
