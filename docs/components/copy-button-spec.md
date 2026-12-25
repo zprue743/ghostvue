@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -41,8 +43,9 @@ unresolvedQuestions: []
 # GhostCopyButton specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.9.0`. Not approved, and nothing is built.
-> [Decisions](#copy-button-decisions) lists what approval would settle.
+> **Status:** Approved for `0.9.0` by zprue743 on 2026-12-25, with the
+> [decisions](#copy-button-decisions) as written. Design approval only. Nothing is built
+> yet.
 
 ## Purpose and user problems
 
