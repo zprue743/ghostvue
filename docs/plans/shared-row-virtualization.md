@@ -65,7 +65,7 @@ Every value is read from the DOM after two animation frames, never from
 component state. The script writes
 `docs/plans/shared-row-virtualization/traces.json` (all fields of every
 step), prints the tables quoted in section 4, and exits with status 1 if any
-of its 57 expected outcomes fails. Repeated runs produced identical tables.
+of its 59 expected outcomes fails. Repeated runs produced identical tables.
 `traces.json` also records, per step, the exposed `aria-rowcount`, the
 largest mounted `aria-rowindex` and the focused row's index.
 
@@ -405,10 +405,11 @@ specification may narrow a rule. It may not drop one without saying so.
 ### 8.1 Words {#contract-words}
 
 - **Item:** one row, node or option, known by a key.
-- **Active item:** the one that arrow keys start from. It is the only Tab stop
-  of a grid, tree or listbox, or the target of `aria-activedescendant`.
+- **Active item:** the one that arrow keys start from. It is the only Tab stop of a
+  grid, tree or listbox with roving focus, or the target of
+  `aria-activedescendant`.
 - **Place:** the first visible item that still exists, and the distance from its
-  top edge to the top of the viewport. The distance is negative when the item is
+  top edge to the top of the viewport, below a sticky header if there is one. The distance is negative when the item is
   clipped.
 
 ### 8.2 Rules {#contract-rules}
@@ -432,17 +433,23 @@ specification may narrow a rule. It may not drop one without saying so.
    reorder that the reader did not ask for, the place is unchanged to within
    1 px. If the first visible item is gone, the next visible survivor keeps its
    own distance. If no visible item survives, the next survivor in the old order
-   goes to the top, or else the last one before it.
+   goes to the top, or else the last one before it. When
+   nothing survives, as with a new page from a server, the list goes to the start. If
+   the content has become too short to scroll that far, the nearest possible position
+   is right.
 6. **A new question.** Sorting, filtering, searching or changing page is a new
    question from the reader. A host either keeps the place as in rule 5 or goes
    to the start, and its specification says which. The DataTable goes to the
    start. Rule 7 applies in both cases.
 7. **Active item removed.** The host recovers from the order before the change:
-   the next survivor, or else the previous one, or else the empty list itself. A
+   the next survivor, or else the previous one. If nothing survives, it is
+   the first new item, or the empty list itself when there is none. A
    host with its own approved order, such as the tree's step to a parent, keeps
    it.
    - Focus moves to the recovered item only when the removed one had focus.
-   - The viewport moves only when the removed item was visible.
+   - The viewport moves to show the recovered item only when the removed one was
+     visible and had focus. This may change the place that rule 5 keeps. A host that
+     goes to the start under rule 6 stays at the start.
    - The recovered item may be one that was not mounted.
    - Leaving the window is not removal. It changes no state and emits nothing.
 8. **Resizing.** A new height changes how many items are mounted and keeps the
@@ -450,8 +457,9 @@ specification may narrow a rule. It may not drop one without saying so.
    unmounted items, and keeps the place after measuring again. If the first
    item becomes shorter than its clipped part, 1 px of it stays visible.
 9. **Counts for assistive technology.** Mounted items carry their position in the
-   full list: `aria-rowindex` with `aria-rowcount` on a grid, table or treegrid,
-   and `aria-posinset` with `aria-setsize` in a tree or listbox. Both follow the
+   data, not in the mounted part: `aria-rowindex` with `aria-rowcount` on a grid, table or treegrid,
+   and `aria-posinset` with `aria-setsize` in a listbox, or in a tree and
+   treegrid among the item's siblings. Both follow the
    current data in the same update. Spacers are hidden from assistive
    technology.
 
@@ -464,28 +472,29 @@ Rows 41 to 51 are visible at the start of each grid run, with row 41 clipped by
 12 px and focus in row 50. The changes come from the application; focus and keys
 are real input.
 
-| Step | Change                                                  | Place after              | Focus after             | Rule |
-| ---- | ------------------------------------------------------- | ------------------------ | ----------------------- | ---- |
-| 1    | Remove rows 10 to 12                                    | row 41, -12 px           | row 50                  | 5    |
-| 2    | Remove row 41, the first visible row                    | row 42 stays at 20 px    | row 50                  | 5    |
-| 3, 4 | Remove rows 50 and 51, then Down                        | unchanged by the removal | row 52, then row 53     | 7    |
-| 5, 6 | Scroll to row 301, then remove row 50                   | row 301, 0 px            | row 51, not visible     | 3, 7 |
-| 7, 8 | Focus a button outside, remove row 50, then Shift+Tab   | row 41, -12 px           | the button, then row 51 | 7    |
-| 9    | Filter to every fourth row, which removes row 41        | row 42 stays at 20 px    | row 50, still visible   | 5, 7 |
-| 10   | Filter to nothing                                       | none                     | the empty grid          | 7    |
-| 11   | Viewport from 320 to 480 px                             | row 41, -12 px           | row 50                  | 8    |
-| 12   | Viewport to 160 px                                      | row 41, -12 px           | row 50, not visible     | 3, 8 |
-| 14   | Gantt: Task column from 180 to 360 px, rows get shorter | Build, -30 px            | task 152                | 8    |
-| 15   | Gantt: Task column to 120 px, rows get taller           | Build, -30 px            | task 152                | 8    |
+| Step   | Change                                                  | Place after              | Focus after                    | Rule |
+| ------ | ------------------------------------------------------- | ------------------------ | ------------------------------ | ---- |
+| 1      | Remove rows 10 to 12                                    | row 41, -12 px           | row 50                         | 5    |
+| 2      | Remove row 41, the first visible row                    | row 42 stays at 20 px    | row 50                         | 5    |
+| 3, 4   | Remove rows 50 and 51, then Down                        | unchanged by the removal | row 52, then row 53            | 7    |
+| 5, 6   | Scroll to row 301, then remove row 50                   | row 301, 0 px            | row 51, not visible            | 3, 7 |
+| 7, 8   | Focus a button outside, remove row 50, then Shift+Tab   | row 41, -12 px           | the button, then row 51        | 7    |
+| 9      | Filter to every fourth row, which removes row 41        | row 42 stays at 20 px    | row 50, still visible          | 5, 7 |
+| 10     | Filter to nothing                                       | none                     | the empty grid                 | 7    |
+| 11, 12 | Replace every row with a new page of 200, then Down     | the start                | the first, then second new row | 5, 7 |
+| 13     | Viewport from 320 to 480 px                             | row 41, -12 px           | row 50                         | 8    |
+| 14     | Viewport to 160 px                                      | row 41, -12 px           | row 50, not visible            | 3, 8 |
+| 16     | Gantt: Task column from 180 to 360 px, rows get shorter | Build, -30 px            | task 152                       | 8    |
+| 17     | Gantt: Task column to 120 px, rows get taller           | Build, -30 px            | task 152                       | 8    |
 
 Insertion above the viewport was already traced in 4.1 steps 7 and 8 and 4.2
 steps 1 and 2. Between 13 and 26 rows were mounted while rows existed.
 
 **Two deliberately broken runs** show what the rules prevent:
 
-- **Without the anchor** (step 16) the scroll offset stays the same number.
+- **Without the anchor** (step 18) the scroll offset stays the same number.
   After removing rows 10 to 12 the reader sees row 44 where row 41 was.
-- **Without recovery** (step 17) removing row 50 drops focus to the page, and the
+- **Without recovery** (step 19) removing row 50 drops focus to the page, and the
   grid has no Tab stop left. A keyboard user cannot get back in.
 
 Not verified here: reordering, an item taller than the viewport, touch scrolling,
@@ -496,16 +505,16 @@ other browser engines and screen readers. The adopting change supplies them.
 Each host runs the same cases against its real component, in Chromium, Firefox
 and WebKit, and reads every value from the DOM.
 
-| Invariant                                                                         | Violating example                                      |
-| --------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Mounted items ≤ visible + 2 × `overscan` + 1, at 100 and at 10,000 items.         | Every item that ever had focus stays mounted.          |
-| The place moves by at most 1 px after prepend, removal, reorder and resize.       | `scrollTop` is kept as a number.                       |
-| Exactly one item is a Tab stop, and it is in the DOM, after every case.           | The active item unmounts while focus is outside.       |
-| After the active item is removed, `document.activeElement` is the recovered item. | Focus falls to `body`.                                 |
-| Focus outside the host never moves into it.                                       | A background refresh takes focus from a comment field. |
-| One key press reaches an unmounted target.                                        | The first press only scrolls.                          |
-| The largest mounted position ≤ the count, and the count equals the current data.  | A filter leaves the old `aria-rowcount`.               |
-| `aria-activedescendant`, where used, always names an element in the DOM.          | A combobox points to an option that was scrolled away. |
+| Invariant                                                                                                                   | Violating example                                      |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Mounted items ≤ visible + 2 × `overscan` + 1, at 100 and at 10,000 items. DataTable: + 3.                                   | Every item that ever had focus stays mounted.          |
+| The place moves by at most 1 px after prepend, removal, reorder and resize, except where rules 5 and 8 allow it.            | `scrollTop` is kept as a number.                       |
+| With roving focus: exactly one item is a Tab stop, and it is in the DOM, after every case. In an empty list it is the list. | The active item unmounts while focus is outside.       |
+| With roving focus: when the removed item had focus, `document.activeElement` is the recovered item.                         | Focus falls to `body`.                                 |
+| Focus outside the host never moves into it.                                                                                 | A background refresh takes focus from a comment field. |
+| One key press reaches an unmounted target.                                                                                  | The first press only scrolls.                          |
+| The largest mounted position ≤ its count, and the count equals the current data (of its siblings, in a tree).               | A filter leaves the old `aria-rowcount`.               |
+| `aria-activedescendant`, where used, always names an element in the DOM.                                                    | A combobox points to an option that was scrolled away. |
 
 Shared parts: a unit test for the place calculation with a clipped, an unclipped
 and a removed anchor belongs next to `virtual-window.ts`. The browser cases
@@ -516,9 +525,11 @@ adds both. Manual checks with NVDA and VoiceOver are recorded per host.
 ### 8.5 Compatibility {#contract-compatibility}
 
 - The DataTable already follows rules 1 to 4 and 9 and chooses "go to the start"
-  under rule 6. It keeps the raw scroll offset when data refreshes, which differs
-  from rule 5. That stays until its own specification changes. It is a listed
-  exception, not a defect to fix on the way.
+  under rule 6. It has two exceptions. It keeps the raw scroll offset when data
+  refreshes, which differs from rule 5. When the focused row is removed, focus goes to
+  the viewport and not to the next row, which differs from rule 7. Both are approved
+  behavior and stay until its own specification changes. Whether it follows rule 8 is
+  checked when that happens.
 - No host starts to window its items because of this section. Each needs an
   approved opt-in in its own specification, since windowing breaks the browser's
   find-in-page and printing for the items that are not mounted.

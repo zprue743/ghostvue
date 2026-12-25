@@ -106,6 +106,11 @@ merged. Without a provider it holds an empty object.
 A field is added to the types together with the first component that reads it.
 The provider never accepts an option that does nothing.
 
+A `messages` key is the name of the family's root component without `Ghost`, in
+camel case, such as `select` or `commandPalette`. A family has a key only when its
+root has a `messages` prop. Families that share an interface still have their own
+key: `combobox` does not change the command palette.
+
 ### v-model contracts
 
 None. The provider owns no user state.
@@ -164,21 +169,26 @@ the reader sees. The provider must not contradict it, so `dir` is used only:
   a menu opened from a right-to-left panel does not turn left-to-right in
   `body`.
 
-After mount, a component that is not teleported reads the computed direction
-again. An application therefore sets both: `<main dir="rtl">` and
+This adds one source to the server rule in the focus architecture, after an explicit
+`dir` prop. After mount, a component that is not teleported reads the computed
+direction again. An application therefore sets both: `<main dir="rtl">` and
 `<GhostConfigProvider dir="rtl">`.
 
 ### Links {#links}
 
 `GhostLink` calls `resolveLink(href)` only when all of these hold: `as` is not
 set, `href` is a non-empty string, and the link is not `disabled`, not
-`external`, has no `download`, and has no `target` other than `_self`. A result
-replaces `href` with the returned component and props. `undefined` keeps the
+`external`, has no `download`, and has no `target` other than `_self`. The returned component and props are used instead of `href`. Attributes on the link
+itself win over returned props, except `href`; `class`, `style` and listeners are
+merged. When `as` is `'a'`, a returned `href` is used, so a resolver can also only
+rewrite an address. `undefined` keeps the
 plain anchor. `as="a"` opts one link out.
 
 ```ts
 const resolveLink: GhostLinkResolver = (href) =>
-  href.startsWith('/') ? { as: RouterLink, to: href } : undefined
+  href.startsWith('/') && !href.startsWith('//')
+    ? { as: RouterLink, to: href }
+    : undefined
 ```
 
 The application decides what counts as internal; GhostVue does not parse the URL
@@ -250,7 +260,12 @@ gets it from one place. `GhostTooltipProvider` stays separate: it holds shared
 timing state, not defaults.
 
 Components that read a field change their prop default from a literal such as
-`'en-US'` to `undefined` and resolve the literal last.
+`'en-US'` to `undefined` and resolve the literal last. Their themed wrappers do the
+same: today the themed calendar and date picker pass `'en-US'`, the themed link
+passes `as="a"`, and overlay parts may pass `portalTo`. A wrapper that keeps such a
+default would hide the provider. A field therefore counts as adopted only when the
+headless component and its themed wrapper both forward an unset prop as
+`undefined`.
 
 ## Test plan
 
@@ -261,6 +276,7 @@ evidence the implementation must supply.
 | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Without a provider, every component behaves as in the previous release. | `GhostCalendar` formats in the browser's locale because its literal default was dropped. | Existing suites pass unchanged, plus a mount of each adopting component without a provider.    |
 | A local prop always wins, including `false`, `''` and `null`.           | `portalTo: null` on a dialog is treated as missing and teleports.                        | Vue test per field: missing, `undefined`, and set, under a provider that sets the opposite.    |
+| A themed component follows the provider like its headless one.          | Themed `GhostCalendar` stays in `en-US` because its wrapper passes that default.         | The field tests run on both, for every adopting component.                                     |
 | Fields inherit separately, and `messages` by member.                    | An inner provider with only `messages` resets `locale`.                                  | Vue test with three nested providers.                                                          |
 | Sibling scopes do not affect each other.                                | The last mounted provider wins because the value is kept in a module variable.           | Vue test with two siblings, and an SSR test that renders two applications at the same time.    |
 | Updates are reactive and never emit a model update.                     | Changing `locale` emits `update:modelValue` from a number input.                         | Vue test that changes each field under a controlled component and checks its emits.            |
@@ -281,8 +297,8 @@ to the [Nuxt integration contract](../plans/nuxt-integration.md).
 
 ## Compatibility and release impact
 
-Additive minor release for `@ghostvue/vue`. Applications without a provider see
-no change.
+Additive minor release for `@ghostvue/vue` and, for the wrappers, `@ghostvue/themes`.
+Applications without a provider see no change.
 
 The visible API difference for adopting components is that a manifest default
 moves from `'en-US'` or `'body'` to "provider, then `'en-US'`". A wrapper that
@@ -292,7 +308,7 @@ value.
 The implementation is split so that each part can ship alone: the provider with
 `locale`, `dir` and `portalTo` first, then `messages` family by family, then
 `resolveLink`. The last one changes `GhostLink`, so it also needs an amendment to
-the [link specification](/specs/link-spec).
+the [link specification](/specs/link).
 
 **Declined for now:** `size`, `nonce`, theme fields and arbitrary prop defaults,
 for the reasons under [Non-goals](#non-goals).

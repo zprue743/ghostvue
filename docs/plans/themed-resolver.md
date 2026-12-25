@@ -47,6 +47,18 @@ export interface GhostVueThemesResolverOptions {
   css?: boolean
 }
 
+export interface GhostVueThemesComponentResolver {
+  readonly type: 'component'
+  readonly resolve: (name: string) =>
+    | {
+        readonly name: string
+        readonly from: '@ghostvue/themes/components' | '@ghostvue/vue'
+        /** Stylesheets in loading order. Missing when `css` is `false`. */
+        readonly sideEffects?: readonly string[]
+      }
+    | undefined
+}
+
 export function GhostVueThemesResolver(
   options?: GhostVueThemesResolverOptions,
 ): GhostVueThemesComponentResolver
@@ -71,7 +83,7 @@ Each `Ghost*` tag resolves once, by these rules:
 ### Composables
 
 `@ghostvue/vue/resolver` also exports `ghostVueImports`, a preset for
-`unplugin-auto-import`. It lists the public `useGhost*` composables, the same set
+`unplugin-auto-import` of type `Record<'@ghostvue/vue', string[]>`. It lists the public `useGhost*` composables, the same set
 the Nuxt module registers. Composables have no themed variant, so it lives in the
 headless package.
 
@@ -99,8 +111,8 @@ explicit "none".
 - An unknown option throws at startup and lists the valid ones.
 - Used together with `GhostVueResolver`, the first one in the list wins for a tag.
   The documentation says to use one.
-- `@ghostvue/themes` and `@ghostvue/vue` must have the same version, as they must
-  today.
+- `@ghostvue/themes` and `@ghostvue/vue` follow the same version rule as today: one
+  minor version, and best the same release.
 
 ### What it cannot do
 
@@ -125,14 +137,14 @@ development, a `GhostDatePicker` imported `base.css`, `calendar.css` and
 
 ## Behavior and evidence
 
-| Invariant                                         | Violating example                                     | Evidence the implementation supplies                                                                                         |
-| ------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| A component looks the same as with `default.css`. | The date picker's calendar has no styles.             | A packed consumer renders every themed family both ways and compares computed styles. Removing one dependency makes it fail. |
-| CSS follows the listed order in every chunk.      | A lazy route loads `table.css` after `data-grid.css`. | The same comparison with two lazy routes, in both visiting orders.                                                           |
-| One component does not load the others.           | A resolver that imports from `@ghostvue/themes`.      | Size limit on a packed page with one badge; no other recipe's selector in the output.                                        |
-| Each name resolves to an export that exists.      | A `GhostTypo` tag becomes a broken import.            | Unit test over the whole registry, plus unknown and kebab-case names.                                                        |
-| Works in Vite SSR.                                | Node tries to load a `.css` file.                     | Development and production SSR of a packed consumer.                                                                         |
-| `ghostVueImports` equals the public composables.  | A new composable is missing.                          | Generated, with the existing drift check.                                                                                    |
+| Invariant                                                                                       | Violating example                                     | Evidence the implementation supplies                                                                                         |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A component looks the same as with `default.css`, plus its own recipe for the five opt-in ones. | The date picker's calendar has no styles.             | A packed consumer renders every themed family both ways and compares computed styles. Removing one dependency makes it fail. |
+| CSS follows the listed order in every chunk.                                                    | A lazy route loads `table.css` after `data-grid.css`. | The same comparison with two lazy routes, in both visiting orders.                                                           |
+| One component does not load the others.                                                         | A resolver that imports from `@ghostvue/themes`.      | Size limit on a packed page with one badge; no other recipe's selector in the output.                                        |
+| Each name resolves to an export that exists.                                                    | A `GhostTypo` tag becomes a broken import.            | Unit test over the whole registry, plus unknown and kebab-case names.                                                        |
+| Works in Vite SSR.                                                                              | Node tries to load a `.css` file.                     | Development and production SSR of a packed consumer.                                                                         |
+| `ghostVueImports` equals the public composables.                                                | A new composable is missing.                          | Generated, with the existing drift check.                                                                                    |
 
 There is no keyboard or assistive technology behavior: the output is the same
 components.

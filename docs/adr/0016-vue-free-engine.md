@@ -12,8 +12,8 @@ moving a Gantt task, laying out a chart, computing a line diff. A server needs
 the same answers. An API that filters with its own copy of the query rules will
 sooner or later return a different list than the screen shows.
 
-Today a server can only get this logic by importing `@ghostvue/vue`, which loads
-Vue. [ADR 0004](./0004-headless-styled-layering.md) reserves `@ghostvue/core` for
+Today a server gets the query functions only by importing `@ghostvue/vue`, which loads
+Vue. The table, board, Gantt, scheduler, chart and diff logic is not exported at all. [ADR 0004](./0004-headless-styled-layering.md) reserves `@ghostvue/core` for
 logic with "an approved framework-neutral contract". The package exists and is
 empty, private and never published, and no published package may depend on it.
 
@@ -38,7 +38,9 @@ these:
 
 - it takes plain data and returns plain data;
 - it does not use Vue, the DOM, timers, network or stored state;
-- the current time, locale and time zone are arguments;
+- the current time, time zone, and locale or comparator are required arguments. Table
+  sorting uses the runtime's locale today, which would order rows differently on a
+  server, so `vue` passes its current default explicitly;
 - its types mention no Vue type.
 
 Components, composables, controllers, focus and measurement stay in `vue`. An
@@ -58,8 +60,8 @@ core <- vue <- themes
 - `core` may use one npm package, `@internationalized/date`, which the date
   models already need. Any other needs its own approval under the
   [dependency policy](../standards/dependencies.md).
-- `vue` lists `core` as an ordinary dependency with an exact version. The rule
-  that siblings are peers protects packages that must exist once. `core` holds no
+- `vue` lists `core` as an ordinary dependency with `workspace:^`, the only internal
+  range the release checks accept. The rule that siblings are peers protects packages that must exist once. `core` holds no
   state, so a second copy is harmless, and an application does not install it by
   hand.
 - `mcp` keeps copying the manifest schema at build time.
@@ -79,10 +81,10 @@ package is not published.
 1. `core-no-vue-or-themes` also rejects `vue` and `@vue/*`:
 
    ```js
-   path: '^(@ghostvue/(vue|themes|nuxt|eslint-plugin|mcp)(/|$)|packages/(vue|themes|nuxt|eslint-plugin|mcp)/)|(^|node_modules/)(@vue/[^/]+|vue)(/|$)'
+   path: '^(@ghostvue/(shared|vue|themes|nuxt|eslint-plugin|mcp)(/|$)|packages/(shared|vue|themes|nuxt|eslint-plugin|mcp)/)|(^|node_modules/)(@vue/[^/]+|vue)(/|$)'
    ```
 
-2. The catalog entry for `core` gets
+2. The catalog entry for `core` gets `allowedDependencies: []` and
    `forbiddenDependencies: ['vue', '@ghostvue/vue', '@ghostvue/themes']`, as
    `mcp` has. That rejects them in every group of `package.json`.
 3. The boundary tests contain one allowed and one rejected case:
@@ -100,8 +102,10 @@ package is not published.
    the lowest supported Node version. It imports every entry point, runs one
    query, compiles a TypeScript consumer without `skipLibCheck`, and fails if a
    `vue` folder exists in `node_modules`.
-6. A packed test of `@ghostvue/vue` proves that its export list is unchanged and
-   that the moved function is the same object from both packages.
+6. A packed test of `@ghostvue/vue` proves that its export list is
+   unchanged. A function that `vue` already exports, such as `matchQueryExpression`,
+   is the same object from both packages. Logic that `vue` keeps internal today stays
+   internal there and is public only in `core`.
 
 Check 1 was tried on 2026-12-25 and then reverted. With the rule extended, the
 import above fails:
@@ -116,7 +120,7 @@ import above fails:
 The code would not load Vue, but installing it would: `vue` is a required peer,
 so a plain API service installs Vue or gets a warning on every install. The
 boundary between pure and Vue code would be a folder rule instead of a package.
-This is the fallback if a sixth published package is not wanted.
+This is the fallback if another published package is not wanted.
 
 **Bundle `core` into `vue` and leave it private.** This changes nothing for the
 server.
@@ -130,7 +134,7 @@ nobody can test it.
 ## Consequences
 
 - Servers, workers and tests use the same rules as the screen.
-- The npm release train grows from five packages to six. The new one joins the
+- The npm release train grows by one package. The new one joins the
   fixed version group and the release checks.
 - **The first publication needs a maintainer.** The name `@ghostvue/core` is not
   on npm yet, and trusted publishing must be configured for it.

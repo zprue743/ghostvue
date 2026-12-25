@@ -154,7 +154,7 @@ export function mountGrid(root, params) {
 
   /*
    * Active-item recovery: the next surviving row in the old order, else the
-   * previous one, else the empty grid. Focus moves only when the removed row
+   * previous one, else the first new row, else the empty grid. Focus moves only when the removed row
    * held it, and the viewport moves only when the removed row was visible.
    * `?recover=off` leaves recovery out for the control run.
    */
@@ -169,7 +169,8 @@ export function mountGrid(root, params) {
     if (removed && params.get('recover') !== 'off') {
       const next =
         before.slice(oldIndex + 1).find((row) => nextIds.has(row.id)) ??
-        before.slice(0, oldIndex).findLast((row) => nextIds.has(row.id))
+        before.slice(0, oldIndex).findLast((row) => nextIds.has(row.id)) ??
+        nextRows[0]
       active.rowId = next?.id
       rowWindow.setPinned(next?.id)
     }
@@ -193,6 +194,16 @@ export function mountGrid(root, params) {
     },
     filterByOwner(owner) {
       update(rowWindow.rows.filter((row) => row.owner === owner))
+    },
+    replaceAll(count) {
+      update(
+        Array.from({ length: count }, (_, index) => ({
+          id: `page-${String(index + 1)}`,
+          task: `Page ${String(index + 1)}`,
+          owner: owners[index % owners.length],
+          estimate: '1',
+        })),
+      )
     },
     resizeViewport(height) {
       viewport.style.blockSize = `${String(height)}px`

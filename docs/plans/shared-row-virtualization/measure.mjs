@@ -654,6 +654,26 @@ async function rowSetScenario(page, base) {
   )
 
   await focusRow50()
+  await call('replaceAll', 200)
+  s = await rec.step(
+    'Reload, focus row 50, replace every row with 200 new ones',
+  )
+  check(
+    'New page: the list is at the start and its first row has focus',
+    s.scrollTop === 0 &&
+      s.focused === 'page-1 gridcell "owner"' &&
+      s.ariaRowCount === 201,
+    s,
+  )
+  await page.keyboard.press('ArrowDown')
+  s = await rec.step('ArrowDown')
+  check(
+    'New page: the next key starts from the first new row',
+    s.focused === 'page-2 gridcell "owner"',
+    s.focused,
+  )
+
+  await focusRow50()
   await call('resizeViewport', 480)
   s = await rec.step('Reload, focus row 50, make the viewport 480px tall')
   check(

@@ -2776,6 +2776,98 @@
     },
     {
       "step": 11,
+      "action": "Reload, focus row 50, replace every row with 200 new ones",
+      "ariaRowCount": 201,
+      "maxMountedRowIndex": 16,
+      "focusedRowIndex": 2,
+      "scrollTop": 0,
+      "scrollHeight": 6400,
+      "viewport": { "width": 480, "height": 320 },
+      "visible": [
+        "page-1",
+        "page-2",
+        "page-3",
+        "page-4",
+        "page-5",
+        "page-6",
+        "page-7",
+        "page-8",
+        "page-9",
+        "page-10"
+      ],
+      "mounted": [
+        "page-1",
+        "page-2",
+        "page-3",
+        "page-4",
+        "page-5",
+        "page-6",
+        "page-7",
+        "page-8",
+        "page-9",
+        "page-10",
+        "page-11",
+        "page-12",
+        "page-13",
+        "page-14",
+        "page-15"
+      ],
+      "mountedRowCount": 15,
+      "domCount": 62,
+      "spacers": [5920],
+      "anchor": { "id": "page-1", "offset": 0, "height": 32 },
+      "focused": "page-1 gridcell \"owner\"",
+      "focusedRowHeight": 32,
+      "rowHeights": [32]
+    },
+    {
+      "step": 12,
+      "action": "ArrowDown",
+      "ariaRowCount": 201,
+      "maxMountedRowIndex": 16,
+      "focusedRowIndex": 3,
+      "scrollTop": 0,
+      "scrollHeight": 6400,
+      "viewport": { "width": 480, "height": 320 },
+      "visible": [
+        "page-1",
+        "page-2",
+        "page-3",
+        "page-4",
+        "page-5",
+        "page-6",
+        "page-7",
+        "page-8",
+        "page-9",
+        "page-10"
+      ],
+      "mounted": [
+        "page-1",
+        "page-2",
+        "page-3",
+        "page-4",
+        "page-5",
+        "page-6",
+        "page-7",
+        "page-8",
+        "page-9",
+        "page-10",
+        "page-11",
+        "page-12",
+        "page-13",
+        "page-14",
+        "page-15"
+      ],
+      "mountedRowCount": 15,
+      "domCount": 62,
+      "spacers": [5920],
+      "anchor": { "id": "page-1", "offset": 0, "height": 32 },
+      "focused": "page-2 gridcell \"owner\"",
+      "focusedRowHeight": 32,
+      "rowHeights": [32]
+    },
+    {
+      "step": 13,
       "action": "Reload, focus row 50, make the viewport 480px tall",
       "ariaRowCount": 1001,
       "maxMountedRowIndex": 62,
@@ -2838,7 +2930,7 @@
       "rowHeights": [32]
     },
     {
-      "step": 12,
+      "step": 14,
       "action": "Make it 160px tall",
       "ariaRowCount": 1001,
       "maxMountedRowIndex": 52,
@@ -2874,7 +2966,7 @@
       "rowHeights": [32]
     },
     {
-      "step": 13,
+      "step": 15,
       "action": "Gantt: Build clipped by 30px, focus on task 152",
       "ariaRowCount": null,
       "maxMountedRowIndex": 161,
@@ -2909,7 +3001,7 @@
       "rowHeights": [52, 72, 112, 132, 152]
     },
     {
-      "step": 14,
+      "step": 16,
       "action": "Double the width of the Task column",
       "ariaRowCount": null,
       "maxMountedRowIndex": 162,
@@ -2952,7 +3044,7 @@
       "rowHeights": [32, 52, 72, 92]
     },
     {
-      "step": 15,
+      "step": 17,
       "action": "Narrow the Task column to 120px",
       "ariaRowCount": null,
       "maxMountedRowIndex": 159,
@@ -2985,7 +3077,7 @@
       "rowHeights": [52, 92, 112, 192, 252, 272]
     },
     {
-      "step": 16,
+      "step": 18,
       "action": "Control (anchor off): remove rows 10 to 12",
       "ariaRowCount": 998,
       "maxMountedRowIndex": 57,
@@ -3038,7 +3130,7 @@
       "rowHeights": [32]
     },
     {
-      "step": 17,
+      "step": 19,
       "action": "Control (recovery off): remove row 50",
       "ariaRowCount": 1000,
       "maxMountedRowIndex": 57,
@@ -4329,6 +4421,59 @@
         "focusedRowHeight": null,
         "rowHeights": []
       }
+    },
+    {
+      "name": "New page: the list is at the start and its first row has focus",
+      "pass": true,
+      "detail": {
+        "ariaRowCount": 201,
+        "maxMountedRowIndex": 16,
+        "focusedRowIndex": 2,
+        "scrollTop": 0,
+        "scrollHeight": 6400,
+        "viewport": { "width": 480, "height": 320 },
+        "visible": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4",
+          "page-5",
+          "page-6",
+          "page-7",
+          "page-8",
+          "page-9",
+          "page-10"
+        ],
+        "mounted": [
+          "page-1",
+          "page-2",
+          "page-3",
+          "page-4",
+          "page-5",
+          "page-6",
+          "page-7",
+          "page-8",
+          "page-9",
+          "page-10",
+          "page-11",
+          "page-12",
+          "page-13",
+          "page-14",
+          "page-15"
+        ],
+        "mountedRowCount": 15,
+        "domCount": 62,
+        "spacers": [5920],
+        "anchor": { "id": "page-1", "offset": 0, "height": 32 },
+        "focused": "page-1 gridcell \"owner\"",
+        "focusedRowHeight": 32,
+        "rowHeights": [32]
+      }
+    },
+    {
+      "name": "New page: the next key starts from the first new row",
+      "pass": true,
+      "detail": "page-2 gridcell \"owner\""
     },
     {
       "name": "Taller viewport: row 41 keeps -12px, more rows mount, focus stays",

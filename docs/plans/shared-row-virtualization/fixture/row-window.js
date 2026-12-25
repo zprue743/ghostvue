@@ -292,9 +292,11 @@ export function createRowWindow(options) {
     rows = nextRows
     rebuild()
     paint()
-    if (options.anchorOnInsert && anchor) {
-      viewport.scrollTop =
-        sizeIndex.offsetOf(indexById.get(anchor.id)) - anchor.offset
+    if (options.anchorOnInsert) {
+      // Nothing survived: a new list starts at its start.
+      viewport.scrollTop = anchor
+        ? sizeIndex.offsetOf(indexById.get(anchor.id)) - anchor.offset
+        : 0
     }
     render()
     return { anchorId: anchor?.id, anchorOffset: anchor?.offset ?? 0 }

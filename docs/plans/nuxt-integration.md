@@ -54,7 +54,8 @@ folder; nothing appears in the project.
   a themed component still has the right font and background.
 - `css: 'auto'` needs `components: 'themed'`. With another value the build stops
   and says so.
-- Without `theme.palette` the default palette (`tokens.css`) is used.
+- Without `theme`, it acts as `theme: { palette: 'default' }`, because no palette has
+  colors without its attribute on the page.
 - The names of the components, their types and the warning about a component of the
   same name in the application stay as they are.
 
@@ -67,15 +68,20 @@ The module writes on `<html>`:
 | any         | `class="ghost-theme"`                            |                                                    |
 | `palette`   | `data-ghost-theme`                               | `'default'`, `'calm'`, `'vibrant'`, `'mono'`       |
 | `mode`      | `data-ghost-mode`                                | `'light'`, `'dark'`. Left out: follows the system. |
-| `density`   | `data-ghost-density`                             | the density names of the theme                     |
+| `density`   | `data-ghost-density`                             | `'compact'`, `'comfortable'`, `'spacious'`         |
 | `colorMode` | `data-ghost-mode`, owned by `@nuxtjs/color-mode` | `true`. Not together with `mode`.                  |
 
 - Classes and attributes the application sets in `app.head.htmlAttrs` stay. If it
   sets one of these attributes itself, its value wins and the module warns once.
-- A palette in `theme` that no `css` entry loads stops the build, unless `css` is
-  empty because the application loads its own file.
+- `theme` without `palette` means `'default'`.
+- A palette that no `css` entry loads stops the build, unless `css` is empty because
+  the application loads its own file. That is also the way to use a palette made with
+  `defineTheme`: load its file, and set its attribute in `app.head`.
+- An unknown key or value, or `mode` together with `colorMode`, stops the build and
+  lists the valid ones.
 - To change the palette or density at runtime, the application uses Nuxt's own
-  `useHead`. The module adds no state.
+  `useHead`, and lists every palette it can switch to in Nuxt's `css`. The module adds
+  no state.
 
 ### Color mode {#color-mode}
 
@@ -84,8 +90,11 @@ hard part: a small script in the page sets the attribute before the first paint.
 GhostVue only configures it, with `dataValue: 'ghost-mode'`, so that it writes
 `data-ghost-mode`.
 
-- It is an optional peer, `@nuxtjs/color-mode` `^4.0.0`. If it is missing, the build
-  stops with an install hint. With `colorMode` off, nothing refers to it.
+- It is an optional peer, `@nuxtjs/color-mode` `^4.0.0`, and the application lists it
+  in `modules`, before or after GhostVue. If it is not installed or not listed, the
+  build stops and says which. With `colorMode` off, nothing refers to it.
+- That module reads its options in its own setup, so GhostVue passes `dataValue`
+  through Nuxt's `moduleDependencies`, which apply before any module runs.
 - If the application has set another `dataValue`, the build stops and names both
   values, because one attribute cannot serve two owners.
 - The server cannot know the visitor's stored choice. The HTML therefore has no
@@ -108,23 +117,23 @@ config provider.
 ### Supported versions
 
 Nuxt `^4.6.0`, as today. Nuxt 3 reached its end of life on 31 July 2026
-([migration guide](https://nuxt.com/docs/3.x/migration/overview)), so support for it is declined
+([Nuxt roadmap](https://nuxt.com/docs/4.x/community/roadmap)), so support for it is declined
 here. Nuxt 5 is an alpha; it is tested when a release candidate exists.
 
 ## Behavior and evidence
 
-| Invariant                                                                       | Violating example                                                         | Evidence the implementation supplies                                                                       |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Existing configurations build the same output.                                  | `css: ['calm']` starts to load recipes one by one.                        | Plan tests for today's options unchanged; the two existing fixture builds pass.                            |
-| `css: 'auto'` looks the same as `default.css`.                                  | The calendar in a date picker has no styles after client-side navigation. | Fixture with two pages, compared by computed style, opened directly and by navigation in both orders.      |
-| Each stylesheet loads once and in order.                                        | `base.css` appears after a recipe.                                        | Check of the built CSS; a wrong order in a test copy fails.                                                |
-| The first HTML has the palette and density, and hydration does not change them. | Attributes are added by a client plugin.                                  | Raw server response, then the hydrated page, with hydration warnings as failures.                          |
-| With color mode, the first paint uses the stored choice.                        | A dark-mode visitor sees a white flash.                                   | Browser test that reads the attribute before the application script runs, for light, dark and system.      |
-| The module works without color mode installed.                                  | A static import of the optional module.                                   | Packed fixture without it.                                                                                 |
-| Local choices win over `links`.                                                 | `<GhostLink as="a" href="/file.pdf">` is routed.                          | Table test, plus a browser test that counts page loads for an internal, an external and an opted-out link. |
+| Invariant                                                                       | Violating example                                                         | Evidence the implementation supplies                                                                                                       |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Existing configurations build the same output.                                  | `css: ['calm']` starts to load recipes one by one.                        | Plan tests for today's options unchanged; the two existing fixture builds pass.                                                            |
+| `css: 'auto'` looks the same as `default.css`.                                  | The calendar in a date picker has no styles after client-side navigation. | Fixture with two pages, compared by computed style, opened directly and by navigation in both orders.                                      |
+| Each stylesheet loads once and in order.                                        | `base.css` appears after a recipe.                                        | Check of the built CSS; a wrong order in a test copy fails.                                                                                |
+| The first HTML has the palette and density, and hydration does not change them. | Attributes are added by a client plugin.                                  | Raw server response, then the hydrated page, with hydration warnings as failures.                                                          |
+| With color mode, the first paint uses the stored choice.                        | A dark-mode visitor sees a white flash.                                   | Browser test that reads the attribute before the application script runs, for light, dark and system, with the two modules in both orders. |
+| The module works without color mode installed.                                  | A static import of the optional module.                                   | Packed fixture without it.                                                                                                                 |
+| Local choices win over `links`.                                                 | `<GhostLink as="a" href="/file.pdf">` is routed.                          | Table test, plus a browser test that counts page loads for an internal, an external and an opted-out link.                                 |
 
 Links keep the keyboard and assistive technology behavior of the
-[link specification](/specs/link-spec): the result is an `<a href>` in every case.
+[link specification](/specs/link): the result is an `<a href>` in every case.
 
 All fixtures install packed tarballs. A workspace link hides missing files and
 module duplication.

@@ -12,13 +12,13 @@ or hidden in the meantime. Should GhostVue own that state in a composable?
 
 ## What exists
 
-| Need                                | Who has it today                                                                                                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Go to a record by ID                | `focusCard`, `focusTask`, `focusEvent`, `focusCell` and `focusPoint`. Each scrolls to the item, focuses it and returns `false` when it is not shown.               |
-| Selection and filter state by ID    | The `v-model`s of each view. Query expressions are plain JSON.                                                                                                     |
-| Back and Forward, shareable links   | The application's router                                                                                                                                           |
-| Which records exist and may be seen | The application                                                                                                                                                    |
-| A worked example                    | [Link a schedule to the board](../components/board.md#schedule-round-trip): links by ID, renames, a hidden record, a reorder during the visit, and focus on return |
+| Need                                | Who has it today                                                                                                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Go to a record by ID                | `focusCard`, `focusTask` and `focusEvent` take the ID; `focusCell` takes a row and column ID, and `focusPoint` a series and point key. Each scrolls to the item, focuses it and returns `false` when it cannot. |
+| Selection and filter state by ID    | The `v-model`s of each view. Query expressions are plain JSON.                                                                                                                                                  |
+| Back and Forward, shareable links   | The application's router                                                                                                                                                                                        |
+| Which records exist and may be seen | The application                                                                                                                                                                                                 |
+| A worked example                    | [Link a schedule to the board](../components/board.md#schedule-round-trip): links by ID, renames, a hidden record, a reorder during the visit, and focus on return                                              |
 
 ## Recommendation
 
@@ -47,7 +47,9 @@ tell them apart.
    current one.
 5. **Focus has a fixed fallback.** The record; or the control that explains why it
    is hidden; or, when it is gone or not allowed, the heading of the view. It never
-   falls to the page.
+   falls to the page. `focusEvent` also returns `false` while its editor is open or a
+   drag is active; the fallback does not run then. `focusCell` discards an open draft,
+   so the page checks for one first.
 6. **A hidden record is not revealed silently.** The page says which filter hides
    it and offers to show it.
 7. **Missing and not allowed read the same** to the user, so that the message does
@@ -67,7 +69,8 @@ tell them apart.
 ## What GhostVue should fix instead
 
 `GhostDataTable` has no way to focus a row by ID (its virtualizer can only scroll to
-one), and `GhostTree` can focus only its current item. These are the two views where the pattern does not work yet. A
+one), and the `GhostTree` ref can focus only its current item, although each item has its own
+ref. These are the two views where the pattern does not work yet. A
 `focusRow(id)` and a `focusItem(value)` with the same `boolean` result would close
 the gap. Each needs a small amendment to its own specification.
 

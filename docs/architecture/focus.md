@@ -205,8 +205,9 @@ when the reader scrolls or the data changes. The
 [shared contract for long lists](../plans/shared-row-virtualization.md#shared-contract)
 owns the rules. For focus they come down to this:
 
-- The active item stays mounted, even while focus is outside the list, because it
-  is the only Tab stop.
+- With roving focus, the active item stays mounted even while focus is outside the
+  list, because it is the only Tab stop. With `aria-activedescendant` it stays
+  mounted because the attribute must name an element that exists.
 - Movement finds its target in the data, mounts it and then focuses it with
   `preventScroll`, in one key press.
 - When the active item is removed, focus moves to the next surviving item, or
