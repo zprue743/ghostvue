@@ -140,9 +140,9 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     })
     await page.keyboard.press('ControlOrMeta+C')
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    const content = (text: string[]) =>
-      text.map((line) => line.trim()).filter(Boolean)
-    expect(content(copied.split('\n'))).toEqual(content(lines))
+    // Exact text: indentation and blank lines have to survive too.
+    expect(lines).toContain('')
+    expect(copied.replace(/\n$/, '').split('\n')).toEqual(lines)
   })
 
   test('reports a change of line endings instead of saying nothing', async ({
