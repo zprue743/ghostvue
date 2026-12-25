@@ -153,7 +153,8 @@ export function indexChart<
         continue
       }
       seen.add(measured.pointKey)
-      row[position] = measured.value
+      // Adding 0 turns -0, as in a negated count of 0, into 0.
+      row[position] = measured.value + 0
     }
     values.push(row)
   }

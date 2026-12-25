@@ -303,10 +303,11 @@ closes the table by itself.
   names the first one. A segment wholly outside the domain draws nothing, and
   its cell is a 24-pixel box at that plot edge.
 - **Total.** The sum of the measured values at a point, positive and negative
-  together, rounded to 12 significant digits to hide floating-point noise
-  before `formatValue` runs. If a series is missing there, the total is marked
-  incomplete, because the bar is shorter than the real total. With nothing
-  measured it is "No data".
+  together. A sum with a fraction is rounded to 12 significant digits to hide
+  floating-point noise before `formatValue` runs; a whole sum keeps every
+  digit. If a series is missing there, the total is marked incomplete, because
+  the bar is shorter than the real total. With nothing measured it is "No
+  data".
 
 ### Zero, missing and incomplete points {#bar-chart-zero-missing}
 

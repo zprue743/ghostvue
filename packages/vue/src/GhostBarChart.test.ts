@@ -149,6 +149,16 @@ async function pointerPress(
   await nextTick()
 }
 
+/** Moves the mouse over the grid. Moves are read once per frame. */
+async function hover(
+  wrapper: VueWrapper,
+  at: { x: number; y: number },
+): Promise<void> {
+  pointer(grid(wrapper), 'pointermove', { clientX: at.x, clientY: at.y })
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await nextTick()
+}
+
 /** Frame coordinates of a value in a scan's column. */
 const inColumn = (scan: number, value: number) => ({
   x: 115 + (scan - 1) * 150,
@@ -231,6 +241,18 @@ describe('GhostBarChart rendering', () => {
     expect(zero.hasAttribute('data-activatable')).toBe(true)
     expect(wrapper.findAll('[data-part="zero-mark"]')).toHaveLength(1)
     expect(wrapper.findAll('[data-part="incomplete-mark"]')).toHaveLength(1)
+  })
+
+  it('shows a negated zero as 0', async () => {
+    const { wrapper, activations } = setup({
+      series: severitySeries().map((entry) => ({
+        ...entry,
+        values: [{ pointKey: 'scan-1', value: -0 }],
+      })),
+    })
+    cell(wrapper, 'High, Scan 1, Dec 1: 0, total 0').focus()
+    await press('Enter')
+    expect(activations.map(({ value }) => value)).toEqual([0])
   })
 
   it('draws a patterned bar for every value with length', () => {
@@ -517,10 +539,7 @@ describe('GhostBarChart pointer', () => {
       const readout = wrapper.find('[data-part="readout-heading"]')
       return readout.exists() ? readout.text() : undefined
     }
-    pointer(grid(wrapper), 'pointermove', { clientX: 150, clientY: 130 })
-    // Moves are read once per frame.
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    await nextTick()
+    await hover(wrapper, { x: 150, y: 130 })
     expect(heading()).toBe('Scan 2')
     // Sideways off the rows, into the label area.
     pointer(grid(wrapper), 'pointerleave', {
@@ -693,6 +712,21 @@ describe('GhostBarChart focus and data changes', () => {
     expect(focusedName()).toBe('Medium, Scan 2, Dec 2: 11, total 18')
   })
 
+  it('reads the axis sizes again when the orientation changes', async () => {
+    const style = document.createElement('style')
+    style.textContent =
+      '[data-orientation="horizontal"] { --ghost-bar-chart-point-axis-size: 180px }'
+    document.head.append(style)
+    // The plot keeps its size, so no resize is reported.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(320)
+    const { wrapper } = setup()
+    await wrapper.setProps({ extra: { orientation: 'horizontal' } })
+    await nextTick()
+    expect(parseFloat(grid(wrapper).style.left)).toBeCloseTo((180 / 640) * 100)
+    style.remove()
+  })
+
   it('keeps cells across a data change and moves focus from a removed one', async () => {
     const { wrapper } = setup()
     const medium = cell(wrapper, 'Medium, Scan 2, Dec 2: 11, total 18')
@@ -703,6 +737,117 @@ describe('GhostBarChart focus and data changes', () => {
     await nextTick()
     expect(focusedName()).toBe('Medium, Scan 2, Dec 2: 11, total 12')
     expect(document.activeElement).toBe(medium)
+  })
+
+  describe('with focus on a table button', () => {
+    const ref = { seriesKey: 'high', pointKey: 'scan-2' }
+    function setupTable() {
+      const result = setup({ valuesTable: 'visible' })
+      result.chart.value?.focusPoint(ref, { origin: 'table' })
+      expect(buttonText()).toBe('6, High, Scan 2')
+      return result
+    }
+    const buttonText = () =>
+      document.activeElement?.getAttribute('data-part') === 'table-button'
+        ? document.activeElement.textContent.replace(/\s+/g, ' ').trim()
+        : undefined
+
+    it('keeps it on the same button when the points are reordered', async () => {
+      const { wrapper } = setupTable()
+      await wrapper.setProps({ points: [...scans].reverse() })
+      expect(buttonText()).toBe('6, High, Scan 2')
+    })
+
+    it('moves it to the button that takes the place of a removed one', async () => {
+      const { wrapper } = setupTable()
+      await wrapper.setProps({
+        series: severitySeries().filter(({ key }) => key !== 'high'),
+      })
+      expect(buttonText()).toBe('11, Medium, Scan 2')
+    })
+
+    it('moves it to the plot when the value cannot be opened any more', async () => {
+      const { wrapper } = setupTable()
+      await wrapper.setProps({
+        extra: { valuesTable: 'visible', activatable: false },
+      })
+      expect(focusedName()).toBe(HIGH_2)
+      expect(cell(wrapper, HIGH_2).tabIndex).toBe(0)
+    })
+
+    it('moves it to the empty state when nothing is charted', async () => {
+      const { wrapper } = setupTable()
+      await wrapper.setProps({ points: [] })
+      expect(document.activeElement?.getAttribute('data-part')).toBe('empty')
+      expect(status(wrapper)).toBe('No data to chart')
+    })
+  })
+
+  it('leaves focus outside the chart alone when the data changes', async () => {
+    const { wrapper } = setup({ valuesTable: 'visible' })
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    await wrapper.setProps({ points: [...scans].reverse() })
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('keeps inspecting under a resting pointer when the data refreshes', async () => {
+    const { wrapper } = setup()
+    await hover(wrapper, inColumn(2, 9))
+    const heading = () => wrapper.find('[data-part="readout-heading"]')
+    expect(heading().text()).toBe('Scan 2')
+    await wrapper.setProps({ series: severitySeries() })
+    expect(heading().text()).toBe('Scan 2')
+    expect(grid(wrapper).hasAttribute('data-press-activates')).toBe(true)
+    // The pointer has not moved, so it now rests on another scan's column.
+    await wrapper.setProps({ points: [...scans].reverse() })
+    expect(heading().text()).toBe('Scan 3')
+    // A readout that Escape hid stays hidden until the value changes.
+    await press('Escape')
+    expect(heading().exists()).toBe(false)
+    await wrapper.setProps({ series: severitySeries() })
+    expect(heading().exists()).toBe(false)
+  })
+
+  it('acts on the pressed value when the data changes during a press', async () => {
+    const { wrapper, activations } = setup({
+      series: severitySeries().map((entry) => ({ ...entry, values: [] })),
+    })
+    // The last series, at a point where nothing is measured.
+    const names = wrapper
+      .findAll('[role="gridcell"]')
+      .map((entry) => entry.attributes('aria-label') ?? '')
+    const last = names.filter((name) => name.includes('Scan 2')).at(-1)
+    cell(wrapper, last ?? '').focus()
+    const at = { clientX: 265, clientY: 200 }
+    pointer(grid(wrapper), 'pointerdown', at)
+    await wrapper.setProps({
+      series: severitySeries()
+        .slice(0, 1)
+        .map((entry) => ({ ...entry, values: [] })),
+    })
+    const errors: unknown[] = []
+    wrapper.vm.$.appContext.config.errorHandler = (error) => {
+      errors.push(error)
+    }
+    pointer(grid(wrapper), 'pointerup', at)
+    await nextTick()
+    expect(errors).toEqual([])
+    expect(focusedName()).toBe('Critical, Scan 2, Dec 2: No data')
+
+    // A tap that began on the focused value never opens the one that a
+    // reorder put in its place.
+    await wrapper.setProps({ series: severitySeries() })
+    cell(wrapper, HIGH_2).focus()
+    // Inside High at scan 2 now, and at scan 3 after the reorder.
+    const { x, y } = inColumn(2, 11.5)
+    const init = { clientX: x, clientY: y, pointerType: 'touch' }
+    pointer(grid(wrapper), 'pointerdown', init)
+    await wrapper.setProps({ points: [...scans].reverse() })
+    pointer(grid(wrapper), 'pointerup', init)
+    await nextTick()
+    expect(activations).toEqual([])
   })
 
   it('shows the empty state for no points or no series', async () => {
@@ -771,6 +916,25 @@ describe('GhostBarChart development warnings', () => {
     ).toBeGreaterThan(0)
     // The cell still states the value.
     expect(wrapper && cell(wrapper, HIGH_2)).toBeTruthy()
+  })
+
+  it('does not call a bar cut off when it ends on the fixed domain', () => {
+    // More digits than a rounded sum keeps, as in measured data.
+    const largest = 7.483920193847561
+    let wrapper: VueWrapper | undefined
+    const seen = codes(() => {
+      wrapper = setup({
+        series: severitySeries()
+          .slice(0, 1)
+          .map((entry) => ({
+            ...entry,
+            values: [{ pointKey: 'scan-1', value: largest }],
+          })),
+        valueDomain: [0, largest],
+      }).wrapper
+    })
+    expect(seen).toEqual([])
+    expect(wrapper?.find('[data-clipped]').exists()).toBe(false)
   })
 
   it('warns when patterns repeat', () => {

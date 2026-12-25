@@ -151,6 +151,13 @@ describe('stacks', () => {
     expect(total).toBe(0.3)
     expect(Object.is(stackPoint([-0.1, 0.1], 'vertical').total, 0)).toBe(true)
   })
+
+  it('keeps every digit of a whole sum', () => {
+    expect(stackPoint([1234567890126, 1], 'vertical')).toMatchObject({
+      high: 1234567890127,
+      total: 1234567890127,
+    })
+  })
 })
 
 describe('value scale', () => {

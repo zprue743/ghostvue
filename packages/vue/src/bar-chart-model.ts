@@ -155,8 +155,12 @@ export function readBarChartGeometry(
 
 // ---- Totals and stacks -----------------------------------------------------------------
 
-/** Hides floating-point noise such as 0.1 + 0.2 before a sum is formatted. */
+/**
+ * Hides floating-point noise such as 0.1 + 0.2 before a sum is formatted. A
+ * whole sum has none, and rounding would change the digits of a large one.
+ */
 function roundSum(value: number): number {
+  if (Number.isInteger(value)) return value
   const rounded = Number(value.toPrecision(12))
   return Object.is(rounded, -0) ? 0 : rounded
 }
@@ -444,6 +448,8 @@ export function layoutSegments(
   stacks: readonly BarChartStack[],
 ): BarChartSegments {
   const [low, high] = frame.domain
+  // Stack ends are rounded, so one can sit a hair past the value it stands for.
+  const tolerance = (high - low) * 1e-9
   const cellThickness = Math.max(CELL_BOX, frame.thickness)
   return stacks.map((stack, pointIndex) => {
     const spans = stack.segments.map((segment) => {
@@ -481,8 +487,8 @@ export function layoutSegments(
         drawnLength: length - gap,
         clipped:
           segment.from !== segment.to &&
-          (Math.max(segment.from, segment.to) > high ||
-            Math.min(segment.from, segment.to) < low),
+          (Math.max(segment.from, segment.to) > high + tolerance ||
+            Math.min(segment.from, segment.to) < low - tolerance),
         cell: {
           valueStart: Math.max(
             0,
