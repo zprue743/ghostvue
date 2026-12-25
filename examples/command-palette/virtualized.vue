@@ -5,8 +5,10 @@ import {
   GhostCommandPalette,
   GhostCommandPaletteContent,
   GhostCommandPaletteEmpty,
+  GhostCommandPaletteGroup,
   GhostCommandPaletteInput,
   GhostCommandPaletteItem,
+  GhostCommandPaletteLabel,
   GhostCommandPaletteList,
   GhostCommandPaletteOverlay,
   GhostCommandPaletteTitle,
@@ -14,58 +16,86 @@ import {
   type GhostCommandPaletteCommandPayload,
 } from '@ghostvue/vue'
 
-// 2,000 generated records stand in for a large application catalog.
-const catalog = Array.from({ length: 2000 }, (_, index) => ({
-  id: `record-${String(index + 1)}`,
-  label: `Open record ${String(index + 1).padStart(4, '0')}`,
-}))
+// 2,000 generated entries stand in for a large application catalog.
+const catalog = [
+  {
+    name: 'Records',
+    limit: 40,
+    entries: Array.from({ length: 1960 }, (_, index) => ({
+      id: `record-${String(index + 1)}`,
+      label: `Open record ${String(index + 1).padStart(4, '0')}`,
+    })),
+  },
+  {
+    name: 'Reports',
+    limit: 10,
+    entries: Array.from({ length: 40 }, (_, index) => ({
+      id: `report-${String(index + 1)}`,
+      label: `Open report ${String(index + 1).padStart(2, '0')}`,
+    })),
+  },
+]
 
 /*
- * The palette has no `virtualized` prop (C9): the consumer owns slicing.
- * Only the first `windowSize` matches are mounted, so the item registry,
- * keyboard highlight, and result-count announcement cover the mounted
- * slice. Ids stay stable, so a command keeps its highlight while the slice
- * changes around it. A scroll virtualizer follows the same rules.
+ * The palette has no `virtualized` prop (C9). Each group renders its first
+ * matches only, so the arrow keys, End and the result count agree with what
+ * is on screen, and typing is how people reach the rest. The count is part of
+ * the group's label, which names the group for screen readers too.
  */
-const windowSize = 50
 const search = ref('')
 const opened = ref('Nothing yet')
 
-const matches = computed(() => {
+const count = (value: number) => value.toLocaleString('en-US')
+
+const groups = computed(() => {
   const query = search.value.trim().toLowerCase()
-  return query
-    ? catalog.filter((record) => record.label.toLowerCase().includes(query))
-    : catalog
+  return catalog
+    .map(({ name, limit, entries }) => {
+      const matches = entries.filter(({ label }) =>
+        label.toLowerCase().includes(query),
+      )
+      return {
+        name,
+        label:
+          matches.length > limit
+            ? `${name}, ${count(limit)} of ${count(matches.length)}`
+            : name,
+        shown: matches.slice(0, limit),
+      }
+    })
+    .filter(({ shown }) => shown.length > 0)
 })
-const mounted = computed(() => matches.value.slice(0, windowSize))
 
 function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
-  opened.value = catalog.find((record) => record.id === id)?.label ?? id
+  opened.value =
+    catalog.flatMap(({ entries }) => entries).find((entry) => entry.id === id)
+      ?.label ?? id
 }
 </script>
 
 <template>
   <div>
     <GhostCommandPalette v-model:search="search" @command="onCommand">
-      <GhostCommandPaletteTrigger>Find a record</GhostCommandPaletteTrigger>
+      <GhostCommandPaletteTrigger>Find an entry</GhostCommandPaletteTrigger>
       <GhostCommandPaletteOverlay class="command-palette-demo__overlay" />
       <GhostCommandPaletteContent class="command-palette-demo">
-        <GhostCommandPaletteTitle>Find a record</GhostCommandPaletteTitle>
-        <GhostCommandPaletteInput placeholder="Record number" />
+        <GhostCommandPaletteTitle>Find an entry</GhostCommandPaletteTitle>
+        <GhostCommandPaletteInput placeholder="Record or report number" />
         <GhostCommandPaletteList>
-          <GhostCommandPaletteItem
-            v-for="record in mounted"
-            :id="record.id"
-            :key="record.id"
-          >
-            {{ record.label }}
-          </GhostCommandPaletteItem>
-          <GhostCommandPaletteEmpty>No records match.</GhostCommandPaletteEmpty>
+          <GhostCommandPaletteGroup v-for="group in groups" :key="group.name">
+            <GhostCommandPaletteLabel>{{
+              group.label
+            }}</GhostCommandPaletteLabel>
+            <GhostCommandPaletteItem
+              v-for="entry in group.shown"
+              :id="entry.id"
+              :key="entry.id"
+            >
+              {{ entry.label }}
+            </GhostCommandPaletteItem>
+          </GhostCommandPaletteGroup>
+          <GhostCommandPaletteEmpty>No entries match.</GhostCommandPaletteEmpty>
         </GhostCommandPaletteList>
-        <p v-if="matches.length > mounted.length">
-          Showing {{ mounted.length }} of {{ matches.length }} matches. Keep
-          typing to narrow the list.
-        </p>
       </GhostCommandPaletteContent>
     </GhostCommandPalette>
     <p>

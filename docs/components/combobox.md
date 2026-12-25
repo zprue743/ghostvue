@@ -99,6 +99,61 @@ as badges outside the input, because in multiple mode the input holds only the
 query. Use [`GhostSelect` with `multiple`](./select.md#multiple-selection) when
 you do not need text filtering, or a multiple combobox when people filter by typing.
 
+## Filtering in your app {#filtering}
+
+<GhostExample id="combobox/create-option" />
+
+You filter the options and render the matches. In single mode the input shows the label
+of the choice, and that text is also the query. Treat it as no search, or the list offers
+only the chosen option when it opens again:
+
+```ts
+const query = computed(() =>
+  text.value === project.value?.name ? '' : text.value.trim(),
+)
+```
+
+Bind the text with `v-model:search` and filter on that. The `search` event is meant for
+requests, and is not sent after a choice or a form reset.
+
+### Create an option {#create-option}
+
+Render one more option while nothing matches exactly, and give its value a prefix that no
+real key uses, such as `create:`. When that value arrives, add the item to your list and
+set the model to its new key. Read the name from the value, because the text changes as
+soon as an option is chosen. If saving the item fails, leave the model alone.
+
+### Clear button {#clear-button}
+
+The button sets the model to `undefined` and the search text to `''`, then focuses the
+input. Render it only while there is a value, and name what it clears, as in "Clear
+project".
+
+### Removable choices {#removable-choices}
+
+<GhostExample id="combobox/removable-choices" />
+
+With `multiple`, the input holds only the query. Show the choices beside it as
+[tags](./tag.md), one `GhostTag` with `removable` per value, and take the value out of
+the array when `remove` fires. The option in the list is then no longer checked. Keep
+`GhostTagGroup` rendered when nothing is chosen: it takes the focus after the last tag is
+removed. Backspace in the input does not remove a choice.
+
+### Options from objects {#options-from-objects}
+
+Use the object's id as `value` and look the object up in a `Map`. The selection and its
+label follow the id, so you can replace or reorder the objects.
+
+## Long lists {#long-lists}
+
+<GhostExample id="combobox/capped-list" />
+
+Render the first 50 or so matches and let people type to reach the rest. Put the full
+count in the group's label, which screen readers announce too, and word the result count
+with `messages.results`. Avoid a scroll virtualizer: the arrow keys, `Home`, `End` and
+the announced count know only the options that are mounted. The `virtualized` prop has no
+effect.
+
 ## Themed use
 
 <GhostExample id="combobox/themed" />

@@ -304,7 +304,7 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await expect(draft).toBeFocused()
   })
 
-  test('command-palette/virtualized: only the mounted slice is navigable', async ({
+  test('command-palette/virtualized: capped groups are navigable in order, and typing reaches the rest', async ({
     page,
     playgroundUrl,
   }) => {
@@ -313,18 +313,27 @@ test.describe('GhostCommandPalette', { tag }, () => {
       playgroundUrl,
       'command-palette/virtualized',
     )
-    await page.getByRole('button', { name: 'Find a record' }).click()
+    await page.getByRole('button', { name: 'Find an entry' }).click()
     const input = page.getByRole('combobox')
     await expect(page.getByRole('option')).toHaveCount(50)
-    await expect(page.getByText('Showing 50 of 2000 matches.')).toBeVisible()
+    for (const name of ['Records, 40 of 1,960', 'Reports, 10 of 40']) {
+      await expect(page.getByRole('group', { name })).toBeAttached()
+    }
+    // The arrow keys go from the last shown record to the first report.
+    for (let index = 0; index < 40; index++) {
+      await page.keyboard.press('ArrowDown')
+    }
+    await expectActive(page, input, 'Open record 0040')
+    await page.keyboard.press('ArrowDown')
+    await expectActive(page, input, 'Open report 01')
     await page.keyboard.press('End')
-    await expectActive(page, input, 'Open record 0050')
-    await input.pressSequentially('1999')
+    await expectActive(page, input, 'Open report 10')
+    await input.pressSequentially('1959')
     await expect(page.getByRole('option')).toHaveCount(1)
     await page.keyboard.press('ArrowDown')
-    await expectActive(page, input, 'Open record 1999')
+    await expectActive(page, input, 'Open record 1959')
     await page.keyboard.press('Enter')
-    await expect(page.locator('output')).toHaveText('Open record 1999')
+    await expect(page.locator('output')).toHaveText('Open record 1959')
     await axe(page)
   })
 
@@ -337,7 +346,7 @@ test.describe('GhostCommandPalette', { tag }, () => {
       playgroundUrl,
       'command-palette/virtualized',
     )
-    await page.getByRole('button', { name: 'Find a record' }).click()
+    await page.getByRole('button', { name: 'Find an entry' }).click()
     const input = page.getByRole('combobox')
     const listbox = page.getByRole('listbox')
     const option = (name: string) =>
@@ -345,8 +354,8 @@ test.describe('GhostCommandPalette', { tag }, () => {
     const scrollTop = () => listbox.evaluate((element) => element.scrollTop)
 
     await page.keyboard.press('End')
-    await expectActive(page, input, 'Open record 0050')
-    await expect(option('Open record 0050')).toBeInViewport({ ratio: 0.9 })
+    await expectActive(page, input, 'Open report 10')
+    await expect(option('Open report 10')).toBeInViewport({ ratio: 0.9 })
     // Wraps to the first option, back at the top.
     await page.keyboard.press('ArrowDown')
     await expectActive(page, input, 'Open record 0001')

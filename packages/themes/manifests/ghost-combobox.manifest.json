@@ -86,7 +86,10 @@
   "examples": [
     "combobox/assignee-search",
     "combobox/review-request-form",
-    "combobox/themed"
+    "combobox/themed",
+    "combobox/create-option",
+    "combobox/removable-choices",
+    "combobox/capped-list"
   ],
   "spec": {
     "path": "docs/components/combobox-spec.md",

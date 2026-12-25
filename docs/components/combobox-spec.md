@@ -833,8 +833,9 @@ virtualize" under [Performance](#performance).
 
 ### Patterns {#combobox-patterns}
 
-These use the API that ships today, except where noted. The build adds a runnable
-example and a browser test for each.
+These use the API that ships today, except where noted. The examples
+`combobox/create-option`, `combobox/removable-choices` and `combobox/capped-list` show
+them.
 
 **Filter in the app.** In single mode the input shows the label of the choice, and that
 text is also the query. An app that filters on it alone lists only Alice after Alice was
@@ -881,9 +882,8 @@ assignee" and render it only while there is a value. The app must own both throu
 
 **Removable choices.** Render [`GhostTagGroup`](/specs/tag) beside a `multiple`
 combobox, with one `GhostTag removable` per value. `@remove` filters the array, and the
-group moves focus to the next tag. This needs the tag, which is approved and not built
-yet. Until it ships, the app uses its own list and buttons. Backspace in the input does
-not remove a choice.
+group moves focus to the next tag. Render the group even when it is empty, because it
+holds focus after the last removal. Backspace in the input does not remove a choice.
 
 **Objects.** Use the object's id as `value` and look the object up in a `Map`. Replacing
 or reordering the objects keeps the selection and its label, because both follow the id.
