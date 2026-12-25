@@ -41,8 +41,11 @@ if (import.meta.env.DEV) {
 
 ```ts
 export interface GhostXrayOptions {
-  /** Shortcut in GhostKbd tokens, or `false` for none. @default 'alt+shift+g' */
-  shortcut?: string | false
+  /**
+   * GhostKbd tokens, or `false` for none. A string is one key; an array is a
+   * combination. @default ['alt', 'shift', 'g']
+   */
+  shortcut?: string | readonly string[] | false
 }
 
 export interface GhostXray {
