@@ -13,6 +13,7 @@ import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { fitAvailableHeight } from './fit-available-height'
 import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
+import { usePortalDirection } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostInputExposed } from './ghost-input'
 import type {
@@ -60,8 +61,11 @@ const props = withDefaults(
       strategy?: GhostPopoverStrategy
       /** Renders the content in `portalTo` instead of in place. */
       portal?: boolean
-      /** Where the open content is rendered. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Where the open content is rendered. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -71,7 +75,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -320,6 +324,7 @@ const surfaceStyle = computed(() => ({
   ...(isPositioned.value ? {} : { visibility: 'hidden' as const }),
 }))
 const consumerScopeAttrs = useConsumerScopeAttrs()
+const portalDirection = usePortalDirection(props)
 
 defineExpose<GhostTreeSelectPartExposed>({
   get element() {
@@ -331,7 +336,12 @@ defineExpose<GhostTreeSelectPartExposed>({
 <template>
   <GhostPortal v-if="isOpen" :to="portalTo" :disabled="!portal">
     <div
-      v-bind="{ ...naming(), ...$attrs, ...consumerScopeAttrs() }"
+      v-bind="{
+        ...naming(),
+        ...$attrs,
+        ...portalDirection(),
+        ...consumerScopeAttrs(),
+      }"
       :id="contentId"
       ref="host"
       role="dialog"

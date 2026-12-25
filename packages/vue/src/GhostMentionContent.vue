@@ -17,6 +17,7 @@ import type {
   GhostComboboxShiftOptions,
   GhostComboboxStrategy,
 } from './ghost-combobox'
+import { usePortalDirection } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   ghostMentionContextKey,
@@ -46,8 +47,11 @@ const props = withDefaults(
       strategy?: GhostComboboxStrategy
       /** Renders the list in `portalTo` instead of in place. */
       portal?: boolean
-      /** Where the open list is rendered. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Where the open list is rendered. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -57,7 +61,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -162,6 +166,7 @@ const isListbox = computed(
 function surfaceAttrs(): Record<string, unknown> {
   return {
     ...attrs,
+    ...portalDirection(),
     class: ['ghost-mention-content', attrs.class],
     'data-part': 'content',
     'data-state': open.value ? 'open' : 'closed',
@@ -182,6 +187,7 @@ function surfaceAttrs(): Record<string, unknown> {
 }
 
 const consumerScopeAttrs = useConsumerScopeAttrs()
+const portalDirection = usePortalDirection(props)
 
 defineExpose<GhostMentionContentExposed>({
   get element() {

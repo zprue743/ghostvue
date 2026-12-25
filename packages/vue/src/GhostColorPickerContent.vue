@@ -44,8 +44,11 @@ withDefaults(
       strategy?: GhostPopoverStrategy
       /** Renders the content in `portalTo` instead of in place. */
       portal?: boolean
-      /** Where the open content is rendered. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Where the open content is rendered. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -55,7 +58,7 @@ withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 defineSlots<{ default?(): unknown }>()

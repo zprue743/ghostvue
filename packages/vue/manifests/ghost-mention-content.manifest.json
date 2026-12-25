@@ -12,14 +12,14 @@
       "type": "boolean | GhostComboboxFlipOptions",
       "default": true,
       "required": false,
-      "description": "Declared prop `flip`.",
+      "description": "Moves the list above the line when it would overflow below.",
       "deprecated": false
     },
     {
       "name": "offset",
       "type": "boolean | GhostComboboxOffsetOptions",
       "required": false,
-      "description": "Declared prop `offset`.",
+      "description": "Distance from the trigger character, in pixels or as Floating UI offsets.",
       "deprecated": false
     },
     {
@@ -41,9 +41,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Declared prop `portalTo`.",
+      "description": "Where the open list is rendered. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {
@@ -51,7 +50,7 @@
       "type": "boolean | GhostComboboxShiftOptions",
       "default": true,
       "required": false,
-      "description": "Declared prop `shift`.",
+      "description": "Moves the list sideways to keep it in view.",
       "deprecated": false
     },
     {
@@ -59,7 +58,7 @@
       "type": "Strategy",
       "default": "absolute",
       "required": false,
-      "description": "Declared prop `strategy`.",
+      "description": "CSS positioning strategy.",
       "deprecated": false
     }
   ],

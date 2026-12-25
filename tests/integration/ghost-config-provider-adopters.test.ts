@@ -272,6 +272,26 @@ const surfaces: Record<string, Surface> = {
   GhostSelectContent: family('GhostSelect'),
   GhostComboboxContent: family('GhostCombobox'),
   GhostDatePickerContent: family('GhostDatePicker'),
+  GhostColorPickerContent: family('GhostColorPicker'),
+  GhostTreeSelectContent: family('GhostTreeSelect', { items: [] }),
+  // The list opens at a caret behind a trigger character.
+  GhostMentionContent: (library, content) =>
+    h(part(library, 'GhostMention'), { defaultValue: '@' }, () => [
+      h(part(library, 'GhostMentionInput'), {
+        'aria-label': 'Note',
+        onVnodeMounted: () => {
+          const field = document.querySelector('textarea')
+          field?.focus()
+          field?.setSelectionRange(1, 1)
+          document.dispatchEvent(new Event('selectionchange'))
+        },
+      }),
+      h(
+        part(library, 'GhostMentionContent'),
+        { 'data-testid': 'surface', ...content },
+        () => 'Body',
+      ),
+    ]),
   GhostMenubarContent: (library, content) =>
     h(part(library, 'GhostMenubar'), { 'aria-label': 'Editor' }, () => [
       h(part(library, 'GhostMenubarMenu'), { defaultOpen: true }, () => [

@@ -239,15 +239,15 @@ attributes on `GhostMentionInput` or `GhostMentionContent`.
 
 <!-- Source: packages/vue/manifests/ghost-mention-content.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop        | Type                                    | Default          | Description                                              |
-| ----------- | --------------------------------------- | ---------------- | -------------------------------------------------------- |
-| `flip`      | `boolean \| GhostComboboxFlipOptions`   | `true`           | Declared prop `flip`.                                    |
-| `offset`    | `boolean \| GhostComboboxOffsetOptions` | —                | Declared prop `offset`.                                  |
-| `placement` | `Placement`                             | `"bottom-start"` | Side and alignment of the list at the trigger character. |
-| `portal`    | `boolean`                               | `true`           | Renders the list in `portalTo` instead of in place.      |
-| `portalTo`  | `GhostPortalTarget`                     | `"body"`         | Declared prop `portalTo`.                                |
-| `shift`     | `boolean \| GhostComboboxShiftOptions`  | `true`           | Declared prop `shift`.                                   |
-| `strategy`  | `Strategy`                              | `"absolute"`     | Declared prop `strategy`.                                |
+| Prop        | Type                                    | Default          | Description                                                                                              |
+| ----------- | --------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `flip`      | `boolean \| GhostComboboxFlipOptions`   | `true`           | Moves the list above the line when it would overflow below.                                              |
+| `offset`    | `boolean \| GhostComboboxOffsetOptions` | —                | Distance from the trigger character, in pixels or as Floating UI offsets.                                |
+| `placement` | `Placement`                             | `"bottom-start"` | Side and alignment of the list at the trigger character.                                                 |
+| `portal`    | `boolean`                               | `true`           | Renders the list in `portalTo` instead of in place.                                                      |
+| `portalTo`  | `GhostPortalTarget`                     | —                | Where the open list is rendered. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
+| `shift`     | `boolean \| GhostComboboxShiftOptions`  | `true`           | Moves the list sideways to keep it in view.                                                              |
+| `strategy`  | `Strategy`                              | `"absolute"`     | CSS positioning strategy.                                                                                |
 
 | Slot      | Slot props | Description                                         |
 | --------- | ---------- | --------------------------------------------------- |

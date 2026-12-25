@@ -297,14 +297,14 @@ The themed trigger also takes `size` (`sm`, `md` or `lg`, default `md`) and
 
 <!-- Source: packages/vue/manifests/ghost-tree-select-content.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop        | Type                                   | Default      | Description                                                     |
-| ----------- | -------------------------------------- | ------------ | --------------------------------------------------------------- |
-| `flip`      | `boolean \| GhostPopoverFlipOptions`   | `true`       | Moves the content to the other side when it would overflow.     |
-| `offset`    | `boolean \| GhostPopoverOffsetOptions` | —            | Distance from the trigger, in pixels or as Floating UI offsets. |
-| `placement` | `Placement`                            | `"bottom"`   | Preferred placement relative to the trigger.                    |
-| `portal`    | `boolean`                              | `true`       | Renders the content in `portalTo` instead of in place.          |
-| `portalTo`  | `GhostPortalTarget`                    | `"body"`     | Where the open content is rendered.                             |
-| `shift`     | `boolean \| GhostPopoverShiftOptions`  | `true`       | Moves the content sideways to keep it in view.                  |
-| `strategy`  | `Strategy`                             | `"absolute"` | CSS positioning strategy.                                       |
+| Prop        | Type                                   | Default      | Description                                                                                                 |
+| ----------- | -------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `flip`      | `boolean \| GhostPopoverFlipOptions`   | `true`       | Moves the content to the other side when it would overflow.                                                 |
+| `offset`    | `boolean \| GhostPopoverOffsetOptions` | —            | Distance from the trigger, in pixels or as Floating UI offsets.                                             |
+| `placement` | `Placement`                            | `"bottom"`   | Preferred placement relative to the trigger.                                                                |
+| `portal`    | `boolean`                              | `true`       | Renders the content in `portalTo` instead of in place.                                                      |
+| `portalTo`  | `GhostPortalTarget`                    | —            | Where the open content is rendered. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
+| `shift`     | `boolean \| GhostPopoverShiftOptions`  | `true`       | Moves the content sideways to keep it in view.                                                              |
+| `strategy`  | `Strategy`                             | `"absolute"` | CSS positioning strategy.                                                                                   |
 
 <!-- @generated docs-api:vue/ghost-tree-select-content end -->
