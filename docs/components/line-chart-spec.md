@@ -2195,21 +2195,27 @@ uses of two y axes: one chart for each unit, one above the other.
 - **A link shows the guide and the readout** for that point, with every shown
   series. It moves no focus and changes no Tab stop, cell attribute or model.
 - **The latest change wins.** If focus is on Week 4 here and the user then points at
-  Week 5 in the other chart, both show Week 5. So only one chart at a time shows a
-  readout of its own.
-- **When a link ends, the readout hides** and stays hidden until the user inspects
-  something in this chart again, also when it has focus. The focus ring stays. That
-  keeps the charts in agreement.
+  Week 5 in the other chart, both show Week 5.
+- **The key is all that the charts share,** not who set it. With focus on Week 4 here
+  and the pointer on Week 4 in the other chart, both inspect that point themselves
+  and the key does not change. That is fine, since both show the same point.
+- **When `linkedPoint` becomes `undefined`, the readout hides,** whichever chart opened
+  it and also when this chart has focus. It stays hidden until the user inspects
+  another value in this chart or a new `linkedPoint` arrives. The focus ring stays.
+  That keeps the charts in agreement.
 - **`inspect`** is emitted for pointer and focus inspection in this chart. When the
   pointer leaves a chart whose plot has focus, that is its focused point, as
-  today, and otherwise `undefined`. It is never emitted for a link, so charts
-  cannot answer each other.
+  today, and otherwise `undefined`. A chart whose own point was replaced by a newer
+  link emits nothing when its focus or pointer leaves. `inspect` is never emitted for
+  a link, so charts cannot answer each other.
 - **A chart ignores its own echo.** In the example each chart gets its own key back.
-  A `linkedPoint` equal to the point this chart emitted last, with no other value in
-  between, is not a link. The handler must set the value in the same tick.
-- **Escape** goes to the chart that shows a readout of its own. It hides it and emits
-  `undefined`, which ends the link, so both close. Neither comes back until the
-  inspected value changes.
+  A `linkedPoint` equal to the point this chart shows by its own inspection changes
+  nothing, so the series under the pointer stays the active one. The handler must set
+  the value in the same tick.
+- **Escape** is handled by a chart that shows a readout from its own inspection. When
+  two do, for the same point, the shared Escape layer stack picks the latest. That
+  chart hides its readout and emits `undefined`, which hides the other one too, so one
+  press closes both.
 - An unknown key shows nothing. In the `readout` slot, `activeSeriesKey` is the
   series of the Tab stop while a link is shown.
 - **For screen readers a link is silent,** because announcing a second chart on
@@ -2321,17 +2327,17 @@ order of the table above, so work can stop at the threshold.
 
 ### Test plan {#line-chart-additions-tests}
 
-| Invariant                                                      | A violation                                           | Evidence                                                                                                                                                                                                              |
-| -------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Charts without the new props do not change.                    | A new wrapper in the default markup.                  | Every existing test passes unedited; baselines do not change.                                                                                                                                                         |
-| Distance on the axis is proportional to position.              | Days 1, 2 and 10 evenly spaced.                       | Unit test of positions, ticks and nearest point, with repeated, falling and `NaN` positions; every key in a browser.                                                                                                  |
-| Gaps stay empty.                                               | A step or fill across a missing week.                 | Unit test of path runs for both curves, with and without `area`, and negative values.                                                                                                                                 |
-| A fill always reaches zero.                                    | A fill down to 90 with `yDomain` `[90, 100]`.         | Vue test that there is no `area` and one warning.                                                                                                                                                                     |
-| Marks are drawn at their value or point and named once.        | A mark that stays put after a resize.                 | Browser test of positions at 375 and 960 pixels; Vue test of summary and caption; labels of two marks close together do not overlap.                                                                                  |
-| Hiding never changes another series' identity or loses focus.  | Series 1 takes color 0, or focus falls to the page.   | Vue test of attributes; browser test that hides the focused series, then all, from outside.                                                                                                                           |
-| The legend is one Tab stop with a visible and announced state. | A state shown by color only.                          | Browser test of every key in both directions, `aria-pressed`, and forced colors.                                                                                                                                      |
-| Linked charts agree and never loop.                            | Two charts that emit `inspect` forever.               | Browser test with a line and a bar chart: hover, keys, Escape with focus in one chart and the pointer in the other, leaving one chart while the other has focus, a series that is not the Tab stop's, an unknown key. |
-| An exported SVG needs nothing from the page.                   | `var(--…)`, a class or a missing pattern in the file. | Browser test that opens the file alone and compares it with the chart, light and dark; a label with `<script>`; PNG pixel size.                                                                                       |
+| Invariant                                                      | A violation                                           | Evidence                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Charts without the new props do not change.                    | A new wrapper in the default markup.                  | Every existing test passes unedited; baselines do not change.                                                                                                                                                                                                                |
+| Distance on the axis is proportional to position.              | Days 1, 2 and 10 evenly spaced.                       | Unit test of positions, ticks and nearest point, with repeated, falling and `NaN` positions; every key in a browser.                                                                                                                                                         |
+| Gaps stay empty.                                               | A step or fill across a missing week.                 | Unit test of path runs for both curves, with and without `area`, and negative values.                                                                                                                                                                                        |
+| A fill always reaches zero.                                    | A fill down to 90 with `yDomain` `[90, 100]`.         | Vue test that there is no `area` and one warning.                                                                                                                                                                                                                            |
+| Marks are drawn at their value or point and named once.        | A mark that stays put after a resize.                 | Browser test of positions at 375 and 960 pixels; Vue test of summary and caption; labels of two marks close together do not overlap.                                                                                                                                         |
+| Hiding never changes another series' identity or loses focus.  | Series 1 takes color 0, or focus falls to the page.   | Vue test of attributes; browser test that hides the focused series, then all, from outside.                                                                                                                                                                                  |
+| The legend is one Tab stop with a visible and announced state. | A state shown by color only.                          | Browser test of every key in both directions, `aria-pressed`, and forced colors.                                                                                                                                                                                             |
+| Linked charts agree and never loop.                            | Two charts that emit `inspect` forever.               | Browser test with a line and a bar chart: hover, keys, Escape with focus in one chart and the pointer in the other, both on the same point and then Escape or leaving one, leaving one chart while the other has focus, a series that is not the Tab stop's, an unknown key. |
+| An exported SVG needs nothing from the page.                   | `var(--…)`, a class or a missing pattern in the file. | Browser test that opens the file alone and compares it with the chart, light and dark; a label with `<script>`; PNG pixel size.                                                                                                                                              |
 
 Also: server rendering and hydration with each prop, type tests for inferred
 points in `pointPosition`, for `ref<string[]>` in `v-model:hiddenSeries` and for

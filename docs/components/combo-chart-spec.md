@@ -185,15 +185,29 @@ As the [bar chart](/specs/bar-chart#state-model).
 ### Two axes {#combo-chart-axes}
 
 - **Zero is one line.** Both axes include 0, and both zeros are at the same height.
-  Either axis is extended, below or above zero, by the least that makes them line
-  up. Bars from 0 to 100 with lines from −10 to 10 put zero in the middle and extend
-  the bars' axis to −100. The room this leaves empty is the price of not showing a
-  positive rate below the bars' baseline.
+  Each axis starts from the domain it would have alone. Its longer side, above or
+  below zero, counts as 1 and its shorter side as a share of that. Both axes then get
+  the larger share of the two on each side, times their own longer side. So a domain
+  is only ever extended, and the units do not matter:
+
+  | Bars alone | Lines alone | Bars' axis  | Lines' axis | Zero          |
+  | ---------- | ----------- | ----------- | ----------- | ------------- |
+  | 0 to 100   | 0 to 10     | 0 to 100    | 0 to 10     | At the bottom |
+  | −20 to 100 | 0 to 10     | −20 to 100  | −2 to 10    | One sixth up  |
+  | 0 to 100   | −10 to 10   | −100 to 100 | −10 to 10   | In the middle |
+  | −100 to 0  | 0 to 10     | −100 to 100 | −10 to 10   | In the middle |
+
+  The room this leaves empty is the price of not showing a positive rate below the
+  bars' baseline. Ticks are then chosen for the extended range, at multiples of
+  their step, so 0 always has one.
+
 - A `domain` without 0 is ignored with a development warning, as in the bar chart. A
   fixed `domain` is extended too when the zeros cannot line up otherwise, with a
   warning.
 - **Hidden or missing series.** An axis stays, with its title, while all its series are
-  hidden, so the plot does not jump. Its range is then 0 to 1 or its `domain`.
+  hidden. Without a `domain`, an axis that has no shown values, or only zeros, does
+  not move the zero of the other: its longer side is 1 and it takes the other's
+  shares. When that is true of both, both run from 0 to 1.
 - Each axis has its own ticks. Only the axis of the bars draws grid lines.
 - **The reader can tell which axis a line uses:** the axis has a title, the legend
   item repeats it, and each value's text has its unit from `formatValue`. A missing
@@ -298,14 +312,14 @@ Their public API does not change for it.
 
 ## Test plan
 
-| Invariant                                               | A violation                                    | Evidence                                                                                                                                     |
-| ------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bars and markers of a point share one x position.       | A line shifted by half a column.               | Unit test of positions for one and several grouped bars; browser test at 375 and 960 pixels.                                                 |
-| Zero is at one height on both axes.                     | −5 on the line drawn above the bars' baseline. | Unit table: both positive, one side negative, bars all negative with positive lines, one and two fixed domains, only zeros, one side hidden. |
-| Every value is tied to its own unit.                    | A rate read with the bars' format.             | Vue test of cell names, readout, table, ticks and legend, with one and two axes.                                                             |
-| Totals add up bars only.                                | "Total" that includes the error rate.          | Vue test with a hidden bar series and a missing value.                                                                                       |
-| The arrow keys pass every series once.                  | Down skips the lines.                          | Browser test of every key, with a missing value on each side, in both directions.                                                            |
-| `kind` narrows `series` in events, callbacks and slots. | A cast is needed to read a line's own fields.  | Type test with two extended records in `activate`, `activatable`, both `formatValue` callbacks and the readout.                              |
+| Invariant                                               | A violation                                    | Evidence                                                                                                                             |
+| ------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Bars and markers of a point share one x position.       | A line shifted by half a column.               | Unit test of positions for one and several grouped bars; browser test at 375 and 960 pixels.                                         |
+| Zero is at one height on both axes.                     | −5 on the line drawn above the bars' baseline. | Unit table with the four rows of [two axes](#combo-chart-axes), one and two fixed domains, only zeros, one axis hidden, both hidden. |
+| Every value is tied to its own unit.                    | A rate read with the bars' format.             | Vue test of cell names, readout, table, ticks and legend, with one and two axes.                                                     |
+| Totals add up bars only.                                | "Total" that includes the error rate.          | Vue test with a hidden bar series and a missing value.                                                                               |
+| The arrow keys pass every series once.                  | Down skips the lines.                          | Browser test of every key, with a missing value on each side, in both directions.                                                    |
+| `kind` narrows `series` in events, callbacks and slots. | A cast is needed to read a line's own fields.  | Type test with two extended records in `activate`, `activatable`, both `formatValue` callbacks and the readout.                      |
 
 Also: a line across a solid bar, compared by pixels unstyled and in forced colors; legend, links and image export as in the bar chart, server rendering and
 hydration, 200% text size, forced colors and axe. Manual before `stable`: the bar
