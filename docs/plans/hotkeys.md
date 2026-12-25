@@ -1,7 +1,8 @@
 # Application hotkeys: `useGhostHotkeys`
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
-[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not built or exported yet.
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Built as
+[`useGhostHotkeys`](../hotkeys.md).
 
 ## Problem
 

@@ -955,3 +955,21 @@ GhostTagGroup has no accessible name, so screen readers announce an unnamed list
 
 Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
 
+<!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
+
+## GHOST230
+
+**Warning:** Hotkey that can never answer
+
+useGhostHotkeys cannot read the keys {keys}. {hint}
+
+Related: [./hotkeys.md#keys](./hotkeys.md#keys)
+
+## GHOST231
+
+**Warning:** Two hotkeys with the same claim to a key press
+
+Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.
+
+Related: [./hotkeys.md#one-handler](./hotkeys.md#one-handler)
+

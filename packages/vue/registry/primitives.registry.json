@@ -48,6 +48,7 @@
     "tooltip",
     "tooltip-provider",
     "config-provider",
+    "hotkeys",
     "number-input",
     "slider",
     "combobox",

@@ -843,6 +843,20 @@ export const ghostCodes = {
       'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
     relatedDocs: './components/tag.md#keyboard-and-screen-readers',
   },
+  // Reserved range GHOST230–GHOST231: useGhostHotkeys
+  GHOST230: {
+    level: 'warn',
+    title: 'Hotkey that can never answer',
+    message: 'useGhostHotkeys cannot read the keys {keys}. {hint}',
+    relatedDocs: './hotkeys.md#keys',
+  },
+  GHOST231: {
+    level: 'warn',
+    title: 'Two hotkeys with the same claim to a key press',
+    message:
+      'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
+    relatedDocs: './hotkeys.md#one-handler',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -931,6 +945,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST190',
     last: 'GHOST209',
   },
+  // Application shortcuts (docs/plans/hotkeys.md).
+  { component: 'useGhostHotkeys', first: 'GHOST230', last: 'GHOST231' },
 ]
 
 /**

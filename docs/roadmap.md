@@ -389,6 +389,7 @@ build order, not package boundaries.
 `useGhostField`,
 `useGhostFileUpload`,
 `useGhostForm`,
+`useGhostHotkeys`,
 `useGhostHoverCard`,
 `useGhostId`,
 `useGhostInlineAlert`,
