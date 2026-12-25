@@ -236,6 +236,11 @@ on a plain `<input>`. Native listeners such as `@change` and `@blur` still
 attach to the element. Do not pass a native `value` attribute for the current
 text.
 
+While someone writes with an input method, such as for Japanese, Chinese or
+Korean, `v-model` updates with each step, but the field shows what they are
+composing. If your app changes the text, for example to uppercase, the field shows
+the result once the composition ends.
+
 The component does not generate an `id`. There is no content slot.
 
 ## Accessibility and environment behavior
