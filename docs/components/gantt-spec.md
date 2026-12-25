@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > edge auto-scroll under the gesture rules. Until it ships, only the chart's own
 > scroll is followed.
 
-> **Additions (proposed 2026-12-25, not implemented):** week, month and quarter
+> **Additions (approved 2026-12-25, not implemented):** week, month and quarter
 > scales, the other dependency types with lag, non-working days, progress and
 > baseline, `portalTo` and an uncontrolled selection. See
 > [0.9.0 additions](#gantt-additions).
@@ -1829,12 +1829,15 @@ unless noted. Page-count and PDF assertions are Chromium only.
 - The implementation is a separate change made against this amendment once
   it is approved.
 
-## 0.9.0 additions (proposed) {#gantt-additions}
+## 0.9.0 additions (approved) {#gantt-additions}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
-> approved, the [non-goals](#non-goals), types, props and decisions above stand
-> as written.
+> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
+> review, is accepted as written, with decisions D9 to D13. Where it differs from the
+> [non-goals](#non-goals), types, props and decisions above, this section applies.
+> The text above changes with the build of each addition. This is design approval
+> only and not merge approval of any implementation.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
 chart with full project planning tools. This section answers each gap. The
@@ -1936,7 +1939,7 @@ No event, slot or exposed method is added. Every date change is still a
 
 - **`portalTo`.** The name, type and default of the board and the scheduler. It
   reaches the overlay, the dialog and the editor's date pickers, so none of them
-  opens behind the dialog or outside the theme. On approval, the sentence in
+  opens behind the dialog or outside the theme. With its build, the sentence in
   **Scope** of the [recipe contract](#gantt-recipe-contract) that says the editor is
   not themed under a nested scope is replaced by "or when `portalTo` names an
   element inside a theme scope".
@@ -2142,7 +2145,7 @@ others for this component. None is recorded.
 - **Build order.** `portalTo` and `defaultSelected`, then `timeScale`, then the
   dependency types, `taskAttrs`, and the non-working days with progress and baseline,
   which share the details text. None depends on another except in that last pair.
-- **On approval, these change above.** The [non-goals](#non-goals) "Other dependency
+- **The builds change these above.** The [non-goals](#non-goals) "Other dependency
   types", "Working calendars" (durations and snapping stay in calendar days) and "Zoom
   levels" are narrowed to what is left out here. [Connectors](#gantt-dependencies)
   join the edges that the type names. Each "only when `selected` is bound" gets "or
