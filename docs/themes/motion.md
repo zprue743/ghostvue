@@ -88,7 +88,15 @@ so the state change is still visible.
 
 Breadcrumb, CodeBlock, Input, Link, RadioGroup, Tabs, and ToggleGroup go
 further: their color, border, and focus ring changes happen at once. So do the
-Switch track, hover layer, and thumb, and the Checkbox box and check.
+Switch track, hover layer, and thumb, and the Checkbox box, press, and marks.
+
+## Switch and checkbox
+
+The Switch thumb travels on the snappy spring. It passes its stop slightly and
+stays inside the track. The Checkbox box shrinks to 80% while pressed, five
+times the change of `--ghost-motion-scale`, and springs back as the check lands.
+Only the painted box scales, so the hit target and its neighbors stay still. The
+mixed bar grows from its center. Nothing animates on first render.
 
 ## Overlay entry and exit
 
@@ -98,8 +106,10 @@ enabled, they also scale from 98% over the fast duration (120ms by default).
 Dialog and DatePicker slide 4px instead so controls such as date cells keep
 their full size. The slide uses the snappy spring, so the surface settles into
 place after its fade. A dialog takes focus and input from the first frame, and
-closing it early starts the exit from wherever it is.
-Reduced motion keeps an opacity-only fade.
+closing it early starts the exit from wherever it is. Popover
+scales from `--ghost-motion-scale` (96%) on the same spring. Drawer slides in
+from its edge on the gentle spring, which never overshoots, so no gap opens at
+the edge. Reduced motion keeps an opacity-only fade.
 
 Dialog, Drawer, Popover, HoverCard, CommandPalette, and DatePicker surfaces
 (and the Dialog, Drawer, and CommandPalette backdrops) also animate out. On
