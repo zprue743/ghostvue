@@ -289,8 +289,11 @@ export interface GhostTimePickerMessages {
   `GhostFieldError`-style content that the consumer writes
   is a slot, not a message.
 - **Checked by.** Component tests that override one member and expect the others
-  unchanged. Nothing finds a hard-coded string yet; the task that adds provider
-  messages owns that check.
+  unchanged. `tests/integration/built-in-strings.test.ts` finds fixed text in
+  component templates. Strings built in script are found in review.
+- **Provider.** A root that gains `messages` adds its key to
+  `GhostConfigMessages` and reads it with `useConfigMessages`;
+  `tests/integration/ghost-config-provider-messages.test.ts` fails without a row.
 - **Migration.** `<GhostPagination next-label="Older" />` keeps working.
   `:messages="{ next: 'Older' }"` becomes the documented spelling once it exists.
 

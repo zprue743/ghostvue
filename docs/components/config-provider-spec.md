@@ -44,9 +44,9 @@ unresolvedQuestions: []
 # GhostConfigProvider specification
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
-[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). `locale`, `dir`,
-`portalTo` and `resolveLink` are built. `messages` and its type are not exported
-yet.
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). All five
+options are built. `messages` has the families whose root has that prop today;
+a family that gains the prop adds its key in the same change.
 
 ## Purpose and user problems
 

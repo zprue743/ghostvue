@@ -18,6 +18,7 @@ import {
 
 import { logGhostCode } from './dev-codes'
 import { afterNativeFormResetSettled } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type {
@@ -87,6 +88,8 @@ const props = withDefaults(
     messages: undefined,
   },
 )
+
+const configMessages = useConfigMessages('queryBuilder', () => props.messages)
 const emit = defineEmits<GhostQueryBuilderEmits<Fields>>()
 defineSlots<GhostQueryBuilderSlots<Fields>>()
 
@@ -148,7 +151,7 @@ const generation = shallowRef(0)
 function message<K extends keyof GhostQueryBuilderMessages>(
   key: K,
 ): GhostQueryBuilderMessages[K] {
-  return props.messages?.[key] ?? defaultQueryBuilderMessages[key]
+  return configMessages.value?.[key] ?? defaultQueryBuilderMessages[key]
 }
 
 function operatorText(

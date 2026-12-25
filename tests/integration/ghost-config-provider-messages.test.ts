@@ -1,0 +1,415 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+import { CalendarDate, parseZonedDateTime } from '@internationalized/date'
+import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  defineComponent,
+  h,
+  nextTick,
+  ref,
+  shallowRef,
+  type Component,
+  type VNode,
+} from 'vue'
+
+import * as themes from '../../packages/themes/src/index'
+import * as headless from '../../packages/vue/src/index'
+import {
+  scans,
+  severitySeries,
+} from '../../packages/vue/test-fixtures/bar-chart-findings'
+import {
+  teamSeries,
+  weeks,
+} from '../../packages/vue/test-fixtures/line-chart-weekly-closures'
+
+/*
+ * The `messages` field of GhostConfigProvider in every family that has one,
+ * headless and themed (docs/components/config-provider-spec.md).
+ */
+
+type Props = Record<string, unknown>
+type Library = Record<string, unknown>
+type Family = keyof headless.GhostConfigMessages
+
+const { GhostConfigProvider, GhostSelect } = headless
+
+const layers: [string, Library][] = [
+  ['headless', headless],
+  ['themed', themes],
+]
+
+const mounted: ReturnType<typeof mount>[] = []
+
+function show(children: () => VNode[]) {
+  const wrapper = mount(
+    defineComponent({ setup: () => () => h('main', children()) }),
+    { attachTo: document.body },
+  )
+  mounted.push(wrapper)
+  return wrapper
+}
+
+afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+interface Row {
+  /** Renders one part of the family; the root gets `props`. */
+  render: (part: (name: string) => Component, props: Props) => VNode
+  /** One member of the family that the fixture shows. */
+  member: string
+  /** The member is a function that returns the text. */
+  callable?: boolean
+  fallback: string
+  /** No wrapper in `@ghostvue/themes`; its recipe styles the headless parts. */
+  headlessOnly?: boolean
+}
+
+const chicago = (local: string) =>
+  parseZonedDateTime(`2027-06-08T${local}-05:00[America/Chicago]`)
+
+const rows: Record<Family, Row> = {
+  barChart: {
+    render: (part, props) =>
+      h(part('GhostBarChart'), {
+        label: 'Findings by severity',
+        series: severitySeries(),
+        points: scans,
+        ...props,
+      }),
+    member: 'legendLabel',
+    fallback: 'Series',
+    headlessOnly: true,
+  },
+  board: {
+    render: (part, props) =>
+      h(part('GhostBoard'), {
+        'aria-label': 'Issues',
+        columns: [{ id: 'todo', title: 'To do' }],
+        cards: [],
+        ...props,
+      }),
+    member: 'emptyColumn',
+    fallback: 'No cards',
+    headlessOnly: true,
+  },
+  codeBlock: {
+    render: (part, props) =>
+      h(part('GhostCodeBlock'), { code: 'pnpm add', ...props }),
+    member: 'copy',
+    fallback: 'Copy',
+  },
+  combobox: {
+    render: (part, props) =>
+      h(
+        part('GhostCombobox'),
+        { required: true, name: 'owner', ...props },
+        () => [h(part('GhostComboboxInput'), { 'aria-label': 'Owner' })],
+      ),
+    member: 'required',
+    fallback: 'Select a value.',
+  },
+  commandPalette: {
+    render: (part, props) =>
+      h(
+        part('GhostCommandPalette'),
+        { defaultOpen: true, loading: true, ...props },
+        () => [
+          h(part('GhostCommandPaletteContent'), { 'aria-label': 'Go to' }),
+        ],
+      ),
+    member: 'loading',
+    fallback: 'Loading results',
+  },
+  diff: {
+    render: (part, props) =>
+      h(part('GhostDiff'), { before: 'a\n', after: 'a\n', ...props }),
+    member: 'noChanges',
+    fallback: 'No changed lines',
+  },
+  fileUpload: {
+    render: (part, props) =>
+      h(
+        part('GhostFileUpload'),
+        { defaultValue: [new File(['a'], 'a.txt')], ...props },
+        {
+          default: (slot: { entries: { id: string; file: File }[] }) =>
+            h(part('GhostFileUploadList'), { 'aria-label': 'Files' }, () =>
+              slot.entries.map(({ id, file }) =>
+                h(part('GhostFileUploadItem'), { key: id, file }, () =>
+                  h(part('GhostFileUploadItemRemove'), null, () => 'x'),
+                ),
+              ),
+            ),
+        },
+      ),
+    member: 'removeLabel',
+    callable: true,
+    fallback: 'Remove a.txt',
+  },
+  gantt: {
+    render: (part, props) =>
+      h(part('GhostGantt'), {
+        'aria-label': 'Release plan',
+        range: {
+          start: new CalendarDate(2024, 6, 1),
+          finish: new CalendarDate(2024, 6, 30),
+        },
+        tasks: [],
+        ...props,
+      }),
+    member: 'columnDependencies',
+    fallback: 'Dependencies',
+    headlessOnly: true,
+  },
+  lineChart: {
+    render: (part, props) =>
+      h(part('GhostLineChart'), {
+        label: 'Weekly closures',
+        series: teamSeries(),
+        points: weeks,
+        ...props,
+      }),
+    member: 'legendLabel',
+    fallback: 'Series',
+    headlessOnly: true,
+  },
+  queryBuilder: {
+    render: (part, props) =>
+      h(part('GhostQueryBuilder'), {
+        'aria-label': 'Filter',
+        fields: [{ id: 'title', label: 'Title', type: 'text' }],
+        ...props,
+      }),
+    member: 'emptyRoot',
+    fallback: 'No conditions. All issues match.',
+    headlessOnly: true,
+  },
+  scheduler: {
+    render: (part, props) =>
+      h(part('GhostScheduler'), {
+        'aria-label': 'Workshop day',
+        timeZone: 'America/Chicago',
+        view: 'agenda',
+        range: {
+          start: chicago('00:00'),
+          end: chicago('00:00').add({ days: 1 }),
+        },
+        events: [],
+        ...props,
+      }),
+    member: 'emptyDay',
+    fallback: 'No appointments',
+    headlessOnly: true,
+  },
+  select: {
+    render: (part, props) =>
+      h(part('GhostSelect'), { required: true, name: 'plan', ...props }, () => [
+        h(part('GhostSelectTrigger'), { 'aria-label': 'Plan' }),
+      ]),
+    member: 'required',
+    fallback: 'Select a value.',
+  },
+  slider: {
+    render: (part, props) =>
+      h(part('GhostSlider'), {
+        defaultValue: [20, 80],
+        range: true,
+        'aria-label': 'Price',
+        ...props,
+      }),
+    member: 'minimum',
+    fallback: 'minimum',
+  },
+  tagsInput: {
+    render: (part, props) =>
+      h(part('GhostTagsInput'), {
+        'aria-label': 'Labels',
+        defaultValue: ['bug'],
+        ...props,
+      }),
+    member: 'removeLabel',
+    callable: true,
+    fallback: 'Remove bug',
+  },
+}
+
+/** Markup plus native validation messages. */
+function read(): string {
+  const inputs = document.querySelectorAll<HTMLInputElement>('input, button')
+  return [
+    document.body.innerHTML,
+    ...Array.from(inputs, (input) => input.validationMessage),
+  ].join('\n')
+}
+
+const pascal = (family: string) =>
+  `Ghost${family.charAt(0).toUpperCase()}${family.slice(1)}`
+
+/** Each message names one tag, so one text for all of them would be wrong. */
+const perInstance = new Set(['GhostTag'])
+
+it('has a row for every root with a `messages` prop', () => {
+  const directory = resolve('packages/vue/manifests')
+  const roots = readdirSync(directory)
+    .filter((file) => file.endsWith('.manifest.json'))
+    .map(
+      (file) =>
+        JSON.parse(readFileSync(resolve(directory, file), 'utf8')) as {
+          name: string
+          props?: { name: string }[]
+        },
+    )
+    .filter(
+      ({ name, props }) =>
+        name !== 'GhostConfigProvider' &&
+        !perInstance.has(name) &&
+        props?.some((prop) => prop.name === 'messages'),
+    )
+    .map(({ name }) => name)
+  expect(Object.keys(rows).map(pascal).sort()).toEqual(roots.sort())
+})
+
+describe.each(layers)('messages, %s', (layer, library) => {
+  const families = Object.entries(rows).filter(
+    ([, row]) => layer === 'headless' || !row.headlessOnly,
+  )
+  const part = (name: string): Component => {
+    const component = library[name]
+    if (!component) throw new Error(`Missing ${name}`)
+    return component as Component
+  }
+
+  it.each(families)('%s: own prop, provider, default', async (family, row) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const strings = (text: string): Props => ({
+      [row.member]: row.callable ? () => text : text,
+    })
+    const own = ref<Props>({})
+    const provider = ref<Props>({
+      messages: { [family]: strings('From provider') },
+    })
+    show(() => [
+      h(GhostConfigProvider, provider.value, () => [
+        row.render(part, own.value),
+      ]),
+    ])
+    await nextTick()
+    expect(read()).toContain('From provider')
+
+    own.value = { messages: { [row.member]: undefined } }
+    await nextTick()
+    expect(read()).toContain('From provider')
+
+    own.value = { messages: strings('From prop') }
+    await nextTick()
+    expect(read()).toContain('From prop')
+    expect(read()).not.toContain('From provider')
+
+    own.value = {}
+    provider.value = {}
+    await nextTick()
+    expect(read()).toContain(row.fallback)
+    expect(read()).not.toContain('From')
+  })
+})
+
+describe('messages of nested providers', () => {
+  const plans = (messages?: headless.GhostSelectMessages) =>
+    h(
+      GhostSelect,
+      { multiple: true, required: true, name: 'plan', messages },
+      () => [h(headless.GhostSelectTrigger, { 'aria-label': 'Plan' })],
+    )
+
+  it('merges by member and leaves other fields alone', () => {
+    let config: ReturnType<typeof headless.useGhostConfig> | undefined
+    const Probe = defineComponent(() => {
+      config = headless.useGhostConfig()
+      return () => plans()
+    })
+    const slider = { minimum: 'lowest' }
+    const inner: Props = {
+      messages: { select: { listSeparator: ' / ', required: undefined } },
+    }
+    show(() => [
+      h(
+        GhostConfigProvider,
+        {
+          locale: 'en-GB',
+          messages: { select: { required: 'Choose a plan.' }, slider },
+        },
+        () => h(GhostConfigProvider, inner, () => h(Probe)),
+      ),
+    ])
+    expect(read()).toContain('Choose a plan.')
+    expect(config?.value).toMatchObject({
+      locale: 'en-GB',
+      messages: {
+        select: { required: 'Choose a plan.', listSeparator: ' / ' },
+        slider: { minimum: 'lowest' },
+      },
+    })
+  })
+
+  it('does not share strings between families with one interface', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    show(() => [
+      h(
+        GhostConfigProvider,
+        { messages: { combobox: { loading: 'Only combobox' } } },
+        () =>
+          rows.commandPalette.render(
+            (name) => (headless as Library)[name] as Component,
+            {},
+          ),
+      ),
+    ])
+    expect(read()).toContain('Loading results')
+    expect(read()).not.toContain('Only combobox')
+  })
+
+  it('re-renders only the family whose strings changed', async () => {
+    const rendered = vi.fn()
+    const board = { emptyColumn: 'Nothing here' }
+    const options = shallowRef<headless.GhostConfigOptions>({
+      messages: { board },
+    })
+    const Provide = defineComponent((_props, { slots }) => {
+      headless.provideGhostConfig(options)
+      return () => slots['default']?.()
+    })
+    // The heading slot runs whenever the board renders.
+    const Board = defineComponent(
+      () => () =>
+        h(
+          headless.GhostBoard,
+          {
+            'aria-label': 'Issues',
+            columns: [{ id: 'todo', title: 'To do' }],
+            cards: [],
+          },
+          {
+            columnHeading: () => {
+              rendered()
+              return 'To do'
+            },
+          },
+        ),
+    )
+    show(() => [h(Provide, null, () => h(Board))])
+    rendered.mockClear()
+    options.value = { messages: { board, select: { required: 'Pick one.' } } }
+    await nextTick()
+    expect(rendered).not.toHaveBeenCalled()
+    options.value = { messages: { board: { emptyColumn: 'Empty' } } }
+    await nextTick()
+    expect(read()).toContain('Empty')
+    expect(rendered).toHaveBeenCalled()
+  })
+})

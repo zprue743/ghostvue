@@ -8,6 +8,7 @@ import {
   GhostLink,
   provideGhostConfig,
   useGhostConfig,
+  type GhostConfigMessages,
   type GhostConfigOptions,
   type GhostConfigProviderProps,
   type GhostLinkResolver,
@@ -27,6 +28,16 @@ provideGhostConfig(() => ({ portalTo: '#overlays' }), createApp({}))
 provideGhostConfig({ size: 'sm' })
 // @ts-expect-error `auto` is an attribute value, not a direction
 provideGhostConfig({ dir: 'auto' })
+
+const messages: GhostConfigMessages = {
+  select: { required: 'Choose a plan.' },
+  tagsInput: { removeLabel: (value) => `Remove label ${value}` },
+}
+provideGhostConfig({ messages })
+// @ts-expect-error a family without a `messages` prop has no key
+provideGhostConfig({ messages: { pagination: {} } })
+// @ts-expect-error a member the family does not have
+provideGhostConfig({ messages: { select: { loading: 'Loading' } } })
 
 declare const RouterLink: Component
 const resolveLink: GhostLinkResolver = (href) =>

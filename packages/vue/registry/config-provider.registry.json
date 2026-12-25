@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostConfigProvider } from './GhostConfigProvider.vue'",
-    "export {\n  provideGhostConfig,\n  useGhostConfig,\n  type GhostConfigOptions,\n  type GhostConfigProviderProps,\n  type GhostLinkResolver,\n} from './ghost-config-provider'"
+    "export {\n  provideGhostConfig,\n  useGhostConfig,\n  type GhostConfigMessages,\n  type GhostConfigOptions,\n  type GhostConfigProviderProps,\n  type GhostLinkResolver,\n} from './ghost-config-provider'"
   ],
   "examples": [
     {
