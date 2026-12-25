@@ -19,6 +19,9 @@
   ) {
     max-inline-size: 100%;
     overflow-x: auto;
+    /* Contains visually hidden (absolute) cell text, which would otherwise
+       escape the region and widen the page. */
+    position: relative;
     -webkit-overflow-scrolling: touch;
   }
 

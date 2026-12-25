@@ -646,31 +646,45 @@ export function useGhostDataTable<TData>(
   const expansionInert = (): boolean =>
     !expansionEnabled.value || disabled.value
 
+  function snapshotFilters(): SelectionQuerySnapshot {
+    return snapshotSelectionQuery(
+      columnFiltersState.value,
+      globalFilterState.value,
+    )
+  }
+
   /*
-   * The query the visible page was offered for, taken eagerly whenever the
-   * filter refs change. A lazy computed would first be read when the page
-   * becomes fully selected (production has no watcher reading it earlier),
-   * so a nested filter edited in place while the page was partly selected
-   * would be mistaken for the offered query. `selectAllMatching()` takes a
-   * fresh snapshot, so an in-place edit can never reach the stored query.
-   * Skipped (`undefined`) while query selection is off, so other tables
-   * pay nothing.
+   * The query that `data` and `rowCount` answer. After a filter change they
+   * still describe the previous query until a response replaces either one,
+   * so opting in then would pair the new filter with the old total. `loading`
+   * cannot tell: it also covers paging, and a failed request clears it while
+   * the old rows stay. The `pre` flush reads filters and rows that change
+   * together (a route loader) as one update. Taken eagerly, not in a lazy
+   * computed, so a nested filter edited in place later never matches it.
+   * Skipped while query selection is off, so other tables pay nothing.
    */
-  const filterSnapshot = shallowRef<SelectionQuerySnapshot | undefined>()
+  const answeredSnapshot = shallowRef<SelectionQuerySnapshot>()
   watch(
+    // Spread, so rows replaced inside one reactive array count as an answer.
     () =>
-      [
-        querySelectionEnabled.value,
+      querySelectionEnabled.value && [...toValue(options.data), rowCount.value],
+    (enabled) => {
+      answeredSnapshot.value = enabled ? snapshotFilters() : undefined
+    },
+    { immediate: true },
+  )
+
+  function filtersMatchAnswer(): boolean {
+    const answered = answeredSnapshot.value
+    return (
+      answered?.ok === true &&
+      filtersMatchSelectionQuery(
         columnFiltersState.value,
         globalFilterState.value,
-      ] as const,
-    ([enabled, columnFilters, globalFilter]) => {
-      filterSnapshot.value = enabled
-        ? snapshotSelectionQuery(columnFilters, globalFilter)
-        : undefined
-    },
-    { immediate: true, flush: 'sync' },
-  )
+        answered.query,
+      )
+    )
+  }
 
   function pageFullySelected(ids: readonly DataTableRowId[]): boolean {
     const visible = rowModel.value
@@ -687,7 +701,7 @@ export function useGhostDataTable<TData>(
     if (!querySelectionSupported.value || selectionInert()) return false
     if (candidate.mode !== 'ids') return false
     if (!pageFullySelected(candidate.ids)) return false
-    if (hasUnsendableVisibleId.value || !filterSnapshot.value?.ok) return false
+    if (hasUnsendableVisibleId.value || !filtersMatchAnswer()) return false
     // An estimate cannot prove there are no more rows (QS9).
     return !rowCountExact.value || rowCount.value > rowModel.value.length
   }
@@ -913,26 +927,11 @@ export function useGhostDataTable<TData>(
     selectOptions?: DataTableSelectAllMatchingOptions,
   ): void {
     if (!canSelectAllMatching.value) return
-    // `filterSnapshot` is the query the visible page was offered for. An
-    // in-place edit of a nested filter object does not invalidate it (the
-    // snapshot reads raw values), so refuse when the live filters no longer
-    // match it: the visible rows would describe a different query.
-    const offered = filterSnapshot.value
-    if (!offered?.ok) return
-    const snapshot = snapshotSelectionQuery(
-      columnFiltersState.value,
-      globalFilterState.value,
-    )
-    if (
-      !snapshot.ok ||
-      !filtersMatchSelectionQuery(
-        columnFiltersState.value,
-        globalFilterState.value,
-        offered.query,
-      )
-    ) {
-      return
-    }
+    // An in-place edit of a nested filter object does not invalidate the
+    // computed above (the snapshot reads raw values), so compare the live
+    // filters again: the visible rows would describe a different query.
+    const snapshot = snapshotFilters()
+    if (!snapshot.ok || !filtersMatchAnswer()) return
     const next: DataTableSelection = {
       mode: 'query',
       query: snapshot.query,
@@ -1004,7 +1003,7 @@ export function useGhostDataTable<TData>(
       { immediate: true },
     )
     watch(
-      () => (querySelectionSupported.value ? filterSnapshot.value : undefined),
+      () => (querySelectionSupported.value ? snapshotFilters() : undefined),
       (snapshot) => {
         if (!snapshot || snapshot.ok) return
         warn(

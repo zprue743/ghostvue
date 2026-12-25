@@ -162,7 +162,12 @@ export interface GhostFormSubmitPayload<TOutput, TValues> {
    * rejects; `submit()` then rejects with the first failure.
    */
   readonly waitUntil: (promise: PromiseLike<unknown>) => void
-  /** Imperative server-error helper scoped to the active form submission. */
+  /**
+   * Imperative server-error helper scoped to the active form submission. Does
+   * nothing once the value at `path` differs from the one submitted, or its
+   * array item was moved or removed, so a late response never describes a value
+   * the user already replaced.
+   */
   readonly setFieldErrors: (
     path: GhostFormFieldPath<TValues> | (string & {}),
     messages: readonly string[],

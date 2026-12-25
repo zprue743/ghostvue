@@ -51,7 +51,8 @@ is also a command that prints its result as JSON and exits:
 
 ```bash
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
-npx ghostvue-mcp get-examples --component select
+npx ghostvue-mcp get-examples --component select --include-source false
+npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode"
 ```
 

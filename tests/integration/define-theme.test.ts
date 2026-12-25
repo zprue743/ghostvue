@@ -167,9 +167,9 @@ describe('defineTheme', () => {
     ])
     expect(gradient).toBeDefined()
     if (!gradient) return
-    expect(theme.css).toContain(
-      `--ghost-gradient-action-primary: ${gradient.value.light};`,
-    )
+    expect(
+      declarations(theme.css, '--ghost-gradient-action-primary'),
+    ).toContain(gradient.value.light)
     expect(spotlight?.value.light).toBe(bg?.value.light)
     expect(
       evaluateContrast(theme.tokens).filter((row) => !row.passesWcagAa),
@@ -237,7 +237,7 @@ describe('flagship themes', () => {
         if (!palette) throw new Error(`Missing palette token: ${paletteName}`)
         const value = `color-mix(in srgb, ${palette.value[mode]} 60%, transparent)`
         expect(scrim?.value[mode]).toBe(value)
-        expect(theme.css).toContain(`--ghost-scrim: ${value};`)
+        expect(declarations(theme.css, '--ghost-scrim')).toContain(value)
       }
       expect(theme.css).toContain('--ghost-scrim: transparent;')
       expect(theme.css).not.toMatch(/:where\(\.ghost-themed-scope/)
@@ -254,9 +254,14 @@ describe('flagship themes', () => {
   })
 })
 
+/** Values a sheet declares for a token; a value that varies by mode is two. */
 function declarations(css: string, cssVar: string): string[] {
-  return [...css.matchAll(new RegExp(`${cssVar}: ([^;]*);`, 'g'))].map(
-    (match) => match[1] ?? '',
+  return [...css.matchAll(new RegExp(`${cssVar}: ([^;]*);`, 'g'))].flatMap(
+    ([, value = '']) => {
+      const modes =
+        /^var\(--_ghost-light, (.*)\)var\(--_ghost-dark, (.*)\)$/.exec(value)
+      return modes ? modes.slice(1) : [value]
+    },
   )
 }
 

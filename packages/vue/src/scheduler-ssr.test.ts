@@ -5,6 +5,7 @@ import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import {
   sameResource,
   twoResourceEvents,
@@ -17,12 +18,6 @@ import type {
   SchedulerInterval,
   SchedulerView,
 } from './ghost-scheduler'
-
-/* Node re-reads TZ when it is assigned; a missing value must be deleted, not set to "undefined". */
-function setTimeZone(zone: unknown): void {
-  if (typeof zone === 'string') Reflect.set(process.env, 'TZ', zone)
-  else Reflect.deleteProperty(process.env, 'TZ')
-}
 
 const chicago = (local: string, offset: string) =>
   parseZonedDateTime(`${local}${offset}[America/Chicago]`)
@@ -137,7 +132,7 @@ const tabindexes = (html: string) =>
 describe('GhostScheduler SSR', () => {
   const originalTz: unknown = Reflect.get(process.env, 'TZ')
   afterEach(() => {
-    setTimeZone(originalTz)
+    setHostTimeZone(originalTz)
   })
 
   it('renders the first row as the only Tab stop, with no editor, preview or announcement', async () => {
@@ -158,11 +153,11 @@ describe('GhostScheduler SSR', () => {
     'renders identical %s markup in every runtime time zone, in both views',
     async (name) => {
       for (const view of ['timeline', 'agenda'] as const) {
-        setTimeZone('America/Los_Angeles')
+        setHostTimeZone('America/Los_Angeles')
         const losAngeles = await render(name, view)
-        setTimeZone('Pacific/Kiritimati')
+        setHostTimeZone('Pacific/Kiritimati')
         const kiritimati = await render(name, view)
-        setTimeZone('Pacific/Pago_Pago')
+        setHostTimeZone('Pacific/Pago_Pago')
         const pagoPago = await render(name, view)
         expect(kiritimati).toBe(losAngeles)
         expect(pagoPago).toBe(losAngeles)
@@ -192,14 +187,14 @@ describe('GhostScheduler SSR', () => {
         ),
       )
     for (const view of ['timeline', 'agenda'] as const) {
-      setTimeZone('America/Los_Angeles')
+      setHostTimeZone('America/Los_Angeles')
       const losAngeles = await renderResources(view)
       expect(losAngeles.match(/data-resource="south"/g)).toHaveLength(2)
       expect(losAngeles).toContain('class="telescope-north"')
       expect(losAngeles).not.toContain('Overlaps South')
-      setTimeZone('Pacific/Kiritimati')
+      setHostTimeZone('Pacific/Kiritimati')
       expect(await renderResources(view)).toBe(losAngeles)
-      setTimeZone('Pacific/Pago_Pago')
+      setHostTimeZone('Pacific/Pago_Pago')
       expect(await renderResources(view)).toBe(losAngeles)
     }
   })

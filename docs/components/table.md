@@ -71,6 +71,18 @@ The region needs a name:
   table, set `scroll-label`. The team directory uses
   `scroll-label="Team members"`.
 
+The themed region also contains visually hidden cell text, such as a
+`GhostVisuallyHidden` "Actions" header. Without `@ghostvue/themes`, style the
+region yourself. Set `position` as well as `overflow`, because hidden text is
+absolutely positioned and otherwise widens the page:
+
+```css
+.ghost-table-scroll-container {
+  overflow-x: auto;
+  position: relative;
+}
+```
+
 ## Summary table with totals {#themed-use}
 
 <GhostExample id="table/themed" />
