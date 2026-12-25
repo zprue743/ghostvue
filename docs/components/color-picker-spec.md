@@ -9,7 +9,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -43,9 +45,8 @@ unresolvedQuestions: []
 
 # GhostColorPicker specification
 
-**Status:** Proposed for 0.9.0. No production code lands before the maintainer
-approves this contract and `specStatus` becomes `approved`. It also needs an
-approved [GhostColorSwatch](/specs/color-swatch), which it renders.
+**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet. It renders
+[GhostColorSwatch](/specs/color-swatch), which is built first.
 
 **Related:** [GhostSlider](/specs/slider), [GhostPopover](/specs/popover),
 [GhostRadioGroup](/specs/radio-group) and [GhostInput](/specs/input).
@@ -346,7 +347,7 @@ contracts do not change.
 
 ## Open architectural questions
 
-None blocking. Approving this contract approves these choices:
+None blocking. The approval of 2026-12-25 covers these choices:
 
 1. Hex only, in and out, always lowercase and full length.
 2. The square area is for pointers. Keyboard and screen reader users get one
