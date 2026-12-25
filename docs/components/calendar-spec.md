@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defects were fixed, which PR #893 (https://github.com/zprue743/ghostvue/pull/893) did for the grid Tab stop and the PageUp/PageDown bounds. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-calendar.manifest.json
   - packages/vue/manifests/ghost-calendar-header.manifest.json
@@ -68,7 +68,7 @@ of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghos
 and the fix of its blocking defects in [PR #893](https://github.com/zprue743/ghostvue/pull/893);
 recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
-> **Amendment (proposed 2026-12-25, not implemented):** month and year choice,
+> **Amendment (approved 2026-12-25, not implemented yet):** month and year choice,
 > several single dates, and `v-model` types that follow the mode. See the
 > [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
@@ -534,11 +534,12 @@ Recorded in the frontmatter as non-blocking:
 
 ## Month and year choice, multiple dates and typed models amendment {#calendar-0-9-0-amendment}
 
-> [!IMPORTANT] **Proposed 2026-12-25, not approved and not implemented.**
-> Everything above this section describes what ships today. No code for this
-> section lands before a maintainer approves it.
+> [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
+> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138), and not
+> implemented yet. Design approval only. Everything above this section describes
+> what ships today. Where the two differ, this section replaces it once it ships.
 
-### What is proposed
+### What changes
 
 | Need                                  | Answer                                                     | Cost               |
 | ------------------------------------- | ---------------------------------------------------------- | ------------------ |
@@ -578,7 +579,7 @@ follows `selectionMode`:
 | ----------------------------- | -------------------------------------------- |
 | omitted or `'single'`         | `CalendarDate`                               |
 | `'range'`                     | `{ start: CalendarDate; end: CalendarDate }` |
-| `'multiple'` (proposed below) | `CalendarDate[]`                             |
+| `'multiple'` (new, see below) | `CalendarDate[]`                             |
 | only known at runtime         | The union of the possible types              |
 
 The type is exported as `GhostCalendarModelValue<Mode>`. Props keep accepting
@@ -743,7 +744,7 @@ VoiceOver in Safari and on iOS.
   asks for one `messages` prop: the calendar has none yet, and two of its parts
   alone would work differently from the rest. Review when it gets one.
 
-### Choices this approval settles
+### Approved choices
 
 1. Native selects for month and year.
 2. Two months and week numbers stay out of the component.

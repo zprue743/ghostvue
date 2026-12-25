@@ -83,13 +83,16 @@ export function collectReportTests(report) {
  * passing one and would skew the plan. Units where nothing passed fall back
  * to every attempt so they still get a cost.
  *
- * @param {unknown} report
+ * Several reports of the same suite can be passed; their tests are averaged
+ * together, so one slow runner weighs less.
+ *
+ * @param {...unknown} reports
  * @returns {Record<string, number>}
  */
-export function buildTimingTable(report) {
+export function buildTimingTable(...reports) {
   /** @type {Map<string, { passed: number[], all: number[] }>} */
   const byUnit = new Map()
-  for (const test of collectReportTests(report)) {
+  for (const test of reports.flatMap(collectReportTests)) {
     const key = unitKey(test.project, test.file)
     const entry = byUnit.get(key) ?? { passed: [], all: [] }
     entry.all.push(test.durationMs)
@@ -204,6 +207,74 @@ export function planShards(units, total) {
     shard.units.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
   }
   return shards
+}
+
+/**
+ * Largest share of measured test time that may come from units the table does
+ * not know, and largest gap between the slowest and the fastest shard as a
+ * share of the slowest, before the table counts as out of date.
+ */
+export const DRIFT_LIMITS = { unmatchedShare: 0.1, spread: 0.1 }
+
+/**
+ * Compares the committed timings with a finished run: replays the plan the
+ * shards used and adds up what each shard's tests really took.
+ *
+ * @param {unknown} report Playwright JSON report of a full run
+ * @param {Record<string, number>} timings
+ * @param {{ total: number, projects: readonly string[] }} options
+ * @returns {{
+ *   shards: { plannedMs: number, measuredMs: number }[]
+ *   units: number
+ *   unmatched: { key: string, measuredMs: number }[]
+ *   unmatchedShare: number
+ *   stale: string[]
+ *   spread: number
+ *   drifted: boolean
+ * }}
+ */
+export function measureTimingDrift(report, timings, { total, projects }) {
+  const tests = collectReportTests(report).filter((test) =>
+    projects.includes(test.project),
+  )
+  /** @type {Map<string, number>} */
+  const measured = new Map()
+  for (const test of tests) {
+    const key = unitKey(test.project, test.file)
+    measured.set(key, (measured.get(key) ?? 0) + test.durationMs)
+  }
+  /** @param {string} key */
+  const measuredMs = (key) => measured.get(key) ?? 0
+
+  const units = buildUnits(tests, timings)
+  const shards = planShards(units, total).map((shard) => ({
+    plannedMs: shard.estimatedMs,
+    measuredMs: shard.units.reduce((sum, { key }) => sum + measuredMs(key), 0),
+  }))
+  const unmatched = units
+    .filter(({ key }) => timings[key] === undefined)
+    .map(({ key }) => ({ key, measuredMs: measuredMs(key) }))
+    .sort((a, b) => b.measuredMs - a.measuredMs)
+
+  const sum = [...measured.values()].reduce((a, b) => a + b, 0)
+  const slowest = Math.max(...shards.map((shard) => shard.measuredMs))
+  const fastest = Math.min(...shards.map((shard) => shard.measuredMs))
+  const unmatchedShare =
+    sum === 0
+      ? 0
+      : unmatched.reduce((ms, unit) => ms + unit.measuredMs, 0) / sum
+  const spread = slowest === 0 ? 0 : (slowest - fastest) / slowest
+  return {
+    shards,
+    units: units.length,
+    unmatched,
+    unmatchedShare,
+    stale: Object.keys(timings).filter((key) => !measured.has(key)),
+    spread,
+    drifted:
+      unmatchedShare > DRIFT_LIMITS.unmatchedShare ||
+      spread > DRIFT_LIMITS.spread,
+  }
 }
 
 /**

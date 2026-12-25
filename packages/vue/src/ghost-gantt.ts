@@ -1,5 +1,7 @@
 import type { CalendarDate } from '@internationalized/date'
 
+import type { GhostPortalTarget } from './ghost-portal'
+
 /*
  * Public GhostGantt contracts (docs/components/gantt-spec.md, "Types (exact
  * contracts)"). Every date is a `CalendarDate`: the chart never reads a time,
@@ -54,6 +56,18 @@ export interface GanttTask {
   readonly editable?: boolean
   /** Opaque consumer metadata; the chart never reads it. */
   readonly meta?: Readonly<Record<string, unknown>>
+}
+
+/**
+ * Attributes for a task's row. Only `class` and `data-*` names are accepted,
+ * and the chart's own `data-*` names are protected: a protected name is
+ * dropped, with a warning in development.
+ */
+export interface GanttTaskAttrs {
+  readonly class?:
+    string | readonly string[] | Readonly<Record<string, boolean>> | undefined
+  readonly [name: `data-${string}`]:
+    string | number | boolean | null | undefined
 }
 
 /** The only dependency type in the first delivery. Explicit, never implied. */
@@ -199,7 +213,7 @@ export interface GanttTaskSlotProps {
   readonly level: number
   /** Expansion of a parent row; `undefined` for a leaf. */
   readonly expanded: boolean | undefined
-  /** Selection state; `undefined` when `selected` is not bound. */
+  /** Selection state; `undefined` without `selected` or `defaultSelected`. */
   readonly selected: boolean | undefined
   /** Preview dates while this task is being edited by a gesture. */
   readonly preview: GanttScheduledDates | undefined
@@ -215,7 +229,7 @@ export interface GanttExposed {
   announce: (message: string) => void
 }
 
-/** Selection behavior when `selected` is bound. */
+/** Selection behavior when rows have a selection state. */
 export type GanttSelectionMode = 'single' | 'multiple'
 
 /** Timeline and arrow-key direction. */
@@ -244,13 +258,20 @@ export interface GhostGanttProps {
    */
   defaultExpanded?: readonly GanttTaskId[] | 'all'
   /**
-   * Controlled selection (`v-model:selected`). When omitted, rows have no
-   * selection state.
+   * Controlled selection (`v-model:selected`). Omit it for a selection the
+   * chart keeps (`defaultSelected`), or for no selection state at all.
    * @default undefined
    */
   selected?: readonly GanttTaskId[] | undefined
   /**
-   * Used only when `selected` is bound.
+   * Turns selection on without `selected` and sets the first selection. An
+   * empty array starts with none. Read once; no effect while `selected` is
+   * bound.
+   * @default undefined
+   */
+  defaultSelected?: readonly GanttTaskId[] | undefined
+  /**
+   * Used only when `selected` is bound or `defaultSelected` is supplied.
    * @default 'single'
    */
   selectionMode?: GanttSelectionMode
@@ -259,6 +280,13 @@ export interface GhostGanttProps {
    * @default []
    */
   taskErrors?: readonly GanttTaskError[]
+  /**
+   * Adds a `class` and `data-*` attributes to each task's row, for application
+   * CSS. Called during render, on the server too, so it must be pure. Any
+   * other name, and the chart's own `data-*` names, are dropped.
+   * @default undefined
+   */
+  taskAttrs?: ((task: GanttTask) => GanttTaskAttrs | undefined) | undefined
   /** Optional today marker. Never computed with `new Date()`. */
   today?: CalendarDate | undefined
   /**
@@ -271,6 +299,12 @@ export interface GhostGanttProps {
    * `direction` in the browser.
    */
   dir?: GanttDirection | undefined
+  /**
+   * Teleport target for the Edit dates dialog and its date pickers, so they
+   * can render inside a theme scope.
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
+   */
+  portalTo?: GhostPortalTarget | undefined
   /** Overrides for labels, descriptions, and announcements. */
   messages?: Partial<GanttMessages> | undefined
 }
@@ -281,7 +315,7 @@ export interface GhostGanttEmits {
   editRequest: [request: GanttEditRequest]
   /** The full next expanded parent IDs after a key or pointer toggle. */
   'update:expanded': [expanded: GanttTaskId[]]
-  /** The full next selection after `Space`. Emitted only when `selected` is bound. */
+  /** The full next selection after `Space`, when rows have a selection state. */
   'update:selected': [selected: GanttTaskId[]]
 }
 

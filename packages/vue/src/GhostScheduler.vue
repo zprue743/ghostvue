@@ -9,6 +9,7 @@ import {
   watch,
 } from 'vue'
 
+import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
 import { useConfigLocale } from './ghost-config-provider'
 import type {
@@ -21,7 +22,6 @@ import type {
   GhostSchedulerProps,
   GhostSchedulerSlots,
   SchedulerEvent,
-  SchedulerEventAttrs,
   SchedulerEventId,
   SchedulerExposed,
   SchedulerView,
@@ -320,32 +320,27 @@ const PROTECTED_DATA =
  * so a drag preview, a pending request or a rejection does not change it.
  */
 function consumerAttrs(entry: SchedulerEntry<TEvent>): Record<string, unknown> {
-  const accepted: Record<string, unknown> = {}
-  let supplied: SchedulerEventAttrs | undefined
-  try {
-    supplied = props.eventAttrs?.(entry.event)
-  } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      warnOnce('attrs-threw', () => {
-        logGhostCode('GHOST110', { id: entry.id, error: errorText(error) })
-      })
-    }
-  }
-  for (const [name, value] of Object.entries(supplied ?? {})) {
-    // HTML stores attribute names in ASCII lower case.
-    const stored = name.toLowerCase()
-    if (name === 'class') accepted[name] = value
-    else if (!stored.startsWith('data-') || PROTECTED_DATA.test(stored)) {
-      if (process.env.NODE_ENV !== 'production') {
-        warnOnce(`attrs:${stored}`, () => {
-          logGhostCode('GHOST109', { name })
-        })
-      }
-    } else if (value === true) accepted[stored] = ''
-    else if (typeof value === 'string' || typeof value === 'number')
-      accepted[stored] = String(value)
-  }
-  return accepted
+  return readConsumerDataAttrs(
+    () => props.eventAttrs?.(entry.event),
+    PROTECTED_DATA,
+    process.env.NODE_ENV === 'production'
+      ? undefined
+      : {
+          dropped: (name, stored) => {
+            warnOnce(`attrs:${stored}`, () => {
+              logGhostCode('GHOST109', { name })
+            })
+          },
+          threw: (error) => {
+            warnOnce('attrs-threw', () => {
+              logGhostCode('GHOST110', {
+                id: entry.id,
+                error: errorText(error),
+              })
+            })
+          },
+        },
+  )
 }
 
 /*

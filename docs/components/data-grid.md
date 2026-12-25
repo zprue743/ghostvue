@@ -75,6 +75,38 @@ not against whatever the editor opened with. After the editor reopens from an
 entry's `draftText`, a draft that differs from that text counts as changed
 too.
 
+### Type to edit {#edit-on-type}
+
+Set `edit-on-type` to let people replace a value by typing over it, as in a
+spreadsheet. In navigation mode on an editable cell:
+
+- A letter, digit or other character opens the editor with that character and
+  the caret after it, so the rest of the word follows.
+- `Delete` or `Backspace` opens an empty editor. The value itself changes only
+  when `Enter` or `Tab` proposes the empty text, and `Escape` brings it back.
+- A dead key, or a key that an input method takes, starts composing in an empty
+  editor.
+
+`Enter`, `F2` and a second press still open the current text. `Space`,
+`Shift+Delete`, `Shift+Backspace` and chords with `Ctrl`, `Cmd` or `Alt` keep
+their browser behavior. On macOS that includes characters typed with `Option`,
+so press `Enter` first for those. Read-only cells ignore all of these keys.
+
+It is off by default, because an app may use single letters as shortcuts for the
+active row. If yours does, skip events that are already handled before you turn
+it on:
+
+```ts
+function onKeydown(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
+  if (event.key === 'e') archiveActiveRow()
+}
+```
+
+Mention the keys near the grid, as the example in
+[Lock rows and format values](#locked-rows) does. Nothing on screen shows that
+typing works.
+
 ## Accept or reject an edit {#accept-reject}
 
 <GhostExample id="data-grid/rejected-edit" />
@@ -139,7 +171,8 @@ for one cell in order, because a second one cannot start early.
 
 `editable: (task) => !task.done` keeps finished tasks read-only. Locked cells
 stay reachable with the arrow keys and expose `aria-readonly="true"`; `Enter`,
-`F2`, and a second press do nothing on them.
+`F2`, a second press, and typing do nothing on them. The example also sets
+[`edit-on-type`](#edit-on-type).
 
 To show "3 days" but edit the raw number, render the display text with `cell`
 and keep `toDraftText: (value) => String(value)` for the editor. Set
@@ -236,8 +269,16 @@ editor, arrow keys move the caret and never the active cell.
 | `Enter` / `F2`      | Open the editor on an editable cell. Nothing on a read-only cell.                                                |
 
 Every movement scrolls its target into view. Other keys are left to the
-browser and never move the active cell or open an editor: `Space`, letters,
-delete keys, `Escape`, `Shift` with an arrow, and `Cmd` chords.
+browser and never move the active cell or open an editor: `Space`, letters and
+delete keys without `edit-on-type`, `Escape`, `Shift` with an arrow, and `Cmd`
+chords.
+
+With [`edit-on-type`](#edit-on-type), these keys also work on an editable cell:
+
+| Key                    | Action                                                                    |
+| ---------------------- | ------------------------------------------------------------------------- |
+| A character            | Open the editor with that character in place of the text.                 |
+| `Delete` / `Backspace` | Open an empty editor. The value stays until `Enter` or `Tab` proposes it. |
 
 ### Edit mode {#keyboard-edit}
 
@@ -510,12 +551,13 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 
 <!-- Source: packages/vue/manifests/ghost-data-grid.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop         | Type                                  | Default  | Description                                                                                                                                       |
-| ------------ | ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cellErrors` | `readonly DataGridCellError[]`        | `"[]"`   | App-controlled messages shown on cells; the grid never adds or clears entries. An entry's optional draftText is the text its editor reopens with. |
-| `columns`    | `readonly DataGridColumnDef<TData>[]` | Required | Column definitions in reading order. Column IDs must be unique.                                                                                   |
-| `data`       | `readonly TData[]`                    | Required | Consumer-owned rows in display order. Never sorted, cloned, or mutated.                                                                           |
-| `getRowId`   | `DataTableGetRowId<TData>`            | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.                                          |
+| Prop         | Type                                  | Default  | Description                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cellErrors` | `readonly DataGridCellError[]`        | `"[]"`   | App-controlled messages shown on cells; the grid never adds or clears entries. An entry's optional draftText is the text its editor reopens with.                                                                                                                             |
+| `columns`    | `readonly DataGridColumnDef<TData>[]` | Required | Column definitions in reading order. Column IDs must be unique.                                                                                                                                                                                                               |
+| `data`       | `readonly TData[]`                    | Required | Consumer-owned rows in display order. Never sorted, cloned, or mutated.                                                                                                                                                                                                       |
+| `editOnType` | `boolean`                             | —        | Opens the editor of the active editable cell when the user types. A printable key replaces the text, and `Delete` or `Backspace` starts from empty text. Only `Enter` or `Tab` then proposes the edit. Skip `defaultPrevented` events in single-letter shortcuts of your own. |
+| `getRowId`   | `DataTableGetRowId<TData>`            | Required | Stable row ID, as in DataTable. Focus and open drafts follow it across reorders. Row IDs must be unique.                                                                                                                                                                      |
 
 | Event         | Payload               | Description                                                                                                                                                                                               |
 | ------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

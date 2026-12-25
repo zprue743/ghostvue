@@ -581,6 +581,22 @@ Related: [./components/data-table.md](./components/data-table.md)
 
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
+## GHOST077
+
+**Warning:** GhostGantt taskAttrs name dropped
+
+GhostGantt taskAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-status; the chart keeps its own data-* names, and style, ARIA attributes and listeners are never taken.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST078
+
+**Warning:** GhostGantt taskAttrs threw
+
+GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without those attributes. Later errors are not logged.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
@@ -884,6 +900,8 @@ Related: [./components/hover-card.md#shared](./components/hover-card.md#shared)
 GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.
 
 Related: [./components/button.md#icon-only-actions](./components/button.md#icon-only-actions)
+
+<!-- Reserved range GHOST162–GHOST166: GhostDataGrid -->
 
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
 
