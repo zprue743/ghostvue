@@ -23,6 +23,7 @@ import {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import { useContentPartId } from './registration-owner'
 import { useFocusScope } from './use-focus-scope'
@@ -47,7 +48,11 @@ const props = withDefaults(
       shift?: boolean | GhostDropdownMenuShiftOptions
       strategy?: GhostDropdownMenuStrategy
       portal?: boolean
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -58,7 +63,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -141,6 +146,7 @@ useFocusScope(focusTarget, {
   restoreFocus: shouldRestoreFocus,
 })
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   return {
     // A menu needs a name; its trigger is the default unless the consumer
@@ -150,6 +156,7 @@ const contentAttrs = computed(() => {
         ? context.triggerId.value
         : undefined,
     ...attrs,
+    ...portalDirection(),
     // The template merges these two.
     class: undefined,
     style: undefined,

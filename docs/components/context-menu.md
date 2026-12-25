@@ -123,6 +123,9 @@ The components on this page also set `[aria-checked]`; you can select on them to
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 See the [generated component references](/reference/) for props, emits, slots, and
 styling hooks.
 

@@ -528,7 +528,8 @@ default geometry, and the first client render matches it, so markup hydrates
 without mismatches. After mount a `ResizeObserver` measures the plot and the
 measured layout replaces the initial one in the next frame; until then the
 server layout scales into the real box. Server markup is LTR unless you pass
-`dir`, and default text uses `locale` (`'en-US'`), never the runtime default.
+`dir` or a [config provider](./config-provider.md) sets it, and default text
+uses `locale` (`'en-US'`), never the runtime default.
 
 ## Performance {#performance}
 
@@ -558,6 +559,9 @@ budget in `pnpm size`.
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,
+and so does the direction until the chart mounts.
+
 <!-- @generated docs-api:vue/ghost-line-chart begin -->
 
 <!-- Source: packages/vue/manifests/ghost-line-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
@@ -570,7 +574,7 @@ budget in `pnpm size`.
 | `formatValue`     | `((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks. Defaults to `Intl.NumberFormat(locale)`.                                                                                  |
 | `initialSize`     | `LineChartSize`                                                                            | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                                                                    |
 | `label`           | `string`                                                                                   | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                                                                   |
-| `locale`          | `string`                                                                                   | `"en-US"`                       | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                                                          |
+| `locale`          | `string`                                                                                   | —                               | Locale of the default formatter. A fixed default keeps server and client text equal. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                 |
 | `messages`        | `Partial<LineChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                                                                     |
 | `narrowBelow`     | `number`                                                                                   | `480`                           | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                                                         |
 | `openedPoint`     | `LineChartPointRef`                                                                        | —                               | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.                                             |

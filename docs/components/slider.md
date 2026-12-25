@@ -173,6 +173,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 ## API
 
+Inside a [config provider](./config-provider.md), the direction follows the provider until
+the component mounts and can read its own.
+
 <!-- @generated docs-api:vue/ghost-slider begin -->
 
 <!-- Source: packages/vue/manifests/ghost-slider.manifest.json. Run pnpm docs:api:write after it changes. -->

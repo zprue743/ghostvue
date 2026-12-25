@@ -7,6 +7,8 @@ import {
   type MaybeRefOrGetter,
 } from 'vue'
 
+import { useConfigField } from './ghost-config-provider'
+
 export type TextDirection = 'ltr' | 'rtl'
 
 function explicitDirection(
@@ -42,7 +44,10 @@ export function resolveTextDirection(
 }
 
 export interface UseTextDirectionReturn {
-  /** Direction to render from. `ltr` until mount, so hydration matches. */
+  /**
+   * Direction to render from. Until mount it is the `dir` of the nearest
+   * `GhostConfigProvider`, or `ltr`, so hydration matches.
+   */
   dir: ComputedRef<TextDirection>
   /** Reads the direction now and brings `dir` up to date with it. */
   read: () => TextDirection
@@ -61,9 +66,14 @@ export function useTextDirection(
   root: MaybeRefOrGetter<HTMLElement | null | undefined>,
   explicit?: MaybeRefOrGetter<TextDirection | undefined>,
 ): UseTextDirectionReturn {
-  const inherited = shallowRef<TextDirection>('ltr')
+  const inherited = shallowRef<TextDirection>()
+  const configured = useConfigField('dir')
   const dir = computed(
-    () => explicitDirection(toValue(explicit)) ?? inherited.value,
+    () =>
+      explicitDirection(toValue(explicit)) ??
+      inherited.value ??
+      explicitDirection(configured.value) ??
+      'ltr',
   )
 
   function read(): TextDirection {

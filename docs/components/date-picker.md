@@ -377,6 +377,9 @@ The components on this page also set `[aria-expanded]`, `[aria-invalid]`, `[aria
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` or `portalTo`
+follows the provider, and a teleported surface carries the provider's `dir`.
+
 See the [specification](/specs/date-picker) and the generated
 [component references](/reference/). Manifests live in
 `packages/vue/manifests/ghost-date-picker*.manifest.json` and
@@ -395,33 +398,33 @@ development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 <!-- Source: packages/vue/manifests/ghost-date-picker.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                  | Type                                        | Default        | Description                                                                          |
-| --------------------- | ------------------------------------------- | -------------- | ------------------------------------------------------------------------------------ |
-| `defaultOpen`         | `boolean`                                   | `false`        | Initial uncontrolled open state.                                                     |
-| `defaultValue`        | `GhostDatePickerValue`                      | `null`         | Initial uncontrolled value and uncontrolled form-reset target.                       |
-| `defaultVisibleMonth` | `CalendarDate`                              | —              | Month shown when the picker opens empty.                                             |
-| `disabled`            | `boolean`                                   | `false`        | Blocks all interaction and closes the calendar.                                      |
-| `endName`             | `string`                                    | —              | Range end submission name override.                                                  |
-| `form`                | `string`                                    | —              | External `<form>` id for submission, validation, and reset.                          |
-| `format`              | `GhostDatePickerFormat`                     | —              | Synchronous display formatter; defaults to ISO `YYYY-MM-DD`.                         |
-| `formatHint`          | `string`                                    | `"YYYY-MM-DD"` | Format description linked to every input.                                            |
-| `invalid`             | `boolean`                                   | `false`        | Consumer-supplied invalid state (`external-invalid`).                                |
-| `isDateDisabled`      | `((date: CalendarDate) => boolean)`         | —              | Unavailable endpoint dates (focusable, not selectable).                              |
-| `locale`              | `string`                                    | `"en-US"`      | Calendar and formatting locale.                                                      |
-| `maxValue`            | `CalendarDate`                              | —              | Inclusive upper bound.                                                               |
-| `minValue`            | `CalendarDate`                              | —              | Inclusive lower bound.                                                               |
-| `modelValue`          | `GhostDatePickerValue`                      | —              | Controlled committed value; `undefined` is uncontrolled, `null` is controlled empty. |
-| `name`                | `string`                                    | —              | Form name: `name` (single) or `name[start]` / `name[end]` (range).                   |
-| `open`                | `boolean`                                   | —              | Controlled requested open state.                                                     |
-| `parse`               | `GhostDatePickerParse`                      | —              | Synchronous parser; defaults to strict ISO `YYYY-MM-DD`.                             |
-| `readonly`            | `boolean`                                   | `false`        | Keeps text focusable and selectable but prevents editing, clearing, and opening.     |
-| `required`            | `boolean`                                   | `false`        | Native required constraint on an empty committed value.                              |
-| `selectionMode`       | `GhostDatePickerSelectionMode`              | `"single"`     | `'single'` or `'range'`; fixed for the instance (remount with a new `key`).          |
-| `startName`           | `string`                                    | —              | Range start submission name override.                                                |
-| `today`               | `CalendarDate`                              | —              | Explicit current date for SSR-safe "today" styling and focus fallback.               |
-| `validateRange`       | `GhostDatePickerValidateRange`              | —              | Whole-range business validation returning an error message or `null`.                |
-| `validationMessage`   | `((error: GhostDatePickerError) => string)` | —              | Localizes built-in error messages.                                                   |
-| `weekStartsOn`        | `GhostDatePickerWeekday`                    | —              | Week start override (Sunday = `0`).                                                  |
+| Prop                  | Type                                        | Default        | Description                                                                                              |
+| --------------------- | ------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
+| `defaultOpen`         | `boolean`                                   | `false`        | Initial uncontrolled open state.                                                                         |
+| `defaultValue`        | `GhostDatePickerValue`                      | `null`         | Initial uncontrolled value and uncontrolled form-reset target.                                           |
+| `defaultVisibleMonth` | `CalendarDate`                              | —              | Month shown when the picker opens empty.                                                                 |
+| `disabled`            | `boolean`                                   | `false`        | Blocks all interaction and closes the calendar.                                                          |
+| `endName`             | `string`                                    | —              | Range end submission name override.                                                                      |
+| `form`                | `string`                                    | —              | External `<form>` id for submission, validation, and reset.                                              |
+| `format`              | `GhostDatePickerFormat`                     | —              | Synchronous display formatter; defaults to ISO `YYYY-MM-DD`.                                             |
+| `formatHint`          | `string`                                    | `"YYYY-MM-DD"` | Format description linked to every input.                                                                |
+| `invalid`             | `boolean`                                   | `false`        | Consumer-supplied invalid state (`external-invalid`).                                                    |
+| `isDateDisabled`      | `((date: CalendarDate) => boolean)`         | —              | Unavailable endpoint dates (focusable, not selectable).                                                  |
+| `locale`              | `string`                                    | —              | Calendar and formatting locale. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`. |
+| `maxValue`            | `CalendarDate`                              | —              | Inclusive upper bound.                                                                                   |
+| `minValue`            | `CalendarDate`                              | —              | Inclusive lower bound.                                                                                   |
+| `modelValue`          | `GhostDatePickerValue`                      | —              | Controlled committed value; `undefined` is uncontrolled, `null` is controlled empty.                     |
+| `name`                | `string`                                    | —              | Form name: `name` (single) or `name[start]` / `name[end]` (range).                                       |
+| `open`                | `boolean`                                   | —              | Controlled requested open state.                                                                         |
+| `parse`               | `GhostDatePickerParse`                      | —              | Synchronous parser; defaults to strict ISO `YYYY-MM-DD`.                                                 |
+| `readonly`            | `boolean`                                   | `false`        | Keeps text focusable and selectable but prevents editing, clearing, and opening.                         |
+| `required`            | `boolean`                                   | `false`        | Native required constraint on an empty committed value.                                                  |
+| `selectionMode`       | `GhostDatePickerSelectionMode`              | `"single"`     | `'single'` or `'range'`; fixed for the instance (remount with a new `key`).                              |
+| `startName`           | `string`                                    | —              | Range start submission name override.                                                                    |
+| `today`               | `CalendarDate`                              | —              | Explicit current date for SSR-safe "today" styling and focus fallback.                                   |
+| `validateRange`       | `GhostDatePickerValidateRange`              | —              | Whole-range business validation returning an error message or `null`.                                    |
+| `validationMessage`   | `((error: GhostDatePickerError) => string)` | —              | Localizes built-in error messages.                                                                       |
+| `weekStartsOn`        | `GhostDatePickerWeekday`                    | —              | Week start override (Sunday = `0`).                                                                      |
 
 | Slot      | Slot props                                                                                                                                                                 | Description        |
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
@@ -470,17 +473,17 @@ development, passing them logs [GHOST124](../warnings.md#ghost124).
 
 <!-- Source: packages/vue/manifests/ghost-date-picker-content.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                 | Type                                   | Default                | Description                                                             |
-| -------------------- | -------------------------------------- | ---------------------- | ----------------------------------------------------------------------- |
-| `closeLabel`         | `string`                               | `"Close date picker"`  | Accessible name of the built-in Close control.                          |
-| `endDateInstruction` | `string`                               | `"Choose an end date"` | Polite instruction announced after the first range activation.          |
-| `flip`               | `boolean \| GhostPopoverFlipOptions`   | `true`                 | Flip to the opposite side when overflowing.                             |
-| `offset`             | `boolean \| GhostPopoverOffsetOptions` | `4`                    | Distance or axis offsets between anchor and content.                    |
-| `placement`          | `Placement`                            | `"bottom-start"`       | Preferred placement relative to the input (or trigger).                 |
-| `portal`             | `boolean`                              | `true`                 | Teleport through `GhostPortal` when `true`; render inline when `false`. |
-| `portalTo`           | `GhostPortalTarget`                    | `"body"`               | Teleport target when `portal` is `true`.                                |
-| `shift`              | `boolean \| GhostPopoverShiftOptions`  | `true`                 | Shift along the cross axis to stay in view.                             |
-| `strategy`           | `Strategy`                             | `"absolute"`           | CSS positioning strategy.                                               |
+| Prop                 | Type                                   | Default                | Description                                                                                                      |
+| -------------------- | -------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `closeLabel`         | `string`                               | `"Close date picker"`  | Accessible name of the built-in Close control.                                                                   |
+| `endDateInstruction` | `string`                               | `"Choose an end date"` | Polite instruction announced after the first range activation.                                                   |
+| `flip`               | `boolean \| GhostPopoverFlipOptions`   | `true`                 | Flip to the opposite side when overflowing.                                                                      |
+| `offset`             | `boolean \| GhostPopoverOffsetOptions` | `4`                    | Distance or axis offsets between anchor and content.                                                             |
+| `placement`          | `Placement`                            | `"bottom-start"`       | Preferred placement relative to the input (or trigger).                                                          |
+| `portal`             | `boolean`                              | `true`                 | Teleport through `GhostPortal` when `true`; render inline when `false`.                                          |
+| `portalTo`           | `GhostPortalTarget`                    | —                      | Teleport target when `portal` is `true`. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
+| `shift`              | `boolean \| GhostPopoverShiftOptions`  | `true`                 | Shift along the cross axis to stay in view.                                                                      |
+| `strategy`           | `Strategy`                             | `"absolute"`           | CSS positioning strategy.                                                                                        |
 
 | Slot      | Slot props | Description                                                                      |
 | --------- | ---------- | -------------------------------------------------------------------------------- |

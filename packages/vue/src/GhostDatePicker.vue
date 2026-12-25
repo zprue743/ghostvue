@@ -9,6 +9,7 @@ import type {
 } from './control-error-bridge'
 import { isPickerDate, isPickerRange, toIsoDate } from './date-picker-value'
 import { useNativeFormReset } from './form-reset'
+import { useConfigLocale } from './ghost-config-provider'
 import {
   ghostDatePickerContextKey,
   type GhostDatePickerContext,
@@ -62,8 +63,11 @@ const props = withDefaults(
     isDateDisabled?: ((date: CalendarDate) => boolean) | undefined
     /** Whole-range business validation returning an error message or `null`. */
     validateRange?: GhostDatePickerValidateRange | undefined
-    /** Calendar and formatting locale. */
-    locale?: string
+    /**
+     * Locale for dates. When not set, the nearest `GhostConfigProvider` decides,
+     * then `'en-US'`.
+     */
+    locale?: string | undefined
     /** Week start override (Sunday = `0`). */
     weekStartsOn?: GhostDatePickerWeekday | undefined
     /** Explicit current date for SSR-safe "today" styling and focus fallback. */
@@ -105,7 +109,7 @@ const props = withDefaults(
     maxValue: undefined,
     isDateDisabled: undefined,
     validateRange: undefined,
-    locale: 'en-US',
+    locale: undefined,
     weekStartsOn: undefined,
     today: undefined,
     defaultVisibleMonth: undefined,
@@ -143,6 +147,8 @@ defineSlots<{
   }): unknown
 }>()
 
+const resolvedLocale = useConfigLocale(props)
+
 const { state: picker, clearValidationAttempted } = createGhostDatePickerState({
   selectionMode: () => props.selectionMode,
   modelValue: () => props.modelValue,
@@ -153,7 +159,7 @@ const { state: picker, clearValidationAttempted } = createGhostDatePickerState({
   maxValue: () => props.maxValue,
   isDateDisabled: () => props.isDateDisabled,
   validateRange: () => props.validateRange,
-  locale: () => props.locale,
+  locale: resolvedLocale,
   weekStartsOn: () => props.weekStartsOn,
   today: () => props.today,
   defaultVisibleMonth: () => props.defaultVisibleMonth,

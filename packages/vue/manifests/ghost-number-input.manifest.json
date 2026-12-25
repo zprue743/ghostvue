@@ -58,7 +58,7 @@
       "name": "locale",
       "type": "string",
       "required": false,
-      "description": "`Intl.NumberFormat` locale.",
+      "description": "`Intl.NumberFormat` locale. When not set, the nearest `GhostConfigProvider` decides, then the runtime default.",
       "deprecated": false
     },
     {

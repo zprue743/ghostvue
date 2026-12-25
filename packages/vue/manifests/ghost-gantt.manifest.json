@@ -40,9 +40,8 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "`Intl` locale for date text. Explicit so SSR and hydration format identically.",
+      "description": "`Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {

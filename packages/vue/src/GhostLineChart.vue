@@ -84,7 +84,7 @@ const props = withDefaults(
     yDomain: undefined,
     referenceLines: () => [],
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
     activatable: false,
     openedPoint: undefined,

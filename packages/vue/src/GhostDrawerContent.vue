@@ -9,6 +9,7 @@ import {
 } from 'vue'
 
 import { injectDialogPartsContext, useDialogContentPart } from './dialog-shared'
+import { useConfigField, usePortalDirection } from './ghost-config-provider'
 import {
   ghostDrawerContextKey,
   resolveDrawerDir,
@@ -44,8 +45,11 @@ const props = withDefaults(
       closeOnOutsideClick?: boolean | undefined
       /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
       portal?: boolean
-      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir' | 'role'>
   >(),
   {
@@ -56,7 +60,7 @@ const props = withDefaults(
     closeOnEscape: true,
     closeOnOutsideClick: undefined,
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -75,12 +79,21 @@ watch(
   { immediate: true },
 )
 
-const explicitDir = computed(() => props.dir ?? context.dir.value)
+const configuredDir = useConfigField('dir')
+const portalDirection = usePortalDirection(props)
+// A provider's direction counts as requested once the drawer leaves its place;
+// inline, the DOM around it decides after mount.
+const explicitDir = computed(
+  () => props.dir ?? context.dir.value ?? portalDirection().dir,
+)
 
-// Server render and the first client render agree on `explicitDir ?? 'ltr'`
+// Server render and the first client render agree on the requested direction
+// or the provider's, else `ltr`
 // (no DOM reads during setup), so hydration never mismatches. The DOM-based
 // resolution below runs after mount and only refines the value.
-const resolvedDir = shallowRef<GhostDrawerDirection>(explicitDir.value ?? 'ltr')
+const resolvedDir = shallowRef<GhostDrawerDirection>(
+  explicitDir.value ?? configuredDir.value ?? 'ltr',
+)
 
 // Focus scope, dismissable layer, scroll lock, inert isolation, ARIA linking,
 // and GHOST002/GHOST003 diagnostics are shared with GhostDialogContent.
@@ -102,6 +115,8 @@ const { attrs, presentElement, isPresent, contentAttrs, exposed } =
       return hooks
     },
   })
+
+const portalTo = useConfigField('portalTo', () => props.portalTo)
 
 let active = true
 onUnmounted(() => {
@@ -125,7 +140,7 @@ watch(
     presentElement,
     () => context.triggerElement.value,
     () => props.portal,
-    () => props.portalTo,
+    portalTo,
   ],
   () => {
     refreshDir()

@@ -209,8 +209,9 @@ nested in an RTL page. Where CSS `direction` disagrees with the nearest `dir`
 attribute, the keys follow CSS. Unless a component renders its `dir` prop as an
 attribute, an explicit value changes its keys and not its layout.
 
-Server rendering has no computed direction and uses `ltr` unless `dir` is
-explicit. A root that is not in the document has none either, so only its
+Server rendering has no computed direction. It uses an explicit `dir`, then the
+`dir` of the nearest [config provider](../components/config-provider.md), then
+`ltr`, and so does the first client render. A root that is not in the document has none either, so only its
 nearest `dir` attribute is read.
 
 Tree and Slider also render from direction (`data-dir`, thumb centering). They

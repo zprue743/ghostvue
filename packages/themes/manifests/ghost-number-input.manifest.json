@@ -48,7 +48,7 @@
       "name": "locale",
       "type": "string",
       "required": false,
-      "description": "Intl locale forwarded to the unstyled spinbutton.",
+      "description": "Intl locale forwarded to the unstyled spinbutton. When not set, the nearest `GhostConfigProvider` decides, then the runtime default.",
       "deprecated": false
     },
     {

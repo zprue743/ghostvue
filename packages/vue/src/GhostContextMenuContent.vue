@@ -24,6 +24,7 @@ import {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import { isFocusable } from './get-tabbable-elements'
 import { useContentPartId } from './registration-owner'
@@ -46,7 +47,11 @@ const props = withDefaults(
       shift?: boolean | GhostContextMenuShiftOptions
       strategy?: GhostContextMenuStrategy
       portal?: boolean
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -57,7 +62,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'fixed',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -235,9 +240,11 @@ watch(
   { flush: 'post' },
 )
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   return {
     ...attrs,
+    ...portalDirection(),
     // The template merges these two.
     class: undefined,
     style: undefined,

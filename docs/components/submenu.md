@@ -133,6 +133,9 @@ The components on this page also set `[aria-expanded]`; you can select on them t
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 See the [generated component references](/reference/) for models, styling
 hooks, and executable examples.
 
@@ -181,10 +184,10 @@ Renders the child's `role="menu"` surface.
 
 <!-- Source: packages/vue/manifests/ghost-submenu-content.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                | Default  | Description                            |
-| ---------- | ------------------- | -------- | -------------------------------------- |
-| `portal`   | `boolean`           | `false`  | Renders the child via a Vue teleport.  |
-| `portalTo` | `GhostPortalTarget` | `"body"` | Destination for a portaled child menu. |
+| Prop       | Type                | Default | Description                                                                                                    |
+| ---------- | ------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `portal`   | `boolean`           | `false` | Renders the child via a Vue teleport.                                                                          |
+| `portalTo` | `GhostPortalTarget` | —       | Destination for a portaled child menu. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
 
 | Slot      | Slot props | Description                                       |
 | --------- | ---------- | ------------------------------------------------- |

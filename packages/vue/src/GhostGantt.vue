@@ -11,6 +11,7 @@ import GhostDialogOverlay from './GhostDialogOverlay.vue'
 import GhostDialogTitle from './GhostDialogTitle.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { logGhostCode } from './dev-codes'
+import { useConfigLocale } from './ghost-config-provider'
 import { rangeDays } from './gantt-model'
 import type {
   GanttExposed,
@@ -73,7 +74,7 @@ const props = withDefaults(
     selectionMode: 'single',
     taskErrors: () => [],
     today: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
     messages: undefined,
   },
@@ -84,6 +85,7 @@ const emit = defineEmits<GhostGanttEmits>()
 const slots = defineSlots<GhostGanttSlots>()
 
 const attrs = useAttrs()
+const resolvedLocale = useConfigLocale(props)
 
 const baseId = useGhostId('ghost-gantt')
 
@@ -96,7 +98,7 @@ const gantt = useGanttController({
   selected: () => props.selected,
   selectionMode: () => props.selectionMode,
   taskErrors: () => props.taskErrors,
-  locale: () => props.locale,
+  locale: () => resolvedLocale.value,
   dir: () => props.dir,
   messages: () => props.messages,
   editorKey: () => baseId.value,
@@ -172,7 +174,7 @@ const dayLabels = computed(() => {
 })
 
 const monthLabels = computed(() => {
-  const formatter = new Intl.DateTimeFormat(props.locale, {
+  const formatter = new Intl.DateTimeFormat(resolvedLocale.value, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -680,7 +682,7 @@ defineExpose<GanttExposed>({
             <label :for="fieldId(field)">{{ fieldLabel(field) }}</label>
             <GhostDatePicker
               :model-value="fieldValue(field)"
-              :locale="props.locale"
+              :locale="resolvedLocale"
               :today="props.today"
               :invalid="gantt.fieldErrors.value[field] !== undefined"
               @update:model-value="gantt.setDraft(field, $event)"

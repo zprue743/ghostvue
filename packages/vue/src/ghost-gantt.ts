@@ -263,9 +263,9 @@ export interface GhostGanttProps {
   today?: CalendarDate | undefined
   /**
    * `Intl` locale for date text. Explicit so SSR and hydration format identically.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * Timeline and arrow direction. When omitted, read from the root's computed
    * `direction` in the browser.

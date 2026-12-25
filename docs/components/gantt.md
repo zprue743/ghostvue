@@ -476,24 +476,27 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[ari
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,
+and so do the target and direction of its overlays.
+
 <!-- @generated docs-api:vue/ghost-gantt begin -->
 
 <!-- Source: packages/vue/manifests/ghost-gantt.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                         | Default    | Description                                                                                           |
-| ----------------- | ---------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `defaultExpanded` | `'all' \| readonly string[]` | `"all"`    | Initial expanded parents when `expanded` is omitted.                                                  |
-| `dependencies`    | `readonly GanttDependency[]` | `"[]"`     | Finish-to-start links, rendered as supplied, including overlapping and dangling dependencies.         |
-| `dir`             | `GanttDirection`             | —          | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser. |
-| `expanded`        | `readonly string[]`          | —          | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                           |
-| `locale`          | `string`                     | `"en-US"`  | `Intl` locale for date text. Explicit so SSR and hydration format identically.                        |
-| `messages`        | `Partial<GanttMessages>`     | —          | Overrides for labels, descriptions, and announcements.                                                |
-| `range`           | `GanttRange`                 | Required   | Inclusive visible dates. Required so server and client markup agree.                                  |
-| `selected`        | `readonly string[]`          | —          | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                |
-| `selectionMode`   | `GanttSelectionMode`         | `"single"` | Used only when `selected` is bound.                                                                   |
-| `taskErrors`      | `readonly GanttTaskError[]`  | `"[]"`     | App-controlled messages; the chart never adds or clears entries.                                      |
-| `tasks`           | `readonly GanttTask[]`       | Required   | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.            |
-| `today`           | `CalendarDate`               | —          | Optional today marker. Never computed with `new Date()`.                                              |
+| Prop              | Type                         | Default    | Description                                                                                                                                             |
+| ----------------- | ---------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultExpanded` | `'all' \| readonly string[]` | `"all"`    | Initial expanded parents when `expanded` is omitted.                                                                                                    |
+| `dependencies`    | `readonly GanttDependency[]` | `"[]"`     | Finish-to-start links, rendered as supplied, including overlapping and dangling dependencies.                                                           |
+| `dir`             | `GanttDirection`             | —          | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                                                   |
+| `expanded`        | `readonly string[]`          | —          | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                                             |
+| `locale`          | `string`                     | —          | `Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`. |
+| `messages`        | `Partial<GanttMessages>`     | —          | Overrides for labels, descriptions, and announcements.                                                                                                  |
+| `range`           | `GanttRange`                 | Required   | Inclusive visible dates. Required so server and client markup agree.                                                                                    |
+| `selected`        | `readonly string[]`          | —          | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                                                                  |
+| `selectionMode`   | `GanttSelectionMode`         | `"single"` | Used only when `selected` is bound.                                                                                                                     |
+| `taskErrors`      | `readonly GanttTaskError[]`  | `"[]"`     | App-controlled messages; the chart never adds or clears entries.                                                                                        |
+| `tasks`           | `readonly GanttTask[]`       | Required   | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                                              |
+| `today`           | `CalendarDate`               | —          | Optional today marker. Never computed with `new Date()`.                                                                                                |
 
 | Event         | Payload            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

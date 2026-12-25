@@ -24,10 +24,14 @@ const props = withDefaults(
   defineProps<
     {
       portal?: boolean
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
-  { portal: false, portalTo: 'body' },
+  { portal: false, portalTo: undefined },
 )
 defineSlots<{ default(): unknown }>()
 defineOptions({ inheritAttrs: false })
