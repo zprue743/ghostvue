@@ -27,7 +27,7 @@ function runAction(name: string): void {
         </div>
       </template>
 
-      <GhostToolbar label="Document formatting" class="toolbar-showcase__bar">
+      <GhostToolbar label="Document formatting">
         <GhostButton
           size="sm"
           variant="outline"
@@ -95,10 +95,6 @@ function runAction(name: string): void {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-xs);
   line-height: var(--ghost-type-line-normal);
-}
-
-.toolbar-showcase__bar {
-  flex-wrap: wrap;
 }
 
 @container ghost-demo (min-width: 28rem) {

@@ -240,6 +240,87 @@ test.describe('docs CommandPalette guide', () => {
     }
   })
 
+  test('async search never opens an outdated page, by key or pointer, and can retry', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(
+        `${playground.url}/examples.html?id=${encodeURIComponent(ASYNC_ID)}`,
+      )
+      const root = page.getByTestId('ghost-example-preview')
+      const trigger = root.getByRole('button', { name: 'Search pages' })
+      const opened = root.locator('output')
+      const dialog = page.getByRole('dialog', { name: 'Search pages' })
+      const input = page.getByRole('combobox', { name: 'Search pages' })
+      const listbox = dialog.getByRole('listbox')
+      const roadmap = dialog.getByRole('option', { name: 'Roadmap Product' })
+      const axe = async () => {
+        const results = await new AxeBuilder({ page })
+          .include('[role="dialog"]')
+          .analyze()
+        expect(results.violations).toEqual([])
+      }
+
+      // "z" matches nothing, so the highlighted Roadmap is outdated at once.
+      await trigger.click()
+      await expect(input).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expectActive(page, input, 'Roadmap Product')
+      await page.keyboard.press('z')
+      await page.keyboard.press('Enter')
+      await expect(listbox).toHaveAttribute('aria-busy', 'true')
+      await expect(roadmap).toHaveAttribute('aria-disabled', 'true')
+      await expect(input).not.toHaveAttribute('aria-activedescendant')
+      await roadmap.dispatchEvent('click')
+      await axe()
+      await expect(dialog.getByRole('option')).toHaveCount(0)
+      await expect(dialog).toBeVisible()
+      await expect(input).toBeFocused()
+      await expect(opened).toHaveText('Nothing yet')
+
+      // Once the results settle, the same keys open exactly one page.
+      await page.keyboard.press('Backspace')
+      await expect(dialog.getByRole('option')).toHaveCount(6)
+      await expect(listbox).not.toHaveAttribute('aria-busy')
+      await page.keyboard.press('ArrowDown')
+      await expectActive(page, input, 'Roadmap Product')
+      await page.keyboard.press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(opened).toHaveText('Roadmap')
+      await expect(trigger).toBeFocused()
+
+      // A failed search offers only the local retry, which keeps the palette.
+      await root
+        .getByRole('switch', { name: 'Fail searches until I retry' })
+        .press('Space')
+      await trigger.click()
+      await expect(input).toBeFocused()
+      await input.pressSequentially('pric')
+      await expect(dialog.getByRole('option')).toHaveCount(1)
+      await expect(dialog.locator('[data-part="announcer"]')).toHaveText(
+        'Search failed. Try again is available.',
+      )
+      await axe()
+      await page.keyboard.press('ArrowDown')
+      await expectActive(page, input, 'Try again')
+      await page.keyboard.press('Enter')
+      await expect(
+        dialog.getByRole('option', { name: 'Pricing experiments Growth' }),
+      ).toBeVisible()
+      await expect(input).toBeFocused()
+      await expect(opened).toHaveText('Roadmap')
+      await page.keyboard.press('ArrowDown')
+      await expectActive(page, input, 'Pricing experiments Growth')
+      await page.keyboard.press('Enter')
+      await expect(dialog).toBeHidden()
+      await expect(opened).toHaveText('Pricing experiments')
+      await expect(trigger).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('the source disclosure teaches the themed shortcut and async search', async ({
     page,
   }) => {
@@ -261,6 +342,7 @@ test.describe('docs CommandPalette guide', () => {
       await expect(search).toContainText("} from '@ghostvue/themes'")
       await expect(search).toContainText('useGhostCommandPaletteAsyncSearch')
       await expect(search).toContainText('isLatest(requestId)')
+      await expect(search).toContainText(':disabled="loading"')
       await expect(search).toContainText('GhostCommandPaletteEmpty')
       await expect(search).not.toContainText('@ghostvue/vue')
     } finally {

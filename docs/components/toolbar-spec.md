@@ -107,7 +107,9 @@ touch `document`.
 Themed `@ghostvue/themes` `GhostToolbar` wraps the unstyled component. Same
 behavioral props; no extra visual props. Default CSS is a wrapping flex
 container with a small gap: a horizontal bar centers its items, and a vertical
-bar stretches them and sizes to its widest item. The themed root sits inside a
+bar stretches them and sizes to its widest item. A plain `role="group"` child
+(one without `data-part`) lays out its items the same way, and a wider gap sets
+it apart from its neighbors. The themed root sits inside a
 `display: contents` scope `span`; fallthrough attributes still reach the
 toolbar root.
 

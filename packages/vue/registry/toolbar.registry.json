@@ -25,6 +25,12 @@
       "layer": "themed"
     },
     {
+      "id": "toolbar/deployment-actions",
+      "title": "Grouped actions",
+      "description": "Themed action row with two labeled groups that wrap on a narrow screen and a disabled action the arrow keys skip.",
+      "layer": "themed"
+    },
+    {
       "id": "toolbar/basic",
       "title": "Basic",
       "description": "Horizontal action bar with roving focus among buttons.",

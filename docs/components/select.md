@@ -83,7 +83,10 @@ By default, `GhostSelectValue` joins selected option labels in model order with
 In native forms, `multiple` submits one repeated `FormData` entry per selected
 value (`new FormData(form).getAll(name)`), submits nothing (`[]`) when empty,
 and validates `required` when at least one non-empty value is present. Calling
-`form.reset()` restores a copy of `defaultValue` (or `[]`).
+`form.reset()` restores a copy of `defaultValue` (or `[]`). An empty multiple
+combobox submits one empty string instead, so check
+[what choice controls submit](./form.md#native-form-entries) before you replace
+one with the other.
 
 ### Choosing a multiple-selection control {#one-value-per-select}
 
@@ -108,8 +111,9 @@ when the label should truncate. A placeholder is muted. Keyboard focus
 and the open state share the focus ring, an `aria-invalid` trigger gets the
 danger border, and a disabled trigger uses the disabled action tokens. Hover
 changes only colors, so the control never shifts. In the list, long option
-labels wrap, hovered options get a muted fill, and the selected option is
-muted and medium weight.
+labels wrap and hovered options get a light tint. The selected option has a
+muted fill, medium weight and a bar at its start edge, so it stays easy to find
+while you point at another row.
 
 ### List size and position {#list-size-and-position}
 

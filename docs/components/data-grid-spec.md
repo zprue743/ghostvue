@@ -70,10 +70,11 @@ unresolvedQuestions: []
 > error from widening its column. See the
 > [Column hooks amendment](#grid-column-hooks-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** typing on a cell starts
-> its editor, and a cell can hold buttons, selects and other controls without
-> adding `Tab` stops. Both are opt-in. See the
-> [Cell entry amendment](#grid-cell-entry-amendment).
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743, not
+> implemented yet): typing on a cell starts its editor, and a cell can hold
+> buttons, selects and other controls without adding `Tab` stops. Both are
+> opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
 
 ## Purpose and user problems
 
@@ -2258,13 +2259,14 @@ The build PR adds:
   Firefox and VoiceOver + Safari review before `stable` covers reading an
   end-aligned column.
 
-## Cell entry amendment (proposed) {#grid-cell-entry-amendment}
+## Cell entry amendment (approved) {#grid-cell-entry-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-25, not approved.** Nothing here changes
-> `GhostDataGrid` until zprue743 approves it and each part ships as its own
-> change. Until then [G3 and G4](#grid-keyboard-decisions) and the
-> [non-goals](#non-goals) describe the grid. An approval covers the
+> **Approved 2026-12-25** by @zprue743 in [PR
+> #1111](https://github.com/zprue743/ghostvue/pull/1111), not implemented yet.
+> Each part ships as its own change. Until then
+> [G3 and G4](#grid-keyboard-decisions) and the
+> [non-goals](#non-goals) describe the grid. The approval covers the
 > two additions below, not the [ideas left on hold](#grid-cell-entry-on-hold).
 
 ### What was considered {#grid-cell-entry-considered}
@@ -2522,7 +2524,7 @@ were not tried.
 
 ### Ideas left on hold {#grid-cell-entry-on-hold}
 
-An approval of this amendment does not cover these. Each needs its own decision.
+The approval of this amendment does not cover these. Each needs its own decision.
 
 | Idea                                  | Why it waits                                                                                                                                                                                         |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2555,11 +2557,13 @@ An approval of this amendment does not cover these. Each needs its own decision.
 - An app that already renders controls in cells sees no change until it sets
   `controls`. To move over, it sets `controls: true` and binds
   `controlTabindex`.
-- On approval, G3 and G4, the non-goals for embedded widgets, type-to-edit and
+- As each part ships, G3 and G4, the non-goals for embedded widgets, type-to-edit and
   clear-on-`Delete`, and [Unhandled keys](#grid-keyboard-unhandled-keys) point
   here. G5 stays.
 
 ### Decisions for maintainer review {#grid-cell-entry-decisions}
+
+Resolved 2026-12-25: accepted as written.
 
 1. **GC1: type to edit is opt-in.** Not chosen: on by default, because it would
    take letters from page shortcuts in apps that upgrade.

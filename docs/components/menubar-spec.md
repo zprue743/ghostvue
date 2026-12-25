@@ -178,7 +178,9 @@ Item, group, label, separator, checkbox, and radio parts match
 
 - At most one `GhostMenubarMenu` is open at a time; opening another closes the rest.
   When several start open, the first one stays open.
-- Binary open/closed per menu; content mounts with `v-if="open"`.
+- Binary open/closed per menu; content renders while open and, after closing, while
+  its own [exit motion](/specs/presence#menu-list-exits) runs. A menu that another
+  one replaces goes at once.
 - `data-state` on triggers and content; `data-part` hooks on all parts.
 
 ## Consumer data

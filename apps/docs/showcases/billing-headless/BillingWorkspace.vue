@@ -36,6 +36,7 @@ import {
   GhostSelectTrigger,
   GhostSelectValue,
   GhostSwitch,
+  GhostToolbar,
   defineDataTableColumns,
   useGhostToast,
   type DataTableRowId,
@@ -589,8 +590,8 @@ function exportInvoices(): void {
         <h2 id="ledger-workspace-title">Invoices</h2>
         <p>Review balances, collect payments, and manage refunds.</p>
       </div>
-      <div class="ledger-workspace__actions">
-        <div class="ledger-shortcuts">
+      <GhostToolbar class="ledger-workspace__actions" label="Invoice tools">
+        <div class="ledger-shortcuts" role="group" aria-label="Preferences">
           <label :for="`${prefix}-shortcuts`">Single-key shortcuts</label>
           <GhostSwitch
             :id="`${prefix}-shortcuts`"
@@ -600,7 +601,7 @@ function exportInvoices(): void {
         <GhostButton data-variant="outline" @click="exportInvoices"
           >Export CSV</GhostButton
         >
-      </div>
+      </GhostToolbar>
     </header>
 
     <div
@@ -799,16 +800,21 @@ function exportInvoices(): void {
           </template>
           <template #bulkActions="{ selectedCount, clearSelection }">
             <span>{{ selectionSummary(selectedCount) }}</span>
-            <GhostButton
-              data-variant="outline"
-              :aria-disabled="!payableIds.length"
-              :aria-keyshortcuts="singleKeyShortcuts ? 'M' : undefined"
-              @click="markPaid"
-              >Mark paid</GhostButton
+            <GhostToolbar
+              class="ledger-bulk-actions"
+              label="Selected invoice actions"
             >
-            <GhostButton data-variant="ghost" @click="clearSelection"
-              >Clear selection</GhostButton
-            >
+              <GhostButton
+                data-variant="outline"
+                :aria-disabled="!payableIds.length"
+                :aria-keyshortcuts="singleKeyShortcuts ? 'M' : undefined"
+                @click="markPaid"
+                >Mark paid</GhostButton
+              >
+              <GhostButton data-variant="ghost" @click="clearSelection"
+                >Clear selection</GhostButton
+              >
+            </GhostToolbar>
           </template>
           <template #id="{ row, value }">
             <GhostButton

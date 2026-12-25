@@ -92,7 +92,8 @@ the input. A required field alone does not block submission: set `required` and
 **Labels** sets `multiple`. The value is a `string[]`; choosing an option with
 `Enter` or a click toggles it without closing the list or clearing the query,
 and the form submits one `labels` entry per selected value. With no labels, the
-form still submits one empty `labels` entry. The example shows the selection
+form still submits one empty `labels` entry, unlike an empty multiple select; see
+[what choice controls submit](./form.md#native-form-entries). The example shows the selection
 as badges outside the input, because in multiple mode the input holds only the
 query. Use [`GhostSelect` with `multiple`](./select.md#multiple-selection) when
 you do not need text filtering, or a multiple combobox when people filter by typing.
@@ -172,6 +173,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboboxOption`  | `data-state="active"`               | The option is highlighted (aria-activedescendant) and not selected.                                                                                                            |
 | `GhostComboboxOption`  | `data-state="disabled"`             | The option is disabled and neither selected nor highlighted.                                                                                                                   |
 | `GhostComboboxOption`  | `data-highlighted` (presence)       | Present while the option is highlighted, whether or not it is selected.                                                                                                        |
+| `GhostComboboxTrigger` | `data-part="trigger"`               | The button that opens and closes the listbox.                                                                                                                                  |
+| `GhostComboboxTrigger` | `data-state="open"`                 | The listbox is open.                                                                                                                                                           |
+| `GhostComboboxTrigger` | `data-state="closed"`               | The listbox is closed.                                                                                                                                                         |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 
