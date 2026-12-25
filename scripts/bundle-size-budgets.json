@@ -65,7 +65,7 @@
   "@ghostvue/vue:GhostContextMenuRadioItem": 1100,
   "@ghostvue/vue:GhostContextMenuSeparator": 600,
   "@ghostvue/vue:GhostContextMenuTrigger": 2200,
-  "@ghostvue/vue:GhostDataGrid": 6400,
+  "@ghostvue/vue:GhostDataGrid": 7100,
   "@ghostvue/vue:GhostDataTable": 9100,
   "@ghostvue/vue:GhostDataTablePreset": 16100,
   "@ghostvue/vue:GhostDataTableTable": 3800,
