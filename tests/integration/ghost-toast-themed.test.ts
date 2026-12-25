@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, ref, type VNodeChild } from 'vue'
+import { defineComponent, h, ref, shallowReactive, type VNodeChild } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
@@ -16,6 +16,7 @@ import {
 import {
   GhostToast,
   type GhostToastExposed,
+  type GhostToastTone,
 } from '../../packages/themes/src/ghost-toast'
 import {
   GhostToastViewport,
@@ -72,6 +73,18 @@ function mountThemed(options: HarnessOptions = {}) {
       return captured
     },
   }
+}
+
+/** Themed stack whose `toast` slot picks each toast's tone by id. */
+function mountToned(toneFor: (id: string) => GhostToastTone | undefined) {
+  return mountThemed({
+    viewportSlots: {
+      toast: ({ toast }: GhostToastViewportItemSlotProps) =>
+        h(GhostToast, { toast, tone: toneFor(toast.id) }, () =>
+          h(GhostToastTitle, null, () => toast.title),
+        ),
+    },
+  })
 }
 
 function region(): HTMLElement {
@@ -260,6 +273,105 @@ describe('themed GhostToastViewport', () => {
     )
   })
 
+  it.each(['success', 'warning'] as const)(
+    'renders an explicit %s tone on default and error records',
+    async (tone) => {
+      const { api } = mountToned(() => tone)
+      await flushPromises()
+
+      api.toast({ id: 'default', title: 'Default' })
+      api.toast({ id: 'error', type: 'error', title: 'Error' })
+      await flushPromises()
+
+      const [plain, error] = toastRoots()
+      expect(plain?.getAttribute('data-tone')).toBe(tone)
+      expect(plain?.hasAttribute('data-type')).toBe(false)
+      expect(error?.getAttribute('data-tone')).toBe(tone)
+      expect(error?.getAttribute('data-type')).toBe('error')
+      for (const root of [plain, error]) {
+        expect(root?.hasAttribute('role')).toBe(false)
+      }
+    },
+  )
+
+  it('omits data-tone for an explicit neutral tone, even on an error record', async () => {
+    const { api } = mountToned(() => 'neutral')
+    await flushPromises()
+    api.toast({ id: 'default', title: 'Default' })
+    api.toast({ id: 'error', type: 'error', title: 'Error' })
+    await flushPromises()
+    for (const root of toastRoots()) {
+      expect(root.hasAttribute('data-tone')).toBe(false)
+    }
+  })
+
+  it.each(['success', 'warning'] as const)(
+    'keeps persistence on type, not on the %s tone',
+    async (tone) => {
+      vi.useFakeTimers()
+      const { api } = mountToned(() => tone)
+      await flushPromises()
+
+      api.toast({ id: 'default', title: 'Default' })
+      api.toast({ id: 'error', type: 'error', title: 'Error' })
+      await flushPromises()
+
+      vi.advanceTimersByTime(7_999)
+      await flushPromises()
+      expect(toastRoots()).toHaveLength(2)
+      vi.advanceTimersByTime(1)
+      await flushPromises()
+      expect(toastRoots().map((root) => root.textContent)).toEqual(['Error'])
+      vi.advanceTimersByTime(60_000)
+      await flushPromises()
+      expect(toastRoots()).toHaveLength(1)
+    },
+  )
+
+  it.each(['success', 'warning'] as const)(
+    'keeps announcement on urgency, not on the %s tone',
+    async (tone) => {
+      const { api } = mountToned(() => tone)
+      await flushPromises()
+      const announced = () =>
+        ['polite', 'assertive'].map(
+          (region) =>
+            document.querySelector(`[data-part="announcer-${region}"]`)
+              ?.textContent,
+        )
+
+      api.toast({ title: 'Saved' })
+      await flushPromises()
+      // The tone is not part of the announced string.
+      expect(announced()).toEqual(['Saved', ''])
+
+      api.toast({ title: 'Connection lost', urgency: 'urgent' })
+      await flushPromises()
+      expect(announced()[1]).toBe('Connection lost')
+      expect(announced()[0]).not.toContain('Connection lost')
+    },
+  )
+
+  it('patches the same element when the app changes a tone', async () => {
+    const tones = shallowReactive(new Map<string, GhostToastTone>())
+    const { api } = mountToned((id) => tones.get(id))
+    await flushPromises()
+
+    tones.set('backup', 'warning')
+    api.toast({ id: 'backup', title: 'Backup running late' })
+    api.toast({ id: 'other', title: 'Other' })
+    await flushPromises()
+    const [backup, other] = toastRoots()
+    expect(backup?.getAttribute('data-tone')).toBe('warning')
+    // No entry: the default from `type` still applies.
+    expect(other?.hasAttribute('data-tone')).toBe(false)
+
+    tones.set('backup', 'success')
+    await flushPromises()
+    expect(toastRoots()[0]).toBe(backup)
+    expect(backup?.getAttribute('data-tone')).toBe('success')
+  })
+
   it('forwards a consumer default slot that replaces the whole stack', async () => {
     const { api } = mountThemed({
       viewportSlots: {
@@ -320,4 +432,60 @@ describe('ghost-toast.css', () => {
     expect(forcedColors).toBeGreaterThan(-1)
     expect(css).toContain('CanvasText')
   })
+  it.each(['success', 'warning'] as const)(
+    'maps the %s tone to its status tokens and no action-tone token',
+    async (tone) => {
+      const css = stripComments(
+        await readFile(
+          resolve(process.cwd(), 'packages/themes/src/ghost-toast.css'),
+          'utf8',
+        ),
+      )
+      const rule = new RegExp(
+        String.raw`\.ghost-toast\[data-tone='${tone}'\],\s*` +
+          String.raw`\.ghost-toast\[data-themed\]\[data-tone='${tone}'\]\s*\)\s*\{([^}]*)\}`,
+      ).exec(css)
+      if (!rule?.[1]) throw new Error(`Missing ${tone} tone rule`)
+      const declarations = Object.fromEntries(
+        rule[1]
+          .split(';')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => line.split(/:\s*/)),
+      ) as Record<string, string>
+      const token = (name: string) => `var(--ghost-status-${tone}-${name})`
+      // Only private wiring, so forced colors and consumer CSS still win.
+      expect(declarations).toEqual({
+        // Surface: status fg on status bg with the status border.
+        '--_ghost-toast-background': token('bg'),
+        '--_ghost-toast-border-color': token('border'),
+        '--_ghost-toast-color': token('fg'),
+        '--_ghost-toast-description-color': token('fg'),
+        // Solid reads these three: the same pair swapped.
+        '--_ghost-toast-tone-color': token('fg'),
+        '--_ghost-toast-tone-contrast': token('bg'),
+        '--_ghost-toast-tone-border': token('fg'),
+      })
+
+      const flat = new RegExp(
+        String.raw`\[data-tone='${tone}'\][^{]*\[data-variant='solid'\][^{]*\{\s*--_ghost-toast-fill: none;\s*\}`,
+      ).exec(css)
+      if (!flat) throw new Error(`Missing flat solid ${tone} rule`)
+
+      // Every selector has zero specificity, so source order decides: the
+      // tone beats the generic toned tint, solid beats the tone, the flat fill
+      // beats the solid gradient, and forced colors beat all of them.
+      const order = [
+        css.indexOf('.ghost-toast[data-themed][data-tone]\n'),
+        rule.index,
+        css.indexOf(
+          '--_ghost-toast-fill: var(--ghost-gradient-action-neutral)',
+        ),
+        flat.index,
+        css.indexOf('@media (forced-colors: active)'),
+      ]
+      expect(order).not.toContain(-1)
+      expect([...order].sort((a, b) => a - b)).toEqual(order)
+    },
+  )
 })

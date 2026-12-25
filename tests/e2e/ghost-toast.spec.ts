@@ -343,6 +343,318 @@ test.describe('themed GhostToast @component:GhostToast', () => {
   })
 })
 
+test.describe('GhostToast status tones @component:GhostToast', () => {
+  const themes = ['default', 'calm', 'vibrant', 'mono'] as const
+  const modes = ['light', 'dark'] as const
+
+  async function openStatusTones(
+    page: Page,
+    playgroundUrl: string,
+    host: { theme?: (typeof themes)[number]; mode?: (typeof modes)[number] },
+  ) {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'toast/status-tones',
+      host,
+    )
+    await page.addStyleTag({
+      content: '.ghost-toast, .ghost-toast * { transition: none !important; }',
+    })
+    return preview
+  }
+
+  test('the tone follows the toast id, stays visual only, and passes axe', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    const preview = await openStatusTones(page, playgroundUrl, {})
+    const region = preview.getByRole('region', {
+      name: 'Workspace notifications',
+    })
+    const polite = page.locator('[data-part="announcer-polite"]')
+    const saved = toasts(page).filter({ hasText: 'Changes saved' })
+    const storage = toasts(page).filter({ hasText: 'Storage almost full' })
+
+    await preview.getByRole('button', { name: 'Save changes' }).click()
+    await expect(saved).toHaveAttribute('data-tone', 'success')
+    await expect(polite).toHaveText(
+      'Changes saved Everyone in the workspace sees the new version.',
+    )
+    const upload = preview.getByRole('button', { name: 'Upload video' })
+    await upload.click()
+    await expect(storage).toHaveAttribute('data-tone', 'warning')
+    await expect(polite).toHaveText(
+      'Storage almost full The video uploaded, but only 200 MB is left.',
+    )
+    await expect(page.locator('[data-part="announcer-assertive"]')).toHaveText(
+      '',
+    )
+    await expect(region).toBeVisible()
+    await expectNoAxeViolations(page)
+
+    // The action, not the tone, keeps the warning on screen.
+    await page.mouse.move(0, 0)
+    await page.clock.runFor(20_000)
+    await expect(saved).toHaveCount(0)
+    await expect(storage).toBeVisible()
+
+    await storage.getByRole('button', { name: 'Free up space' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(toasts(page)).toHaveCount(0)
+    await expect(upload).toBeFocused()
+
+    // onDismiss removed the entry; a new save gets its tone again.
+    await preview.getByRole('button', { name: 'Save changes' }).click()
+    await expect(saved).toHaveAttribute('data-tone', 'success')
+  })
+
+  // An inline stack takes its width from the window by default, so a padded
+  // container on a phone used to cut off the close button.
+  for (const [id, trigger] of [
+    ['toast/status-tones', 'Upload video'],
+    ['toast-viewport/inline-section', 'Invite member'],
+  ] as const) {
+    test(`${id} keeps the inline stack inside a narrow container`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 800 })
+      const preview = await waitForExamplePreview(page, playgroundUrl, id)
+      await preview.getByRole('button', { name: trigger }).click()
+      await expect(toasts(page)).toHaveCount(1)
+      const overflow = await toasts(page)
+        .first()
+        .evaluate((root) => {
+          const container = root.closest(
+            '[data-part="viewport"]',
+          )?.parentElement
+          if (!container) throw new Error('Expected an inline viewport')
+          return (
+            root.getBoundingClientRect().right -
+            container.getBoundingClientRect().right
+          )
+        })
+      expect(overflow).toBeLessThanOrEqual(0.5)
+    })
+  }
+
+  for (const theme of themes) {
+    for (const mode of modes) {
+      test(`success and warning toasts meet contrast in ${theme} ${mode}`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        const preview = await openStatusTones(page, playgroundUrl, {
+          theme,
+          mode,
+        })
+        await preview.getByRole('button', { name: 'Upload video' }).click()
+        const toast = toasts(page).first()
+        const action = toast.getByRole('button', { name: 'Free up space' })
+        await expect(toast).toHaveAttribute('data-tone', 'warning')
+        // Tab first, so the focused action matches :focus-visible.
+        await page.keyboard.press('Tab')
+        await action.focus()
+        await expect(action).toHaveCSS('outline-style', 'solid')
+        await page.mouse.move(0, 0)
+
+        for (const tone of ['success', 'warning'] as const) {
+          for (const variant of ['surface', 'solid'] as const) {
+            // This toast has every part, so drive the recipe hooks on it.
+            const ratios = await toast.evaluate(
+              (root, hooks) => {
+                root.setAttribute('data-tone', hooks.tone)
+                if (hooks.variant === 'surface')
+                  root.removeAttribute('data-variant')
+                else root.setAttribute('data-variant', hooks.variant)
+
+                const context = document
+                  .createElement('canvas')
+                  .getContext('2d')
+                if (!context)
+                  throw new Error('Canvas is required to resolve CSS colors')
+                const paint = (value: string) => {
+                  context.fillStyle = value
+                  context.fillRect(0, 0, 1, 1)
+                  return context.getImageData(0, 0, 1, 1).data
+                }
+                const color = (value: string) => {
+                  context.clearRect(0, 0, 1, 1)
+                  return paint(value)
+                }
+                const luminance = (rgba: Uint8ClampedArray) => {
+                  const linear = (channel = 0) => {
+                    const value = channel / 255
+                    return value <= 0.04045
+                      ? value / 12.92
+                      : ((value + 0.055) / 1.055) ** 2.4
+                  }
+                  return (
+                    0.2126 * linear(rgba[0]) +
+                    0.7152 * linear(rgba[1]) +
+                    0.0722 * linear(rgba[2])
+                  )
+                }
+                const part = (name: string) => {
+                  const element = root.querySelector(`[data-part="${name}"]`)
+                  if (!element) throw new Error(`Expected a toast ${name}`)
+                  return getComputedStyle(element)
+                }
+                const style = getComputedStyle(root)
+                const fill = luminance(color(style.backgroundColor))
+                const ratio = (value: string) => {
+                  const foreground = luminance(color(value))
+                  return (
+                    (Math.max(foreground, fill) + 0.05) /
+                    (Math.min(foreground, fill) + 0.05)
+                  )
+                }
+                const button = part('action')
+                // The halo is the first color of the focus box-shadow.
+                const halo = /^(?:[a-z]+\([^()]*\)|#\w+)/.exec(
+                  button.boxShadow,
+                )?.[0]
+                if (!halo) throw new Error('Expected a focus halo')
+                return {
+                  image: style.backgroundImage,
+                  fillAlpha: color(style.backgroundColor)[3],
+                  title: ratio(part('title').color),
+                  description: ratio(part('description').color),
+                  action: ratio(button.color),
+                  close: ratio(part('close').color),
+                  border: ratio(button.borderTopColor),
+                  borderAlpha: color(button.borderTopColor)[3],
+                  outline: ratio(button.outlineColor),
+                  halo: ratio(halo),
+                }
+              },
+              { tone, variant },
+            )
+            const label = `${theme} ${mode} ${tone} ${variant}`
+            test.info().annotations.push({
+              type: label,
+              description: JSON.stringify(ratios),
+            })
+            expect.soft(ratios.image, `${label} gradient`).toBe('none')
+            expect.soft(ratios.fillAlpha, `${label} fill opacity`).toBe(255)
+            for (const text of [
+              'title',
+              'description',
+              'action',
+              'close',
+            ] as const) {
+              expect
+                .soft(ratios[text], `${label} ${text}`)
+                .toBeGreaterThanOrEqual(4.5)
+            }
+            expect.soft(ratios.borderAlpha, `${label} border opacity`).toBe(255)
+            expect
+              .soft(ratios.border, `${label} action border`)
+              .toBeGreaterThanOrEqual(3)
+            // The two-color indicator: the outline carries focus on surface,
+            // the halo carries it on the solid fill.
+            expect
+              .soft(
+                variant === 'surface' ? ratios.outline : ratios.halo,
+                `${label} focus indicator`,
+              )
+              .toBeGreaterThanOrEqual(3)
+          }
+        }
+      })
+    }
+  }
+
+  for (const mode of modes) {
+    test(`tones stay distinct from neutral and danger in mono ${mode}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await openStatusTones(page, playgroundUrl, {
+        theme: 'mono',
+        mode,
+      })
+      await preview.getByRole('button', { name: 'Upload video' }).click()
+      // Mono has a grey accent, so only the status tokens tell these apart.
+      const resolved = await toasts(page)
+        .first()
+        .evaluate((root) =>
+          ['neutral', 'success', 'warning', 'danger'].map((tone) => {
+            const sample = root.cloneNode(true) as HTMLElement
+            if (tone === 'neutral') sample.removeAttribute('data-tone')
+            else sample.setAttribute('data-tone', tone)
+            root.after(sample)
+            const { backgroundColor, color } = getComputedStyle(sample)
+            const colors = { tone, fill: backgroundColor, text: color }
+            sample.remove()
+            return colors
+          }),
+        )
+      expect(new Set(resolved.map(({ fill }) => fill)).size).toBe(4)
+      // Danger keeps the surface text color of neutral on its soft tint, so
+      // the four tones have three text colors.
+      const [neutral, success, warning, danger] = resolved.map(
+        ({ text }) => text,
+      )
+      expect(danger).toBe(neutral)
+      expect(new Set([neutral, success, warning]).size).toBe(3)
+    })
+  }
+
+  test('renders system colors with no gradient under forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await openStatusTones(page, playgroundUrl, {})
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'reduce' })
+    await preview.getByRole('button', { name: 'Upload video' }).click()
+    const toast = toasts(page).first()
+    await expect(toast).toBeVisible()
+    for (const tone of ['success', 'warning'] as const) {
+      for (const variant of ['surface', 'solid'] as const) {
+        const colors = await toast.evaluate(
+          (root, hooks) => {
+            root.setAttribute('data-tone', hooks.tone)
+            if (hooks.variant === 'surface')
+              root.removeAttribute('data-variant')
+            else root.setAttribute('data-variant', hooks.variant)
+            const probe = document.createElement('div')
+            probe.style.cssText = 'background-color: Canvas; color: CanvasText'
+            document.body.append(probe)
+            const system = getComputedStyle(probe)
+            const style = getComputedStyle(root)
+            const description = root.querySelector('[data-part="description"]')
+            if (!description) throw new Error('Expected a description')
+            const result = {
+              actual: [
+                style.backgroundColor,
+                style.color,
+                style.borderTopColor,
+                getComputedStyle(description).color,
+                style.backgroundImage,
+              ],
+              expected: [
+                system.backgroundColor,
+                system.color,
+                system.color,
+                system.color,
+                'none',
+              ],
+            }
+            probe.remove()
+            return result
+          },
+          { tone, variant },
+        )
+        expect(colors.actual, `${tone} ${variant}`).toEqual(colors.expected)
+      }
+    }
+  })
+})
+
 test.describe('toast/themed stack', { tag: ['@visual'] }, () => {
   test.use({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 })
 
@@ -364,6 +676,29 @@ test.describe('toast/themed stack', { tag: ['@visual'] }, () => {
       await expect(toasts(page)).toHaveCount(2)
       await page.mouse.move(0, 0)
       await expect(region).toHaveScreenshot(`toast-themed-stack-${mode}.png`)
+    }
+  })
+  test('toast/status-tones stack matches snapshots in light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.clock.install()
+    for (const mode of ['light', 'dark'] as const) {
+      await waitForExamplePreview(page, playgroundUrl, 'toast/status-tones', {
+        mode,
+      })
+      await page.evaluate(() => document.fonts.ready)
+      await page.getByRole('button', { name: 'Save changes' }).click()
+      await page.getByRole('button', { name: 'Upload video' }).click()
+      const region = page.getByRole('region', {
+        name: 'Workspace notifications',
+      })
+      await expect(toasts(page)).toHaveCount(2)
+      await page.mouse.move(0, 0)
+      await expect(region).toHaveScreenshot(
+        `toast-status-tones-stack-${mode}.png`,
+      )
     }
   })
 })
