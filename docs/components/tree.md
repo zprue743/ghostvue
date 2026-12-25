@@ -150,6 +150,55 @@ the Tab stop stay the same.
 - In single mode `checkable` has no effect and logs
   [GHOST260](../warnings.md#ghost230) in development.
 
+## Load children on demand {#lazy-children}
+
+<GhostExample id="tree/lazy-children" />
+
+**Source** starts open and answers slowly. Open **Guides** while you wait: its
+files arrive first and stay in their own folder. **Archive** fails the first
+time. Close it and open it again to retry.
+
+- Render the `GhostTreeGroup` before its children exist. It makes the item a
+  branch, so that it can be opened.
+- Load for every value in `expanded` that has no children yet, on mount and on
+  each change. A branch that starts open fires no `toggle`.
+- Set `aria-busy="true"` on the item while it loads, and store an answer under
+  the value it was requested for. A late answer then can't reach another branch.
+- Name a failure in the branch's label and in one status region outside the
+  tree. Don't add a "Retry" row: activating a row also selects it.
+
+## Filter rows {#filter}
+
+<GhostExample id="tree/filter" />
+
+Search for `keys` to see both matches with the rows above them. Close a branch,
+clear the field, and the tree is as it was before the search.
+
+Render only the matching items and their ancestors, and bind `expanded` to a
+second list while there is a query. The arrow keys then reach only what is
+shown, and the first list never changes. A selected item that doesn't match
+stays in the model.
+
+## Move rows {#move}
+
+<GhostExample id="tree/move" />
+
+Focus a row and press <kbd>Alt</kbd> + <kbd>Down Arrow</kbd>, or select it and
+use the **Move** menu, which can also change its parent. The tree ignores
+<kbd>Alt</kbd> with an arrow key, so your application can handle it. Keep each
+item's `value` when you change your data: a moved row keeps focus, selection and
+its open children. Announce the new position, and say why when a move isn't
+possible.
+
+## Large trees {#deferred-children}
+
+<GhostExample id="tree/deferred-children" />
+
+Put `v-if="expanded"` on the content of a `GhostTreeGroup`, not on the group, to
+keep the rows of closed branches out of the page. Here 168 rows exist only while
+their month is open. A selected row in a closed branch stays in the model.
+Closing is instant, because there is nothing left to animate.
+
 ## Right-to-left
 
 Pass `dir`, or let the tree follow its computed CSS `direction`, which covers a

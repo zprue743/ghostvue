@@ -66,6 +66,30 @@
       "title": "Checkbox rows",
       "description": "Role permissions with partly checked parents, a disabled permission, and a branch that loads when it opens.",
       "layer": "themed"
+    },
+    {
+      "id": "tree/lazy-children",
+      "title": "Load children on demand",
+      "description": "Remote folders that load when they open, answer out of order, and retry a failure when they are opened again.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree/filter",
+      "title": "Filter",
+      "description": "A search field that leaves only matching settings and their parents, then restores the open branches.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree/move",
+      "title": "Move rows",
+      "description": "A roadmap whose rows move with Alt and the arrow keys, or from a menu that can also change the parent.",
+      "layer": "themed"
+    },
+    {
+      "id": "tree/deferred-children",
+      "title": "Deferred children",
+      "description": "Months of backups whose rows are in the page only while their month is open.",
+      "layer": "themed"
     }
   ]
 }

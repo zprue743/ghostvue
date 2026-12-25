@@ -303,7 +303,11 @@
   "examples": [
     "tree/themed",
     "tree/roadmap-milestones",
-    "tree/checkboxes"
+    "tree/checkboxes",
+    "tree/lazy-children",
+    "tree/filter",
+    "tree/move",
+    "tree/deferred-children"
   ],
   "spec": {
     "path": "docs/components/tree-spec.md",
