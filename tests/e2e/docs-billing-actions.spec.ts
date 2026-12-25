@@ -38,7 +38,7 @@ test.describe('Billing & Invoices action rows', () => {
       })
       const exportCsv = tools.getByRole('button', { name: 'Export CSV' })
       await shortcuts.focus()
-      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('End')
       await expect(exportCsv).toBeFocused()
       await page.keyboard.press('Home')
       await expect(shortcuts).toBeFocused()

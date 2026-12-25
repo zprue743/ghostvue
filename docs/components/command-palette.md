@@ -83,6 +83,12 @@ and `update:search` and `search` are emitted once, so your filtered or async
 results match what the input shows on the next open. A parent that controls
 `search` can keep its own value.
 
+When the same action also sits in a toolbar or a menu, define its label, its
+state and its handler once in your app, and check permission again when it
+runs, because a palette can stay open while a role or a record changes. The
+[Billing & Invoices example](../examples/billing.md) does this in
+`invoice-actions.ts`.
+
 ### Accessible name
 
 The palette must have a name. Render `GhostCommandPaletteTitle`, or pass

@@ -35,7 +35,7 @@ import {
 } from './invoices'
 import InvoiceRefundDialogContent from './InvoiceRefundDialogContent.vue'
 
-const props = defineProps<{ invoice: Invoice }>()
+const props = defineProps<{ invoice: Invoice; viewOnly: boolean }>()
 const emit = defineEmits<{
   refund: [invoiceId: string, reason: string]
   markPaid: [invoiceId: string]
@@ -78,7 +78,8 @@ function closeButton(): HTMLElement | null {
  */
 async function focusCloseAfterStatusChange(): Promise<void> {
   await nextTick()
-  closeButton()?.focus()
+  // A refused action leaves the status, and so the focused button, in place.
+  if (document.activeElement === document.body) closeButton()?.focus()
 }
 
 function markPaid(): void {
@@ -93,7 +94,7 @@ function remind(): void {
 }
 
 function setRefundOpen(open: boolean): void {
-  if (open && props.invoice.status !== 'Paid') return
+  if (open && (props.invoice.status !== 'Paid' || props.viewOnly)) return
   if (open) reason.value = ''
   refundOpen.value = open
 }
@@ -239,10 +240,16 @@ function refund(): void {
         tone="neutral"
         >Close</GhostDrawerClose
       >
-      <GhostButton v-if="invoice.status === 'Past due'" @click="remind"
+      <GhostButton
+        v-if="invoice.status === 'Past due'"
+        :aria-disabled="viewOnly"
+        @click="remind"
         >Send reminder</GhostButton
       >
-      <GhostButton v-else-if="invoice.status === 'Draft'" @click="markPaid"
+      <GhostButton
+        v-else-if="invoice.status === 'Draft'"
+        :aria-disabled="viewOnly"
+        @click="markPaid"
         >Mark paid</GhostButton
       >
       <!--
@@ -254,6 +261,7 @@ function refund(): void {
           v-if="invoice.status === 'Paid'"
           :as="GhostButton"
           tone="danger"
+          :aria-disabled="viewOnly"
         >
           Issue refund
         </GhostDialogTrigger>

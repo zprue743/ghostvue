@@ -35,6 +35,7 @@ export const billingScreen = {
     { name: 'GhostSelect', slug: 'select' },
     { name: 'GhostSwitch', slug: 'switch' },
     { name: 'GhostToolbar', slug: 'toolbar' },
+    { name: 'GhostCommandPalette', slug: 'command-palette' },
     { name: 'GhostInput', slug: 'input' },
     { name: 'GhostDatePicker', slug: 'date-picker' },
     { name: 'GhostDropdownMenu', slug: 'dropdown-menu' },
