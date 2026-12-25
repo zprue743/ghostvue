@@ -36,6 +36,7 @@ import {
   GhostSelectTrigger,
   GhostSelectValue,
   GhostSwitch,
+  GhostToolbar,
   defineDataTableColumns,
   useGhostToast,
   type DataTableRowId,
@@ -591,8 +592,8 @@ function exportInvoices(): void {
         <h2 id="billing-workspace-title">Invoices</h2>
         <p>Review balances, collect payments, and manage refunds.</p>
       </div>
-      <div class="billing-workspace__actions">
-        <div class="billing-shortcuts">
+      <GhostToolbar label="Invoice tools">
+        <div class="billing-shortcuts" role="group" aria-label="Preferences">
           <label :for="`${prefix}-shortcuts`">Single-key shortcuts</label>
           <GhostSwitch
             :id="`${prefix}-shortcuts`"
@@ -603,7 +604,7 @@ function exportInvoices(): void {
         <GhostButton variant="outline" size="sm" @click="exportInvoices"
           >Export CSV</GhostButton
         >
-      </div>
+      </GhostToolbar>
     </header>
 
     <div
@@ -801,17 +802,19 @@ function exportInvoices(): void {
         </template>
         <template #bulkActions="{ selectedCount, clearSelection }">
           <span>{{ selectionSummary(selectedCount) }}</span>
-          <GhostButton
-            variant="outline"
-            size="sm"
-            :aria-disabled="!payableIds.length"
-            :aria-keyshortcuts="singleKeyShortcuts ? 'M' : undefined"
-            @click="markPaid"
-            >Mark paid</GhostButton
-          >
-          <GhostButton variant="ghost" size="sm" @click="clearSelection"
-            >Clear selection</GhostButton
-          >
+          <GhostToolbar label="Selected invoice actions">
+            <GhostButton
+              variant="outline"
+              size="sm"
+              :aria-disabled="!payableIds.length"
+              :aria-keyshortcuts="singleKeyShortcuts ? 'M' : undefined"
+              @click="markPaid"
+              >Mark paid</GhostButton
+            >
+            <GhostButton variant="ghost" size="sm" @click="clearSelection"
+              >Clear selection</GhostButton
+            >
+          </GhostToolbar>
         </template>
         <template #id="{ row, value }">
           <GhostButton
