@@ -223,6 +223,25 @@ input. It never disagrees with the input just handled.
 Drawer resolves its side separately, because its content is portaled; see the
 [drawer specification](/specs/drawer).
 
+### Items outside the window of a long list {#windowed-items}
+
+**Status:** proposed on 2026-12-25, not adopted.
+
+A list that keeps only part of its items in the DOM must not lose keyboard focus
+when the reader scrolls or the data changes. The
+[shared contract for long lists](../plans/shared-row-virtualization.md#shared-contract)
+owns the rules. For focus they come down to this:
+
+- With roving focus, the active item stays mounted even while focus is outside the
+  list, because it is the only Tab stop. With `aria-activedescendant` it stays
+  mounted because the attribute must name an element that exists.
+- Movement finds its target in the data, mounts it and then focuses it with
+  `preventScroll`, in one key press.
+- When the active item is removed, focus moves to the next surviving item, or
+  else the previous one, but only if the removed item had focus.
+- An item that leaves the window is not removed: nothing changes and nothing is
+  emitted.
+
 ### Menu families keep their own collection policy
 
 DropdownMenu, ContextMenu, and Menubar content do not use `useRovingFocus`.

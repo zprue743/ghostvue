@@ -6,8 +6,9 @@
  * navigation contract only as far as the trace needs: a named `grid`, one page
  * Tab stop through a roving `tabindex`, focus on the real cell element, and
  * ArrowUp / ArrowDown / ArrowLeft / ArrowRight / Ctrl+End that reveal their
- * target. Editing, Page Up / Page Down, Home / End and recovery are out of
- * scope for the prototype.
+ * target. Editing, Page Up / Page Down and Home / End are out of scope for the
+ * prototype. `update()` stands for a change from the application: it removes
+ * or filters rows and recovers the active cell.
  *
  * Pin policy (the main difference from the DataTable): the pinned row is the
  * ACTIVE row, not the row that holds DOM focus. A roving-tabindex grid has
@@ -151,9 +152,63 @@ export function mountGrid(root, params) {
     window.lastInsert = rowWindow.replaceRows(next)
   })
 
+  /*
+   * Active-item recovery: the next surviving row in the old order, else the
+   * previous one, else the first new row, else the empty grid. Focus moves only when the removed row
+   * held it, and the viewport moves only when the removed row was visible.
+   * `?recover=off` leaves recovery out for the control run.
+   */
+  function update(nextRows) {
+    const before = rowWindow.rows
+    const oldIndex = rowWindow.indexOf(active.rowId)
+    const { visibleStart, visibleEnd } = rowWindow.window
+    const wasVisible = oldIndex >= visibleStart && oldIndex < visibleEnd
+    const nextIds = new Set(nextRows.map((row) => row.id))
+    const removed = !nextIds.has(active.rowId)
+    const hadFocus = grid.contains(document.activeElement)
+    if (removed && params.get('recover') !== 'off') {
+      const next =
+        before.slice(oldIndex + 1).find((row) => nextIds.has(row.id)) ??
+        before.slice(0, oldIndex).findLast((row) => nextIds.has(row.id)) ??
+        nextRows[0]
+      active.rowId = next?.id
+      rowWindow.setPinned(next?.id)
+    }
+    rowWindow.replaceRows(nextRows)
+    grid.tabIndex = nextRows.length === 0 ? 0 : -1
+    if (!removed || !hadFocus) return
+    if (nextRows.length === 0) {
+      grid.focus({ preventScroll: true })
+      return
+    }
+    if (active.rowId === undefined) return
+    if (wasVisible) rowWindow.reveal(active.rowId)
+    cellFor(active.rowId, active.colId)?.focus({ preventScroll: true })
+  }
+
   rowWindow.setPinned(active.rowId)
   rowWindow.render()
   return {
+    removeRows(ids) {
+      update(rowWindow.rows.filter((row) => !ids.includes(row.id)))
+    },
+    filterByOwner(owner) {
+      update(rowWindow.rows.filter((row) => row.owner === owner))
+    },
+    replaceAll(count) {
+      update(
+        Array.from({ length: count }, (_, index) => ({
+          id: `page-${String(index + 1)}`,
+          task: `Page ${String(index + 1)}`,
+          owner: owners[index % owners.length],
+          estimate: '1',
+        })),
+      )
+    },
+    resizeViewport(height) {
+      viewport.style.blockSize = `${String(height)}px`
+      rowWindow.resized()
+    },
     rowWindow,
     describe: { count, rowHeight, overscan: 5 },
     scrollToOffset(top) {
