@@ -50,7 +50,7 @@ unresolvedQuestions: []
 > [#417](https://github.com/zprue743/ghostvue/issues/417). Usage guide:
 > [GhostPresence](./presence.md).
 
-> **Amendment (proposed 2026-12-25, not implemented):** menus, submenus, select
+> **Amendment (approved 2026-12-25, not implemented):** menus, submenus, select
 > lists and combobox lists get the same exit as dialogs and popovers. See
 > [Exits for menus and lists](#menu-list-exits). Until it ships, they disappear
 > in the frame they close.
@@ -123,12 +123,12 @@ surface and backdrop lifecycle.
 - **Multi-item list exit choreography (`<TransitionGroup>`).** Keyed toast stack
   exits (`GhostToastViewport` / `GhostToast`) require list reflow coordination and
   remain outside this single-surface presence contract. The toast specification
-  proposes [its own exit](/specs/toast#toast-exit).
+  defines [its own exit](/specs/toast#toast-exit).
 - **Nested menu (`GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar`) and
   persistent-DOM listbox (`GhostSelect`, `GhostCombobox`) exit wiring in the first
   slice (`#417`).** See [First-release overlay hosts](#first-release-overlay-hosts)
   for exact boundaries, and [Exits for menus and lists](#menu-list-exits) for the
-  proposed follow-up.
+  approved follow-up.
 - **Waiting on persistent infinite animations.** Unbounded animations applied to
   the registered surface itself (`animation-iteration-count: infinite`, or any
   animation with a non-finite end time or `playbackRate === 0`) are explicitly
@@ -391,7 +391,7 @@ Overlay host parts add **no required props** in `#417` (zero breaking or
 ceremonial changes to consumer templates; see [P3](#resolved-decisions)
 regarding omitted `forceMount`).
 
-The menu and listbox rows above record the first release. A proposed amendment
+The menu and listbox rows above record the first release. An approved amendment
 adds those hosts: [Exits for menus and lists](#menu-list-exits).
 
 ## State model
@@ -422,21 +422,26 @@ Key invariants of Stage 4 (Logical close):
    re-evaluates the component render effect, keeping `isPresent.value === true`
    across the close render so the DOM node is retained without unmounting and
    remounting.
-3. **Ordering of sibling `inert` release, focus restoration, and surface `inert`:**
+3. **Ordering of sibling `inert` release, surface `inert`, and focus restoration:**
+   all three happen in the update that closes the overlay, before the browser paints.
    - First, `useInertOthers` clears `inert` from background siblings (including
      the trigger) and `useScrollLock` decrements `lockCount`.
-   - Second, `useFocusScope` removes any modal entry from `trappedStack` and
-     restores focus synchronously (to `returnFocus?.()` or the saved opener, unless
-     suppressed by a non-modal outside click on a focusable control or `Tab`
-     departure). Modal outside-pointer dismissal preserves the existing Chromium
-     `mousedown` `preventDefault()` guard and WebKit next-task `<body>` focus
-     reapply (`dialog-shared.ts`).
-   - Third, the exiting surface (and any modal backdrop) receives `inert` and
-     `pointer-events: none`. Because focus has already moved out of the overlay
-     when `restoreFocus` applies (and blurs cleanly if `restoreFocus` was
-     intentionally suppressed while focus sat inside), focus never remains trapped
-     inside an exiting subtree, and a user who presses `Tab` mid-exit never has
-     focus yanked back when Stage 5 removes the DOM node.
+   - Second, the close render gives the exiting surface (and any modal backdrop)
+     `inert` and `pointer-events: none`.
+   - Third, after that render, `useFocusScope` removes any modal entry from
+     `trappedStack` and restores focus synchronously (to `returnFocus?.()` or the
+     saved opener, unless suppressed by a non-modal outside click on a focusable
+     control or `Tab` departure). Focus comes last so that it is offered to the page
+     as it is after the close: a return target that the app enables as the overlay
+     closes can render after the surface, and can take focus only then. Modal
+     outside-pointer dismissal preserves the existing Chromium `mousedown`
+     `preventDefault()` guard and WebKit next-task `<body>` focus reapply
+     (`dialog-shared.ts`).
+
+   Focus therefore never remains inside an exiting subtree. If `restoreFocus` was
+   intentionally suppressed while focus sat inside, `inert` blurs it cleanly. A user
+   who presses `Tab` mid-exit never has focus yanked back when Stage 5 removes the
+   DOM node.
 
 ### Exit completion detection
 
@@ -1033,9 +1038,11 @@ new approval.
   afterwards. `GhostPresence` does not read Vue component internals to recover
   such writes.
 
-## Exits for menus and lists (proposed) {#menu-list-exits}
+## Exits for menus and lists (approved) {#menu-list-exits}
 
-> **Proposed 2026-12-25, not approved and not implemented.** Until it ships,
+> **Approved by @zprue743 on 2026-12-25, not implemented.** The text merged in
+> [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) is accepted as
+> written, with decisions [E1–E3](#menu-list-exit-decisions). Until it ships,
 > DropdownMenu, ContextMenu, Menubar, Submenu, Select and Combobox surfaces
 > disappear in the frame they close.
 
@@ -1158,9 +1165,9 @@ for every adopting host, including the ones in
   mounts with `v-if="open"` or is `hidden` while closed, and adds a minor
   Changeset for both packages.
 
-### Decisions for review {#menu-list-exit-decisions}
+### Decisions {#menu-list-exit-decisions}
 
-| ID  | Proposed                                          | Alternative                                                                               |
+| ID  | Approved                                          | Alternative                                                                               |
 | --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | E1  | Exits for menus, submenus, selects and comboboxes | Leave them without exits. Popovers fade and menus with the same surface style vanish.     |
 | E2  | No exit for a surface that a sibling replaces     | Cross-fade them. Moving along a bar shows two or more overlapping panels.                 |
