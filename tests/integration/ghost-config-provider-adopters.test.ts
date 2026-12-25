@@ -257,6 +257,28 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     fallback: 'June 2024',
     headlessOnly: true,
   },
+  GhostScatterChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostScatterChart'), {
+        label: 'Findings by age',
+        xLabel: 'Age',
+        yLabel: 'Risk',
+        series: [
+          {
+            key: 'open',
+            label: 'Open',
+            points: [{ key: 'one', label: 'One', x: 1, y: 6000 }],
+          },
+        ],
+        valuesTable: 'visible',
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
   GhostScheduler: {
     render: (library, props) =>
       h(part(library, 'GhostScheduler'), {

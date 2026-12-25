@@ -46,6 +46,7 @@ import {
   type BarChartFrameOptions,
 } from './bar-chart-model'
 import {
+  applyMove,
   asMeasured,
   at,
   indexChart,
@@ -613,6 +614,23 @@ const {
   // Leaving the grid sideways and then going up reaches the readout (spec B7).
   keepsInspection: (target) => plotRef.value?.contains(target) ?? false,
   pointRows: () => !vertical.value,
+  move: ({ series, points }, { seriesIndex, pointIndex }, move) => {
+    if (vertical.value)
+      return applyMove(
+        { seriesIndex, pointIndex },
+        move,
+        series.length,
+        points.length,
+      )
+    // Moves are named for series rows; with point rows the axes swap.
+    const next = applyMove(
+      { seriesIndex: pointIndex, pointIndex: seriesIndex },
+      move,
+      points.length,
+      series.length,
+    )
+    return { seriesIndex: next.pointIndex, pointIndex: next.seriesIndex }
+  },
 })
 
 // ---- Drawing ---------------------------------------------------------------------------

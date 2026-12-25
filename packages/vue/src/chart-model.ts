@@ -293,13 +293,15 @@ export interface ChartExtent {
  * at or above the largest value, so zero is always on the scale; no values, or
  * only zeros, give `[0, 1]`. Ticks use steps of 1, 2 or 5 times a power of
  * ten, about one per `tickPixels` of `length`, and are never fractional when
- * every value and the domain are integers.
+ * every value and the domain are integers. `include` replaces the zero; one of
+ * the values makes the scale fit them.
  */
 export function computeScale(
   extent: ChartExtent,
   fixedDomain: readonly [number, number] | undefined,
   length: number,
   tickPixels: number,
+  include = 0,
 ): ChartScale {
   const { min, max } = extent
   let { integers } = extent
@@ -314,8 +316,8 @@ export function computeScale(
     if (!Number.isInteger(low) || !Number.isInteger(high)) integers = false
   } else {
     // With no values the extent is infinite the other way, which leaves 0.
-    low = Math.min(0, min)
-    high = Math.max(0, max)
+    low = Math.min(include, min)
+    high = Math.max(include, max)
     if (high === low) high = low + 1
   }
 
@@ -537,9 +539,19 @@ export function shareText(
 export const listText = (kind: string, entries: readonly string[]) =>
   `${kind}${entries.length > 1 ? 's' : ''}: ${entries.join(', ')}.`
 
-/** English defaults that read the same in both charts. */
+/** English defaults that read the same in the charts. */
 export const sharedChartMessages: Readonly<
-  Omit<LineChartMessages, 'summary' | 'referencePointSummary'>
+  Omit<
+    LineChartMessages,
+    'summary' | 'referencePointSummary' | 'notOpenable' | 'hiddenSummary'
+  > & {
+    // These two read labels only, so a chart with other records can use them.
+    notOpenable: (observation: {
+      readonly series: { readonly label: string }
+      readonly point: { readonly label: string }
+    }) => string
+    hiddenSummary: (hidden: readonly { readonly label: string }[]) => string
+  }
 > = {
   noData: 'No data',
   cellName: (observation, valueText) =>

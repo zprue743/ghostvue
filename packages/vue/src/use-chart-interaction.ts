@@ -25,6 +25,7 @@ import {
   slotKey,
   slotStop,
   type ChartIndex,
+  type ChartMove,
   type ChartSlot,
   type ChartTabStop,
 } from './chart-model'
@@ -36,7 +37,7 @@ import type {
   LineChartDirection,
   LineChartFocusOptions,
   LineChartMeasuredObservation,
-  LineChartMessages,
+  LineChartObservation,
   LineChartPoint,
   LineChartPointKey,
   LineChartPointRef,
@@ -51,14 +52,14 @@ import { useControllableState } from './use-controllable-state'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
 
 /*
- * Interaction shared by GhostLineChart and GhostBarChart: measurement, the
- * roving Tab stop, keys, pointer and touch presses, the readout's lifetime,
+ * Interaction shared by GhostLineChart, GhostBarChart and GhostScatterChart:
+ * measurement, the roving Tab stop, keys, pointer and touch presses, the readout's lifetime,
  * announcements and focus return. Each chart keeps its own layout, drawing
  * and hit testing, and passes the last in as `inspectAt` and `resolvePress`.
  *
  * Internal to the package. The line chart's behavior is specified in
- * docs/components/line-chart-spec.md and the bar chart's differences in
- * docs/components/bar-chart-spec.md.
+ * docs/components/line-chart-spec.md and the differences of the others in
+ * docs/components/bar-chart-spec.md and docs/components/scatter-chart-spec.md.
  */
 
 type ElementRef = Readonly<ShallowRef<HTMLElement | null>>
@@ -186,20 +187,26 @@ export interface UseChartInteractionOptions<
   }
   /** Size of the layout that `inspectAt` and `resolvePress` coordinates use. */
   readonly layoutSize: () => LineChartSize
-  readonly inspectAt: (x: number, y: number) => ChartSlot
+  /** `undefined` when nothing is near enough to inspect. */
+  readonly inspectAt: (x: number, y: number) => ChartSlot | undefined
   readonly resolvePress: (
     x: number,
     y: number,
     focused: ChartSlot | undefined,
     touch: boolean,
-  ) => ChartPressTarget
+  ) => ChartPressTarget | undefined
   readonly isActivatable: (
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => boolean
-  readonly messages: () => Pick<
-    LineChartMessages,
-    'empty' | 'noDataToOpen' | 'notOpenable'
-  >
+  readonly messages: () => {
+    readonly empty: string
+    readonly noDataToOpen: (
+      observation: LineChartObservation<TSeries, TPoint>,
+    ) => string
+    readonly notOpenable: (
+      observation: LineChartObservation<TSeries, TPoint>,
+    ) => string
+  }
   readonly onActivate: (
     activation: LineChartActivation<TSeries, TPoint>,
   ) => void
@@ -210,14 +217,32 @@ export interface UseChartInteractionOptions<
    * every cell. Omit when rows are always series.
    */
   readonly pointRows?: () => boolean
+  /** The slot a key leads to. Omit when rows are series with the same points. */
+  readonly move?: (
+    index: ChartIndex<TSeries, TPoint>,
+    slot: ChartSlot,
+    move: ChartMove,
+  ) => ChartSlot
+  /** Finds the Tab stop's place in new data. Omit when series share points. */
+  readonly repair?: (
+    stop: ChartTabStop | undefined,
+    index: ChartIndex<TSeries, TPoint>,
+    /** The data that the stop's positions are from. */
+    previous: ChartIndex<TSeries, TPoint>,
+  ) => ChartTabStop | undefined
   /** The point inspected in another chart. */
   readonly linkedPoint: () => LineChartPointKey | undefined
   /** The user inspected another observation in this chart, or stopped. */
   readonly onInspect: (ref: LineChartPointRef | undefined) => void
 }
 
-function transpose(slot: ChartSlot): ChartSlot {
-  return { seriesIndex: slot.pointIndex, pointIndex: slot.seriesIndex }
+/** Rows are series and columns points, the same ones for every series. */
+function moveInTable(
+  { series, points }: ChartIndex,
+  slot: ChartSlot,
+  move: ChartMove,
+): ChartSlot {
+  return applyMove(slot, move, series.length, points.length)
 }
 
 function activeElement(): Element | null {
@@ -239,12 +264,13 @@ export function matchesFocusVisible(element: HTMLElement): boolean {
   }
 }
 
-// The returned members are inferred: they are read by the two charts only.
+// The returned members are inferred: they are read by the charts only.
 export function useChartInteraction<
   TSeries extends LineChartSeries,
   TPoint extends LineChartPoint,
 >(options: UseChartInteractionOptions<TSeries, TPoint>) {
   const { index, elements } = options
+  const repair = options.repair ?? repairTabStop
 
   // ---- Tab stop and focus ----------------------------------------------------------------
 
@@ -258,7 +284,7 @@ export function useChartInteraction<
     index.value.series.length === 0 || index.value.points.length === 0
 
   const tabStop = shallowRef<ChartTabStop | undefined>(
-    repairTabStop(undefined, index.value),
+    repair(undefined, index.value, index.value),
   )
   const plotFocused = shallowRef(false)
   const focusVisibleKey = shallowRef<string | undefined>()
@@ -338,8 +364,8 @@ export function useChartInteraction<
    */
   watch(
     [index, () => options.pointRows?.()],
-    ([next]) => {
-      tabStop.value = repairTabStop(tabStop.value, next)
+    ([next], [previous]) => {
+      tabStop.value = repair(tabStop.value, next, previous)
       // A resting pointer sends no event, so look again at where it is.
       pointerSlot.value =
         pointerSlot.value && lastMove && !isEmpty()
@@ -377,11 +403,12 @@ export function useChartInteraction<
   })
   onUpdated(() => {
     const before = focusBefore
+    const previous = renderedIndex
     focusBefore = undefined
     renderedIndex = index.value
     updatePressActivates()
     if (!before || activeElement() !== document.body) return
-    const stop = repairTabStop(before.stop, renderedIndex)
+    const stop = repair(before.stop, renderedIndex, previous)
     if (!stop) {
       plotFocused.value = false
       focusElement(elements.empty.value)
@@ -467,16 +494,7 @@ export function useChartInteraction<
     if (!move) return
     // Handled keys are consumed at edges too, so the page does not scroll.
     event.preventDefault()
-    const seriesCount = renderedIndex.series.length
-    const pointCount = renderedIndex.points.length
-    focusSlot(
-      options.pointRows?.()
-        ? // Moves are named for series rows; with point rows the axes swap.
-          transpose(
-            applyMove(transpose(current), move, pointCount, seriesCount),
-          )
-        : applyMove(current, move, seriesCount, pointCount),
-    )
+    focusSlot((options.move ?? moveInTable)(renderedIndex, current, move))
   }
 
   function handleFocusin(event: FocusEvent): void {
@@ -551,7 +569,7 @@ export function useChartInteraction<
       focused && renderedSlot(focused),
       false,
     )
-    if (!resolved.inside) return false
+    if (!resolved?.inside) return false
     const measured = asMeasured(
       observationAt(renderedIndex, resolved.seriesIndex, resolved.pointIndex),
     )
@@ -648,6 +666,7 @@ export function useChartInteraction<
       current.focused && renderedSlot(current.focused),
       touch,
     )
+    if (!resolved) return
     focusSlot(resolved)
     if (touch) {
       // A first tap only focuses; a tap on the already focused observation acts.
@@ -863,6 +882,7 @@ export function useChartInteraction<
     cellRef,
     tableButtonRef,
     statusMessage,
+    pointerSlot,
     pressActivates,
     inspected,
     inspectedKey,
@@ -935,6 +955,7 @@ export function useChartValues<
 export function useChartValuesTable(options: {
   readonly mode: () => 'toggle' | 'visible'
   readonly open: () => boolean | undefined
+  readonly defaultOpen?: boolean
   readonly onChange: (open: boolean) => void
 }): {
   tableOpen: Readonly<Ref<boolean>>
@@ -943,7 +964,7 @@ export function useChartValuesTable(options: {
 } {
   const tableOpen = useControllableState<boolean>({
     prop: options.open,
-    defaultValue: false,
+    defaultValue: options.defaultOpen ?? false,
     onChange: options.onChange,
   })
   return {

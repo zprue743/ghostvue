@@ -298,6 +298,7 @@ build order, not package boundaries.
 `GhostRadioGroupItem`,
 `GhostRating`,
 `GhostReasoning`,
+`GhostScatterChart`,
 `GhostScheduler`,
 `GhostScrollArea`,
 `GhostScrollSpy`,

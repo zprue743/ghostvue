@@ -376,13 +376,16 @@ export function linePath(
   )
 }
 
-/** SVG path of a marker centered on (x, y). Filled shapes and open shapes alike use `d`. */
+/**
+ * SVG path of a marker centered on (x, y), `r` from its center to its side.
+ * Filled shapes and open shapes alike use `d`.
+ */
 export function markerPath(
   marker: LineChartMarker,
   x: number,
   y: number,
+  r = 4,
 ): string {
-  const r = 4
   switch (marker) {
     case 'circle':
     case 'ring':

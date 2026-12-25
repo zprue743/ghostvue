@@ -482,5 +482,6 @@
   "@ghostvue/themes/recipes/tag.css": 1400,
   "@ghostvue/vue:GhostSparkline": 1820,
   "@ghostvue/vue:GhostBulletChart": 3950,
-  "@ghostvue/vue:GhostPieChart": 3450
+  "@ghostvue/vue:GhostPieChart": 3450,
+  "@ghostvue/vue:GhostScatterChart": 13700
 }

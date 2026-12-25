@@ -600,6 +600,12 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  // The readout of a place with several answers, then no group, then no answers.
+  'scatter-chart/crowded': [
+    click('[data-part="cell"][aria-label$="Ease of use 2, Usefulness 3"]'),
+    clickUntilGone('[data-part="legend-item"]:not([data-hidden])'),
+    toggle('Before the first answer'),
+  ],
   // No teams leaves the empty slot in place of the drawing and the table.
   'pie-chart/missing-parts': [pick('empty')],
   // An empty bucket has no segments, so the chart shows its empty slot.

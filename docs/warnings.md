@@ -1363,6 +1363,46 @@ GhostPieChart has {count} slices and six fill patterns, so some slices look alik
 
 Related: [./components/pie-chart.md#pie-or-bars](./components/pie-chart.md#pie-or-bars)
 
+## GHOST238
+
+**Warning:** GhostScatterChart ignores a duplicate key
+
+GhostScatterChart ignores the second {kind} with the key "{key}". Keys must be unique: series in the chart, and points in their series.
+
+Related: [./components/scatter-chart.md#data](./components/scatter-chart.md#data)
+
+## GHOST239
+
+**Warning:** GhostScatterChart leaves out a point
+
+GhostScatterChart leaves out point "{point}" of series "{series}", because its x or y is not a finite number ({value}). Leave such records out yourself, and say next to the chart how many there are.
+
+Related: [./components/scatter-chart.md#data](./components/scatter-chart.md#data)
+
+## GHOST240
+
+**Warning:** GhostScatterChart cannot use a size
+
+GhostScatterChart shows no size for point "{point}" of series "{series}", because it is not a finite number of 0 or more ({value}).
+
+Related: [./components/scatter-chart.md#data](./components/scatter-chart.md#data)
+
+## GHOST241
+
+**Warning:** GhostScatterChart has too much data
+
+GhostScatterChart has {points} points in {series} series. It is made for up to 500 points in up to 8 series. Show fewer, or count them in GhostHeatmap.
+
+Related: [./components/scatter-chart.md#how-many-points](./components/scatter-chart.md#how-many-points)
+
+## GHOST242
+
+**Warning:** GhostScatterChart cannot use a fixed domain
+
+GhostScatterChart ignores {prop} [{low}, {high}] and fits the range to the points. A domain is two finite numbers, the lower one first.
+
+Related: [./components/scatter-chart.md#fixed-ranges](./components/scatter-chart.md#fixed-ranges)
+
 ## GHOST257
 
 **Warning:** GhostSparkline value is not a finite number
