@@ -28,6 +28,8 @@
     --_ghost-switch-thumb-size: calc(
       var(--_ghost-switch-size) - var(--_ghost-switch-inset) * 2
     );
+    /* Track width less the thumb and both insets. */
+    --_ghost-switch-travel: calc(var(--_ghost-switch-size) * 0.8);
 
     align-items: center;
     appearance: none;
@@ -93,11 +95,16 @@
     /* Centered rather than offset from the top, so a forced-colors border
        on the track cannot push the thumb off center. */
     inset-block: 0;
-    inset-inline-start: var(--_ghost-switch-inset);
+    /* Physical, like the translate below, so a direction that no `dir`
+       announces still keeps the thumb inside the track. */
+    left: var(--_ghost-switch-inset);
     margin-block: auto;
     position: absolute;
-    transition: inset-inline-start var(--ghost-action-duration)
+    transition: translate var(--ghost-action-duration)
       var(--ghost-motion-easing-standard);
+    translate: calc(
+      var(--_ghost-switch-travel) * var(--_ghost-switch-off-end, 0)
+    );
     z-index: 1;
   }
 
@@ -114,9 +121,23 @@
     .ghost-theme .ghost-switch[data-state='checked'] [data-part='thumb'],
     .ghost-themed-scope .ghost-switch[data-state='checked'] [data-part='thumb']
   ) {
-    inset-inline-start: calc(
-      100% - var(--_ghost-switch-thumb-size) - var(--_ghost-switch-inset)
+    translate: calc(
+      var(--_ghost-switch-travel) * (1 - var(--_ghost-switch-off-end, 0))
     );
+  }
+
+  /*
+   * Which end of the track is off: 0 for left, 1 for right. The nearest `dir`
+   * ancestor decides (see ghost-data-table.css). `:dir()` serves only
+   * `dir="auto"`, because Vite's default CSS minifier lowers it to a `:lang()`
+   * list, which ignores `dir`.
+   */
+  :where([dir='ltr' i], [dir='auto' i]:dir(ltr)) {
+    --_ghost-switch-off-end: 0;
+  }
+
+  :where([dir='rtl' i], [dir='auto' i]:dir(rtl)) {
+    --_ghost-switch-off-end: 1;
   }
 
   :where(
@@ -257,6 +278,13 @@
     ) {
       transition: none;
     }
+
+    :where(
+      .ghost-theme .ghost-switch [data-part='track'],
+      .ghost-themed-scope .ghost-switch [data-part='track']
+    )::after {
+      transition: none;
+    }
   }
 
   @media (forced-colors: active) {
@@ -266,6 +294,10 @@
     ) {
       --_ghost-switch-fill: none;
       --_ghost-switch-layer: 0;
+      /* The border below narrows the box the thumb travels in. */
+      --_ghost-switch-travel: calc(
+        var(--_ghost-switch-size) * 0.8 - var(--ghost-border-hairline-width) * 2
+      );
 
       background-color: ButtonFace;
       background-image: none;

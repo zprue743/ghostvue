@@ -60,6 +60,10 @@ You can also import the stylesheet and wrap unstyled switches in
 `.ghost-theme` when you want a region of headless components to pick up the
 defaults. See the [default theme guide](../themes/default.md).
 
+The thumb moves with a transform, so sliding it lays out nothing. It reads its
+direction from the nearest `dir` attribute: in right-to-left text, on is the left
+end. Set `dir`, not only the CSS `direction` property.
+
 ## Disabled and read-only
 
 <GhostExample id="switch/states" />
