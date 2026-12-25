@@ -101,6 +101,10 @@
         "description": "data-tone='accent' | 'danger' tints the surface; solid fills it. data-tone='success' | 'warning' paints the status fg/bg pair; solid swaps it."
       },
       {
+        "name": "swiping",
+        "description": "data-swiping while swipeToDismiss is on and a finger or pen moves the toast. It follows by --ghost-toast-swipe-x and slides back after a cancel."
+      },
+      {
         "name": "variant",
         "description": "data-variant='solid' fills the toast with the tone color."
       }
@@ -129,7 +133,8 @@
   "examples": [
     "toast/themed",
     "toast/status-tones",
-    "toast/timed-action"
+    "toast/timed-action",
+    "toast/countdown"
   ],
   "spec": {
     "path": "docs/components/toast-spec.md",

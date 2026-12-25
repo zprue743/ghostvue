@@ -19,7 +19,7 @@ export type GhostToastType = 'default' | 'success' | 'warning' | 'error'
 export type GhostToastUrgency = 'default' | 'urgent'
 
 /** Why an auto-dismiss timer is paused. Reasons compose; all must clear to resume. */
-export type GhostToastPauseReason = 'hover' | 'focus' | 'hidden'
+export type GhostToastPauseReason = 'hover' | 'focus' | 'hidden' | 'swipe'
 
 /** Lifecycle state of a record that is still in the store. */
 export type GhostToastState = 'queued' | 'visible'
@@ -141,6 +141,12 @@ export interface GhostToastProviderProps {
    * @default 'Notifications'
    */
   label?: string
+  /**
+   * Lets a sideways swipe with touch or a pen dismiss a toast. Close and Escape
+   * keep working.
+   * @default false
+   */
+  swipeToDismiss?: boolean
 }
 
 /** Host element of {@link GhostToastViewport}. */
@@ -243,12 +249,14 @@ export interface GhostToastProviderContext {
    * only while at least one viewport is attached. Returns the detach function.
    */
   attachViewport: () => () => void
-  /** Adds or removes a hover or focus pause reason for one toast. */
+  /** Adds or removes a hover, focus or swipe pause reason for one toast. */
   setPaused: (
     id: GhostToastId,
     reason: Exclude<GhostToastPauseReason, 'hidden'>,
     paused: boolean,
   ) => void
+  /** Whether a sideways swipe dismisses a toast. Off when left out. */
+  swipeToDismiss?: Readonly<Ref<boolean>>
 }
 
 export const ghostToastProviderContextKey: InjectionKey<GhostToastProviderContext> =

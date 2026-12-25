@@ -19,6 +19,7 @@ import {
   type GhostToastSlotProps,
 } from './ghost-toast'
 import { isImeComposing } from './is-ime-composing'
+import { useToastSwipe } from './use-toast-swipe'
 
 defineOptions({
   inheritAttrs: false,
@@ -86,6 +87,15 @@ function handleKeydown(event: KeyboardEvent): void {
   dismiss()
 }
 
+const swipeBindings = useToastSwipe({
+  enabled: () => provider.swipeToDismiss?.value === true,
+  host: () => host.value,
+  setPaused: (paused) => {
+    provider.setPaused(props.toast.id, 'swipe', paused)
+  },
+  dismiss,
+})
+
 // A toast never takes focus, but if the user's focus is inside it when it
 // leaves (Escape, Close, or an action that dismisses), return focus to where
 // it was before it entered the region rather than dropping it on <body>.
@@ -103,7 +113,7 @@ provide(ghostToastItemContextKey, {
 })
 
 const bindings = computed(() =>
-  mergeProps(attrs, {
+  mergeProps(attrs, swipeBindings.value, {
     class: 'ghost-toast',
     'data-ghost-toast': '',
     'data-part': 'root',

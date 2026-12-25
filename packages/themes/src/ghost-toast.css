@@ -358,7 +358,19 @@
     ) {
       animation: ghost-toast-enter var(--ghost-motion-enter-duration)
         var(--ghost-motion-enter-easing) both;
+      /* A canceled swipe slides back. The entry animates `translate`, so the two
+         never meet. */
+      transition: transform var(--ghost-motion-enter-duration)
+        var(--ghost-motion-enter-easing);
     }
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-toast-viewport > .ghost-toast,
+    .ghost-toast[data-themed]
+  ):where([data-swiping]) {
+    transform: translateX(var(--ghost-toast-swipe-x));
+    transition: none;
   }
 
   @media (forced-colors: active) {

@@ -735,6 +735,19 @@ describe('Escape and focus return (T5)', () => {
 })
 
 describe('GhostToastProvider', () => {
+  it('sets touch-action only while swipeToDismiss is on', async () => {
+    const { capture } = mountToasts({ providerProps: { swipeToDismiss: true } })
+    capture.api.toast({ title: 'A' })
+    await nextTick()
+    expect(toastRoots()[0]?.style.touchAction).toBe('pan-y pinch-zoom')
+    document.body.innerHTML = ''
+
+    const plain = mountToasts()
+    plain.capture.api.toast({ title: 'B' })
+    await nextTick()
+    expect(toastRoots()[0]?.hasAttribute('style')).toBe(false)
+  })
+
   it('merges useGhostToast defaults into each call', async () => {
     const { capture } = mountToasts({
       apiOptions: { type: 'error', urgency: 'urgent' },

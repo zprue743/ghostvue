@@ -84,7 +84,12 @@
       }
     ],
     "states": [],
-    "cssProperties": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-toast-swipe-x",
+        "description": "Signed distance of the swipe in pixels, set only during one. Move the toast by it."
+      }
+    ],
     "attributes": [
       {
         "name": "data-type",
@@ -94,6 +99,11 @@
           "error"
         ],
         "description": "The toast's `type`; omitted for default toasts."
+      },
+      {
+        "name": "data-swiping",
+        "values": [],
+        "description": "Present while a finger or pen moves the toast. Needs `swipeToDismiss` on the provider."
       }
     ]
   },

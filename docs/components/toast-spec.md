@@ -83,7 +83,7 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > [Status tone amendment](#toast-status-tone-amendment).
 
 > **Amendment (approved 2026-12-25, partly implemented):** success and warning
-> types, timed action toasts, stack placement and a portal target (all implemented), swipe to dismiss
+> types, timed action toasts, stack placement, a portal target and swipe to dismiss (all implemented)
 > and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
 > Each part there says whether it ships. Until it does, the text above it applies.
 
@@ -145,11 +145,12 @@ Named ESM exports only; no default export.
 
 ### `GhostToastProvider`
 
-| Prop       | Type     | Default           | Contract                                                                                                                                                                                                                                                                                                                                  |
-| ---------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `duration` | `number` | `8000`            | Default auto-dismiss interval for toasts without an `action` that are not `type: 'error'`. Must be a finite number `>= 0` after validation; non-finite or negative values log a development warning and fall back to **8000**. `0` means persist for those toasts. It never applies to error and action toasts (see duration resolution). |
-| `limit`    | `number` | `3`               | Maximum concurrently **visible** toasts. Additional items wait in the FIFO overflow queue. Must be a finite integer `>= 1`.                                                                                                                                                                                                               |
-| `label`    | `string` | `'Notifications'` | Accessible name for the viewport region (`aria-label` on the viewport root).                                                                                                                                                                                                                                                              |
+| Prop             | Type      | Default           | Contract                                                                                                                                                                                                                                                                                                                                  |
+| ---------------- | --------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duration`       | `number`  | `8000`            | Default auto-dismiss interval for toasts without an `action` that are not `type: 'error'`. Must be a finite number `>= 0` after validation; non-finite or negative values log a development warning and fall back to **8000**. `0` means persist for those toasts. It never applies to error and action toasts (see duration resolution). |
+| `limit`          | `number`  | `3`               | Maximum concurrently **visible** toasts. Additional items wait in the FIFO overflow queue. Must be a finite integer `>= 1`.                                                                                                                                                                                                               |
+| `label`          | `string`  | `'Notifications'` | Accessible name for the viewport region (`aria-label` on the viewport root).                                                                                                                                                                                                                                                              |
+| `swipeToDismiss` | `boolean` | `false`           | A sideways swipe with touch or a pen dismisses a toast. See [Swipe to dismiss](#toast-swipe).                                                                                                                                                                                                                                             |
 
 No emits, slots, or exposed methods on the provider itself. The default slot
 renders children only (`provide` scope).
@@ -999,7 +1000,7 @@ option first, with the alternative considered.
 ## Timing, placement and dismissal (approved) {#toast-behavior-amendment}
 
 > **Approved by @zprue743 on 2026-12-25.** Status types, timed actions,
-> placement and target are implemented. The other parts are not yet. All five parts merged in
+> placement, target and swipe are implemented. The other parts are not yet. All five parts merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) are accepted as
 > written, with decisions [T8–T12](#toast-behavior-decisions). Where a part replaces
 > earlier approved text, that text describes what ships until the part is built.
@@ -1121,6 +1122,8 @@ Headless and themed `GhostToastViewport`:
   until the modal closes. The docs say so next to the prop.
 
 ### Swipe to dismiss {#toast-swipe}
+
+Implemented.
 
 `GhostToastProvider` gains `swipeToDismiss?: boolean`, default `false`.
 
