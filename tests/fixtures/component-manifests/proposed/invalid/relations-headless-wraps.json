@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostDialog",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "GhostDialog fixture.",
+  "summary": "GhostDialog fixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "relations": {
+    "family": "dialog",
+    "root": "GhostDialog",
+    "members": ["GhostDialogTrigger", "GhostDialogContent"],
+    "wraps": {
+      "name": "GhostDialog",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": ["GHOST124"]
+}
