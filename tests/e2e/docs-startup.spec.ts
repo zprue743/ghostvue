@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 import type { Page, Response } from '@playwright/test'
@@ -57,25 +57,34 @@ async function startupScripts(
   )
 }
 
-/** Text of highlighted markup: tags dropped, each entity decoded once. */
-function markupText(html: string): string {
-  const named: Record<string, string> = {
-    amp: '&',
-    lt: '<',
-    gt: '>',
-    quot: '"',
-  }
-  return html
-    .replace(/<[^>]+>/g, '')
-    .replace(
-      /&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot));/gi,
-      (_entity, hex?: string, decimal?: string, name?: string) =>
-        name
-          ? (named[name] ?? '')
-          : String.fromCodePoint(
-              hex ? Number.parseInt(hex, 16) : Number(decimal),
-            ),
-    )
+/** The code each example shows on each built page, as a browser reads it. */
+async function shownSources(
+  page: Page,
+  docsUrl: string,
+): Promise<{ file: string; id: string; code: string | null }[]> {
+  const files = readdirSync(DIST, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.html'))
+    .map((file) => file.split(sep).join('/'))
+  await page.goto(`${docsUrl}/404.html`)
+  return page.evaluate(async (paths) => {
+    const parser = new DOMParser()
+    const sources: { file: string; id: string; code: string | null }[] = []
+    for (const file of paths) {
+      const html = await (await fetch(`/${file}`)).text()
+      const built = parser.parseFromString(html, 'text/html')
+      for (const frame of built.querySelectorAll('[data-example-id]')) {
+        const code = frame.querySelector(
+          '[data-testid="ghost-example-source"] pre code',
+        )
+        sources.push({
+          file,
+          id: frame.getAttribute('data-example-id') ?? '',
+          code: code?.textContent ?? null,
+        })
+      }
+    }
+    return sources
+  }, files)
 }
 
 function exampleFile(id: string): string {
@@ -125,29 +134,17 @@ test.describe('docs startup', () => {
     expect(await rawFiles('/components/button')).toBe(0)
   })
 
-  test('every example in the built docs shows its whole file, which is what Copy writes', () => {
-    const wrong: string[] = []
-    const shown = new Set<string>()
-    const pages = readdirSync(DIST, { recursive: true, encoding: 'utf8' })
-    for (const file of pages.filter((name) => name.endsWith('.html'))) {
-      const html = readFileSync(join(DIST, file), 'utf8')
-      for (const frame of html.split('data-example-id="').slice(1)) {
-        const id = frame.slice(0, frame.indexOf('"'))
-        const region = frame.indexOf('data-testid="ghost-example-source"')
-        const code =
-          region === -1
-            ? undefined
-            : /<pre[^>]*><code[^>]*>([\s\S]*?)<\/code>/.exec(
-                frame.slice(region),
-              )?.[1]
-        shown.add(id)
-        if (code === undefined || `${markupText(code)}\n` !== exampleFile(id)) {
-          wrong.push(`${file}: ${id}`)
-        }
-      }
-    }
-    expect(shown.size).toBeGreaterThan(300)
-    expect(wrong).toEqual([])
+  test('every example in the built docs shows its whole file, which is what Copy writes', async ({
+    page,
+    docsUrl,
+  }) => {
+    const sources = await shownSources(page, docsUrl)
+    expect(new Set(sources.map(({ id }) => id)).size).toBeGreaterThan(300)
+    expect(
+      sources
+        .filter(({ id, code }) => `${code ?? ''}\n` !== exampleFile(id))
+        .map(({ file, id }) => `${file}: ${id}`),
+    ).toEqual([])
   })
 })
 
