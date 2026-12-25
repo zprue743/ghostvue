@@ -111,8 +111,9 @@ when the label should truncate. A placeholder is muted. Keyboard focus
 and the open state share the focus ring, an `aria-invalid` trigger gets the
 danger border, and a disabled trigger uses the disabled action tokens. Hover
 changes only colors, so the control never shifts. In the list, long option
-labels wrap, hovered options get a muted fill, and the selected option is
-muted and medium weight.
+labels wrap and hovered options get a light tint. The selected option has a
+muted fill, medium weight and a bar at its start edge, so it stays easy to find
+while you point at another row.
 
 ### List size and position {#list-size-and-position}
 

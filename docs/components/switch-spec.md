@@ -48,10 +48,11 @@ unresolvedQuestions: []
 [track size amendment](#track-size-amendment) separates the painted track
 from the hit target.
 
-> **Amendment (proposed 2026-12-25, not implemented):** the thumb
-> [travels on the snappy spring](#rendering-and-customization), so it passes its
-> stop slightly and settles. Until it ships, it travels over
-> `--ghost-action-duration` with the standard easing and stops dead.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1092) by @zprue743,
+> implemented): the thumb [travels on the snappy
+> spring](#rendering-and-customization), so it passes its stop slightly and
+> settles.
 
 ## Purpose and user problems
 

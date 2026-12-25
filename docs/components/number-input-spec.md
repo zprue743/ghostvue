@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the range and steppers amendment (step direction, outOfRange, icon slots, hold to repeat) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-number-input.manifest.json
   - packages/themes/manifests/ghost-number-input.manifest.json
@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed 2026-12-25, not implemented):** steps that never move the wrong
+> **Amendment (approved 2026-12-25, not implemented yet):** steps that never move the wrong
 > way, a choice to keep out-of-range numbers, your own stepper icons, and hold to
 > repeat. See [Range and steppers](#number-input-amendment). Everything above that
 > section describes what ships today.
@@ -374,10 +374,10 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 None blocking. Uses existing `data-part` / `data-state` hooks, not a new
 styling-hooks contract.
 
-## Range and steppers (proposed) {#number-input-amendment}
+## Range and steppers (approved) {#number-input-amendment}
 
-> **Proposed 2026-12-25, not approved and not implemented.** Each part can be approved or
-> declined by itself. Where a part differs from the text above, it replaces it once it
+> **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. Where a part differs from the text above, it replaces it once it
 > ships.
 
 | Part                                                        | What changes for a user                                        | New public API                    |
@@ -482,7 +482,7 @@ opting in: a step away from the range does nothing, and a long press repeats. Th
 component is at 4.51 of 5.10 kB, so the parts are expected to fit its own budget. The
 package total has to be raised together with the other `0.9.0` work.
 
-### Decisions for approval {#number-input-amendment-decisions}
+### Approved decisions {#number-input-amendment-decisions}
 
 1. `outOfRange="keep"`, with clamping as the default.
 2. Two slots for the icons.
