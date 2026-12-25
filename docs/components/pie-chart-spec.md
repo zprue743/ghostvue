@@ -74,8 +74,7 @@ toward a goal, use [`GhostBulletChart`](/specs/bullet-chart).
 ## Public API
 
 Exports from `@ghostvue/vue`: `GhostPieChart` and the types
-`GhostPieChartProps`, `GhostPieChartSlice`, `GhostPieChartPart`,
-`GhostPieChartTotal`, `GhostPieChartMessages` and `GhostPieChartSlots`.
+`GhostPieChartProps`, `GhostPieChartSlice`, `GhostPieChartTotal`, `GhostPieChartMessages` and `GhostPieChartSlots`.
 
 ```vue
 <GhostPieChart
@@ -93,7 +92,7 @@ Exports from `@ghostvue/vue`: `GhostPieChart` and the types
 | Prop          | Type                             | Default                     | Contract                                                |
 | ------------- | -------------------------------- | --------------------------- | ------------------------------------------------------- |
 | `label`       | `string`                         | required                    | The title. Rendered as the table's caption.             |
-| `slices`      | `readonly TSlice[]`              | required                    | Clockwise from the top, and top to bottom in the table. |
+| `slices`      | `readonly GhostPieChartSlice[]`  | required                    | Clockwise from the top, and top to bottom in the table. |
 | `shape`       | `'donut' \| 'pie'`               | `'donut'`                   | A ring with room for the total, or a full circle.       |
 | `formatValue` | `(value: number) => string`      | `Intl.NumberFormat(locale)` | Text for values and the total.                          |
 | `locale`      | `string`                         | `'en-US'`                   | Locale of the default formatter and of the shares.      |
@@ -108,16 +107,6 @@ export interface GhostPieChartSlice {
   readonly value: number | null | undefined
   /** Overrides the fill pattern assigned by position. */
   readonly pattern?: BarChartPattern
-}
-
-/** A slice as the table shows it. */
-export interface GhostPieChartPart<TSlice extends GhostPieChartSlice> {
-  readonly slice: TSlice
-  readonly value: number | undefined
-  /** 0 to 1. `undefined` when there is no share to state. */
-  readonly share: number | undefined
-  readonly valueText: string
-  readonly shareText: string
 }
 
 export interface GhostPieChartTotal {
@@ -181,6 +170,9 @@ One rule for every chart that states a share. The percent layout of
 - **No slices** renders the `empty` slot only.
 - **Slices without any measured value** render the outline and a table of "No
   data".
+- **A missing value beside measured ones** makes the outline dashed
+  (`data-incomplete`), as the bar chart marks an incomplete stack, so a full circle
+  does not pass for the whole.
 - **A zero** has its row and no slice. A single part above 0 is a full circle.
 - A duplicate key is dropped with a development warning, and the first wins. A
   value that is not finite is treated as missing, with a warning.
@@ -224,13 +216,15 @@ A screen reader reads a table named "Spending by area" with rows such as "Rent,
 
 `data-part`: `root`, `drawing`, `outline`, `slice`, `center`, `table`, `row`,
 `sample`, `value`, `share`, `total` and `empty`. `data-shape` on the root;
-`data-series-index` and `data-pattern` on `slice` and `row`; `data-missing` on
-`row`; `data-incomplete` on `total`; `data-highlighted` on a slice and its row
+`data-series-index` and `data-pattern` on `slice` and `sample`, not on `row`, so a
+series color never reaches the text; `data-missing` on `row`; `data-incomplete` on
+`total` and `outline`; `data-highlighted` on a slice and its row
 while a mouse is over either one. The highlight adds no information.
 
 - Fill patterns, their order and the colors by `data-series-index` are the bar
   chart's, so the same rules in an app's stylesheet color both. With more than six
   slices patterns repeat, and development logs a warning.
+- The outline lies just outside the slices.
 - Slices are outlined in `currentColor` with a gap of 1 pixel between them, so
   neighbors stay apart without color.
 - The drawing has a fixed square `viewBox`. CSS sets its size and places the
@@ -251,7 +245,8 @@ container.
 ## Performance
 
 Meant for up to 12 slices. Two elements per slice in the drawing. The size entry
-must not exceed 4,500 bytes gzip.
+must not exceed 4,500 bytes gzip, and the whole package may grow by at most 3,500
+bytes.
 
 ## Composition
 
@@ -278,8 +273,8 @@ internal code for both. Neither chart changes for it.
 | A small share is never "0%", and never vanishes in text. | 3 of 1,000 shown as "0%".                            | Unit test around 0.5% and 99.5%, in two locales.                                   |
 
 Also: one part, equal thirds (33% three times), duplicate keys, both shapes, SSR
-and hydration with two charts on a page, type tests for extended records in the
-slots, 200% text size at 375 pixels and axe. Manual before `stable`: reading the
+and hydration with two charts on a page, type tests for `null`
+values and extra fields in `slices`, 200% text size at 375 pixels and axe. Manual before `stable`: reading the
 table with NVDA in Firefox and VoiceOver in Safari.
 
 ## Documentation plan

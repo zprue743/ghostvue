@@ -104,10 +104,12 @@ Also `locale`, `dir`, `activatable` and `openedPoint`, as in the
 export interface GhostHeatmapLevel {
   /** 0 for the lowest. */
   readonly index: number
-  /** Included. `undefined` for a first level that is open below. */
+  /** Included. `undefined` when the first level is open below. */
   readonly from: number | undefined
-  /** Not included, except in the last level of an automatic scale. */
+  /** `undefined` when the last level is open above. */
   readonly to: number | undefined
+  /** The last level of a scale with an end includes it. */
+  readonly includesTo: boolean
 }
 
 export interface GhostHeatmapMessages {
@@ -125,8 +127,8 @@ export interface GhostHeatmapMessages {
     readonly highest: string | undefined
   }) => string
   /**
-   * Legend text of a level. "0 to under 100", "Under 50", "300 or more", and
-   * "200 to 300" for the last level of an automatic scale.
+   * Legend text of a level. "0 to under 100", "Under 50", "300 or more",
+   * "200 to 300" with `includesTo`, and "42" when `from` equals `to`.
    */
   level: (
     level: GhostHeatmapLevel,
@@ -140,10 +142,20 @@ export interface GhostHeatmapMessages {
 }
 
 /** Keys, records and value, as in the line chart. `origin` is always 'plot'. */
-export type GhostHeatmapActivation<TSeries, TPoint> = LineChartActivation<
-  TSeries,
-  TPoint
->
+export type GhostHeatmapActivation<
+  TSeries extends LineChartSeries = LineChartSeries,
+  TPoint extends LineChartPoint = LineChartPoint,
+> = LineChartActivation<TSeries, TPoint>
+
+export interface GhostHeatmapReadoutSlotProps<
+  TSeries extends LineChartSeries = LineChartSeries,
+  TPoint extends LineChartPoint = LineChartPoint,
+> extends LineChartObservation<TSeries, TPoint> {
+  /** `formatValue` output, or `messages.noData`. */
+  readonly text: string
+  /** `undefined` for a missing value. */
+  readonly level: GhostHeatmapLevel | undefined
+}
 ```
 
 ### v-model contracts
@@ -153,8 +165,8 @@ None.
 ### Events, callbacks, slots, and exposed methods
 
 - `activate(activation)`, once for each activation of a measured, activatable cell.
-- Slot `readout` (point, series, value, text and level) with `showValues` off, and
-  slot `empty`.
+- Slot `readout` (`GhostHeatmapReadoutSlotProps<TSeries, TPoint>`) with `showValues`
+  off, and slot `empty`.
 - Exposed `focusPoint(ref)` and `focusPlot()`, as in the line chart.
 
 ## State model
@@ -166,13 +178,17 @@ moved to the same place when its row or column is gone, and followed by focus.
 
 - **Automatic.** Two to five equal steps of 1, 2 or 5 times a power of ten that
   cover the range from the smallest to the largest value. Zero is not forced into
-  it. All values equal give one level.
-- **Fixed.** With `valueDomain` the steps divide that range, so two heatmaps can be
-  compared. A value outside it gets the first or last level, and its text states it.
+  it. When all values are equal there is one level,
+  whose `from` and `to` are that value.
+- **Fixed.** With `valueDomain` the levels cover exactly that range, so two heatmaps can
+  be compared. They use the smallest such step that needs at most five levels, and the
+  first and last level are cut at the ends of the range: `[0, 70]` gives 0, 20, 40, 60
+  and 70. A value outside gets the first or last level, and the legend then shows that
+  level as open: "Under 20" or "60 or more".
 - **`thresholds`** win over `valueDomain`. The first level is open below and the last
   is open above. A list that is empty, too long, not finite or not rising is ignored,
   with a development warning.
-- A value on a boundary belongs to the higher level.
+- A value on a boundary belongs to the higher level, except the end of the last one.
 - Five shades at most, because more cannot be matched to a legend by eye.
 
 ### Loading, empty, disabled, read-only, and error states
@@ -205,8 +221,10 @@ As the [line chart](/specs/line-chart#consumer-data).
   while arrow keys move the focus.
 - With `showValues` off, the readout is `aria-hidden` and repeats the focused cell.
 - The legend is a list of the levels with their ranges as text.
-- The table scrolls sideways in its own region when it is too wide. Focus brings a
-  cell into view, clear of the row headers.
+- The table scrolls sideways in its own region when it is too wide. When a cell
+  gets focus, the component scrolls that region until the cell is clear of the row
+  headers. It reads the boxes at that moment, because a stylesheet decides whether the
+  headers are sticky.
 
 ### Keyboard interaction
 
@@ -239,7 +257,8 @@ headers as well as the name. That is one of the manual checks.
 `readout-band`, `readout`, `scroller`, `grid`, `column-header`, `row-header`, `row`,
 `cell`, `value`, `status` and `empty`. State on `cell`: `data-level`, `data-missing`,
 `data-activatable`, `data-opened`, `data-inspected` and `data-focus-visible`;
-`data-level` on `legend-item`; `data-values="shown | hidden"` on the root.
+`data-level` on `legend-item`; `data-values="shown | hidden"` and
+`data-level-count` on the root.
 
 Cells are HTML and not SVG, so the image export of the other charts does not cover
 the heatmap. Cells are at least 24 pixels in both directions. Without a stylesheet
@@ -259,6 +278,9 @@ every flagship palette and mode:
 - neighboring levels can be told apart side by side; the proposal states by how
   much.
 
+With fewer than five levels a stylesheet spreads them over the tokens by
+`data-level-count`, so that the highest level always has the strongest shade.
+
 Until then the example derives shades from `primary` and says so.
 
 A shade alone never carries a number. **In forced colors** shades are gone. With
@@ -272,16 +294,22 @@ reader with hidden values sees the number before anything opens. A bare click fr
 assistive technology activates its cell.
 
 The readout is in a reserved band above the grid, as in the line chart. It names the
-row, the column and the value, stays while the pointer is on it, and closes with
-Escape. A pointer on its way up from a lower row crosses other cells. So the band
-keeps the cell that was inspected last before it was entered, and a press keeps its
-cell in the readout, as in [horizontal bars](/specs/bar-chart#bar-chart-readout).
+row, the column and the value, stays while the pointer is in the band, and closes with
+Escape. A pointer on its way up from a lower row crosses other cells. So the
+readout of a lower row cannot be reached by hovering alone. Keyboard focus holds a cell's
+readout while the pointer is in the band, and so does a press on a cell that is not
+activatable. This is a narrower guarantee under [WCAG
+1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) than
+the line chart's. As for [horizontal bars](/specs/bar-chart#bar-chart-readout), a check
+with a screen magnifier at 400% is due before the component leaves `experimental`. With
+values shown there is no readout and no such limit.
 
 ## Environment behavior
 
 ### SSR and hydration
 
-The full table is in the server markup. Nothing is measured.
+The full table is in the server markup. Layout needs no
+measurement.
 
 ### Mobile and touch
 
@@ -292,7 +320,8 @@ stay in view in the example.
 
 Up to 2,000 cells (a year of days is 371). Above that, development logs a warning.
 A key press updates two cells and not the table. Listeners are on the grid. The size
-entry must not exceed 8,000 bytes gzip.
+entry must not exceed 8,000 bytes gzip, and the whole package may grow by at most 6,000
+bytes.
 
 ## Composition
 
@@ -313,19 +342,19 @@ kinds.
 
 ## Test plan
 
-| Invariant                                        | A violation                                     | Evidence                                                                                                   |
-| ------------------------------------------------ | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Every cell states row, column and exact value.   | A name such as "level 3".                       | Browser test of role and name in Chromium, Firefox and WebKit, with values shown and hidden.               |
-| One Tab stop, and every cell is reachable.       | 168 Tab stops, or arrows that stop at a gap.    | Browser test of every key in both directions, with real focus.                                             |
-| Missing is not zero.                             | An empty cell with the lowest shade.            | Vue test of both, in cell, name, readout and legend.                                                       |
-| Legend and cells agree.                          | 100 shaded as "0 to under 100".                 | Unit table: each boundary, equal values, negative values, a fixed range, own thresholds, wrong thresholds. |
-| A focused cell is visible.                       | Focus under the fixed row header or off screen. | Browser test at 375 pixels, moving to the last column and back.                                            |
-| The number can be read before it opens a record. | The first tap opens a dialog.                   | Touch test with hidden values.                                                                             |
+| Invariant                                        | A violation                                     | Evidence                                                                                                                                           |
+| ------------------------------------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Every cell states row, column and exact value.   | A name such as "level 3".                       | Browser test of role and name in Chromium, Firefox and WebKit, with values shown and hidden.                                                       |
+| One Tab stop, and every cell is reachable.       | 168 Tab stops, or arrows that stop at a gap.    | Browser test of every key in both directions, with real focus.                                                                                     |
+| Missing is not zero.                             | An empty cell with the lowest shade.            | Vue test of both, in cell, name, readout and legend.                                                                                               |
+| Legend and cells agree.                          | 100 shaded as "0 to under 100".                 | Unit table: each boundary, equal values, negative values, fixed ranges that a step does not divide, values outside them, own and wrong thresholds. |
+| A focused cell is visible.                       | Focus under the fixed row header or off screen. | Browser test at 375 pixels, moving to the last column and back.                                                                                    |
+| The number can be read before it opens a record. | The first tap opens a dialog.                   | Touch test with hidden values.                                                                                                                     |
 
 Also: rows and columns removed while focused, `focusPoint` after a dialog, server
 rendering and hydration, 200% text size, forced colors, type tests with extended
 records, and axe. Manual before `stable`: NVDA with Firefox and VoiceOver with Safari
-for the switch to focus mode, headers read twice, and "No data".
+for the switch to focus mode, headers read twice, "No data", and the magnifier check.
 
 ## Documentation plan
 

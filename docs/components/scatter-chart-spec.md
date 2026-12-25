@@ -65,8 +65,7 @@ shared positions such as weeks, while here each point has its own x value.
 ## Public API
 
 Exports from `@ghostvue/vue`: `GhostScatterChart` and the types below, plus
-`GhostScatterChartProps`, `GhostScatterChartReadoutSlotProps` and
-`GhostScatterChartExposed`.
+`GhostScatterChartProps` and `GhostScatterChartExposed` (`focusPoint` and `focusPlot`).
 
 ```vue
 <GhostScatterChart
@@ -82,23 +81,28 @@ Exports from `@ghostvue/vue`: `GhostScatterChart` and the types below, plus
 
 ### Props and configuration
 
-| Prop                               | Type                                                          | Default                     | Contract                                                                 |
-| ---------------------------------- | ------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| `label`                            | `string`                                                      | required                    | Accessible name of the grid and base of the table caption.               |
-| `series`                           | `readonly TSeries[]`                                          | required                    | Groups of points, in legend and table order.                             |
-| `xLabel`, `yLabel`                 | `string`                                                      | required                    | Axis titles. Also in cell names, the readout and the table headers.      |
-| `sizeLabel`                        | `string`                                                      | omitted                     | What `size` means. Without it sizes are ignored and all marks are equal. |
-| `xDomain`, `yDomain`               | `readonly [number, number]`                                   | automatic                   | Automatic fits the shown points, with round ends. It need not include 0. |
-| `formatX`, `formatY`, `formatSize` | `(value: number, point?: TPoint) => string`                   | `Intl.NumberFormat(locale)` | Text of each number. Without a point for ticks.                          |
-| `activatable`                      | `boolean \| ((ref: GhostScatterChartObservation) => boolean)` | `false`                     | Which points can be activated.                                           |
-| `openedPoint`                      | `GhostScatterChartRef`                                        | omitted                     | Marks the opened point, as in the line chart.                            |
-| `messages`                         | `Partial<GhostScatterChartMessages>`                          | English defaults            | Text overrides, merged over the defaults.                                |
+| Prop                               | Type                                                                   | Default                     | Contract                                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
+| `label`                            | `string`                                                               | required                    | Accessible name of the grid and base of the table caption.               |
+| `series`                           | `readonly TSeries[]`                                                   | required                    | Groups of points, in legend and table order.                             |
+| `xLabel`, `yLabel`                 | `string`                                                               | required                    | Axis titles. Also in cell names, the readout and the table headers.      |
+| `sizeLabel`                        | `string`                                                               | omitted                     | What `size` means. Without it sizes are ignored and all marks are equal. |
+| `xDomain`, `yDomain`               | `readonly [number, number]`                                            | automatic                   | Automatic fits the shown points, with round ends. It need not include 0. |
+| `formatX`, `formatY`, `formatSize` | `(value: number, point?: TSeries['points'][number]) => string`         | `Intl.NumberFormat(locale)` | Text of each number. Without a point for ticks.                          |
+| `activatable`                      | `boolean \| ((ref: GhostScatterChartObservation<TSeries>) => boolean)` | `false`                     | Which points can be activated.                                           |
+| `openedPoint`                      | `GhostScatterChartRef`                                                 | omitted                     | Marks the opened point, as in the line chart.                            |
+| `messages`                         | `Partial<GhostScatterChartMessages>`                                   | English defaults            | Text overrides, merged over the defaults.                                |
 
 Also, with the types, defaults and meaning of the
 [line chart](/specs/line-chart#props-and-configuration): `locale`, `dir`,
-`valuesTable`, `valuesTableOpen` and `initialSize`; and from its [proposed
+`valuesTable`, `valuesTableOpen` and `initialSize`, with the new
+`defaultValuesTableOpen` (`false`); and from its [proposed
 additions](/specs/line-chart#line-chart-additions-legend) `interactiveLegend`,
 `hiddenSeries` and `defaultHiddenSeries`.
+
+The component has one type parameter, `TSeries extends GhostScatterChartSeries`. The
+point type comes from `TSeries['points'][number]`, because TypeScript does not infer a
+second parameter through the first.
 
 ```ts
 /** One record. Application records may extend this type. */
@@ -129,24 +133,36 @@ export interface GhostScatterChartRef {
 }
 
 export interface GhostScatterChartObservation<
-  TSeries,
-  TPoint,
+  TSeries extends GhostScatterChartSeries = GhostScatterChartSeries,
 > extends GhostScatterChartRef {
   readonly series: TSeries
-  readonly point: TPoint
+  readonly point: TSeries['points'][number]
+  /** Position in the full `series` list, also while others are hidden. */
+  readonly seriesIndex: number
 }
 
 export interface GhostScatterChartActivation<
-  TSeries,
-  TPoint,
-> extends GhostScatterChartObservation<TSeries, TPoint> {
+  TSeries extends GhostScatterChartSeries = GhostScatterChartSeries,
+> extends GhostScatterChartObservation<TSeries> {
   readonly origin: 'plot' | 'table'
 }
 
 /** One number as text, with its axis name. */
 export interface GhostScatterChartMeasure {
+  readonly axis: 'x' | 'y' | 'size'
   readonly label: string
+  /** Formatted, or `messages.noData` for a missing size. */
   readonly text: string
+}
+
+export interface GhostScatterChartReadoutSlotProps<
+  TSeries extends GhostScatterChartSeries = GhostScatterChartSeries,
+> extends GhostScatterChartObservation<TSeries> {
+  /** x, y and, with `sizeLabel`, size. */
+  readonly measures: readonly GhostScatterChartMeasure[]
+  readonly marker: LineChartMarker
+  /** Other shown points with their center within 4 pixels. */
+  readonly overlapping: number
 }
 
 export interface GhostScatterChartMessages {
@@ -188,8 +204,7 @@ export interface GhostScatterChartMessages {
 
 - `activate(activation)`, `update:valuesTableOpen(open)` and
   `update:hiddenSeries(keys)`.
-- Slots `readout` (the observation, its measures and the number of overlapping
-  points) and `empty`.
+- Slots `readout` (`GhostScatterChartReadoutSlotProps<TSeries>`) and `empty`.
 - Exposed `focusPoint(ref, options?)` and `focusPlot()`, with the line chart's
   results and timing.
 
@@ -199,12 +214,15 @@ There is no `inspect` or `linkedPoint`, because no other chart has the same poin
 
 As the [line chart](/specs/line-chart#state-model): the Tab stop is kept by keys.
 When its point is gone it moves to the point now at the same place in the
-[reading order](#scatter-chart-keyboard) of that series.
+[reading order](#scatter-chart-keyboard) of that series. A series that has no points
+left counts as removed: the Tab stop goes to the next shown series that has points, or
+else to the one before it.
 
 ### Loading, empty, disabled, read-only, and error states
 
 - **Empty.** No point in any series renders the `empty` slot only. A series without
-  points stays in the legend and has no row in the grid.
+  points stays in the legend and has no row in the grid. When only hidden series have
+  points, the chart shows `messages.allHidden`, as in the line chart.
 - **Unusable numbers.** A point whose `x` or `y` is not finite cannot be placed and
   is dropped, with a development warning. An app with records that lack a number
   says how many are left out.
@@ -256,8 +274,10 @@ One Tab stop. In LTR:
 | Enter                | Activate, or announce `notOpenable`                             |
 | Escape               | Hide the readout while it shows; otherwise not handled          |
 
-"Nearest in `x`" is measured from the last point reached by another key, so Down and
-then Up returns to where it started. Movement stops at the ends. With `dir="rtl"`
+Up and Down measure from the last point that was reached in any other way: by another
+key, a press, `focusPoint` or assistive technology. Moving back into that point's
+series returns to exactly that point. Elsewhere, of two points equally near in `x` the
+one earlier in reading order is taken. Movement stops at the ends. With `dir="rtl"`
 the x axis is mirrored, and Left and Right are swapped.
 
 ### Focus behavior
@@ -292,10 +312,18 @@ checks.
   follow its [text size](/specs/line-chart#line-chart-text-size) rule.
 
 **Pointer.** The nearest mark within 24 pixels of the pointer is inspected; inside
-several bubbles, the smallest one. Farther away nothing is, and the readout goes back
-to the focused point. A press focuses that point, and activates it when the press is
+several bubbles, the smallest one. Farther away the
+last inspected mark stays until another one is near or the pointer leaves the plot and
+the readout band; then the readout goes back to the focused point, or hides. A press focuses the inspected point, and activates it when the press is
 inside its box. Touch, assistive clicks, the rule for the focused box and the readout
 band are the [line chart's](/specs/line-chart#line-chart-pointer).
+
+**Reaching the readout.** The way up to the band can pass other marks and change the
+readout. So hoverability under [WCAG
+1.4.13](https://www.w3.org/WAI/WCAG22/Understanding/content-on-hover-or-focus.html) is
+narrower than in the line chart: keyboard focus, and a press on a point, hold the
+readout while the pointer is in the band. As for horizontal bars, a check with a screen
+magnifier at 400% is due before the component leaves `experimental`.
 
 **Points on top of each other.** The readout names one and says how many others have
 their center within 4 pixels. Arrow keys and the table reach each of them.
@@ -336,18 +364,19 @@ are new and internal. No public API of another chart changes.
 
 ## Test plan
 
-| Invariant                                                  | A violation                                        | Evidence                                                                                                            |
-| ---------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Position and area match the numbers.                       | A size of 40 with twice the width of 20.           | Unit test of positions and radii, with 0, missing, negative and equal sizes.                                        |
-| Every point is reachable by key, and Down then Up returns. | Two points with the same `x` where one is skipped. | Unit test of order and moves, with ties and rows of different length; browser test of every key in both directions. |
-| Names, readout and table say the same numbers.             | A bubble without its size in the name.             | Vue test with and without `sizeLabel`.                                                                              |
-| A covered point can be found and opened.                   | Two equal points, one never named.                 | Browser test: the readout count, arrow keys to both, and the table button.                                          |
-| Axes never start at a made-up place without saying so.     | A cloud that hides that `y` starts at 40.          | Vue test that the first and last ticks are labeled; the guide shows a fixed domain from 0.                          |
+| Invariant                                                  | A violation                                        | Evidence                                                                                                                                  |
+| ---------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Position and area match the numbers.                       | A size of 40 with twice the width of 20.           | Unit test of positions and radii, with 0, missing, negative and equal sizes.                                                              |
+| Every point is reachable by key, and Down then Up returns. | Two points with the same `x` where one is skipped. | Unit test of order and moves, with ties, a press before Down, and rows of different length; browser test of every key in both directions. |
+| Names, readout and table say the same numbers.             | A bubble without its size in the name.             | Vue test with and without `sizeLabel`.                                                                                                    |
+| A covered point can be found and opened.                   | Two equal points, one never named.                 | Browser test: the readout count, arrow keys to both, and the table button.                                                                |
+| Axes never start at a made-up place without saying so.     | A cloud that hides that `y` starts at 40.          | Vue test that the first and last ticks are labeled; the guide shows a fixed domain from 0.                                                |
 
-Also: data changes while focused, hidden series, server rendering and hydration,
+Also: data changes while focused, also a series that loses its last point; hidden
+series, server rendering and hydration,
 image export, 200% text size at 375 and 960 pixels, forced colors, type tests with
 extended records, axe with the table closed and open, and a check of element counts
-at 500 points. Manual before `stable`: the line chart's checks, and moving between
+at 500 points. Manual before `stable`: the line chart's checks, the magnifier check, and moving between
 rows of different length in NVDA with Firefox and VoiceOver with Safari.
 
 ## Documentation plan

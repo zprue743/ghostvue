@@ -71,8 +71,8 @@ plan.
 ## Public API
 
 Exports from `@ghostvue/vue`: `GhostComboChart` and the types below, plus
-`GhostComboChartProps`, `GhostComboChartReadoutSlotProps` and
-`GhostComboChartMessages`. Series, points and values are the types of the bar and
+`GhostComboChartProps`, `GhostComboChartReadoutSlotProps`, `GhostComboChartMessages`
+and `GhostComboChartExposed` (the bar chart's). Series, points and values are the types of the bar and
 line charts, so existing records fit.
 
 ```vue
@@ -88,24 +88,29 @@ line charts, so existing records fit.
 
 ### Props and configuration
 
-| Prop        | Type                               | Default          | Contract                                                                                |
-| ----------- | ---------------------------------- | ---------------- | --------------------------------------------------------------------------------------- |
-| `label`     | `string`                           | required         | Accessible name of the grid and base of the table caption.                              |
-| `points`    | `readonly TPoint[]`                | required         | Ordered, evenly spaced columns.                                                         |
-| `bars`      | `readonly TBar[]`                  | required         | `BarChartSeries` records.                                                               |
-| `lines`     | `readonly TLine[]`                 | required         | `LineChartSeries` records. Keys are unique across `bars` and `lines`.                   |
-| `barLayout` | `'stacked' \| 'grouped'`           | `'stacked'`      | As `layout` in the bar chart, with its rules for `totals`.                              |
-| `valueAxis` | `GhostComboChartAxis`              | `{}`             | Axis at the start side. For the bars, and for the lines too unless `lineAxis` is given. |
-| `lineAxis`  | `GhostComboChartAxis`              | omitted          | Giving it, also as `{}`, puts the lines on their own axis at the end side.              |
-| `messages`  | `Partial<GhostComboChartMessages>` | English defaults | Text overrides, merged over the defaults.                                               |
+| Prop        | Type                                       | Default          | Contract                                                                                |
+| ----------- | ------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------- |
+| `label`     | `string`                                   | required         | Accessible name of the grid and base of the table caption.                              |
+| `points`    | `readonly TPoint[]`                        | required         | Ordered, evenly spaced columns.                                                         |
+| `bars`      | `readonly TBar[]`                          | required         | `BarChartSeries` records.                                                               |
+| `lines`     | `readonly TLine[]`                         | required         | `LineChartSeries` records. Keys are unique across `bars` and `lines`.                   |
+| `barLayout` | `'stacked' \| 'grouped'`                   | `'stacked'`      | As `layout` in the bar chart, with its rules for `totals`.                              |
+| `valueAxis` | `GhostComboChartAxis<TBar, TLine, TPoint>` | `{}`             | Axis at the start side. For the bars, and for the lines too unless `lineAxis` is given. |
+| `lineAxis`  | `GhostComboChartAxis<TBar, TLine, TPoint>` | omitted          | Giving it, also as `{}`, puts the lines on their own axis at the end side.              |
+| `messages`  | `Partial<GhostComboChartMessages>`         | English defaults | Text overrides, merged over the defaults.                                               |
 
 Also, with the types, defaults and meaning of the bar chart: `totals` (for the bars
 only), `pointLabel`, `locale`, `dir`, `activatable`, `openedPoint`, `valuesTable`,
 `valuesTableOpen`, `initialSize`, `interactiveLegend`, `hiddenSeries`,
-`defaultHiddenSeries` and `linkedPoint`.
+`defaultHiddenSeries` and `linkedPoint`. New here is `defaultValuesTableOpen`
+(`false`), because the shared conventions ask for a default for every model.
 
 ```ts
-export interface GhostComboChartAxis {
+export interface GhostComboChartAxis<
+  TBar extends BarChartSeries = BarChartSeries,
+  TLine extends LineChartSeries = LineChartSeries,
+  TPoint extends BarChartPoint = BarChartPoint,
+> {
   /** Visible axis title. With two axes both need one. */
   readonly label?: string
   /** Fixed range. Must include 0. */
@@ -116,31 +121,49 @@ export interface GhostComboChartAxis {
    */
   readonly formatValue?: (
     value: number,
-    observation?: GhostComboChartMeasuredObservation,
+    observation?: GhostComboChartMeasuredObservation<TBar, TLine, TPoint>,
   ) => string
 }
 
 export type GhostComboChartKind = 'bar' | 'line'
+
+// The three unions below take the type parameters of `GhostComboChartAxis`,
+// with the same constraints and defaults.
 
 /** `kind` tells which list the series is from, and narrows `series`. */
 export type GhostComboChartObservation<TBar, TLine, TPoint> =
   | ({ readonly kind: 'bar' } & BarChartObservation<TBar, TPoint>)
   | ({ readonly kind: 'line' } & LineChartObservation<TLine, TPoint>)
 
-/** The same union for observations with a value. */
-export type GhostComboChartMeasuredObservation<TBar, TLine, TPoint> = …
+/** An observation with a value. */
+export type GhostComboChartMeasuredObservation<TBar, TLine, TPoint> =
+  | ({ readonly kind: 'bar' } & BarChartMeasuredObservation<TBar, TPoint>)
+  | ({ readonly kind: 'line' } & LineChartMeasuredObservation<TLine, TPoint>)
 
-/** The same union for activations: keys, records, `value` and `origin`. */
-export type GhostComboChartActivation<TBar, TLine, TPoint> = …
+/** Keys, records, `value` and `origin`. */
+export type GhostComboChartActivation<TBar, TLine, TPoint> =
+  | ({ readonly kind: 'bar' } & BarChartActivation<TBar, TPoint>)
+  | ({ readonly kind: 'line' } & LineChartActivation<TLine, TPoint>)
 ```
 
-Every type parameter defaults to its base record. `seriesIndex` counts through the
-bars and then the lines. `GhostComboChartMessages` has the bar chart's members, with
-observations of the union above. Its default `summary` is "Combined chart, 1 bar
-series: Deployments. 1 line series: Error rate. 12 points from Week 1 to Week 12.
-Use the arrow keys to inspect values." It adds one member:
+`seriesIndex` counts through the bars and then the lines.
+
+`GhostComboChartMessages` has these members of the bar chart, with observations of the
+union above: `noData`, `cellName`, `activateHint`, `noDataToOpen`, `notOpenable`,
+`showTable`, `hideTable`, `tableCaption`, `pointColumn`, `tableButtonContext`, `total`,
+`incompleteTotal`, `legendLabel`, `hiddenSummary`, `allHidden` and `empty`. For a line,
+the `total` that `cellName` gets is `undefined`. Two members are its own:
 
 ```ts
+/**
+ * "Combined chart. 1 bar series: Deployments. 1 line series: Error rate. 12
+ * points from Week 1 to Week 12. Use the arrow keys to inspect values."
+ */
+summary: (context: {
+  readonly bars: readonly BarChartSeries[]
+  readonly lines: readonly LineChartSeries[]
+  readonly points: readonly BarChartPoint[]
+}) => string
 /** Legend text when the lines have their own axis. "Error rate (Errors per 1,000 requests)" */
 legendItem: (seriesLabel: string, axisLabel: string) => string
 ```
@@ -153,7 +176,7 @@ legendItem: (seriesLabel: string, axisLabel: string) => string
 
 `activate`, `inspect` and the two model updates; slots `readout` and `empty`;
 exposed `focusPoint` and `focusPlot`. All as in the bar chart. Readout rows carry
-`kind`, and `pattern` for a bar or `marker` and `dash` for a line.
+`kind` and `seriesIndex`, and `pattern` for a bar or `marker` and `dash` for a line.
 
 ## State model
 
@@ -162,12 +185,15 @@ As the [bar chart](/specs/bar-chart#state-model).
 ### Two axes {#combo-chart-axes}
 
 - **Zero is one line.** Both axes include 0, and both zeros are at the same height.
-  When only one side has negative values, the other axis is extended below zero
-  until they line up. The room this leaves empty is the price of not showing a
+  Either axis is extended, below or above zero, by the least that makes them line
+  up. Bars from 0 to 100 with lines from −10 to 10 put zero in the middle and extend
+  the bars' axis to −100. The room this leaves empty is the price of not showing a
   positive rate below the bars' baseline.
-- A `domain` without 0 is ignored with a development warning, as in the bar chart.
-  Two fixed domains whose zeros differ in height keep the bars' domain; the lines'
-  one is extended, with a warning.
+- A `domain` without 0 is ignored with a development warning, as in the bar chart. A
+  fixed `domain` is extended too when the zeros cannot line up otherwise, with a
+  warning.
+- **Hidden or missing series.** An axis stays, with its title, while all its series are
+  hidden, so the plot does not jump. Its range is then 0 to 1 or its `domain`.
 - Each axis has its own ticks. Only the axis of the bars draws grid lines.
 - **The reader can tell which axis a line uses:** the axis has a title, the legend
   item repeats it, and each value's text has its unit from `formatValue`. A missing
@@ -215,10 +241,14 @@ As the bar chart. The unit is in the value text, so "Error rate, Week 4: 2.1 per
 
 ## Rendering and customization
 
-- Lines and markers are drawn over the bars, at the middle of each column. A line
+- Lines and markers are drawn over the bars, at the middle of each column, on a
+  casing (`line-casing` and `marker-casing`), 1 pixel wider on each side and in
+  `Canvas`. Without it a line would vanish on a solid bar, unstyled and in forced
+  colors. A theme sets it to its surface color. A line
   has the line chart's gaps, dashes, markers and lone points.
 - **Color by one count.** `data-series-index` runs on from the bars to the lines, so
-  the first line does not have the first bar's color. Markers, dashes and patterns
+  with up to three bar series the first line has a color of its own. After that the
+  four colors repeat, and shape and casing tell a line from a bar. Markers, dashes and patterns
   count within their own list, so the first bar series is solid and the first line
   is a solid line with circles.
 - Parts and state attributes are those of the two charts, with `data-kind` on
@@ -268,16 +298,16 @@ Their public API does not change for it.
 
 ## Test plan
 
-| Invariant                                               | A violation                                    | Evidence                                                                                     |
-| ------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Bars and markers of a point share one x position.       | A line shifted by half a column.               | Unit test of positions for one and several grouped bars; browser test at 375 and 960 pixels. |
-| Zero is at one height on both axes.                     | −5 on the line drawn above the bars' baseline. | Unit table: both positive, one side negative, both, fixed domains, only zeros.               |
-| Every value is tied to its own unit.                    | A rate read with the bars' format.             | Vue test of cell names, readout, table, ticks and legend, with one and two axes.             |
-| Totals add up bars only.                                | "Total" that includes the error rate.          | Vue test with a hidden bar series and a missing value.                                       |
-| The arrow keys pass every series once.                  | Down skips the lines.                          | Browser test of every key, with a missing value on each side, in both directions.            |
-| `kind` narrows `series` in events, callbacks and slots. | A cast is needed to read a line's own fields.  | Type test with two extended records.                                                         |
+| Invariant                                               | A violation                                    | Evidence                                                                                                                                     |
+| ------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bars and markers of a point share one x position.       | A line shifted by half a column.               | Unit test of positions for one and several grouped bars; browser test at 375 and 960 pixels.                                                 |
+| Zero is at one height on both axes.                     | −5 on the line drawn above the bars' baseline. | Unit table: both positive, one side negative, bars all negative with positive lines, one and two fixed domains, only zeros, one side hidden. |
+| Every value is tied to its own unit.                    | A rate read with the bars' format.             | Vue test of cell names, readout, table, ticks and legend, with one and two axes.                                                             |
+| Totals add up bars only.                                | "Total" that includes the error rate.          | Vue test with a hidden bar series and a missing value.                                                                                       |
+| The arrow keys pass every series once.                  | Down skips the lines.                          | Browser test of every key, with a missing value on each side, in both directions.                                                            |
+| `kind` narrows `series` in events, callbacks and slots. | A cast is needed to read a line's own fields.  | Type test with two extended records in `activate`, `activatable`, both `formatValue` callbacks and the readout.                              |
 
-Also: legend, links and image export as in the bar chart, server rendering and
+Also: a line across a solid bar, compared by pixels unstyled and in forced colors; legend, links and image export as in the bar chart, server rendering and
 hydration, 200% text size, forced colors and axe. Manual before `stable`: the bar
 chart's checks, and whether the unit is heard with each value.
 

@@ -762,7 +762,7 @@ are here.
 | Grouped bars, 100% stacks          | **Add** [`layout`](#bar-chart-additions-layout).                                                                                      |
 | Values on the bars                 | **Add** [`valueLabels`](#bar-chart-additions-labels).                                                                                 |
 | Reference lines and bands          | **Add** [`referenceLines` and `referenceBands`](#bar-chart-additions-reference) on the value axis.                                    |
-| Legend that shows and hides series | **Add,** as in the line chart. Totals add up the shown series only.                                                                   |
+| Legend that shows and hides series | **Add,** as in the line chart. Totals add up the shown series only. The legend is rendered when the full list has two or more series. |
 | Linked charts                      | **Add,** as in the line chart. In `horizontal` the guide is a row.                                                                    |
 | Image export                       | **Add,** the same two functions.                                                                                                      |
 | Eight series                       | **No new colors.** Patterns repeat from the seventh series, so with solid colors taken away only six are distinct. The warning stays. |
@@ -787,6 +787,8 @@ export type BarChartLayout = 'stacked' | 'grouped' | 'percent'
 
 export interface BarChartReadoutRow<TSeries> {
   // … existing members …
+  /** Position in the full `series` list, also while others are hidden. */
+  readonly seriesIndex: number
   /** 0 to 1 in the `percent` layout. `undefined` otherwise, or without a share. */
   readonly share: number | undefined
 }
@@ -821,7 +823,10 @@ export interface BarChartMessages {
 - **The keys do not change with the layout.** In a column chart Right is still the
   next point and Down the next series, although that bar is now beside and not
   below. One rule for every column chart, and the same one as in the line chart,
-  is easier to learn than one for each layout.
+  is easier to learn than one for each layout. In `horizontal` it means that Right
+  goes to the next bar of the same point, which is drawn below, and Down goes to the
+  next point. So for `grouped` the sentence "Rows and columns match the
+  screen" [above](#semantics-and-relationships) covers the points and not the series.
 - A pointer takes the series of the slot under it, and a press activates when it
   is also inside that cell's box. The touch rules stay.
 
@@ -850,13 +855,16 @@ value in `data-bar-layout`.
   above a positive column and below a negative one. Never on a bar, where a pattern
   would run through the digits.
 - **What.** The value of each bar with one series or in `grouped`. The total of each
-  bar in `stacked`, as shown in the readout, so an incomplete one says so. When the
+  bar in `stacked`, as shown in the readout, so an incomplete one says so. With `totals` off, a stack of two or more series
+  has no label. When the
   values at a point have different signs, the total stands past the positive end.
   Nothing in `percent`.
 - **All or none.** If one label would touch another label or a bar, or leave the
   plot, none is drawn. A chart with some labels would look like one with some data
   missing. The automatic domain leaves room for the labels; a given `valueDomain`
   is not changed.
+- Whether labels fit depends on their measured width. So they are not in the server
+  markup and appear with the first measured layout, like other size changes.
 - A missing value has no label. A clipped bar has its label at the plot edge only
   if it fits there; otherwise the rule above applies.
 - They are part of the hidden drawing. The names, readout and table state the
@@ -871,7 +879,11 @@ As in the line chart, with these differences:
 - They lie on the value axis: horizontal in `vertical`, and vertical in
   `horizontal`.
 - **Lines are drawn over the bars** and bands behind them. A target that a bar
-  hides would be missing exactly when it is reached.
+  hides would be missing exactly when it is reached. A solid bar and the line can both
+  be `currentColor`, and in forced colors they are. So each line has a casing under it
+  (`data-part="reference-line-casing"`), 1 pixel wider on each side and in the system
+  color `Canvas`. A theme sets it to its surface color, and stylesheets that color the
+  drawing in forced colors leave it at `Canvas`.
 - **Labels stand outside the bars.** `vertical` reserves
   `--ghost-bar-chart-reference-label-size` (72 pixels) at the end side, where labels
   that are too close move apart as direct labels do. `horizontal` reserves a line of
@@ -890,25 +902,25 @@ uses none of them.
 
 ### Decisions {#bar-chart-additions-decisions}
 
-| Id  | Decision                                                            | Alternative not taken                                                                           |
-| --- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| B10 | `layout` with three values.                                         | Separate `grouped` and `percent` booleans, which can contradict each other.                     |
-| B11 | The same keys in every layout.                                      | Right for the next bar in `grouped`, so that the keys follow the screen and change with a prop. |
-| B12 | No totals by default in `grouped`.                                  | Totals everywhere, which adds a number that the picture does not show to every name.            |
-| B13 | Percent bars keep the values and the total in the text.             | Percents only, which hides that a 100% bar stands for two records.                              |
-| B14 | Value labels outside the bars, all or none, totals only for stacks. | A number on each segment, which is unreadable on patterns and thin segments.                    |
+| Id  | Decision                                                                             | Alternative not taken                                                                           |
+| --- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| B10 | `layout` with three values.                                                          | Separate `grouped` and `percent` booleans, which can contradict each other.                     |
+| B11 | The same keys in every layout, also where a horizontal group is drawn the other way. | Right for the next bar in `grouped`, so that the keys follow the screen and change with a prop. |
+| B12 | No totals by default in `grouped`.                                                   | Totals everywhere, which adds a number that the picture does not show to every name.            |
+| B13 | Percent bars keep the values and the total in the text.                              | Percents only, which hides that a 100% bar stands for two records.                              |
+| B14 | Value labels outside the bars, all or none, totals only for stacks.                  | A number on each segment, which is unreadable on patterns and thin segments.                    |
 
 ### Test plan {#bar-chart-additions-tests}
 
-| Invariant                                                          | A violation                                            | Evidence                                                                                                               |
-| ------------------------------------------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Charts without the new props do not change.                        | Different markup or default totals.                    | Every existing test passes unedited; baselines do not change.                                                          |
-| Grouped lengths equal the values, and every series keeps its slot. | Bars that close up around a missing value.             | Unit test of slots for zero, missing, negative and hidden series, in both orientations and directions.                 |
-| Shares, values and total agree.                                    | "0%" for a missing value; a bar for an all-zero point. | Unit table for zero total, one missing, one negative, rounding near 0% and 100%; Vue test of names, readout and table. |
-| No label on a bar, a neighbor or outside the plot.                 | Half of the labels at 375 pixels.                      | Browser test of label boxes with positive, negative, incomplete and long values at both widths and at 200% text size.  |
-| A target is visible when a bar passes it.                          | A line behind a full bar.                              | Browser test of paint order and label boxes in both orientations, and in forced colors.                                |
-| The keys are the same in every layout.                             | Down does nothing in `grouped`.                        | Browser test of every key in all layouts and orientations; layout change while focused.                                |
-| A hidden series leaves totals, shares and scale.                   | "Total 18" with Critical hidden.                       | Vue test in all three layouts, with all series hidden, and back.                                                       |
+| Invariant                                                          | A violation                                            | Evidence                                                                                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Charts without the new props do not change.                        | Different markup or default totals.                    | Every existing test passes unedited; baselines do not change.                                                                             |
+| Grouped lengths equal the values, and every series keeps its slot. | Bars that close up around a missing value.             | Unit test of slots for zero, missing, negative and hidden series, in both orientations and directions.                                    |
+| Shares, values and total agree.                                    | "0%" for a missing value; a bar for an all-zero point. | Unit table for zero total, one missing, one negative, rounding near 0% and 100%; Vue test of names, readout and table.                    |
+| No label on a bar, a neighbor or outside the plot.                 | Half of the labels at 375 pixels.                      | Browser test of label boxes with positive, negative, incomplete and long values at both widths and at 200% text size.                     |
+| A target is visible when a bar passes it.                          | A line behind a full bar.                              | Browser test in both orientations that compares the line's pixels with a solid bar around it, unstyled and in forced colors; label boxes. |
+| The keys are the same in every layout.                             | Down does nothing in `grouped`.                        | Browser test of every key in all layouts and orientations; layout change while focused.                                                   |
+| A hidden series leaves totals, shares and scale.                   | "Total 18" with Critical hidden.                       | Vue test in all three layouts, with all series hidden, and back.                                                                          |
 
 The line chart's tests for the legend, linked charts and image export run for the
 bar chart too, in both orientations. The rest of its

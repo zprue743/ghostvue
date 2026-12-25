@@ -2024,7 +2024,7 @@ and events.
 
 | Event                 | Payload                          | When                                                                            |
 | --------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
-| `update:hiddenSeries` | `readonly LineChartSeriesKey[]`  | A legend button was pressed.                                                    |
+| `update:hiddenSeries` | `LineChartSeriesKey[]`           | A legend button was pressed. Always a new array.                                |
 | `inspect`             | `LineChartPointRef \| undefined` | The user inspected another observation in this chart, or stopped (`undefined`). |
 
 ```ts
@@ -2102,7 +2102,8 @@ already have a field of that name.
 ### Area and step {#line-chart-additions-area}
 
 - **Area.** One fill for each run of two or more values, from the line to zero,
-  drawn before all lines (`data-part="area"`, `currentColor` at 15% opacity). A
+  drawn before all lines (`data-part="area"` with `data-series-index`,
+  `currentColor` at 15% opacity). A
   gap stays empty from top to bottom. Areas of several series overlap; they do
   not add up. The fill claims "this much above zero", so with a fixed `yDomain`
   that leaves zero out there is no fill, and development warns.
@@ -2128,7 +2129,9 @@ The order of these texts is lines, bands, marked points, hidden series.
 - **Marked points** are lines from top to bottom at the point's x position, with
   `stroke-dasharray="2 4"`. The label starts at the top of the region, on the side
   toward the end, and changes side when it would leave the region. A label that
-  would touch an earlier one moves down one line.
+  would touch an earlier one moves down one line. Both need the label's measured
+  width, so server markup and the first render put every label on the end side in
+  the first line.
 - An entry with an empty label, a band with unusable ends and a mark with an
   unknown point key are dropped, with a development warning.
 
@@ -2152,18 +2155,22 @@ point's `description` too, which is read with every cell of that point.
   the scale still.
 - **Identity is kept.** `data-series-index`, marker, dash and color still come
   from the full `series` list. Hiding Design never recolors Platform.
+- **Grid.** `aria-rowcount` and `aria-rowindex` count the shown rows.
 - **The Tab stop** is repaired as if the series had been removed
   ([data changes](#state-model)), and `focusPoint` returns `false` for a hidden
   series.
-- **All hidden.** The plot shows `messages.allHidden` in place of the grid and
-  the values table is not rendered. Focus that was in the plot moves to that text
-  and it is announced, as for the empty state. The legend stays.
-- **Text.** The summary counts the shown series and ends with
-  `messages.hiddenSummary`. A toggle is announced by its pressed state only.
+- **All hidden.** The plot shows `messages.allHidden` in place of the grid, and the
+  table and its button are not rendered. That text and `messages.hiddenSummary`
+  are then the whole summary. Focus that was in the plot, in the table or on its
+  button moves to the text and it is announced, as for the empty state. `focusPlot`
+  returns `false`. The legend stays.
+- **Text.** Otherwise `messages.summary` gets the shown series, and
+  `messages.hiddenSummary` ends the text. A toggle is announced by its pressed state only.
 - **Keys not in `series`** are kept in the model and ignored, so a series that is
   gone during a refresh comes back hidden.
 - **Highlight.** While a legend button has the pointer or visible focus, the other
-  shown series have `data-dimmed` on their drawing parts, so a theme can fade
+  shown series have `data-dimmed` on their `series` groups and their `area`,
+  `direct-label` and, in the bar chart, `value-label` parts, so a theme can fade
   them. It is a visual aid only and says nothing that the names do not.
 - **Showing one series alone** has no gesture of its own, since a double click or
   a modifier key would be hidden from most people. The model makes it one line in
@@ -2171,7 +2178,9 @@ point's `description` too, which is read with every cell of that point.
   pointer.
 
 `hiddenSeries` works without `interactiveLegend`, for an app with its own
-controls. Attribute: `data-hidden` on `legend-item`. Part: `all-hidden`.
+controls. Attribute: `data-hidden` on `legend-item`. Part: `all-hidden`. `LineChartReadoutRow`
+gains `readonly seriesIndex: number`, the position in the full list, so that a custom
+readout keeps the colors when an earlier series is hidden.
 
 ### Linked charts {#line-chart-additions-linked}
 
@@ -2185,14 +2194,22 @@ uses of two y axes: one chart for each unit, one above the other.
 
 - **A link shows the guide and the readout** for that point, with every shown
   series. It moves no focus and changes no Tab stop, cell attribute or model.
-- **The latest change wins.** If the user is on Week 4 here and then points at
-  Week 5 in the other chart, both show Week 5. When a link ends, a chart returns
-  to its own focused point, if it has one.
-- **`inspect`** is emitted for pointer and focus inspection in this chart and once
-  with `undefined` when it ends, also through Escape. It is never emitted for a
-  link, so charts cannot answer each other. The handler must set the value in the
-  same tick.
-- **Escape** is handled by the chart the user is in, and closes both.
+- **The latest change wins.** If focus is on Week 4 here and the user then points at
+  Week 5 in the other chart, both show Week 5. So only one chart at a time shows a
+  readout of its own.
+- **When a link ends, the readout hides** and stays hidden until the user inspects
+  something in this chart again, also when it has focus. The focus ring stays. That
+  keeps the charts in agreement.
+- **`inspect`** is emitted for pointer and focus inspection in this chart. When the
+  pointer leaves a chart whose plot has focus, that is its focused point, as
+  today, and otherwise `undefined`. It is never emitted for a link, so charts
+  cannot answer each other.
+- **A chart ignores its own echo.** In the example each chart gets its own key back.
+  A `linkedPoint` equal to the point this chart emitted last, with no other value in
+  between, is not a link. The handler must set the value in the same tick.
+- **Escape** goes to the chart that shows a readout of its own. It hides it and emits
+  `undefined`, which ends the link, so both close. Neither comes back until the
+  inspected value changes.
 - An unknown key shows nothing. In the `readout` slot, `activeSeriesKey` is the
   series of the Tab stop while a link is shown.
 - **For screen readers a link is silent,** because announcing a second chart on
@@ -2213,8 +2230,11 @@ export interface ChartImageOptions {
   /** Any CSS color. Default: the first opaque background behind the chart. */
   readonly background?: string
 }
-/** The component instance from a template ref, or its root element. */
-export type ChartImageSource = Element | { readonly $el: Element }
+/** The chart's template ref, or its root element. */
+export type ChartImageSource =
+  | Element
+  | LineChartExposed // also the type of a bar or combo chart's ref
+  | GhostScatterChartExposed
 
 export function chartToSvg(
   chart: ChartImageSource,
@@ -2301,20 +2321,21 @@ order of the table above, so work can stop at the threshold.
 
 ### Test plan {#line-chart-additions-tests}
 
-| Invariant                                                      | A violation                                           | Evidence                                                                                                                             |
-| -------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Charts without the new props do not change.                    | A new wrapper in the default markup.                  | Every existing test passes unedited; baselines do not change.                                                                        |
-| Distance on the axis is proportional to position.              | Days 1, 2 and 10 evenly spaced.                       | Unit test of positions, ticks and nearest point, with repeated, falling and `NaN` positions; every key in a browser.                 |
-| Gaps stay empty.                                               | A step or fill across a missing week.                 | Unit test of path runs for both curves, with and without `area`, and negative values.                                                |
-| A fill always reaches zero.                                    | A fill down to 90 with `yDomain` `[90, 100]`.         | Vue test that there is no `area` and one warning.                                                                                    |
-| Marks are drawn at their value or point and named once.        | A mark that stays put after a resize.                 | Browser test of positions at 375 and 960 pixels; Vue test of summary and caption; labels of two marks close together do not overlap. |
-| Hiding never changes another series' identity or loses focus.  | Series 1 takes color 0, or focus falls to the page.   | Vue test of attributes; browser test that hides the focused series, then all, from outside.                                          |
-| The legend is one Tab stop with a visible and announced state. | A state shown by color only.                          | Browser test of every key in both directions, `aria-pressed`, and forced colors.                                                     |
-| Linked charts agree and never loop.                            | Two charts that emit `inspect` forever.               | Browser test with a line and a bar chart: hover, keys, Escape, leaving one chart while the other has focus, an unknown key.          |
-| An exported SVG needs nothing from the page.                   | `var(--…)`, a class or a missing pattern in the file. | Browser test that opens the file alone and compares it with the chart, light and dark; a label with `<script>`; PNG pixel size.      |
+| Invariant                                                      | A violation                                           | Evidence                                                                                                                                                                                                              |
+| -------------------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Charts without the new props do not change.                    | A new wrapper in the default markup.                  | Every existing test passes unedited; baselines do not change.                                                                                                                                                         |
+| Distance on the axis is proportional to position.              | Days 1, 2 and 10 evenly spaced.                       | Unit test of positions, ticks and nearest point, with repeated, falling and `NaN` positions; every key in a browser.                                                                                                  |
+| Gaps stay empty.                                               | A step or fill across a missing week.                 | Unit test of path runs for both curves, with and without `area`, and negative values.                                                                                                                                 |
+| A fill always reaches zero.                                    | A fill down to 90 with `yDomain` `[90, 100]`.         | Vue test that there is no `area` and one warning.                                                                                                                                                                     |
+| Marks are drawn at their value or point and named once.        | A mark that stays put after a resize.                 | Browser test of positions at 375 and 960 pixels; Vue test of summary and caption; labels of two marks close together do not overlap.                                                                                  |
+| Hiding never changes another series' identity or loses focus.  | Series 1 takes color 0, or focus falls to the page.   | Vue test of attributes; browser test that hides the focused series, then all, from outside.                                                                                                                           |
+| The legend is one Tab stop with a visible and announced state. | A state shown by color only.                          | Browser test of every key in both directions, `aria-pressed`, and forced colors.                                                                                                                                      |
+| Linked charts agree and never loop.                            | Two charts that emit `inspect` forever.               | Browser test with a line and a bar chart: hover, keys, Escape with focus in one chart and the pointer in the other, leaving one chart while the other has focus, a series that is not the Tab stop's, an unknown key. |
+| An exported SVG needs nothing from the page.                   | `var(--…)`, a class or a missing pattern in the file. | Browser test that opens the file alone and compares it with the chart, light and dark; a label with `<script>`; PNG pixel size.                                                                                       |
 
 Also: server rendering and hydration with each prop, type tests for inferred
-points in `pointPosition` and for the models under `strictTemplates`, 200% text
+points in `pointPosition`, for `ref<string[]>` in `v-model:hiddenSeries` and for
+`chartToSvg` with a `useTemplateRef<LineChartExposed>` under `strictTemplates`, 200% text
 size, and axe. The keyboard evidence in the manifest gains the legend. Manual
 before the component is `stable`: the toolbar and the "all hidden" text with NVDA
 in Firefox and VoiceOver in Safari.

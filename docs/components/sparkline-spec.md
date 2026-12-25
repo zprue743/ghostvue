@@ -51,7 +51,7 @@ trend at the size of a word: one line, no axes, no Tab stop, and a text summary
 for people who cannot see it.
 
 [`GhostLineChart`](/specs/line-chart) can be made small, but it always brings a
-legend, axes, a values table and two Tab stops. Twenty table rows would add
+legend, axes and a values table, and by default two Tab stops. Twenty table rows would add
 forty Tab stops. App builders have asked for a small component that takes a
 plain list of numbers.
 
@@ -104,7 +104,9 @@ export interface GhostSparklineMessages {
   /**
    * "Platform closures: from 4 to 6, lowest 4, highest 6, 1 of 4 values
    * missing." When the last position is missing: "…, 1 of 4 values missing,
-   * including the latest." One measured value: "Platform closures: 4." Nothing
+   * including the latest." One measured value and
+   * none missing: "Platform closures: 4." One of several: "Platform closures: 4,
+   * 3 of 4 values missing, including the latest." Nothing
    * measured: "Platform closures: No data."
    */
   summary: (summary: GhostSparklineSummary) => string
@@ -189,8 +191,8 @@ A screen reader reads one image with the summary. A change is not announced.
 The drawing uses a fixed `viewBox` stretched to the box, with a stroke that does
 not scale. So it needs no measurement, and CSS sets its size; without CSS it is
 96 by 24 pixels. Everything is drawn in `currentColor` with a 2-pixel line. The
-drawing leaves room for half the line's thickness, so the highest and lowest
-values are not cut off.
+drawing has `overflow: visible`, so the line's thickness at the highest and lowest
+values is not cut off. It can reach 1 pixel past the box.
 
 There is no themed wrapper. In a theme it takes the text color around it, and an
 app that wants a series color sets `color: var(--ghost-chart-series-0)`. In
@@ -212,7 +214,8 @@ Not a target. A sparkline inside a link or button is part of its name.
 
 At most one element per run of values plus three. No observers and no listeners,
 because a table may hold hundreds. The supported length is 366 values. The size
-entry must not exceed 2,000 bytes gzip.
+entry must not exceed 2,000 bytes gzip, and the whole package may grow by at most
+1,500 bytes.
 
 ## Composition
 
@@ -254,6 +257,10 @@ chart guide's "Small charts" section links to it.
 Additive and `experimental`, with a minor Changeset for `@ghostvue/vue`. Unlike
 the chart types, its names start with `Ghost`, as the shared conventions ask of
 new families. The other new charts do the same.
+
+The conventions also ask new components not to copy a `label` that names their own
+root. This one does it because the name is composed: the label starts a sentence that
+the component finishes. Review it with the promotion to `stable`.
 
 ## Open architectural questions
 
