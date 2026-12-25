@@ -45,6 +45,11 @@ submit event's `setFieldErrors` does nothing once the user has changed that
 field, or moved or removed its list row, since submitting, so a slow response
 never marks the new value as wrong.
 
+An error you set on a field stays until a check runs after that field has changed,
+so correcting the name does not hide "This email is taken". An error on the form stays
+until the next submit or `validate()`. Both also go with `clearErrors` and a reset, and
+neither blocks a submit, because submitting asks the server again.
+
 ## Nested paths and composite controls
 
 <GhostExample id="form/nested-webhooks" />
