@@ -15,7 +15,8 @@ import {
 /*
  * `?rows=fixed|measured|off` picks the row mode, and `?size=`, `?variant=`,
  * `?disabled` and `?long` (long header labels) the look. `off` renders the same
- * table without virtualization, over fewer rows, to compare against.
+ * table without virtualization, over fewer rows, to compare against. `?range`
+ * turns range selection on, and `?locked` keeps INV-006 out of the selection.
  */
 const query = new URLSearchParams(window.location.search)
 const rows = query.get('rows') ?? 'fixed'
@@ -62,6 +63,17 @@ const columns = computed(() =>
 const sorting = ref<DataTableColumnSort[]>([{ id: 'id', desc: false }])
 const columnFilters = ref<DataTableColumnFilter[]>([])
 const preset = useTemplateRef<GhostDataTablePresetExposed>('preset')
+const selectedIds = ref<DataTableRowId[]>(['INV-002'])
+const selectedRowIds = computed({
+  get: () => selectedIds.value,
+  set: (next) => {
+    selectedIds.value = query.has('locked')
+      ? next.filter((id) => id !== 'INV-006')
+      : next
+    writes.value += 1
+  },
+})
+const writes = ref(0)
 const root = useTemplateRef<HTMLElement>('root')
 const found = ref('')
 
@@ -95,9 +107,11 @@ Object.assign(window, {
     <button type="button" @click="returnTo('INV-300')">Go to INV-300</button>
     <button type="button" @click="layout = 'moved'">Move columns</button>
     <output>{{ found }}</output>
+    <p data-testid="selected">{{ writes }}: {{ selectedRowIds.join(' ') }}</p>
     <GhostDataTable
       v-model:sorting="sorting"
       v-model:column-filters="columnFilters"
+      v-model:selected-row-ids="selectedRowIds"
       :data="invoices"
       :columns="columns"
       :get-row-id="(row) => row.id"
@@ -105,7 +119,6 @@ Object.assign(window, {
       :variant="query.get('variant') === 'card' ? 'card' : 'plain'"
       :disabled="query.has('disabled')"
       :enable-pagination="false"
-      :default-selected-row-ids="['INV-002']"
       sticky-header
       enable-row-selection
       enable-row-expansion
@@ -114,6 +127,7 @@ Object.assign(window, {
       <GhostDataTablePreset
         ref="preset"
         :columns="columns"
+        :enable-range-selection="query.has('range')"
         :virtualization="
           rows === 'off'
             ? undefined

@@ -488,11 +488,16 @@ export interface UseGhostDataTableReturn<TData> {
   /** In `query` mode, `true` for a loaded row whose id is not excluded. */
   isRowSelected: (rowId: DataTableRowId) => boolean
   /**
-   * Toggles (or sets with `value`) one row. Inert when selection is off or
+   * Toggles (or sets with `value`) one row, or with `{ range: true }` every row
+   * from the last toggled one to this one. Inert when selection is off or
    * disabled. In `query` mode, unchecking adds the id to `excludedIds` and
    * checking removes it; inert for a non-finite numeric id.
    */
-  toggleRowSelected: (rowId: DataTableRowId, value?: boolean) => void
+  toggleRowSelected: (
+    rowId: DataTableRowId,
+    value?: boolean,
+    options?: DataTableToggleRowOptions,
+  ) => void
   /**
    * Selects or clears every id in the select-all target (local:
    * pre-pagination rows; server: {@link getRowModel}) without touching ids
@@ -534,6 +539,16 @@ export interface UseGhostDataTableServerRequestReturn {
  * parts (ADR 0014 option A). Every binding is plain attributes; event handlers
  * stay in the consumer template so a `v-bind` never doubles a click handler.
  */
+
+/** Options of `toggleRowSelected` and `row.toggleSelected`. */
+export interface DataTableToggleRowOptions {
+  /**
+   * Applies the change to every row from the last toggled row to this one, as
+   * displayed. Without a usable last row, only this row changes.
+   * @default false
+   */
+  range?: boolean
+}
 
 /** Accessible-name options for the control prop getters. */
 export interface DataTableControlLabelOptions {
@@ -821,8 +836,11 @@ export interface DataTableSlotRow<TData> extends DataTableRow<TData> {
   cells: DataTableCellContext<TData>[]
   isSelected: boolean
   isExpanded: boolean
-  /** Toggles, or sets with a boolean (`GhostCheckbox` `update:modelValue`). */
-  toggleSelected: (value?: boolean) => void
+  /**
+   * Toggles, or sets with a boolean (`GhostCheckbox` `update:modelValue`). Pass
+   * `{ range: true }` while `Shift` is held to change every row in between.
+   */
+  toggleSelected: (value?: boolean, options?: DataTableToggleRowOptions) => void
   /** Toggles expansion. Ignores arguments, so it can be an `@click` handler. */
   toggleExpanded: () => void
   /** Bindings for this row's expansion detail `<tr>`. */
@@ -991,7 +1009,11 @@ export interface GhostDataTableSlotProps<TData> {
   /** Same id set as `headerSelectionState`; accepts the checkbox's next value. */
   toggleAllRowsSelected: (value?: boolean) => void
   /** Toggles (or sets) one row; see `UseGhostDataTableReturn.toggleRowSelected`. */
-  toggleRowSelected: (rowId: DataTableRowId, value?: boolean) => void
+  toggleRowSelected: (
+    rowId: DataTableRowId,
+    value?: boolean,
+    options?: DataTableToggleRowOptions,
+  ) => void
   /** Whether a row is selected; in `query` mode, a loaded row that is not excluded. */
   isRowSelected: (rowId: DataTableRowId) => boolean
   /** Clears the selection to `{ mode: 'ids', ids: [] }`. */
@@ -1060,7 +1082,11 @@ export interface GhostDataTableSlotProps<TData> {
 /** Methods exposed on a `GhostDataTable` template ref. */
 export interface GhostDataTableExposed<TData> {
   toggleAllRowsSelected: (value?: boolean) => void
-  toggleRowSelected: (rowId: DataTableRowId, value?: boolean) => void
+  toggleRowSelected: (
+    rowId: DataTableRowId,
+    value?: boolean,
+    options?: DataTableToggleRowOptions,
+  ) => void
   toggleRowExpanded: (rowId: DataTableRowId, value?: boolean) => void
   resetRowSelection: () => void
   /** Re-emits `stateChange` with the current query and a fresh `requestId`. */

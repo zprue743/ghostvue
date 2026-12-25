@@ -30,6 +30,7 @@ import type {
   DataTableSelectionAnnouncementContext,
   DataTableSelectionCountKind,
   DataTableSortDirection,
+  DataTableToggleRowOptions,
   UseGhostDataTableOptions,
   UseGhostDataTableReturn,
   UseGhostDataTableServerRequestReturn,
@@ -843,67 +844,120 @@ export function useGhostDataTable<TData>(
     return selectedSet.value.has(rowId)
   }
 
-  function toggleRowSelected(rowId: DataTableRowId, value?: boolean): void {
-    if (selectionInert()) return
+  /**
+   * Where the next range starts: the row that `toggleRowSelected` last changed
+   * and the state it asked for. `emptied` records that this change itself left
+   * nothing selected.
+   */
+  const rangeStart = shallowRef<
+    { rowId: DataTableRowId; selected: boolean; emptied: boolean } | undefined
+  >()
+  const rangeStartHolds = (): boolean => {
+    const start = rangeStart.value
+    return !!start && isRowSelected(start.rowId) === start.selected
+  }
+  /*
+   * The start is dropped once anything else changes that row, or empties the
+   * selection. Both are transitions, not states: a controlled model reports
+   * the toggle itself a tick later, and until then the row has its old state.
+   */
+  watch(
+    [rangeStart, rangeStartHolds, () => selectedCount.value === 0] as const,
+    ([start, holds, empty], [previousStart, held, wasEmpty]) => {
+      if (!start || start !== previousStart) return
+      if ((held && !holds) || (empty && !wasEmpty && !start.emptied)) {
+        rangeStart.value = undefined
+      } else if (!empty) {
+        start.emptied = false
+      }
+    },
+    { flush: 'sync' },
+  )
+  // A row that left the row model never starts a range, even if it returns.
+  watch(
+    () => {
+      const start = rangeStart.value
+      return (
+        !!start && !rowModel.value.some((entry) => entry.rowId === start.rowId)
+      )
+    },
+    (gone) => {
+      if (gone) rangeStart.value = undefined
+    },
+  )
+
+  /** Writes one new state to `rowIds` at once. Returns how many changed. */
+  function setRowsSelected(
+    rowIds: readonly DataTableRowId[],
+    select: boolean,
+  ): number {
     const current = selection.value
     if (current.mode === 'query') {
       // A non-finite id would reach the server as `null` (spec "Row ids").
-      if (!isSendableRowId(rowId)) return
-      const excluded = excludedSet.value.has(rowId)
-      const select = value ?? excluded
-      if (select !== excluded) return
+      const changed = rowIds.filter(
+        (id) => isSendableRowId(id) && excludedSet.value.has(id) === select,
+      )
+      if (changed.length === 0) return 0
+      const included = new Set(changed)
       selectionModel.value = {
         ...current,
         excludedIds: select
-          ? current.excludedIds.filter((id) => !Object.is(id, rowId))
-          : [...current.excludedIds, rowId],
+          ? current.excludedIds.filter((id) => !included.has(id))
+          : [...current.excludedIds, ...changed],
       }
-      return
+      return changed.length
     }
-    const selected = selectedSet.value.has(rowId)
-    const next = value ?? !selected
-    if (next === selected) return
+    const changed = rowIds.filter((id) => selectedSet.value.has(id) !== select)
+    if (changed.length === 0) return 0
+    const cleared = new Set(changed)
     commitIds(
-      next
-        ? [...selectedIds.value, rowId]
-        : selectedIds.value.filter((id) => id !== rowId),
+      select
+        ? [...selectedIds.value, ...changed]
+        : selectedIds.value.filter((id) => !cleared.has(id)),
     )
+    return changed.length
+  }
+
+  function toggleRowSelected(
+    rowId: DataTableRowId,
+    value?: boolean,
+    toggleOptions?: DataTableToggleRowOptions,
+  ): void {
+    if (selectionInert()) return
+    const select =
+      value ??
+      (selection.value.mode === 'query'
+        ? excludedSet.value.has(rowId)
+        : !selectedSet.value.has(rowId))
+    let rowIds = [rowId]
+    if (toggleOptions?.range && rangeStartHolds()) {
+      const shown = rowModel.value.map((entry) => entry.rowId)
+      const ends = [
+        shown.indexOf(rangeStart.value?.rowId ?? rowId),
+        shown.indexOf(rowId),
+      ]
+      const first = Math.min(...ends)
+      if (first >= 0) rowIds = shown.slice(first, Math.max(...ends) + 1)
+    }
+    const countBefore = selectedCount.value
+    const changed = setRowsSelected(rowIds, select)
+    if (changed === 0) return
+    rangeStart.value = {
+      rowId,
+      selected: select,
+      emptied: !select && changed === countBefore,
+    }
   }
 
   function toggleAllRowsSelected(value?: boolean): void {
     if (selectionInert()) return
-    const select = value ?? !headerSelectionState.value.allSelected
-    const current = selection.value
-    if (current.mode === 'query') {
-      if (hasUnsendableVisibleId.value) return
-      const visibleIds = rowModel.value.map((entry) => entry.rowId)
-      if (select) {
-        const visible = new Set(visibleIds)
-        const next = current.excludedIds.filter((id) => !visible.has(id))
-        if (next.length === current.excludedIds.length) return
-        selectionModel.value = { ...current, excludedIds: next }
-        return
-      }
-      const missing = visibleIds.filter((id) => !excludedSet.value.has(id))
-      if (missing.length === 0) return
-      selectionModel.value = {
-        ...current,
-        excludedIds: [...current.excludedIds, ...missing],
-      }
-      return
-    }
-    const targetIds = selectAllTarget.value.map((entry) => entry.rowId)
-    const ids = selectedIds.value
-    if (select) {
-      const missing = targetIds.filter((id) => !selectedSet.value.has(id))
-      if (missing.length === 0) return
-      commitIds([...ids, ...missing])
-      return
-    }
+    const query = selection.value.mode === 'query'
+    if (query && hasUnsendableVisibleId.value) return
     // Ids outside the target (other server pages, filtered-out rows) stay.
-    const targetSet = new Set(targetIds)
-    const next = ids.filter((id) => !targetSet.has(id))
-    if (next.length !== ids.length) writeIds(next)
+    setRowsSelected(
+      (query ? rowModel : selectAllTarget).value.map((entry) => entry.rowId),
+      value ?? !headerSelectionState.value.allSelected,
+    )
   }
 
   function resetRowSelection(): void {

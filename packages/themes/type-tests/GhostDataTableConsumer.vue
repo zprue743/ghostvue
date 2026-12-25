@@ -41,6 +41,7 @@ function firstPage() {
 }
 function resetSort() {
   root.value?.toggleSorting('footer', true)
+  root.value?.toggleRowSelected('inv-2', undefined, { range: true })
   root.value?.clearSorting()
 }
 </script>
@@ -77,6 +78,11 @@ function resetSort() {
           rowHeight: 48,
           rowSize: 48,
         }"
+      />
+      <GhostDataTablePreset
+        :columns="columns"
+        enable-range-selection
+        :messages="{ rangeSelected: (count) => `${count.toFixed(0)} rows` }"
       />
       <GhostDataTablePreset :columns="columns" :layout-slots="['bulkActions']">
         <template #footer="{ value }">{{ value.toFixed(2) }}</template>

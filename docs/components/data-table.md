@@ -667,6 +667,75 @@ async function markSent(selection: DataTableSelection) {
   after the opt-in, after **Clear selection**, and after a filter change.
   Localize it with `selectionAnnouncementLabel`.
 
+## Select a range of rows {#range-selection}
+
+Turn on `enableRangeSelection` on `GhostDataTablePreset`, next to
+`enableRowSelection` on the root, and people can change many neighboring rows at
+once. The [example above](#select-all-matching) has it on:
+
+```vue
+<GhostDataTable
+  v-model:selected-row-ids="selected"
+  :data="invoices"
+  :columns="columns"
+  enable-row-selection
+>
+  <GhostDataTablePreset :columns="columns" enable-range-selection />
+</GhostDataTable>
+```
+
+`Shift`+click a row checkbox, or press `Shift+Space` on it. Every row from the
+last one toggled to this one takes the new state, so the same gesture on a
+selected row clears a range. The table never shows that this works, so say it
+near the table, as the example does. Touch screens have no `Shift`: there, each
+checkbox and select-all still reach every row.
+
+- **Which rows.** The range follows the rows as they are shown now, after
+  sorting, filtering and paging. In a virtualized table it includes the rows in
+  between that are not mounted. Rows on other pages or hidden by a filter never
+  change.
+- **Where it starts.** After a filter, a page change, a removed row or **Clear
+  selection** there is no start, so `Shift` changes one row, and that row starts
+  the next range.
+- **Events.** One range is one `update:selectedRowIds` or `update:selection`.
+  Ids outside it stay. After `selectAllMatching()`, a range adds to or removes
+  from `excludedIds`.
+- **Announcements.** A polite live region says how many rows changed: "3 more
+  rows selected" or "3 rows cleared". Localize it with
+  `:messages="{ rangeSelected: (count, selected) => … }"`.
+
+In your own composition, pass `{ range: true }` yourself. Read `Shift` from the
+`Space` keydown when there is one, because the click comes on keyup, when `Shift`
+may already be up:
+
+```ts
+row.toggleSelected(checked, { range: shiftHeld })
+```
+
+### Rows that must stay unselected {#range-selection-locked-rows}
+
+The table has no lock for single rows, and a range includes every row between its
+ends, as select-all does. Until there is one, leave those ids out of the
+selection you store:
+
+```ts
+const selected = ref<DataTableRowId[]>([])
+const selectable = computed({
+  get: () => selected.value,
+  set: (ids) => {
+    selected.value = ids.filter((id) => !lockedIds.has(id))
+  },
+})
+```
+
+Bind `v-model:selected-row-ids="selectable"`. This has limits:
+
+- The select-all checkbox never reads as fully selected while a locked row is in
+  its set, so it cannot clear. Add your own **Clear selection** button.
+- The locked row's checkbox still looks usable and unchecks itself again. Show
+  the reason in the row.
+- It does not work with `enableQuerySelection`, which ignores `selectedRowIds`.
+
 ## Export rows to CSV {#csv-export}
 
 <GhostExample id="data-table/csv-export" />
@@ -932,7 +1001,9 @@ table, the detail rows and the dialog, not a workload API.
 - **Selection.** With local data, select-all covers every filtered row across
   pages. In server mode it covers the visible rows only, and ids on other pages
   stay selected. `enableQuerySelection` adds an opt-in for every server match
-  ([Select every matching row](#select-all-matching)). Local selection drops ids
+  ([Select every matching row](#select-all-matching)), and
+  `enableRangeSelection` on the preset adds `Shift` ranges
+  ([Select a range of rows](#range-selection)). Local selection drops ids
   only when the source `data` no longer contains the row, never because a filter
   hides it. That covers a new array and rows removed from a reactive one in
   place, so emptying the array before a reload clears the selection.
@@ -948,13 +1019,14 @@ table, the detail rows and the dialog, not a workload API.
 The table is a native `<table>`, not a `grid`. `Tab` moves between the
 focusable controls; there is no arrow-key cell navigation.
 
-| Key                           | Control            | Behavior                                                    |
-| ----------------------------- | ------------------ | ----------------------------------------------------------- |
-| `Enter` / `Space`             | Sort button        | Cycles the column sort.                                     |
-| `Shift+Enter` / `Shift+Space` | Sort button        | With `enableMultiSort`, adds, flips, or removes the column. |
-| `Escape`                      | Sort button        | Does nothing. It never clears the sort.                     |
-| `Space`                       | Selection checkbox | Toggles the row or all rows.                                |
-| `Enter` / `Space`             | Expand button      | Opens or closes the detail.                                 |
+| Key                           | Control            | Behavior                                                                       |
+| ----------------------------- | ------------------ | ------------------------------------------------------------------------------ |
+| `Enter` / `Space`             | Sort button        | Cycles the column sort.                                                        |
+| `Shift+Enter` / `Shift+Space` | Sort button        | With `enableMultiSort`, adds, flips, or removes the column.                    |
+| `Escape`                      | Sort button        | Does nothing. It never clears the sort.                                        |
+| `Space`                       | Selection checkbox | Toggles the row or all rows.                                                   |
+| `Shift+Space`                 | Row checkbox       | With `enableRangeSelection`, also changes the rows since the last toggled one. |
+| `Enter` / `Space`             | Expand button      | Opens or closes the detail.                                                    |
 
 - Labels and ARIA state land on the focusable control (the checkbox input or
   the button), not on a wrapper. Icon-only header cells get a column name.
@@ -1108,7 +1180,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostDataTablePreset`   | `data-part="expand-indicator"`              | `aria-hidden` wrapper of the `#expandIndicator` layout slot inside the expand button; turns a themed table's painted mark off.                                                                                                                                                                                                                                                      |
 | `GhostDataTablePreset`   | `data-part="sort-descriptions"`             | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
 | `GhostDataTablePreset`   | `data-part="sort-status"`                   | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
-| `GhostDataTablePreset`   | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                  |
+| `GhostDataTablePreset`   | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes and, with `enableRangeSelection`, how many rows a range changed. Not a styling hook for visible UI.                                                                                                                                                                                                  |
 | `GhostDataTablePreset`   | `data-part="footer"`                        | Wraps the `#footer` layout slot after the table (`div.ghost-data-table-footer`).                                                                                                                                                                                                                                                                                                    |
 | `GhostDataTablePreset`   | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
 | `GhostDataTablePreset`   | `data-row-height-mode`: `fixed`, `measured` | On the viewport the preset renders with `virtualization`: its `rowHeightMode`.                                                                                                                                                                                                                                                                                                      |
@@ -1190,8 +1262,9 @@ uncontrolled use. The `stateChange` payload carries
 The template ref exposes row, selection, expansion, sorting, filter, and
 pagination actions:
 
-- `toggleRowSelected(rowId, value?)` and `toggleAllRowsSelected(value?)`
-  change the selection, and `resetRowSelection()` clears it.
+- `toggleRowSelected(rowId, value?, options?)` and
+  `toggleAllRowsSelected(value?)` change the selection (`{ range: true }` changes
+  every row [since the last toggled one](#range-selection)), and `resetRowSelection()` clears it.
   `selectAllMatching(options?)` extends a fully selected page to every server
   match, and `selection`, `selectedCount`, `selectedCountKind`,
   `canSelectAllMatching`, `headerSelectionState`, and `selectionAnnouncement`
@@ -1213,25 +1286,27 @@ pagination actions:
 
 <!-- Source: packages/vue/manifests/ghost-data-table-preset.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                         | Type                                                                       | Default                                                              | Description                                                                                                                                                                                                                                                                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `columns`                    | `TColumns`                                                                 | —                                                                    | Columns to render, in order, matched to the parent `GhostDataTable` columns by `id` (ids the parent does not have are skipped). Defaults to every parent column. Pass the same array you give `GhostDataTable` to type the `#<columnId>` slots.                                                                                 |
-| `containHorizontal`          | `boolean`                                                                  | —                                                                    | When true, wraps the table in a scroll container for explicit horizontal overflow. The table itself never receives implicit overflow.                                                                                                                                                                                           |
-| `emptyHeadingLevel`          | `GhostEmptyStateHeadingLevel`                                              | `3`                                                                  | Heading level of the empty-state title. Match the page outline (axe `heading-order`): one below the nearest heading above the table.                                                                                                                                                                                            |
-| `emptyTitle`                 | `string`                                                                   | `"No results"`                                                       | Visible title of the `GhostEmptyState` shown when no rows render.                                                                                                                                                                                                                                                               |
-| `expansionHeaderLabel`       | `string`                                                                   | `"Details"`                                                          | Accessible name of the expansion column header (visually hidden text in the `<th>`).                                                                                                                                                                                                                                            |
-| `layoutSlots`                | `readonly TLayout[]`                                                       | —                                                                    | Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, `emptyActions`, and `expandIndicator`. Omit to keep every layout slot name available for cells.                                                                                                      |
-| `rowExpansionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Show details for $&#123;String(rowId)&#125;&#96;"</code> | Accessible name of a row's expand button.                                                                                                                                                                                                                                                                                       |
-| `rowSelectionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Select row $&#123;String(rowId)&#125;&#96;"</code>       | Accessible name of a row's selection checkbox.                                                                                                                                                                                                                                                                                  |
-| `scrollLabel`                | `string`                                                                   | —                                                                    | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                                                                                                        |
-| `searchLabel`                | `string`                                                                   | `"Search"`                                                           | Visible label of the default search field.                                                                                                                                                                                                                                                                                      |
-| `selectAllLabel`             | `string`                                                                   | `"Select all rows"`                                                  | Accessible name of the select-all checkbox.                                                                                                                                                                                                                                                                                     |
-| `selectionAnnouncementLabel` | `((context: DataTableSelectionAnnouncementContext) => string)`             | `"defaultSelectionAnnouncementLabel"`                                | Localized polite announcement after a selection action, while the parent has `enableQuerySelection` (rendered outside the table). The default reads "25 rows selected. All 2,300 matching rows can be selected.", "All 2,300 matching rows selected.", "Selection cleared.", or "Selection cleared because the filter changed." |
-| `selectionHeaderLabel`       | `string`                                                                   | `"Selection"`                                                        | Accessible name of the selection column header (`aria-label` on the `<th>`, which holds only the select-all checkbox).                                                                                                                                                                                                          |
-| `showGlobalFilter`           | `boolean`                                                                  | —                                                                    | Shows the search field (or `#search` slot). Defaults to `true` when any column takes part in the global filter (an accessor and `enableColumnFilter !== false`).                                                                                                                                                                |
-| `sortAnnouncementLabel`      | `((entries: readonly DataTableSortAnnouncementEntry[]) => string)`         | `"defaultSortAnnouncementLabel"`                                     | Localized polite announcement after a user changes the sort, while the parent has `enableMultiSort`. Receives the new sort in priority order.                                                                                                                                                                                   |
-| `sortDescriptionLabel`       | `((context: DataTableSortDescriptionContext) => string)`                   | `"defaultSortDescriptionLabel"`                                      | Localized rank description for each sort button while more than one column is sorted (`aria-describedby`, rendered outside the table).                                                                                                                                                                                          |
-| `virtualization`             | `GhostDataTablePresetVirtualization<DataTableColumnRow<TColumns[number]>>` | —                                                                    | Opts the table into row virtualization: only the rows near the visible area are mounted. The table must use `table-layout: fixed` and no row spacing, and `viewportAttrs` must give the viewport a bounded block size. Pair it with `enablePagination: false` on the root to scroll the whole local set.                        |
+| Prop                         | Type                                                                       | Default                                                              | Description                                                                                                                                                                                                                                                                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `columns`                    | `TColumns`                                                                 | —                                                                    | Columns to render, in order, matched to the parent `GhostDataTable` columns by `id` (ids the parent does not have are skipped). Defaults to every parent column. Pass the same array you give `GhostDataTable` to type the `#<columnId>` slots.                                                                                         |
+| `containHorizontal`          | `boolean`                                                                  | —                                                                    | When true, wraps the table in a scroll container for explicit horizontal overflow. The table itself never receives implicit overflow.                                                                                                                                                                                                   |
+| `emptyHeadingLevel`          | `GhostEmptyStateHeadingLevel`                                              | `3`                                                                  | Heading level of the empty-state title. Match the page outline (axe `heading-order`): one below the nearest heading above the table.                                                                                                                                                                                                    |
+| `emptyTitle`                 | `string`                                                                   | `"No results"`                                                       | Visible title of the `GhostEmptyState` shown when no rows render.                                                                                                                                                                                                                                                                       |
+| `enableRangeSelection`       | `boolean`                                                                  | —                                                                    | Lets people change several rows at once: `Shift`+click or `Shift+Space` on a row checkbox gives every displayed row since the last toggled one the same state. Needs `enableRowSelection` on the root. Rows are not lockable, so a range can include any of them. Say in the page that it works, because nothing in the table shows it. |
+| `expansionHeaderLabel`       | `string`                                                                   | `"Details"`                                                          | Accessible name of the expansion column header (visually hidden text in the `<th>`).                                                                                                                                                                                                                                                    |
+| `layoutSlots`                | `readonly TLayout[]`                                                       | —                                                                    | Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, `emptyActions`, and `expandIndicator`. Omit to keep every layout slot name available for cells.                                                                                                              |
+| `messages`                   | `Partial<GhostDataTablePresetMessages>`                                    | —                                                                    | Replaces the text of announcements. Omitted members keep their default.                                                                                                                                                                                                                                                                 |
+| `rowExpansionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Show details for $&#123;String(rowId)&#125;&#96;"</code> | Accessible name of a row's expand button.                                                                                                                                                                                                                                                                                               |
+| `rowSelectionLabel`          | `((rowId: DataTableRowId) => string)`                                      | <code>"&#96;Select row $&#123;String(rowId)&#125;&#96;"</code>       | Accessible name of a row's selection checkbox.                                                                                                                                                                                                                                                                                          |
+| `scrollLabel`                | `string`                                                                   | —                                                                    | Accessible name for the horizontal scroll region. When omitted and a {@link GhostTableCaption } is rendered, the scroll region uses `aria-labelledby` on the caption id.                                                                                                                                                                |
+| `searchLabel`                | `string`                                                                   | `"Search"`                                                           | Visible label of the default search field.                                                                                                                                                                                                                                                                                              |
+| `selectAllLabel`             | `string`                                                                   | `"Select all rows"`                                                  | Accessible name of the select-all checkbox.                                                                                                                                                                                                                                                                                             |
+| `selectionAnnouncementLabel` | `((context: DataTableSelectionAnnouncementContext) => string)`             | `"defaultSelectionAnnouncementLabel"`                                | Localized polite announcement after a selection action, while the parent has `enableQuerySelection` (rendered outside the table). The default reads "25 rows selected. All 2,300 matching rows can be selected.", "All 2,300 matching rows selected.", "Selection cleared.", or "Selection cleared because the filter changed."         |
+| `selectionHeaderLabel`       | `string`                                                                   | `"Selection"`                                                        | Accessible name of the selection column header (`aria-label` on the `<th>`, which holds only the select-all checkbox).                                                                                                                                                                                                                  |
+| `showGlobalFilter`           | `boolean`                                                                  | —                                                                    | Shows the search field (or `#search` slot). Defaults to `true` when any column takes part in the global filter (an accessor and `enableColumnFilter !== false`).                                                                                                                                                                        |
+| `sortAnnouncementLabel`      | `((entries: readonly DataTableSortAnnouncementEntry[]) => string)`         | `"defaultSortAnnouncementLabel"`                                     | Localized polite announcement after a user changes the sort, while the parent has `enableMultiSort`. Receives the new sort in priority order.                                                                                                                                                                                           |
+| `sortDescriptionLabel`       | `((context: DataTableSortDescriptionContext) => string)`                   | `"defaultSortDescriptionLabel"`                                      | Localized rank description for each sort button while more than one column is sorted (`aria-describedby`, rendered outside the table).                                                                                                                                                                                                  |
+| `virtualization`             | `GhostDataTablePresetVirtualization<DataTableColumnRow<TColumns[number]>>` | —                                                                    | Opts the table into row virtualization: only the rows near the visible area are mounted. The table must use `table-layout: fixed` and no row spacing, and `viewportAttrs` must give the viewport a bounded block size. Pair it with `enablePagination: false` on the root to scroll the whole local set.                                |
 
 | Slot      | Slot props                                                                                 | Description                                                             |
 | --------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |

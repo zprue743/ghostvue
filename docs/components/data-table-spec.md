@@ -103,7 +103,7 @@ approved in chat on 2026-11-23; recorded in
 > virtualization in the themed preset, a column layout helper and `Shift` range
 > selection, all opt-in, are specified in the
 > [Table additions amendment](#table-additions-amendment), which also lists the
-> ideas left on hold. Range selection is not implemented yet; the other two are.
+> ideas left on hold. All three are implemented.
 
 ## Purpose and user problems
 
@@ -3794,11 +3794,10 @@ column documentation gain the rank table.
 
 > [!NOTE]
 > **Approved by @zprue743 on 2026-12-25.** [Row virtualization in the
-> themed preset](#themed-virtual-preset) and the [column layout
-> helper](#column-layout-helper) are implemented; [range
-> selection](#range-selection) is not yet. The text merged in
-> [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). Each part ships
-> as its own change, and nothing here changes `GhostDataTable` until it does.
+> themed preset](#themed-virtual-preset), the [column layout
+> helper](#column-layout-helper) and [range selection](#range-selection) are
+> implemented. The text merged in
+> [PR #1108](https://github.com/zprue743/ghostvue/pull/1108).
 > The approval covers the three contracts below, not the
 > [ideas left on hold](#table-additions-on-hold).
 
