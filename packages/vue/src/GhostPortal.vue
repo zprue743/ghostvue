@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import {
   computed,
+  getCurrentInstance,
   inject,
   onBeforeMount,
+  onBeforeUnmount,
   onMounted,
   provide,
+  queuePostFlushCb,
   shallowRef,
   watch,
   watchPostEffect,
@@ -90,9 +93,35 @@ watch(
 // that is moving, until the portal around it has settled: every pending move
 // is in the DOM, or it is known to stay inline.
 const containerSettled = inject(ghostPortalSettledKey, { value: true })
-const canMove = computed(() => mounted.value && containerSettled.value)
+const allowed = computed(() => mounted.value && containerSettled.value)
+const released = shallowRef(false)
+const canMove = computed(() => allowed.value && released.value)
 const destination = computed(() =>
   props.disabled || !canMove.value ? null : resolvedTarget.value,
+)
+// The first move, and each move after the portal around this one, renders here
+// and not with the next flush, in setup order (the `id`), so a backdrop lands
+// before its dialog. A flush gives no such order: when the app changes state in
+// its own mounted hook, Vue updates some portals early, from their parent, and
+// the rest later.
+let instance = getCurrentInstance()
+// A release can still be queued, and would render the slot into the target.
+onBeforeUnmount(() => {
+  instance = null
+})
+const release = Object.assign(
+  () => {
+    released.value = allowed.value
+    if (destination.value) instance?.update()
+  },
+  { id: instance?.uid ?? 0 },
+)
+watch(
+  allowed,
+  () => {
+    queuePostFlushCb(release)
+  },
+  { flush: 'sync' },
 )
 const placedIn = shallowRef<Element | null>(null)
 // Post flush, so the move is in the DOM. The nested portals it releases still

@@ -142,7 +142,7 @@
   "@ghostvue/vue:GhostPopoverClose": 1200,
   "@ghostvue/vue:GhostPopoverContent": 13500,
   "@ghostvue/vue:GhostPopoverTrigger": 1400,
-  "@ghostvue/vue:GhostPortal": 600,
+  "@ghostvue/vue:GhostPortal": 900,
   "@ghostvue/vue:GhostPresence": 3100,
   "@ghostvue/vue:GhostProgress": 800,
   "@ghostvue/vue:GhostQueryBuilder": 59100,

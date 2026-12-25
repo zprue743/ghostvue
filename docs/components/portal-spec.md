@@ -97,11 +97,13 @@ Target rules:
   holds when both mount in the same render, and when the container is disabled
   and enabled again or changes target: the nested content moves with it and
   then after it. Enabling a portal again after
-  `disabled` also moves it to the end.
+  `disabled` also moves it to the end. Portals that become free to move in the
+  same update move in setup order, whatever else changes in that update: a
+  backdrop stays under its dialog when the app opens it in its mounted hook.
 
 ## State model
 
-`GhostPortal` tracks a client-only `mounted` boolean initialized to `false` and set to `true` in `onMounted`, and the resolved target element. The target is resolved when Vue's `<Teleport>` would look it up: just before mount without `defer`, at mount with `defer`, and whenever `to` changes after mount. An element is used as is, `null` resolves to nothing, and a selector resolves through `document.querySelector`. Teleportation is disabled whenever `disabled` is `true`, `!mounted`, no target resolved, or the portal is nested in one that has not settled yet. A portal is settled while it is mounted and no move of its own or of a portal around it is pending; nested portals read this through an internal injection and move later in the same tick. While disabled, the internal `<Teleport>` receives `to` when it is a selector and `'body'` otherwise, so it has a valid target prop. While enabled it receives the resolved element. The two always differ, so every enable is a target change that appends to the end of the target and never uses a target `<Teleport>` failed to resolve.
+`GhostPortal` tracks a client-only `mounted` boolean initialized to `false` and set to `true` in `onMounted`, and the resolved target element. The target is resolved when Vue's `<Teleport>` would look it up: just before mount without `defer`, at mount with `defer`, and whenever `to` changes after mount. An element is used as is, `null` resolves to nothing, and a selector resolves through `document.querySelector`. Teleportation is disabled whenever `disabled` is `true`, `!mounted`, no target resolved, or the portal is nested in one that has not settled yet. A portal is settled while it is mounted and no move of its own or of a portal around it is pending; nested portals read this through an internal injection and move later in the same tick. The first move, and each move after the portal around it settles, renders synchronously from a post-flush callback ordered by component id, not with the regular render queue, which updates a portal early when its parent changes in the same flush. While disabled, the internal `<Teleport>` receives `to` when it is a selector and `'body'` otherwise, so it has a valid target prop. While enabled it receives the resolved element. The two always differ, so every enable is a target change that appends to the end of the target and never uses a target `<Teleport>` failed to resolve.
 
 ## Accessibility contract
 
@@ -119,7 +121,7 @@ During SSR and initial client hydration (`mounted === false`), teleportation is 
 
 ## Performance
 
-Constant-time wrapper around Vue `<Teleport>` with a few shallow refs and computeds, one post-flush effect, and one injection.
+Constant-time wrapper around Vue `<Teleport>` with a few shallow refs and computeds, two watchers, one post-flush effect, and one injection.
 
 ## Composition
 

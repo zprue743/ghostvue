@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, onMounted, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -1627,5 +1627,53 @@ describe('GhostDialogContent focus readiness and targets (GHO-209)', () => {
     expect(document.querySelector('[data-testid="inner-first"]')).toBeNull()
     expect(document.activeElement).toBe(innerTrigger)
     expect(queryHtml('[data-testid="outer-first"]')).toBeTruthy()
+  })
+})
+
+describe('GhostDialog stacking', () => {
+  function modal(
+    name: string,
+    props: Record<string, unknown>,
+    children: () => unknown = () => h('button', name),
+  ) {
+    return h(GhostDialog, props, () => [
+      h(GhostDialogOverlay, { 'data-testid': `${name}-overlay` }),
+      h(
+        GhostDialogContent,
+        { 'aria-label': name, 'data-testid': name },
+        children,
+      ),
+    ])
+  }
+
+  /** Test ids of the surfaces in `<body>`, bottom one first. */
+  function stack(): string[] {
+    return [...document.querySelectorAll('body > [data-testid]')].map(
+      (element) => element.getAttribute('data-testid') ?? '',
+    )
+  }
+
+  it('keeps the backdrop under a dialog that the app opens in its mounted hook', async () => {
+    mountAttached(
+      defineComponent({
+        setup() {
+          const open = ref(false)
+          onMounted(() => {
+            open.value = true
+          })
+          return () =>
+            modal('outer', { open: open.value }, () =>
+              modal('inner', { open: open.value }),
+            )
+        },
+      }),
+    )
+    await flushPromises()
+    expect(stack()).toEqual([
+      'outer-overlay',
+      'outer',
+      'inner-overlay',
+      'inner',
+    ])
   })
 })
