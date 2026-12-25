@@ -7,6 +7,7 @@ import type {
   UseGhostCommandPaletteOptions,
   UseGhostCommandPaletteReturn,
 } from './ghost-command-palette'
+import { revealInContainer } from './reveal-in-container'
 import { useControllableState } from './use-controllable-state'
 import {
   useGhostCombobox,
@@ -148,6 +149,21 @@ export function useGhostCommandPalette(
     }
   }
 
+  /*
+   * Nothing scrolls the list for `aria-activedescendant`, so a move by key
+   * reveals the item it lands on. Pointer highlighting goes through
+   * `setActiveItem` and must not: the list would move under the pointer.
+   */
+  function revealAfter(move: () => void): void {
+    move()
+    const surface = dialog.contentElement.value
+    const id = combobox.activeDescendantId.value
+    const item = id && surface?.querySelector<HTMLElement>(`#${CSS.escape(id)}`)
+    if (surface && item) {
+      revealInContainer(item, surface, 'nearest')
+    }
+  }
+
   function focusInput(): void {
     inputElement.value?.focus({ preventScroll: true })
   }
@@ -237,9 +253,17 @@ export function useGhostCommandPalette(
     itemCount: combobox.optionCount,
     activeItemId: combobox.activeOptionValue,
     activeDescendantId: combobox.activeDescendantId,
-    moveActive: combobox.moveActive,
-    moveActiveFirst: combobox.moveActiveFirst,
-    moveActiveLast: combobox.moveActiveLast,
+    moveActive: (direction) => {
+      revealAfter(() => {
+        combobox.moveActive(direction)
+      })
+    },
+    moveActiveFirst: () => {
+      revealAfter(combobox.moveActiveFirst)
+    },
+    moveActiveLast: () => {
+      revealAfter(combobox.moveActiveLast)
+    },
     setActiveItem: combobox.setActiveOptionByValue,
     announceMessage: combobox.announceMessage,
     liveRegionProps: combobox.liveRegionProps,

@@ -694,4 +694,94 @@ describe('GhostTabs', () => {
 
     add.mockRestore()
   })
+
+  describe('triggers and panels that trade places', () => {
+    function mountList(options: {
+      values: () => string[]
+      listKey?: () => number
+      itemKey: (value: string, index: number) => string | number
+      selected: string
+    }) {
+      const model = ref(options.selected)
+      const wrapper = mount(
+        () =>
+          h(
+            GhostTabs,
+            {
+              modelValue: model.value,
+              'onUpdate:modelValue': (value: string) => {
+                model.value = value
+              },
+            },
+            () =>
+              h('div', { key: options.listKey?.() ?? 0 }, [
+                h(GhostTabsList, null, () =>
+                  options
+                    .values()
+                    .map((value, index) =>
+                      h(
+                        GhostTabsTrigger,
+                        { key: options.itemKey(value, index), value },
+                        () => value,
+                      ),
+                    ),
+                ),
+                ...options
+                  .values()
+                  .map((value, index) =>
+                    h(
+                      GhostTabsContent,
+                      { key: options.itemKey(value, index), value },
+                      () => value,
+                    ),
+                  ),
+              ]),
+          ),
+        { attachTo: document.body },
+      )
+      attached.push(wrapper)
+      const tab = (value: string) =>
+        wrapper.get(`[data-ghost-tabs-value="${value}"]`)
+      return { wrapper, model, tab }
+    }
+
+    it('keeps every tab working after the whole tab set remounts', async () => {
+      const listKey = ref(0)
+      const { wrapper, model, tab } = mountList({
+        values: () => ['a', 'b'],
+        listKey: () => listKey.value,
+        itemKey: (value) => value,
+        selected: 'a',
+      })
+      await flushPromises()
+
+      listKey.value += 1
+      await flushPromises()
+      await tab('b').trigger('click')
+
+      expect(model.value).toBe('b')
+      const panel = wrapper.get('[role="tabpanel"][data-state="active"]')
+      expect(panel.text()).toBe('b')
+      expect(tab('b').attributes('aria-controls')).toBe(panel.attributes('id'))
+      expect(panel.attributes('aria-labelledby')).toBe(
+        tab('b').attributes('id'),
+      )
+    })
+
+    it('keeps the remaining tabs working when an index-keyed tab closes', async () => {
+      const values = ref(['a', 'b', 'c'])
+      const { model, tab } = mountList({
+        values: () => values.value,
+        itemKey: (_value, index) => index,
+        selected: 'c',
+      })
+      await flushPromises()
+
+      values.value = ['b', 'c']
+      await flushPromises()
+      await tab('b').trigger('click')
+
+      expect(model.value).toBe('b')
+    })
+  })
 })
