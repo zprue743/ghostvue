@@ -135,6 +135,22 @@ test('GhostSlider ignores presses on the fill and track while disabled', async (
   await expect(single.getByRole('slider')).not.toBeFocused()
 })
 
+test('GhostSlider ignores the pointer and keys inside a disabled fieldset @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoFixture(page, playgroundUrl)
+  const slider = page.getByTestId('slider-disabled-fieldset')
+  const thumb = slider.getByRole('slider')
+
+  await clickTrack(page, slider, 0.3)
+  await dragTrack(page, slider, 0.6, 0.9)
+  await thumb.focus()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('End')
+  await expectValues(slider, [60])
+})
+
 test('themed GhostSlider keeps track presses, fill presses and thumb drags', async ({
   page,
   playgroundUrl,

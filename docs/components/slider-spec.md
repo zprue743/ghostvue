@@ -233,7 +233,10 @@ snapped and clamped like any other change.
 ## State model
 
 Disabled suppresses pointer and keyboard changes and removes thumbs from the tab
-order (`tabindex="-1"`, so script can still focus a disabled thumb). Read-only
+order (`tabindex="-1"`, so script can still focus a disabled thumb). A
+`<fieldset disabled>` ancestor also suppresses those changes, checked on
+each interaction, but the thumbs keep their tab stop and do not
+get `aria-disabled`; use the `disabled` prop for that. Read-only
 is **out of scope** for v1 (unlike `GhostSwitch`).
 
 `data-state` is not used on the root or the thumbs. Style focus with

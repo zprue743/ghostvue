@@ -256,7 +256,8 @@ Field does not read or mutate control values.
 - **Name:** `GhostFieldLabel` with `associate="reference"` sets `for` to the
   control id. Wrapping (`associate="wrap"`) uses native implicit labeling.
 - **Description:** `GhostFieldDescription` id is included in control
-  `aria-describedby` when mounted.
+  `aria-describedby` when mounted. Replacing a description or error with
+  another one in the same update links the new part.
 - **Error:** `GhostFieldError` id is included in `aria-describedby` when mounted
   and the slot has content, whether or not the field is invalid, so render
   error copy only while it applies. A non-empty error has `role="alert"`.

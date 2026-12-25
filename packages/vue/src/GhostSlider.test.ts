@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 
 import { waitForFormResetDeferral } from './form-reset'
@@ -171,6 +171,49 @@ describe('GhostSlider', () => {
     expect(thumb.attributes('tabindex')).toBe('-1')
     expect(thumb.attributes('aria-disabled')).toBe('true')
     expect(thumb.attributes('aria-label')).toBe('Amount')
+  })
+
+  it('ignores keys while a fieldset disables it', async () => {
+    const disabled = ref(true)
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h('fieldset', { disabled: disabled.value }, [
+            h(GhostSlider, { defaultValue: 10, 'aria-label': 'Volume' }),
+          ]),
+      ),
+    )
+    const thumb = wrapper.get('[role="slider"]')
+    await thumb.trigger('keydown', { key: 'ArrowRight' })
+    expect(thumb.attributes('aria-valuenow')).toBe('10')
+
+    disabled.value = false
+    await nextTick()
+    await thumb.trigger('keydown', { key: 'ArrowRight' })
+    expect(thumb.attributes('aria-valuenow')).toBe('11')
+  })
+
+  it.each([
+    [
+      'its slot holds a disabled control',
+      () =>
+        h(GhostSlider, { defaultValue: 10, 'aria-label': 'Volume' }, () =>
+          h('input', { type: 'hidden', disabled: true }),
+        ),
+    ],
+    [
+      'it sits in the legend of a disabled fieldset',
+      () =>
+        h('fieldset', { disabled: true }, [
+          h('legend', [
+            h(GhostSlider, { defaultValue: 10, 'aria-label': 'Volume' }),
+          ]),
+        ]),
+    ],
+  ])('still changes when %s', async (_case, render) => {
+    const thumb = mount(defineComponent(() => render)).get('[role="slider"]')
+    await thumb.trigger('keydown', { key: 'ArrowRight' })
+    expect(thumb.attributes('aria-valuenow')).toBe('11')
   })
 
   it('keeps aria-label when valueText is set', () => {

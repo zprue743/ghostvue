@@ -10,7 +10,7 @@ import {
   type VNodeArrayChildren,
 } from 'vue'
 
-import { resolveFieldHtmlElement } from './ghost-field'
+import { resolveFieldHtmlElement, type GhostFieldContext } from './ghost-field'
 
 function fieldPartVnodeHasRenderableContent(vnode: VNode): boolean {
   if (vnode.type === Comment) {
@@ -81,6 +81,34 @@ export function fieldPartHostHasContent(element: unknown): boolean {
     return true
   }
   return resolved.children.length > 0
+}
+
+type FieldPartState =
+  'description-id' | 'description-content' | 'error-id' | 'error-content'
+
+const stateOwners = new WeakMap<
+  GhostFieldContext,
+  Partial<Record<FieldPartState, symbol>>
+>()
+
+/**
+ * Tracks which part last reported a piece of shared field state. When one part
+ * replaces another in a single update, Vue sets up the new one before the old
+ * one's `onUnmounted` runs, so a part clears only what it still owns.
+ */
+export function useFieldPartOwner(
+  context: GhostFieldContext,
+  state: FieldPartState,
+): { claim: () => void; isOwner: () => boolean } {
+  const token = Symbol(state)
+  const owners = stateOwners.get(context) ?? {}
+  stateOwners.set(context, owners)
+  return {
+    claim() {
+      owners[state] = token
+    },
+    isOwner: () => owners[state] === token,
+  }
 }
 
 /**

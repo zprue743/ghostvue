@@ -245,6 +245,23 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       : [low, Math.max(snapped, low)]
   }
 
+  /**
+   * Also true inside `<fieldset disabled>`, except in its first `<legend>`. The
+   * thumbs are not form controls, so the browser does not disable them, and the
+   * slot may hold other form controls, so no input speaks for the slider.
+   */
+  function ignoresInput(): boolean {
+    if (isDisabled.value) return true
+    const root = toValue(options.root)
+    let fieldset = root?.closest('fieldset[disabled]')
+    while (fieldset) {
+      const legend = fieldset.querySelector(':scope > legend')
+      if (!legend?.contains(root ?? null)) return true
+      fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
+    }
+    return false
+  }
+
   function setThumbValue(index: 0 | 1, rawNext: number): void {
     if (isDisabled.value) return
     value.value = valueWithThumb(index, rawNext)
@@ -286,7 +303,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   function onThumbKeydown(index: 0 | 1, event: KeyboardEvent): void {
-    if (isDisabled.value || event.defaultPrevented) return
+    if (ignoresInput() || event.defaultPrevented) return
     const move = movementForKey(event.key)
     if (move === undefined) return
     event.preventDefault()
@@ -422,7 +439,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     event: PointerEvent,
     captureTarget?: HTMLElement,
   ): void {
-    if (isDisabled.value || event.button !== 0) return
+    if (ignoresInput() || event.button !== 0) return
     const fromEvent = event.currentTarget
     const target =
       captureTarget ??
@@ -438,7 +455,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     // keeps pointer jitter within one step from repeating it.
     let requested: GhostSliderValue | undefined
     const moveTo = ({ clientX, clientY }: PointerEvent): void => {
-      if (isDisabled.value) return
+      if (ignoresInput()) return
       const next = valueWithThumb(index, positionFromPointer(clientX, clientY))
       if (requested !== undefined && valuesEqual(requested, next)) return
       requested = next
@@ -463,7 +480,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   function onTrackPointerDown(event: PointerEvent): void {
-    if (isDisabled.value || event.button !== 0) return
+    if (ignoresInput() || event.button !== 0) return
     const next = positionFromPointer(event.clientX, event.clientY)
     const index: 0 | 1 = (() => {
       if (!isRange.value) return 0

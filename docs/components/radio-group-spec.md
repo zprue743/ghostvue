@@ -153,7 +153,9 @@ generated). Optional fallthrough `id` (else `useGhostId('ghost-radio-group-item'
 - **Unregistering items:** when the selected item unmounts, no other value is
   picked and nothing is emitted. An uncontrolled group clears its selection to
   `undefined`. A controlled group keeps the parent's `modelValue` (which now
-  matches no item, so no radio is checked) until the parent changes it.
+  matches no item, so no radio is checked) until the parent changes it. An
+  update that rebuilds the options (new keys, or values that move between items)
+  keeps the selection when some item still has the selected value.
 - **Form reset:** restores the `defaultValue` captured at setup (not live
   props). An uncontrolled group returns to that seed, or to none checked when
   there was no `defaultValue`. A controlled group emits the seed when one was

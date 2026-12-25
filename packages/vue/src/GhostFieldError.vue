@@ -21,6 +21,7 @@ import {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   fieldPartSlotHasRenderableContent,
+  useFieldPartOwner,
   useGhostFieldPartContent,
 } from './use-ghost-field-part-content'
 
@@ -67,9 +68,13 @@ const errorId = computed(() => {
     : fieldContext.defaultErrorId.value
 })
 
+const idOwner = useFieldPartOwner(fieldContext, 'error-id')
+const contentOwner = useFieldPartOwner(fieldContext, 'error-content')
+
 watch(
   errorId,
   (id) => {
+    idOwner.claim()
     fieldContext.setErrorId(
       id === fieldContext.defaultErrorId.value ? null : id,
     )
@@ -78,11 +83,13 @@ watch(
 )
 
 onUnmounted(() => {
-  fieldContext.setErrorId(null)
+  if (idOwner.isOwner()) fieldContext.setErrorId(null)
 })
 
 useGhostFieldPartContent(element, (next) => {
   visible.value = next
+  if (next) contentOwner.claim()
+  if (!contentOwner.isOwner()) return
   fieldContext.setErrorVisible(next)
   fieldContext.setErrorRegistered(next)
 })
