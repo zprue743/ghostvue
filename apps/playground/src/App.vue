@@ -149,6 +149,9 @@ const opsEmail = ref('')
 const distributionOptIn = ref(false)
 const playgroundPaginationPage = ref(4)
 const playgroundPaginationFocusPage = ref(1)
+const playgroundPaginationLoadingPage = ref(1)
+const playgroundPaginationLoadingCount = ref(5)
+const playgroundPaginationLoading = ref(false)
 const playgroundNotes = ref('Headless notes.')
 const playgroundBio = ref('Themed bio.')
 const playgroundDraft = ref('Auto-resize this draft.\nAdd more lines to grow.')
@@ -987,6 +990,24 @@ function submitPlaygroundComment(event: Event): void {
           data-testid="pagination-focus-edge"
           class="playground-pagination"
         />
+      </fieldset>
+      <fieldset>
+        <legend>Disabled while a page loads</legend>
+        <GhostPagination
+          v-model="playgroundPaginationLoadingPage"
+          :page-count="playgroundPaginationLoadingCount"
+          :disabled="playgroundPaginationLoading"
+          aria-label="Pages that load"
+          data-testid="pagination-loading"
+          class="playground-pagination"
+          @update:model-value="playgroundPaginationLoading = true"
+        />
+        <button type="button" @click="playgroundPaginationLoading = false">
+          Finish loading the page
+        </button>
+        <button type="button" @click="playgroundPaginationLoadingCount = 3">
+          Shrink to 3 pages
+        </button>
       </fieldset>
       <fieldset>
         <legend>Compact themed</legend>

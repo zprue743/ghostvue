@@ -304,6 +304,10 @@ already cancelled. Set `:prevent-document-drop="false"` to opt out.
 `openPicker()`, `addFiles()`, `remove()`, and `clear()` do nothing. Items stay
 visible. There is no read-only mode.
 
+A disabled `<fieldset>` around the upload also blocks the picker, drops, and the
+remove buttons. Set `disabled` on the upload as well to show the dropzone as
+disabled.
+
 ## Themed styling {#themed-use}
 
 `GhostFileUpload`, `GhostFileUploadDropzone`, `GhostFileUploadTrigger`,

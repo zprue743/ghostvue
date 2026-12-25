@@ -256,7 +256,8 @@ type error, and renaming `Invoice.amount` breaks the column; the same three chec
 for an `accessorFn` column returning `number`.
 
 Default comparators (when local sorting runs): locale-aware strings, numeric
-subtract, `Date#getTime`, `sortUndefined` default `'last'`.
+subtract, `Date#getTime`, `sortUndefined` default `'last'`. They have no order
+for `NaN` and invalid dates, so `sortUndefined` places those like `null`.
 
 ### Default filtering contract (approved)
 

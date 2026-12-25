@@ -706,6 +706,10 @@ characters.
   every cause of reorder, including outcomes that arrive after the user left
   the dialog and changes made by other people.
 
+  Focus in a column but outside its cards, such as on an application control
+  in the column heading, returns to the same element when an update drops it
+  and the element is still connected.
+
 - **Recovery after removal.** If the card whose dialog owns focus, or a card
   containing focus, is no longer in `cards`, the board focuses, in order: the
   next card in that card's former column at its former position, else the

@@ -305,6 +305,10 @@ duplicate activation from native button semantics (same guard pattern as
   displayed. Unmounted options are not navigable.
 - On close: restore focus to trigger unless an outside focusable was clicked
   (`useDismissableLayer` + `useFocusScope` `trapped: false`, matching Popover).
+- If the focused option unmounts while the list is open, focus moves as in
+  multiple mode (S3): the next enabled option, else the previous, else the
+  listbox. An option that returns in the same update under a new `key` keeps
+  focus, in both modes.
 - `Tab` / `Shift+Tab` from the open list behave as if the list were not in the
   document: focus moves to the tabbable stop after / before the trigger (or to
   the trigger when there is none). A portaled list sits at the end of

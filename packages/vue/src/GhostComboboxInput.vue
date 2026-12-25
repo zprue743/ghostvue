@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  nextTick,
   onUnmounted,
   useAttrs,
   useTemplateRef,
@@ -17,6 +18,7 @@ import {
   type GhostComboboxInputExposed,
 } from './ghost-combobox'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 import { trackReactiveReads } from './track-reactive-reads'
 
@@ -129,7 +131,6 @@ const inputAttrs = computed(() => {
       key !== 'value' &&
       key !== 'onInput' &&
       key !== 'onKeydown' &&
-      key !== 'onFocus' &&
       key !== 'onClick'
     ) {
       rest[key] = value
@@ -189,18 +190,6 @@ const inputAttrs = computed(() => {
   return base
 })
 
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
-
 function handleInput(event: Event): void {
   if (isEffectivelyDisabled.value) {
     return
@@ -219,13 +208,6 @@ function handleInput(event: Event): void {
   context.onInputSearch(value)
 }
 
-function handleFocus(event: FocusEvent): void {
-  invokeAttrHandler(attrs['onFocus'], event)
-  if (event.defaultPrevented || isEffectivelyDisabled.value) {
-    return
-  }
-}
-
 function handleClick(event: MouseEvent): void {
   invokeAttrHandler(attrs['onClick'], event)
   if (event.defaultPrevented || isEffectivelyDisabled.value) {
@@ -234,6 +216,22 @@ function handleClick(event: MouseEvent): void {
   if (!context.isOpen.value) {
     context.open()
   }
+}
+
+/** Opens the list when needed, then moves the highlight if it is open. */
+function openAndMoveActive(direction: 1 | -1): void {
+  context.open()
+  if (context.isOpen.value) {
+    context.moveActive(direction)
+    return
+  }
+  // A parent that controls `open` answers in its next update. If it refuses,
+  // the closed list must not keep a highlight.
+  void nextTick(() => {
+    if (context.isOpen.value) {
+      context.moveActive(direction)
+    }
+  })
 }
 
 function handleKeydown(event: KeyboardEvent): void {
@@ -260,33 +258,27 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
 
-  if (event.key === 'ArrowDown') {
-    event.preventDefault()
-    if (!context.isOpen.value) {
-      context.open()
+  // Control and Command combinations edit text or belong to the browser.
+  // Alt stays with the arrows: Alt+ArrowDown is the usual key to open a list.
+  const isShortcut = event.ctrlKey || event.metaKey
+
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    if (!isShortcut) {
+      event.preventDefault()
+      openAndMoveActive(event.key === 'ArrowDown' ? 1 : -1)
     }
-    context.moveActive(1)
     return
   }
 
-  if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    if (!context.isOpen.value) {
-      context.open()
+  if (event.key === 'Home' || event.key === 'End') {
+    if (!isShortcut && !event.altKey && context.isOpen.value) {
+      event.preventDefault()
+      if (event.key === 'Home') {
+        context.moveActiveFirst()
+      } else {
+        context.moveActiveLast()
+      }
     }
-    context.moveActive(-1)
-    return
-  }
-
-  if (event.key === 'Home' && context.isOpen.value) {
-    event.preventDefault()
-    context.moveActiveFirst()
-    return
-  }
-
-  if (event.key === 'End' && context.isOpen.value) {
-    event.preventDefault()
-    context.moveActiveLast()
     return
   }
 
@@ -321,7 +313,6 @@ defineExpose<GhostComboboxInputExposed>({
     ref="host"
     v-bind="inputAttrs"
     @input="handleInput"
-    @focus="handleFocus"
     @click="handleClick"
     @keydown="handleKeydown"
     @focusout="context.notifyFocusOut"

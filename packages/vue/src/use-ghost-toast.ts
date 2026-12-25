@@ -31,6 +31,12 @@ export const GHOST_TOAST_DEFAULT_LIMIT = 3
 /** Development warning threshold for the unbounded waiting queue (T4). */
 export const GHOST_TOAST_WAITING_WARNING_THRESHOLD = 20
 
+/**
+ * Longest `setTimeout` delay, about 24.8 days. Browsers keep it in a signed
+ * 32-bit integer and fire a longer one at once, so longer waits are split.
+ */
+const MAX_TIMER_DELAY = 2 ** 31 - 1
+
 /** Mutable store entry. Never exposed: consumers read {@link GhostToastRecord} snapshots. */
 interface ToastEntry {
   readonly id: GhostToastId
@@ -299,13 +305,15 @@ export function createGhostToastStore(
     }
     if (entry.deadline !== null) return
     const remaining = entry.remainingMs ?? 0
+    const wait = Math.min(remaining, MAX_TIMER_DELAY)
     entry.deadline = now() + remaining
     entry.timer = setTimeout(() => {
       entry.timer = undefined
       entry.deadline = null
-      entry.remainingMs = 0
-      dismiss(entry.id)
-    }, remaining)
+      entry.remainingMs = remaining - wait
+      if (entry.remainingMs > 0) syncTimer(entry)
+      else dismiss(entry.id)
+    }, wait)
   }
 
   function warnWaiting(): void {

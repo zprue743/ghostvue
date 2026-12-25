@@ -753,6 +753,27 @@ describe('GhostQueryBuilder restore and repair', () => {
     )
   })
 
+  it.each(['clear', 'reset', 'restore', 'remove'] as const)(
+    'leaves focus where the app moved it right after %s',
+    async (action) => {
+      const outside = document.createElement('button')
+      document.body.append(outside)
+      const { exposed } = mountBuilder()
+      await addTextRule('title', 'crash')
+      const remove = query('[data-part="rule"] [data-part="remove"]')
+      remove.focus()
+      if (action === 'clear') exposed.clear()
+      else if (action === 'reset') exposed.reset()
+      else if (action === 'restore') exposed.restore(VALID)
+      else remove.click()
+      // An app handler for the same click, such as closing a filter panel.
+      outside.focus()
+      await nextTick()
+      await nextTick()
+      expect(document.activeElement).toBe(outside)
+    },
+  )
+
   it('keeps focus on a surviving control whose editor remounts on reset', async () => {
     const { exposed } = mountBuilder({ props: { defaultExpression: VALID } })
     const rule = ruleNamed('Condition 1')
@@ -906,6 +927,26 @@ describe('GhostQueryBuilder messages', () => {
       expect(label.find('input[type="checkbox"]').exists()).toBe(true)
       expect(label.text()).toBe('NOT: exclude records that match this group')
     }
+  })
+
+  it('builds the same NOT heading whatever locale the runtime uses', async () => {
+    // Turkish lowercases "I" to a dotless "ı", so a Turkish browser would not
+    // match the text an English server rendered.
+    vi.spyOn(String.prototype, 'toLocaleLowerCase').mockImplementation(
+      function (this: string) {
+        return this.replaceAll('I', 'ı').toLowerCase()
+      },
+    )
+    mountBuilder({
+      props: {
+        messages: { combinatorAnd: 'Include every condition' },
+      },
+    })
+    query('[data-part="add-group"]').click()
+    await nextTick()
+    query('[role="group"][data-part="group"] [data-part="not"] input').click()
+    await nextTick()
+    expect(document.body.textContent).toContain('NOT include every condition')
   })
 
   it('reads overrides when text is produced, so a locale change updates names', async () => {

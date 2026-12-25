@@ -95,18 +95,34 @@ function getCollator(): Intl.Collator {
 }
 
 /**
- * Default comparator for present (non-null) values: numeric subtract,
- * `Date#getTime`, locale-aware strings; mixed types compare as strings.
+ * The value one row sorts by. `NaN` and invalid dates have no order, and one
+ * of them that ties with every value leaves the other rows unsorted, so the
+ * default comparator gets them as missing. A `sortFn` orders whole rows and
+ * may handle them itself, so its columns keep the accessor value.
+ */
+function getSortValue<TData>(
+  column: DataTableColumnDef<TData>,
+  entry: DataTableRow<TData>,
+): unknown {
+  const value = getCellValue(column, entry.row, entry.rowIndex)
+  if (column.sortFn) return value
+  const order = value instanceof Date ? value.getTime() : value
+  return Number.isNaN(order) ? undefined : value
+}
+
+/**
+ * Default comparator for present values, which {@link getSortValue} keeps free
+ * of `NaN` and invalid dates: numeric subtract, `Date#getTime`, locale-aware
+ * strings; mixed types compare as strings.
  */
 export function compareValues(a: unknown, b: unknown): number {
   if (typeof a === 'number' && typeof b === 'number') {
     const delta = a - b
-    // NaN would make the comparator inconsistent and the sort order arbitrary.
+    // Equal infinities subtract to NaN; they tie.
     return Number.isNaN(delta) ? 0 : delta
   }
   if (a instanceof Date && b instanceof Date) {
-    const delta = a.getTime() - b.getTime()
-    return Number.isNaN(delta) ? 0 : delta
+    return a.getTime() - b.getTime()
   }
   if (typeof a === 'boolean' && typeof b === 'boolean') {
     return Number(a) - Number(b)
@@ -157,9 +173,7 @@ function sortRowsByColumn<TData>(
   // Decorate once so accessors run O(n) times instead of O(n log n).
   const decorated = rows.map((entry) => ({
     entry,
-    value: withAccessor
-      ? getCellValue(column, entry.row, entry.rowIndex)
-      : undefined,
+    value: withAccessor ? getSortValue(column, entry) : undefined,
   }))
 
   decorated.sort((left, right) => {
@@ -231,9 +245,7 @@ export function sortRows<TData>(
   const decorated = rows.map((entry) => ({
     entry,
     values: active.map(({ column, withAccessor }) =>
-      withAccessor
-        ? getCellValue(column, entry.row, entry.rowIndex)
-        : undefined,
+      withAccessor ? getSortValue(column, entry) : undefined,
     ),
   }))
 

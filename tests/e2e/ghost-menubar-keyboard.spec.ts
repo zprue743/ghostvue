@@ -56,8 +56,16 @@ playgroundTest.describe('GhostMenubar keyboard', () => {
       await expect(file).toBeFocused()
       await expect(menu).toHaveCount(0)
 
+      // Alt+ArrowRight is the browser's Forward shortcut, on the bar and in a
+      // menu. The page has no forward history, so nothing else happens here.
+      await page.keyboard.press('Alt+ArrowRight')
+      await expect(file).toBeFocused()
+
       await page.keyboard.press('Enter')
       await expect(newFile).toBeFocused()
+      await page.keyboard.press('Alt+ArrowRight')
+      await expect(newFile).toBeFocused()
+      await expect(file).toHaveAttribute('aria-expanded', 'true')
       // Each trigger names its menu without a label from the consumer.
       await expect(page.getByRole('menu', { name: 'File' })).toBeVisible()
       await expectNoAxeViolations(page, { include: ['[role="menu"]'] })

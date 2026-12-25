@@ -394,6 +394,8 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
   // ---------------------------------------------------- removal recovery
 
   interface PendingRecovery {
+    /** Value of the removed option, which another row may show by now. */
+    value: string
     /**
      * Every connected record in rendered order before the update, duplicates
      * included. Recovery anchors on the removed option's surviving neighbors
@@ -415,6 +417,12 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
       return false
     }
     pendingRecovery = null
+    // Index keys and changed keys hand the value to another row: the option
+    // is still there, so it stays active.
+    if (isEligible(pending.value)) {
+      activeRef.value = pending.value
+      return pending.hadFocus
+    }
     const ordered = sortByDocumentOrder(
       [...records].filter((entry) => entry.getElement()?.isConnected === true),
       (entry) => entry.getElement(),
@@ -444,6 +452,7 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     )
     const active = document.activeElement
     pendingRecovery = {
+      value: record.value,
       snapshot,
       index: snapshot.indexOf(record),
       hadFocus: element !== null && active !== null && element.contains(active),
@@ -464,11 +473,27 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
     })
   }
 
+  /**
+   * During an update two rows can hold one value for a moment (index keys, a
+   * changed `key`), so only a duplicate that is left after it is reported.
+   */
+  function warnDuplicate(value: string): void {
+    if (!mounted.value) {
+      logGhostCode('GHOST031', { value })
+      return
+    }
+    void nextTick(() => {
+      if ((byValue.get(value)?.length ?? 0) > 1) {
+        logGhostCode('GHOST031', { value })
+      }
+    })
+  }
+
   function registerOption(record: ListboxOptionRecord): () => void {
     const list = byValue.get(record.value)
     if (list && list.length > 0) {
       if (process.env.NODE_ENV !== 'production') {
-        logGhostCode('GHOST031', { value: record.value })
+        warnDuplicate(record.value)
       }
       list.push(record)
     } else {
@@ -484,7 +509,10 @@ function createListboxRoot(options: ListboxRootOptions<ListboxModelUnion>) {
         typeof document !== 'undefined' &&
         mounted.value &&
         activeValue.value === record.value &&
-        ownerOf(record.value) === record
+        // With index keys, the row that takes over the value registers first
+        // and may own it already while this one still holds focus.
+        (ownerOf(record.value) === record ||
+          record.getElement()?.contains(document.activeElement) === true)
       ) {
         scheduleRecovery(record)
       }

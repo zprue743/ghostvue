@@ -48,6 +48,8 @@ const rtl = shallowRef(false)
 const constrained = shallowRef(false)
 const ancestor = shallowRef(false)
 const clicks = shallowRef<readonly string[]>([])
+/* App-owned column order, changed from a control in the column heading. */
+const headingControls = shallowRef(false)
 const board = useTemplateRef<BoardExposed>('board')
 
 interface Waiting {
@@ -154,6 +156,14 @@ function describeNotice(
     tone: 'warning',
     message: `In progress would have ${String(count + 1)} cards (limit 1).`,
   }
+}
+
+function moveColumnLeft(id: string): void {
+  const next = [...columns.value]
+  const from = next.findIndex((column) => column.id === id)
+  if (from < 1) return
+  next.splice(from - 1, 0, ...next.splice(from, 1))
+  columns.value = next
 }
 
 function removeShippedColumn(): void {
@@ -296,6 +306,14 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
         ><input v-model="ancestor" type="checkbox" data-board-ancestor />
         Ancestor scroller</label
       >
+      <label
+        ><input
+          v-model="headingControls"
+          type="checkbox"
+          data-board-heading-controls
+        />
+        Column heading controls</label
+      >
       <button type="button" data-board-action="reset" @click="reset">
         Reset board
       </button>
@@ -339,6 +357,12 @@ function acceptPerformanceMove(request: BoardMoveRequest): BoardMoveOutcome {
           :describe-move="notice ? describeNotice : undefined"
           :move-transition="animate ? 'board-reference' : undefined"
         >
+          <template v-if="headingControls" #columnHeading="{ column }">
+            {{ column.title }}
+            <button type="button" @click="moveColumnLeft(column.id)">
+              Move {{ column.title }} left
+            </button>
+          </template>
           <template #card="{ card }">
             <!-- A slot click handler: a drag never runs it. -->
             <span

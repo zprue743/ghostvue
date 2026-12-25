@@ -102,6 +102,31 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await expect(page.locator('output')).toHaveText('Go to dashboard')
   })
 
+  test('command-palette/basic: Control+Home and Control+End move the caret, not the highlight @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, 'command-palette/basic')
+    await page.getByRole('button', { name: 'Open command palette' }).click()
+    const input = page.getByRole('combobox', { name: 'Command palette' })
+    const caret = () =>
+      input.evaluate((element) =>
+        element instanceof HTMLInputElement ? element.selectionStart : null,
+      )
+    await expect(input).toBeFocused()
+    await page.keyboard.type('go')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await expectActive(page, input, 'Go to issues')
+
+    await page.keyboard.press('Control+Home')
+    await expect.poll(caret).toBe(0)
+    await expectActive(page, input, 'Go to issues')
+    await page.keyboard.press('Control+End')
+    await expect.poll(caret).toBe(2)
+    await expectActive(page, input, 'Go to issues')
+  })
+
   test('command-palette/basic: pointer activation and overlay dismissal', async ({
     page,
     playgroundUrl,

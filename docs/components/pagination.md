@@ -95,6 +95,10 @@ Each control stays in the native tab order (no roving tabindex). `Enter` /
 The current page is marked with `aria-current="page"` only. Native `disabled` is
 reserved for the whole component.
 
+Setting `disabled` while a page loads takes focus from the control that was just
+used; it gets focus back when you enable the pagination again. If the focused
+page goes away because `pageCount` shrinks, focus moves to the current page.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 The headless component from `@ghostvue/vue` renders the same `<nav>` and

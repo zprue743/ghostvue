@@ -340,18 +340,24 @@ export function useDataGridController<TData>(
   /* The editor is focused, with its whole draft selected (E1), as it mounts. */
   let focusEditorOnMount = false
   let initializedSession: DataGridCellKey | null = null
+  let initializedElement: HTMLInputElement | null = null
 
   /*
    * The draft lives in the input, not in rendered state: the bag carries no
-   * `value`, so typing re-renders no cell. The input is seeded once per
-   * editor session from the model's opening text.
+   * `value`, so typing re-renders no cell. The input is seeded from the model
+   * once per editor session, and again when a new input replaces it in the
+   * same session: its cell renders as another element once its column becomes
+   * the row header.
    */
   const editorRef: ElementRef = (value) => {
     const element = toElement(value)
     editorElement = element instanceof HTMLInputElement ? element : null
     const session = model.editingCell.value
-    if (!editorElement || !session || initializedSession === session) return
+    if (!editorElement || !session) return
+    if (initializedSession === session && initializedElement === editorElement)
+      return
     initializedSession = session
+    initializedElement = editorElement
     editorElement.value = model.draftText.value
     if (focusEditorOnMount) {
       focusEditorOnMount = false
@@ -389,12 +395,23 @@ export function useDataGridController<TData>(
   }
 
   /* Tab / Shift+Tab: propose during keydown; the browser moves focus (E8). */
-  function submitAndLeave() {
+  function submitAndLeave(event: KeyboardEvent) {
     const cell = model.editingCell.value
     if (!cell) return
     syncDraft()
     leavingEditor.value = cell
     model.submitEdit()
+    /*
+     * A focus trap whose only Tab stop is this editor cancels the key and
+     * leaves focus here, in an editor whose edit has ended. Other listeners
+     * still have to run, and a microtask can run between them, so look once
+     * the key's task is over and return to the cell as `Enter` does.
+     */
+    setTimeout(() => {
+      if (!event.defaultPrevented || leavingEditor.value !== cell) return
+      moveFocus(getCellElement(cell))
+      leavingEditor.value = null
+    }, 0)
   }
 
   function onEditorKeydown(event: KeyboardEvent) {
@@ -408,7 +425,7 @@ export function useDataGridController<TData>(
       event.preventDefault()
       cancelToCell()
     } else if (event.key === 'Tab' && !hasModifier(event)) {
-      submitAndLeave()
+      submitAndLeave(event)
     }
   }
 

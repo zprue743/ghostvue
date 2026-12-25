@@ -215,3 +215,39 @@ it('moves focus on press when hover has already positioned the child', async () 
     wrapper.unmount()
   }
 })
+
+it.each([
+  ['Alt', { altKey: true }],
+  ['Control', { ctrlKey: true }],
+  ['Meta', { metaKey: true }],
+])('leaves %s with a horizontal arrow to the browser', async (_, modifier) => {
+  const wrapper = mount(
+    dropdown(() => [submenu('Export')]),
+    { attachTo: document.body },
+  )
+  const press = (target: Element, key: string) => {
+    const event = new KeyboardEvent('keydown', {
+      key,
+      bubbles: true,
+      cancelable: true,
+      ...modifier,
+    })
+    target.dispatchEvent(event)
+    return event
+  }
+  try {
+    const trigger = wrapper.get('[data-testid="Export"]')
+    expect(press(trigger.element, 'ArrowRight').defaultPrevented).toBe(false)
+    await flushPromises()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    await trigger.trigger('click')
+    await flushPromises()
+    const child = wrapper.get('[data-part="sub-content"] [role="menuitem"]')
+    expect(press(child.element, 'ArrowLeft').defaultPrevented).toBe(false)
+    await flushPromises()
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+  } finally {
+    wrapper.unmount()
+  }
+})

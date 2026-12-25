@@ -865,6 +865,8 @@ export function useBoardController<TCard extends BoardCard>(
   }
 
   let captured: CapturedFocus | null = null
+  /** Focus in a column but in no card, such as a control in its heading. */
+  let capturedInColumn: HTMLElement | null = null
   let rects: Map<BoardCardId, { column: string; rect: DOMRect }> | null = null
 
   /*
@@ -898,6 +900,7 @@ export function useBoardController<TCard extends BoardCard>(
     [index, moveButtons],
     () => {
       captured = null
+      capturedInColumn = null
       rects = null
       const root = options.root.value
       if (!root) return
@@ -922,6 +925,8 @@ export function useBoardController<TCard extends BoardCard>(
                   : 'content',
             element: active,
           }
+        } else if (!card && active.closest('[data-part="column"]')) {
+          capturedInColumn = active
         }
       }
       if (options.moveTransition()) {
@@ -945,10 +950,18 @@ export function useBoardController<TCard extends BoardCard>(
     [index, moveButtons],
     ([idx], [previous]) => {
       const focus = captured
+      const inColumn = capturedInColumn
       const before = rects
       captured = null
+      capturedInColumn = null
       rects = null
       if (before) animateMoves(before, idx)
+      // Reordering columns can move the focused one, which drops focus to the
+      // page. Focus that the app moved elsewhere meanwhile stays there.
+      const doc = activeDocument()
+      if (inColumn?.isConnected && doc?.activeElement === doc?.body) {
+        focusAndReveal(inColumn)
+      }
       if (!focus) return
       if (idx.entryById.has(focus.id)) {
         const card = cardElement(focus.id)

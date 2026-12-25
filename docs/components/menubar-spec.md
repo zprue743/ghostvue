@@ -221,7 +221,9 @@ WAI-ARIA APG **Menubar** pattern with a menu per top-level item.
 | `Tab` / `Shift+Tab`             | Open menu         | Close; move to the stop after / before the bar.                                             |
 
 With a single enabled trigger there is no adjacent menu, so `ArrowLeft` and
-`ArrowRight` leave the open menu and its focus unchanged.
+`ArrowRight` leave the open menu and its focus unchanged. `ArrowLeft`,
+`ArrowRight`, `Home`, and `End` pressed with `Ctrl`, `Alt`, or `Meta` are left to
+the browser.
 
 Item activation and its two differences from the APG (radio items close on
 `Space`; checkbox items stay open on `Enter`) are specified once in the
