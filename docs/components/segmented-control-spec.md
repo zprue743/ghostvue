@@ -58,6 +58,11 @@ amendment below was approved separately.
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
+> **Amendment (proposed 2026-12-25, not implemented):** a `v-model` that
+> starts `undefined` no longer reports GHOST001 on the first selection. See the
+> [shared rule](../architecture/component-state.md#empty-v-model). Until it
+> ships, development builds report it.
+
 ## Purpose and user problems
 
 `GhostSegmentedControl` is a **styled single-select** control for switching
@@ -138,8 +143,8 @@ selected segment emits nothing and keeps it selected.
   switcher.
 - As in `GhostToggleGroup`, `undefined` means uncontrolled only until
   `modelValue` first holds a value. A `v-model` whose ref starts `undefined`
-  works, but development builds report [GHOST001](../warnings.md#ghost001) on
-  the first selection.
+  works, and the first selection makes the control controlled without a warning
+  (see the [shared rule](../architecture/component-state.md#empty-v-model)).
 
 ### Events, callbacks, slots, and exposed methods
 

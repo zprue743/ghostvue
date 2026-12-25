@@ -88,6 +88,11 @@ approved in chat on 2026-11-23; recorded in
 > slot, as specified in the
 > [Default expand mark amendment](#default-expand-mark-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** selection and
+> expansion pruning also covers rows removed from local `data` in place. See
+> [Selection / expansion pruning](#v-model-contracts). Until it ships, only a
+> new array prunes.
+
 ## Purpose and user problems
 
 `GhostDataTable` is the interactive data grid for application admin surfaces:
@@ -801,10 +806,16 @@ with zero requests when filtering page-locally — deliberate ([PR #269](https:/
 **Selection / expansion pruning:**
 
 Automatic pruning runs **only** when the input is the **full collection** the
-table owns end-to-end: **`manualPagination: false` and `manualFiltering: false`**.
-On `data` reference change, drop ids that no longer appear among **source rows**
-in the new array (keyed by `getRowId`). **Do not prune** because a row is hidden
-by filter, pagination slice, or a transient server response.
+table owns end-to-end: **`manualPagination: false` and `manualFiltering:
+false`**. When `data` changes, drop ids that no longer appear among its **source
+rows** (keyed by `getRowId`). That covers a new array and an in-place change to
+a reactive one, such as `splice` or an edit that changes a row's id. Pruning
+runs once after the change has flushed: each affected `update:*` event fires at
+most once, and a change that removes no selected or expanded id emits nothing.
+Emptying the array in place prunes every id, as replacing it with `[]` does. An
+array changed without Vue's reactivity (for example inside a `shallowRef`) is
+pruned at its next reference change. **Do not prune** because a row is hidden by
+filter, pagination slice, or a transient server response.
 
 | Mode                                                                                     | Prune on filter hiding a row?     | Prune when server `data` omits a selected id?                                                                |
 | ---------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -1281,6 +1292,11 @@ the [Themed `GhostDataTable` addendum](#themed-ghostdatatable-addendum).
 - **Unit:** server select-all uses `getRowModel()` only (3-of-25 page-local filter).
 - **Unit:** local pruning uses source `data` rows, not filtered view (select A,
   filter out A, refresh `data`, clear filter).
+- **Unit:** in-place pruning. After `splice` removes a selected, expanded row,
+  both id lists drop it and each update event fires once; `push`, a sort in
+  place, an edit that keeps the row's id, and a removal and re-insertion in the
+  same tick emit nothing. With `manualPagination` or `manualFiltering`, nothing
+  is pruned.
 - **Acceptance:** cross-page selection test (pages 1 → 2 → 1).
 - **Playwright (approval fixture b):** sort Amount; `Space` on inv-2 checkbox;
   `Space` on inv-2 **expand** button (collapse then reopen); filter to zero;

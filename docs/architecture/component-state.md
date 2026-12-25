@@ -85,8 +85,30 @@ Switching controlled ↔ uncontrolled after setup is unsupported. In
 development the composable reports [GHOST001](../warnings.md#ghost001) and keeps
 the last rendered value so the UI does not snap to `default*`.
 
-A root that picks its own first value (GhostScrollSpy chooses the first active
-section) can pass `allowControlledAdoption: true`. A `v-model` bound to an
-empty ref then starts uncontrolled as usual, and when the parent applies the
-root's own write, the change to controlled is not reported. Any other switch
-still reports GHOST001.
+#### A `v-model` that starts empty {#empty-v-model}
+
+> **Amendment (proposed 2026-12-25, not implemented):** this rule covers every
+> root. Until it ships, only a root that passes `allowControlledAdoption: true`
+> (`GhostScrollSpy`) follows it, and the others report GHOST001 on the first
+> pick.
+
+A `v-model` bound to a ref that starts `undefined` is the usual way to begin
+with no value. The root starts uncontrolled, and when the parent applies the
+root's own write, the root becomes controlled without reporting GHOST001,
+because the binding existed from the start. "Own write" means that the new prop
+equals the last value the root passed to `onChange`, compared after `toRaw`: the
+same value, or an array with the same items in the same order. Several roots
+emit a copy of their array, so identity is not enough.
+
+Any other switch still reports GHOST001: a parent that sets a value unprompted
+or a different value, and a return to `undefined` where that is not a controlled
+empty value. A component spec that calls switching unsupported means these
+switches.
+
+`allowControlledAdoption` then has no effect. It stays in the type, marked
+`@deprecated`, so existing calls compile.
+
+Tests: the first pick on an empty `v-model` logs nothing in single and multiple
+Select and Listbox, CheckboxGroup, multiple ToggleGroup, Tabs, and Gantt
+`expanded`. A value set unprompted, a different value, and an unsupported return
+to `undefined` each still log GHOST001 once.

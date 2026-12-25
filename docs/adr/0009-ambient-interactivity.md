@@ -153,14 +153,14 @@ subtrees. Bindings cover attributes only.
 Proposed semantic tokens (not authored in this spike). Public CSS names
 follow `--ghost-<role>-<part>-<state>`:
 
-| Token                           | Role                                     |
-| ------------------------------- | ---------------------------------------- |
-| `interactive.spotlight.size`    | Glow diameter                            |
-| `interactive.spotlight.opacity` | Peak glow opacity                        |
-| `interactive.spotlight.color`   | Glow color, alias of `action.primary.bg` |
-| `interactive.tilt.max`          | Max `rotateX`/`rotateY` in degrees       |
-| `interactive.magnetic.distance` | Max translate in px                      |
-| `interactive.leave.spring`      | Alias of `motion.spring.snappy`          |
+| Token                           | Role                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| `interactive.spotlight.size`    | Glow diameter                                                                         |
+| `interactive.spotlight.opacity` | Peak glow opacity                                                                     |
+| `interactive.spotlight.color`   | Glow color, alias of `action.primary.bg` ([solid buttons](#solid-button-glow) differ) |
+| `interactive.tilt.max`          | Max `rotateX`/`rotateY` in degrees                                                    |
+| `interactive.magnetic.distance` | Max translate in px                                                                   |
+| `interactive.leave.spring`      | Alias of `motion.spring.snappy`                                                       |
 
 Amplitudes multiply by `--ghost-motion-intensity`. Flagships tune the tokens,
 not a second API:
@@ -225,3 +225,52 @@ markup and snapshots identical. No new runtime dependency.
 6. **Canvas/WebGL stay playground-only.** A future particle background would
    be a separate opt-in package, not part of `@ghostvue/vue` or
    `@ghostvue/themes`.
+
+## Amendment: glow on solid buttons {#solid-button-glow}
+
+> **Proposed 2026-12-25, not implemented.** Until it ships, the glow on a solid
+> primary button has the color of the button's own fill, so it cannot be seen.
+
+The glow color is an alias of `action.primary.bg`. That was visible while the
+primary fill was a gradient. The default fill is flat now.
+
+1. **Solid buttons get their own glow color.** The theme sets one for each tone
+   of the solid `GhostButton`, in each palette and mode. At the shipped
+   spotlight opacity and motion intensity of each preset, over the hovered fill
+   and at every stop of a gradient fill, the label keeps at least 4.5:1, and the
+   glow's peak has at least 1.1:1 against the fill without it. An app that
+   lowers either value gets a weaker glow with no minimum difference, and the
+   label keeps 4.5:1. The glow moves the fill away from the label color where
+   that can be seen, and otherwise toward it. `defineTheme` picks the color for
+   its own palette by the same rule.
+2. **Nothing else changes.** Soft, outline and ghost buttons, cards and
+   `GhostInteractiveSurface` keep the `action.primary.bg` glow.
+   `interactivity: 'none'` and a motion intensity of 0 still show no glow.
+3. **An app's own `--ghost-interactive-spotlight-color` wins everywhere,**
+   including on solid buttons. It is used unchanged when set in CSS at any
+   level, and its contrast is the app's responsibility. `defineTheme` has no
+   input for it. To tell an app's value from the default, the theme stylesheets
+   stop declaring the variable, and the recipes fall back to the default glow.
+   An app that reads the variable in its own CSS adds the same fallback:
+   `var(--ghost-interactive-spotlight-color, var(--ghost-action-primary-bg))`.
+   The token stays in `tokens.json`, `tokens.ts` and the token reference, marked
+   as not declared by the stylesheets. The Changeset says so.
+4. **The colors are chosen for the theme's own fills.** An app that changes a
+   button fill in CSS checks the label contrast, or sets the glow color itself.
+
+Tests: the same button with and without the glow differs, in light and dark;
+both limits are computed for every solid tone, palette, mode and gradient stop
+over the hovered fill; a color set by the app is used unchanged on a solid
+button and on a card.
+
+White or black at the shipped peaks meets both limits for all three tones in
+the default, calm, mono and vibrant palettes, in light and dark. The smallest
+difference from the fill is 1.12:1 (default palette, dark, neutral). A color
+that moves away from the label is not always enough: on mono's light primary
+button, black gives 1.03:1, while white gives 1.44:1 and leaves the label
+12.4:1. These figures are over the resting fill. Over the hovered one,
+white or black meets both limits too.
+
+**Alternative considered:** a separate variable for solid buttons, with the
+current one still declared. Rejected, because an app that sets
+`--ghost-interactive-spotlight-color` today would lose its color on buttons.
