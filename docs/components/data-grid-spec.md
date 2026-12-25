@@ -2264,8 +2264,8 @@ The build PR adds:
 > **Proposed 2026-12-25, not approved.** Nothing here changes
 > `GhostDataGrid` until zprue743 approves it and each part ships as its own
 > change. Until then [G3 and G4](#grid-keyboard-decisions) and the
-> [non-goals](#non-goals) describe the grid. An approval covers the fix and the
-> two contracts below, not the [ideas left on hold](#grid-cell-entry-on-hold).
+> [non-goals](#non-goals) describe the grid. An approval covers the
+> two additions below, not the [ideas left on hold](#grid-cell-entry-on-hold).
 
 ### What was considered {#grid-cell-entry-considered}
 
@@ -2296,17 +2296,18 @@ stays within 0.1 kB of this table, or explains why not.
 
 ### Triggers that keep their `tabindex` (fix) {#grid-trigger-tabindex}
 
-`GhostSelectTrigger`, `GhostPopoverTrigger`, `GhostDialogTrigger`,
-`GhostDrawerTrigger` and `GhostCollapsibleTrigger` drop a `tabindex` given to
-them when they render their default native button, and some also with a
-component as their host. `GhostDropdownMenuTrigger` already
-[forwards it on every host](/specs/dropdown-menu), so that a widget that manages
-focus can take the trigger out of the `Tab` order. The other five do the same.
-Without a `tabindex` from the app, their markup does not change.
+> **Shipped separately** as a defect fix. It is not part of the approval.
 
-`Tab` past the end of a popover rendered outside its place continues from the
-trigger's position, also when the trigger is not a `Tab` stop. Today that works
-only for a trigger that is one.
+`GhostSelectTrigger`, `GhostPopoverTrigger`, `GhostDialogTrigger`,
+`GhostDrawerTrigger` and `GhostCollapsibleTrigger` dropped a `tabindex` given to
+them on their default native button and on a component host. They now keep it on
+every host, as [`GhostDropdownMenuTrigger`](/specs/dropdown-menu) does, so that a
+widget that manages focus can take the trigger out of the `Tab` order. Without a
+`tabindex` from the app, their markup does not change.
+
+`Tab` past the end of a popover rendered outside its place, or out of an open
+select list, continues from the trigger's position, also when the trigger is not
+a `Tab` stop.
 
 This is useful by itself, and controls in cells need it: in the prototype, the
 select triggers of all other rows stayed in the `Tab` order.
@@ -2489,8 +2490,7 @@ const columns: DataGridColumnDef<Task>[] = [
 **Which controls fit.** Native controls, `GhostButton`, `GhostLink`,
 `GhostCheckbox`, `GhostSwitch`, `GhostNumberInput`, `GhostSelect`,
 `GhostCombobox`, `GhostDatePicker` and `GhostDropdownMenu` put a given
-`tabindex` on the element that takes focus, once the
-[trigger fix](#grid-trigger-tabindex) ships. `GhostSlider` and `GhostTagsInput`
+`tabindex` on the element that takes focus. `GhostSlider` and `GhostTagsInput`
 manage their own and are not supported in a cell.
 
 A checkbox column takes `F2` and then `Space`. That is one key more than a

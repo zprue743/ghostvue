@@ -163,6 +163,9 @@ Sets `type="button"` (when `as="button"`), `aria-haspopup="dialog"`,
 `aria-expanded`, `aria-controls`, `data-part="trigger"`, and
 `data-state="open" | "closed"`. Exposes `{ element, focus, blur }`.
 
+A `tabindex` you pass is kept on every host. Set `-1` when a widget such as a
+grid or toolbar moves focus itself.
+
 ### `GhostDialogOverlay`
 
 Renders only when both `open` and `modal` are `true`. Sets

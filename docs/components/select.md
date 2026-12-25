@@ -280,6 +280,9 @@ and are dropped. Put them on `GhostSelectTrigger` or another part, or wrap
 The themed trigger adds `block` and `size`. `sm` and `lg` render `data-size` on
 the trigger; the default `md` renders none.
 
+A `tabindex` you pass is kept on every host. Set `-1` when a widget such as a
+grid or toolbar moves focus itself.
+
 <!-- @generated docs-api:themes/ghost-select-trigger begin -->
 
 <!-- Source: packages/themes/manifests/ghost-select-trigger.manifest.json. Run pnpm docs:api:write after it changes. -->

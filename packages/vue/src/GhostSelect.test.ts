@@ -737,11 +737,14 @@ describe('GhostSelect', () => {
   })
 
   it.each([
-    ['Tab', 'after', false],
-    ['Shift+Tab', 'before', true],
+    ['Tab', 'after', false, undefined],
+    ['Shift+Tab', 'before', true, undefined],
+    // Out of the Tab order, inside a widget that manages focus itself.
+    ['Tab', 'after', false, -1],
+    ['Shift+Tab', 'before', true, -1],
   ] as const)(
-    '%s from a portaled list closes it and focuses the stop %s the trigger',
-    async (_label, expected, shiftKey) => {
+    '%s from a portaled list closes it and focuses the stop %s the trigger (shift %s, tabindex %s)',
+    async (_label, expected, shiftKey, tabindex) => {
       const Fixture = defineComponent({
         setup() {
           const value = ref<string | undefined>('b')
@@ -757,7 +760,9 @@ describe('GhostSelect', () => {
               },
               {
                 default: () => [
-                  h(GhostSelectTrigger, () => h(GhostSelectValue)),
+                  h(GhostSelectTrigger, { tabindex }, () =>
+                    h(GhostSelectValue),
+                  ),
                   h(GhostSelectContent, () => [
                     h(GhostSelectOption, { value: 'a' }, () => 'Apple'),
                     h(GhostSelectOption, { value: 'b' }, () => 'Banana'),

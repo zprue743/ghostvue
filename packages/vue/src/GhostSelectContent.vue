@@ -298,6 +298,7 @@ function closeOnTab(event: KeyboardEvent): void {
       trigger,
       event.shiftKey,
       surface ? [surface] : [],
+      true,
     )
     event.preventDefault()
     const target = next ?? trigger

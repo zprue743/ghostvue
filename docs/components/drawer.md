@@ -160,6 +160,9 @@ Sets `type="button"` (for `as="button"`), `aria-haspopup="dialog"`,
 `aria-expanded`, `aria-controls`, `data-part="trigger"`, `data-state`, and
 `data-side`.
 
+A `tabindex` you pass is kept on every host. Set `-1` when a widget such as a
+grid or toolbar moves focus itself.
+
 ### `GhostDrawerOverlay`
 
 Renders only while open and modal. Sets `aria-hidden="true"`,
