@@ -6,11 +6,13 @@
  *
  * Parts are selected by their own class plus `data-state`. Items have no
  * wrapper: they are always direct `li` children of the list `ul`, so the list
- * styles them with a child combinator. Nothing styles the internal picker,
- * form mirror, or live region, and no rule reaches into nested parts. The
- * picker is only read, to show a zone as disabled inside <fieldset disabled>:
- * the browser disables the picker there, and `data-state` follows the prop.
- * That rule skips an upload nested in another while its own picker is enabled.
+ * styles them with a child combinator. Nothing targets the internal picker,
+ * form mirror, or live region, and no rule reaches into nested parts.
+ *
+ * `data-state` follows the `disabled` prop, but <fieldset disabled> disables the
+ * controls without it. The root reads that from its own disabled file input and
+ * hands the dropzone its look through inherited `--_ghost-file-upload-off-*`
+ * properties. Every root resets them, so a nested upload follows itself.
  *
  * The trigger is one medium control tall and the remove button one small
  * control tall, matching GhostButton at those sizes. Both tokens floor to
@@ -20,6 +22,11 @@
  */
 @layer ghostvue-theme {
   :where(.ghost-file-upload[data-themed]) {
+    --_ghost-file-upload-off-bg: initial;
+    --_ghost-file-upload-off-cursor: initial;
+    --_ghost-file-upload-off-ink: initial;
+    --_ghost-file-upload-off-opacity: initial;
+
     color: var(--ghost-surface-fg);
     display: grid;
     font-family: var(--ghost-type-family-sans);
@@ -27,6 +34,13 @@
     gap: var(--ghost-space-gap-md);
     line-height: var(--ghost-type-line-normal);
     min-inline-size: 0;
+  }
+
+  :where(.ghost-file-upload[data-themed]:has(> input[type='file']:disabled)) {
+    --_ghost-file-upload-off-bg: var(--ghost-surface-subtle-bg);
+    --_ghost-file-upload-off-cursor: not-allowed;
+    --_ghost-file-upload-off-ink: GrayText;
+    --_ghost-file-upload-off-opacity: var(--ghost-action-disabled-opacity);
   }
 
   /* Dropzone: idle, hover, dragging, invalid, disabled. */
@@ -59,6 +73,16 @@
     --_ghost-file-upload-dropzone-bg: var(--ghost-surface-muted-bg);
   }
 
+  /* No state of its own: idle, or disabled by a fieldset. */
+  :where(.ghost-file-upload-dropzone[data-themed]:not([data-state])) {
+    background-color: var(
+      --_ghost-file-upload-off-bg,
+      var(--_ghost-file-upload-dropzone-bg)
+    );
+    cursor: var(--_ghost-file-upload-off-cursor, pointer);
+    opacity: var(--_ghost-file-upload-off-opacity, 1);
+  }
+
   /*
    * Drop-only (`clickToOpen: false`): a click does nothing, so hover keeps the
    * idle fill. Placed before the dragging rule, which still changes it.
@@ -82,18 +106,7 @@
     border-width: calc(var(--ghost-border-hairline-width) * 2);
   }
 
-  :where(
-    .ghost-file-upload-dropzone[data-themed][data-state='disabled'],
-    .ghost-file-upload:has(> [data-part='picker']:disabled)
-      .ghost-file-upload-dropzone[data-themed]:not(
-        [data-state],
-        .ghost-file-upload
-          .ghost-file-upload:has(> [data-part='picker']:enabled)
-          *
-      )
-  ) {
-    --_ghost-file-upload-dropzone-bg: var(--ghost-surface-subtle-bg);
-
+  :where(.ghost-file-upload-dropzone[data-themed][data-state='disabled']) {
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
   }
@@ -248,20 +261,18 @@
       color: CanvasText;
     }
 
+    :where(.ghost-file-upload-dropzone[data-themed]:not([data-state])) {
+      background-color: Canvas;
+      border-color: var(--_ghost-file-upload-off-ink, CanvasText);
+      color: var(--_ghost-file-upload-off-ink, CanvasText);
+      opacity: 1;
+    }
+
     :where(.ghost-file-upload-dropzone[data-themed][data-state='dragging']) {
       border-color: Highlight;
     }
 
-    :where(
-      .ghost-file-upload-dropzone[data-themed][data-state='disabled'],
-      .ghost-file-upload:has(> [data-part='picker']:disabled)
-        .ghost-file-upload-dropzone[data-themed]:not(
-          [data-state],
-          .ghost-file-upload
-            .ghost-file-upload:has(> [data-part='picker']:enabled)
-            *
-        )
-    ) {
+    :where(.ghost-file-upload-dropzone[data-themed][data-state='disabled']) {
       border-color: GrayText;
       color: GrayText;
       opacity: 1;

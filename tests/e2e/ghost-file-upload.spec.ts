@@ -610,6 +610,16 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     await expect(zone).toHaveCSS('background-color', enabled.backgroundColor)
     await page.emulateMedia({ forcedColors: 'active' })
     await expect(zone).toHaveCSS('opacity', '1')
+    const ink = () =>
+      zone.evaluate((element) => {
+        const probe = document.createElement('i')
+        probe.style.color = 'GrayText'
+        element.append(probe)
+        const gray = getComputedStyle(probe).color
+        probe.remove()
+        return getComputedStyle(element).color === gray
+      })
+    expect(await ink()).toBe(true)
     await page.emulateMedia({ forcedColors: 'none' })
 
     // Native rules keep controls in the first legend enabled.
@@ -626,6 +636,8 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
       const outer = document.createElement('div')
       const picker = document.createElement('input')
       outer.className = 'ghost-file-upload'
+      outer.dataset['themed'] = ''
+      picker.type = 'file'
       picker.dataset['part'] = 'picker'
       picker.disabled = true
       root.replaceWith(outer)
