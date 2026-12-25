@@ -8,7 +8,9 @@ specification.
 
 Section 8 was added on 2026-12-25. It proposes one contract for every long list
 that windows its rows, and extends the prototype with removal, filtering and
-resizing. It is proposed, not adopted.
+resizing. @zprue743 approved it on
+2026-12-25 as merged in [PR #1098](https://github.com/zprue743/ghostvue/pull/1098).
+No component follows it through shared code yet.
 
 **Related:** [DataTable virtualization](/specs/data-table-virtualization)
 (shipped in [PR 864](https://github.com/zprue743/ghostvue/pull/864)),
@@ -396,7 +398,7 @@ input, because a headless wheel gesture does not scroll an exact distance. The
 runs are headless Chromium only, without assistive technology. Hierarchy
 collapse and DataTable insertion were not traced.
 
-## 8. Shared contract for long lists (proposed) {#shared-contract}
+## 8. Shared contract for long lists {#shared-contract}
 
 This section covers every GhostVue list, tree or grid that keeps only part of
 its items in the DOM. "Host" means the component that does it. A host's own

@@ -1,7 +1,8 @@
 # One record across several views: is `useGhostWorkspaceView` needed?
 
-**Status:** Proposed on 2026-12-25. Recommendation: do not build the composable.
-Document the pattern instead. A maintainer decides.
+**Status:** Decided by @zprue743 on 2026-12-25 as recommended in
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098): do not build the
+composable. Document the pattern instead.
 
 ## Question
 
