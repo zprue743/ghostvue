@@ -926,28 +926,47 @@ describe('useGhostForm', () => {
       wrapper.unmount()
     })
 
-    it.each<[string, (rows: Row[]) => Row[]]>([
-      ['swapped', (rows) => [...rows.slice(0, 2).reverse(), ...rows.slice(2)]],
-      ['deleted', (rows) => rows.slice(1)],
+    it.each<[string, (rows: Row[]) => Row[], number | null]>([
       [
-        'pushed down by an insert',
-        (rows) => [{ id: 'new', url: 'same' }, ...rows],
+        'was swapped',
+        (rows) => [...rows.slice(0, 2).reverse(), ...rows.slice(2)],
+        1,
       ],
-    ])(
-      'does not move an error to another row when its row was %s',
-      async (_name, change) => {
-        const { form, wrapper, state, latest } = mountHeldSave()
-        void form.submit()
-        state.value.rows = change(state.value.rows)
-        await flushPromises()
-        latest().payload.setFieldErrors('rows.0.url', ['Unreachable.'])
-        latest().payload.setFieldErrors('slug', ['Taken.'])
-        expect(form.issues.value).toEqual([
-          { message: 'Taken.', path: ['slug'] },
-        ])
-        wrapper.unmount()
-      },
-    )
+      ['was deleted', (rows) => rows.slice(1), null],
+      [
+        'was pushed down by an insert',
+        (rows) => [{ id: 'new', url: 'same' }, ...rows],
+        1,
+      ],
+      [
+        'moved and was edited',
+        (rows) => {
+          const [first, ...rest] = rows
+          if (first) first.url = 'edited'
+          return first ? [...rest, first] : rest
+        },
+        null,
+      ],
+    ])('follows a row that %s', async (_name, change, target) => {
+      const { form, wrapper, state, latest } = mountHeldSave()
+      void form.submit()
+      state.value.rows = change(state.value.rows)
+      await flushPromises()
+      latest().payload.setFieldErrors('rows.0.url', ['Unreachable.'])
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      expect(form.issues.value).toEqual([
+        ...(target === null
+          ? []
+          : [
+              {
+                message: 'Unreachable.',
+                path: ['rows', String(target), 'url'],
+              },
+            ]),
+        { message: 'Taken.', path: ['slug'] },
+      ])
+      wrapper.unmount()
+    })
 
     it('follows in-place row changes and drops errors for removed rows', () => {
       const { form, wrapper, state, latest } = mountHeldSave()
@@ -1293,6 +1312,290 @@ describe('useGhostForm', () => {
       values.name = 'Grace'
       await flushPromises()
       expect(form.issues.value).toEqual([])
+      wrapper.unmount()
+    })
+  })
+
+  describe('state of list rows', () => {
+    interface Item {
+      name: string
+    }
+    interface Row {
+      url: string
+      items: Item[]
+    }
+    interface ListValues {
+      title: string
+      rows: Row[]
+      tags: string[]
+    }
+
+    function row(url: string, ...items: string[]): Row {
+      return { url, items: items.map((name) => ({ name })) }
+    }
+
+    /** Rows need a URL with "https"; the third argument holds async checks. */
+    function mountList(
+      rows: Row[],
+      options: {
+        validateOn?: 'submit' | 'change'
+        revalidateOn?: 'change' | 'submit'
+      } = { revalidateOn: 'submit' },
+      wait: () => Promise<unknown> | undefined = () => undefined,
+    ) {
+      const values = reactive<ListValues>({
+        title: 'Hooks',
+        rows,
+        tags: ['a', 'b'],
+      })
+      let checks = 0
+      const mounted = mountComposable<StandardSchemaV1<ListValues>, ListValues>(
+        () =>
+          useGhostForm({
+            ...options,
+            values,
+            schema: {
+              '~standard': {
+                version: 1,
+                vendor: 'test',
+                validate(raw) {
+                  checks += 1
+                  const data = raw as ListValues
+                  const issues: StandardSchemaV1.Issue[] = []
+                  if (data.rows.length === 0) {
+                    issues.push({ message: 'Add a row.', path: ['rows'] })
+                  }
+                  data.rows.forEach((entry, index) => {
+                    if (!entry.url.startsWith('https')) {
+                      issues.push({
+                        message: `Bad: ${entry.url}`,
+                        path: [{ key: 'rows' }, index, 'url'],
+                      })
+                    }
+                  })
+                  const result: StandardSchemaV1.Result<ListValues> =
+                    issues.length > 0 ? { issues } : { value: data }
+                  const pending = wait()
+                  return pending ? pending.then(() => result) : result
+                },
+              },
+            },
+          }),
+      )
+      return { ...mounted, values, checks: () => checks }
+    }
+
+    function errorPaths(form: { fieldErrors: { value: object } }): string[] {
+      return Object.keys(form.fieldErrors.value)
+    }
+
+    it.each<[string, (rows: Row[]) => void, number | null]>([
+      ['push', (rows) => rows.push(row('https://new')), 1],
+      ['insert above', (rows) => rows.unshift(row('https://new')), 2],
+      ['remove above', (rows) => rows.splice(0, 1), 0],
+      ['remove itself', (rows) => rows.splice(1, 1), null],
+      ['reverse', (rows) => rows.reverse(), 1],
+      ['move to the end', (rows) => rows.push(...rows.splice(1, 1)), 2],
+      ['sort', (rows) => rows.sort((a, b) => a.url.localeCompare(b.url)), 0],
+      [
+        'remove and add in one step',
+        (rows) => {
+          rows.splice(0, 1)
+          rows.push(row('https://new'))
+        },
+        0,
+      ],
+    ])(
+      'moves errors, touched and dirty with the row: %s',
+      async (_name, change, target) => {
+        const { form, wrapper, values } = mountList([
+          row('https://one'),
+          row('two'),
+          row('https://three'),
+        ])
+        const [, second] = values.rows
+        if (second) second.url = 'http://two'
+        await flushPromises()
+        form.touchField('rows.1.url')
+        await form.submit()
+        form.setFieldErrors('rows.1.items', ['Unknown item.'])
+
+        change(values.rows)
+        await flushPromises()
+        const path = `rows.${String(target)}`
+        expect(errorPaths(form)).toEqual(
+          target === null ? [] : [`${path}.url`, `${path}.items`],
+        )
+        expect(form.issues.value).toEqual(
+          target === null
+            ? []
+            : [
+                {
+                  message: 'Bad: http://two',
+                  path: [{ key: 'rows' }, target, 'url'],
+                },
+                {
+                  message: 'Unknown item.',
+                  path: ['rows', String(target), 'items'],
+                },
+              ],
+        )
+        for (let index = 0; index < values.rows.length; index += 1) {
+          const name = `rows.${String(index)}.url` as `rows.${number}.url`
+          expect(form.isFieldTouched(name)).toBe(index === target)
+          expect(form.isFieldDirty(name)).toBe(index === target)
+        }
+        expect(form.isFieldDirty('rows')).toBe(true)
+
+        // What is still wrong is found again by the next check, in place.
+        await form.validate()
+        expect(errorPaths(form)).toEqual(target === null ? [] : [`${path}.url`])
+        wrapper.unmount()
+      },
+    )
+
+    it('means the row that is there now, before Vue has flushed the move', () => {
+      const { form, wrapper, values } = mountList([
+        row('https://one'),
+        row('https://two'),
+      ])
+      values.rows.splice(0, 1)
+      form.setFieldErrors('rows.0.url', ['Unreachable.'])
+      form.touchField('rows.0.url')
+      values.rows.unshift(row('https://zero'))
+      form.setFieldErrors('rows.0.url', ['Unknown.'])
+      expect(form.fieldErrors.value).toEqual({
+        'rows.1.url': ['Unreachable.'],
+        'rows.0.url': ['Unknown.'],
+      })
+      expect(form.isFieldTouched('rows.1.url')).toBe(true)
+      expect(form.isFieldTouched('rows.0.url')).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('stays at the index without an identity: copies, strings and doubles', async () => {
+      const shared = row('https://shared')
+      const { form, wrapper, values } = mountList([
+        row('https://one'),
+        row('https://two'),
+        shared,
+        shared,
+      ])
+      for (const path of ['rows.1.url', 'rows.2.url', 'tags.1']) {
+        form.setFieldErrors(path, ['Wrong.'])
+      }
+      values.rows = values.rows.map((entry, index) =>
+        index < 2 ? { ...entry } : entry,
+      )
+      values.tags.reverse()
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows.1.url', 'rows.2.url', 'tags.1'])
+
+      values.rows.splice(1)
+      values.tags.pop()
+      await flushPromises()
+      expect(errorPaths(form)).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('keeps the errors of the list itself on the list', async () => {
+      const { form, wrapper, values } = mountList([
+        row('https://one'),
+        row('https://two'),
+      ])
+      form.setFieldErrors('rows', ['Too many of the same kind.'])
+      values.rows.reverse()
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows'])
+      wrapper.unmount()
+    })
+
+    it('follows a row of a nested list when either list moves', async () => {
+      const { form, wrapper, values } = mountList([
+        row('https://one', 'a', 'b'),
+        row('https://two', 'c'),
+      ])
+      form.setFieldErrors('rows.0.items.1.name', ['Unknown.'])
+      const [first] = values.rows
+      first?.items.reverse()
+      values.rows.reverse()
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows.1.items.0.name'])
+      wrapper.unmount()
+    })
+
+    it('does not treat a move as an edit of the fields in the row', async () => {
+      const { form, wrapper, values, checks } = mountList(
+        [row('one'), row('https://two')],
+        { validateOn: 'change' },
+      )
+      values.rows.reverse()
+      await flushPromises()
+      expect(checks()).toBe(1)
+      expect(errorPaths(form)).toEqual([])
+      expect(form.isFieldDirty('rows')).toBe(true)
+      expect(form.isFieldDirty('rows.0.url')).toBe(false)
+      expect(form.isFieldDirty('rows.1.url')).toBe(false)
+
+      // A move and an edit of the row in one step is an edit.
+      const [, wrong] = values.rows
+      values.rows.reverse()
+      if (wrong) wrong.url = 'other'
+      await flushPromises()
+      expect(form.isFieldDirty('rows.0.url')).toBe(true)
+      expect(errorPaths(form)).toEqual(['rows.0.url'])
+      wrapper.unmount()
+    })
+
+    it('checks a list again that was loaded after setup', async () => {
+      const { form, wrapper, values } = mountList([], {})
+      await form.submit()
+      expect(errorPaths(form)).toEqual(['rows'])
+      values.rows = [row('one'), row('https://two')]
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows.0.url'])
+      values.rows.reverse()
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows.1.url'])
+      values.rows.splice(0)
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows'])
+      wrapper.unmount()
+    })
+
+    it('puts the result of an async check on the rows it was about', async () => {
+      let check = createDeferred<undefined>()
+      const { form, wrapper, values } = mountList(
+        [row('one'), row('https://two')],
+        { revalidateOn: 'submit' },
+        () => check.promise,
+      )
+      const submitted = form.submit()
+      values.rows.reverse()
+      await flushPromises()
+      check.resolve(undefined)
+      expect(await submitted).toEqual({
+        status: 'invalid',
+        issues: [{ message: 'Bad: one', path: [{ key: 'rows' }, 1, 'url'] }],
+      })
+      expect(errorPaths(form)).toEqual(['rows.1.url'])
+
+      check = createDeferred()
+      const checked = form.validateField('rows.1.url')
+      values.rows.reverse()
+      await flushPromises()
+      check.resolve(undefined)
+      expect(await checked).toHaveLength(1)
+      expect(errorPaths(form)).toEqual(['rows.0.url'])
+
+      // The only wrong row is removed: this submit still has no valid output.
+      check = createDeferred()
+      const removed = form.submit()
+      values.rows.splice(0, 1)
+      await flushPromises()
+      check.resolve(undefined)
+      expect((await removed).status).toBe('invalid')
+      expect(errorPaths(form)).toEqual([])
       wrapper.unmount()
     })
   })
