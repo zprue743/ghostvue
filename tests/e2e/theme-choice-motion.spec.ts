@@ -89,6 +89,22 @@ async function sampleTravel(target: Locator): Promise<Sample[]> {
   })
 }
 
+/** Which end of the track the thumb rests at, once nothing moves. */
+async function restingEnd(target: Locator): Promise<string> {
+  await expect.poll(() => runningMotion(target)).toBe(0)
+  return target.evaluate((element) => {
+    const track = element.querySelector('[data-part="track"]')
+    const thumb = element.querySelector('[data-part="thumb"]')
+    if (!track || !thumb) throw new Error('The switch has no track or thumb')
+    const outer = track.getBoundingClientRect()
+    const inner = thumb.getBoundingClientRect()
+    const left = inner.left - outer.left
+    const right = outer.right - inner.right
+    if (Math.abs(Math.min(left, right) - 2) > 0.5) return 'neither'
+    return left < right ? 'left' : 'right'
+  })
+}
+
 test.describe('Themed switch motion', () => {
   for (const { host, island, offEnd } of [
     { host: 'ltr', island: null, offEnd: 'left' },
@@ -169,6 +185,34 @@ test.describe('Themed switch motion', () => {
       expect(gap).toBeCloseTo(offGap(first), 1)
     })
   }
+
+  test('dir="auto" follows the text, whatever the page language is @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'switch/themed',
+    )
+    const target = preview.getByRole('switch', { name: 'Dark mode' })
+    // The page stays English and left-to-right; only the text decides.
+    for (const [mark, offEnd, onEnd] of [
+      ['\u05d0', 'right', 'left'],
+      ['a', 'left', 'right'],
+    ] as const) {
+      await preview.evaluate((element, text) => {
+        element.setAttribute('dir', 'auto')
+        element.prepend(text)
+      }, mark)
+      await expect(target).not.toBeChecked()
+      expect(await restingEnd(target)).toBe(offEnd)
+      await target.click()
+      await expect(target).toBeChecked()
+      expect(await restingEnd(target)).toBe(onEnd)
+      await target.click()
+    }
+  })
 
   test('forced colors keep both ends of the travel even', async ({
     page,

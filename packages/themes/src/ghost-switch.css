@@ -97,9 +97,14 @@
     inset-block: 0;
     /* Physical, like the translate below, so a direction that no `dir`
        announces still keeps the thumb inside the track. */
-    left: var(--_ghost-switch-inset);
+    left: calc(var(--_ghost-switch-inset) * (1 - var(--_ghost-switch-auto, 0)));
     margin-block: auto;
+    margin-inline: calc(
+        var(--_ghost-switch-inset) * var(--_ghost-switch-auto, 0)
+      )
+      auto;
     position: absolute;
+    right: var(--_ghost-switch-right, auto);
     transition: translate var(--ghost-action-duration)
       var(--ghost-motion-easing-standard);
     translate: calc(
@@ -121,23 +126,41 @@
     .ghost-theme .ghost-switch[data-state='checked'] [data-part='thumb'],
     .ghost-themed-scope .ghost-switch[data-state='checked'] [data-part='thumb']
   ) {
+    margin-inline-start: calc(
+      (var(--_ghost-switch-inset) + var(--_ghost-switch-travel)) *
+        var(--_ghost-switch-auto, 0)
+    );
     translate: calc(
-      var(--_ghost-switch-travel) * (1 - var(--_ghost-switch-off-end, 0))
+      var(--_ghost-switch-travel) * var(--_ghost-switch-on-end, 1)
     );
   }
 
   /*
-   * Which end of the track is off: 0 for left, 1 for right. The nearest `dir`
-   * ancestor decides (see ghost-data-table.css). `:dir()` serves only
-   * `dir="auto"`, because Vite's default CSS minifier lowers it to a `:lang()`
-   * list, which ignores `dir`.
+   * How far along the track off and on are: 0 is the left end, 1 the right.
+   * The nearest `dir` ancestor decides (see ghost-data-table.css). `dir="auto"`
+   * can't be read here, because Vite's default CSS minifier lowers `:dir()` to
+   * a `:lang()` list. There the thumb box is held at both ends, so a logical
+   * margin places it: on the correct end, but without the slide.
    */
-  :where([dir='ltr' i], [dir='auto' i]:dir(ltr)) {
+  :where([dir='ltr' i]) {
+    --_ghost-switch-auto: 0;
     --_ghost-switch-off-end: 0;
+    --_ghost-switch-on-end: 1;
+    --_ghost-switch-right: auto;
   }
 
-  :where([dir='rtl' i], [dir='auto' i]:dir(rtl)) {
+  :where([dir='rtl' i]) {
+    --_ghost-switch-auto: 0;
     --_ghost-switch-off-end: 1;
+    --_ghost-switch-on-end: 0;
+    --_ghost-switch-right: auto;
+  }
+
+  :where([dir='auto' i]) {
+    --_ghost-switch-auto: 1;
+    --_ghost-switch-off-end: 0;
+    --_ghost-switch-on-end: 0;
+    --_ghost-switch-right: 0;
   }
 
   :where(

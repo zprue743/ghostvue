@@ -62,7 +62,8 @@ defaults. See the [default theme guide](../themes/default.md).
 
 The thumb moves with a transform, so sliding it lays out nothing. It reads its
 direction from the nearest `dir` attribute: in right-to-left text, on is the left
-end. Set `dir`, not only the CSS `direction` property.
+end. Set `dir`, not only the CSS `direction` property. Under `dir="auto"` the
+thumb changes ends at once, without the slide.
 
 ## Disabled and read-only
 
