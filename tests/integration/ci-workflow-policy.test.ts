@@ -18,6 +18,7 @@ import {
   docsCheckTestFiles,
   heavyIntegrationTestFiles,
 } from '../../scripts/ci-heavy-integration-tests.mjs'
+import { jobBlock, jobSteps } from './workflow-text'
 
 const repositoryRoot = process.cwd()
 const workflowsDir = resolve(repositoryRoot, '.github/workflows')
@@ -29,29 +30,6 @@ function readRepoFile(relativePath: string): string {
 const workflowFiles = readdirSync(workflowsDir)
   .filter((file) => /\.ya?ml$/.test(file))
   .sort()
-
-/** Returns the lines of one top-level job (`  <id>:`) under `jobs:`. */
-function jobBlock(workflow: string, jobId: string): string {
-  const lines = workflow.split('\n')
-  const start = lines.indexOf(`  ${jobId}:`)
-  if (start === -1) throw new Error(`Job ${jobId} not found`)
-  const rest = lines.slice(start + 1)
-  const end = rest.findIndex((line) => /^ {2}\S/.test(line) || /^\S/.test(line))
-  return rest.slice(0, end === -1 ? undefined : end).join('\n')
-}
-
-/** Splits a job block into its steps (each starting at `      - `). */
-function jobSteps(block: string): string[] {
-  const lines = block.split('\n')
-  const start = lines.indexOf('    steps:')
-  if (start === -1) throw new Error('steps block not found')
-  const steps: string[][] = []
-  for (const line of lines.slice(start + 1)) {
-    if (line.startsWith('      - ')) steps.push([line])
-    else steps.at(-1)?.push(line)
-  }
-  return steps.map((step) => step.join('\n'))
-}
 
 /** Returns `key: value` pairs nested directly under a `permissions:` line. */
 function permissionsUnder(
@@ -311,7 +289,10 @@ describe('CI workflow', () => {
     )
     expect(docs).toMatch(/node-version: 22/)
     expect(docs).toContain(
-      'run: pnpm exec vitest run --reporter=default $(node scripts/vitest-ci-args.mjs docs-check)',
+      'run: pnpm exec vitest run --reporter=default --reporter=json --outputFile.json=.artifacts/vitest/results.json $(node scripts/vitest-ci-args.mjs docs-check)',
+    )
+    expect(docs).toContain(
+      'run: pnpm exec prettier --check docs AGENTS.md CLAUDE.md',
     )
     expect(docs).not.toContain('--coverage')
 

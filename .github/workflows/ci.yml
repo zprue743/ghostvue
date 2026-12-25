@@ -38,8 +38,9 @@ jobs:
 
   # Docs-only PRs (`skip_heavy`) skip `verify-unit`, which holds the tests
   # that read docs pages, so a prose edit could pass review and turn master
-  # red. This job runs that short list on the skip path only; on every other
-  # run `verify-unit` covers them. The list lives in
+  # red. This job runs that short list and the docs formatting check on the
+  # skip path only; on every other run `verify-unit` and `verify-static` cover
+  # them. The list lives in
   # scripts/ci-heavy-integration-tests.mjs (`docsCheckTestFiles`).
   docs-check:
     needs: changes
@@ -57,7 +58,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Run docs tests
-        run: pnpm exec vitest run --reporter=default $(node scripts/vitest-ci-args.mjs docs-check)
+        run: pnpm exec vitest run --reporter=default --reporter=json --outputFile.json=.artifacts/vitest/results.json $(node scripts/vitest-ci-args.mjs docs-check)
+      - name: Require a passing test in every docs test file
+        run: node scripts/check-test-report.mjs vitest .artifacts/vitest/results.json --docs-check
+      # `verify-static` checks formatting on every other run.
+      - name: Check docs formatting
+        run: pnpm exec prettier --check docs AGENTS.md CLAUDE.md
 
   # Static checks run on the supported Node floor (22); Node 24 runtime
   # compatibility is exercised by `verify-unit-node24` on master pushes,
@@ -512,7 +518,12 @@ jobs:
           merge-multiple: true
       - name: Merge Vitest coverage and enforce thresholds
         if: needs.changes.outputs.skip_heavy != 'true'
-        run: pnpm test:coverage:merge
+        run: pnpm test:coverage:merge --reporter=default --reporter=json --outputFile.json=.artifacts/vitest/results.json
+      # A test file that moves out of the include globs, or skips everything,
+      # leaves its job green. Require a pass from every test file in the tree.
+      - name: Require a passing test in every Vitest file
+        if: needs.changes.outputs.skip_heavy != 'true'
+        run: node scripts/check-test-report.mjs vitest .artifacts/vitest/results.json
       - name: Summarize coverage
         if: always() && needs.changes.outputs.skip_heavy != 'true' && hashFiles('coverage/coverage-summary.json') != ''
         run: node scripts/coverage-summary.mjs >> "$GITHUB_STEP_SUMMARY"
@@ -711,6 +722,13 @@ jobs:
         if: needs.changes.outputs.skip_heavy != 'true'
         continue-on-error: true
         run: node scripts/summarize-playwright-retries.mjs .artifacts/playwright/results.json >> "$GITHUB_STEP_SUMMARY"
+      # The same check as in `verify`, for the specs this run selected.
+      - name: Require a passing test in every selected Playwright spec
+        if: needs.changes.outputs.skip_heavy != 'true'
+        env:
+          E2E_SCOPE: ${{ needs.changes.outputs.e2e_scope }}
+          RUN_CROSS_BROWSER: ${{ needs.changes.outputs.run_cross_browser }}
+        run: node scripts/check-test-report.mjs playwright .artifacts/playwright/results.json
       # GHO-42: every key mapped in a manifest's automatedKeyboard evidence
       # must have executed and passed in this run's merged chromium-e2e
       # results, not merely exist as a test title.
