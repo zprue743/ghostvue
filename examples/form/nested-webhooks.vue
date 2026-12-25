@@ -134,9 +134,9 @@ function handleReset(): void {
         <GhostField name="channel" required>
           <GhostFieldLabel>Event stream</GhostFieldLabel>
           <GhostFieldControl v-slot="field">
-            <GhostSelect v-model="values.channel">
+            <GhostSelect v-model="values.channel" placeholder="Choose a stream">
               <GhostSelectTrigger v-bind="field">
-                <GhostSelectValue placeholder="Choose a stream" />
+                <GhostSelectValue />
               </GhostSelectTrigger>
               <GhostSelectContent>
                 <GhostSelectOption value="billing">

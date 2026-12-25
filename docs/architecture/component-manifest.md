@@ -224,7 +224,8 @@ of a polymorphic host. A tool that sees `as` bound to an expression must treat
 the host as unknown. `dynamic` and `renderless` have no `element`, so a tool
 has nothing to assume. A component without a single root, such as
 `GhostSwitch` with its hidden input, records the element that native
-attributes land on. The `ghost-themed-scope` element around a themed component
+attributes land on. `attributesPart` is about attributes such as `maxlength`;
+`class`, `style` and `data-*` can stay on the root, as in `GhostEditable`. The `ghost-themed-scope` element around a themed component
 is not its host.
 
 **Form.** `control: "none"` states that nothing is submitted, and then no
@@ -518,8 +519,7 @@ The schemas have every field of these versions, and all of them are in use: the
 [family](#family-and-relationships),
 [slot](#slots-and-type-parameters) and [behavior](#behavior) fields of a
 manifest, and the [package exports, composables](#composables) and
-[stylesheets](#stylesheets) of a collection. One check is still to come, see
-[Rules and enforcement](#proposed-enforcement).
+[stylesheets](#stylesheets) of a collection.
 
 ### Versions and unknown data {#proposed-versions}
 
@@ -556,12 +556,11 @@ manifest, and the [package exports, composables](#composables) and
 | Collection records use real specifiers, known scopes and complete signatures    | `collection/invalid/`                                      |
 
 A schema cannot compare two files or run a component. The sections above list
-the checks for families, slots, behavior, composables and stylesheets. One task
-is left, and it brings its own check:
+the checks for families, slots, behavior, composables and stylesheets.
 
-| Task                       | Check and CI job                   | Must fail when                                              |
-| -------------------------- | ---------------------------------- | ----------------------------------------------------------- |
-| Native attribute lint rule | ESLint plugin tests, `verify-unit` | a dynamic or bound `as` host is reported as a known element |
+The [`no-unknown-props`](../tooling/eslint-plugin.md#no-unknown-props) lint rule
+reads the `host` records. Its tests, in `verify-unit`, fail when a dynamic host
+or one with a bound `as` is reported as a known element.
 
 ### Left out {#proposed-left-out}
 

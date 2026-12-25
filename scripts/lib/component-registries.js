@@ -684,6 +684,7 @@ const ESLINT_INDEX_PACKAGES = [
  *   props?: { name: string }[]
  *   models?: { prop: string }[]
  *   slots?: { name: string }[]
+ *   host?: { kind: string, element?: string, attributesPart?: string }
  * }} ManifestContract
  */
 
@@ -747,8 +748,22 @@ const DATA_DRIVEN_SLOT_COMPONENTS = new Set([
 ])
 
 /**
+ * Element that gets a component's undeclared attributes, or `null` when the
+ * manifests do not name it. With an `attributesPart` they go to an inner part,
+ * while `element` is the root.
+ *
+ * @param {(ManifestContract | undefined)[]} sources Own manifest first; a
+ *   themed one records only a host that differs from the headless one.
+ */
+function eslintHost(sources) {
+  const host = sources.find((source) => source?.host)?.host
+  if (!host?.element || host.attributesPart) return null
+  return { element: host.element, polymorphic: host.kind === 'polymorphic' }
+}
+
+/**
  * Static usage contract for `@ghostvue/eslint-plugin`: prop, v-model, and slot
- * names per package and component, plus the docs page slug.
+ * names and the host element per package and component, plus the docs page slug.
  *
  * Themed manifests are hand-written and list only what the wrapper adds, while
  * every themed wrapper sets `inheritAttrs: false` and forwards attrs and slots
@@ -825,6 +840,7 @@ async function buildEslintComponentIndex(repositoryRoot, primitives, families) {
                 (source?.slots ?? []).map((slot) => slot.name),
               ),
             ),
+        host: eslintHost(sources),
         docs: docsSlugForManifest(own.stem, documentedSlugs),
       }
     }

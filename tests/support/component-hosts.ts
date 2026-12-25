@@ -35,8 +35,11 @@ export interface HostRecord {
   attributesPart?: string
 }
 
-/** Attribute that no component handles, so it lands where others would. */
-const PROBE = 'data-host-probe'
+/**
+ * Attribute that no component handles, so it lands where others would. It is
+ * not a `data-*` one, because `GhostEditable` keeps those on its root.
+ */
+const PROBE = 'host-probe'
 
 /** Headless components with a manifest, one of which is not a public export. */
 export const headlessComponents: Readonly<Record<string, unknown>> = {

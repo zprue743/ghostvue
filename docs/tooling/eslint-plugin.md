@@ -9,11 +9,11 @@ same contract in the editor that the docs describe.
 The first release has three rules. They report only what the manifest proves
 wrong, and they skip anything they cannot resolve statically.
 
-| Rule                                                       | Reports                                                                 |
-| ---------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [`ghostvue/no-unknown-props`](#no-unknown-props)           | An attribute that is not a declared prop or a native, ARIA, or data one |
-| [`ghostvue/no-unknown-slots`](#no-unknown-slots)           | Slot content for a slot the component does not declare                  |
-| [`ghostvue/no-undeclared-v-model`](#no-undeclared-v-model) | `v-model` or `v-model:name` that the component does not declare         |
+| Rule                                                       | Reports                                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| [`ghostvue/no-unknown-props`](#no-unknown-props)           | An attribute that is not a declared prop, an attribute of the rendered element, ARIA, or data |
+| [`ghostvue/no-unknown-slots`](#no-unknown-slots)           | Slot content for a slot the component does not declare                                        |
+| [`ghostvue/no-undeclared-v-model`](#no-undeclared-v-model) | `v-model` or `v-model:name` that the component does not declare                               |
 
 ## Setup
 
@@ -153,8 +153,8 @@ These usages are never checked, because they carry no static evidence:
 ## no-unknown-props
 
 Reports a static attribute or `v-bind:name` on a resolved component when the
-name is not a declared prop and is not an attribute the component lets fall
-through to its root element.
+name is not a declared prop and is not an attribute of the element the
+component renders.
 
 ```vue
 <script setup lang="ts">
@@ -164,6 +164,9 @@ import { GhostButton } from '@ghostvue/vue'
 <template>
   <!-- Error: 'variant' is a themed prop; import GhostButton from @ghostvue/themes. -->
   <GhostButton variant="soft">Save</GhostButton>
+
+  <!-- Error: the <button> it renders has no 'checked' attribute. -->
+  <GhostButton checked>Save</GhostButton>
 
   <!-- OK: declared prop, native, ARIA, data, and listener attributes. -->
   <GhostButton
@@ -180,16 +183,28 @@ import { GhostButton } from '@ghostvue/vue'
 
 Allowed without a matching prop:
 
-- Native HTML and common SVG attribute names (`id`, `name`, `placeholder`,
-  `tabindex`, `title`, `fill`, and so on), in kebab or camel case. The rule
-  does not know which element a component renders, so a name that is valid on
-  any element is accepted.
+- Global HTML attributes (`id`, `tabindex`, `title`, and so on), in kebab or
+  camel case.
+- Attributes of the element that gets them, such as `placeholder` on
+  `GhostInput`. The element comes from the [host
+  record](../architecture/component-manifest.md#behavior) of the component, or
+  from a static `as` tag: `<GhostLink as="button" type="button">` is checked as
+  a `<button>`.
+- Any HTML and common SVG attribute name when the element is not known. That is
+  the case when it depends on props, as for `GhostSeparator`, when an inner
+  part gets the attributes, as for `GhostNumberInput`, and when `v-bind="attrs"`
+  or `:[name]` could set `as`.
 - `aria-*` (and `ariaLabel` style) and `data-*` attributes.
 - `class`, `style`, `key`, `ref`, and listener bindings such as `:onClick`.
 
 Skipped: `v-bind="object"` spreads, dynamic arguments (`:[name]`),
-`.prop`/`.attr` bindings, and every attribute on an element that binds a
-polymorphic `:as`, because the rendered component may accept those props.
+`.prop`/`.attr` bindings, and every attribute on an element with a bound `:as`
+or an `as` that names a component, such as `as="RouterLink"`. The rendered
+component may accept those attributes as props.
+
+A prop that only the themed component has gets its own message, which names
+`@ghostvue/themes` as the package to import from.
+
 The rule does not check value types; use `vue-tsc` for that.
 
 ## no-unknown-slots
