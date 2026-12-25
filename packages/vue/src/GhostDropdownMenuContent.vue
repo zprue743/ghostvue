@@ -33,6 +33,7 @@ import {
   focusLastMenuItem,
 } from './use-ghost-menu-collection'
 import { useMenuFloating } from './use-menu-floating'
+import { useMenuPresence } from './use-menu-presence'
 
 defineOptions({
   inheritAttrs: false,
@@ -78,15 +79,18 @@ const context = injected
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 
-const contentElement = computed(() =>
-  context.isOpen.value ? resolveDropdownMenuHtmlElement(hostRef.value) : null,
-)
+const presence = useMenuPresence({
+  open: () => context.isOpen.value,
+  element: () => resolveDropdownMenuHtmlElement(hostRef.value),
+  positioned: () => isPositioned.value,
+})
+const { presentElement, openElement: contentElement } = presence
 
 const contentId = useContentPartId(context, () => context.isOpen.value)
 
 const floating = useMenuFloating(
   () => context.triggerElement.value,
-  contentElement,
+  presentElement,
   {
     placement: () => props.placement,
     offset: () => props.offset,
@@ -165,7 +169,8 @@ const contentAttrs = computed(() => {
     tabindex: attrs['tabindex'] ?? -1,
     'data-part': 'content',
     'data-ghost-menu-level': '',
-    'data-state': context.isOpen.value ? 'open' : 'closed',
+    'data-state': presence.dataState.value,
+    ...presence.exitAttrs.value,
   }
 })
 
@@ -177,17 +182,18 @@ const contentStyle = computed(() => [
     ...(isPositioned.value ? {} : { visibility: 'hidden' as const }),
   },
   attrs.style,
+  presence.exitStyle.value,
 ])
 
 defineExpose<GhostDropdownMenuContentExposed>({
   get element() {
-    return contentElement.value
+    return presentElement.value
   },
   focus(options?: FocusOptions) {
-    contentElement.value?.focus(options)
+    presentElement.value?.focus(options)
   },
   blur() {
-    contentElement.value?.blur()
+    presentElement.value?.blur()
   },
 })
 
@@ -200,7 +206,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
   <GhostPortal :to="portalTo" :disabled="!portal">
     <component
       :is="as"
-      v-if="context.isOpen.value"
+      v-if="presence.isPresent.value"
       ref="host"
       :class="['ghost-dropdown-menu-content', attrs.class]"
       :style="contentStyle"

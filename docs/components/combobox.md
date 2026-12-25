@@ -173,6 +173,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboboxOption`  | `data-state="active"`               | The option is highlighted (aria-activedescendant) and not selected.                                                                                                            |
 | `GhostComboboxOption`  | `data-state="disabled"`             | The option is disabled and neither selected nor highlighted.                                                                                                                   |
 | `GhostComboboxOption`  | `data-highlighted` (presence)       | Present while the option is highlighted, whether or not it is selected.                                                                                                        |
+| `GhostComboboxTrigger` | `data-part="trigger"`               | The button that opens and closes the listbox.                                                                                                                                  |
+| `GhostComboboxTrigger` | `data-state="open"`                 | The listbox is open.                                                                                                                                                           |
+| `GhostComboboxTrigger` | `data-state="closed"`               | The listbox is closed.                                                                                                                                                         |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 

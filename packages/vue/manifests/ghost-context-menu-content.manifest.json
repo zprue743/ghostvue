@@ -103,13 +103,17 @@
     "parts": [
       {
         "name": "content",
-        "description": "The role=menu surface, placed at the pointer or the trigger. It renders only while the menu is open."
+        "description": "The role=menu surface, placed at the pointer or the trigger. It renders while the menu is open and during its exit motion."
       }
     ],
     "states": [
       {
         "name": "open",
-        "description": "Always set while the content is rendered; the content unmounts when the menu closes."
+        "description": "Set while the menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "Set while the menu plays its own CSS exit motion after closing. The menu is then inert and ignores the pointer. Without exit motion it unmounts at once."
       }
     ],
     "cssProperties": [
