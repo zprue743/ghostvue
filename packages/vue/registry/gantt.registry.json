@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostGantt } from './GhostGantt.vue'",
-    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
+    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
   ],
   "examples": [
     {

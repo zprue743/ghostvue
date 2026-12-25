@@ -50,7 +50,7 @@ unresolvedQuestions: []
 > ([#420](https://github.com/zprue743/ghostvue/issues/420)) remains **blocked
 > until this revised specification PR merges** into `master`.
 
-> **Amendment (approved 2026-12-25, not implemented yet):** errors that stay with
+> **Amendment (approved 2026-12-25, implemented in parts):** errors that stay with
 > their field and their row, one check for a whole step, and forms without a
 > schema. See [Errors, steps and forms without a schema](#form-behavior-amendment).
 > Everything above that section describes what ships today.
@@ -867,8 +867,8 @@ check (`result !== null && (typeof result === 'object' || typeof result === 'fun
      may advance `validationEpoch` without clearing `isSubmitting`.
    - The payload's `setFieldErrors(path, …)` is a no-op once the value at `path`
      differs from the one submitted, or its array item moved or was removed: the
-     response judged the old value. Errors it does set survive a background
-     validation that was already running.
+     response judged the old value. Errors it does set
+     [stay until they are answered](#form-app-errors).
    - `isSubmitting` clears to `false` only when `currentSubmitId === submitEpoch`
      finishes (its validation fails/aborts/throws, or its `onSubmit` / `waitUntil`
      settles—resolves or rejects) or when `reset()` / unmount advances `submitEpoch`.
@@ -1507,8 +1507,9 @@ decisions for `#420`:
 ## Errors, steps and forms without a schema (approved) {#form-behavior-amendment}
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
-> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. Where a part differs from the text above, it
-> replaces it once it ships.
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Design approval only. Where a part differs from the text above, it
+> replaces it once it ships. [Server errors stay](#form-app-errors) is implemented; the
+> other parts are not yet.
 
 | Part                                             | What changes for a user                                             | New public API                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |
@@ -1521,9 +1522,9 @@ Requests that need no new API are in [Not added](#form-not-added).
 
 ### Server errors stay until they are answered {#form-app-errors}
 
-Today every check replaces all errors with the schema's result. After a submit, any
-edit starts a check. So if the server rejects the email and the user corrects the
-name first, the email error disappears although the email is still wrong.
+Before `0.9.0` every check replaced all errors with the schema's result. After a submit,
+any edit starts a check. So if the server rejected the email and the user corrected the
+name first, the email error disappeared although the email was still wrong.
 
 "App errors" are those set with `setFieldErrors` or `setFormErrors`, from the submit
 payload, the template ref or the composable.

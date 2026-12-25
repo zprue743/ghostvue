@@ -18,6 +18,8 @@ const amountUpdates = ref<number[]>([])
 const band = ref<readonly [number, number]>([5, 85])
 const bandUpdates = ref<(readonly [number, number])[]>([])
 
+const stackedUpdates = ref<(readonly [number, number])[]>([])
+
 /** Never applied: this parent declines every update. */
 const declinedUpdates = ref<number[]>([])
 
@@ -62,6 +64,17 @@ const pointUpdates = ref<number[]>([])
     />
     <output data-testid="updates-declined">{{
       JSON.stringify(declinedUpdates)
+    }}</output>
+    <GhostSlider
+      class="pointer-slider"
+      aria-label="Stacked"
+      range
+      :default-value="[50, 50]"
+      data-testid="slider-stacked"
+      @update:model-value="stackedUpdates.push($event)"
+    />
+    <output data-testid="updates-stacked">{{
+      JSON.stringify(stackedUpdates)
     }}</output>
   </section>
 

@@ -36,7 +36,7 @@
     {
       "id": "data-grid/locked-rows",
       "title": "Lock some rows",
-      "description": "editable as a per-row callback keeps done tasks reachable but read-only, and a cell render hook shows \"3 days\" while toDraftText opens the editor with the raw number.",
+      "description": "editable as a per-row callback keeps done tasks reachable but read-only, and a cell render hook shows \"3 days\" while toDraftText opens the editor with the raw number. edit-on-type starts the editor from the first typed character, or empty after Delete or Backspace.",
       "layer": "headless"
     },
     {

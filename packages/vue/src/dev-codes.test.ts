@@ -198,6 +198,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST070'
       | 'GHOST071'
       // Reserved range GHOST077–GHOST086: GhostGantt
+      | 'GHOST077'
+      | 'GHOST078'
       // Reserved range GHOST087–GHOST096: GhostBoard
       // Reserved range GHOST097–GHOST111: GhostScheduler
       | 'GHOST097'
@@ -222,6 +224,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST116'
       | 'GHOST117'
       | 'GHOST118'
+      | 'GHOST119'
       // Reserved range GHOST122–GHOST122: GhostTabs
       | 'GHOST122'
       // Reserved range GHOST123–GHOST123: GhostPortal
@@ -245,8 +248,11 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST160'
       // Reserved range GHOST161–GHOST161: GhostButton
       | 'GHOST161'
+      // Reserved range GHOST162–GHOST166: GhostDataGrid
       // Reserved range GHOST170–GHOST179: Form and date components
       | 'GHOST170'
+      // Reserved range GHOST190–GHOST209: Choice and editing components
+      | 'GHOST190'
     >()
   })
 

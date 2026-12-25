@@ -5,13 +5,19 @@
  *
  *   node scripts/e2e-shard-plan.mjs --shard=1/3 --out=<file> -- <playwright filters>
  *   node scripts/e2e-shard-plan.mjs --shard=1/3 --out=<file> --docs-scope -- <playwright filters>
- *   node scripts/e2e-shard-plan.mjs --write-timings=<playwright-results.json>
+ *   node scripts/e2e-shard-plan.mjs --write-timings=<playwright-results.json>[,<more>]
+ *   node scripts/e2e-shard-plan.mjs --drift=<playwright-results.json> --shards=3
  *
  * Planning lists the tests that `playwright test --list <filters>` selects,
  * so the union of all shards is exactly that selection. `--docs-scope` adds
  * the specs a docs-only PR must run (see `isDocsScopedSpec`) as file filters. See
  * scripts/lib/e2e-shards.js for the balancing rules and
  * docs/contributing/ci.md for when to refresh the timings.
+ *
+ * `--drift` compares the table with a finished full run and prints a Markdown
+ * summary. When the table is out of date it also writes a warning and the
+ * refreshed table to stderr. It never fails the run: an old table only makes
+ * the shards uneven.
  */
 import { execFileSync } from 'node:child_process'
 import {
@@ -32,6 +38,7 @@ import {
   collectReportTests,
   formatTestList,
   isDocsScopedSpec,
+  measureTimingDrift,
   parseShardArg,
   planShards,
 } from './lib/e2e-shards.js'
@@ -49,14 +56,79 @@ function option(name) {
   return ownArgs.find((arg) => arg.startsWith(prefix))?.slice(prefix.length)
 }
 
+/**
+ * The Chromium projects `browser-shard` splits. Firefox and WebKit run
+ * unsharded, so the table leaves them out.
+ */
+const SHARDED_PROJECTS = ['chromium', 'chromium-e2e']
+
+/** @param {string} path */
+function readReport(path) {
+  return JSON.parse(readFileSync(resolve(path), 'utf8'))
+}
+
+/** @param {unknown[]} reports */
+function timingTableJson(reports) {
+  const table = Object.fromEntries(
+    Object.entries(buildTimingTable(...reports)).filter(([key]) =>
+      SHARDED_PROJECTS.some((project) => key.startsWith(`[${project}]`)),
+    ),
+  )
+  return `${JSON.stringify(table, null, 2)}\n`
+}
+
 const writeTimingsFrom = option('write-timings')
 if (writeTimingsFrom) {
-  const report = JSON.parse(readFileSync(resolve(writeTimingsFrom), 'utf8'))
-  const table = buildTimingTable(report)
-  writeFileSync(TIMINGS_PATH, `${JSON.stringify(table, null, 2)}\n`)
+  const json = timingTableJson(writeTimingsFrom.split(',').map(readReport))
+  writeFileSync(TIMINGS_PATH, json)
   console.log(
-    `Wrote ${Object.keys(table).length} shard timings to scripts/e2e-shard-timings.json`,
+    `Wrote ${Object.keys(JSON.parse(json)).length} shard timings to scripts/e2e-shard-timings.json`,
   )
+  process.exit(0)
+}
+
+const driftFrom = option('drift')
+if (driftFrom) {
+  const report = readReport(driftFrom)
+  const drift = measureTimingDrift(
+    report,
+    JSON.parse(readFileSync(TIMINGS_PATH, 'utf8')),
+    { total: Number(option('shards') ?? 3), projects: SHARDED_PROJECTS },
+  )
+  /** @param {number} ms */
+  const seconds = (ms) => `${Math.round(ms / 1000)}s`
+  /** @param {number} share */
+  const percent = (share) => `${Math.round(share * 100)}%`
+  console.log(
+    [
+      '### Chromium shard balance',
+      '',
+      '| Shard | Planned test time | Measured test time |',
+      '| --- | --- | --- |',
+      ...drift.shards.map(
+        (shard, index) =>
+          `| ${index + 1} | ${seconds(shard.plannedMs)} | ${seconds(shard.measuredMs)} |`,
+      ),
+      '',
+      `The slowest and fastest shard differ by ${percent(drift.spread)}. ` +
+        `${drift.unmatched.length} of ${drift.units} project and spec pairs have no recorded timing (${percent(drift.unmatchedShare)} of measured test time), ` +
+        `and ${drift.stale.length} recorded timing(s) match no test.`,
+      ...drift.unmatched
+        .slice(0, 5)
+        .map(
+          (unit) => `- No timing: ${unit.key} (${seconds(unit.measuredMs)})`,
+        ),
+      '',
+    ].join('\n'),
+  )
+  if (drift.drifted) {
+    console.error(
+      '::warning title=Chromium shards are out of balance::Refresh scripts/e2e-shard-timings.json from the table in this step. See docs/contributing/ci.md#browser-shard-balancing.',
+    )
+    console.error(
+      `::group::Refreshed scripts/e2e-shard-timings.json\n${timingTableJson([report])}::endgroup::`,
+    )
+  }
   process.exit(0)
 }
 
@@ -65,7 +137,8 @@ const out = option('out')
 if (!shardArg || !out) {
   throw new Error(
     'Usage: node scripts/e2e-shard-plan.mjs --shard=<current>/<total> --out=<file> -- <playwright filters>\n' +
-      '   or: node scripts/e2e-shard-plan.mjs --write-timings=<playwright-results.json>',
+      '   or: node scripts/e2e-shard-plan.mjs --write-timings=<playwright-results.json>[,<more>]\n' +
+      '   or: node scripts/e2e-shard-plan.mjs --drift=<playwright-results.json> --shards=<total>',
   )
 }
 const { current, total } = parseShardArg(shardArg)

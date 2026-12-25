@@ -144,6 +144,6 @@
   "spec": {
     "path": "docs/components/tree-spec.md",
     "status": "approved",
-    "evidence": "Direction (Option A) approved by Zac (maintainer) in chat on 2026-11-17; recorded in the GHO-105 Linear document and the \"Approval and readiness update - November 17, 2026\" note on GHO-105. See the Status line in this spec."
+    "evidence": "Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the \"Approval and readiness update - November 17, 2026\" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only."
   }
 }

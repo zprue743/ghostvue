@@ -75,7 +75,8 @@
     "diff",
     "navigation-shell",
     "icon",
-    "input-group"
+    "input-group",
+    "tag"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -417,7 +418,8 @@
     "ghost-diff.css",
     "ghost-navigation-shell.css",
     "ghost-icon.css",
-    "ghost-input-group.css"
+    "ghost-input-group.css",
+    "ghost-tag.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

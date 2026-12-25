@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostSelectContent",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostSelectContent with the ghost-select-content surface. The list opens under the trigger, lined up with its start edge, and is at least as wide as the trigger.",
+  "summary": "Styled popup list of options for the select.",
+  "props": [
+    {
+      "name": "placement",
+      "type": "GhostSelectPlacement",
+      "default": "bottom-start",
+      "required": false,
+      "description": "Preferred side and alignment relative to the trigger. The themed list lines up with the start edge of the trigger; the headless default is `bottom`, which centers it.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Raised, bordered list surface. It is at least as wide as the trigger and scrolls when its options do not fit."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/select-spec.md",
+    "status": "approved",
+    "evidence": "On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017. On 2026-12-25 zprue743 approved the clearing, searching and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
+  }
+}

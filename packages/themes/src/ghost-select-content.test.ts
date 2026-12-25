@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 
+import contentManifest from '../manifests/ghost-select-content.manifest.json'
+
 import {
   GhostSelect,
   GhostSelectContent,
@@ -94,6 +96,15 @@ describe('ghost-select-content theme wrapper', () => {
     expect(
       wrapper.get('[data-part="content"]').attributes('data-placement'),
     ).toBe('bottom-start')
+  })
+
+  // The headless default is `bottom`. Without a themed record, MCP and the
+  // reference pages would give that default for the themed list.
+  it('records its own default placement in the themed manifest', () => {
+    const placement = contentManifest.props.find(
+      (prop) => prop.name === 'placement',
+    )
+    expect(placement?.default).toBe('bottom-start')
   })
 
   it('forwards placement and portals to the requested target by default', async () => {

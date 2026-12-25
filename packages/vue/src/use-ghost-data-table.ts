@@ -1052,31 +1052,32 @@ export function useGhostDataTable<TData>(
    * (manualPagination and manualFiltering both false). Ids are checked against
    * the new source rows, never the filtered or paged view, so a row hidden by a
    * filter keeps its selection. Server payloads never prune.
+   *
+   * Watches the core rows, not the `data` reference, so rows removed from a
+   * reactive array in place count too. The `pre` flush sees a removal and
+   * re-insertion in one tick as no change.
    */
-  watch(
-    () => toValue(options.data),
-    () => {
-      if (manualPagination.value || manualFiltering.value) return
-      const prune = (
-        state: { value: DataTableRowId[] },
-        enabled: boolean,
-      ): void => {
-        if (!enabled || state.value.length === 0) return
-        const present = new Set(coreRows.value.map((entry) => entry.rowId))
-        const next = state.value.filter((id) => present.has(id))
-        if (next.length !== state.value.length) state.value = next
-      }
-      if (querySelectionEnabled.value) {
-        const ids = { value: [...selectedIds.value] }
-        const before = ids.value.length
-        prune(ids, selectionEnabled.value)
-        if (ids.value.length !== before) writeIds(ids.value)
-      } else {
-        prune(selectedState, selectionEnabled.value)
-      }
-      prune(expandedState, expansionEnabled.value)
-    },
-  )
+  watch(coreRows, (rows) => {
+    if (manualPagination.value || manualFiltering.value) return
+    const prune = (
+      state: { value: DataTableRowId[] },
+      enabled: boolean,
+    ): void => {
+      if (!enabled || state.value.length === 0) return
+      const present = new Set(rows.map((entry) => entry.rowId))
+      const next = state.value.filter((id) => present.has(id))
+      if (next.length !== state.value.length) state.value = next
+    }
+    if (querySelectionEnabled.value) {
+      const ids = { value: [...selectedIds.value] }
+      const before = ids.value.length
+      prune(ids, selectionEnabled.value)
+      if (ids.value.length !== before) writeIds(ids.value)
+    } else {
+      prune(selectedState, selectionEnabled.value)
+    }
+    prune(expandedState, expansionEnabled.value)
+  })
 
   const selectedRows = computed(() =>
     rowModel.value.filter((entry) => isRowSelected(entry.rowId)),

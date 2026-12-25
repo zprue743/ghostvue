@@ -15,7 +15,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. On 2026-12-25 zprue743 approved the types, size and list width amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
 manifests:
   - packages/vue/manifests/ghost-combobox.manifest.json
   - packages/vue/manifests/ghost-combobox-input.manifest.json
@@ -66,6 +66,11 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
 > **Amendment (approved 2026-12-24):** the open list's height and scroll
 > position are specified in the [List height amendment](#list-height-amendment).
+
+> **Amendment (approved 2026-12-25, not implemented yet):** types that follow
+> `multiple`, a themed `size`, and a list as wide as its input. See
+> [Types, size and list width](#types-size-width-amendment). Everything above
+> that section describes what ships today.
 
 ## Purpose and user problems
 
@@ -665,3 +670,253 @@ Browser cases use 50 options (`tests/e2e/menu-overflow.spec.ts`).
 
 `@ghostvue/vue` and `@ghostvue/themes`, minor. One inline custom property on the
 open content. Roles, names, keys, props, events and types do not change.
+
+## Types, size and list width (approved) {#types-size-width-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-25 for 0.9.0, not implemented yet.** Until a part
+> ships, everything above this section describes what consumers have.
+
+| Part                                  | What an app can do that it cannot do today                             | New public API                                     |
+| ------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |
+| [Types](#narrowed-combobox-types)     | Bind `v-model` to a `string[]` ref with `multiple`                     | None. The payload type follows `multiple`          |
+| [Size](#combobox-size)                | Line the field up with small and large buttons and inputs              | `size` on the themed input and the themed trigger  |
+| [List width](#combobox-list-width)    | Get a list at least as wide as the input, lined up with its start edge | `--ghost-combobox-input-width` on the open content |
+| [`virtualized`](#virtualized-wording) | Nothing. It stops the docs from promising what the prop does not do    | None                                               |
+
+Filtering in the app, creating an option, a clear button and removable choices need no
+API. They are under [Patterns](#combobox-patterns). [Not added](#combobox-not-added)
+lists what was left out.
+
+### Types {#narrowed-combobox-types}
+
+The payload of `update:modelValue` is `string | string[] | undefined` in both modes,
+so `v-model` on a `ref<string[]>` does not compile under strict templates, and each
+app narrows by hand. The [shared rule](../standards/public-api.md#convention-selection)
+is that the mode decides the type.
+
+```ts
+export type GhostComboboxModelValue<Multiple extends boolean = false> =
+  Multiple extends true ? string[] : string | undefined
+```
+
+| Template                                            | Payload                           |
+| --------------------------------------------------- | --------------------------------- |
+| `<GhostCombobox v-model="person">`                  | `string \| undefined`             |
+| `<GhostCombobox multiple v-model="people">`         | `string[]`                        |
+| `<GhostCombobox :multiple="flag" v-model="either">` | `string \| string[] \| undefined` |
+
+- `modelValue` and `defaultValue` still accept `string | string[] | undefined`, and
+  `GhostComboboxValue` stays exported. A wide ref and a wide handler still compile.
+- Unlike [`GhostSelect`](/specs/select#narrowed-model-typing-amendment), a
+  `defaultValue` does not remove `undefined`, because `allowDeselect` can emit it.
+- There is no `selectionMode` alias. `multiple` is the shared name.
+- The values keep the type's promise. A default of the wrong shape, such as
+  `default-value="bob"` with `multiple`, selects nothing when it mounts, but a form reset
+  emits it as it is. The reset will emit the empty value of the mode instead, `[]` or
+  `undefined`, which is what the form started with.
+- `useGhostCombobox` and its `onValueChange` keep the wide type, as `useGhostSelect` did.
+
+| Must hold                                                                   | Would break it                                   | Evidence                                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------ | ----------------------------------------------------- |
+| Each row of the table compiles, headless and themed, and so does a wide ref | `ref<string[]>` with `multiple` reports `TS2322` | Rows in the `ModelUnions.vue` strict template fixture |
+| `ref<string>` without `multiple` is an error                                | It compiles, and a deselect writes `undefined`   | Negative type test                                    |
+| A form reset emits the shape of the mode                                    | `'bob'` from a `multiple` combobox               | Vue test                                              |
+
+**What an app will notice.** Types only, apart from the reset above.
+`InstanceType<typeof GhostCombobox>` stops resolving for the headless export, as it did
+for the [slider](/specs/slider#narrowed-model-typing-amendment). Use
+`GhostComboboxExposed` for a template ref, and `Parameters<typeof GhostCombobox>[0]`
+where code read `['$props']`. The themed export keeps both.
+
+### Size {#combobox-size}
+
+Themed `GhostComboboxInput` and themed `GhostComboboxTrigger` in `@ghostvue/themes`:
+
+| Prop   | Type                   | Default | Contract                                                                                                                                                 |
+| ------ | ---------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Height and font size follow `control.size.<size>`. The input's padding and the trigger's minimum width follow it too. The trigger keeps its own padding. |
+
+- The two parts are siblings and the root renders no element, so each takes its own
+  `size` ([shared rule](../standards/public-api.md#convention-size-block)). They do not
+  read it from each other.
+- The rest follows the select's
+  [Control size amendment](/specs/select#control-size-amendment): `data-size` for `sm`
+  and `lg` only, no `size` attribute in the DOM, a 44px minimum for coarse pointers,
+  and nothing on the headless parts. The union is exported as `GhostComboboxSize`.
+- The list and its options keep their size.
+- There is no `block`. The themed input already fills its container.
+
+| Must hold                                                                                            | Would break it                                 | Evidence                                                           |
+| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------ |
+| At each size and density, input and trigger are as tall as a `GhostInput` of that size, within 0.5px | The trigger stays at `md` beside an `sm` input | The size parity browser fixture that Select uses, with a row added |
+| Without `size`, nothing changes                                                                      | A new attribute or height                      | Wrapper unit test and the current screenshots                      |
+| `size="xl"` is a type error                                                                          | It compiles                                    | Type test                                                          |
+
+**What an app will notice.** `<GhostComboboxInput size="20">` sets the native width
+in characters today. The themed input is 100% wide, so it has no visible effect there,
+and it becomes a type error. `GhostInput` made the same choice.
+
+### List width {#combobox-list-width}
+
+The themed list is as wide as its longest option and centered on the input, so a
+short list floats under a wide field. The select solved this with
+`--ghost-select-trigger-width`. The combobox list is positioned against the input, not
+the trigger, so the property is named after the input.
+
+- While the list is open, the content carries `--ghost-combobox-input-width` in its
+  inline style: the input's border-box width in pixels. It follows resize, is removed on
+  close, and is public API. The headless part sets no size itself.
+- The themed list uses it as its minimum width. A longer option still widens the list,
+  up to the window.
+- The themed `GhostComboboxContent` defaults to `placement="bottom-start"`. An explicit
+  `placement` wins. The headless default stays `bottom`.
+
+This replaces one sentence of the [List height amendment](#list-height-contract), "Width
+and placement do not change".
+
+An app whose border wraps both the input and the trigger measures its own wrapper, or
+sets `min-inline-size` on the list.
+
+| Must hold                                                                                       | Would break it                         | Evidence                                     |
+| ----------------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------- |
+| With short options, the list's start edge and width match the input, within 1px, in LTR and RTL | A narrow list centered under the field | Playwright, before and after a window resize |
+| One option longer than the input widens the list, which stays inside the window                 | Text cut off at the input's width      | Playwright at 320px                          |
+| The property is gone after close                                                                | A reopened list starts at an old width | Vue test                                     |
+
+**Cost.** Measured with a prototype that was not kept: about 50 bytes compressed in
+`GhostComboboxContent`, which has about 30 left. Its limit has to go from 12.5 kB to
+12.6 kB, unless the build finds the bytes elsewhere. The CSS for size and width together
+brings `recipes/combobox.css` close to its limit of 1.3 kB, at about 1.29 kB in a draft.
+Existing screenshots of open comboboxes change.
+
+### The `virtualized` prop {#virtualized-wording}
+
+`virtualized` changes nothing at runtime. The docs also suggest pairing the list with an
+external virtualizer without saying what that costs. The arrow keys know only the mounted
+options. `End`, a first `ArrowUp` and wrapping stop at the edge of what is mounted, and
+the announced count is the number of mounted options that can be chosen. A window that
+mounts nothing past its visible edge traps `ArrowDown`, which wraps to the first mounted
+option.
+
+- The prop stays, so nothing stops compiling. Its description says that it has no
+  effect.
+- The docs recommend a capped list instead of a virtualizer. Render the first 50 or so
+  matches and say that there are more in the field's description or in a group label,
+  such as "People, 50 of 2,000". Typing is how a user reaches the rest. The app also
+  words the announcement:
+
+```ts
+const messages = {
+  results: (count: number) =>
+    total.value > count
+      ? `${total.value} results, showing ${count}`
+      : `${count} results`,
+}
+```
+
+This replaces the `virtualized` row of the [root props](#ghostcombobox-root), the
+pairing advice under [Virtualization](#virtualization), and "very large lists should
+virtualize" under [Performance](#performance).
+
+| Must hold                                                             | Would break it                      | Evidence                          |
+| --------------------------------------------------------------------- | ----------------------------------- | --------------------------------- |
+| The prop's description and the guide promise no windowing             | "Use `virtualized` for large lists" | Review of the generated API table |
+| In the capped example, a query finds an item past the cap by keyboard | An item that no key press can reach | Playwright, 2,000 items           |
+| Three matches announce "3 results"                                    | "3 results, showing 50"             | Vue test on the example           |
+
+### Patterns {#combobox-patterns}
+
+These use the API that ships today, except where noted. The build adds a runnable
+example and a browser test for each.
+
+**Filter in the app.** In single mode the input shows the label of the choice, and that
+text is also the query. An app that filters on it alone lists only Alice after Alice was
+chosen. Treat the label of the choice as no query:
+
+```ts
+// <GhostCombobox v-model="person" v-model:search="text">
+const query = computed(() =>
+  text.value === labelOf(person.value) ? '' : text.value,
+)
+const options = computed(() =>
+  people.filter((p) => matches(p.name, query.value)),
+)
+```
+
+Every option is then back after a choice, after leaving the field and after a form reset.
+Filter on `v-model:search`, not on the `search` event, which by design is not sent after
+a choice or a reset. An app that fetches watches `query` in the same way. The shipped
+review request example already does this. The guide does not explain it.
+
+**Create an option.** Add one more option while nothing matches exactly, and handle its
+value:
+
+```vue
+<GhostComboboxOption
+  v-if="canCreate"
+  :value="`create:${query}`"
+  :text-value="query"
+>
+  Create “{{ query }}”
+</GhostComboboxOption>
+```
+
+The app creates the item, adds it to its list and sets the model to the new key. It
+takes the name from the value, because the query changes as soon as an option is chosen.
+If creation fails, it leaves the model alone. Keyboard, pointer and announcements are
+those of any option, and an Enter that confirms IME text creates nothing. Prefix the
+value with something that no real key uses.
+
+**Clear button.** A button beside the input sets the model to `undefined`, sets the
+search text to `''` and focuses the input. Nothing opens. Give it a name such as "Clear
+assignee" and render it only while there is a value. The app must own both through
+`v-model` and `v-model:search`.
+
+**Removable choices.** Render [`GhostTagGroup`](/specs/tag) beside a `multiple`
+combobox, with one `GhostTag removable` per value. `@remove` filters the array, and the
+group moves focus to the next tag. This needs the tag, which is approved and not built
+yet. Until it ships, the app uses its own list and buttons. Backspace in the input does
+not remove a choice.
+
+**Objects.** Use the object's id as `value` and look the object up in a `Map`. Replacing
+or reordering the objects keeps the selection and its label, because both follow the id.
+
+| Must hold                                                                         | Would break it                                     | Evidence                    |
+| --------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------- |
+| Choose Alice after typing "al" and reopen: every option is listed                 | Only the matches for "Alice", or for "al"          | Playwright on the example   |
+| Type "b", press Tab, come back: Alice is still chosen and every option is listed  | Only Alice is listed                               | Playwright on the example   |
+| Typing a new name, `ArrowUp`, Enter creates it once and selects it                | Two items, or a selected `create:` value           | Playwright on the example   |
+| Enter that ends an IME composition creates nothing                                | An item with half a word                           | Vue test with `isComposing` |
+| The clear button empties the value and the text, and focus is in the input        | Focus on `body` after the button unmounts          | Playwright on the example   |
+| Removing a choice by key and by pointer updates the list's checked option         | A removed tag whose option stays checked           | Playwright on the example   |
+| Replacing every option object with new ones of the same ids keeps value and label | The input goes blank, or `update:modelValue` fires | Vue test                    |
+
+### Not added {#combobox-not-added}
+
+- **Object or number values.** Forms submit strings, the registry is keyed by strings,
+  and an id with a `Map` does the job without a `by` function to get wrong.
+- **An `options` prop.** It would be a second way to write what `v-for` writes, and it
+  needs more API as soon as an option has a group, an icon or a description.
+- **Built-in filtering.** It was a non-goal and still is. It is two lines in the app,
+  which also knows about accents and synonyms.
+- **A `search` event after a choice.** Sending `''` then would let an app filter on the
+  event alone. But apps already read `''` as "the user emptied the field", and some
+  clear the value when it arrives, as the query builder example does. They would delete
+  the choice the user just made.
+- **Free text as a value.** The field would hold either a key or some text, and a form
+  could not tell which. The create pattern keeps values and keys the same thing.
+- **A clear part and built-in chips.** The patterns above cover them. A part could be
+  added later without breaking anything.
+- **Rendering only a window of a long list.** It needs positions and counts for options
+  that are not mounted, and does not fit in the 30 bytes left. Typing narrows a list
+  faster than scrolling it.
+- **`--ghost-combobox-trigger-width`.** The trigger is often a small icon button, and
+  the list does not hang from it.
+
+### Compatibility {#types-size-width-compatibility}
+
+Minor for `@ghostvue/vue` and `@ghostvue/themes`. Roles, names, keys and focus do not
+change. The types, and the reset of a default of the wrong shape, are fixes that an app
+can notice. The Changeset describes them. The size and the list width are additive in
+the API. The list width changes how every themed combobox looks when it is open.

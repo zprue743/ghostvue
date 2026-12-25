@@ -85,6 +85,7 @@ export interface GanttControllerOptions {
   expanded: () => readonly GanttTaskId[] | undefined
   defaultExpanded: () => readonly GanttTaskId[] | 'all'
   selected: () => readonly GanttTaskId[] | undefined
+  defaultSelected: () => readonly GanttTaskId[] | undefined
   selectionMode: () => GanttSelectionMode
   taskErrors: () => readonly GanttTaskError[]
   locale: () => string
@@ -261,10 +262,27 @@ export function useGanttController(options: GanttControllerOptions) {
     return map
   })
 
-  const selectedSet = computed(() => {
-    const selected = options.selected()
-    return selected === undefined ? null : new Set(selected)
-  })
+  /*
+   * Rows have a selection state with `selected` or `defaultSelected`. Without
+   * a default the chart keeps none, so unbinding `selected` turns it off.
+   */
+  const defaultSelected = options.defaultSelected()
+  const keptSelection =
+    defaultSelected &&
+    useControllableState<readonly GanttTaskId[]>({
+      prop: options.selected,
+      defaultValue: defaultSelected,
+      onChange: (next) => {
+        options.onUpdateSelected([...next])
+      },
+    })
+  const selectedIds = computed(() =>
+    keptSelection ? keptSelection.value : options.selected(),
+  )
+  const selectedSet = computed(() =>
+    selectedIds.value === undefined ? null : new Set(selectedIds.value),
+  )
+  const selectable = computed(() => selectedSet.value !== null)
 
   function isExpanded(entry: GanttRowEntry): boolean | undefined {
     return entry.hasChildren ? expandedSet.value.has(entry.id) : undefined
@@ -283,11 +301,16 @@ export function useGanttController(options: GanttControllerOptions) {
       : current.filter((value) => value !== id)
   }
 
+  function setSelected(next: GanttTaskId[]): void {
+    if (keptSelection) keptSelection.value = next
+    else options.onUpdateSelected(next)
+  }
+
   function toggleSelection(id: GanttTaskId): void {
-    const selected = options.selected()
+    const selected = selectedIds.value
     if (selected === undefined) return
     if (options.selectionMode() === 'multiple') {
-      options.onUpdateSelected(
+      setSelected(
         selected.includes(id)
           ? selected.filter((value) => value !== id)
           : [...selected, id],
@@ -295,7 +318,7 @@ export function useGanttController(options: GanttControllerOptions) {
       return
     }
     if (selected.length === 1 && selected[0] === id) return
-    options.onUpdateSelected([id])
+    setSelected([id])
   }
 
   // ---- Derived content --------------------------------------------------------------
@@ -611,7 +634,7 @@ export function useGanttController(options: GanttControllerOptions) {
         openEditor(entry.id)
         break
       case ' ':
-        if (ctrl || selectedSet.value === null) return
+        if (ctrl || !selectable.value) return
         toggleSelection(entry.id)
         break
       default:
@@ -1245,6 +1268,7 @@ export function useGanttController(options: GanttControllerOptions) {
     fieldErrors,
     isExpanded,
     isSelected,
+    selectable,
     getError,
     getDatesText,
     getDependencyLines,
