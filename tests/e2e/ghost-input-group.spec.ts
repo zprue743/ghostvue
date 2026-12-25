@@ -177,6 +177,39 @@ test('the frame matches a plain input of the same size and holds long text at 32
   ).toBe(true)
 })
 
+test("an input in an addon's inline popover keeps its own frame and ring", async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'input-group/address',
+  )
+  const frame = preview.locator('.ghost-input-group')
+  // The markup of an open GhostPopoverContent with `portal` off.
+  await frame.evaluate((element) => {
+    element.insertAdjacentHTML(
+      'beforeend',
+      `<span class="ghost-themed-scope"><div data-part="content">
+        <span class="ghost-themed-scope"><input class="ghost-input" aria-label="Nested" aria-invalid="true"></span>
+      </div></span>`,
+    )
+  })
+  const nested = frame.getByRole('textbox', { name: 'Nested' })
+
+  await expect(nested).toHaveCSS('border-top-width', '1px')
+  await nested.focus()
+  expect(await hasRing(nested)).toBe(true)
+  expect(await hasRing(frame)).toBe(false)
+  await expect(frame).not.toHaveCSS(
+    'border-top-color',
+    await nested.evaluate(
+      (element) => getComputedStyle(element).borderTopColor,
+    ),
+  )
+})
+
 test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true })
 

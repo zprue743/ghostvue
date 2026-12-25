@@ -29,6 +29,9 @@ The slot props are `id`, `disabled`, `invalid`, `required`, `aria-describedby`
 and `aria-invalid`. If you forget `v-bind="control"`, development logs
 [`GHOST170`](../warnings.md#ghost170).
 
+Put the input directly in the group, not in an element of your own, because the
+themed frame styles only an input that is its child.
+
 The order in the template is the order on screen. Text before the input leads and
 text after it trails, in both writing directions.
 

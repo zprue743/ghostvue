@@ -108,12 +108,13 @@
 
   /*
    * One class of specificity, where a recipe root has none, so the frame wins
-   * over the GhostInput recipe whichever stylesheet loads last. A GhostInput
-   * outside a group never matches.
+   * over the GhostInput recipe whichever stylesheet loads last. Only the
+   * group's own control matches: a direct child, or a themed one inside its
+   * scope span. An input in an addon's inline popover keeps its own frame.
    */
   .ghost-input:where(
-    .ghost-theme .ghost-input-group *,
-    .ghost-themed-scope .ghost-input-group *
+    .ghost-theme .ghost-input-group > .ghost-themed-scope > *,
+    .ghost-themed-scope .ghost-input-group > .ghost-themed-scope > *
   ),
   input:where(
     .ghost-theme .ghost-input-group > *,
@@ -157,11 +158,14 @@
       var(--_ghost-input-group-end, 0px);
   }
 
-  /* Room for the button's own ring inside the frame. */
+  /*
+   * Room for the button's own ring inside the frame. A trigger can wrap its
+   * button, so any depth matches, except in an addon's inline popover.
+   */
   :where(
     .ghost-theme .ghost-input-group .ghost-button,
     .ghost-themed-scope .ghost-input-group .ghost-button
-  ) {
+  ):not(:where(.ghost-input-group [data-part='content'] *)) {
     flex: none;
     margin-inline: var(--ghost-space-gap-xs);
   }
@@ -175,9 +179,15 @@
 
   :where(
     .ghost-theme
-      .ghost-input-group:has(.ghost-input[readonly], > input[readonly]),
+      .ghost-input-group:has(
+        > .ghost-themed-scope > .ghost-input[readonly],
+        > input[readonly]
+      ),
     .ghost-themed-scope
-      .ghost-input-group:has(.ghost-input[readonly], > input[readonly])
+      .ghost-input-group:has(
+        > .ghost-themed-scope > .ghost-input[readonly],
+        > input[readonly]
+      )
   ) {
     --_ghost-input-group-background: var(--ghost-surface-muted-bg);
   }
@@ -186,12 +196,12 @@
     .ghost-theme
       .ghost-input-group:is(
         [data-state='disabled'],
-        :has(.ghost-input:disabled, > input:disabled)
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
       ),
     .ghost-themed-scope
       .ghost-input-group:is(
         [data-state='disabled'],
-        :has(.ghost-input:disabled, > input:disabled)
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
       )
   ) {
     --_ghost-input-group-background: var(--ghost-action-disabled-bg);
@@ -206,13 +216,23 @@
     .ghost-theme
       .ghost-input-group:is(
         [data-state='invalid'],
-        :has(.ghost-input[aria-invalid='true'], > input[aria-invalid='true'])
-      ):not(:has(.ghost-input:disabled, > input:disabled)),
+        :has(
+          > .ghost-themed-scope > .ghost-input[aria-invalid='true'],
+          > input[aria-invalid='true']
+        )
+      ):not(
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+      ),
     .ghost-themed-scope
       .ghost-input-group:is(
         [data-state='invalid'],
-        :has(.ghost-input[aria-invalid='true'], > input[aria-invalid='true'])
-      ):not(:has(.ghost-input:disabled, > input:disabled))
+        :has(
+          > .ghost-themed-scope > .ghost-input[aria-invalid='true'],
+          > input[aria-invalid='true']
+        )
+      ):not(
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+      )
   ) {
     --_ghost-input-group-border-color: var(--ghost-border-danger);
     --_ghost-input-group-focus-color: var(--ghost-border-danger);
@@ -222,12 +242,20 @@
   :where(
     .ghost-theme
       .ghost-input-group:has(
-        .ghost-input:is(:focus-visible, [data-visual-state='focus-visible']),
+        > .ghost-themed-scope
+          > .ghost-input:is(
+            :focus-visible,
+            [data-visual-state='focus-visible']
+          ),
         > input:is(:focus-visible, [data-visual-state='focus-visible'])
       ),
     .ghost-themed-scope
       .ghost-input-group:has(
-        .ghost-input:is(:focus-visible, [data-visual-state='focus-visible']),
+        > .ghost-themed-scope
+          > .ghost-input:is(
+            :focus-visible,
+            [data-visual-state='focus-visible']
+          ),
         > input:is(:focus-visible, [data-visual-state='focus-visible'])
       )
   ) {
@@ -259,12 +287,12 @@
       .ghost-theme
         .ghost-input-group:is(
           [data-state='disabled'],
-          :has(.ghost-input:disabled, > input:disabled)
+          :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
         ),
       .ghost-themed-scope
         .ghost-input-group:is(
           [data-state='disabled'],
-          :has(.ghost-input:disabled, > input:disabled)
+          :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
         )
     ) {
       --_ghost-input-group-text-color: GrayText;
@@ -276,12 +304,20 @@
     :where(
       .ghost-theme
         .ghost-input-group:has(
-          .ghost-input:is(:focus-visible, [data-visual-state='focus-visible']),
+          > .ghost-themed-scope
+            > .ghost-input:is(
+              :focus-visible,
+              [data-visual-state='focus-visible']
+            ),
           > input:is(:focus-visible, [data-visual-state='focus-visible'])
         ),
       .ghost-themed-scope
         .ghost-input-group:has(
-          .ghost-input:is(:focus-visible, [data-visual-state='focus-visible']),
+          > .ghost-themed-scope
+            > .ghost-input:is(
+              :focus-visible,
+              [data-visual-state='focus-visible']
+            ),
           > input:is(:focus-visible, [data-visual-state='focus-visible'])
         )
     ) {

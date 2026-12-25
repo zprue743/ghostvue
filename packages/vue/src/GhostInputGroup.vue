@@ -88,6 +88,12 @@ provide(ghostInputGroupContextKey, {
 // text that stays mounted, which only this update shows.
 onUpdated(updateTextOrder)
 
+function readAriaInvalid(): GhostInputGroupControlProps['aria-invalid'] {
+  const value = attrs['aria-invalid']
+  if (value === 'grammar' || value === 'spelling') return value
+  return value === true || value === 'true' ? true : undefined
+}
+
 const controlProps = computed((): GhostInputGroupControlProps => {
   const fieldDescription = attrs['aria-describedby']
   const describedBy = [
@@ -96,7 +102,7 @@ const controlProps = computed((): GhostInputGroupControlProps => {
   ]
     .filter(Boolean)
     .join(' ')
-  const ariaInvalid = attrs['aria-invalid']
+  const ariaInvalid = props.invalid || readAriaInvalid()
 
   return {
     id: controlId.value,
@@ -104,9 +110,7 @@ const controlProps = computed((): GhostInputGroupControlProps => {
     invalid: props.invalid,
     required: props.required,
     ...(describedBy ? { 'aria-describedby': describedBy } : {}),
-    ...(props.invalid || ariaInvalid === true || ariaInvalid === 'true'
-      ? { 'aria-invalid': true }
-      : {}),
+    ...(ariaInvalid ? { 'aria-invalid': ariaInvalid } : {}),
   }
 })
 

@@ -18,7 +18,13 @@ export interface GhostInputGroupProps {
  * Default slot props of {@link GhostInputGroup}. Bind all of them to the one
  * text control in the group.
  */
-export type GhostInputGroupControlProps = GhostFieldControlSlotProps
+export type GhostInputGroupControlProps = Omit<
+  GhostFieldControlSlotProps,
+  'aria-invalid'
+> & {
+  /** `true` with `invalid`, otherwise the value set on the group. */
+  'aria-invalid'?: boolean | 'grammar' | 'spelling'
+}
 
 /** Template ref contract of {@link GhostInputGroup}. */
 export interface GhostInputGroupExposed {

@@ -207,6 +207,23 @@ describe('GhostInputGroup', () => {
     })
   })
 
+  it('hands on the kind of error in aria-invalid until invalid is set', async () => {
+    const invalid = ref(false)
+    const wrapper = mountTemplate(
+      `
+      <GhostInputGroup :invalid="invalid" aria-invalid="spelling" v-slot="control">
+        <GhostInput v-bind="control" />
+      </GhostInputGroup>`,
+      () => ({ invalid }),
+    )
+    const input = wrapper.get('input')
+
+    expect(input.attributes('aria-invalid')).toBe('spelling')
+    invalid.value = true
+    await nextTick()
+    expect(input.attributes('aria-invalid')).toBe('true')
+  })
+
   it('focuses the control when a text or the empty frame is pressed', () => {
     const wrapper = mountTemplate(addressTemplate, () => ({ disabled: false }))
     const input = wrapper.get('input').element
