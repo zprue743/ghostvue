@@ -71,6 +71,17 @@ drawer, menu, popover, or tooltip teleported to `<body>` sits outside
 Flagships: `default`, `calm`, `vibrant`, `mono`. Light and dark follow
 `prefers-color-scheme`. Set `data-ghost-mode="dark"` on any element to force it.
 
+If the app uses Tailwind CSS v4, also add this to the `<head>` of `index.html`.
+It lets utility classes restyle themed components and keeps Tailwind's reset
+from stripping them. See [Tailwind CSS](/themes/default#tailwind-css) for how it
+works.
+
+```html
+<style>
+  @layer theme, base, ghostvue-theme, components, utilities;
+</style>
+```
+
 ## Your first themed component
 
 Copy this SFC into `App.vue`. It imports `GhostField` and `GhostInput` from

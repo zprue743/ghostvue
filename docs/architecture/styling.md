@@ -126,8 +126,11 @@ const saving = ref(false)
 
 Use `data-[disabled]:` for presence hooks and `data-[orientation=vertical]:`
 for enumerated ones. Use `group-data-[state=open]:` with a `group` class on
-the parent part to style children from a parent hook. The repository does not
+the parent part to style children from a parent hook. The packages do not
 depend on Tailwind; these classes are consumer-side.
+
+Utilities on a themed component also need a cascade layer order. See
+[Tailwind CSS](../themes/default.md#tailwind-css).
 
 ### Themed wrapper roots
 
