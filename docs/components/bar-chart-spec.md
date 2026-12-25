@@ -61,7 +61,7 @@ unresolvedQuestions: []
 > [0.9.0 additions](#bar-chart-additions).
 
 > **Amendment (approved 2026-12-25, not implemented):** an opt-in stylesheet,
-> `@ghostvue/themes/recipes/bar-chart.css`, makes a chart match its theme without
+> `recipes/bar-chart.css`, makes a chart match its theme without
 > copied example CSS. See the
 > [themed recipe amendment](#bar-chart-themed-recipe-amendment).
 
@@ -759,8 +759,8 @@ of any implementation.
 > **Approved by @zprue743 on 2026-12-25, not built yet.** This is design approval only
 > and not merge approval of any implementation.
 
-`@ghostvue/themes/recipes/bar-chart.css` is an opt-in stylesheet with the contract of
-the line chart's
+`recipes/bar-chart.css`, which will ship in `@ghostvue/themes`, is an opt-in stylesheet
+with the contract of the line chart's
 [themed recipe amendment](/specs/line-chart#line-chart-themed-recipe-amendment), which
 also names the parts that are specific to bars: the scope `[data-ghost-bar-chart]`, the
 plot height in `--ghost-bar-chart-plot-height`, and the number of rows in

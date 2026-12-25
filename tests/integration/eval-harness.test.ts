@@ -3,10 +3,10 @@
 import { existsSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
 import {
   BudgetLedger,
@@ -16,11 +16,8 @@ import {
   evaluateBudgetPreflight,
 } from '../../scripts/lib/eval/budget.js'
 import {
-  buildGeneratedSfc,
   evaluateTaskConstraints,
   gradeTrialOutput,
-  lintGeneratedSfc,
-  typecheckGeneratedSfc,
 } from '../../scripts/lib/eval/grader.js'
 import { runAgentTrial } from '../../scripts/lib/eval/providers.js'
 import { getReferenceSolutionSfc } from '../../scripts/lib/eval/reference-solutions.js'
@@ -29,12 +26,13 @@ import {
   EVAL_TASKS,
   EVAL_TASK_SET_VERSION,
 } from '../../scripts/lib/eval/tasks.js'
+import type { EvalRunReport } from '../../scripts/lib/eval/types.js'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 
 // Each typecheck runs vue-tsc over the whole @ghostvue/vue and
 // @ghostvue/themes source (about 50 seconds on a CI runner since components
-// admit their host element's attributes), and these tests run five or ten.
+// admit their host element's attributes), and the offline run makes ten.
 const TYPECHECKING_TEST_TIMEOUT_MS = 900_000
 const tempDirs: string[] = []
 
@@ -289,31 +287,6 @@ import { GhostDataTable } from '@ghostvue/vue'
     ).toBe('failed')
   })
 
-  it(
-    'passes ESLint, vue-tsc typecheck, and Vite build on all five reference SFCs',
-    async () => {
-      for (const task of EVAL_TASKS) {
-        const sfc = getReferenceSolutionSfc(task.id)
-        const constraints = evaluateTaskConstraints(task, sfc)
-        expect(constraints.status, `${task.id} constraints`).toBe('passed')
-
-        const eslint = await lintGeneratedSfc(repositoryRoot, sfc)
-        expect(eslint.messages, `${task.id} eslint`).toEqual([])
-        expect(eslint.status, `${task.id} eslint`).toBe('passed')
-
-        const typecheck = await typecheckGeneratedSfc(repositoryRoot, sfc)
-        expect(typecheck.diagnostics, `${task.id} typecheck`).toEqual([])
-        expect(typecheck.status, `${task.id} typecheck`).toBe('passed')
-
-        const outDir = await makeTempDir(`ghostvue-eval-build-${task.id}-`)
-        const build = await buildGeneratedSfc(repositoryRoot, sfc, outDir)
-        expect(build.detail, `${task.id} build`).toBeUndefined()
-        expect(build.status, `${task.id} build`).toBe('passed')
-      }
-    },
-    TYPECHECKING_TEST_TIMEOUT_MS,
-  )
-
   it('reports skipped/missing browser checks explicitly when SFC is missing or browser grading is skipped', async () => {
     const task = EVAL_TASKS[0]
     if (!task) {
@@ -362,20 +335,163 @@ import { GhostDataTable } from '@ghostvue/vue'
   })
 })
 
+/**
+ * Lists what keeps an offline run from proving the reference solutions. The
+ * mock provider returns each one in its docs+mcp trial, so that trial's
+ * ESLint, vue-tsc and Vite results are the reference's own. They only count
+ * when the trial graded exactly this task and this source.
+ */
+async function referenceProblems(
+  report: EvalRunReport,
+  runDir: string,
+): Promise<string[]> {
+  const problems: string[] = []
+  for (const task of EVAL_TASKS) {
+    const trials = report.trials.filter(
+      (t) => t.condition === 'docs+mcp' && t.taskId === task.id,
+    )
+    const [trial] = trials
+    if (!trial || trials.length > 1) {
+      problems.push(
+        `${task.id}: expected 1 docs+mcp trial, got ${String(trials.length)}`,
+      )
+      continue
+    }
+    if (
+      trial.taskVersion !== task.version ||
+      trial.taskPromptHash !== task.promptHash
+    ) {
+      problems.push(`${task.id}: graded another version of the task`)
+    }
+    const graded = trial.generatedFilePath
+      ? await readFile(join(runDir, trial.generatedFilePath), 'utf8')
+      : null
+    if (graded !== getReferenceSolutionSfc(task.id)) {
+      problems.push(`${task.id}: graded a different SFC`)
+    }
+    const { constraints, eslint, typecheck, build } = trial.grading
+    const details = {
+      constraints: constraints.checks
+        .filter((check) => check.status !== 'passed')
+        .map((check) => check.id),
+      eslint: eslint.messages,
+      typecheck: typecheck.diagnostics,
+      build: build.detail ? [build.detail] : [],
+    }
+    const statuses = { constraints, eslint, typecheck, build }
+    for (const name of [
+      'constraints',
+      'eslint',
+      'typecheck',
+      'build',
+    ] as const) {
+      const { status } = statuses[name]
+      if (status !== 'passed' || details[name].length > 0) {
+        problems.push(
+          [`${task.id} ${name}: ${status}`, ...details[name]].join('\n'),
+        )
+      }
+    }
+  }
+  return problems
+}
+
 describe('full offline eval run (docs-only vs docs+mcp with live ghostvue-mcp stdio)', () => {
-  it(
-    'runs both comparison conditions across all 5 tasks, records MCP stamp & separate dimensions, and writes per-run artifacts',
-    async () => {
-      const outDir = await makeTempDir('ghostvue-eval-runs-')
-      const { report, resultsPath, summaryPath } = await runEval({
+  let runsDir: string | undefined
+  let offlineRun: ReturnType<typeof runEval> | undefined
+
+  /** Ten graded trials take minutes, so the read-only tests here share them. */
+  function getOfflineRun() {
+    offlineRun ??= (async () => {
+      runsDir = await mkdtemp(join(tmpdir(), 'ghostvue-eval-runs-'))
+      return runEval({
         repositoryRoot,
         provider: 'mock',
         mockProfile: 'comparison',
-        outDir,
+        outDir: runsDir,
         runId: 'test-run-001',
         skipBrowser: true,
         ensureMcpBuilt: true,
       })
+    })()
+    return offlineRun
+  }
+
+  afterAll(async () => {
+    if (runsDir) await rm(runsDir, { recursive: true, force: true })
+  })
+
+  it(
+    'passes ESLint, vue-tsc typecheck, and Vite build on all five reference SFCs',
+    async () => {
+      const { report, resultsPath } = await getOfflineRun()
+      expect(await referenceProblems(report, dirname(resultsPath))).toEqual([])
+    },
+    TYPECHECKING_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'does not accept a broken reference, another task or another SFC as proof',
+    async () => {
+      const { report, resultsPath } = await getOfflineRun()
+      const runDir = dirname(resultsPath)
+      const problemsWith = (
+        change: (
+          trial: EvalRunReport['trials'][number],
+        ) => EvalRunReport['trials'][number],
+      ) =>
+        referenceProblems(
+          {
+            ...report,
+            trials: report.trials.map((trial) =>
+              trial.condition === 'docs+mcp' && trial.taskId === 'login-form'
+                ? change(trial)
+                : trial,
+            ),
+          },
+          runDir,
+        )
+
+      expect(
+        await problemsWith((trial) => ({
+          ...trial,
+          grading: {
+            ...trial.grading,
+            typecheck: {
+              status: 'failed',
+              errorCount: 1,
+              diagnostics: ['TS2322: broken reference'],
+            },
+          },
+        })),
+      ).toEqual(['login-form typecheck: failed\nTS2322: broken reference'])
+      expect(
+        await problemsWith((trial) => ({
+          ...trial,
+          taskId: 'settings-dialog',
+        })),
+      ).toEqual([
+        'login-form: expected 1 docs+mcp trial, got 0',
+        'settings-dialog: expected 1 docs+mcp trial, got 2',
+      ])
+      expect(
+        await problemsWith((trial) => ({ ...trial, taskPromptHash: 'other' })),
+      ).toEqual(['login-form: graded another version of the task'])
+      expect(
+        await problemsWith((trial) => ({
+          ...trial,
+          generatedFilePath:
+            'generated/docs+mcp/settings-dialog/TaskOutput.vue',
+        })),
+      ).toEqual(['login-form: graded a different SFC'])
+    },
+    TYPECHECKING_TEST_TIMEOUT_MS,
+  )
+
+  it(
+    'runs both comparison conditions across all 5 tasks, records MCP stamp & separate dimensions, and writes per-run artifacts',
+    async () => {
+      const { report, resultsPath, summaryPath } = await getOfflineRun()
 
       expect(existsSync(resultsPath)).toBe(true)
       expect(existsSync(summaryPath)).toBe(true)
