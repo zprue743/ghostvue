@@ -289,10 +289,10 @@ export function sharedPaletteBuildCssProblems(css, { palettes }) {
 /**
  * Problems with what `vite-app/generate-palettes.mjs` observed: every
  * `paletteCss` from the packed `@ghostvue/themes/define` must pass
- * checkPaletteSheet, and a sheet stamped for another shared sheet must throw
- * DefineThemeError.
+ * checkPaletteSheet and equal the theme from `@ghostvue/themes/define/browser`,
+ * and a sheet stamped for another shared sheet must throw DefineThemeError.
  *
- * @param {{ sharedSheetHash: unknown, palettes: { name: string, checked: boolean }[], staleRejected: boolean }} observation
+ * @param {{ sharedSheetHash: unknown, palettes: { name: string, checked: boolean, browserMatches: boolean }[], staleRejected: boolean }} observation
  * @param {string[]} names Palettes the script should have generated.
  * @returns {string[]}
  */
@@ -306,10 +306,18 @@ export function paletteGenerationProblems(observation, names) {
   }
   for (const name of names) {
     const palette = observation.palettes.find((entry) => entry.name === name)
-    if (!palette) problems.push(`no \`${name}\` palette was generated`)
-    else if (!palette.checked) {
+    if (!palette) {
+      problems.push(`no \`${name}\` palette was generated`)
+      continue
+    }
+    if (!palette.checked) {
       problems.push(
         `checkPaletteSheet rejected the fresh \`${name}\` paletteCss`,
+      )
+    }
+    if (!palette.browserMatches) {
+      problems.push(
+        `\`@ghostvue/themes/define/browser\` returned a different \`${name}\` theme than \`@ghostvue/themes/define\``,
       )
     }
   }

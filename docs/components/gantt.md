@@ -164,12 +164,14 @@ restore the dates only when the server has accepted it.
 
 ## Selection {#selection}
 
-Rows have no selection state unless you bind `v-model:selected`. Then `Space`
+Rows have no selection state unless you bind `v-model:selected`, or pass
+`defaultSelected` for a selection the chart keeps itself (`[]` starts with
+none). Then `Space`
 selects the focused row (`selectionMode="single"`) or toggles it
 (`selectionMode="multiple"`), and the arrow keys only move focus. The chart
 never drops an ID from `selected` because its row is hidden, filtered out, or
-missing: it cannot tell a deletion from a filter. Remove the ID yourself after
-you confirm a deletion.
+missing: it cannot tell a deletion from a filter. With `v-model:selected`,
+remove the ID yourself after you confirm a deletion.
 
 Expansion works the same way with `v-model:expanded`, or uncontrolled with
 `defaultExpanded` (all parents by default). IDs that are not parents are kept
@@ -251,7 +253,7 @@ separately.
 | `ArrowRight`            | Expand a collapsed parent, or move to the first child of an expanded one.                        |
 | `ArrowLeft`             | Collapse an expanded parent, or move from a child to its parent.                                 |
 | `Enter` / `F2`          | Open Edit dates on an editable row.                                                              |
-| `Space`                 | Select or toggle the row when `selected` is bound.                                               |
+| `Space`                 | Select or toggle the row when [selection](#selection) is on.                                     |
 | `Escape`                | Cancel a drag, or close Edit dates without saving. Otherwise not handled, so a dialog may close. |
 
 In right-to-left layouts `ArrowRight` and `ArrowLeft` swap. Pass `dir`, or let
@@ -262,7 +264,7 @@ the chart read the root's computed direction when a key is pressed.
 - Name the chart with `aria-label` or `aria-labelledby`. Development builds
   warn when neither is present.
 - The chart is a `treegrid`. Each row has its level, position, expanded state,
-  and selected state (when bound). Its name is its title and dates ("Build,
+  and selected state (when selection is on). Its name is its title and dates ("Build,
   June 4 to June 6, 3 days"), and its description is its dependencies and any
   error.
 - The timeline (bars, milestones, connectors, the today marker, and the day
@@ -354,12 +356,41 @@ you add the import. Outside a theme scope it does nothing.
 - **Built-in controls.** Edit dates, Save and Cancel and the editor dialog use
   the button and dialog recipes (see below), so the Gantt recipe does not
   restyle them. The editor is themed when the theme host is on `<html>` or
-  `<body>`, because the dialog is portaled there.
+  `<body>`, or when `portalTo` names an element inside a theme scope.
 - **Print.** Under `@media print` the chart stops scrolling, nothing is
   sticky, controls are hidden, fills always print and rows shrink to two text
   lines unless you set a row height. See [Print a timeline](#print).
 - **Overrides.** Every rule is in the `ghostvue-theme` layer with zero
   specificity, so any rule of yours wins, even a single class selector.
+
+### Mark tasks for your CSS {#task-attrs}
+
+`taskAttrs` returns a `class` and `data-*` attributes for a task. They go on
+the task's row, so CSS can style by what your app knows about it, such as a
+status or a critical path that your server calculates:
+
+```vue
+<GhostGantt
+  :task-attrs="(task) => ({ 'data-critical': criticalIds.has(task.id) })"
+/>
+```
+
+```css
+[data-critical] [data-part='bar'] {
+  outline: 2px solid var(--my-critical-color);
+}
+```
+
+Color and outlines are not read aloud, so also write the fact as text, for
+example "Build, critical" in the `task` slot, which names the row.
+
+A string or number is written as text, `true` as an empty attribute, and
+`false`, `null` and `undefined` leave the attribute out. The function runs for
+each visible row on every render, on the server too, so keep it pure. Only
+`class` and your own `data-*` names are accepted. Everything else is dropped
+with a warning in development: `style`, `id`, `role`, `aria-*`, listeners, the
+`data-*` attributes in the table [below](#styling-hooks), and every name that
+starts with `data-ghost-` or `data-gantt-`.
 
 ### Styling hooks {#styling-hooks}
 
@@ -402,14 +433,15 @@ chart's header; the [print preview](#print) sets them on each page:
 - `--ghost-gantt-window-start`: zero-based index of the first display row on
   the page (default `0`).
 - `--ghost-gantt-window-rows`: number of display rows on the page. Unset, every
-  row prints. The Edit dates dialog is portaled to the body;
+  row prints. The Edit dates dialog is portaled to the body, or to `portalTo`;
   style it through `[data-ghost-gantt-editor]`.
 
 The Edit dates, Save and Cancel buttons and the editor dialog carry the
 classes of their standalone themed components, so a theme scope styles them
 without consumer CSS: Edit dates is a small neutral button, Save the default
 button and Cancel a neutral one. The dialog is portaled to the body, so the
-recipes reach it when the theme host is on `<html>` or `<body>`.
+recipes reach it when the theme host is on `<html>` or `<body>`. In a nested
+theme, pass `portalTo` an element inside it.
 
 <!-- @generated docs-api:styling/ghost-gantt begin -->
 
@@ -422,7 +454,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGantt` | `data-part="root"`                              | Outer element. Consumer class and style land here.                                                                                                                                                                             |
 | `GhostGantt` | `data-part="treegrid"`                          | The named role="treegrid" element and the one scroll surface for the task list and timeline. Every other fallthrough attribute lands here.                                                                                     |
 | `GhostGantt` | `data-part="header"`                            | The column header row: Task, Dates, Dependencies, and the aria-hidden timeline header with month and day labels.                                                                                                               |
-| `GhostGantt` | `data-part="row"`                               | A task row (role="row") and the roving focus target.                                                                                                                                                                           |
+| `GhostGantt` | `data-part="row"`                               | A task row (role="row") and the roving focus target. It also carries the class and data-* attributes from taskAttrs.                                                                                                           |
 | `GhostGantt` | `data-part="title"`                             | The Task cell (role="rowheader") and its column header. Holds the task slot.                                                                                                                                                   |
 | `GhostGantt` | `data-part="toggle"`                            | Pointer-only, aria-hidden expand and collapse control in a parent row's Task cell.                                                                                                                                             |
 | `GhostGantt` | `data-part="dates"`                             | The Dates cell: dates text, the Edit dates button, and any error.                                                                                                                                                              |
@@ -448,7 +480,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGantt` | `data-kind`: `span`, `milestone`, `unscheduled` | On rows, bars, and milestones: the schedule kind that renders.                                                                                                                                                                 |
 | `GhostGantt` | `data-level`: `1`, `2`, `3`                     | On rows: the 1-based hierarchy level (any positive integer).                                                                                                                                                                   |
 | `GhostGantt` | `data-expanded` (presence)                      | Present on expanded parent rows and their toggle.                                                                                                                                                                              |
-| `GhostGantt` | `data-selected` (presence)                      | Present on selected rows when selected is bound.                                                                                                                                                                               |
+| `GhostGantt` | `data-selected` (presence)                      | Present on selected rows, with selected or defaultSelected.                                                                                                                                                                    |
 | `GhostGantt` | `data-editable` (presence)                      | Present on editable rows, bars, and milestones.                                                                                                                                                                                |
 | `GhostGantt` | `data-invalid` (presence)                       | Present on rows with a taskErrors entry.                                                                                                                                                                                       |
 | `GhostGantt` | `data-clipped-start` (presence)                 | Present on a bar whose start is before range.start.                                                                                                                                                                            |
@@ -457,7 +489,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostGantt` | `data-gantt-layer` (presence)                   | Present on the aria-hidden layer that holds the today marker and connectors.                                                                                                                                                   |
 | `GhostGantt` | `data-gantt-month` (presence)                   | Present on month labels in the timeline header.                                                                                                                                                                                |
 | `GhostGantt` | `data-gantt-day` (presence)                     | Present on day labels in the timeline header.                                                                                                                                                                                  |
-| `GhostGantt` | `data-ghost-gantt-editor` (presence)            | Present on the Edit dates dialog content, which is portaled to the body.                                                                                                                                                       |
+| `GhostGantt` | `data-ghost-gantt-editor` (presence)            | Present on the Edit dates dialog content, which is portaled to portalTo, the body by default.                                                                                                                                  |
 | `GhostGantt` | `data-ghost-gantt-editor-overlay` (presence)    | Present on the Edit dates dialog overlay.                                                                                                                                                                                      |
 | `GhostGantt` | `--ghost-gantt-day-width`                       | Set by your stylesheet: the width of one day column.                                                                                                                                                                           |
 | `GhostGantt` | `--ghost-gantt-row-height`                      | Set by your stylesheet: the height of one row, used to place connectors.                                                                                                                                                       |
@@ -476,24 +508,30 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[ari
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,
+and so do the target and direction of its overlays.
+
 <!-- @generated docs-api:vue/ghost-gantt begin -->
 
 <!-- Source: packages/vue/manifests/ghost-gantt.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                         | Default    | Description                                                                                           |
-| ----------------- | ---------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| `defaultExpanded` | `'all' \| readonly string[]` | `"all"`    | Initial expanded parents when `expanded` is omitted.                                                  |
-| `dependencies`    | `readonly GanttDependency[]` | `"[]"`     | Finish-to-start links, rendered as supplied, including overlapping and dangling dependencies.         |
-| `dir`             | `GanttDirection`             | —          | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser. |
-| `expanded`        | `readonly string[]`          | —          | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                           |
-| `locale`          | `string`                     | `"en-US"`  | `Intl` locale for date text. Explicit so SSR and hydration format identically.                        |
-| `messages`        | `Partial<GanttMessages>`     | —          | Overrides for labels, descriptions, and announcements.                                                |
-| `range`           | `GanttRange`                 | Required   | Inclusive visible dates. Required so server and client markup agree.                                  |
-| `selected`        | `readonly string[]`          | —          | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                |
-| `selectionMode`   | `GanttSelectionMode`         | `"single"` | Used only when `selected` is bound.                                                                   |
-| `taskErrors`      | `readonly GanttTaskError[]`  | `"[]"`     | App-controlled messages; the chart never adds or clears entries.                                      |
-| `tasks`           | `readonly GanttTask[]`       | Required   | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.            |
-| `today`           | `CalendarDate`               | —          | Optional today marker. Never computed with `new Date()`.                                              |
+| Prop              | Type                                                 | Default    | Description                                                                                                                                                                                                   |
+| ----------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultExpanded` | `'all' \| readonly string[]`                         | `"all"`    | Initial expanded parents when `expanded` is omitted.                                                                                                                                                          |
+| `defaultSelected` | `readonly string[]`                                  | —          | Turns selection on without `selected` and sets the first selection. An empty array starts with none. Read once; no effect while `selected` is bound.                                                          |
+| `dependencies`    | `readonly GanttDependency[]`                         | `"[]"`     | Finish-to-start links, rendered as supplied, including overlapping and dangling dependencies.                                                                                                                 |
+| `dir`             | `GanttDirection`                                     | —          | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                                                                                                         |
+| `expanded`        | `readonly string[]`                                  | —          | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                                                                                                   |
+| `locale`          | `string`                                             | —          | `Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                       |
+| `messages`        | `Partial<GanttMessages>`                             | —          | Overrides for labels, descriptions, and announcements.                                                                                                                                                        |
+| `portalTo`        | `GhostPortalTarget`                                  | —          | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                              |
+| `range`           | `GanttRange`                                         | Required   | Inclusive visible dates. Required so server and client markup agree.                                                                                                                                          |
+| `selected`        | `readonly string[]`                                  | —          | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                                                                                                                        |
+| `selectionMode`   | `GanttSelectionMode`                                 | `"single"` | Used only when `selected` is bound.                                                                                                                                                                           |
+| `taskAttrs`       | `((task: GanttTask) => GanttTaskAttrs \| undefined)` | —          | Adds a `class` and `data-*` attributes to each task's row, for application CSS. Called during render, on the server too, so it must be pure. Any other name, and the chart's own `data-*` names, are dropped. |
+| `taskErrors`      | `readonly GanttTaskError[]`                          | `"[]"`     | App-controlled messages; the chart never adds or clears entries.                                                                                                                                              |
+| `tasks`           | `readonly GanttTask[]`                               | Required   | App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                                                                                                    |
+| `today`           | `CalendarDate`                                       | —          | Optional today marker. Never computed with `new Date()`.                                                                                                                                                      |
 
 | Event         | Payload            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

@@ -134,10 +134,16 @@ watch(
   { flush: 'post' },
 )
 
+// A parent can remove this option before the tick after its mount. Registering
+// then would leave an option that nothing removes and the keyboard can choose.
+let unmounted = false
+
 onMounted(() => {
   void nextTick(() => {
-    connectTextObserver(element.value)
-    syncRegistration()
+    if (!unmounted) {
+      connectTextObserver(element.value)
+      syncRegistration()
+    }
   })
 })
 
@@ -200,6 +206,7 @@ onBeforeUnmount(() => {
 
 // Before the update's registrations, which may hand this value to another option.
 onBeforeUnmount(() => {
+  unmounted = true
   disconnectTextObserver()
   context.unregisterOption(props.value)
 })

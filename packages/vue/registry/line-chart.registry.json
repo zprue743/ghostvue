@@ -27,6 +27,12 @@
       "layer": "headless"
     },
     {
+      "id": "line-chart/irregular-dates",
+      "title": "Points at irregular dates",
+      "description": "Open bugs counted at seven releases that are 4 to 41 days apart. The distance between points follows the calendar, labels that would be too close are left out, and the arrow keys and the exact values still step from release to release.",
+      "layer": "headless"
+    },
+    {
       "id": "line-chart/weekly-closures",
       "title": "Weekly issue closures with drill-down",
       "description": "KPI tiles built from GhostCard, a heading, text and GhostBadge say whether Week 4 changed, in words, with \"No data\" and \"Not comparable\" states. Enter or a click on a value opens the matching issues in a data table under the chart, with the count now and when charted. Back to chart returns focus to the value; a late response is ignored and a failed request shows an alert.",

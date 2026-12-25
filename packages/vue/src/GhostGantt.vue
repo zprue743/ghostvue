@@ -10,7 +10,9 @@ import GhostDialogContent from './GhostDialogContent.vue'
 import GhostDialogOverlay from './GhostDialogOverlay.vue'
 import GhostDialogTitle from './GhostDialogTitle.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
+import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
+import { useConfigLocale } from './ghost-config-provider'
 import { rangeDays } from './gantt-model'
 import type {
   GanttExposed,
@@ -70,11 +72,14 @@ const props = withDefaults(
     expanded: undefined,
     defaultExpanded: 'all',
     selected: undefined,
+    defaultSelected: undefined,
     selectionMode: 'single',
     taskErrors: () => [],
+    taskAttrs: undefined,
     today: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
+    portalTo: undefined,
     messages: undefined,
   },
 )
@@ -84,6 +89,7 @@ const emit = defineEmits<GhostGanttEmits>()
 const slots = defineSlots<GhostGanttSlots>()
 
 const attrs = useAttrs()
+const resolvedLocale = useConfigLocale(props)
 
 const baseId = useGhostId('ghost-gantt')
 
@@ -94,9 +100,10 @@ const gantt = useGanttController({
   expanded: () => props.expanded,
   defaultExpanded: () => props.defaultExpanded,
   selected: () => props.selected,
+  defaultSelected: () => props.defaultSelected,
   selectionMode: () => props.selectionMode,
   taskErrors: () => props.taskErrors,
-  locale: () => props.locale,
+  locale: () => resolvedLocale.value,
   dir: () => props.dir,
   messages: () => props.messages,
   editorKey: () => baseId.value,
@@ -112,6 +119,17 @@ const gantt = useGanttController({
 })
 
 const text = gantt.messages
+
+// ---- Development warnings, once per chart each ------------------------------------
+
+const warned = new Set<string>()
+function warnOnce(key: string, report: () => void): void {
+  if (warned.has(key)) return
+  warned.add(key)
+  report()
+}
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : 'not an Error'
 
 // ---- Attributes ------------------------------------------------------------------
 
@@ -142,7 +160,7 @@ const treegridAttrs = computed(() => {
     role: 'treegrid',
     tabindex: empty ? 0 : undefined,
     'aria-multiselectable':
-      props.selected !== undefined && props.selectionMode === 'multiple'
+      gantt.selectable.value && props.selectionMode === 'multiple'
         ? true
         : undefined,
     'data-part': 'treegrid',
@@ -158,6 +176,35 @@ function idFor(id: GanttTaskId, part: string): string {
 
 const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
+/* The chart's own `data-*` names, on any part, which `taskAttrs` cannot set. */
+const PROTECTED_DATA =
+  /^data-(?:(?:ghost|gantt)-|(?:part|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
+
+/*
+ * `taskAttrs` for a task's row. It gets the task as supplied, so a drag
+ * preview or a rejection does not change it.
+ */
+function consumerAttrs(task: GanttTask): Record<string, unknown> {
+  return readConsumerDataAttrs(
+    () => props.taskAttrs?.(task),
+    PROTECTED_DATA,
+    process.env.NODE_ENV === 'production'
+      ? undefined
+      : {
+          dropped: (name, stored) => {
+            warnOnce(`attrs:${stored}`, () => {
+              logGhostCode('GHOST077', { name })
+            })
+          },
+          threw: (error) => {
+            warnOnce('attrs-threw', () => {
+              logGhostCode('GHOST078', { id: task.id, error: errorText(error) })
+            })
+          },
+        },
+  )
+}
+
 // ---- Timeline header ---------------------------------------------------------------
 
 const dayCount = computed(() => rangeDays(props.range))
@@ -172,7 +219,7 @@ const dayLabels = computed(() => {
 })
 
 const monthLabels = computed(() => {
-  const formatter = new Intl.DateTimeFormat(props.locale, {
+  const formatter = new Intl.DateTimeFormat(resolvedLocale.value, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -318,12 +365,6 @@ async function onEditorSubmit(event: Event): Promise<void> {
 // ---- Development diagnostics ----------------------------------------------------------
 
 if (process.env.NODE_ENV !== 'production') {
-  const warned = new Set<string>()
-  const warnOnce = (key: string, report: () => void) => {
-    if (warned.has(key)) return
-    warned.add(key)
-    report()
-  }
   onMounted(() => {
     if (!attrs['aria-label'] && !attrs['aria-labelledby']) {
       warnOnce('name', () => {
@@ -446,6 +487,7 @@ defineExpose<GanttExposed>({
         <div
           v-for="entry in gantt.visibleRows.value"
           :key="entry.id"
+          v-bind="consumerAttrs(entry.task)"
           :ref="gantt.rowRef(entry.id)"
           role="row"
           data-part="row"
@@ -642,9 +684,14 @@ defineExpose<GanttExposed>({
       {{ gantt.statusMessage.value }}
     </GhostVisuallyHidden>
     <GhostDialog :open="editorOpen" @update:open="onEditorOpenChange">
-      <GhostDialogOverlay v-if="editorOpen" data-ghost-gantt-editor-overlay />
+      <GhostDialogOverlay
+        v-if="editorOpen"
+        :portal-to="portalTo"
+        data-ghost-gantt-editor-overlay
+      />
       <GhostDialogContent
         v-if="editorOpen && gantt.editorTask.value"
+        :portal-to="portalTo"
         :data-gantt-editor="baseId"
         data-ghost-gantt-editor
         :return-focus="gantt.editorReturnElement"
@@ -680,7 +727,7 @@ defineExpose<GanttExposed>({
             <label :for="fieldId(field)">{{ fieldLabel(field) }}</label>
             <GhostDatePicker
               :model-value="fieldValue(field)"
-              :locale="props.locale"
+              :locale="resolvedLocale"
               :today="props.today"
               :invalid="gantt.fieldErrors.value[field] !== undefined"
               @update:model-value="gantt.setDraft(field, $event)"
@@ -694,7 +741,7 @@ defineExpose<GanttExposed>({
                   "
                 />
                 <GhostDatePickerTrigger />
-                <GhostDatePickerContent />
+                <GhostDatePickerContent :portal-to="portalTo" />
               </template>
             </GhostDatePicker>
             <span

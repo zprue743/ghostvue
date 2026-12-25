@@ -102,6 +102,11 @@ const unlabelled: LineChartReferenceLine = { value: 8 }
 // @ts-expect-error A reference value is a number.
 const textValue: LineChartReferenceLine = { value: '8', label: 'Capacity' }
 
+// Application records reach `pointPosition` without a cast.
+function startOf(week: Week): number {
+  return Date.parse(week.start)
+}
+
 const ref1: LineChartPointRef = { seriesKey: 'platform', pointKey: '2027-W01' }
 
 // @ts-expect-error Keys are strings, never indexes.
@@ -132,6 +137,7 @@ markUsed(writeLimits, unlabelled, textValue)
     x-label="Week"
     y-label="Issues closed"
     :y-domain="[0, 20]"
+    :point-position="startOf"
     dir="rtl"
     class="chart"
     @activate="onActivate"
@@ -153,6 +159,21 @@ markUsed(writeLimits, unlabelled, textValue)
     values-table="visible"
     direct-labels="never"
     :initial-size="{ width: 375, height: 280 }"
+  />
+
+  <GhostLineChart
+    label="Inferred point"
+    :points="points"
+    :series="series"
+    :point-position="(week) => Date.parse(week.start)"
+  />
+
+  <!-- @vue-expect-error a position is a number, not a date text. -->
+  <GhostLineChart
+    label="Bad position"
+    :points="points"
+    :series="series"
+    :point-position="(week) => week.start"
   />
 
   <!-- @vue-expect-error series is required. -->

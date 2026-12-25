@@ -77,6 +77,10 @@ const layers = {
 
 <<< @/../apps/docs/showcases/billing-headless/InvoiceInspector.vue [InvoiceInspector.vue]
 
+<<< @/../apps/docs/showcases/billing-ops/invoice-actions.ts [invoice-actions.ts]
+
+<<< @/../apps/docs/showcases/billing-headless/InvoiceCommands.vue [InvoiceCommands.vue]
+
 <<< @/../apps/docs/showcases/billing-headless/InvoiceRefundDialogContent.vue [InvoiceRefundDialogContent.vue]
 
 <<< @/../apps/docs/showcases/billing-ops/invoices.ts [invoices.ts]

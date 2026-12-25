@@ -718,6 +718,27 @@ primary sort.
   whose `query.sorting` lists the column ids and directions in priority order.
   In a URL, encode them as `?sort=status:asc,amount:desc`.
 
+### Columns that mix types {#mixed-type-sort}
+
+A column with a single type sorts by that type. When a column mixes types, the
+default order groups the values by type first, so the order never depends on the
+order of `data`:
+
+| Order | Values                   | Within the group                    |
+| ----- | ------------------------ | ----------------------------------- |
+| 1     | `number` and `bigint`    | By value                            |
+| 2     | `Date`                   | Earliest first                      |
+| 3     | `string`, including `''` | In the order of the reader's locale |
+| 4     | `boolean`                | `false`, then `true`                |
+| 5     | Anything else            | As text                             |
+
+Descending reverses the whole order. `null`, `undefined`, `NaN` and invalid
+dates are placed by the column's `sortUndefined` instead. A number written as
+text, such as `'15'`, sorts with the text. If it means a number, return a number
+from the column's `accessorFn`; for any other order, pass a `sortFn`.
+
+### Read the sort order {#sort-announcements}
+
 Only the primary header carries `aria-sort`, because that attribute cannot
 express rank. While more than one column is sorted, each sorted button gets a
 description such as "Sorted descending, priority 2 of 2", and a decorative
@@ -784,14 +805,17 @@ table, the detail rows and the dialog, not a workload API.
 - **Sorting.** One column at a time unless the root sets `enableMultiSort`
   ([Sort by several columns](#multi-sort)). Each sort button cycles none,
   ascending, descending. `aria-sort` sits on the primary sorted `<th>` only.
+  A column that [mixes types](#mixed-type-sort) sorts numbers before text.
 - **Filtering.** The global filter is a case-insensitive substring match across
   every column with an accessor (OR). Column filters combine with AND. `''`,
   `null`, and `undefined` clear a filter. Debouncing is yours.
 - **Selection.** With local data, select-all covers every filtered row across
   pages. In server mode it covers the visible rows only, and ids on other pages
   stay selected. `enableQuerySelection` adds an opt-in for every server match
-  ([Select every matching row](#select-all-matching)). Local selection drops ids only when the source `data` no
-  longer contains the row, never because a filter hides it.
+  ([Select every matching row](#select-all-matching)). Local selection drops ids
+  only when the source `data` no longer contains the row, never because a filter
+  hides it. That covers a new array and rows removed from a reactive one in
+  place, so emptying the array before a reload clears the selection.
 - **Expansion.** Detail rows render as a second `<tr>` after the data row.
   `allowMultipleExpanded: false` keeps one row open.
 - **Loading and disabled.** `loading` sets `aria-busy` on the table.

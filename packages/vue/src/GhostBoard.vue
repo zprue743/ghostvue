@@ -74,7 +74,7 @@ const props = withDefaults(
     headingLevel: 3,
     moveTransition: undefined,
     pointerDrag: true,
-    portalTo: 'body',
+    portalTo: undefined,
     messages: undefined,
   },
 )

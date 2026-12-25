@@ -49,9 +49,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Teleport target passed to `GhostPortal` when `portal` is `true`.",
+      "description": "Teleport target passed to `GhostPortal` when `portal` is `true`. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {

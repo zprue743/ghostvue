@@ -7,9 +7,9 @@ export type GhostPortalTarget = string | Element | null
 export interface GhostPortalProps {
   /**
    * Target CSS selector or DOM element to teleport children into.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  to?: GhostPortalTarget
+  to?: GhostPortalTarget | undefined
   /**
    * Render slot content inline instead of teleporting.
    * @default false

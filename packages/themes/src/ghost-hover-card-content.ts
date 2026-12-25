@@ -54,8 +54,9 @@ const GhostHoverCardContentComponent = defineComponent({
       default: true,
     },
     portalTo: {
-      type: [String, Object, null] as PropType<GhostPortalTarget>,
-      default: 'body',
+      // Unset must reach the headless part, so a config provider can apply.
+      type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,
+      default: undefined,
     },
   },
   // Mirrors the headless slot so themed templates infer the same slot props.
