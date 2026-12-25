@@ -541,6 +541,20 @@ export const ghostCodes = {
       'GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without those attributes. Later errors are not logged.',
     relatedDocs: './components/gantt.md',
   },
+  GHOST079: {
+    level: 'warn',
+    title: 'GhostGantt dependency type unknown',
+    message:
+      'GhostGantt dependency "{id}" has the type "{type}", so it is not shown. Use "finish-to-start", "start-to-start", "finish-to-finish" or "start-to-finish".',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST080: {
+    level: 'warn',
+    title: 'GhostGantt dependency lag invalid',
+    message:
+      'GhostGantt dependency "{id}" has lagDays {lagDays}, which counts as 0. Use a whole number of days: positive for lag, negative for lead.',
+    relatedDocs: './components/gantt.md',
+  },
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {

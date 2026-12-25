@@ -1397,7 +1397,7 @@ export function useGanttController(options: GanttControllerOptions) {
     editorReturnElement,
     focusTask,
     announce,
-    dependencyProblems: computed(() => dependencyData.value.duplicateIds),
+    dependencyProblems: dependencyData,
   }
 }
 

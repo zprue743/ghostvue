@@ -43,6 +43,12 @@
       "title": "Time scales",
       "description": "A year of work with a control for days, weeks, months and quarters. The focused task keeps its place on screen when the scale changes. Bars can be dragged by days and weeks; Edit dates works at every scale.",
       "layer": "themed"
+    },
+    {
+      "id": "gantt/dependency-types",
+      "title": "Dependency types and lag",
+      "description": "One link of each type with its lag. Each row says which edges a link joins, and the connector is drawn between the same two edges. The chart never moves a date to satisfy a link.",
+      "layer": "themed"
     }
   ]
 }

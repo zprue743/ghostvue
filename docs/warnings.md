@@ -597,6 +597,22 @@ GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without th
 
 Related: [./components/gantt.md](./components/gantt.md)
 
+## GHOST079
+
+**Warning:** GhostGantt dependency type unknown
+
+GhostGantt dependency "{id}" has the type "{type}", so it is not shown. Use "finish-to-start", "start-to-start", "finish-to-finish" or "start-to-finish".
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST080
+
+**Warning:** GhostGantt dependency lag invalid
+
+GhostGantt dependency "{id}" has lagDays {lagDays}, which counts as 0. Use a whole number of days: positive for lag, negative for lead.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->

@@ -29,6 +29,7 @@ import {
 } from './gantt-model'
 import type {
   GanttDependency,
+  GanttDependencyType,
   GanttMilestone,
   GanttSpan,
   GanttRange,
@@ -576,6 +577,132 @@ describe('dependencies', () => {
     ])
     const collapsed = visibleGanttRows(hierarchy, new Set())
     expect(layoutConnectors(collapsed, DEPENDENCIES, JUNE)).toEqual([])
+  })
+})
+
+describe('dependency types and lag', () => {
+  const typed = (
+    type: GanttDependencyType,
+    more: Partial<GanttDependency> = {},
+  ): GanttDependency => ({ ...link('link', 'design', 'build'), type, ...more })
+  /** Design's outgoing text and Build's incoming text. */
+  const texts = (dependency: GanttDependency) => {
+    const lines = buildDependencyLines(
+      buildGanttHierarchy(TASKS),
+      [dependency],
+      new Set(['release']),
+    )
+    return ['design', 'build'].map((id) =>
+      (lines.get(id) ?? []).map((line) =>
+        line.direction === 'after'
+          ? defaultGanttMessages.dependencyAfter(line.context)
+          : defaultGanttMessages.dependencyBefore(line.context),
+      ),
+    )
+  }
+  const edges = (tasks: readonly GanttTask[], dependency: GanttDependency) =>
+    layoutConnectors(
+      visibleGanttRows(buildGanttHierarchy(tasks), new Set(['release'])),
+      [dependency],
+      JUNE,
+    ).map(({ fromDay, toDay }) => [fromDay, toDay])
+
+  // Design is June 1 to 3 and Build June 4 to 6: edges at 0, 3 and 3, 6.
+  it.each([
+    ['finish-to-start', 'Before Build starts', 'After Design finishes', [3, 3]],
+    ['start-to-start', 'Before Build starts', 'After Design starts', [0, 3]],
+    [
+      'finish-to-finish',
+      'Before Build finishes',
+      'After Design finishes',
+      [3, 6],
+    ],
+    ['start-to-finish', 'Before Build finishes', 'After Design starts', [0, 6]],
+  ] as const)(
+    '%s names and joins the same two edges',
+    (type, before, after, days) => {
+      expect(texts(typed(type))).toEqual([
+        [`${before} (${type})`],
+        [`${after} (${type})`],
+      ])
+      expect(edges(TASKS, typed(type))).toEqual([days])
+    },
+  )
+
+  it('joins the one date of a milestone for either edge', () => {
+    const tasks = TASKS.map((task) =>
+      task.id === 'build' ? { ...task, schedule: milestone(9) } : task,
+    )
+    for (const type of ['start-to-start', 'finish-to-finish'] as const) {
+      expect(edges(tasks, typed(type))[0]?.[1], type).toBe(8.5)
+    }
+    const from = TASKS.map((task) =>
+      task.id === 'design' ? { ...task, schedule: milestone(2) } : task,
+    )
+    for (const type of ['start-to-start', 'finish-to-finish'] as const) {
+      expect(edges(from, typed(type))[0]?.[0], type).toBe(1.5)
+    }
+  })
+
+  it.each([
+    [2, 'finish-to-start, 2 days lag'],
+    [1, 'finish-to-start, 1 day lag'],
+    [-1, 'finish-to-start, 1 day lead'],
+    [-3, 'finish-to-start, 3 days lead'],
+    [0, 'finish-to-start'],
+    [-0, 'finish-to-start'],
+    [undefined, 'finish-to-start'],
+    [1.5, 'finish-to-start'],
+    [Number.NaN, 'finish-to-start'],
+    [Infinity, 'finish-to-start'],
+  ])('describes lagDays %s as (%s)', (lagDays, brackets) => {
+    const dependency = typed(
+      'finish-to-start',
+      lagDays === undefined ? {} : { lagDays },
+    )
+    expect(texts(dependency)).toEqual([
+      [`Before Build starts (${brackets})`],
+      [`After Design finishes (${brackets})`],
+    ])
+    // Lag is text: the connector still joins the two edges.
+    expect(edges(TASKS, dependency)).toEqual([[3, 3]])
+  })
+
+  it('keeps the notes for hidden, unscheduled and missing tasks after the lag', () => {
+    const lagged = (predecessorId: string, successorId: string) =>
+      typed('start-to-finish', { predecessorId, successorId, lagDays: 2 })
+    const textOf = (dependency: GanttDependency, id: string) => {
+      const [line] =
+        buildDependencyLines(
+          buildGanttHierarchy(TASKS),
+          [dependency],
+          new Set(),
+        ).get(id) ?? []
+      if (!line) throw new Error(`No line for ${id}`)
+      return line.direction === 'after'
+        ? defaultGanttMessages.dependencyAfter(line.context)
+        : defaultGanttMessages.dependencyBefore(line.context)
+    }
+    expect(textOf(lagged('docs', 'design'), 'docs')).toBe(
+      'Before Design finishes (start-to-finish, 2 days lag) (hidden in Release)',
+    )
+    expect(textOf(lagged('docs', 'design'), 'design')).toBe(
+      'After Docs starts (start-to-finish, 2 days lag) (not scheduled)',
+    )
+    expect(textOf(lagged('qa', 'launch'), 'launch')).toBe(
+      'After a missing task, qa, starts (start-to-finish, 2 days lag; not in this schedule)',
+    )
+  })
+
+  it('leaves out a link whose type is none of the four, and reports it', () => {
+    const unknown = JSON.parse(
+      '{"id":"odd","type":"blocks","predecessorId":"design","successorId":"build"}',
+    ) as GanttDependency
+    const half = typed('start-to-start', { id: 'half', lagDays: 0.5 })
+    const result = uniqueDependencies([unknown, half])
+    expect(result.dependencies.map(({ id }) => id)).toEqual(['half'])
+    expect(result.unknownTypes).toEqual([{ id: 'odd', type: 'blocks' }])
+    expect(result.badLags).toEqual([{ id: 'half', lagDays: 0.5 }])
   })
 })
 

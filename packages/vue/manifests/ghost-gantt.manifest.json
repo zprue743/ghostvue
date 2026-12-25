@@ -4,7 +4,7 @@
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and finish-to-start dependencies (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker, in a day, week, month or quarter scale. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
+  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and dependencies of four types with lag (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker, in a day, week, month or quarter scale. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
   "summary": "Headless Gantt chart with keyboard rows, Edit dates, and bar dragging.",
   "props": [
     {
@@ -299,7 +299,7 @@
       },
       {
         "name": "connector",
-        "description": "A finish-to-start connector between two visible, scheduled tasks, positioned by its from/to day and row custom properties."
+        "description": "A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties."
       },
       {
         "name": "today",
@@ -379,7 +379,7 @@
       },
       {
         "name": "--ghost-gantt-from-day",
-        "description": "Set on connectors: the predecessor's finish edge (or marker centre) in day columns."
+        "description": "Set on connectors: the predecessor's linked edge (or marker centre) in day columns."
       },
       {
         "name": "--ghost-gantt-from-row",
@@ -387,7 +387,7 @@
       },
       {
         "name": "--ghost-gantt-to-day",
-        "description": "Set on connectors: the successor's start edge (or marker centre) in day columns."
+        "description": "Set on connectors: the successor's linked edge (or marker centre) in day columns."
       },
       {
         "name": "--ghost-gantt-to-row",
@@ -457,6 +457,16 @@
         "name": "data-dangling",
         "values": [],
         "description": "Present on a dependency line whose other task is not in tasks."
+      },
+      {
+        "name": "data-type",
+        "values": [
+          "finish-to-start",
+          "start-to-start",
+          "finish-to-finish",
+          "start-to-finish"
+        ],
+        "description": "On connectors: the dependency's type."
       },
       {
         "name": "data-gantt-layer",
@@ -668,7 +678,8 @@
     "gantt/edit-dates",
     "gantt/print-preview",
     "gantt/undo",
-    "gantt/time-scale"
+    "gantt/time-scale",
+    "gantt/dependency-types"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

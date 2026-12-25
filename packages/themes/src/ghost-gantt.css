@@ -707,15 +707,19 @@
     }
 
     /*
-     * An elbow from the predecessor's finish edge to the successor's bar: a
-     * horizontal run along the predecessor's row, then a vertical run with
+     * An elbow from the edge of the predecessor to the edge of the successor
+     * that the type names: a horizontal run along the predecessor's row, then a vertical run with
      * an arrow that stops at the successor's top edge, or at its bottom edge
      * when the successor is in an earlier row. `--_ghost-gantt-up` is 1 for
      * those backwards links and 0 otherwise, so both directions are drawn
      * as supplied without sign(). `--_ghost-gantt-back` is 1 when the
-     * successor starts before the predecessor finishes (days can differ by
-     * half a day at a milestone, hence the large factor): the run then heads
-     * toward the inline start and the vertical run sits at its start side.
+     * successor's edge is before the predecessor's (days can differ by half a
+     * day at a milestone, hence the large factor): the run then heads toward
+     * the inline start and the vertical run sits at its start side.
+     * `--_ghost-gantt-in` moves the vertical run into the successor's bar: from
+     * a start edge toward the inline end, from a finish edge toward the inline
+     * start. So `--_ghost-gantt-tie` makes two finishes on one day a backward
+     * link, whose short run ends inside both bars.
      * The vertical run stops `--_ghost-gantt-ring` short of the successor's
      * edge, so the arrow tip lands outside the outline an invalid or
      * previewing bar draws there (bars paint over connectors).
@@ -729,9 +733,15 @@
         var(--ghost-gantt-from-row) - var(--ghost-gantt-to-row),
         1
       );
+      --_ghost-gantt-in: var(--ghost-space-inset-2xs);
+      --_ghost-gantt-tie: 0;
       --_ghost-gantt-back: clamp(
         0,
-        (var(--ghost-gantt-from-day) - var(--ghost-gantt-to-day)) * 1000,
+        (
+            var(--ghost-gantt-from-day) - var(--ghost-gantt-to-day) +
+              var(--_ghost-gantt-tie)
+          ) *
+          1000,
         1
       );
 
@@ -768,7 +778,7 @@
         (1 - 2 * var(--_ghost-gantt-back)) *
           (
             (var(--ghost-gantt-to-day) - var(--ghost-gantt-from-day)) *
-              var(--_ghost-gantt-day) + var(--ghost-space-inset-2xs)
+              var(--_ghost-gantt-day) + var(--_ghost-gantt-in)
           )
       );
       inset-block-start: calc(
@@ -781,11 +791,21 @@
         var(--_ghost-gantt-list) +
           min(var(--ghost-gantt-from-day), var(--ghost-gantt-to-day)) *
           var(--_ghost-gantt-day) + var(--_ghost-gantt-back) *
-          var(--ghost-space-inset-2xs)
+          var(--_ghost-gantt-in)
       );
       pointer-events: none;
       position: absolute;
       z-index: 0;
+    }
+
+    &
+      > :where([data-part='treegrid'])
+      :where(
+        [data-part='connector'][data-type='finish-to-finish'],
+        [data-part='connector'][data-type='start-to-finish']
+      ) {
+      --_ghost-gantt-in: calc(-1 * var(--ghost-space-inset-2xs));
+      --_ghost-gantt-tie: 0.25;
     }
 
     /*

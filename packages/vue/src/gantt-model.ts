@@ -4,6 +4,7 @@ import type {
   GanttDateFormatter,
   GanttDependency,
   GanttDependencyTextContext,
+  GanttDependencyType,
   GanttEditIntent,
   GanttGestureKind,
   GanttMessages,
@@ -568,23 +569,51 @@ export interface GanttDependencyLine {
   readonly dangling: boolean
 }
 
-/** First dependency per ID, and the IDs repeated after it. */
-export function uniqueDependencies(dependencies: readonly GanttDependency[]): {
-  dependencies: GanttDependency[]
-  duplicateIds: string[]
-} {
+/** Each type's edge of the predecessor and of the successor. */
+const DEPENDENCY_EDGES: Readonly<
+  Record<GanttDependencyType, readonly [from: GanttEdge, to: GanttEdge]>
+> = {
+  'finish-to-start': ['finish', 'start'],
+  'start-to-start': ['start', 'start'],
+  'finish-to-finish': ['finish', 'finish'],
+  'start-to-finish': ['start', 'finish'],
+}
+
+type GanttEdge = 'start' | 'finish'
+
+/** What the chart draws from `dependencies`, and what it had to leave out. */
+export interface GanttDependencyData {
+  /** First dependency per ID, without those of an unknown type. */
+  readonly dependencies: readonly GanttDependency[]
+  readonly duplicateIds: readonly string[]
+  readonly unknownTypes: readonly { id: string; type: string }[]
+  /** Lags that are not whole numbers. They count as 0. */
+  readonly badLags: readonly { id: string; lagDays: number }[]
+}
+
+export function uniqueDependencies(
+  dependencies: readonly GanttDependency[],
+): GanttDependencyData {
   const seen = new Set<string>()
   const unique: GanttDependency[] = []
   const duplicateIds: string[] = []
+  const unknownTypes: { id: string; type: string }[] = []
+  const badLags: { id: string; lagDays: number }[] = []
   for (const dependency of dependencies) {
     if (seen.has(dependency.id)) {
       duplicateIds.push(dependency.id)
       continue
     }
     seen.add(dependency.id)
+    const { id, type, lagDays = 0 } = dependency
+    if (!Object.hasOwn(DEPENDENCY_EDGES, type)) {
+      unknownTypes.push({ id, type })
+      continue
+    }
+    if (!Number.isInteger(lagDays)) badLags.push({ id, lagDays })
     unique.push(dependency)
   }
-  return { dependencies: unique, duplicateIds }
+  return { dependencies: unique, duplicateIds, unknownTypes, badLags }
 }
 
 /**
@@ -636,18 +665,32 @@ export function buildDependencyLines(
 /** Geometry of one connector, in day columns and visible-row indexes. */
 export interface GanttConnectorLayout {
   readonly dependency: GanttDependency
-  /** Day column position of the predecessor's finish edge (or marker centre). */
+  /** Day column position of the predecessor's linked edge (or marker centre). */
   readonly fromDay: number
   readonly fromRow: number
-  /** Day column position of the successor's start edge (or marker centre). */
+  /** Day column position of the successor's linked edge (or marker centre). */
   readonly toDay: number
   readonly toRow: number
 }
 
+/** Where an edge is drawn. A milestone has one date, so one place, for both. */
+function edgeDay(
+  schedule: GanttScheduledDates,
+  edge: GanttEdge,
+  range: GanttRange,
+): number {
+  if (schedule.kind === 'milestone') {
+    return schedule.date.compare(range.start) + 0.5
+  }
+  return edge === 'start'
+    ? schedule.start.compare(range.start)
+    : schedule.finish.compare(range.start) + 1
+}
+
 /**
  * Connectors for links whose endpoints are both visible and scheduled, from
- * the predecessor's finish edge to the successor's start edge. Positions use
- * the unclipped dates, so a connector to a clipped bar points past the range
+ * the predecessor's edge to the successor's edge that the type names. Positions
+ * use the unclipped dates, so a connector to a clipped bar points past the range
  * edge rather than to the clip. Overlapping or backwards links are laid out
  * as supplied.
  */
@@ -676,14 +719,9 @@ export function layoutConnectors(
       toSchedule.kind === 'unscheduled'
     )
       continue
-    const fromDay =
-      fromSchedule.kind === 'span'
-        ? fromSchedule.finish.compare(range.start) + 1
-        : fromSchedule.date.compare(range.start) + 0.5
-    const toDay =
-      toSchedule.kind === 'span'
-        ? toSchedule.start.compare(range.start)
-        : toSchedule.date.compare(range.start) + 0.5
+    const [fromEdge, toEdge] = DEPENDENCY_EDGES[dependency.type]
+    const fromDay = edgeDay(fromSchedule, fromEdge, range)
+    const toDay = edgeDay(toSchedule, toEdge, range)
     result.push({ dependency, fromDay, fromRow, toDay, toRow })
   }
   return result
@@ -753,9 +791,23 @@ function endpointName(context: GanttDependencyTextContext): string {
     : `a missing task, ${context.otherId},`
 }
 
+/** "finish-to-start", or "finish-to-start, 2 days lag". */
+function linkText({ type, lagDays = 0 }: GanttDependency): string {
+  if (lagDays === 0 || !Number.isInteger(lagDays)) return type
+  const days = Math.abs(lagDays)
+  return `${type}, ${String(days)} ${days === 1 ? 'day' : 'days'} ${lagDays > 0 ? 'lag' : 'lead'}`
+}
+
+/** "finishes" or "starts": the edge that the link names at one end. */
+function edgeVerb({ type }: GanttDependency, end: 'from' | 'to'): string {
+  const [from, to] = DEPENDENCY_EDGES[type]
+  return (end === 'from' ? from : to) === 'start' ? 'starts' : 'finishes'
+}
+
 function endpointNotes(context: GanttDependencyTextContext): string {
-  if (!context.other) return ' (finish-to-start; not in this schedule)'
-  let notes = ' (finish-to-start)'
+  const link = linkText(context.dependency)
+  if (!context.other) return ` (${link}; not in this schedule)`
+  let notes = ` (${link})`
   if (effectiveSchedule(context.other).kind === 'unscheduled') {
     notes += ' (not scheduled)'
   }
@@ -796,9 +848,9 @@ export const defaultGanttMessages: GanttMessages = {
   },
   quarter: (quarter) => `Q${String(quarter)}`,
   dependencyBefore: (context) =>
-    `Before ${endpointName(context)} starts${endpointNotes(context)}`,
+    `Before ${endpointName(context)} ${edgeVerb(context.dependency, 'to')}${endpointNotes(context)}`,
   dependencyAfter: (context) =>
-    `After ${endpointName(context)} finishes${endpointNotes(context)}`,
+    `After ${endpointName(context)} ${edgeVerb(context.dependency, 'from')}${endpointNotes(context)}`,
   changedDuringEdit: (task, gesture, format) =>
     `${task.title} changed to ${briefDates(effectiveSchedule(task), format)}. ${gestureWord(gesture)} canceled.`,
   editorRefreshed: (task, format) =>

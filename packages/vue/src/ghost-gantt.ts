@@ -70,18 +70,27 @@ export interface GanttTaskAttrs {
     string | number | boolean | null | undefined
 }
 
-/** The only dependency type in the first delivery. Explicit, never implied. */
-export type GanttDependencyType = 'finish-to-start'
+/** Which edge of the predecessor is linked to which edge of the successor. */
+export type GanttDependencyType =
+  'finish-to-start' | 'start-to-start' | 'finish-to-finish' | 'start-to-finish'
 
 /** One app-owned link between two tasks. */
 export interface GanttDependency {
   /** Unique, stable ID. */
   readonly id: string
   readonly type: GanttDependencyType
-  /** Task that must finish first. May name a task that is not in `tasks`. */
+  /** Task that comes first. May name a task that is not in `tasks`. */
   readonly predecessorId: GanttTaskId
-  /** Task that starts after it. May name a task that is not in `tasks`. */
+  /** Task that depends on it. May name a task that is not in `tasks`. */
   readonly successorId: GanttTaskId
+  /**
+   * Whole calendar days added to the link. Positive is lag, negative is lead.
+   * With 0, a finish-to-start successor starts the day after the finish, and
+   * the two dates of any other type are the same day. Text only: the chart
+   * never checks or moves a date by it.
+   * @default 0
+   */
+  readonly lagDays?: number
 }
 
 /** Inclusive visible date range of the timeline. App-owned. */
@@ -249,8 +258,8 @@ export interface GhostGanttProps {
   /** App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated. */
   tasks: readonly GanttTask[]
   /**
-   * Finish-to-start links, rendered as supplied, including overlapping and
-   * dangling dependencies.
+   * Links between tasks, rendered as supplied, including overlapping and
+   * dangling dependencies. A link whose `type` is unknown is left out.
    * @default []
    */
   dependencies?: readonly GanttDependency[]

@@ -2059,6 +2059,44 @@ describe('GhostGantt messages and diagnostics', () => {
     expect(edit?.getAttribute('aria-label')).toBe('Edit dates for Design task')
   })
 
+  it('shows a link of any type, and leaves out an unknown one with a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = mountGantt({
+      attrs: {
+        dependencies: [
+          {
+            ...link('ss', 'design', 'build'),
+            type: 'start-to-start',
+            lagDays: 2,
+          },
+          { ...link('half', 'build', 'review'), lagDays: 0.5 },
+          JSON.parse(
+            '{"id":"odd","type":"blocks","predecessorId":"review","successorId":"launch"}',
+          ) as GanttDependency,
+        ],
+      },
+    })
+    const connectors = document.querySelectorAll('[data-part="connector"]')
+    expect(
+      [...connectors].map((element) => element.getAttribute('data-type')),
+    ).toEqual(['start-to-start', 'finish-to-start'])
+    const text = (title: string) =>
+      row(title).querySelector('[data-part="dependencies"]')?.textContent.trim()
+    expect(text('Design')).toBe(
+      'Before Build starts (start-to-start, 2 days lag)',
+    )
+    expect(text('Build')).toBe(
+      'After Design starts (start-to-start, 2 days lag) Before Review starts (finish-to-start)',
+    )
+    expect(text('Launch')).toBe('')
+    harness.tasks.value = [...TASKS]
+    const messages = warn.mock.calls.map((call) => String(call[0]))
+    expect(messages).toEqual([
+      expect.stringMatching(/GHOST079.*"odd" has the type "blocks"/),
+      expect.stringMatching(/GHOST080.*"half" has lagDays 0.5/),
+    ])
+  })
+
   it('warns once for a missing name, bad data, and a missing empty slot', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const tasks: GanttTask[] = [

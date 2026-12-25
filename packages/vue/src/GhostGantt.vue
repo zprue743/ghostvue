@@ -348,15 +348,25 @@ if (process.env.NODE_ENV !== 'production') {
   })
   watch(
     [gantt.hierarchy, gantt.dependencyProblems],
-    ([hierarchy, duplicateDependencies]) => {
+    ([hierarchy, dependencies]) => {
       for (const id of hierarchy.problems.duplicateIds) {
         warnOnce(`task:${id}`, () => {
           logGhostCode('GHOST046', { kind: 'task', id })
         })
       }
-      for (const id of duplicateDependencies) {
+      for (const id of dependencies.duplicateIds) {
         warnOnce(`dependency:${id}`, () => {
           logGhostCode('GHOST046', { kind: 'dependency', id })
+        })
+      }
+      for (const { id, type } of dependencies.unknownTypes) {
+        warnOnce(`dependency-type:${id}`, () => {
+          logGhostCode('GHOST079', { id, type })
+        })
+      }
+      for (const { id, lagDays } of dependencies.badLags) {
+        warnOnce(`dependency-lag:${id}`, () => {
+          logGhostCode('GHOST080', { id, lagDays: String(lagDays) })
         })
       }
       for (const { id, parentId } of hierarchy.problems.missingParents) {
@@ -659,6 +669,7 @@ defineExpose<GanttExposed>({
           v-for="connector in gantt.connectors.value"
           :key="connector.dependency.id"
           data-part="connector"
+          :data-type="connector.dependency.type"
           :style="{
             '--ghost-gantt-from-day': String(connector.fromDay),
             '--ghost-gantt-from-row': String(connector.fromRow),
