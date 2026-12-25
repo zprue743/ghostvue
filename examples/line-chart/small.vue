@@ -226,6 +226,13 @@ const trends = [
   cursor: pointer;
 }
 
+/* Large text in a narrow container wraps the readout, so its band is taller. */
+@container (max-width: 16rem) {
+  .line-chart-demo [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 3.75rem;
+  }
+}
+
 /* The readout sits in its band above the plot and follows the guide line. */
 .line-chart-demo [data-part='readout'] {
   background: var(--ghost-surface-bg, Canvas);
@@ -335,10 +342,15 @@ const trends = [
 }
 /* Less room for the axes and the readout, and fewer scan labels. */
 .small-charts [data-part='root'] {
-  --ghost-line-chart-readout-band-height: 34px;
-  --ghost-line-chart-tick-spacing: 80px;
-  --ghost-line-chart-x-axis-height: 24px;
-  --ghost-line-chart-y-axis-width: 28px;
+  --ghost-line-chart-readout-band-height: 2.125rem;
+  --ghost-line-chart-tick-spacing: 5rem;
+  --ghost-line-chart-x-axis-height: 1.5rem;
+  --ghost-line-chart-y-axis-width: 1.75rem;
+}
+@container (max-width: 13rem) {
+  .small-charts [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 2.75rem;
+  }
 }
 .small-charts .line-chart-demo [data-part='plot'] {
   block-size: 10rem;

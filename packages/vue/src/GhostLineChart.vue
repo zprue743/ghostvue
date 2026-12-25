@@ -138,7 +138,7 @@ const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
 
 // ---- Size, geometry and direction ------------------------------------------------------
 
-const { size, geometry, dir } = useChartMeasurement({
+const { size, geometry, dir, measure } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
@@ -149,6 +149,8 @@ const { size, geometry, dir } = useChartMeasurement({
 const layoutMode = computed(() =>
   size.value.width < props.narrowBelow ? 'narrow' : 'wide',
 )
+// A stylesheet can size labels per `data-layout`, which no resize would report.
+watch(layoutMode, measure, { flush: 'post' })
 const showDirectLabels = computed(
   () =>
     props.directLabels === 'always' ||
@@ -160,10 +162,11 @@ const TITLE_SIZE = 16
 
 const frame = computed(() => {
   const base = geometry.value
+  const titleSize = TITLE_SIZE * base.textScale
   const withTitles: LineChartGeometry = {
     ...base,
-    yAxisWidth: base.yAxisWidth + (props.yLabel ? TITLE_SIZE : 0),
-    xAxisHeight: base.xAxisHeight + (props.xLabel ? TITLE_SIZE : 0),
+    yAxisWidth: base.yAxisWidth + (props.yLabel ? titleSize : 0),
+    xAxisHeight: base.xAxisHeight + (props.xLabel ? titleSize : 0),
   }
   const { width, height } = size.value
   const regionHeight = Math.max(
@@ -175,6 +178,7 @@ const frame = computed(() => {
     props.yDomain,
     regionHeight,
     referenceLines.value,
+    base.textScale,
   )
   const layout = createFrame({
     width,
@@ -310,6 +314,7 @@ const openedKey = computed(() =>
 const drawing = computed(() => {
   const { layout, scale } = frame.value
   const { region } = layout
+  const { textScale } = geometry.value
   const idx = index.value
   const centers = markers.value
   const rtl = layout.dir === 'rtl'
@@ -384,7 +389,7 @@ const drawing = computed(() => {
     : []
   const placed = placeDirectLabels(
     labelInputs,
-    DIRECT_LABEL_LINE_HEIGHT,
+    DIRECT_LABEL_LINE_HEIGHT * textScale,
     region.top,
     regionBottom,
   )
@@ -402,12 +407,12 @@ const drawing = computed(() => {
     yTickX: px(rtl ? regionRight + 6 : region.left - 6),
     yTickAnchor: rtl ? 'start' : 'end',
     yTicks,
-    xTickY: px(regionBottom + 16),
+    xTickY: px(regionBottom + 16 * textScale),
     xTicks,
     baselineY: px(layout.y(baselineValue).y),
     yTitle: props.yLabel
       ? {
-          x: px(rtl ? layout.width - 10 : 10),
+          x: px(rtl ? layout.width - 10 * textScale : 10 * textScale),
           y: px(region.top + region.height / 2),
           rotate: rtl ? 90 : -90,
         }
@@ -415,11 +420,16 @@ const drawing = computed(() => {
     xTitle: props.xLabel
       ? {
           x: px(region.left + region.width / 2),
-          y: px(regionBottom + 16 + TITLE_SIZE),
+          y: px(regionBottom + (16 + TITLE_SIZE) * textScale),
         }
       : undefined,
     labelAnchor: rtl ? 'end' : 'start',
-    references: layoutReferenceLines(referenceLines.value, scale, layout),
+    references: layoutReferenceLines(
+      referenceLines.value,
+      scale,
+      layout,
+      textScale,
+    ),
     referenceLabelX: px(
       rtl
         ? regionRight - REFERENCE_LABEL_GAP

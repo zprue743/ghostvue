@@ -58,12 +58,9 @@ unresolvedQuestions: []
 > caption. One prop, two types and one message member are added. See the
 > [Reference lines amendment](#line-chart-reference-lines-amendment).
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): axis areas and label positions follow the label font size,
-> and the geometry variables also take `rem`. See [Text
-> size](#line-chart-text-size). Until it ships, those lengths are fixed pixels,
-> so axis labels overlap at 200% text size.
+> **Amendment (approved 2026-12-25, implemented):** axis areas and label
+> positions follow the label font size, and the geometry variables also take
+> `rem`. See [Text size](#line-chart-text-size).
 
 > **Additions (approved 2026-12-25, being implemented one at a time):** irregular point spacing,
 > areas and steps, bands and marked points, a legend that hides series, linked
@@ -575,15 +572,16 @@ adds Tab stops between the chart and the content after it.
 
 ### RTL {#line-chart-rtl}
 
-With `dir="rtl"` the plot mirrors, as [Gantt](/specs/gantt#gantt-keyboard)
-does ([L16](#line-chart-decisions)): the first point is at the right, the y
-axis and its ticks are at the right, direct labels sit to the left of the line
-ends, and the readout's `data-side` flips. Right Arrow and Left Arrow swap, so
-Left Arrow moves to the next point; Home and End stay logical (first and last
-point). The legend and table follow the document direction. Without an
-explicit `dir`, server markup is LTR and the browser reads the root's
-computed `direction` after mount; applications with RTL server rendering pass
-`dir` so the first render matches.
+With `dir="rtl"` the plot mirrors, as [Gantt](/specs/gantt#gantt-keyboard) does
+([L16](#line-chart-decisions)): the first point is at the right, the y axis and
+its ticks are at the right, direct labels sit to the left of the line ends, and
+the readout's `data-side` flips. Right Arrow and Left Arrow swap, so Left Arrow
+moves to the next point; Home and End stay logical (first and last point). The
+legend and table follow the document direction. Without an explicit `dir`,
+server markup is LTR and the browser reads the root's computed `direction` after
+mount, when the plot is measured, and when the `dir` attribute of the root or an
+ancestor changes; applications with RTL server rendering pass `dir` so the first
+render matches.
 
 ### Focus behavior {#line-chart-focus}
 
@@ -996,9 +994,9 @@ fixture) and the bundle budget. The bundle budget is the `pnpm size` entry
 10%, rounded up to the next 100 bytes). The prototype's 2,615 bytes are not
 representative of the full component, so 10,000 bytes is a review threshold,
 not a measured budget: an implementation whose entry exceeds it needs a
-maintainer-approved amendment to this section. The entry is 12,400 bytes
-today. The [text size](#line-chart-text-size) rule may raise it to at most
-12,800 bytes (a prototype measured 12.57 kB).
+maintainer-approved amendment to this section. The entry is 13,000 bytes
+today, for the [text size](#line-chart-text-size) rule and irregular point
+spacing.
 
 ## Composition
 
@@ -2313,10 +2311,10 @@ instead. The chart never drops or averages points itself.
 
 ### Size {#line-chart-additions-size}
 
-The entry `@ghostvue/vue:GhostLineChart` is 12,400 bytes, and the text size rule
-may take it to 12,800. These additions are estimated at 2 to 2.5 kB. Approval
-raises the review threshold to 15,500 bytes. The export functions get an entry of
-their own, at most 2,500 bytes. The whole package needs a higher total too: it has
+The entry `@ghostvue/vue:GhostLineChart` was 12,800 bytes with the text
+size rule. These additions are estimated at 2 to 2.5 kB. Approval raises
+the review threshold to 15,500 bytes. The export functions get an entry of their
+own, at most 2,500 bytes. The whole package needs a higher total too: it has
 less than 1 kB left. The features are built and measured one at a time, in the
 order of the table above, so work can stop at the threshold.
 

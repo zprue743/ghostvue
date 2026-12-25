@@ -245,7 +245,9 @@ color inside it, and set the drawing to `CanvasText` under
 `@media (forced-colors: active)`. They carry a complete stylesheet to copy.
 
 The chart reads the `--ghost-bar-chart-*` lengths below from the root once per
-measurement, in pixels, and sets `--ghost-bar-chart-readout-x` on the readout.
+measurement, in `px` or `rem`, and sets `--ghost-bar-chart-readout-x` on the
+readout. The defaults fit 12-pixel labels and grow with the tick labels' font
+size. A length you set is used as written: set it in `rem` to make it grow too.
 
 <!-- @generated docs-api:styling/ghost-bar-chart begin -->
 
@@ -315,7 +317,8 @@ The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria
 ## RTL and server rendering {#rtl-ssr}
 
 With `dir="rtl"`, columns run from right to left, and rows grow from the right.
-Without `dir`, the chart reads the root's computed direction after mount.
+Without `dir`, the chart reads the root's computed direction after mount and
+follows later changes of a `dir` attribute above it.
 
 Server rendering lays out at `initialSize` (`640 × 320` by default), and the
 first client render matches it, so markup hydrates without mismatches. After

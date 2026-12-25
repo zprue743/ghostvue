@@ -89,18 +89,25 @@ export interface LineChartGeometry {
   readonly directLabelWidth: number
   readonly tickSpacing: number
   readonly readoutBandHeight: number
+  /** Tick label size over `LABEL_SIZE`, at least 1. Scales what labels need. */
+  readonly textScale: number
 }
 
-export const DEFAULT_GEOMETRY: LineChartGeometry = {
-  yAxisWidth: 40,
-  xAxisHeight: 28,
-  directLabelWidth: 96,
-  tickSpacing: 56,
-  readoutBandHeight: 40,
+function defaultGeometry(textScale: number): LineChartGeometry {
+  return {
+    yAxisWidth: 40 * textScale,
+    xAxisHeight: 28 * textScale,
+    directLabelWidth: 96 * textScale,
+    tickSpacing: 56 * textScale,
+    readoutBandHeight: 40 * textScale,
+    textScale,
+  }
 }
+
+export const DEFAULT_GEOMETRY = /* @__PURE__ */ defaultGeometry(1)
 
 export const GEOMETRY_PROPERTIES: Readonly<
-  Record<keyof LineChartGeometry, string>
+  Record<Exclude<keyof LineChartGeometry, 'textScale'>, string>
 > = {
   yAxisWidth: '--ghost-line-chart-y-axis-width',
   xAxisHeight: '--ghost-line-chart-x-axis-height',
@@ -112,8 +119,10 @@ export const GEOMETRY_PROPERTIES: Readonly<
 /** Reads the geometry properties; see `readLengths`. */
 export function readGeometry(
   read: (property: string) => string,
+  textScale: number,
+  rem: number,
 ): LineChartGeometry {
-  return readLengths(GEOMETRY_PROPERTIES, DEFAULT_GEOMETRY, read)
+  return readLengths(GEOMETRY_PROPERTIES, defaultGeometry(textScale), read, rem)
 }
 
 // ---- Series cues -----------------------------------------------------------------------
@@ -144,6 +153,7 @@ export function computeYScale(
   fixedDomain: readonly [number, number] | undefined,
   height: number,
   referenceLines: readonly LineChartReferenceLine[] = [],
+  textScale = 1,
 ): ChartScale {
   let min = Infinity
   let max = -Infinity
@@ -169,7 +179,7 @@ export function computeYScale(
     { min, max, integers },
     fixedDomain,
     height,
-    Y_TICK_PIXELS,
+    Y_TICK_PIXELS * textScale,
   )
 }
 
@@ -504,9 +514,6 @@ export function keepReferenceLines(
 
 /** Space between a reference line and its label, and the region edge and the label. */
 export const REFERENCE_LABEL_GAP = 4
-const HALF_LABEL = DIRECT_LABEL_LINE_HEIGHT / 2
-/** From a line to the center of the label beside it. */
-const LABEL_OFFSET = REFERENCE_LABEL_GAP + HALF_LABEL
 
 /** One drawn reference line, in frame pixels. */
 export interface LineChartReferenceLayout {
@@ -535,7 +542,12 @@ export function layoutReferenceLines(
   lines: readonly LineChartReferenceLine[],
   { fixed, domain: [low, high] }: ChartScale,
   { region, y }: Pick<LineChartFrame, 'region' | 'y'>,
+  textScale = 1,
 ): LineChartReferenceLayout[] {
+  const lineHeight = DIRECT_LABEL_LINE_HEIGHT * textScale
+  const halfLabel = lineHeight / 2
+  // From a line to the center of the label beside it.
+  const offset = REFERENCE_LABEL_GAP + halfLabel
   const drawn = lines.flatMap(({ value, label }, index) =>
     fixed && (value < low || value > high)
       ? []
@@ -543,19 +555,18 @@ export function layoutReferenceLines(
   )
   const sorted = [...drawn].sort((a, b) => a.y - b.y)
   // The highest center that clears the region top and the label before it.
-  let highest = region.top + HALF_LABEL
+  let highest = region.top + halfLabel
   sorted.forEach((line, rank) => {
-    const above = line.y - LABEL_OFFSET
-    line.labelY =
-      above >= highest ? above : Math.max(line.y + LABEL_OFFSET, highest)
-    if (line.labelY > region.top + region.height - HALF_LABEL) {
+    const above = line.y - offset
+    line.labelY = above >= highest ? above : Math.max(line.y + offset, highest)
+    if (line.labelY > region.top + region.height - halfLabel) {
       let limit = (line.labelY = above)
       for (const placed of sorted.slice(0, rank).reverse()) {
-        limit -= DIRECT_LABEL_LINE_HEIGHT
+        limit -= lineHeight
         limit = placed.labelY = Math.min(placed.labelY, limit)
       }
     }
-    highest = line.labelY + DIRECT_LABEL_LINE_HEIGHT
+    highest = line.labelY + lineHeight
   })
   return drawn
 }

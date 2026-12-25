@@ -1,6 +1,7 @@
 import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { axeScan, expectNoAxeViolations } from '../support/axe'
+import { doubleTextSize, expectChartTextFits } from '../support/chart-text'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
@@ -402,6 +403,35 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       ).toBe(true)
+    }
+  })
+
+  test('labels, readouts and bars fit at 200% text size in every example', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await doubleTextSize(page)
+    for (const width of [375, 960]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const id of [
+        'bar-chart/findings-by-status',
+        'bar-chart/severity-rows',
+      ] as const) {
+        const preview = await waitForExamplePreview(page, playgroundUrl, id)
+        const charts = preview.locator('[data-ghost-bar-chart]')
+        await expect(charts.first()).toBeVisible()
+        for (const chart of await charts.all()) {
+          await test.step(`${id} at ${String(width)} pixels`, async () => {
+            await expectChartTextFits(page, chart)
+            // Labels must not take all of the room the bars need. Bars have an
+            // outline, so even a short one shows.
+            const region = await chart.getByRole('grid').boundingBox()
+            expect(region?.width).toBeGreaterThan(24)
+            expect(region?.height).toBeGreaterThan(100)
+            await expect(chart.locator('[data-part="bar"]')).not.toHaveCount(0)
+          })
+        }
+      }
     }
   })
 

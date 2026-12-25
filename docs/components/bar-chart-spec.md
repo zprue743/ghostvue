@@ -48,12 +48,9 @@ unresolvedQuestions: []
 > [Decisions for review](#bar-chart-decisions) as written; see
 > [Approval](#approval).
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): axis areas and label positions follow the label font size,
-> and the geometry variables also take `rem`. See [Text
-> size](#bar-chart-text-size). Until it ships, those lengths are fixed pixels,
-> so axis labels overlap at 200% text size and the readout can cover the legend.
+> **Amendment (approved 2026-12-25, implemented):** axis areas and label
+> positions follow the label font size, and the geometry variables also take
+> `rem`. See [Text size](#bar-chart-text-size).
 
 > **Additions (approved 2026-12-25, not implemented):** grouped and percent
 > layouts, value labels, reference lines and bands, a legend that hides series,
@@ -262,7 +259,7 @@ Every generic parameter above defaults to its base type, as in the line chart.
 | `totals`          | `boolean`                                                                               | `true`                        | Shows the total at each point in cell names, the readout and the table. No effect with one series. Turn it off when a sum has no meaning. |
 | `formatValue`     | `(value: number, observation?: BarChartMeasuredObservation<TSeries, TPoint>) => string` | `Intl.NumberFormat(locale)`   | Text for cells, readout, table, totals and value ticks. `observation` is `undefined` for totals and ticks.                                |
 | `locale`          | `string`                                                                                | `'en-US'`                     | Locale of the default formatter.                                                                                                          |
-| `dir`             | `'ltr' \| 'rtl'`                                                                        | `undefined`                   | As in the line chart: read from the computed `direction` in the browser when omitted.                                                     |
+| `dir`             | `'ltr' \| 'rtl'`                                                                        | `undefined`                   | As in the line chart: when omitted, read from the computed `direction` in the browser, and again when a `dir` attribute above changes.    |
 | `activatable`     | `boolean \| ((observation) => boolean)`                                                 | `false`                       | Which measured values can be activated. Synchronous, no side effects.                                                                     |
 | `openedPoint`     | `BarChartPointRef`                                                                      | —                             | Marks the opened cell and table button with `aria-current="true"` and `data-opened`.                                                      |
 | `valuesTable`     | `'toggle' \| 'visible'`                                                                 | `'toggle'`                    | Table behind a disclosure button, or always shown.                                                                                        |

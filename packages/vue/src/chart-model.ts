@@ -28,22 +28,32 @@ export function at<T>(list: readonly T[], index: number): T {
 
 // ---- Geometry --------------------------------------------------------------------------
 
+/** Label font size, in pixels, that every default length is set for. */
+export const LABEL_SIZE = 12
+
 /**
- * Reads pixel lengths from computed style values. A missing or unparseable
- * value keeps its default, so a page without the variables lays out exactly
- * as the server did. Only plain pixel lengths are read.
+ * Reads lengths from computed style values, in pixels, plain numbers or
+ * `rem`. A missing or unparseable value keeps its default, so a page without
+ * the variables lays out exactly as the server did.
+ *
+ * A custom property's computed value is the text the author wrote, so `rem` is
+ * converted here, by `rem` pixels.
  */
-export function readLengths<Name extends string>(
+export function readLengths<
+  Name extends string,
+  Lengths extends Readonly<Record<Name, number>>,
+>(
   properties: Readonly<Record<Name, string>>,
-  defaults: Readonly<Record<Name, number>>,
+  defaults: Lengths,
   read: (property: string) => string,
-): Record<Name, number> {
-  const lengths = { ...defaults } as Record<Name, number>
+  rem: number,
+): Lengths {
+  const lengths: Record<string, number> = { ...defaults }
   for (const name of Object.keys(properties) as Name[]) {
-    const match = /^(\d+(?:\.\d+)?)(?:px)?$/.exec(read(properties[name]).trim())
-    if (match) lengths[name] = Number(match[1])
+    const match = /^(\d*\.?\d+)(px|rem)?$/.exec(read(properties[name]).trim())
+    if (match) lengths[name] = Number(match[1]) * (match[2] === 'rem' ? rem : 1)
   }
-  return lengths
+  return lengths as Lengths
 }
 
 /** Press tolerance: pointer down and up within this many CSS pixels. */
