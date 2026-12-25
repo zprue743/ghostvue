@@ -41,8 +41,8 @@ unresolvedQuestions: []
 # GhostReasoning specification
 
 > [!NOTE]
-> **Status:** Proposed. Nothing is built until a maintainer approves this
-> contract. Rules are numbered R1 to R8 so tests and reviews can cite them.
+> **Status:** Proposed. Nothing is built until a maintainer approves
+> this contract. Rules are numbered R1 to R8 so tests and reviews can cite them.
 
 ## Purpose and user problems
 
@@ -140,10 +140,10 @@ custom markup gets the same policy. `toggle()` counts as the reader's choice.
 ### Open policy
 
 - **R1. First state.** With `open` and `defaultOpen` omitted, the disclosure
-  starts open when `status` is `streaming` and closed when it is `complete`. A restored
-  conversation therefore starts with everything closed. Mounting emits nothing.
-  `defaultOpen` replaces only this first state. It is not the reader's choice, so
-  R2 and R3 still apply.
+  starts open when `status` is `streaming` and closed when it is `complete`. A
+  restored conversation therefore starts with everything closed. Mounting emits
+  nothing. `defaultOpen` replaces only this first state. It is not the reader's
+  choice, so R2 and R3 still apply.
 - **R2. Completing closes it.** When `status` changes from `streaming` to
   `complete`, an open disclosure closes, unless `collapseOnComplete` is `false`,
   the reader has made a choice (R4), or focus is inside the content (R5).
@@ -151,10 +151,13 @@ custom markup gets the same policy. `toggle()` counts as the reader's choice.
   `streaming`, a closed disclosure opens, unless the reader has made a choice.
 - **R4. The reader's choice wins.** Toggling with the button ends the automatic
   behavior for this instance, in both directions, until it unmounts. With `open`
-  bound, a value the parent changes to something the component did not just
-  request counts as a choice too, so an "Expand all" button in the app is
-  respected. Give each instance the key of its message, so one message's choice
-  is never applied to another.
+  bound, a change of its value that the component did not request counts as a
+  choice too. A request is what the last `update:open` asked for, and it lapses
+  after the next render update. When the parent changes `open` and `status`
+  together, `open` is handled first. Setting `open` to the value it already has
+  is not a change, so an "Expand all" button also turns `collapseOnComplete`
+  off. Give each instance the key of its message, so one message's choice is
+  never applied to another.
 - **R5. Focus is never hidden.** If focus is inside the content at the moment of
   completion, the disclosure stays open. It does not close later when focus
   leaves; the reader closes it.
@@ -171,9 +174,11 @@ state.
 - **R7. No button without content.** Until the default slot has content, the
   component renders the label as plain text, with no button and no content
   element, so there is no control that opens nothing. The rule for "empty" is
-  the one `GhostCodeBlock` uses: no slot, or only comments and whitespace. Once
-  content has rendered, the button stays until unmount even if the content is
-  removed again, so focus on it is not lost.
+  the one `GhostCodeBlock` uses: no slot, or only comments and whitespace. An
+  empty element such as a `<ul>` counts as content, so put the `v-if` on it. A
+  message without any reasoning leaves the component out. Once content has
+  rendered, the button stays until unmount even if the content is removed again,
+  so focus on it is not lost.
 
 ### Async behavior
 
@@ -205,8 +210,8 @@ is a `<div>` without a role. The button's name is the visible label. No
 
 ### Focus behavior
 
-The component never moves focus. The button is the same element in both statuses,
-so a label that changes on completion does not move or drop focus.
+The component never moves focus. The button is the same element in both
+statuses, so a label that changes on completion does not move or drop focus.
 
 ### Assistive technology expectations
 
@@ -265,7 +270,7 @@ pointers.
 
 ## Performance
 
-One watcher on `status`. Streaming re-renders the slot only.
+One watcher on `status` and `open`. Streaming re-renders the slot only.
 
 Closing makes the page shorter. In a log that follows new messages, the
 [scroll area](/specs/scroll-area#stick-to-bottom) stays at the bottom. In a log
@@ -288,7 +293,7 @@ the message to `streaming` when the first summary arrives.
     <template v-if="message.seconds" #label>
       Worked for {{ message.seconds }} seconds
     </template>
-    <ul>
+    <ul v-if="message.summaries.length">
       <li v-for="step in message.summaries" :key="step.id">{{ step.text }}</li>
     </ul>
   </GhostReasoning>

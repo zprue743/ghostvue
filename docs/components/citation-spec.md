@@ -41,8 +41,8 @@ unresolvedQuestions: []
 # GhostCitation specification
 
 > [!NOTE]
-> **Status:** Proposed. Nothing is built until a maintainer approves this
-> contract. Rules are numbered C1 to C9 so tests and reviews can cite them.
+> **Status:** Proposed. Nothing is built until a maintainer approves
+> this contract. Rules are numbered C1 to C9 so tests and reviews can cite them.
 
 ## Purpose and user problems
 
@@ -55,15 +55,15 @@ of its title and description on hover and keyboard focus.
 
 [`GhostHoverCard`](/specs/hover-card) with a link trigger already gives the
 preview, its timing and its keyboard rules. Built by hand on top of it, the
-marker usually goes wrong in three ways: ten links on the page are all named "1",
-a touch user has no way to see the title, and a model-written `javascript:`
+marker usually goes wrong in three ways: ten links on the page are all named
+"1", a touch user has no way to see the title, and a model-written `javascript:`
 address becomes a working link. This component fixes the name, the destination
 and the missing-data cases.
 
 ## Non-goals
 
-- **The list of sources.** The app renders it as a normal list. It is where touch
-  readers find the titles ([C8](#mobile-and-touch)).
+- **The list of sources.** The app renders it as a normal list. It is where
+  touch readers find the titles ([C8](#mobile-and-touch)).
 - **Finding citations in text.** The app or its markdown renderer turns `[1]`
   into a component. `v-html` output cannot contain components.
 - **Fetching titles or descriptions.** The app passes what it has.
@@ -90,7 +90,7 @@ and the missing-data cases.
 interface GhostCitationSource {
   index: number | string
   title: string | undefined
-  /** Host name without a leading `www.`; undefined for a link on this site. */
+  /** Host the address names, without a leading `www.`; undefined for a relative address. */
   host: string | undefined
 }
 
@@ -112,8 +112,8 @@ A consumer `aria-label` replaces the default name.
 Exports from `@ghostvue/vue`: `GhostCitation` and the types
 `GhostCitationProps`, `GhostCitationSource`, `GhostCitationMessages`,
 `GhostCitationSlots` and `GhostCitationExposed`. `@ghostvue/themes` exports a
-themed `GhostCitation` with the same API. There is no composable: a custom marker
-is a `GhostHoverCard` with a link trigger.
+themed `GhostCitation` with the same API. There is no composable: a custom
+marker is a `GhostHoverCard` with a link trigger.
 
 ### v-model contracts
 
@@ -141,12 +141,15 @@ Exposed: `element` (the link), `focus(options?)` and `blur()`.
   Click, `Enter`, middle click, the context menu and "copy link" are the
   browser's own. The preview never delays or replaces them.
 - **C2. Only web addresses are linked.** Citation addresses often come from a
-  model or a search result. `href` is resolved with the URL parser, and only
-  `http:` and `https:` results are linked, which covers relative addresses and
-  fragments. For anything else, including `javascript:`, `data:` and text the
-  parser rejects, the marker renders as a `<span>` with the same visible text and
-  the title as visually hidden text, with no link and no preview, and development
-  logs a warning. The check runs the same way on the server.
+  model or a search result. `href` is resolved with the URL parser against a
+  fixed placeholder address, never the current page, and only `http:` and
+  `https:` results are linked. Relative addresses and fragments pass, and the
+  server and the browser always agree. For anything else, including
+  `javascript:`, `data:` and text the parser rejects, the marker renders as a
+  `<span>` with the same visible text, no link and no preview, and development
+  logs a warning. The title, or a consumer `aria-label`, becomes visually hidden
+  text there, because an element without a role cannot take a name. `focus()`
+  and `blur()` do nothing.
 
 ### Preview
 
@@ -155,12 +158,15 @@ Exposed: `element` (the link), `focus(options?)` and `blur()`.
   plain link with no `aria-haspopup`, `aria-expanded` or `aria-controls`.
 - **C4. The host is always shown.** The default preview has the title, the
   description and the host the link really goes to, so a title cannot pass for
-  another site. A link on this site shows no host.
+  another site. A relative address shows no host. An absolute one always does,
+  also when it points to the current site, because the server cannot tell.
 - **C5. Late data keeps the link.** When a title arrives later, or `href`
-  changes, the same `<a>` element is kept, so focus is not lost.
+  changes to another linked address, the same `<a>` element is kept, so focus is
+  not lost. If the link already has focus or the pointer at that moment, the
+  preview opens the next time it gets either.
 
-Opening and closing follow `GhostHoverCard` with its default delays: after 700 ms
-of hover or focus, and 300 ms after both have left.
+Opening and closing follow `GhostHoverCard` with its default delays: after 700
+ms of hover or focus, and 300 ms after both have left.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -244,9 +250,9 @@ open.
 
 ### Mobile and touch
 
-- **C8. Touch needs a source list.** A tap follows the link and shows no preview.
-  The documentation therefore requires a visible list of sources with full
-  titles for any page that cites, and the example has one. Fragment links
+- **C8. Touch needs a source list.** A tap follows the link and shows no
+  preview. The documentation therefore requires a visible list of sources with
+  full titles for any page that cites, and the example has one. Fragment links
   (`#source-1`) are a good choice where readers should see the entry before
   leaving the page.
 - On coarse pointers the recipe enlarges the marker's target with padding that
@@ -261,7 +267,10 @@ no document listeners and no preview elements.
 ## Composition
 
 `GhostHoverCard` and its parts, the `rel` handling of `GhostLink`, and
-`useGhostId`. Neither component changes.
+`useGhostId`. Neither component changes. The hover card's trigger always sets
+its dialog attributes, so the citation gives it one internal link component as
+`as` in every state, and that component leaves the attributes out when there is
+no preview. This is also what keeps the element for C5.
 
 ```vue
 <p>
@@ -294,7 +303,8 @@ no document listeners and no preview elements.
 | C9    | The preview covers the page after the reply is re-rendered.   | Browser test that removes a citation while its preview is open.                        |
 
 **C9. Removal closes it.** A citation that unmounts, or loses its preview data
-while open, leaves no preview behind.
+while open, leaves no preview behind. Losing the data closes the preview's state
+too, so it does not come back by itself when the data returns.
 
 - SSR and hydration with and without a preview, and for C2.
 - axe with the preview open and closed, right-to-left, forced colors, in
@@ -308,8 +318,8 @@ while open, leaves no preview behind.
 
 `docs/components/citation.md` with a cited paragraph and its source list, a
 custom preview, sources without titles, and a citation inside a chat message. It
-explains C2 and C8, and how a markdown renderer that outputs Vue nodes maps `[1]`
-to the component.
+explains C2 and C8, and how a markdown renderer that outputs Vue nodes maps
+`[1]` to the component.
 
 ## Compatibility and release impact
 

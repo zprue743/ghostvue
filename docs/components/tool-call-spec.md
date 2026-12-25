@@ -41,8 +41,9 @@ unresolvedQuestions: []
 # GhostToolCall specification
 
 > [!NOTE]
-> **Status:** Proposed. Nothing is built until a maintainer approves this
-> contract. Rules are numbered T1 to T10 so tests and reviews can cite them.
+> **Status:** Proposed. Nothing is built until a maintainer approves
+> this contract. Rules are numbered T1 to T10 so tests and reviews can cite
+> them.
 
 ## Purpose and user problems
 
@@ -53,15 +54,15 @@ input, and what came back. For some calls the person has to say yes first.
 input and the result in a disclosure, and, when the app asks for approval, shows
 Approve and Reject and reports exactly one decision for that call.
 
-The approval is the reason for a component. A hand-built one can approve twice on
-a double click, approve the next call because it appeared under the pointer,
+The approval is the reason for a component. A hand-built one can approve twice
+on a double click, approve the next call because it appeared under the pointer,
 collapse what the person is being asked to approve, or drop keyboard focus when
 the buttons go away.
 
 ## Non-goals
 
-- **Running, cancelling or retrying the tool.** The component reports a decision.
-  The app decides what is allowed and does the work.
+- **Running, cancelling or retrying the tool.** The component reports a
+  decision. The app decides what is allowed and does the work.
 - **A security boundary.** Approval in the browser is a question to the person.
   The system that runs the tool must check the approval itself.
 - **Deciding when approval is needed**, and remembering a decision ("Always
@@ -77,16 +78,16 @@ the buttons go away.
 
 ### Props and configuration
 
-| Prop          | Type                             | Default     | Contract                                                                                                   |
-| ------------- | -------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------- |
-| `callId`      | `string`                         | required    | The call's id. It is in every decision. A different id is a different call ([T7](#approval)).              |
-| `name`        | `string`                         | required    | The tool's name, shown in the label and used in the names of the buttons.                                  |
-| `status`      | `GhostToolCallStatus`            | `'pending'` | What is happening to the call ([T1](#status)). Sets `data-status`.                                         |
-| `input`       | `unknown`                        | `undefined` | The call's input. A string is shown as it is, anything else as indented JSON ([T9](#payload-text)).        |
-| `output`      | `unknown`                        | `undefined` | The result, or the error when `status` is `failed`. Not shown while `undefined`.                           |
-| `open`        | `boolean \| undefined`           | `undefined` | Controlled open state of the details (`v-model:open`).                                                     |
-| `defaultOpen` | `boolean \| undefined`           | `undefined` | First state when `open` is omitted. Without it, the details start open only when the call awaits approval. |
-| `messages`    | `Partial<GhostToolCallMessages>` | `{}`        | Text overrides, merged over the defaults.                                                                  |
+| Prop          | Type                             | Default     | Contract                                                                                                                              |
+| ------------- | -------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `callId`      | `string`                         | required    | The call's id. It is in every decision. A different id is a different call ([T7](#approval)).                                         |
+| `name`        | `string`                         | required    | The tool's name, shown in the label and used in the names of the buttons.                                                             |
+| `status`      | `GhostToolCallStatus`            | `'pending'` | What is happening to the call ([T1](#status)). Sets `data-status`.                                                                    |
+| `input`       | `unknown`                        | `undefined` | The call's input. A string is shown as it is, anything else as indented JSON ([T9](#payload-text)).                                   |
+| `output`      | `unknown`                        | `undefined` | The result, or the error when `status` is `failed`. Not shown while `undefined`.                                                      |
+| `open`        | `boolean \| undefined`           | `undefined` | Controlled open state of the details (`v-model:open`).                                                                                |
+| `defaultOpen` | `boolean \| undefined`           | `undefined` | First state when `open` is omitted. Without it, the details start open only when the call awaits approval. It decides the mount only. |
+| `messages`    | `Partial<GhostToolCallMessages>` | `{}`        | Text overrides, merged over the defaults.                                                                                             |
 
 ```ts
 type GhostToolCallStatus =
@@ -103,22 +104,25 @@ type GhostToolCallDecision = 'approve' | 'reject'
 interface GhostToolCallDecideEvent {
   callId: string
   decision: GhostToolCallDecision
-  /** The `input` value that was on screen when the person decided. */
+  /** The `input` prop at the moment of the decision. */
   input: unknown
 }
 ```
 
-| Message         | Default                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| `status`        | A function of the status: Pending, Needs approval, Running, Complete, Failed, Rejected, Cancelled |
-| `input`         | `'Input'`                                                                                         |
-| `noInput`       | `'No input'`, shown while awaiting approval when `input` is `undefined`                           |
-| `output`        | `'Result'`                                                                                        |
-| `error`         | `'Error'`, used for the output when `status` is `failed`                                          |
-| `unreadable`    | `'This value cannot be shown.'`                                                                   |
-| `approve`       | `'Approve'`                                                                                       |
-| `reject`        | `'Reject'`                                                                                        |
-| `approvalLabel` | A function of the name: `Approval for <name>`, the name of the group of buttons                   |
+| Message                       | Default                                                                                                              |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `status`                      | A function of the status: Pending, Needs approval, Running, Complete, Failed, Rejected, Cancelled                    |
+| `input`                       | `'Input'`                                                                                                            |
+| `noInput`                     | `'No input'`, shown in the details when there is neither an input nor a result                                       |
+| `output`                      | `'Result'`                                                                                                           |
+| `error`                       | `'Error'`, used for the output when `status` is `failed`                                                             |
+| `unreadable`                  | `'This value cannot be shown.'`                                                                                      |
+| `approve`                     | `'Approve'`                                                                                                          |
+| `reject`                      | `'Reject'`                                                                                                           |
+| `approvalLabel`               | A function of the tool's name: `Approval for <name>`, the name of the group of buttons                               |
+| `approveLabel`, `rejectLabel` | Functions of the tool's name: `Approve <name>`, `Reject <name>`, the accessible names. Keep the visible text in them |
+| `payloadLabel`                | A function of the section's text and the tool's name: `Input of <name>`                                              |
+| `code`                        | `Partial<GhostCodeBlockMessages>` for the two code blocks: copy, failure and "Show all" texts                        |
 
 Native attributes and listeners fall through to the root element. The component
 owns `data-part`, `data-status` and `data-state` there.
@@ -161,18 +165,19 @@ disclosure button.
 - **T1. The app owns the status.** The component shows the status it is given,
   accepts any change between them, and never changes it. It has no timers. The
   status is always written out, never only a color or an icon.
-- **T2. Only `awaiting-approval` asks.** The approval group exists in that status
-  and in no other.
+- **T2. Only `awaiting-approval` asks.** The approval group exists in that
+  status and in no other.
 
 ### Details
 
 - **T3. Approval opens the details.** Each time a call starts to await approval,
   including on mount, the details open, even if the person had closed them,
-  because the input is what they are deciding about. A `defaultOpen` or a parent
-  that ignores the request can prevent this. When the call stops awaiting
-  approval, details that opened this way close again, unless the person has
-  toggled them since or focus is inside them. No other status change opens or
-  closes them.
+  because the input is what they are deciding about. On mount,
+  `defaultOpen: false` prevents this; later, only a parent that ignores the
+  request does. The person can close the details again and still decide. When
+  the call stops awaiting approval, details that opened this way close again,
+  unless the person has toggled them since or focus is inside them. No other
+  status change opens or closes them.
 - The approval group and the footer are outside the details, so closing the
   details never hides them. The result stays available behind the button for as
   long as the call is on the page.
@@ -180,24 +185,31 @@ disclosure button.
 ### Approval
 
 - **T4. Approval starts complete.** The app sets `awaiting-approval` only when
-  `input` is final. The decision carries the `input` that was shown, so an app
-  that still changed it can notice and must not run the new one.
+  `input` is final. The decision carries the `input` value of that moment. An
+  app replaces the value and never changes the object in place; it can then
+  compare the two and must not run an input that differs.
 - **T5. One decision per request.** The first Approve or Reject emits `decide`
   and settles the request. Both buttons then get `aria-disabled="true"`, keep
   their place and focus, and do nothing, whatever the app does next. A new
   request begins when `status` leaves `awaiting-approval` and returns to it, or
-  when `callId` changes.
-- **T6. A press meant for something else does not decide.** The built-in buttons
-  ignore a held key (`event.repeat`) and the second and later clicks of a
-  multiple click (`event.detail > 1`). So a double click on one call cannot
-  approve the next one that takes its place.
+  when `callId` changes. The `approve` and `reject` functions of a slot belong
+  to the request they were rendered for and do nothing once it is settled or
+  over, so an app that waits before calling them cannot decide a later one.
+- **T6. A press meant for something else does not decide.** Each request gets
+  its own button elements, so a press that began on one request and ends on
+  another does nothing. The built-in buttons also ignore a held key
+  (`event.repeat`) and the second and later clicks of a multiple click
+  (`event.detail > 1`), so a double click on one call cannot approve the next
+  one that takes its place. The details button ignores a held key too, because
+  it gets the focus after a decision (T8).
 - **T7. A new `callId` is a new call.** The settled request, the person's toggle
-  and the open state start again as on mount. If focus was on a button of the old
-  call, it moves to the disclosure button, never to the new call's Approve.
+  and the open state start again as on mount. If focus was on a button of the
+  old call, it moves to the disclosure button, never to the new call's Approve.
 
 A typical approval, with the app's side:
 
-1. `status` becomes `awaiting-approval`. The details open. Focus stays where it is.
+1. `status` becomes `awaiting-approval`. The details open. Focus stays where it
+   is.
 2. The person activates Approve. `decide` fires with the call's id. Both buttons
    are inert.
 3. The app sets `pending` and sends the approval. The buttons go away, focus
@@ -211,9 +223,13 @@ returning to it within one render update is not a change the component can see.
 
 ### Loading, empty, disabled, read-only, and error states
 
-`pending` and `running` are the loading states. `failed` is an error of the tool,
-shown as the output. There is no disabled or read-only state: an app that only
-shows a history never uses `awaiting-approval`.
+`pending` and `running` are the loading states. `failed` is an error of the
+tool, shown as the output. Until a call has something to show, the name and
+status are plain text without a button, as in
+[`GhostReasoning`](/specs/reasoning#empty-content). Awaiting approval always has
+something to show, if only `messages.noInput`. Once the button exists it stays.
+There is no disabled or read-only state: an app that only shows a history never
+uses `awaiting-approval`.
 
 ### Async behavior
 
@@ -232,26 +248,35 @@ key.
   - A string is shown as it is. Other values use `JSON.stringify` with two
     spaces, and a `bigint` is written as its digits. JSON leaves out functions
     and `undefined` members, so pass plain data.
-  - A value that cannot be written, such as a circular object, shows
-    `messages.unreadable` and logs a development warning. It does not throw.
-  - In both cases, bidirectional control characters are shown as escapes such as
-    `\u202e`, because they can make a command read differently from what it does.
-  - The input is never cut or folded. A result longer than 20 lines is folded
-    with `GhostCodeBlock`'s "Show all" button.
+  - A value that cannot be written, such as a circular object or a function,
+    shows `messages.unreadable` and logs a development warning. It does not
+    throw.
+  - In the name and the input, every invisible or control character except a
+    line break and a tab is shown as an escape such as `\u202e` or `\u200b`,
+    because it can make a command read differently from what it does. This
+    includes the joiners inside some emoji. In a result, only bidirectional
+    controls are escaped. Copy writes the text as shown.
+  - The input is never cut or folded, and the themed recipe wraps it, so the end
+    of a long command is not hidden behind a scrollbar. A result longer than 20
+    lines is folded with `GhostCodeBlock`'s "Show all" button.
 
 ## Accessibility contract
 
 ### Semantics and relationships
 
 - The root is a `<div>` without a role. A native button with `aria-expanded` and
-  `aria-controls` holds the name and the status, so both are read together:
-  "delete_file, Needs approval, collapsed".
+  `aria-controls` holds the name and the status, with a visually hidden
+  separator, so both are read as separate words: "delete_file, Needs approval,
+  collapsed".
 - The approval group is `role="group"` named by `messages.approvalLabel`. Each
-  button's accessible name is its visible text followed by the tool's name,
-  "Approve delete_file", so several requests on a page can be told apart and
-  voice control still finds the visible word.
+  button's accessible name comes from `messages.approveLabel` or
+  `messages.rejectLabel`, "Approve delete_file", so several requests on a page
+  can be told apart and voice control still finds the visible word.
 - Input and result are `GhostCodeBlock`s titled by `messages.input` and
   `messages.output` or `messages.error`, with its copy button and scroll region.
+  The region and the copy button are named with `messages.payloadLabel`, "Input
+  of delete_file" and "Copy Input of delete_file", so they differ between calls.
+  `GhostCodeBlock`'s `title` slot and `copyLabel` message allow this today.
 
 ### Keyboard interaction
 
@@ -272,8 +297,8 @@ key.
 
 - **T10. The app announces the request.** The component has no live region, so a
   page of calls does not talk over itself. A person who cannot see the request
-  still has to learn about it: the app writes "Approval needed: delete_file" into
-  its one status region, as in
+  still has to learn about it: the app writes "Approval needed: delete_file"
+  into its one status region, as in
   [chat message announcements](/specs/chat-message#announcements). The
   documentation makes this a required step and the example does it. Progress and
   completion are announced only if the app thinks they matter.
@@ -293,7 +318,7 @@ key.
     aria-expanded="true"
     aria-controls="d"
   >
-    <span data-part="name">delete_file</span>
+    <span data-part="name">delete_file</span><!-- hidden separator -->
     <span data-part="status">Needs approval</span>
   </button>
   <div id="d" data-part="content"><!-- input and output code blocks --></div>
@@ -310,8 +335,8 @@ key.
 ```
 
 Stable hooks: the class `ghost-tool-call`, the `data-part` values above plus
-`input` and `output` around the two code blocks, `data-status`, `data-state`, and
-`data-decision` (`approve` or `reject`) on the approval group once settled.
+`input` and `output` around the two code blocks, `data-status`, `data-state`,
+and `data-decision` (`approve` or `reject`) on the approval group once settled.
 
 The themed recipe draws one bordered surface with the status as a soft badge:
 neutral for pending, rejected and cancelled, accent for running, warning for
@@ -363,17 +388,17 @@ tones of [`GhostBadge`](/specs/badge) in the recipe.
 
 ## Test plan
 
-| Rule  | What would break it                                                          | Evidence                                                                               |
-| ----- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| T1 T2 | Approve is offered on a finished call, or status shows by color alone.       | Vue test over all statuses. Forced-colors browser test.                                |
-| T3    | The input is collapsed when the person is asked, or closes while being read. | Vue tests: closed earlier, `open` bound, toggled during the request, focus inside.     |
-| T4    | The app runs an input the person never saw.                                  | Vue test that the event holds the rendered value. An example that compares it.         |
-| T5    | Approve then Reject both fire, or a slow request can be approved twice.      | Browser test: both buttons, by key and pointer, then a second request for the same id. |
-| T6    | A double click approves the call that replaced the first one.                | Browser test with a double click and a held `Enter` while the app swaps calls.         |
-| T7    | One instance reused for another call is already settled or keeps focus.      | Vue and browser tests that change `callId` in place.                                   |
-| T8    | Focus falls to the page after approving, or jumps to a new request.          | Browser tests with `toBeFocused()`.                                                    |
-| T9    | `<img onerror>` in a result runs, or a hidden character disguises a command. | Vue and SSR tests with HTML, circular, `bigint` and bidirectional text.                |
-| T10   | A request appears and nobody using a screen reader knows.                    | Browser test of the example's status region. Manual check.                             |
+| Rule  | What would break it                                                          | Evidence                                                                                                                                                                                             |
+| ----- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| T1 T2 | Approve is offered on a finished call, or status shows by color alone.       | Vue test over all statuses. Forced-colors browser test.                                                                                                                                              |
+| T3    | The input is collapsed when the person is asked, or closes while being read. | Vue tests: closed earlier, `open` bound, toggled during the request, focus inside.                                                                                                                   |
+| T4    | The app runs an input the person never saw.                                  | Vue test that the event holds the rendered value. An example that compares it.                                                                                                                       |
+| T5    | Approve then Reject both fire, or a slow request can be approved twice.      | Browser test: both buttons, by key and pointer, then a second request for the same id.                                                                                                               |
+| T6    | A double click approves the call that replaced the first one.                | Browser test while the app swaps calls: a double click, a held `Enter`, and a press that ends after the swap. By hand: a double tap in Safari on iOS, and another guard if it is not counted as one. |
+| T7    | One instance reused for another call is already settled or keeps focus.      | Vue and browser tests that change `callId` in place.                                                                                                                                                 |
+| T8    | Focus falls to the page after approving, or jumps to a new request.          | Browser tests with `toBeFocused()`.                                                                                                                                                                  |
+| T9    | `<img onerror>` in a result runs, or a hidden character disguises a command. | Vue and SSR tests with HTML, circular, function, `bigint`, bidirectional, zero-width and tag characters.                                                                                             |
+| T10   | A request appears and nobody using a screen reader knows.                    | Browser test of the example's status region. Manual check.                                                                                                                                           |
 
 - Out of order: two calls whose results arrive in reverse, checking that each
   result is in its own call and that no decision repeats.
@@ -386,22 +411,22 @@ tones of [`GhostBadge`](/specs/badge) in the recipe.
 
 ## Documentation plan
 
-`docs/components/tool-call.md` with every status, an approval example that handles
-rejection and a failed approval request, a custom `input` slot using
-[`GhostDiff`](/specs/diff), and a history without approvals. It says plainly that
-the server must check approvals, that `awaiting-approval` needs a final input, and
-that the app must change `status` after a decision.
+`docs/components/tool-call.md` with every status, an approval example that
+handles rejection and a failed approval request, a custom `input` slot using
+[`GhostDiff`](/specs/diff), and a history without approvals. It says plainly
+that the server must check approvals, that `awaiting-approval` needs a final
+input, and that the app must change `status` after a decision.
 
 ## Compatibility and release impact
 
-Additive: a new component and a new recipe in `default.css`. Minor Changesets for
-`@ghostvue/vue` and `@ghostvue/themes`. No existing component changes. After
-release, the status names, the `decide` payload and T3 to T8 are public behavior.
-Adding a status later is a type change for apps that switch over all of them, so
-the list is meant to be complete.
+Additive: a new component and a new recipe in `default.css`. Minor Changesets
+for `@ghostvue/vue` and `@ghostvue/themes`. No existing component changes. After
+release, the status names, the `decide` payload and T3 to T8 are public
+behavior. Adding a status later is a type change for apps that switch over all
+of them, so the list is meant to be complete.
 
 ## Open architectural questions
 
 None. The choices a reviewer may want to change are that a settled request can
-only be asked again through `status` (T5), and that the details open for approval
-even after the person closed them (T3).
+only be asked again through `status` (T5), and that the details open for
+approval even after the person closed them (T3).
