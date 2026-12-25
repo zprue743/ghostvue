@@ -1,0 +1,298 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostAlertDialog",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed alert dialog: the headless GhostAlertDialog on the themed dialog surface, with themed buttons and a spinner in the confirm button while the action runs. Importing it loads the default stylesheet.",
+  "summary": "Styled confirmation dialog that runs one action and waits for it.",
+  "props": [
+    {
+      "name": "action",
+      "type": "() => unknown",
+      "required": true,
+      "description": "Runs once on confirm. The dialog closes when it returns, or when the\npromise it returns resolves, and stays open with `messages.failed` when it\nthrows or rejects. A promise that never settles keeps the dialog open, so\ngive a request its own timeout.",
+      "deprecated": false
+    },
+    {
+      "name": "confirmDisabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Blocks confirming, for example until the user has typed a name.",
+      "deprecated": false
+    },
+    {
+      "name": "confirmLabel",
+      "type": "string",
+      "required": true,
+      "description": "Text of the confirm button. Name the action, such as \"Delete workspace\".",
+      "deprecated": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial open state when `open` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "description",
+      "type": "string",
+      "required": true,
+      "description": "What will happen. Describes the dialog.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostAlertDialogMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled open state. Omit to run uncontrolled from `defaultOpen`.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Teleport target of the surface and the backdrop.",
+      "deprecated": false
+    },
+    {
+      "name": "returnFocus",
+      "type": "(() => HTMLElement | null)",
+      "required": false,
+      "description": "Resolves the element that receives focus on close, also after Cancel.\nReturn `null` to use the element that had focus when the dialog opened.",
+      "deprecated": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "description": "The question. Names the dialog.",
+      "deprecated": false
+    },
+    {
+      "name": "tone",
+      "type": "'accent' | 'neutral' | 'danger'",
+      "default": "danger",
+      "required": false,
+      "description": "Color of the confirm button. The default omits data-tone.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model binding for `open`."
+    }
+  ],
+  "events": [
+    {
+      "name": "cancel",
+      "payloadType": "void",
+      "description": "The user pressed Cancel, Escape or another close control in the dialog. Before update:open. Not emitted when the app closes the dialog."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "Slot prop `pending`."
+        }
+      ],
+      "description": "Optional content between the description and the buttons, such as a field to type a name in."
+    },
+    {
+      "name": "trigger",
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Slot prop `open`."
+        }
+      ],
+      "description": "Optional opener, such as a GhostDialogTrigger. Leave it out and open with v-model:open."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "The dialog surface, with class ghost-alert-dialog-content. Consumer attributes land here."
+      },
+      {
+        "name": "overlay",
+        "description": "The backdrop, with class ghost-alert-dialog-overlay."
+      },
+      {
+        "name": "title",
+        "description": "Heading with the question."
+      },
+      {
+        "name": "description",
+        "description": "What will happen."
+      },
+      {
+        "name": "body",
+        "description": "Wrapper of the default slot, rendered only when it is used."
+      },
+      {
+        "name": "error",
+        "description": "Alert that is empty until the action fails."
+      },
+      {
+        "name": "actions",
+        "description": "Wrapper of the two buttons."
+      },
+      {
+        "name": "cancel",
+        "description": "The cancel button."
+      },
+      {
+        "name": "confirm",
+        "description": "The confirm button."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on data-state of the surface while it is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on data-state of the surface while its exit motion runs."
+      },
+      {
+        "name": "disabled",
+        "description": "Applied on data-state of the confirm button while confirmDisabled, and of the cancel button while the action runs."
+      },
+      {
+        "name": "loading",
+        "description": "Applied on data-state of the confirm button while the action runs."
+      },
+      {
+        "name": "pending",
+        "description": "Applied as data-pending on the surface while the action runs."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "alertdialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/",
+    "keyboard": {
+      "Enter": "On confirm, runs the action; nothing while it runs or while confirmDisabled. On Cancel, cancels.",
+      "Space": "Same as Enter.",
+      "Escape": "Cancels. Nothing while the action runs.",
+      "Tab": "Moves forward inside the dialog and wraps.",
+      "Shift+Tab": "Moves backward inside the dialog and wraps."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby",
+      "aria-describedby",
+      "aria-modal"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: opens on Cancel, keeps Tab inside, and Escape, Enter and Space cancel @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: one confirmation runs once, and nothing closes the dialog while it runs @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › from a menu item, Cancel returns to the menu button and a delete moves to a row that is left @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: opens on Cancel, keeps Tab inside, and Escape, Enter and Space cancel @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: one confirmation runs once, and nothing closes the dialog while it runs @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: opens on Cancel, keeps Tab inside, and Escape, Enter and Space cancel @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: one confirmation runs once, and nothing closes the dialog while it runs @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › from a menu item, Cancel returns to the menu button and a delete moves to a row that is left @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: opens on Cancel, keeps Tab inside, and Escape, Enter and Space cancel @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-alert-dialog.spec.ts",
+              "title": "GhostAlertDialog @component:GhostAlertDialog › keyboard: opens on Cancel, keeps Tab inside, and Escape, Enter and Space cancel @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "alert-dialog/delete-workspace",
+    "alert-dialog/failed-request",
+    "alert-dialog/type-to-confirm",
+    "alert-dialog/table-row"
+  ],
+  "spec": {
+    "path": "docs/components/alert-dialog-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

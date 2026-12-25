@@ -130,6 +130,8 @@ loads until you import them.
   [which import each recipe needs](#recipe-imports).
 - **Families that need two recipes.** `GhostDatePicker` renders the calendar
   recipe's parts, so import both `date-picker.css` and `calendar.css`.
+  `GhostAlertDialog` is a dialog with two buttons, so import `dialog.css` and
+  `button.css` as well as `alert-dialog.css`.
   `GhostAvatarGroup` renders avatars, so import `avatar.css` as well as
   `avatar-group.css`.
   `GhostCopyButton` uses the button recipe, so import `button.css` as well as
@@ -793,7 +795,7 @@ attributes Vue passes down from your component's parents.
 | `div` around a code block or diff | `GhostCodeBlock`, `GhostDiff`                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Container `div`                   | `GhostCalendar`                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Heading                           | `GhostAccordionTrigger`                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Portal                            | The `*Content` parts of dialog, drawer, popover, hover card, tooltip, dropdown, context and menubar menus, submenus, select, combobox, command palette, and date picker; the dialog, drawer, and command palette overlays; the toast viewport                                                                                                                                                                                     |
+| Portal                            | `GhostAlertDialog`; the `*Content` parts of dialog, drawer, popover, hover card, tooltip, dropdown, context and menubar menus, submenus, select, combobox, command palette, and date picker; the dialog, drawer, and command palette overlays; the toast viewport                                                                                                                                                                 |
 | No element                        | The roots `GhostCollapsible`, `GhostCombobox`, `GhostCommandPalette`, `GhostContextMenu`, `GhostDatePicker`, `GhostDialog`, `GhostDrawer`, `GhostDropdownMenu`, `GhostHoverCard`, `GhostPopover`, `GhostSelect`, `GhostTabs`, `GhostToastProvider`, `GhostTooltip`                                                                                                                                                                |
 
 Two components split their attributes: `GhostTagsInput` puts `class` on its

@@ -55,6 +55,11 @@ confirmation, so focus cannot return to it. The confirmation passes
 
 ## Alert dialogs
 
+To ask for one confirmation and run it, use
+[`GhostAlertDialog`](./alert-dialog.md): it has the two buttons, waits for the
+action and handles a failure. Build an alert dialog from the parts when it needs
+another layout or more than two answers.
+
 <GhostExample id="dialog/alert" />
 
 Passing `role="alertdialog"` on `GhostDialogContent` disables outside-click

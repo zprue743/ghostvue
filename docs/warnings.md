@@ -997,3 +997,11 @@ GhostAvatarGroup has more than one item with the id "{id}". Give every person a 
 
 Related: [./components/avatar-group.md#project-members](./components/avatar-group.md#project-members)
 
+## GHOST215
+
+**Warning:** GhostAlertDialog action failed
+
+The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}
+
+Related: [./components/alert-dialog.md#failure](./components/alert-dialog.md#failure)
+

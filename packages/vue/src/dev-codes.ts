@@ -879,6 +879,13 @@ export const ghostCodes = {
       'GhostAvatarGroup has more than one item with the id "{id}". Give every person a unique, stable id; with duplicates, an avatar can show the wrong person after the list changes.',
     relatedDocs: './components/avatar-group.md#project-members',
   },
+  GHOST215: {
+    level: 'warn',
+    title: 'GhostAlertDialog action failed',
+    message:
+      'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
+    relatedDocs: './components/alert-dialog.md#failure',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
