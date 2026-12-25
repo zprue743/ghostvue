@@ -64,10 +64,12 @@ unresolvedQuestions: []
 > from the event to its row or agenda item. It narrows two non-goals. See the
 > [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** a drag follows
-> scrolling of the page and of scrolling ancestors, so the event stays under
-> the pointer. See [Dragging](#scheduler-dragging). Until it ships, only the
-> timeline's own scroll is followed.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): a drag follows scrolling of the page and of scrolling
+> ancestors, so the event stays under the pointer. See
+> [Dragging](#scheduler-dragging). Until it ships, only the timeline's own
+> scroll is followed.
 
 ## Purpose and user problems
 

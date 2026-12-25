@@ -50,10 +50,12 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Amendment (proposed 2026-12-25, not implemented):** a gesture follows
-> horizontal scrolling of the page and of scrolling ancestors, so the bar stays
-> under the pointer. See day snapping and edge auto-scroll under the gesture
-> rules. Until it ships, only the chart's own scroll is followed.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): a gesture follows horizontal scrolling of the page and of
+> scrolling ancestors, so the bar stays under the pointer. See day snapping and
+> edge auto-scroll under the gesture rules. Until it ships, only the chart's own
+> scroll is followed.
 
 ## Purpose and user problems
 

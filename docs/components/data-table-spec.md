@@ -88,10 +88,11 @@ approved in chat on 2026-11-23; recorded in
 > slot, as specified in the
 > [Default expand mark amendment](#default-expand-mark-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** selection and
-> expansion pruning also covers rows removed from local `data` in place. See
-> [Selection / expansion pruning](#v-model-contracts). Until it ships, only a
-> new array prunes.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): selection and expansion pruning also covers rows removed
+> from local `data` in place. See [Selection / expansion
+> pruning](#v-model-contracts). Until it ships, only a new array prunes.
 
 > **Amendment (proposed 2026-12-25, not implemented):** a column that mixes
 > numbers, text and other types gets one consistent order, as specified in the

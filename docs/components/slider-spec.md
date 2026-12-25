@@ -61,11 +61,13 @@ unresolvedQuestions:
 > headless root stops setting display and size inline, so author CSS can size
 > and hide it. See the [Author CSS sizing amendment](#author-css-sizing-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** range thumbs that share
-> a value can be [pulled apart in either
-> direction](#events-callbacks-slots-and-exposed-methods), and a slider in a
-> disabled `<fieldset>` [shows and announces it](#state-model). Until it ships,
-> the low thumb takes every tie, and thumbs in a disabled fieldset look enabled.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): range thumbs that share a value can be [pulled apart in
+> either direction](#events-callbacks-slots-and-exposed-methods), and a slider
+> in a disabled `<fieldset>` [shows and announces it](#state-model). Until it
+> ships, the low thumb takes every tie, and thumbs in a disabled fieldset look
+> enabled.
 
 ## Purpose and user problems
 
