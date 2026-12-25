@@ -434,6 +434,9 @@ are natively disabled, and a cell rendered with a non-button `as` gets
 - Date labels name the calendar day itself, independent of the client time
   zone. Years below 100 include the era ("January 1 AD"), so the year is not
   read as a day of the month.
+- Date labels use the Gregorian month and day the grid shows, also in a locale
+  whose calendar has other months (`fa-IR`, `-u-ca-hebrew`); a locale that only
+  counts years differently (`th-TH`) keeps its own year.
 - `Intl` and `@internationalized/date` are pure; locale and pinned dates are
   deterministic. With no `visibleMonth`, `defaultVisibleMonth`, or initial
   selection, the calendar shows January 2024 on both server and client (see
