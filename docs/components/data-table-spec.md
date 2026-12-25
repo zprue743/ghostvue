@@ -3343,6 +3343,11 @@ keeping a stale one would run an action on rows the operator never saw.
 Selections in `ids` mode keep today's rules on filter change: explicit ids
 are kept and never pruned in server mode.
 
+**Unanswered filters.** The committed filters can be snapshotted for an
+opt-in only once `data` or `rowCount` has changed since they last changed.
+Until then the visible rows and the total describe the previous query, so
+`canSelectAllMatching` is `false`, also after the request fails.
+
 **Opting in replaces explicit ids.** `selectAllMatching()` discards the
 `ids` list. Ids on the current page match the query, so they are covered.
 Ids kept from an earlier filter may not match, and the server cannot tell

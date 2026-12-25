@@ -133,8 +133,11 @@ const nameProps = computed(() => {
 })
 
 // Functional styles only; the block size is consumer CSS. Browser scroll
-// anchoring is off because the viewport anchors rows itself.
+// anchoring is off because the viewport anchors rows itself. Positioned, so
+// visually hidden (absolute) cell text scrolls with its row instead of making
+// the page as tall as the whole table.
 const functionalStyle: StyleValue = {
+  position: 'relative',
   overflow: 'auto',
   overflowAnchor: 'none',
 }

@@ -1137,46 +1137,123 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await expect(trigger).toBeFocused()
   })
 
-  test('concurrent saves for one cell settle in proposal order', async ({
+  test('saves for one cell settle in proposal order', async ({
     page,
     playgroundUrl,
   }) => {
-    // Saves wait on a fake clock, so the second proposal is always sent while
-    // the first is still saving.
     await page.clock.install()
     const grid = await openEstimateEditor(page, playgroundUrl)
     await page.clock.pauseAt(Date.now() + 60_000)
     const buildEstimate = gridCell(grid, 'Build', 'Estimate')
+    const propose = async (text: string) => {
+      await page.keyboard.press('Enter')
+      await page.keyboard.type(text)
+      await page.keyboard.press('Enter')
+    }
     await buildEstimate.click()
-    // Accepted, then rejected while the first save is pending.
-    await page.keyboard.press('Enter')
-    await page.keyboard.type('8')
-    await page.keyboard.press('Enter')
-    await page.keyboard.press('Enter')
-    await page.keyboard.type('30')
-    await page.keyboard.press('Enter')
-    // Each save takes 50 ms and starts only after the one before it settles.
+    await propose('8')
+    // Ignored: the cell is locked until the first save settles.
+    await propose('30')
+    await expect(buildEstimate).toHaveText('3, saving 8')
     await page.clock.runFor(60)
     await expect(page.getByText('Last saved: Build: 8 days')).toBeVisible()
+    await expect(buildEstimate).not.toHaveAttribute('data-invalid', 'true')
+
+    // Accepted, then rejected: the saved value and the newer error show.
+    await propose('30')
     await page.clock.runFor(60)
     await expect(buildEstimate).toHaveAccessibleDescription(
       'Build estimate not saved: a task can take at most 20 days.',
     )
     await expect(buildEstimate).toContainText('8')
     await expect(buildEstimate).toBeFocused()
-    // Two accepted saves: the second value wins.
-    await page.keyboard.press('Enter')
-    await page.keyboard.type('9')
-    await page.keyboard.press('Enter')
-    await page.keyboard.press('Enter')
-    await page.keyboard.type('10')
-    await page.keyboard.press('Enter')
-    await page.clock.runFor(60)
-    await expect(page.getByText('Last saved: Build: 9 days')).toBeVisible()
+
+    // Accepted again: the newer value wins and the error clears.
+    await propose('10')
     await page.clock.runFor(60)
     await expect(page.getByText('Last saved: Build: 10 days')).toBeVisible()
     await expect(buildEstimate).toHaveText('10')
     await expect(buildEstimate).not.toHaveAttribute('data-invalid', 'true')
+  })
+
+  test('a pending save locks its cell only, and never touches a newer draft', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Saves wait 50 ms on a fake clock, so each step runs while they are held.
+    await page.clock.install()
+    const grid = await openEstimateEditor(page, playgroundUrl)
+    await page.clock.pauseAt(Date.now() + 60_000)
+    const buildEstimate = gridCell(grid, 'Build', 'Estimate')
+    const testEstimate = gridCell(grid, 'Test', 'Estimate')
+    const designEstimate = gridCell(grid, 'Design', 'Estimate')
+    const editor = grid.getByRole('textbox')
+
+    await buildEstimate.click()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('8')
+    await page.keyboard.press('Enter')
+    await expect(buildEstimate).toBeFocused()
+    await expect(buildEstimate).toHaveText('3, saving 8')
+    await expect(buildEstimate).toHaveAttribute('aria-readonly', 'true')
+
+    // Every way into the editor is closed on the pending cell, so there is no
+    // newer draft for the save to discard.
+    await page.keyboard.press('Enter')
+    await expect(editor).toHaveCount(0)
+    await page.keyboard.press('F2')
+    await expect(editor).toHaveCount(0)
+    await buildEstimate.click()
+    await expect(editor).toHaveCount(0)
+    await expect(buildEstimate).toBeFocused()
+
+    // Another row stays editable. The save resolves and reorders the rows
+    // around the open draft.
+    await page.keyboard.press('ArrowDown')
+    await expect(testEstimate).toBeFocused()
+    await expect(testEstimate).not.toHaveAttribute('aria-readonly', 'true')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('30')
+    await page.clock.runFor(60)
+    await expect(page.getByText('Last saved: Build: 8 days')).toBeVisible()
+    expect(await rowHeaders(grid)).toEqual(['Design', 'Test', 'Build'])
+    await expect(buildEstimate).toHaveText('8')
+    await expect(buildEstimate).not.toHaveAttribute('aria-readonly', 'true')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveAccessibleName('Estimate, Test')
+    await expect(editor).toHaveValue('30')
+
+    // Reject this one while a third row holds a newer draft.
+    await page.keyboard.press('Enter')
+    await expect(testEstimate).toHaveText('5, saving 30')
+    await designEstimate.click()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('6')
+    await page.clock.runFor(60)
+    const message = 'Test estimate not saved: a task can take at most 20 days.'
+    await expect(testEstimate).toHaveAccessibleDescription(message)
+    await expect(testEstimate).toContainText('5')
+    await expect(designEstimate).not.toHaveAttribute('data-invalid', 'true')
+    await expect(buildEstimate).not.toHaveAttribute('data-invalid', 'true')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveAccessibleName('Estimate, Design')
+    await expect(editor).toHaveValue('6')
+
+    // Two saves in flight at once both land, and the rejected cell can retry.
+    await page.keyboard.press('Enter')
+    await testEstimate.click()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('7')
+    await page.keyboard.press('Enter')
+    await expect(testEstimate).not.toHaveAttribute('data-invalid', 'true')
+    await page.clock.runFor(60)
+    await expect(page.getByText('Last saved: Test: 7 days')).toBeVisible()
+    expect(await rowHeaders(grid)).toEqual(['Design', 'Test', 'Build'])
+    await expect(designEstimate).toHaveText('6')
+    await expect(testEstimate).toHaveText('7')
+    await expect(testEstimate).toBeFocused()
+    await page.clock.resume()
+    await expectNoAxeViolations(page, { include: '[role="grid"]' })
   })
 })
 
