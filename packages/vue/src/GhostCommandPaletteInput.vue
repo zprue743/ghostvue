@@ -163,7 +163,8 @@ function handleInput(event: Event): void {
  * Enter, and Escape belong to the input method.
  *
  * Arrows, Home and End with Alt, Control or Command edit text or belong to the
- * browser. The combobox keeps Alt+Arrow because it opens a closed list.
+ * browser, and Shift+Home / Shift+End select text. The combobox keeps
+ * Alt+Arrow because it opens a closed list.
  */
 function handleKeydown(event: KeyboardEvent): void {
   if (isEffectivelyDisabled.value) {
@@ -179,6 +180,10 @@ function handleKeydown(event: KeyboardEvent): void {
     event.key !== 'Enter' &&
     event.key !== 'Escape'
   ) {
+    return
+  }
+
+  if (event.shiftKey && (event.key === 'Home' || event.key === 'End')) {
     return
   }
 

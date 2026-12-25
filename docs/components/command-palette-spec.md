@@ -488,7 +488,8 @@ Input key handling is implemented in **`GhostCommandPaletteInput`** (copied from
 IME composition guard matches `GhostComboboxInput` (`isComposing`, `keyCode` 229):
 arrow keys, `Home`/`End`, `Enter`, and `Escape` do not move highlight or activate
 until composition completes. Arrow keys and `Home`/`End` pressed with Alt,
-Control, or Command are left to the browser.
+Control, or Command, and `Home`/`End` pressed with Shift, are left to the
+browser.
 
 Documented **application** shortcut (for example Mod+K) is implemented in
 examples via an explicit listener that calls `open()`; the palette does not

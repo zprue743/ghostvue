@@ -258,7 +258,8 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
 
-  // Control and Command combinations edit text or belong to the browser.
+  // Control and Command combinations edit text or belong to the browser, and
+  // Shift+Home / Shift+End select text.
   // Alt stays with the arrows: Alt+ArrowDown is the usual key to open a list.
   const isShortcut = event.ctrlKey || event.metaKey
 
@@ -271,7 +272,12 @@ function handleKeydown(event: KeyboardEvent): void {
   }
 
   if (event.key === 'Home' || event.key === 'End') {
-    if (!isShortcut && !event.altKey && context.isOpen.value) {
+    if (
+      !isShortcut &&
+      !event.altKey &&
+      !event.shiftKey &&
+      context.isOpen.value
+    ) {
       event.preventDefault()
       if (event.key === 'Home') {
         context.moveActiveFirst()
