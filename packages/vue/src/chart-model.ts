@@ -524,7 +524,7 @@ export function shareText(
   const percents = Math.round(share * 100)
   if (percents === 0 && share > 0) return `<${format(0.01)}`
   if (percents === 100 && share < 1) return `>${format(0.99)}`
-  return format(percents / 100)
+  return format(share)
 }
 
 /** English defaults that read the same in both charts. */

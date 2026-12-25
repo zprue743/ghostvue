@@ -49,6 +49,12 @@ export type BarChartExposed = LineChartExposed
 /** `vertical` draws columns; `horizontal` draws rows. */
 export type BarChartOrientation = 'vertical' | 'horizontal'
 
+/**
+ * `stacked` draws one bar for each point, `grouped` one for each series side by
+ * side, and `percent` one full bar of shares.
+ */
+export type BarChartLayout = 'stacked' | 'grouped' | 'percent'
+
 /** Fill pattern of a series. Drawn in the series' own color. */
 export type BarChartPattern =
   'solid' | 'diagonal' | 'dots' | 'crosshatch' | 'reverse-diagonal' | 'stripes'
@@ -106,8 +112,13 @@ export interface BarChartReadoutRow<
   /** Position in the full `series` list, also while others are hidden. */
   readonly seriesIndex: number
   readonly value: number | undefined
-  /** `formatValue` output, or `messages.noData` for a missing value. */
+  /**
+   * `formatValue` output, or `messages.noData` for a missing value. In the
+   * `percent` layout with the share: "6 (33%)".
+   */
   readonly text: string
+  /** 0 to 1 in the `percent` layout. `undefined` otherwise, or without a share. */
+  readonly share: number | undefined
   readonly pattern: BarChartPattern
 }
 
@@ -148,11 +159,14 @@ export interface BarChartMessages {
    * Plot summary, rendered as visually hidden text and referenced by
    * `aria-describedby` on the grid. "Stacked bar chart, 3 series: Critical,
    * High, Medium. 8 points from Scan 1 to Scan 8. Use the arrow keys to
-   * inspect values." With one series it starts with "Bar chart".
+   * inspect values." It starts with "Grouped bar chart" or "Percent bar chart"
+   * in those layouts, and with "Bar chart" for one series.
    */
   summary: (context: {
     readonly series: readonly BarChartSeries[]
     readonly points: readonly BarChartPoint[]
+    /** Always set by the chart. */
+    readonly layout?: BarChartLayout
   }) => string
   /** Appended to `summary` when any value is activatable. "Press Enter to open a value." */
   activateHint: string
@@ -174,6 +188,10 @@ export interface BarChartMessages {
   total: string
   /** Total text when a series is missing at the point. "12, incomplete" */
   incompleteTotal: (valueText: string) => string
+  /** Value text in the `percent` layout. "6 (33%)" */
+  valueWithShare: (valueText: string, shareText: string) => string
+  /** Value text in `percent` when the point has no shares. "0, no share" */
+  valueWithoutShare: (valueText: string) => string
   /** Legend name. "Series" */
   legendLabel: string
   /** Default empty-state text. "No data to chart" */
@@ -203,21 +221,28 @@ export interface GhostBarChartProps<
    * @default 'vertical'
    */
   orientation?: BarChartOrientation
+  /**
+   * `stacked` draws one bar for each point, `grouped` one for each series side
+   * by side, and `percent` one full bar of each series' share. The arrow keys
+   * are the same in all of them.
+   * @default 'stacked'
+   */
+  layout?: BarChartLayout
   /** Visible title of the point axis and the table's first column header (`messages.pointColumn` when unset). */
   pointLabel?: string | undefined
   /** Visible title of the value axis. Not part of cell names; put units in `formatValue`. */
   valueLabel?: string | undefined
   /**
    * Fixed value range, such as `[0, 100]`, or one range shared by two charts.
-   * Must include 0. Automatic when omitted.
+   * Must include 0. Automatic when omitted, and ignored in the `percent` layout.
    */
   valueDomain?: readonly [number, number] | undefined
   /**
    * Shows the total at each point in cell names, the readout and the table.
-   * No effect with one series. Turn it off when a sum has no meaning.
-   * @default true
+   * No effect with one series. Turn it off when a sum has no meaning. On by
+   * default, except in the `grouped` layout.
    */
-  totals?: boolean
+  totals?: boolean | undefined
   /**
    * Text for cells, readout, table, totals and value ticks. `observation` is
    * `undefined` for totals and ticks. Defaults to `Intl.NumberFormat(locale)`.

@@ -919,6 +919,8 @@ export function useChartValues<
     'activatable' | 'formatValue' | 'locale'
   >,
 ): {
+  /** The `locale` prop, or what a config provider sets. */
+  locale: ComputedRef<string>
   formatMeasured: (
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => string
@@ -931,6 +933,7 @@ export function useChartValues<
   const locale = useConfigLocale(props)
   const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
   return {
+    locale,
     formatMeasured: (observation) =>
       props.formatValue
         ? props.formatValue(observation.value, observation)

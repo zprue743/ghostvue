@@ -20,6 +20,7 @@ import {
 const STATUS = 'Findings by status'
 const HOURS = 'Hours by kind of work, last month'
 const AGE = 'Open findings by severity and age'
+const REQUESTS = 'Support requests by channel'
 
 const OPEN_1 = 'Open, Scan 1, Dec 1: 9, total 14'
 const ACCEPTED_2 = 'Accepted, Scan 2, Dec 4: 2, total 14'
@@ -28,7 +29,7 @@ const ACCEPTED_3 = 'Accepted, Scan 3, Dec 8: No data, total 12, incomplete'
 async function openExample(
   page: Page,
   playgroundUrl: string,
-  id: `bar-chart/${'findings-by-status' | 'severity-rows' | 'show-and-hide'}`,
+  id: `bar-chart/${'findings-by-status' | 'layouts' | 'severity-rows' | 'show-and-hide'}`,
   chart: string,
 ): Promise<{ preview: Locator; root: Locator; grid: Locator }> {
   const preview = await waitForExamplePreview(page, playgroundUrl, id)
@@ -636,6 +637,127 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
         }),
       )
     expect(undefinedFills).toEqual([])
+  })
+
+  test('the keys are the same in every layout, in columns and rows', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/layouts',
+      REQUESTS,
+    )
+    const layout = preview.getByRole('combobox', { name: 'Layout' })
+    const drawAs = preview.getByRole('combobox', { name: 'Draw as' })
+    // The start of a cell's name: its series and point.
+    const focused = (series: string, month: string) =>
+      expect(
+        grid.getByRole('gridcell', {
+          name: new RegExp(`^${series}, ${month}: `),
+        }),
+        `${series}, ${month}`,
+      ).toBeFocused()
+    for (const orientation of ['Columns', 'Rows']) {
+      await drawAs.selectOption(orientation)
+      const columns = orientation === 'Columns'
+      const [nextPoint, nextSeries, lastPoint, lastSeries] = columns
+        ? ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']
+        : ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']
+      for (const option of ['Stacked', 'Side by side', 'Percent']) {
+        await layout.selectOption(option)
+        await focusPlot(page, grid, ['Control+Home'])
+        await focused('Email', 'January')
+        await page.keyboard.press(nextPoint)
+        await focused('Email', 'February')
+        await page.keyboard.press(nextSeries)
+        await focused('Chat', 'February')
+        await page.keyboard.press(nextSeries)
+        await page.keyboard.press(nextPoint)
+        // Missing, and still a stop.
+        await focused('Phone', 'March')
+        await page.keyboard.press(lastSeries)
+        await page.keyboard.press(lastPoint)
+        await focused('Chat', 'February')
+        await page.keyboard.press('End')
+        await focused(
+          columns ? 'Chat' : 'Phone',
+          columns ? 'April' : 'February',
+        )
+        await page.keyboard.press('Home')
+        await focused(
+          columns ? 'Chat' : 'Email',
+          columns ? 'January' : 'February',
+        )
+        await page.keyboard.press('Control+End')
+        await focused('Phone', 'April')
+      }
+    }
+
+    // Changing the layout from outside the chart leaves focus on the same value.
+    await layout.evaluate((select: HTMLSelectElement) => {
+      select.value = 'grouped'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await expect(root).toHaveAttribute('data-bar-layout', 'grouped')
+    await expect(cell(grid, 'Phone, April: 16')).toBeFocused()
+  })
+
+  test('grouped bars stand in series order, and a pointer takes the slot under it', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/layouts',
+      REQUESTS,
+    )
+    const readout = root.locator('[data-part="readout"]')
+    const email = await center(bar(root, 0, 0))
+    const chat = await center(bar(root, 1, 0))
+    const phone = await center(bar(root, 2, 0))
+    expect(email.x).toBeLessThan(chat.x)
+    expect(chat.x).toBeLessThan(phone.x)
+    // Above the short Phone bar is still the Phone slot.
+    await page.mouse.move(phone.x, email.y)
+    await expect(readout).toContainText('January')
+    await expect(cell(grid, 'Phone, January: 12')).toHaveAttribute(
+      'data-inspected',
+    )
+    // March has no Phone bar; its slot says so.
+    const slot = phone.x - email.x
+    const march = await center(bar(root, 0, 2))
+    await page.mouse.move(march.x + slot, march.y)
+    await expect(cell(grid, 'Phone, March: No data')).toHaveAttribute(
+      'data-inspected',
+    )
+    await page.mouse.click(march.x + slot, march.y)
+    await expect(cell(grid, 'Phone, March: No data')).toBeFocused()
+
+    await preview
+      .getByRole('combobox', { name: 'Draw as' })
+      .selectOption('Rows')
+    await expect(root).toHaveAttribute('data-orientation', 'horizontal')
+    expect((await center(bar(root, 0, 0))).y).toBeLessThan(
+      (await center(bar(root, 1, 0))).y,
+    )
+  })
+
+  test('axe: every layout in columns and rows, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'bar-chart/layouts', { mode })
+      await page
+        .getByRole('combobox', { name: 'Layout' })
+        .selectOption('Percent')
+      await expectNoAxeViolations(page)
+      await page.getByRole('combobox', { name: 'Draw as' }).selectOption('Rows')
+      await expectNoAxeViolations(page)
+    }
   })
 
   test('axe: legend buttons in columns and rows, light and dark', async ({

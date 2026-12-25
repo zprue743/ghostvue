@@ -6,6 +6,7 @@
 import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
 
 import {
+  SHARE_DOMAIN,
   DEFAULT_GEOMETRY,
   PATTERN_ORDER,
   ROW_LABEL_SPACING,
@@ -30,11 +31,13 @@ import {
 } from './bar-chart-model'
 import {
   asMeasured,
+  at,
   indexChart,
   observationAt,
   pathData,
   percent,
   px,
+  shareText,
   slotKey,
   tickIndices,
   type ChartIndex,
@@ -83,10 +86,11 @@ const props = withDefaults(
   >(),
   {
     orientation: 'vertical',
+    layout: 'stacked',
     pointLabel: undefined,
     valueLabel: undefined,
     valueDomain: undefined,
-    totals: true,
+    totals: undefined,
     formatValue: undefined,
     locale: undefined,
     dir: undefined,
@@ -153,13 +157,21 @@ const {
 const emptyText = computed(() =>
   allHidden.value ? text.value.allHidden : text.value.empty,
 )
-const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
+const { locale, formatMeasured, formatNumber, isActivatable } =
+  useChartValues(props)
 
-const stacks = computed(() => stackPoints(index.value, props.orientation))
+const stacks = computed(() =>
+  stackPoints(index.value, props.orientation, props.layout),
+)
+const percentFormat = computed(
+  () => new Intl.NumberFormat(locale.value, { style: 'percent' }),
+)
+const formatPercent = (share: number) => percentFormat.value.format(share)
 
 /* By point; `undefined` when totals are not shown. */
 const totals = computed(() => {
-  if (!props.totals || index.value.series.length < 2) return undefined
+  const shown = props.totals ?? props.layout !== 'grouped'
+  if (!shown || index.value.series.length < 2) return undefined
   const { noData, incompleteTotal } = text.value
   return stacks.value.map(({ total, incomplete }): BarChartTotal => {
     const valueText = total === undefined ? noData : formatNumber(total)
@@ -184,14 +196,16 @@ const { size, geometry, dir, measure } = useChartMeasurement({
   readGeometry: readBarChartGeometry,
 })
 
-// A stylesheet can set the axis sizes per `data-orientation`, and the plot can
-// keep its size, so no resize would report the change.
-watch(() => props.orientation, measure, { flush: 'post' })
+// A stylesheet can set the sizes per `data-orientation` and `data-bar-layout`, and
+// the plot can keep its own size, so no resize would report the change.
+watch([() => props.orientation, () => props.layout], measure, {
+  flush: 'post',
+})
 
 /* Room for an axis title, added to its axis area when one is set. */
 const TITLE_SIZE = 16
 
-const layout = computed(() => {
+const plan = computed(() => {
   const { textScale } = geometry.value
   const titleSize = TITLE_SIZE * textScale
   const options: BarChartFrameOptions = {
@@ -202,12 +216,14 @@ const layout = computed(() => {
     dir: dir.value,
     orientation: props.orientation,
     pointCount: index.value.points.length,
+    slots:
+      props.layout === 'grouped' ? Math.max(1, index.value.series.length) : 1,
   }
   const region = createRegion(options)
   const scale = computeValueScale(
     stacks.value,
     index.value.values,
-    props.valueDomain,
+    props.layout === 'percent' ? SHARE_DOMAIN : props.valueDomain,
     vertical.value ? region.height : region.width,
     props.orientation,
     textScale,
@@ -224,6 +240,7 @@ interface CellModel {
   readonly pointIndex: number
   readonly observation: BarChartObservation<TSeries, TPoint>
   readonly valueText: string
+  readonly share: number | undefined
   readonly name: string
   readonly activatable: boolean
   readonly style: Record<string, string>
@@ -254,17 +271,27 @@ const seriesModels = computed(() =>
 /* `[series][point]`, in both orientations. */
 const cells = computed<CellModel[][]>(() => {
   const idx = index.value
-  const { frame, segments } = layout.value
+  const { frame, segments } = plan.value
   const { region } = frame
   const messages = text.value
   return idx.series.map((series, seriesIndex) =>
     idx.points.map((point, pointIndex): CellModel => {
       const observation = observationAt(idx, seriesIndex, pointIndex)
       const measured = asMeasured(observation)
-      const valueText = measured ? formatMeasured(measured) : messages.noData
+      const { shares } = at(stacks.value, pointIndex)
+      const share = shares?.[seriesIndex]
+      let valueText = measured ? formatMeasured(measured) : messages.noData
+      if (measured && props.layout === 'percent')
+        valueText =
+          share === undefined
+            ? messages.valueWithoutShare(valueText)
+            : messages.valueWithShare(
+                valueText,
+                shareText(share, formatPercent),
+              )
       const box = frame.place(
         segments[pointIndex]?.[seriesIndex]?.cell ??
-          missingCell(frame, pointIndex),
+          missingCell(frame, pointIndex, seriesIndex),
       )
       return {
         key: slotKey(series.key, point.key),
@@ -272,6 +299,7 @@ const cells = computed<CellModel[][]>(() => {
         pointIndex,
         observation,
         valueText,
+        share,
         name: messages.cellName(
           observation,
           valueText,
@@ -311,7 +339,8 @@ const summary = computed(() => {
   const messages = text.value
   return [
     // With every series hidden, the text in place of the grid says so.
-    !allHidden.value && messages.summary({ series, points }),
+    !allHidden.value &&
+      messages.summary({ series, points, layout: props.layout }),
     cells.value.some((row) => row.some((cell) => cell.activatable)) &&
       messages.activateHint,
     hiddenEntries.value.length > 0 &&
@@ -354,11 +383,11 @@ const {
     empty: emptyRef,
     tableToggle: toggleRef,
   },
-  layoutSize: () => layout.value.frame,
+  layoutSize: () => plan.value.frame,
   inspectAt: (x, y) =>
-    inspectBarAt(layout.value.frame, layout.value.segments, x, y),
+    inspectBarAt(plan.value.frame, plan.value.segments, x, y),
   resolvePress: (x, y, focused, touch) => {
-    const { frame, segments } = layout.value
+    const { frame, segments } = plan.value
     return resolveBarPress(frame, segments, x, y, focused, touch)
   },
   isActivatable,
@@ -378,7 +407,7 @@ const {
 // ---- Drawing ---------------------------------------------------------------------------
 
 const drawing = computed(() => {
-  const { frame, scale, segments } = layout.value
+  const { frame, scale, segments } = plan.value
   const { region, orientation, space } = frame
   const isVertical = orientation === 'vertical'
   const rtl = frame.dir === 'rtl'
@@ -440,7 +469,10 @@ const drawing = computed(() => {
       ticks: scale.ticks.map((value, i) => ({
         key: String(value),
         at: isVertical ? { y: gridlines[i]?.y1 } : { x: gridlines[i]?.x1 },
-        text: formatNumber(value),
+        text:
+          props.layout === 'percent'
+            ? formatPercent(value)
+            : formatNumber(value),
       })),
     },
     {
@@ -475,7 +507,27 @@ const drawing = computed(() => {
   const marks = stacks.value.flatMap((stack, pointIndex) => {
     const key = index.value.points[pointIndex]?.key
     if (key === undefined) return []
-    if (stack.incomplete) {
+    if (props.layout === 'grouped') {
+      // Each series has its own slot, so each says for itself what is not a bar.
+      return seriesModels.value.flatMap(({ series }, i) => {
+        const value = index.value.values[i]?.[pointIndex]
+        const mark = { key: slotKey(series.key, key) }
+        if (value === undefined)
+          return {
+            ...mark,
+            part: 'incomplete-mark',
+            d: incompleteMarkPath(frame, pointIndex, { high: 0 }, i),
+          }
+        return value === 0
+          ? {
+              ...mark,
+              part: 'zero-mark',
+              d: zeroMarkPath(frame, pointIndex, i),
+            }
+          : []
+      })
+    }
+    if (stack.incomplete || stack.negative) {
       return [
         {
           key,
@@ -502,7 +554,7 @@ const drawing = computed(() => {
               {
                 key: cell.key,
                 pointIndex: cell.pointIndex,
-                d: segmentPath(frame, cell.pointIndex, segment),
+                d: segmentPath(frame, cell.pointIndex, segment, rowIndex),
                 activatable: cell.activatable,
                 clipped: segment.clipped,
               },
@@ -515,7 +567,7 @@ const drawing = computed(() => {
 })
 
 const gridStyle = computed((): CSSProperties => {
-  const { region, width, height } = layout.value.frame
+  const { region, width, height } = plan.value.frame
   return {
     position: 'absolute',
     left: percent(region.left, width),
@@ -527,7 +579,7 @@ const gridStyle = computed((): CSSProperties => {
 })
 
 const bandStyle = computed((): CSSProperties => {
-  const { region, height } = layout.value.frame
+  const { region, height } = plan.value.frame
   return {
     position: 'absolute',
     left: '0',
@@ -559,13 +611,14 @@ const readout = computed(() => {
               seriesIndex,
               value: cell.observation.value,
               text: cell.valueText,
+              share: cell.share,
               pattern,
             },
           ]
         : []
     },
   )
-  const { frame } = layout.value
+  const { frame } = plan.value
   // The column's center, or the far end of the row's bar.
   const anchor = frame.place({
     valueStart: frame.valueOffset(stack.high > 0 ? stack.high : stack.low),
@@ -625,10 +678,10 @@ if (process.env.NODE_ENV !== 'production') {
       invalidDomain: 'GHOST154',
     },
     index,
-    domain: () => props.valueDomain,
+    domain: () => (props.layout === 'percent' ? undefined : props.valueDomain),
     isUsableDomain: isBarDomain,
     isOutside: ({ seriesIndex, pointIndex }) =>
-      layout.value.segments[pointIndex]?.[seriesIndex]?.clipped ?? false,
+      plan.value.segments[pointIndex]?.[seriesIndex]?.clipped ?? false,
   })
   watch(
     () =>
@@ -642,6 +695,32 @@ if (process.env.NODE_ENV !== 'production') {
         series,
         count: String(PATTERN_ORDER.length),
       })
+    },
+    { immediate: true },
+  )
+  watch(
+    () => props.layout === 'percent' && props.valueDomain !== undefined,
+    (ignored) => {
+      if (ignored) logGhostCode('GHOST156', {})
+    },
+    { immediate: true },
+  )
+  watch(
+    [() => props.layout, index],
+    ([layout, { series, points, values }]) => {
+      if (layout !== 'percent') return
+      for (const [seriesIndex, row] of values.entries()) {
+        const pointIndex = row.findIndex(
+          (value) => value !== undefined && value < 0,
+        )
+        if (pointIndex < 0) continue
+        logGhostCode('GHOST157', {
+          series: at(series, seriesIndex).key,
+          point: at(points, pointIndex).key,
+          value: String(row[pointIndex]),
+        })
+        return
+      }
     },
     { immediate: true },
   )
@@ -659,6 +738,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
     data-part="root"
     data-ghost-bar-chart
     :data-orientation="orientation"
+    :data-bar-layout="props.layout"
     :data-dir="dir"
   >
     <template v-if="!isEmpty">

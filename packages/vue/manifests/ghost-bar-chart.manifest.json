@@ -4,8 +4,8 @@
   "name": "GhostBarChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked columns or stacked rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
-  "summary": "Headless SVG bar chart with stacked columns or rows and totals.",
+  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked, grouped or percent columns or rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture, and the keys stay the same in every layout. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
+  "summary": "Headless SVG bar chart with stacked, grouped or percent columns or rows.",
   "relations": {
     "family": "bar-chart",
     "root": "GhostBarChart"
@@ -84,6 +84,14 @@
       "deprecated": false
     },
     {
+      "name": "layout",
+      "type": "BarChartLayout",
+      "default": "stacked",
+      "required": false,
+      "description": "`stacked` draws one bar for each point, `grouped` one for each series side\nby side, and `percent` one full bar of each series' share. The arrow keys\nare the same in all of them.",
+      "deprecated": false
+    },
+    {
       "name": "linkedPoint",
       "type": "string",
       "required": false,
@@ -143,16 +151,15 @@
     {
       "name": "totals",
       "type": "boolean",
-      "default": true,
       "required": false,
-      "description": "Shows the total at each point in cell names, the readout and the table.\nNo effect with one series. Turn it off when a sum has no meaning.",
+      "description": "Shows the total at each point in cell names, the readout and the table.\nNo effect with one series. Turn it off when a sum has no meaning. On by\ndefault, except in the `grouped` layout.",
       "deprecated": false
     },
     {
       "name": "valueDomain",
       "type": "readonly [number, number]",
       "required": false,
-      "description": "Fixed value range, such as `[0, 100]`, or one range shared by two charts.\nMust include 0. Automatic when omitted.",
+      "description": "Fixed value range, such as `[0, 100]`, or one range shared by two charts.\nMust include 0. Automatic when omitted, and ignored in the `percent` layout.",
       "deprecated": false
     },
     {
@@ -278,7 +285,7 @@
     "parts": [
       {
         "name": "root",
-        "description": "Outer element. Native attributes, class and style land here. Carries data-orientation and data-dir."
+        "description": "Outer element. Native attributes, class and style land here. Carries data-orientation, data-bar-layout and data-dir."
       },
       {
         "name": "legend",
@@ -338,15 +345,15 @@
       },
       {
         "name": "bar",
-        "description": "One segment, for a value that is not zero."
+        "description": "One segment, or one bar in grouped, for a value that is not zero."
       },
       {
         "name": "zero-mark",
-        "description": "Solid line on the baseline at a point whose values are all zero."
+        "description": "Solid line on the baseline at a point whose values are all zero. In grouped, in the slot of each zero."
       },
       {
         "name": "incomplete-mark",
-        "description": "Dashed line past the end of the bar at a point where a series has no value."
+        "description": "Dashed line past the end of the bar at a point where a series has no value. In grouped, on the baseline of that series' slot. In percent also at a point with a negative value, which has no bar."
       },
       {
         "name": "grid",
@@ -358,7 +365,7 @@
       },
       {
         "name": "cell",
-        "description": "One value (role=\"gridcell\"): a box over its segment, at least 24 pixels on each side, or the whole band of a missing value. The roving focus target and its own focus indicator."
+        "description": "One value (role=\"gridcell\"): a box over its segment, at least 24 pixels on each side, or the whole band of a missing value (its slot in grouped). The roving focus target and its own focus indicator."
       },
       {
         "name": "readout-band",
@@ -409,6 +416,10 @@
       {
         "name": "data-orientation",
         "description": "On root: vertical or horizontal."
+      },
+      {
+        "name": "data-bar-layout",
+        "description": "On root: stacked, grouped or percent."
       },
       {
         "name": "data-dir",
@@ -576,6 +587,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowLeft": [
@@ -593,6 +609,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowDown": [
@@ -605,6 +626,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowUp": [
@@ -616,6 +642,11 @@
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
               "package": "@ghostvue/vue"
             }
           ],
@@ -634,6 +665,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "End": [
@@ -651,6 +687,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+Home": [
@@ -658,12 +699,22 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+End": [
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
               "package": "@ghostvue/vue"
             }
           ],
@@ -707,6 +758,7 @@
   },
   "examples": [
     "bar-chart/findings-by-status",
+    "bar-chart/layouts",
     "bar-chart/show-and-hide",
     "bar-chart/severity-rows"
   ],

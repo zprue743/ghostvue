@@ -5,6 +5,7 @@ import {
   isValidDomain,
   pathData,
   readLengths,
+  shareValues,
   sharedChartMessages,
   summaryText,
   type ChartIndex,
@@ -13,6 +14,7 @@ import {
 } from './chart-model'
 import type {
   BarChartDirection,
+  BarChartLayout,
   BarChartMessages,
   BarChartOrientation,
   BarChartPattern,
@@ -190,6 +192,10 @@ export interface BarChartStack {
   /** Sum of the measured values; `undefined` when nothing is measured. */
   readonly total: number | undefined
   readonly incomplete: boolean
+  /** By series, in the `percent` layout. Not set when the point has no shares. */
+  readonly shares?: readonly (number | undefined)[] | undefined
+  /** `percent` cannot draw the point: a value is negative. */
+  readonly negative?: boolean
 }
 
 /**
@@ -240,17 +246,35 @@ export function stackPoint(
   }
 }
 
-/** One stack per point. */
+/** One stack per point. In `grouped` every segment starts at zero. */
 export function stackPoints(
   index: Pick<ChartIndex, 'values' | 'points'>,
   orientation: BarChartOrientation,
+  layout: BarChartLayout = 'stacked',
 ): BarChartStack[] {
-  return index.points.map((_, pointIndex) =>
-    stackPoint(
-      index.values.map((row) => row[pointIndex]),
-      orientation,
-    ),
-  )
+  return index.points.map((_, pointIndex) => {
+    const values = index.values.map((row) => row[pointIndex])
+    const stack = stackPoint(values, orientation)
+    if (layout === 'stacked') return stack
+    const shares = layout === 'percent' ? shareValues(values) : undefined
+    if (shares) {
+      const { segments, high, low } = stackPoint(shares, orientation)
+      return { ...stack, segments, high, low, shares }
+    }
+    // Side by side, or on the baseline: a point without shares has no bar.
+    const ends = values.map(
+      (value) => value && (layout === 'grouped' ? value : 0),
+    )
+    return {
+      ...stack,
+      segments: ends.map((to) =>
+        to === undefined ? undefined : { from: 0, to },
+      ),
+      high: Math.max(0, ...ends.map((to) => to ?? 0)),
+      low: Math.min(0, ...ends.map((to) => to ?? 0)),
+      negative: layout === 'percent' && stack.low < 0,
+    }
+  })
 }
 
 /** Whether a fixed domain can be used: valid, and including the baseline (spec B3). */
@@ -259,6 +283,9 @@ export function isBarDomain(
 ): domain is readonly [number, number] {
   return isValidDomain(domain) && domain[0] <= 0 && domain[1] >= 0
 }
+
+/** The axis of the `percent` layout. Its ticks are fractions, whatever the values are. */
+export const SHARE_DOMAIN: readonly [number, number] = [0, 1]
 
 /** Value domain and ticks over the stacks; see `computeScale`. */
 export function computeValueScale(
@@ -279,9 +306,11 @@ export function computeValueScale(
     {
       min,
       max,
-      integers: values.every((row) =>
-        row.every((value) => value === undefined || Number.isInteger(value)),
-      ),
+      integers:
+        fixedDomain !== SHARE_DOMAIN &&
+        values.every((row) =>
+          row.every((value) => value === undefined || Number.isInteger(value)),
+        ),
     },
     isBarDomain(fixedDomain) ? fixedDomain : undefined,
     length,
@@ -320,12 +349,18 @@ export interface BarChartFrame {
   readonly pointCount: number
   /** Space per point along the point axis. */
   readonly space: number
+  /** Bars beside each other at a point: one for each series in `grouped`. */
+  readonly slots: number
+  /** Space per slot, all of it bar except for a gap between neighbors. */
+  readonly slotSize: number
   readonly thickness: number
   readonly domain: readonly [number, number]
   /** Offset of a value, clamped to the domain. */
   valueOffset: (value: number) => number
   /** Offset of a point's center. */
   pointCenter: (pointIndex: number) => number
+  /** Offset of a bar's center: the point's, unless bars are side by side. */
+  barCenter: (pointIndex: number, seriesIndex: number) => number
   /** Turns a box in axis offsets into frame pixels. */
   place: (span: BarChartSpan) => BarChartRect
   /** Turns a frame position into axis offsets. */
@@ -345,6 +380,8 @@ export interface BarChartFrameOptions {
   readonly dir: BarChartDirection
   readonly orientation: BarChartOrientation
   readonly pointCount: number
+  /** @default 1 */
+  readonly slots?: number
 }
 
 /** The plotting region, before the scale that depends on its length. */
@@ -379,7 +416,7 @@ export function createFrame(
   region: BarChartRect,
   domain: readonly [number, number],
 ): BarChartFrame {
-  const { orientation, dir, pointCount, geometry } = options
+  const { orientation, dir, pointCount, geometry, slots = 1 } = options
   const vertical = orientation === 'vertical'
   const rtl = dir === 'rtl'
   const valueLength = vertical ? region.height : region.width
@@ -388,6 +425,11 @@ export function createFrame(
   const right = region.left + region.width
   const bottom = region.top + region.height
   const [low, high] = domain
+  const slotSize = Math.max(
+    1,
+    Math.min(geometry.barMaxSize, (space * BAR_SHARE) / slots),
+  )
+  const pointCenter = (pointIndex: number) => (pointIndex + 0.5) * space
   return {
     width: Math.max(0, options.width),
     height: Math.max(0, options.height),
@@ -397,13 +439,22 @@ export function createFrame(
     valueLength,
     pointCount,
     space,
-    thickness: Math.max(1, Math.min(geometry.barMaxSize, space * BAR_SHARE)),
+    slots,
+    slotSize,
+    thickness:
+      slots > 1 && slotSize >= GAP_MIN_LENGTH
+        ? slotSize - SEGMENT_GAP
+        : slotSize,
     domain,
     valueOffset: (value) => {
       const ratio = high === low ? 0 : (value - low) / (high - low)
       return Math.min(1, Math.max(0, ratio)) * valueLength
     },
-    pointCenter: (pointIndex) => (pointIndex + 0.5) * space,
+    pointCenter,
+    barCenter: (pointIndex, seriesIndex) =>
+      slots > 1
+        ? pointCenter(pointIndex) + (seriesIndex - (slots - 1) / 2) * slotSize
+        : pointCenter(pointIndex),
     place: ({ valueStart, valueSize, pointStart, pointSize }) =>
       vertical
         ? {
@@ -507,7 +558,8 @@ export function layoutSegments(
             Math.min(frame.valueLength - size, center - size / 2),
           ),
           valueSize: size,
-          pointStart: frame.pointCenter(pointIndex) - cellThickness / 2,
+          pointStart:
+            frame.barCenter(pointIndex, seriesIndex) - cellThickness / 2,
           pointSize: cellThickness,
         },
       }
@@ -515,16 +567,20 @@ export function layoutSegments(
   })
 }
 
-/** The cell of a missing value: the whole band of its point. */
+/** The cell of a missing value: the whole band of its point, or its slot. */
 export function missingCell(
   frame: BarChartFrame,
   pointIndex: number,
+  seriesIndex = 0,
 ): BarChartSpan {
-  const size = Math.max(CELL_BOX, frame.space)
+  const size = Math.max(
+    CELL_BOX,
+    frame.slots > 1 ? frame.slotSize : frame.space,
+  )
   return {
     valueStart: 0,
     valueSize: frame.valueLength,
-    pointStart: frame.pointCenter(pointIndex) - size / 2,
+    pointStart: frame.barCenter(pointIndex, seriesIndex) - size / 2,
     pointSize: size,
   }
 }
@@ -532,13 +588,14 @@ export function missingCell(
 function barSpan(
   frame: BarChartFrame,
   pointIndex: number,
+  seriesIndex: number,
   valueStart: number,
   valueSize: number,
 ): BarChartSpan {
   return {
     valueStart,
     valueSize,
-    pointStart: frame.pointCenter(pointIndex) - frame.thickness / 2,
+    pointStart: frame.barCenter(pointIndex, seriesIndex) - frame.thickness / 2,
     pointSize: frame.thickness,
   }
 }
@@ -553,9 +610,16 @@ export function segmentPath(
   frame: BarChartFrame,
   pointIndex: number,
   segment: BarChartSegment,
+  seriesIndex = 0,
 ): string {
   const box = frame.place(
-    barSpan(frame, pointIndex, segment.drawnStart, segment.drawnLength),
+    barSpan(
+      frame,
+      pointIndex,
+      seriesIndex,
+      segment.drawnStart,
+      segment.drawnLength,
+    ),
   )
   const insetX = Math.min(0.5, box.width / 2)
   const insetY = Math.min(0.5, box.height / 2)
@@ -567,8 +631,12 @@ export function segmentPath(
   })
 }
 
-/** Path of the line that marks a point whose values are all zero (spec B4). */
-export function zeroMarkPath(frame: BarChartFrame, pointIndex: number): string {
+/** Path of the line that marks a bar whose values are all zero (spec B4). */
+export function zeroMarkPath(
+  frame: BarChartFrame,
+  pointIndex: number,
+  seriesIndex = 0,
+): string {
   const start = Math.max(
     0,
     Math.min(
@@ -577,7 +645,7 @@ export function zeroMarkPath(frame: BarChartFrame, pointIndex: number): string {
     ),
   )
   return rectPath(
-    frame.place(barSpan(frame, pointIndex, start, ZERO_MARK_SIZE)),
+    frame.place(barSpan(frame, pointIndex, seriesIndex, start, ZERO_MARK_SIZE)),
   )
 }
 
@@ -588,10 +656,11 @@ export function zeroMarkPath(frame: BarChartFrame, pointIndex: number): string {
 export function incompleteMarkPath(
   frame: BarChartFrame,
   pointIndex: number,
-  stack: BarChartStack,
+  { high }: Pick<BarChartStack, 'high'>,
+  seriesIndex = 0,
 ): string {
-  const offset = frame.valueOffset(stack.high) + INCOMPLETE_MARK_OFFSET
-  const box = frame.place(barSpan(frame, pointIndex, offset, 0))
+  const offset = frame.valueOffset(high) + INCOMPLETE_MARK_OFFSET
+  const box = frame.place(barSpan(frame, pointIndex, seriesIndex, offset, 0))
   return frame.orientation === 'vertical'
     ? pathData('M', box.left, box.top, 'h', box.width)
     : pathData('M', box.left, box.top, 'v', box.height)
@@ -630,7 +699,8 @@ function nearestSeries(
 /**
  * Inspection rule: the point whose band is nearest; there, the segment that
  * contains the pointer along the value axis, else the nearest one with length.
- * A segment without length is chosen only when the point has no other.
+ * A segment without length is chosen only when the point has no other. Side by
+ * side, the slot under the pointer decides, also when its value is missing.
  */
 export function inspectBarAt(
   frame: BarChartFrame,
@@ -646,6 +716,14 @@ export function inspectBarAt(
           Math.max(0, Math.floor(position.point / frame.space)),
         )
       : 0
+  if (frame.slots > 1) {
+    const slot =
+      (position.point - frame.barCenter(pointIndex, 0)) / frame.slotSize
+    return {
+      seriesIndex: Math.min(frame.slots - 1, Math.max(0, Math.round(slot))),
+      pointIndex,
+    }
+  }
   const atPoint = segments[pointIndex] ?? []
   const distance = (segment: BarChartSegment) =>
     Math.max(
@@ -684,26 +762,29 @@ export function resolveBarPress(
   }
   const inspected = inspectBarAt(frame, segments, x, y)
   const atPoint = segments[inspected.pointIndex] ?? []
-  if (atPoint.every((segment) => segment === undefined)) {
+  if (frame.slots === 1 && atPoint.every((segment) => segment === undefined)) {
     const keeps = focused?.pointIndex === inspected.pointIndex
     return { ...(keeps ? focused : inspected), inside: false, onFocused: keeps }
   }
-  const thin = touch
-    ? nearestSeries(atPoint, (segment) =>
-        segment.length > 0 &&
-        segment.length < CELL_BOX &&
-        inSpan(segment.cell, position)
-          ? Math.abs(position.value - segment.start - segment.length / 2)
-          : undefined,
-      )
-    : undefined
+  const thin =
+    touch && frame.slots === 1
+      ? nearestSeries(atPoint, (segment) =>
+          segment.length > 0 &&
+          segment.length < CELL_BOX &&
+          inSpan(segment.cell, position)
+            ? Math.abs(position.value - segment.start - segment.length / 2)
+            : undefined,
+        )
+      : undefined
   const slot = { ...inspected, seriesIndex: thin ?? inspected.seriesIndex }
   const segment = atPoint[slot.seriesIndex]
   return {
     ...slot,
     inside: segment !== undefined && inSpan(segment.cell, position),
+    // A tap inside the focused cell's box is answered above; a missing value has
+    // no box, so its slot counts.
     onFocused:
-      !touch &&
+      (!touch || !segment) &&
       focused?.seriesIndex === slot.seriesIndex &&
       focused.pointIndex === slot.pointIndex,
   }
@@ -713,21 +794,37 @@ export function resolveBarPress(
 
 export const defaultBarChartMessages: BarChartMessages =
   /* @__PURE__ */ extendSharedMessages<
-    Pick<BarChartMessages, 'cellName' | 'incompleteTotal' | 'summary' | 'total'>
+    Pick<
+      BarChartMessages,
+      | 'cellName'
+      | 'incompleteTotal'
+      | 'summary'
+      | 'total'
+      | 'valueWithShare'
+      | 'valueWithoutShare'
+    >
   >({
     cellName: (observation, valueText, total) => {
       const name = sharedChartMessages.cellName(observation, valueText)
       // A point with nothing measured already says "No data".
       return total?.value === undefined ? name : `${name}, total ${total.text}`
     },
-    summary: ({ series, points }) =>
-      summaryText(
-        series.length > 1 ? 'Stacked bar chart' : 'Bar chart',
+    summary: ({ series, points, layout = 'stacked' }) => {
+      const kind = {
+        stacked: 'Stacked bar chart',
+        grouped: 'Grouped bar chart',
+        percent: 'Percent bar chart',
+      }[layout]
+      return summaryText(
+        series.length > 1 || layout === 'percent' ? kind : 'Bar chart',
         series,
         points,
-      ),
+      )
+    },
     total: 'Total',
     incompleteTotal: (valueText) => `${valueText}, incomplete`,
+    valueWithShare: (valueText, shareText) => `${valueText} (${shareText})`,
+    valueWithoutShare: (valueText) => `${valueText}, no share`,
   })
 
 /** Merges overrides over the English defaults. */

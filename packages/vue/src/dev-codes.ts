@@ -852,6 +852,20 @@ export const ghostCodes = {
       'GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.',
     relatedDocs: './components/bar-chart.md',
   },
+  GHOST156: {
+    level: 'warn',
+    title: 'GhostBarChart valueDomain ignored',
+    message:
+      'GhostBarChart ignores valueDomain in the percent layout, whose axis always runs from 0% to 100%. Bind valueDomain only for the other layouts.',
+    relatedDocs: './components/bar-chart.md#layouts',
+  },
+  GHOST157: {
+    level: 'warn',
+    title: 'GhostBarChart cannot draw shares',
+    message:
+      'GhostBarChart draws no bar for point "{point}" in the percent layout: series "{series}" is negative there ({value}), and a part of a whole cannot be. Use the stacked or grouped layout. Only the first such point is reported.',
+    relatedDocs: './components/bar-chart.md#layouts',
+  },
   // Reserved range GHOST160–GHOST160: Shared hover triggers
   GHOST160: {
     level: 'warn',

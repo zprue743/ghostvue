@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostBarChart } from './GhostBarChart.vue'",
-    "export type {\n  BarChartActivation,\n  BarChartDirection,\n  BarChartExposed,\n  BarChartFocusOptions,\n  BarChartMeasuredObservation,\n  BarChartMessages,\n  BarChartObservation,\n  BarChartOrientation,\n  BarChartPattern,\n  BarChartPoint,\n  BarChartPointKey,\n  BarChartPointRef,\n  BarChartReadoutRow,\n  BarChartReadoutSlotProps,\n  BarChartSeries,\n  BarChartSeriesKey,\n  BarChartSize,\n  BarChartTotal,\n  BarChartValue,\n  GhostBarChartEmits,\n  GhostBarChartProps,\n  GhostBarChartSlots,\n} from './ghost-bar-chart'"
+    "export type {\n  BarChartActivation,\n  BarChartDirection,\n  BarChartExposed,\n  BarChartFocusOptions,\n  BarChartLayout,\n  BarChartMeasuredObservation,\n  BarChartMessages,\n  BarChartObservation,\n  BarChartOrientation,\n  BarChartPattern,\n  BarChartPoint,\n  BarChartPointKey,\n  BarChartPointRef,\n  BarChartReadoutRow,\n  BarChartReadoutSlotProps,\n  BarChartSeries,\n  BarChartSeriesKey,\n  BarChartSize,\n  BarChartTotal,\n  BarChartValue,\n  GhostBarChartEmits,\n  GhostBarChartProps,\n  GhostBarChartSlots,\n} from './ghost-bar-chart'"
   ],
   "themes": {
     "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/bar-chart#styling)."
@@ -27,6 +27,12 @@
       "id": "bar-chart/severity-rows",
       "title": "Open findings by severity",
       "description": "Two sets of bar rows side by side: plain rows with one series, and the same severities split by how long they have been open.",
+      "layer": "headless"
+    },
+    {
+      "id": "bar-chart/layouts",
+      "title": "Grouped, stacked and percent bars",
+      "description": "Support requests by channel for four months: side by side, stacked, or as shares of each month, in columns or rows. One count is missing and one is zero.",
       "layer": "headless"
     },
     {

@@ -828,6 +828,8 @@ export interface BarChartMessages {
 
 ### Grouped and percent layouts {#bar-chart-additions-layout}
 
+**Implemented** in 0.9.0.
+
 **Grouped.**
 
 - Bars stand side by side in `series` order: from the start in `vertical`, from
