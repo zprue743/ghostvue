@@ -182,6 +182,21 @@ describe('GhostDiff', () => {
     expect(wrapper.findAll('code > mark')).toHaveLength(2)
   })
 
+  it('keeps each text in its own direction, whatever surrounds it', () => {
+    const isolated = (wrapper: Wrapper) =>
+      wrapper.findAll('bdi').map((text) => text.text())
+    expect(isolated(mountDiff({ title: '.gitignore' }))).toEqual([
+      '.gitignore',
+      '1 added, 1 removed',
+      '1 unchanged line',
+      '1 unchanged line',
+    ])
+    expect(isolated(mountDiff({ before: 'a\r\n', after: 'a\n' }))).toEqual([
+      'No changed lines',
+      '1 line differs only in its line ending.',
+    ])
+  })
+
   it('merges messages over the defaults and follows a reactive object', async () => {
     const messages = reactive({
       added: 'Neu',

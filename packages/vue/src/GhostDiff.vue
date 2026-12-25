@@ -32,6 +32,11 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * line and renders the changed lines, their context and a marker for each
  * skipped run in a native table, so screen reader table commands reach a
  * line's number, change and text (D5).
+ *
+ * The header and message texts sit in a `bdi`. A file name such as
+ * `.gitignore` or a count such as "3 unchanged lines" starts with a character
+ * that moves to the other end when the text around it runs the other way: the
+ * header follows the page, and the table is always `ltr`.
  */
 defineOptions({ inheritAttrs: false })
 
@@ -243,15 +248,19 @@ defineExpose<GhostDiffExposed>({
   <div ref="root" v-bind="rootBindings">
     <div data-part="header">
       <span v-if="title || slots.title" data-part="title">
-        <slot name="title">{{ title }}</slot>
+        <slot name="title"
+          ><bdi>{{ title }}</bdi></slot
+        >
       </span>
-      <span data-part="summary">{{
-        hasChanges ? text.summary(diff.added, diff.removed) : text.noChanges
-      }}</span>
+      <span data-part="summary"
+        ><bdi>{{
+          hasChanges ? text.summary(diff.added, diff.removed) : text.noChanges
+        }}</bdi></span
+      >
       <slot name="actions" />
     </div>
     <p v-if="diff.lineEndingChanges > 0" data-part="note">
-      {{ text.lineEndings(diff.lineEndingChanges) }}
+      <bdi>{{ text.lineEndings(diff.lineEndingChanges) }}</bdi>
     </p>
     <div
       v-if="hasChanges"
@@ -288,7 +297,9 @@ defineExpose<GhostDiffExposed>({
         <tbody>
           <template v-for="row in rows" :key="row.key">
             <tr v-if="row.kind === 'gap'" data-part="gap">
-              <td colspan="4">{{ text.skipped(row.count) }}</td>
+              <td colspan="4">
+                <bdi>{{ text.skipped(row.count) }}</bdi>
+              </td>
             </tr>
             <tr v-else data-part="line" :data-change="row.line.change">
               <td data-part="before-line">{{ row.line.beforeLine }}</td>

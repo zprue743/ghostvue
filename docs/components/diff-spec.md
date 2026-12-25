@@ -355,7 +355,9 @@ when either text or `contextLines` changes.
   mount, only while it overflows, and only when it holds no focusable content,
   it gets `tabindex="0"`, `role="region"`, and the table's name. It carries
   `dir="ltr"`, so code and signs keep their order on right-to-left pages; the
-  header follows the page.
+  header follows the page. The `title` prop, summary, note, and skipped-line
+  texts are each in a `bdi`, so `.gitignore` or a translated count reads in its
+  own direction in either place.
 - **`translate="no"`** is on the line text only, so page translation does not
   rewrite code but can translate the rest.
 
@@ -495,7 +497,7 @@ controls of its own, so there are no touch targets to size.
   tab stop only while it overflows; `wrap` removes the overflow; copying a
   selection that spans changed lines and a skipped-line marker, and select-all
   inside the table, give only line text; a right-to-left page keeps the column
-  order.
+  order, the file name and the counts.
 - **Accessibility.** Axe in light, dark, and forced colors for a changed file,
   a wrapped diff, and no changes; the accessibility tree of a removed and an
   added row; forced colors keep the signs and row edges visible.
@@ -584,6 +586,10 @@ limit it suggested showing the middle of the two texts as all removed, then all
 added. That would mark unchanged lines as changed in a large edit, so the
 specification keeps partial matching. Recorded in
 [PR #965](https://github.com/zprue743/ghostvue/pull/965).
+
+The direction of the header and message texts
+([semantics](#semantics-and-relationships), and its browser test) was added and
+approved on 2026-12-24 under the delegation zprue743 gave for the 0.8.0 release.
 
 This is design approval only. It is not merge approval of any implementation or
 a release inclusion decision.

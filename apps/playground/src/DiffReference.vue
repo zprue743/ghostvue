@@ -16,7 +16,7 @@ import { GhostDiff } from '@ghostvue/themes'
       <GhostDiff
         before="retries: 1"
         after="retries: 3"
-        title="config.yml"
+        title=".config.yml"
         data-testid="diff-rtl"
       />
     </div>
