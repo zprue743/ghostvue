@@ -1961,7 +1961,7 @@ describe('GhostScheduler', () => {
       expect(trigger.getAttribute('aria-label')).toBe('Choisir la date')
       trigger.click()
       await settle()
-      const dialog = must(q('[data-ghost-date-picker]'))
+      const dialog = must(q('[role="dialog"][data-ghost-date-picker]'))
       expect(dialog.getAttribute('aria-label')).toBe('Choisir une date')
       expect(dialog.textContent).toContain('Mois précédent')
       expect(dialog.textContent).toContain('Mois suivant')

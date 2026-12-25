@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > [Deferred: treegrid](#grid-keyboard-deferred-treegrid) and
 > [Deferred: virtualized rows](#grid-keyboard-deferred-virtualized-rows)).
 
-> **Amendment (approved 2026-12-23, not yet implemented):** a
+> **Amendment (approved 2026-12-23, implemented):** a
 > `cellErrors` entry may carry an optional `draftText`, and reopening that
 > cell's editor starts from it, so a rejected edit can be corrected instead of
 > retyped. Without it, reopening still starts from the current value. See the
@@ -1531,9 +1531,10 @@ example by adding an outline beside an app's own box-shadow ring.
 > **Approved by @zprue743 on 2026-12-23.** The amendment text merged in
 > [PR #951](https://github.com/zprue743/ghostvue/pull/951), after an independent
 > review, is accepted as written, including the proposed answers to the review
-> questions. **Not yet implemented**: until it ships, reopening always starts
-> from the current value. This is design approval only: it assigns no
-> implementation release and is not merge approval of any implementation.
+> questions. **Implemented**: `DataGridCellError.draftText` ships in
+> `@ghostvue/vue` with a minor Changeset. This is design approval only: it
+> assigns no implementation release and is not merge approval of any
+> implementation.
 >
 > The application may hand a rejected draft back through its own `cellErrors`
 > entry, and the grid does not remember drafts itself. The amendment adds one

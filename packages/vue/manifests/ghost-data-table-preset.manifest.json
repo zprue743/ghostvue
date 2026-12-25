@@ -205,7 +205,60 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "header",
+        "description": "Toolbar row above the table (`div.ghost-data-table-header`). Renders when the search field or a toolbar layout slot is shown."
+      },
+      {
+        "name": "search",
+        "description": "Wraps the search field, or the `#search` slot, inside the header."
+      },
+      {
+        "name": "toolbar-end",
+        "description": "Wraps the `#toolbarEnd` layout slot after the search field."
+      },
+      {
+        "name": "bulk-actions",
+        "description": "Wraps the `#bulkActions` layout slot (`div.ghost-data-table-bulk-actions`) while rows are selected."
+      },
+      {
+        "name": "sort-button",
+        "description": "Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`)."
+      },
+      {
+        "name": "sort-priority",
+        "description": "Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`."
+      },
+      {
+        "name": "expand-button",
+        "description": "Native button in each expandable row's leading cell, with `aria-expanded`."
+      },
+      {
+        "name": "expand-glyph",
+        "description": "Default `aria-hidden` ▸ / ▾ mark inside the expand button. Replaced by `expand-indicator` when the `#expandIndicator` layout slot is used."
+      },
+      {
+        "name": "expand-indicator",
+        "description": "`aria-hidden` wrapper of the `#expandIndicator` layout slot inside the expand button; turns a themed table's painted mark off."
+      },
+      {
+        "name": "sort-descriptions",
+        "description": "Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI."
+      },
+      {
+        "name": "sort-status",
+        "description": "Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI."
+      },
+      {
+        "name": "selection-status",
+        "description": "Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI."
+      },
+      {
+        "name": "footer",
+        "description": "Wraps the `#footer` layout slot after the table (`div.ghost-data-table-footer`)."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

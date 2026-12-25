@@ -235,9 +235,15 @@
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
     font-family: var(--ghost-type-family-sans);
-    max-block-size: min(100%, calc(100dvh - 2 * var(--ghost-space-inset-lg)));
+    /* The open list never outgrows the room on the side it opened on. */
+    max-block-size: var(
+      --ghost-select-available-height,
+      calc(100dvh - 2 * var(--ghost-space-inset-lg))
+    );
     /* Long option labels wrap inside the viewport instead of widening it. */
     max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
+    /* At least as wide as the trigger, which wins over the maximum above. */
+    min-inline-size: var(--ghost-select-trigger-width, auto);
     overflow: auto;
     padding: var(--ghost-space-inset-2xs);
     z-index: 50;

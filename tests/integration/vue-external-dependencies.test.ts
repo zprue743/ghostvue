@@ -107,6 +107,10 @@ describe('@ghostvue/vue external runtime dependencies', () => {
         root: consumerDir,
         logLevel: 'silent',
         plugins: [vue()],
+        // Lib mode leaves NODE_ENV intact, so set it as an application build
+        // does. Otherwise the development messages stay in the bundle, and
+        // one of them mentions CalendarDate.
+        define: { 'process.env.NODE_ENV': JSON.stringify('production') },
         build: {
           outDir: consumerOutDir,
           emptyOutDir: true,

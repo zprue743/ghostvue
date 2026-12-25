@@ -36,8 +36,12 @@ or error. A named checkbox sends its `value` when checked and enabled.
 The themed sample shows every state side by side, then each tone and size.
 Mixed clears on the first click, the way a resolved select-all would.
 
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper:
+Importing `GhostCheckbox` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/checkbox.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-checkbox begin -->
 

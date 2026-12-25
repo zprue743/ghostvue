@@ -381,6 +381,7 @@ Select on these attributes instead of element structure. They are stable public 
 | Component               | Hook                              | Description                                                                            |
 | ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
 | `GhostToast`            | `data-part="root"`                | Toast root, also marked data-ghost-toast.                                              |
+| `GhostToast`            | `data-type`: `error`              | On error toasts (`type: 'error'`); omitted for default toasts.                         |
 | `GhostToastAction`      | `data-part="action"`              | Action button.                                                                         |
 | `GhostToastClose`       | `data-part="close"`               | Dismiss button.                                                                        |
 | `GhostToastDescription` | `data-part="description"`         | Toast description.                                                                     |

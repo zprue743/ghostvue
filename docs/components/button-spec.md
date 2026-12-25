@@ -175,6 +175,14 @@ as recorded in [ADR 0013](../adr/0013-icon-strategy.md). `disabled` uses native 
 `aria-disabled="true"` and `aria-busy="true"` while retaining the name and
 focusability.
 
+In development, the component logs `GHOST161` once per instance when the mounted
+button has no name source: text outside `aria-hidden` content, `aria-label`,
+`aria-labelledby`, `title`, named content such as an image with `alt`, or a
+`<label>`. It is a presence check, so it does not resolve `aria-labelledby`
+references or read styles, and it skips a button inside `aria-hidden` content.
+The check does not run on the server, in production, or for a host element that
+an app renders itself with `useGhostButton`.
+
 ### Keyboard interaction
 
 Enabled buttons use native platform behavior: `Space` and `Enter` activate the
@@ -255,6 +263,7 @@ The machine-readable contracts are
 
 - Vue tests cover defaults, slots, typed fallthrough attributes/listeners,
   disabled and loading activation, loading focus and semantics, icon-only naming,
+  the missing-name warning,
   exposed refs, SSR, and `data-part` / `data-state`.
 - Compile-time tests cover native attribute types on `GhostButtonProps` and the
   exposed ref contract.
