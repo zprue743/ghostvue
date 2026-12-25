@@ -56,6 +56,37 @@ adds its own errors to that field, such as a rejected range or an uncommitted
 draft. They block submit and appear in `fieldErrors` and `issues`, but the
 picker owns them, so `clearErrors` and `setFieldErrors` leave them in place.
 
+## What choice controls submit {#native-form-entries}
+
+With a `name`, these controls also take part in a native submit. The table shows
+the values that `new FormData(form).getAll(name)` returns. "Several values" is
+the result of choosing `b`, then `a`.
+
+| Control                  | Nothing chosen | `a`      | Several values | Empty and `required` | `form` prop |
+| ------------------------ | -------------- | -------- | -------------- | -------------------- | ----------- |
+| `GhostSelect`            | `['']`         | `['a']`  | —              | Blocks submit        | Yes         |
+| `GhostSelect multiple`   | `[]`           | `['a']`  | `['b', 'a']`   | Blocks submit        | Yes         |
+| `GhostCombobox`          | `['']`         | `['a']`  | —              | Blocks submit        | Yes         |
+| `GhostCombobox multiple` | `['']`         | `['a']`  | `['b', 'a']`   | Blocks submit        | Yes         |
+| `GhostCheckboxGroup`     | `[]`           | `['a']`  | `['a', 'b']`   | Not supported        | No          |
+| `GhostRadioGroup`        | `[]`           | `['a']`  | —              | Blocks submit        | No          |
+| `GhostSwitch`            | `[]`           | `['on']` | —              | Not supported        | Yes         |
+
+- **Empty multiple controls differ.** An empty multiple combobox submits one
+  empty string; an empty multiple select submits nothing. To read either one the
+  same way, drop empty strings: `data.getAll('labels').filter(Boolean)`.
+- **Order.** Multiple select and combobox submit in the order the values were
+  chosen. A checkbox group submits in page order.
+- **Disabled** controls submit nothing and never block a submit.
+- **Search text** in a combobox is never submitted. Only a chosen option is.
+- **Reset** restores each control's `default-value`, also under `v-model`.
+  Without one, the control returns to the "Nothing chosen" column.
+- `GhostListbox`, `GhostSegmentedControl` and `GhostToggleGroup` have no `name`
+  and submit nothing.
+
+`GhostForm` sets `novalidate`, so there the schema decides what is required, not
+the `required` prop.
+
 ## Standard Schema v1 compatibility
 
 `GhostForm` accepts any Standard Schema v1 validator, such as Zod, Valibot,
