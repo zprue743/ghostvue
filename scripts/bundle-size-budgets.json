@@ -207,7 +207,7 @@
   "@ghostvue/vue:GhostTreeTrigger": 1200,
   "@ghostvue/vue:GhostVisuallyHidden": 700,
   "@ghostvue/vue:matchQueryExpression": 1200,
-  "@ghostvue/themes": 214500,
+  "@ghostvue/themes": 236200,
   "@ghostvue/themes/components": 178000,
   "@ghostvue/themes/define": 33200,
   "@ghostvue/themes/default.css": 38200,
@@ -311,7 +311,7 @@
   "@ghostvue/themes:GhostEmptyState": 39300,
   "@ghostvue/themes:GhostField": 41000,
   "@ghostvue/themes:GhostFileUpload": 44200,
-  "@ghostvue/themes:GhostHoverCard": 39800,
+  "@ghostvue/themes:GhostHoverCard": 44000,
   "@ghostvue/themes:GhostInlineAlert": 39400,
   "@ghostvue/themes:GhostInput": 40600,
   "@ghostvue/themes:GhostInteractiveSurface": 40400,
@@ -348,7 +348,7 @@
   "@ghostvue/themes:GhostToggleGroup": 42100,
   "@ghostvue/themes:GhostToggleGroupItem": 39900,
   "@ghostvue/themes:GhostToolbar": 41200,
-  "@ghostvue/themes:GhostTooltip": 39900,
+  "@ghostvue/themes:GhostTooltip": 44100,
   "@ghostvue/themes:GhostTree": 42800,
   "@ghostvue/vue:GhostLineChart": 12400,
   "@ghostvue/vue:GhostDiff": 4600,
@@ -362,5 +362,10 @@
   "@ghostvue/vue:GhostNavigationShellTrigger": 1800,
   "@ghostvue/vue:GhostIcon": 800,
   "@ghostvue/themes:GhostIcon": 41300,
-  "@ghostvue/themes/recipes/icon.css": 200
+  "@ghostvue/themes/recipes/icon.css": 200,
+  "@ghostvue/vue:GhostInputGroup": 1400,
+  "@ghostvue/vue:GhostInputGroupText": 800,
+  "@ghostvue/themes:GhostInputGroup": 43300,
+  "@ghostvue/themes:GhostInputGroupText": 43300,
+  "@ghostvue/themes/recipes/input-group.css": 1400
 }

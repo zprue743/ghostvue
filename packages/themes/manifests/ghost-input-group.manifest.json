@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostInputGroup",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around headless GhostInputGroup. Draws one frame, like a GhostInput of the same size, and removes the frame of the input inside it. Adds size and block.",
+  "summary": "A text input with a prefix, unit or button beside it.",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Passed to the control. Also turns off pressing the group to focus it, and sets data-state.",
+      "deprecated": false
+    },
+    {
+      "name": "id",
+      "type": "string",
+      "required": false,
+      "description": "ID of the control, not of the group element. Generated when omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Passed to the control with aria-invalid. Wins over disabled in data-state.",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Passed to the control.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Size of the frame and the input in it. The input's own size has no effect.",
+      "deprecated": false
+    },
+    {
+      "name": "block",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Stretch to the available inline size via data-block.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "Disabled state of the group."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "description": "Control ID. The field label points at it."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "Invalid state of the group."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "description": "Required state of the group."
+        }
+      ],
+      "description": "Texts, one text control and buttons, in reading order. Spread the slot props onto the control."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Group element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the control, not the group element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The group element around the control and the parts beside it."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The invalid prop is set. Wins over disabled."
+      },
+      {
+        "name": "disabled",
+        "description": "The disabled prop is set. Omitted while invalid."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "input-group/address",
+    "input-group/unit",
+    "input-group/states"
+  ],
+  "spec": {
+    "path": "docs/components/input-group-spec.md",
+    "status": "approved",
+    "evidence": "On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
+  }
+}

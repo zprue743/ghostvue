@@ -785,6 +785,13 @@ export const ghostCodes = {
     relatedDocs: './components/button.md#icon-only-actions',
   },
   // Reserved range GHOST170–GHOST179: Form and date components
+  GHOST170: {
+    level: 'warn',
+    title: 'GhostInputGroup without its control',
+    message:
+      'GhostInputGroup has no element with the control ID "{id}", so its text does not describe the input and pressing the group does not focus it. Add v-slot="control" to the group and v-bind="control" to the input inside it.',
+    relatedDocs: './components/input-group.md#basic-use',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

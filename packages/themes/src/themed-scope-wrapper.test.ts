@@ -5,6 +5,7 @@ import { defineComponent, h, type Component, type VNode } from 'vue'
 
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
+import { GhostInputGroup } from './ghost-input-group'
 import {
   useThemedScopeWrapper,
   type ThemedScopeShape,
@@ -191,6 +192,9 @@ const mountContext: Record<
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
   GhostInput: { props: { 'aria-label': 'Name' } },
+  GhostInputGroupText: {
+    wrap: (child) => h(GhostInputGroup, null, { default: child }),
+  },
   GhostLink: { props: { href: '/docs' } },
   GhostPagination: { props: { pageCount: 3 } },
   GhostProgress: { props: { value: 40, 'aria-label': 'Upload' } },

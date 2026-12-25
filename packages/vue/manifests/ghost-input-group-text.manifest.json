@@ -1,0 +1,60 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostInputGroupText",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "A prefix, unit or icon beside the control of a GhostInputGroup. The control lists its ID in aria-describedby, so it is read after the value.",
+  "summary": "A prefix, unit or icon inside an input group.",
+  "props": [
+    {
+      "name": "decorative",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Hides the text from screen readers and leaves it out of the description. For icons and repeated text.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Short text, or an icon with decorative set."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Text element after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "text",
+        "description": "The text beside the control."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "input-group/headless"
+  ],
+  "spec": {
+    "path": "docs/components/input-group-spec.md",
+    "status": "approved",
+    "evidence": "On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
+  }
+}
