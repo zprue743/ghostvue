@@ -59,6 +59,8 @@ const current = ref('map')
 <style scoped>
 /* Headless: every rule below is consumer CSS on the data-part hooks. */
 .import-steps :deep([data-part='list']) {
+  /* A step that does not fit moves to the next line on a phone. */
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 

@@ -394,6 +394,8 @@ function resendInvite(member: Member): void {
 }
 
 .directory__end {
+  /* Keeps the visually hidden "Actions" label inside the scroll region. */
+  position: relative;
   text-align: end;
 }
 

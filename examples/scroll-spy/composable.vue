@@ -48,7 +48,6 @@ import {
 .scroll-spy-composable {
   display: grid;
   gap: 1.5rem;
-  grid-template-columns: 14rem minmax(0, 1fr);
 }
 
 .scroll-spy-composable__list {
@@ -59,5 +58,12 @@ import {
 
 .scroll-spy-composable__section {
   min-block-size: 65vh;
+}
+
+/* Wider previews put the list beside the sections. */
+@container ghost-demo (min-width: 34rem) {
+  .scroll-spy-composable {
+    grid-template-columns: 14rem minmax(0, 1fr);
+  }
 }
 </style>

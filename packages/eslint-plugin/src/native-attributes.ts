@@ -155,6 +155,7 @@ const NATIVE_ATTRIBUTES = new Set([
   'width',
   'wrap',
   'writingsuggestions',
+  'xml:lang',
   // DOM properties Vue sets directly when bound on an element root.
   'innerhtml',
   'innertext',

@@ -6,7 +6,6 @@ import {
   buildDocsIndex,
   type DocsIndex,
   searchDocsIndex,
-  tokenizeQuery,
 } from './docs-index.js'
 import { GhostvueToolError } from './errors.js'
 import { packageStampSources } from './identity.js'
@@ -99,9 +98,9 @@ export interface SearchDocsToolOptions {
  * `assetsDirectory`.
  *
  * Matching is by exact term after lowercasing; there is no stemming or typo
- * tolerance in v1. A query whose every token is shorter than two characters
- * matches nothing and returns no hits rather than an error, because it is a
- * valid, non-empty query.
+ * tolerance in v1. A component name also matches that component's page. A
+ * query whose every token is shorter than two characters matches nothing and
+ * returns no hits rather than an error, because it is a valid, non-empty query.
  */
 export function createSearchDocsTool(
   options: SearchDocsToolOptions,
@@ -112,7 +111,7 @@ export function createSearchDocsTool(
     name: 'search_docs',
     title: 'Search docs',
     description:
-      'Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. Use `section` to search one top-level sidebar section, e.g. Components.',
+      'Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. A component name, such as `DataTable` or `data table`, also matches the page of that component. Use `section` to search one top-level sidebar section, e.g. Components.',
     input: {
       query: z
         .string()
@@ -155,7 +154,7 @@ export function createSearchDocsTool(
       }
 
       const hits = searchDocsIndex(index, {
-        terms: tokenizeQuery(query),
+        query,
         limit,
         section,
       })

@@ -16,13 +16,13 @@ working example source, see the
 
 <!-- Source: defineTool calls in packages/mcp/src and packages/mcp/src/contract.ts. Run pnpm docs:api:write after they change. -->
 
-| Tool              | Title             | Inputs                                                         | Description                                                                                                                                                                                                                                                                                                                   |
-| ----------------- | ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_component`   | Get component     | `name`, `package`                                              | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.            |
-| `get_examples`    | Get examples      | `id`, `component`, `layer`, `includeSource`, `limit`, `cursor` | Read GhostVue executable examples (examples/registry.ts). Pass `id` (e.g. button/basic) for one example or `component` (e.g. button) for every example under `component/`, with .vue source unless includeSource is false. With neither, list catalog metadata only (no source), paged with cursor/nextCursor.                |
-| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`             | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                               |
-| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                                     |
-| `search_docs`     | Search docs       | `query`, `limit`, `section`                                    | Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. Use `section` to search one top-level sidebar section, e.g. Components. |
+| Tool              | Title             | Inputs                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_component`   | Get component     | `name`, `package`                                              | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.                                                                                                            |
+| `get_examples`    | Get examples      | `id`, `component`, `layer`, `includeSource`, `limit`, `cursor` | Read GhostVue executable examples (examples/registry.ts). Pass `id` (e.g. button/basic) for one example or `component` (e.g. button) for every example under `component/`, with .vue source unless includeSource is false. With neither, list catalog metadata only (no source), paged with cursor/nextCursor.                                                                                                                |
+| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`             | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                                                                                                                               |
+| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                                                                                                                                     |
+| `search_docs`     | Search docs       | `query`, `limit`, `section`                                    | Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. A component name, such as `DataTable` or `data table`, also matches the page of that component. Use `section` to search one top-level sidebar section, e.g. Components. |
 
 Every tool also accepts `expectedGhostvueVersion`. Every successful payload carries tool contract `schemaVersion` `1.0.0` (`toolContractSchemaVersion`).
 
@@ -291,8 +291,12 @@ such as `GhostTableHeaderCell`, still fails with `NOT_FOUND` there.
 under `@ghostvue/vue`.
 
 An unknown name fails with `NOT_FOUND`, and the message says when the name
-exists only in the other package. The server validates every bundled manifest against the
-bundled `manifest.schema.json` with Ajv's 2020-12 build (the same options as
+exists only in the other package. For a name that is close to a component's,
+such as `button` or `GhostButon`, it ends with `Did you mean GhostButton?`.
+Call `get_component` again with the suggested name.
+
+The server validates every bundled manifest against the bundled
+`manifest.schema.json` with Ajv's 2020-12 build (the same options as
 `pnpm manifests` in CI) before serving it; a manifest that fails, or that is
 bundled under the wrong package, fails with `MANIFEST_INVALID`.
 
@@ -367,6 +371,9 @@ outside the corpus point at `https://ghostvue.dev`.
 Ranking is a small BM25 over each page's title (weight 3), description
 (weight 2), and body. Matching is on whole, lowercased words: `v-model` and
 `action.primary.bg` stay one word, and there is no stemming or typo tolerance.
+A component name counts as one more title word of that component's page,
+however it is written: `DataTable`, `GhostDataTable`, `data-table`, and
+`data table` all lead to the Data table page.
 Pages with score 0 are dropped. Equal scores sort by sidebar section order,
 then link path. A `section` filter narrows the list without changing scores.
 
