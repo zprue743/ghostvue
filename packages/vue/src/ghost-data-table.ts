@@ -61,7 +61,11 @@ export interface DataTableColumnDef<TData> {
   cell?: (context: DataTableCellContext<TData>) => VNodeChild
   enableSorting?: boolean
   enableColumnFilter?: boolean
-  /** Placement of `null` / `undefined` values while sorting. @default 'last' */
+  /**
+   * Placement of `null` / `undefined` values while sorting. Without a
+   * `sortFn`, `NaN` and invalid dates are placed the same way.
+   * @default 'last'
+   */
   sortUndefined?: 'first' | 'last' | false
   /** Local comparator; replaces the default value comparator for this column. */
   sortFn?: (rowA: TData, rowB: TData, columnId: string) => number

@@ -814,6 +814,10 @@ An `Escape` the IME uses, for example to cancel a composition, never discards
 the draft. A later ordinary `Escape`, pressed while no composition is active,
 discards the draft and restores focus to the cell.
 
+If something cancels the `Tab` key, such as a focus trap with no other stop,
+and focus stays in the editor, the editor closes and restores focus to the
+cell, as `Enter` does. The draft was already proposed.
+
 "Restores focus to the cell" means the cell identified by the same row and
 column IDs. When the application accepts the edit and reorders the rows, focus
 follows that cell to its new position (see

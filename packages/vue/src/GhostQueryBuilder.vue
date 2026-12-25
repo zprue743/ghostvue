@@ -275,6 +275,15 @@ function focusWithin(element: Element | null): boolean {
 }
 
 /**
+ * Whether removing the focused control left focus on nothing. Focus anywhere
+ * else is where the app moved it in the meantime, and stays there.
+ */
+function focusDropped(): boolean {
+  const doc = root.value?.ownerDocument
+  return !!doc && (!doc.activeElement || doc.activeElement === doc.body)
+}
+
+/**
  * A range with its start set and its end missing: the issue belongs to the
  * "To" control (spec §Incomplete date range).
  */
@@ -377,6 +386,7 @@ function removeNode(nodeId: string): void {
   void announce(message('announceRemoved')(index, found.node.kind, path))
   if (!hadFocus) return
   void nextTick(() => {
+    if (!focusDropped()) return
     const nextParent = findQueryNode(builder.draft.value, parent.id)?.node
     const children = nextParent?.kind === 'group' ? nextParent.children : []
     // The item now at the same position, else the previous item, else the
@@ -415,10 +425,7 @@ function afterReplace(focus: FocusSnapshot): void {
   generation.value += 1
   if (!focus.inside) return
   void nextTick(() => {
-    const current = root.value
-    if (!current) return
-    const now = current.ownerDocument.activeElement
-    if (now && current.contains(now)) return
+    if (!focusDropped()) return
     focusFirst([
       ...(focus.id ? [focus.id] : []),
       queryNodeDomIds(baseId.value, builder.draft.value.root.id).addRule,

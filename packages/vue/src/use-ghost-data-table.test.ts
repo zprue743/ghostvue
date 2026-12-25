@@ -419,6 +419,108 @@ describe('useGhostDataTable sorting', () => {
     expect(ids(asValue.getRowModel()).at(-1)).toBe('inv-4')
   })
 
+  it.each([
+    ['last', undefined, ['b', 'd', 'a', 'nan', 'null'], ['a', 'd', 'b']],
+    ['first', 'first', ['nan', 'null', 'b', 'd', 'a'], ['nan', 'null', 'a']],
+    ['smallest', false, ['nan', 'null', 'b', 'd', 'a'], ['a', 'd', 'b']],
+  ] as const)(
+    'places NaN and invalid dates like missing values: %s',
+    (_name, sortUndefined, ascending, descendingStart) => {
+      const data = [
+        { id: 'a', count: 3, when: new Date(3) },
+        { id: 'nan', count: NaN, when: new Date(NaN) },
+        { id: 'b', count: 1, when: new Date(1) },
+        { id: 'null', count: null, when: null },
+        { id: 'd', count: 2, when: new Date(2) },
+      ]
+      const placement = sortUndefined === undefined ? {} : { sortUndefined }
+      const table = setup({
+        data,
+        columns: [
+          { id: 'count', accessorKey: 'count', ...placement },
+          { id: 'when', accessorKey: 'when', ...placement },
+          { id: 'same', accessorFn: () => 1 },
+        ],
+        getRowId: (row) => row.id,
+        enableMultiSort: true,
+      })
+      for (const id of ['count', 'when']) {
+        table.setSorting([{ id, desc: false }])
+        expect(ids(table.getRowModel())).toEqual(ascending)
+        table.setSorting([{ id, desc: true }])
+        expect(ids(table.getRowModel()).slice(0, 3)).toEqual(descendingStart)
+        // Several sorted columns take a separate comparator.
+        table.setSorting([
+          { id: 'same', desc: false },
+          { id, desc: false },
+        ])
+        expect(ids(table.getRowModel())).toEqual(ascending)
+      }
+    },
+  )
+
+  it('sorts every order of a list with two NaN the same, ties broken by the next column', () => {
+    const rows = [
+      { id: 'nan-b', count: NaN, name: 'b' },
+      { id: 'three', count: 3, name: 'c' },
+      { id: 'nan-a', count: NaN, name: 'a' },
+      { id: 'one', count: 1, name: 'd' },
+    ]
+    const permute = <T>(items: readonly T[]): T[][] =>
+      items.length < 2
+        ? [[...items]]
+        : items.flatMap((item, index) =>
+            permute(items.filter((_, other) => other !== index)).map((rest) => [
+              item,
+              ...rest,
+            ]),
+          )
+    const orders = permute(rows).map((data) => {
+      const table = setup({
+        data,
+        columns: [
+          { id: 'count', accessorKey: 'count' },
+          { id: 'name', accessorKey: 'name' },
+        ],
+        getRowId: (row) => row.id,
+        enableMultiSort: true,
+        defaultSorting: [
+          { id: 'count', desc: true },
+          { id: 'name', desc: false },
+        ],
+      })
+      return ids(table.getRowModel()).join()
+    })
+    expect(orders).toHaveLength(24)
+    expect([...new Set(orders)]).toEqual(['three,one,nan-a,nan-b'])
+  })
+
+  it('leaves NaN to a column sortFn and keeps equal infinities tied', () => {
+    const table = setup({
+      data: [
+        { id: 'a', count: Infinity },
+        { id: 'nan', count: NaN },
+        { id: 'b', count: Infinity },
+        { id: 'c', count: 1 },
+      ],
+      columns: [
+        { id: 'count', accessorKey: 'count' },
+        {
+          id: 'custom',
+          accessorKey: 'count',
+          sortFn: (left, right) =>
+            (Number.isNaN(left.count) ? 0 : left.count) -
+              (Number.isNaN(right.count) ? 0 : right.count) || 0,
+        },
+      ],
+      getRowId: (row) => row.id,
+    })
+    table.setSorting([{ id: 'count', desc: false }])
+    expect(ids(table.getRowModel())).toEqual(['c', 'a', 'b', 'nan'])
+    table.setSorting([{ id: 'custom', desc: false }])
+    expect(ids(table.getRowModel())).toEqual(['nan', 'c', 'a', 'b'])
+  })
+
   it('compares dates, numbers, booleans, and strings with default comparators', () => {
     interface Row {
       id: string

@@ -194,6 +194,37 @@ describe('GhostDataTable detail rows', () => {
     ).toBeUndefined()
   })
 
+  it.each([
+    ['returns focus to the expand button', false],
+    ['leaves focus where the app moved it', true],
+  ])('on collapse from inside the detail row, %s', async (_name, appMoves) => {
+    const { wrapper, expandedRowIds } = mountTable()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    const detail = wrapper
+      .findAll('tbody td')
+      .find((cell) => cell.text() === 'Details for inv-2')?.element
+    if (!(detail instanceof HTMLElement)) throw new Error('Missing detail')
+    detail.tabIndex = -1
+    detail.focus()
+    expect(document.activeElement).toBe(detail)
+
+    expandedRowIds.value = []
+    // The app reacts to the collapse, for example by focusing an undo button.
+    if (appMoves) {
+      void nextTick(() => {
+        outside.focus()
+      })
+    }
+    await nextTick()
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(
+      appMoves ? outside : wrapper.get('[data-row-id="inv-2"] button').element,
+    )
+    wrapper.unmount()
+  })
+
   it('moves the detail <tr> with its row on sort and data reorder', async () => {
     const { wrapper, sorting, data } = mountTable()
     sorting.value = [{ id: 'amount', desc: true }]

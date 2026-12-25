@@ -186,6 +186,10 @@ export function useDataTableDetailRowFocus<TData>(
         if (!detailRow?.contains(active)) continue
         const buttonId = ids.expandButtonId(rowId)
         void nextTick(() => {
+          // The app can move focus on in the same update, say to an undo
+          // button. Only focus that the removed row dropped is recovered.
+          const now = document.activeElement
+          if (now && now !== document.body && !detailRow.contains(now)) return
           document.getElementById(buttonId)?.focus()
         })
         return
