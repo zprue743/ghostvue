@@ -59,7 +59,7 @@ This specification records the shared interaction contract for
 > the mouse is on its way to it, however slow or diagonal the path; see
 > [Pointer travel](#submenu-pointer-travel). Until it ships, a submenu closes 220
 > ms after the mouse leaves its trigger, and another submenu's trigger on the way
-> takes over after 90 ms. Exit motion for menus and submenus is specified in
+> takes over after 90 ms. Submenus have the exit motion specified in
 > [Exits for menus and lists](/specs/presence#menu-list-exits).
 
 ## Purpose and user problems

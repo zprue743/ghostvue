@@ -35,10 +35,12 @@ for (const dir of ['ltr', 'rtl'] as const) {
       }, dir)
       const rows = preview.getByTestId('context-themed-trigger')
       const row = rows.nth(1)
-      const openWith = page.getByRole('menuitem', { name: 'Open with' })
-      const view = page.getByRole('menuitem', { name: 'View', exact: true })
-      const density = page.getByRole('menuitem', { name: 'Row density' })
-      const compact = page.getByRole('menuitemradio', {
+      // Another row's menu can still be fading out when this one opens.
+      const openMenu = page.locator('[role="menu"][data-state="open"]')
+      const openWith = openMenu.getByRole('menuitem', { name: 'Open with' })
+      const view = openMenu.getByRole('menuitem', { name: 'View', exact: true })
+      const density = openMenu.getByRole('menuitem', { name: 'Row density' })
+      const compact = openMenu.getByRole('menuitemradio', {
         name: 'Compact',
         exact: true,
       })

@@ -26,7 +26,36 @@ async function openComboboxGuide(page: Page, docsUrl: string): Promise<void> {
   })
 }
 
-const linkToSelect = 'main a[href$="/select#multiple-selection"]'
+/**
+ * Follow the link and wait until the Select page has scrolled to the heading.
+ * The Combobox page has a heading with the same id, so the heading alone does
+ * not show that the new page is there.
+ */
+async function followLinkToSelect(page: Page): Promise<void> {
+  await page
+    .locator('main a[href$="/select#multiple-selection"]')
+    .first()
+    .click()
+  await expect(page.locator('main h1')).toContainText('Select')
+  await expect(page.locator('#multiple-selection')).toBeInViewport()
+}
+
+/**
+ * Where the heading is once a frame is done. The page corrects its scroll
+ * position inside a frame, so a read between two frames can see it too early.
+ */
+async function headingTop(page: Page): Promise<number> {
+  return page.locator('#multiple-selection').evaluate(
+    (heading) =>
+      new Promise<number>((resolve) => {
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            resolve(heading.getBoundingClientRect().top)
+          }),
+        )
+      }),
+  )
+}
 
 /** Every example on the page shows its demo, and nothing is still loading. */
 async function expectExamplesLoaded(page: Page): Promise<void> {
@@ -52,10 +81,8 @@ test.describe('links to a heading on another page', () => {
   }) => {
     await openComboboxGuide(page, docsUrl)
     const release = await holdExampleChunks(page)
-    await page.locator(linkToSelect).first().click()
-    const heading = page.locator('#multiple-selection')
-    await expect(heading).toBeInViewport()
-    const before = await heading.boundingBox()
+    await followLinkToSelect(page)
+    const before = await headingTop(page)
     const height = () =>
       page.evaluate(() => document.documentElement.scrollHeight)
     const emptyHeight = await height()
@@ -64,8 +91,7 @@ test.describe('links to a heading on another page', () => {
     await expectExamplesLoaded(page)
     // The examples did push the page, or this would prove nothing.
     expect(await height()).toBeGreaterThan(emptyHeight + 500)
-    const after = await heading.boundingBox()
-    expect(Math.abs((after?.y ?? 0) - (before?.y ?? 0))).toBeLessThanOrEqual(2)
+    expect(Math.abs((await headingTop(page)) - before)).toBeLessThanOrEqual(2)
   })
 
   test('a reader who scrolls in the meantime is not pulled back', async ({
@@ -74,8 +100,7 @@ test.describe('links to a heading on another page', () => {
   }) => {
     await openComboboxGuide(page, docsUrl)
     const release = await holdExampleChunks(page)
-    await page.locator(linkToSelect).first().click()
-    await expect(page.locator('#multiple-selection')).toBeInViewport()
+    await followLinkToSelect(page)
 
     await page.mouse.move(640, 400)
     await page.mouse.wheel(0, -100_000)
@@ -91,8 +116,7 @@ test.describe('links to a heading on another page', () => {
     docsUrl,
   }) => {
     await openComboboxGuide(page, docsUrl)
-    await page.locator(linkToSelect).first().click()
-    await expect(page.locator('#multiple-selection')).toBeInViewport()
+    await followLinkToSelect(page)
     await expectExamplesLoaded(page)
     await page.mouse.move(640, 400)
     await page.mouse.wheel(0, -100_000)
