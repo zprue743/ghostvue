@@ -173,6 +173,37 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     expect(number.x).toBeLessThan(text.x)
   })
 
+  test('keeps the file name and the counts readable on a right-to-left page @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const diff = page.getByTestId('diff-rtl')
+    // Both start with a character that has no direction of its own, so the
+    // page would move it to the other end.
+    for (const [part, text] of [
+      ['title', '.config.yml'],
+      ['summary', '1 added, 1 removed'],
+    ] as const) {
+      const element = diff.locator(`[data-part="${part}"]`)
+      await expect(element).toHaveText(text)
+      const [first, last] = await element.evaluate((root) => {
+        const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        let node = texts.nextNode() as Text
+        // Vue marks the ends of a slot with empty text nodes.
+        while (node.data === '') node = texts.nextNode() as Text
+        const left = (index: number) => {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + 1)
+          return range.getBoundingClientRect().left
+        }
+        return [left(0), left(node.data.length - 1)] as const
+      })
+      expect(first, part).toBeLessThan(last)
+    }
+  })
+
   for (const mode of ['light', 'dark'] as const) {
     test(`has no axe violations in ${mode} mode`, async ({
       page,
