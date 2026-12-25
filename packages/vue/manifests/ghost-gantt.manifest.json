@@ -624,7 +624,8 @@
   "examples": [
     "gantt/release-plan",
     "gantt/edit-dates",
-    "gantt/print-preview"
+    "gantt/print-preview",
+    "gantt/undo"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",
