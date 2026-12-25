@@ -430,4 +430,63 @@ describe.each(layers)('teleported surfaces, %s', (_layer, library) => {
       expect(surface().hasAttribute('dir')).toBe(false)
     },
   )
+
+  // Keys and placement follow the direction the reader sees on the parent menu,
+  // not the one around its trigger.
+  it.each([
+    ['GhostDropdownMenu', 'rtl', 'ltr', 'ArrowLeft'],
+    ['GhostDropdownMenu', 'ltr', 'rtl', 'ArrowRight'],
+    ['GhostContextMenu', 'rtl', 'ltr', 'ArrowLeft'],
+    ['GhostMenubarMenu', 'rtl', 'ltr', 'ArrowLeft'],
+  ])(
+    '%s in %s opens its submenu that way from a trigger in %s',
+    async (name, provided, around, key) => {
+      const menu = h(part(library, name), { defaultOpen: true }, () => [
+        h(
+          part(library, `${name.replace('MenubarMenu', 'Menubar')}Trigger`),
+          () => 'Edit',
+        ),
+        h(
+          part(library, `${name.replace('MenubarMenu', 'Menubar')}Content`),
+          () =>
+            h(part(library, 'GhostSubmenu'), null, () => [
+              h(
+                part(library, 'GhostSubmenuTrigger'),
+                { 'data-testid': 'branch' },
+                () => 'Share',
+              ),
+              h(
+                part(library, 'GhostSubmenuContent'),
+                { 'data-testid': 'surface' },
+                () => 'Body',
+              ),
+            ]),
+        ),
+      ])
+      show(() => [
+        h(GhostConfigProvider, { dir: provided }, () => [
+          h('div', { dir: around }, [
+            name === 'GhostMenubarMenu'
+              ? h(
+                  part(library, 'GhostMenubar'),
+                  { 'aria-label': 'Edit' },
+                  () => menu,
+                )
+              : menu,
+          ]),
+        ]),
+      ])
+      await settle()
+      const branch = document.querySelector<HTMLElement>(
+        '[data-testid="branch"]',
+      )
+      branch?.focus()
+      branch?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      )
+      await settle()
+      expect(branch?.getAttribute('aria-expanded')).toBe('true')
+      expect(surface().getAttribute('dir')).toBe(provided)
+    },
+  )
 })

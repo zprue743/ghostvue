@@ -2,6 +2,7 @@
 import {
   computed,
   nextTick,
+  onMounted,
   onUnmounted,
   shallowRef,
   useTemplateRef,
@@ -88,12 +89,11 @@ const explicitDir = computed(
 )
 
 // Server render and the first client render agree on the requested direction
-// or the provider's, else `ltr`
-// (no DOM reads during setup), so hydration never mismatches. The DOM-based
-// resolution below runs after mount and only refines the value.
-const resolvedDir = shallowRef<GhostDrawerDirection>(
-  explicitDir.value ?? configuredDir.value ?? 'ltr',
-)
+// or the provider's, else `ltr` (no DOM reads during setup), so hydration never
+// mismatches. The DOM-based resolution below runs after mount.
+const initialDir = (): GhostDrawerDirection =>
+  explicitDir.value ?? configuredDir.value ?? 'ltr'
+const resolvedDir = shallowRef(initialDir())
 
 // Focus scope, dismissable layer, scroll lock, inert isolation, ARIA linking,
 // and GHOST002/GHOST003 diagnostics are shared with GhostDialogContent.
@@ -119,6 +119,11 @@ const { attrs, presentElement, isPresent, contentAttrs, exposed } =
 const portalTo = useConfigField('portalTo', () => props.portalTo)
 
 let active = true
+let mounted = false
+onMounted(() => {
+  mounted = true
+  refreshDir()
+})
 onUnmounted(() => {
   active = false
   context.setContentSide(null)
@@ -127,11 +132,13 @@ onUnmounted(() => {
 // Resolve against the mounted surface (live through the exit) so the exit
 // slide never flips edge when the open-gated element clears at close.
 function refreshDir(): void {
-  resolvedDir.value = resolveDrawerDir({
-    dir: explicitDir.value,
-    contentElement: presentElement.value,
-    triggerElement: context.triggerElement.value,
-  })
+  resolvedDir.value = mounted
+    ? resolveDrawerDir({
+        dir: explicitDir.value,
+        contentElement: presentElement.value,
+        triggerElement: context.triggerElement.value,
+      })
+    : initialDir()
 }
 
 watch(

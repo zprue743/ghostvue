@@ -11,6 +11,8 @@ import {
   GhostCalendar,
   GhostCalendarHeading,
   GhostConfigProvider,
+  GhostDrawer,
+  GhostDrawerContent,
   GhostNumberInput,
   GhostPopover,
   GhostPopoverContent,
@@ -74,3 +76,24 @@ it('renders direction from the provider where nothing is computed yet', async ()
   expect(html).toContain('data-dir="rtl"')
   expect(html).toMatch(/<div[^>]*dir="rtl"[^>]*role="dialog"/)
 })
+
+it.each([{ portal: false }, { portalTo: null }])(
+  'renders an inline drawer from the provider with %o',
+  async (props) => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(GhostConfigProvider, { dir: 'rtl' }, () =>
+            h(GhostDrawer, { defaultOpen: true }, () =>
+              h(
+                GhostDrawerContent,
+                { 'aria-label': 'Filters', ...props },
+                () => 'Body',
+              ),
+            ),
+          ),
+      }),
+    )
+    expect(html).toContain('data-dir="rtl"')
+  },
+)
