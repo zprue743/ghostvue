@@ -279,6 +279,13 @@ test.describe('GhostStepper @component:GhostStepper', () => {
     await expect(contact).toHaveAttribute('data-invalid', '')
     await expect(contact).toHaveAttribute('data-completed', '')
 
+    // Correcting another field does not hide the server's answer.
+    await page.getByLabel('Name').fill('Jordan Li')
+    await expect(email).toHaveAttribute('aria-invalid', 'true')
+    await expect(
+      page.getByText('This email already has a booking.', { exact: false }),
+    ).toBeVisible()
+
     // Fixing the email clears the error and the booking goes through.
     await email.fill('jordan@example.com')
     await expect(contact).toHaveAccessibleName(accName('Step 4 of 5, Contact'))
