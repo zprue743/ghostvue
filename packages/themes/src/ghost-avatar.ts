@@ -15,9 +15,9 @@ const GhostAvatarComponent = defineComponent({
   name: 'GhostAvatar',
   inheritAttrs: false,
   props: {
-    src: { type: String, default: undefined },
-    alt: { type: String, default: undefined },
-    name: { type: String, default: undefined },
+    src: { type: String as PropType<string | undefined>, default: undefined },
+    alt: { type: String as PropType<string | undefined>, default: undefined },
+    name: { type: String as PropType<string | undefined>, default: undefined },
     as: { type: String as PropType<'span' | 'div'>, default: 'span' },
     size: { type: String as PropType<GhostAvatarSize>, default: 'md' },
   },

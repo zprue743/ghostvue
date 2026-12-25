@@ -20,7 +20,7 @@ const GhostTagsInputComponent = defineComponent({
   inheritAttrs: false,
   props: {
     modelValue: {
-      type: Array as PropType<readonly string[]>,
+      type: Array as PropType<readonly string[] | undefined>,
       default: undefined,
     },
     defaultValue: {
@@ -31,13 +31,13 @@ const GhostTagsInputComponent = defineComponent({
       type: Array as PropType<readonly (',' | ';')[]>,
       default: () => [],
     },
-    name: { type: String, default: undefined },
+    name: { type: String as PropType<string | undefined>, default: undefined },
     disabled: Boolean,
     readonly: Boolean,
     required: Boolean,
     invalid: Boolean,
     messages: {
-      type: Object as PropType<Partial<GhostTagsInputMessages>>,
+      type: Object as PropType<Partial<GhostTagsInputMessages> | undefined>,
       default: undefined,
     },
   },
