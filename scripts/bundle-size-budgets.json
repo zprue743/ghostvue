@@ -331,6 +331,7 @@
   "@ghostvue/themes:GhostSegmentedControl": 42800,
   "@ghostvue/themes:GhostSegmentedControlItem": 39900,
   "@ghostvue/themes:GhostSelect": 42800,
+  "@ghostvue/themes:GhostSelectContent": 55500,
   "@ghostvue/themes:GhostSelectTrigger": 40100,
   "@ghostvue/themes:GhostSeparator": 39400,
   "@ghostvue/themes:GhostSkeleton": 38800,
