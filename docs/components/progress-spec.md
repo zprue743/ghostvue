@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -49,9 +49,9 @@ unresolvedQuestions:
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed, awaiting maintainer approval):** an `active` prop on
-> the themed `GhostProgress`, for a bar that has a value while work continues,
-> is specified in the [Active motion amendment](#active-motion-amendment).
+> **Amendment (approved 2026-12-24 by @zprue743):** an `active` prop on the
+> themed `GhostProgress`, for a bar that has a value while work continues, is
+> specified in the [Active motion amendment](#active-motion-amendment).
 
 ## Purpose and user problems
 
@@ -597,12 +597,14 @@ Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
 `@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
 here, requires compatibility review.
 
-## Active motion amendment (proposed) {#active-motion-amendment}
+## Active motion amendment (approved) {#active-motion-amendment}
 
 > [!IMPORTANT]
-> **Proposed; awaiting maintainer approval.** This amendment adds a boolean
-> `active` prop to the themed `GhostProgress` in `@ghostvue/themes`. Approval
-> is recorded by the maintainer, not by the author.
+> **Approved by @zprue743 on 2026-12-24**, in a general go-ahead that took the
+> recommended option on open decisions. The text and its implementation merged
+> in [PR #1015](https://github.com/zprue743/ghostvue/pull/1015). This amendment
+> adds a boolean `active` prop to the themed `GhostProgress` in
+> `@ghostvue/themes`.
 
 ### Why active motion
 
