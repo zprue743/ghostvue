@@ -63,7 +63,7 @@ unresolvedQuestions: []
 > take `rem`. See [Text size](#line-chart-text-size). Until it ships, those
 > lengths are fixed pixels, so axis labels overlap at 200% text size.
 
-> **Additions (proposed 2026-12-25, not implemented):** irregular point spacing,
+> **Additions (approved 2026-12-25, not implemented):** irregular point spacing,
 > areas and steps, bands and marked points, a legend that hides series, linked
 > charts and image export. See
 > [0.9.0 additions](#line-chart-additions).
@@ -1977,11 +1977,15 @@ The implementation PR adds:
   The manifest's prop and part descriptions and the generated API tables
   are regenerated.
 
-## 0.9.0 additions (proposed) {#line-chart-additions}
+## 0.9.0 additions (approved) {#line-chart-additions}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
-> approved, the [non-goals](#non-goals) and decisions above stand as written.
+> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), with a correction in
+> [PR #1102](https://github.com/zprue743/ghostvue/pull/1102), after an independent review, is accepted as
+> written, with decisions L18 to L24. Where it differs from the [non-goals](#non-goals)
+> and decisions above, this section applies. This is design approval only and not
+> merge approval of any implementation.
 
 An outside audit of the library listed nine chart capabilities that are missing.
 This section answers each one for the line chart. The

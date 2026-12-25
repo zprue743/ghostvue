@@ -5,7 +5,9 @@ components:
   - GhostComboChart
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions O1–O5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099, with a correction in PR #1102: https://github.com/zprue743/ghostvue/pull/1102. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -40,11 +42,11 @@ unresolvedQuestions: []
 # GhostComboChart specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.9.0`. Not approved, and nothing is built.
-> [Decisions](#combo-chart-decisions) lists what approval would settle. It builds
-> on the proposed [line](/specs/line-chart#line-chart-additions) and
-> [bar chart additions](/specs/bar-chart#bar-chart-additions) and would be built
-> after them.
+> **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
+> specification on 2026-12-25, accepting each of the [decisions](#combo-chart-decisions) as
+> written; see [Approval](#approval). It builds
+> on the [line](/specs/line-chart#line-chart-additions) and
+> [bar chart additions](/specs/bar-chart#bar-chart-additions) and is built after them.
 
 ## Purpose and user problems
 
@@ -337,4 +339,11 @@ exported types of the bar and line charts, so a change to those reaches it.
 
 ## Open architectural questions
 
-None that block approval.
+None.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-25, as merged in [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), with a correction in [PR #1102](https://github.com/zprue743/ghostvue/pull/1102), after an
+independent review whose blocking findings were all applied. Decisions O1 to O5 are
+accepted as written. This is design approval of the public API only. It is not
+merge approval of any implementation.

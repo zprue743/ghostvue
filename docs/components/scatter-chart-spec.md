@@ -5,7 +5,9 @@ components:
   - GhostScatterChart
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions S1–S5 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -40,8 +42,9 @@ unresolvedQuestions: []
 # GhostScatterChart specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.9.0`. Not approved, and nothing is built.
-> [Decisions](#scatter-chart-decisions) lists what approval would settle.
+> **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
+> specification on 2026-12-25, accepting each of the [decisions](#scatter-chart-decisions) as
+> written; see [Approval](#approval).
 
 ## Purpose and user problems
 
@@ -96,7 +99,7 @@ Exports from `@ghostvue/vue`: `GhostScatterChart` and the types below, plus
 Also, with the types, defaults and meaning of the
 [line chart](/specs/line-chart#props-and-configuration): `locale`, `dir`,
 `valuesTable`, `valuesTableOpen` and `initialSize`, with the new
-`defaultValuesTableOpen` (`false`); and from its [proposed
+`defaultValuesTableOpen` (`false`); and from its [approved
 additions](/specs/line-chart#line-chart-additions-legend) `interactiveLegend`,
 `hiddenSeries` and `defaultHiddenSeries`.
 
@@ -391,4 +394,11 @@ Additive and `experimental`, with a minor Changeset for `@ghostvue/vue`.
 
 ## Open architectural questions
 
-None that block approval.
+None.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-25, as merged in [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an
+independent review whose blocking findings were all applied. Decisions S1 to S5 are
+accepted as written. This is design approval of the public API only. It is not
+merge approval of any implementation.
