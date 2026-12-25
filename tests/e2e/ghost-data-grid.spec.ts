@@ -1013,6 +1013,37 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await expect(gridCell(grid, 'Test', 'Estimate')).toBeFocused()
   })
 
+  test(
+    'pointer: selecting draft text with a drag that ends on the cell padding keeps the editor',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const { grid, requests } = await openReference(page, playgroundUrl)
+      const editor = grid.getByRole('textbox')
+      const buildEstimate = gridCell(grid, 'Build', 'Estimate')
+      await buildEstimate.dblclick()
+      await expect(editor).toBeFocused()
+      await page.keyboard.type('678')
+
+      const input = await editor.boundingBox()
+      const box = await buildEstimate.boundingBox()
+      if (!input || !box) throw new Error('missing boxes')
+      // The padding must be wide enough to release on, or this proves nothing.
+      expect(input.x - box.x).toBeGreaterThan(2)
+      const middle = input.y + input.height / 2
+      await page.mouse.move(input.x + input.width - 2, middle)
+      await page.mouse.down()
+      await page.mouse.move(input.x + 4, middle)
+      await page.mouse.move(box.x + 2, middle)
+      await page.mouse.up()
+
+      await expect(editor).toBeFocused()
+      await expect(editor).toHaveValue('678')
+      await page.keyboard.type('9')
+      await page.keyboard.press('Enter')
+      await expect(requests).toContainText('"draftText":"9"')
+    },
+  )
+
   test('Escape in the editor leaves an enclosing dialog open; Escape in navigation closes it', async ({
     page,
     playgroundUrl,

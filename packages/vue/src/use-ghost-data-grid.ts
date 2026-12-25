@@ -252,7 +252,7 @@ export function useDataGridController<TData>(
    * focus leaving the editor. After the patch, focus that was inside the
    * grid is put back on the model's target: the same cell or editor when it
    * survived, the recovered cell, or the empty grid. Focus that was outside
-   * the grid is never moved.
+   * the grid, or that the app moved outside it meanwhile, is never moved.
    */
   let updating = false
   let restoreScheduled = false
@@ -293,6 +293,7 @@ export function useDataGridController<TData>(
     restoreScheduled = false
     updating = false
     const wasInside = focusWasInside
+    const forced = forceRestore
     const selection = savedSelection
     focusWasInside = false
     forceRestore = false
@@ -300,7 +301,13 @@ export function useDataGridController<TData>(
     const doc = activeDocument()
     if (!wasInside || !doc) return
     const target = focusTarget()
-    if (!target || doc.activeElement === target) return
+    const focused = doc.activeElement
+    if (!target || focused === target) return
+    // The app can move focus on in the same update (to an undo button or a
+    // dialog, say). Only focus the patch dropped, or left on another part of
+    // the grid, is the grid's to restore; `focusCell` asked for it outright.
+    const dropped = focused === null || focused === doc.body
+    if (!forced && !dropped && !gridElement?.contains(focused)) return
     moveFocus(target, true)
     if (target === editorElement && selection) {
       editorElement.setSelectionRange(
@@ -508,6 +515,8 @@ export function useDataGridController<TData>(
     if (!sameCell(model.activeCell.value, cell)) model.setActiveCell(cell)
   }
 
+  let pressBeganInEditor = false
+
   /*
    * G10: a press activates a cell only once it completes as a click. The
    * default mousedown focus is suppressed so a press that is canceled or
@@ -517,18 +526,21 @@ export function useDataGridController<TData>(
   function onCellMousedown(event: MouseEvent) {
     if (event.button !== 0) return
     const target = event.target
-    if (
-      editorElement &&
+    pressBeganInEditor =
+      editorElement !== null &&
       target instanceof Node &&
       editorElement.contains(target)
-    ) {
-      return
-    }
+    if (pressBeganInEditor) return
     event.preventDefault()
   }
 
   function onCellClick(cell: DataGridCellKey, event: MouseEvent) {
     if (event.button !== 0) return
+    // Selecting text by dragging can end on the cell's padding. The browser
+    // then sends the click to the cell, but the press never left the editor.
+    const selectingText = pressBeganInEditor && isEditingCell(cell)
+    pressBeganInEditor = false
+    if (selectingText) return
     const target = event.target
     if (
       editorElement &&
