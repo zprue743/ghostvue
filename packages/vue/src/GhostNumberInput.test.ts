@@ -381,6 +381,66 @@ describe('GhostNumberInput', () => {
     expect((spinbutton.element as HTMLInputElement).value).toContain('1')
   })
 
+  it('validates, submits and resets with an external form owner', async () => {
+    const owner = ref<string | undefined>('a')
+    const disabled = ref(false)
+    const wrapper = mount(
+      {
+        setup: () => () =>
+          h('div', [
+            h('form', { id: 'a' }),
+            h('form', { id: 'b' }, [
+              h(GhostNumberInput, {
+                name: 'seats',
+                form: owner.value,
+                disabled: disabled.value,
+                required: true,
+              }),
+            ]),
+          ]),
+      },
+      { attachTo: document.body },
+    )
+    const a = wrapper.get<HTMLFormElement>('#a').element
+    const b = wrapper.get<HTMLFormElement>('#b').element
+    const input = wrapper.get<HTMLInputElement>('[role="spinbutton"]')
+    const entries = (form: HTMLFormElement) => [...new FormData(form)]
+
+    expect(input.element.form).toBe(a)
+    expect([a.checkValidity(), b.checkValidity()]).toEqual([false, true])
+
+    await input.setValue('42')
+    await input.trigger('blur')
+    expect([a.checkValidity(), b.checkValidity()]).toEqual([true, true])
+    expect(entries(a)).toEqual([['seats', '42']])
+    expect(entries(b)).toEqual([])
+
+    // Only the owner resets the control.
+    b.reset()
+    await waitForFormResetDeferral()
+    expect(input.element.value).toBe('42')
+    a.reset()
+    await waitForFormResetDeferral()
+    await nextTick()
+    expect(input.element.value).toBe('')
+    expect(a.checkValidity()).toBe(false)
+
+    disabled.value = true
+    await nextTick()
+    expect(a.checkValidity()).toBe(true)
+    expect(entries(a)).toEqual([])
+    disabled.value = false
+
+    // Without `form`, the containing form owns both inputs again.
+    owner.value = undefined
+    await nextTick()
+    expect(input.element.form).toBe(b)
+    expect([a.checkValidity(), b.checkValidity()]).toEqual([true, false])
+    expect(entries(a)).toEqual([])
+    expect(entries(b)).toEqual([['seats', '']])
+    wrapper.unmount()
+  })
+
   it('exposes focus and increment through the template ref', async () => {
     const component = ref<GhostNumberInputExposed | null>(null)
     const Host = defineComponent({
@@ -509,6 +569,31 @@ describe('GhostNumberInput', () => {
         expect(event.defaultPrevented, key).toBe(false)
       }
 
+      expect(input.element.value).toBe('7')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+    },
+  )
+
+  it.each(['Home', 'End'])(
+    'leaves Shift+%s to text selection and keeps the draft',
+    async (key) => {
+      const wrapper = mount(GhostNumberInput, {
+        props: { modelValue: 5, min: 1, max: 9 },
+        attachTo: document.body,
+      })
+      const input = wrapper.get<HTMLInputElement>('[role="spinbutton"]')
+      await input.setValue('7')
+      const event = new KeyboardEvent('keydown', {
+        key,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      })
+      input.element.dispatchEvent(event)
+      await nextTick()
+
+      expect(event.defaultPrevented).toBe(false)
       expect(input.element.value).toBe('7')
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
       wrapper.unmount()

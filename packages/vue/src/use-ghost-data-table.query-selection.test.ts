@@ -773,3 +773,74 @@ describe('useGhostDataTable query selection: async', () => {
     expect(h.table.getSelectedRowModel()).toEqual([])
   })
 })
+
+describe('useGhostDataTable query selection: rows that answer another filter', () => {
+  it('refuses the opt-in until a response answers the new filter', async () => {
+    const h = harness()
+    h.table.toggleAllRowsSelected(true)
+    expect(h.table.canSelectAllMatching.value).toBe(true)
+
+    // The page still shows 25 unpaid rows and their total of 2,300.
+    h.table.setColumnFilter('status', 'disputed')
+    expect(h.table.canSelectAllMatching.value).toBe(false)
+    await nextTick()
+    h.table.selectAllMatching()
+    expect(h.table.selection.value.mode).toBe('ids')
+
+    h.rowCount.value = 140
+    h.load(1)
+    await nextTick()
+    h.table.toggleAllRowsSelected(true)
+    h.table.selectAllMatching()
+    expect(h.table.selection.value).toMatchObject({
+      mode: 'query',
+      query: { columnFilters: [{ id: 'status', value: 'disputed' }] },
+      matchCount: 140,
+      matchCountExact: true,
+    })
+  })
+
+  it('stays refused while nothing loads, and allows the filter the rows answer', async () => {
+    const h = harness()
+    h.table.toggleAllRowsSelected(true)
+    h.table.setColumnFilter('status', 'disputed')
+    await nextTick()
+    // A failed request leaves rows and total alone, and so does its retry.
+    h.table.retry()
+    await nextTick()
+    expect(h.table.canSelectAllMatching.value).toBe(false)
+    // Back to the filter that the rows on screen were loaded for.
+    h.table.setColumnFilter('status', 'unpaid')
+    expect(h.table.canSelectAllMatching.value).toBe(true)
+  })
+
+  it('stays available through paging and sorting under one filter', async () => {
+    const h = harness()
+    h.table.toggleAllRowsSelected(true)
+    h.table.setPageIndex(2)
+    h.table.toggleSorting('id')
+    await nextTick()
+    expect(h.table.canSelectAllMatching.value).toBe(true)
+  })
+
+  it('accepts filters and rows that arrive in one update, in either order', async () => {
+    const h = harness({ controlledFilters: true })
+    h.load(1)
+    h.columnFilters.value = [{ id: 'status', value: 'disputed' }]
+    await nextTick()
+    h.table.toggleAllRowsSelected(true)
+    expect(h.table.canSelectAllMatching.value).toBe(true)
+  })
+
+  it('accepts an answer written into the same reactive array', async () => {
+    const h = harness()
+    const rows = reactive(page(1))
+    h.data.value = rows
+    await nextTick()
+    h.table.setColumnFilter('status', 'disputed')
+    rows.splice(0, rows.length, ...page(2))
+    await nextTick()
+    h.table.toggleAllRowsSelected(true)
+    expect(h.table.canSelectAllMatching.value).toBe(true)
+  })
+})

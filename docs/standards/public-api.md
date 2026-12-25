@@ -87,3 +87,314 @@ They apply to public components in `@ghostvue/vue` and themed wrappers in
 Documented classes, custom properties, and `data-part` / `data-state` hooks
 are public styling APIs. Changing them requires the same compatibility
 review as a renamed prop.
+
+## Shared conventions across families {#shared-conventions}
+
+**Status:** proposed on 2026-12-25, not adopted. Until a maintainer approves
+this section it describes a direction for new contracts and changes no shipped
+API.
+
+The rules above say how to name an API. This section fixes one answer for the
+choices that component families have made differently, so that knowing one
+family is enough to guess the next. New contracts follow it. Shipped names keep
+working: where a family differs, the exception is listed with its reason and
+when to look at it again.
+
+### Matrix {#convention-matrix}
+
+| Topic            | Convention                                                                                                                                                                            | Layer    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Selection        | `multiple` for a control that holds chosen options. `selectionMode` for a collection or calendar that can also select.                                                                | headless |
+| Models, defaults | The main value is `modelValue` with `defaultValue`. Any other model `x` has `defaultX` and `update:x`. Nothing chosen is `undefined` for an option key and `null` for a parsed value. | headless |
+| Size             | `size?: 'sm' \| 'md' \| 'lg'`, default `'md'`, on the outermost part that renders an element the size changes.                                                                        | themed   |
+| Block            | `block?: boolean`, default `false`, only on controls that otherwise take their content width.                                                                                         | themed   |
+| Tone             | A subset of `accent`, `neutral`, `danger`, `success`, `warning`. Actions use the first three.                                                                                         | themed   |
+| Variant          | Fills use a subset of `solid`, `soft`, `outline`, `ghost`. Containers use `plain` and `card`.                                                                                         | themed   |
+| Messages         | One `messages?: Partial<Ghost<Family>Messages>` prop for every built-in string.                                                                                                       | headless |
+| Accessible names | Native `aria-label` and `aria-labelledby` on the element they name. A `label` prop only when the component renders or places the name itself.                                         | headless |
+| Polymorphism     | `as`, typed with `GhostAsAttributes`. No `asChild`, `tag` or `component`.                                                                                                             | both     |
+| Overrides        | Own prop, then the nearest parent part, then the application default, then the built-in default. `undefined` means "not set".                                                         | both     |
+
+### Selection {#convention-selection}
+
+Use `multiple?: boolean` when the control stands for a field that holds one or
+several options, as a native `<select>` does. Use
+`selectionMode?: 'single' | 'multiple'` when selecting is one feature of a
+larger collection, and add `'range'` only where the value is an interval. Never
+use `type`: it is already a native attribute of buttons and inputs.
+
+The mode decides the model type, so a consumer never narrows a union by hand:
+`multiple` emits an array and single emits one value or the empty value.
+
+```vue
+<!-- Canonical -->
+<GhostSelect v-model="plan" multiple />
+<GhostTree v-model="paths" selection-mode="multiple" />
+
+<!-- Counterexample: a third spelling, and a union that both modes share -->
+<GhostChipPicker v-model="stringOrArray" type="multiple" />
+```
+
+- **Exceptions.** `GhostAccordion` and `GhostToggleGroup` keep `type`. They
+  were published with it, and an alias would give one state two props. Review
+  before either becomes `stable`. `GhostFileUpload` keeps `maxFiles`, because
+  its limit is a count and the model is always an array. `GhostDataTable` keeps
+  `enableRowSelection`: it only ever selects several rows, so there is no mode to
+  choose.
+- **Checked by.** Strict-template fixtures (`ModelUnions.vue`,
+  `ModelNarrowing.vue`). `Combobox`, `Tree`, `Accordion`, `ToggleGroup`,
+  `Calendar` and `DatePicker` still emit wide unions and need rows there.
+- **Migration.** Narrow what the control emits and keep accepting the wider prop
+  type, as `GhostSlider` does. A consumer who bound a wide ref then still
+  compiles, and one who binds a ref that cannot hold the payload gets an error.
+
+### Models and defaults {#convention-models}
+
+[IDs and controllable state](../architecture/component-state.md) owns the
+mechanics. In addition:
+
+- Every model has a default prop. A control without one cannot be used
+  uncontrolled.
+- One interaction emits one update per model.
+- The empty value depends on what the model holds. A control that picks an option
+  by its key, such as `GhostSelect`, uses `undefined` for no choice. It sets
+  `allowControlledUndefined`, so that a parent can clear it, and
+  `allowControlledAdoption`, so that a parent can start with an empty ref. A control that parses
+  a value, such as `GhostNumberInput` or `GhostDatePicker`, uses `null`. Text uses
+  `''`, and an array model uses `[]`.
+- A control that parses input keeps an unfinished draft out of its model.
+
+```ts
+// Canonical. `shallowRef`, because `ref` unwraps the class and loses its type.
+const time = shallowRef<Time | null>(null) // <GhostTimePicker v-model="time" />
+
+// Counterexample: for a parsed value, `undefined` means "not controlled", so
+// the first choice switches modes and reports GHOST001.
+const time = shallowRef<Time | undefined>()
+```
+
+- **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
+  items keep `checked` with `defaultChecked`. These are gaps to close, not
+  exceptions: `GhostNavigationShell` has no `defaultOpen`, `GhostGantt` no default
+  for `selected`, `GhostScheduler` none for `selectedEvents`, and the charts none
+  for `valuesTableOpen`. `GhostSelect` and the other option controls report
+  GHOST001 when a ref starts empty, `GhostRadioGroup` and `GhostTabs` cannot be
+  cleared by their parent, and `GhostCalendar` emits `undefined` for an empty date
+  although it accepts `null`.
+- **Checked by.** The component's controlled and uncontrolled Vue tests, and
+  `no-undeclared-v-model` in the ESLint plugin for consumers. Nothing checks
+  that each model has a default; the manifest lists both, so `pnpm manifests`
+  can.
+- **Migration.** Add the canonical prop beside the old one and document which
+  wins. `<GhostPagination :default-page="2">` keeps its meaning if a
+  `defaultValue` is added; the old name wins when both are set.
+
+### Size and block {#convention-size-block}
+
+`size` and `block` are themed props. An interactive control reads its sizes from
+the `control.size.*` tokens and never sets its own padding. Displays such as
+badges, keycaps and progress bars have their own scale. A component may offer fewer sizes, in this order, but
+not other names.
+
+Place `size` on the outermost part that renders an element the size changes. A
+root that renders nothing or does not change cannot carry it. Parts below read
+it from there. This is why it sits on `GhostRadioGroup`, on
+`GhostSelectTrigger` and on `GhostTabsList`.
+
+`block` is for controls that take their content width, such as buttons and
+select triggers. A control that already fills its container, such as
+`GhostTextarea`, does not need it.
+
+```vue
+<!-- Canonical -->
+<GhostSelectTrigger size="sm" block aria-label="Plan" />
+
+<!-- Counterexample: other names for the same thing -->
+<GhostSelectTrigger size="small" full-width aria-label="Plan" />
+```
+
+- **Exceptions.** `GhostBadge` offers `sm` and `md` and defaults to `sm`,
+  because it sits inside text. `GhostDataTable` offers `sm` and `md`, which set
+  row density. Review when either gains a size.
+- **Checked by.** `GhostControlSizeConsumer.vue` for the values. Nothing checks
+  that a control has both props; `Combobox`, `DatePicker` and `TagsInput` have
+  neither.
+- **Migration.** Both props are additive. Without them the control looks as it
+  does today.
+
+### Tone and variant {#convention-tone-variant}
+
+Tone is meaning and variant is shape, and they are independent. A component
+takes a subset of the five tones. Controls that act or choose use `accent`,
+`neutral` and `danger`; components that report a status use all five. Actions
+default to `accent`, displays to `neutral`. There is no `info` tone: use
+`neutral`.
+
+A component with a fill takes a subset of the four fill variants. A component
+that is a container chooses between `plain` and `card`. Do not add
+`appearance`, `color`, `kind` or `severity`.
+
+```vue
+<!-- Canonical -->
+<GhostTag tone="warning" variant="soft">Due soon</GhostTag>
+
+<!-- Counterexample: meaning and shape in one prop -->
+<GhostTag variant="warning-outline">Due soon</GhostTag>
+```
+
+- **Exceptions.** `GhostLink` adds `inline` and `subtle` and has `appearance`,
+  because a link can be text or a button. `GhostToast` uses `surface` and
+  `solid`, and `GhostTabsContent` and `GhostCollapsibleContent` use `framed` and
+  `plain`. Their names describe surfaces that `card` does not. Review the
+  container names before any of them becomes `stable`. `GhostProgress` and
+  `GhostSpinner` default to `accent` because they show activity.
+- **Checked by.** `GhostStatusToneConsumer.vue` and
+  `GhostContentVariantConsumer.vue`, and `pnpm contrast` for the colors.
+- **Migration.** Adding a tone is additive. Never change a default tone in place:
+  it recolors screens that did not ask for it.
+
+### Messages {#convention-messages}
+
+Every string the component supplies goes in one `messages` prop: visible text,
+announcements, hidden descriptions and default accessible names. The exported
+interface lists each member with its English default in TSDoc. A member is a
+string, or a function when it needs values. Consumers pass only the members they
+change, and the rest keep their defaults.
+
+```ts
+// Canonical
+export interface GhostTimePickerMessages {
+  /** Name of the button that empties the field. "Clear time" */
+  clear: string
+  /** Announcement after a choice. "9:30 AM selected" */
+  selected: (time: string) => string
+}
+// props: { messages?: Partial<GhostTimePickerMessages> }
+
+// Counterexample: one prop per string, and a template to parse at runtime
+// props: { clearLabel?: string; selectedText?: string /* '{time} selected' */ }
+```
+
+- **Exceptions.** Shipped single-string props (`previousLabel`, `closeLabel`,
+  `scrollLabel`, `typingLabel` and similar) stay. When such a component gains
+  `messages`, its own string prop wins over the same member, because it is the
+  more specific choice. The board, Gantt, scheduler and chart interfaces have no
+  `Ghost` prefix, and `GhostSelect`, `GhostCombobox` and `GhostSlider` make each
+  member optional instead of using `Partial`; both read the same to a consumer.
+  `GhostFieldError`-style content that the consumer writes
+  is a slot, not a message.
+- **Checked by.** Component tests that override one member and expect the others
+  unchanged. Nothing finds a hard-coded string yet; the task that adds provider
+  messages owns that check.
+- **Migration.** `<GhostPagination next-label="Older" />` keeps working.
+  `:messages="{ next: 'Older' }"` becomes the documented spelling once it exists.
+
+### Accessible names {#convention-names}
+
+The consumer names a component the way they would name the native element.
+`aria-label` and `aria-labelledby` fall through to the element that has the
+role. Declare a `label` prop only when the name does not belong to the root
+element, or when the component shows it. Report a missing required name in
+development.
+
+```vue
+<!-- Canonical -->
+<GhostSlider v-model="volume" aria-label="Volume" />
+
+<!-- Counterexample: a new prop for a native attribute -->
+<GhostSlider v-model="volume" accessible-name="Volume" />
+```
+
+- **Exceptions.** `GhostBreadcrumb`, `GhostPagination` and `GhostStepper` declare
+  `ariaLabel` to give it a default. A new component puts that default in
+  `messages`. `GhostDataTable` declares `ariaLabel` and `ariaLabelledby` without
+  one. Templates write the native attribute in every case. `GhostToolbar`,
+  `GhostProgress` and `GhostScrollArea` have a `label` prop that sets the
+  `aria-label` of their own root; it stays, and new components do not copy it.
+- **Checked by.** The browser axe scan of each component and its missing-name
+  diagnostic.
+- **Migration.** None. No shipped name changes.
+
+### Polymorphic targets {#convention-as}
+
+A part that can be a link, a button or an application component takes `as` and
+types the target's own attributes with `GhostAsAttributes`
+([details](./typescript.md#polymorphic-as)). Content, item and label parts may
+keep an element-only `as`.
+
+```vue
+<!-- Canonical -->
+<GhostLink :as="RouterLink" to="/settings">Settings</GhostLink>
+
+<!-- Counterexample: hides the target's props from the type checker -->
+<GhostLink :as="RouterLink" v-bind="{ to: '/settings' }">Settings</GhostLink>
+```
+
+- **Exceptions.** `GhostButton`, menu items, tab triggers, listbox options, the
+  select, combobox and command palette triggers and the calendar's navigation
+  buttons accept `as` without typed target attributes. This is a gap with its own tasks.
+- **Checked by.** `PolymorphicAs.vue`, with one component target, one element
+  target and one expected error for each part.
+- **Migration.** Typing a target can reject an attribute the target never
+  supported, such as `href` on a button. The Changeset says so.
+
+### Who wins {#convention-overrides}
+
+A value can come from four places. The first one that is set wins:
+
+1. the component's own prop;
+2. the nearest parent part that shares it, such as `GhostRadioGroup` for its
+   items or `GhostField` for `disabled` and `invalid`;
+3. an application default, once a provider for it is approved;
+4. the built-in default.
+
+`undefined` means "not set" at every level, and `false` is a value. A Boolean
+prop that can inherit therefore declares `default: undefined`. Vue otherwise
+turns a missing Boolean into `false`, which would always win.
+
+```ts
+// Canonical: a missing prop inherits, an explicit `false` does not
+withDefaults(defineProps<{ block?: boolean | undefined }>(), {
+  block: undefined,
+})
+
+// Counterexample: `false` hides every inherited value
+withDefaults(defineProps<{ block?: boolean }>(), { block: false })
+```
+
+- **Exceptions.** A parent may force a value where the family needs it: a
+  disabled group disables every item, whatever the item says. The component's
+  contract states each case.
+- **Checked by.** A component test with the prop missing, `undefined` and
+  explicitly set under a parent that sets the opposite.
+- **Migration.** A component without a parent or a provider resolves to the
+  same built-in default as before.
+
+### Shared names {#convention-names-list}
+
+Use these names, with these meanings, whenever a contract needs the concept:
+
+| Name                                          | Meaning                                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `disabled`, `readonly`, `required`, `invalid` | Field states. `readonly` is one word. A read-only control stays focusable.  |
+| `loading`                                     | The component is waiting. It keeps its size and its name.                   |
+| `open`, `defaultOpen`, `update:open`          | Anything that opens.                                                        |
+| `orientation`                                 | `'horizontal' \| 'vertical'`.                                               |
+| `dir`, `locale`, `timeZone`                   | `'ltr' \| 'rtl'`, a BCP 47 tag and an IANA zone.                            |
+| `portalTo`                                    | Where teleported content mounts.                                            |
+| `side`                                        | `'start' \| 'end'`, plus `'top' \| 'bottom'` where the layout allows it.    |
+| `name`, `form`                                | Native form submission.                                                     |
+| `select`, `close`, `activate`, `remove`       | Semantic events. Cancelable ones pass an event that has `preventDefault()`. |
+| `data-part`, `data-state`, `data-size`        | Styling hooks. Omit `data-size` for the default size.                       |
+
+### Adopting and changing a convention {#convention-changes}
+
+- A specification that differs from this section says so under "Compatibility and
+  release impact", with the reason, the owner and the point at which to review it.
+- Repository maintainers own every exception listed here. Its review trigger is
+  the one stated, or else the component's promotion to `stable`.
+- Recheck the matrix for each new or renamed public prop, model, event or slot.
+- Changing a convention is a public API decision and needs maintainer approval.
+  Approval here never changes a shipped component by itself. Each change is its
+  own task with a Changeset, and follows the
+  [stability policy](./component-stability.md).

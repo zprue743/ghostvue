@@ -53,11 +53,18 @@ export function formatWeekdayLabels(
   return labels
 }
 
+/** Calendars with the Gregorian months and days; at most the year differs. */
+const GREGORIAN_DAYS = /^(gregory|iso8601|buddhist|japanese|roc)$/
+
 /**
  * Format the calendar day itself, independent of the client time zone.
  * `new Date(year, …)` and `Date.UTC` read years 0–99 as 1900–1999, so the year
  * is set separately. A year below 100 is shown with its era: "January 1" alone
  * reads as a day of the month, and 1 BC pads the grid of January of year 1.
+ *
+ * The grid shows Gregorian days, so a locale whose calendar has other months
+ * (`fa-IR`, `-u-ca-hebrew`) gets Gregorian names. One that only counts years
+ * differently (`th-TH`) keeps its own year.
  */
 function formatDay(
   date: CalendarDate,
@@ -68,11 +75,19 @@ function formatDay(
   const day = new Date(0)
   // ISO years count 1 BC as year 0.
   day.setUTCFullYear(isBc ? 1 - date.year : date.year, date.month - 1, date.day)
-  return new Intl.DateTimeFormat(locale, {
+  const settings: Intl.DateTimeFormatOptions = {
     ...options,
     ...(isBc || date.year < 100 ? { era: 'short' } : {}),
     timeZone: 'UTC',
-  }).format(day)
+  }
+  let formatter = new Intl.DateTimeFormat(locale, settings)
+  if (!GREGORIAN_DAYS.test(formatter.resolvedOptions().calendar)) {
+    formatter = new Intl.DateTimeFormat(locale, {
+      ...settings,
+      calendar: 'gregory',
+    })
+  }
+  return formatter.format(day)
 }
 
 export function formatMonthYearLabel(

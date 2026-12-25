@@ -195,8 +195,11 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
 
+  // Alt opens too, as on native popups. The others are browser shortcuts.
   if (
     !context.isOpen.value &&
+    !event.ctrlKey &&
+    !event.metaKey &&
     (event.key === 'ArrowDown' || event.key === 'ArrowUp')
   ) {
     event.preventDefault()

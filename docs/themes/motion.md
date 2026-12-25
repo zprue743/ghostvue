@@ -86,6 +86,9 @@ Under `prefers-reduced-motion: reduce`, translate becomes `0px` and scale
 becomes `1`, so the same rule fades without moving. Fade duration stays 80ms
 so the state change is still visible.
 
+Breadcrumb, CodeBlock, Input, Link, RadioGroup, Tabs, and ToggleGroup go
+further: their color, border, and focus ring changes happen at once.
+
 ## Overlay entry and exit
 
 The default theme fades in Dialog, Popover, HoverCard, Select, Combobox,

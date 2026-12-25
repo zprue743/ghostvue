@@ -23,6 +23,7 @@ export interface GhostNumberInputInputProps {
   type: 'text'
   role: 'spinbutton'
   inputMode: 'decimal'
+  form: string | undefined
   value: string
   defaultValue: string | undefined
   disabled: boolean | undefined
@@ -667,10 +668,17 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
     }
 
     // Alt, Control and Meta combinations are text editing, browser and system
-    // shortcuts.
-    if (event.altKey || event.ctrlKey || event.metaKey) return
-
+    // shortcuts. Shift+Home and Shift+End select text.
     const deltaSteps = STEP_KEYS[event.key]
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      (event.shiftKey && deltaSteps === undefined)
+    ) {
+      return
+    }
+
     // Without min/max, Home/End behave like ordinary text fields (caret only).
     const bound =
       event.key === 'Home'
@@ -731,6 +739,9 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
       type: 'text',
       role: 'spinbutton',
       inputMode: 'decimal',
+      // Same owner as the hidden input, so `required`, Enter and native reset
+      // act on the form that receives the value.
+      form: toValue(options.form),
       value: displayValue.value,
       defaultValue:
         seed === null

@@ -305,6 +305,29 @@ describe('useRovingFocus', () => {
     expect(buttonElement(wrapper, 'last').tabIndex).toBe(0)
   })
 
+  it('lands on the tab stop when the container itself has focus', async () => {
+    const wrapper = mountRoving({ orientation: 'horizontal' }, ['A', 'B', 'C'])
+    await nextTick()
+    const root = wrapper.get<HTMLElement>('[role="toolbar"]').element
+    root.tabIndex = -1
+
+    const enter = (keyName: string): string | null | undefined => {
+      root.focus()
+      expect(key(root, keyName).defaultPrevented).toBe(true)
+      return document.activeElement?.textContent
+    }
+    expect(enter('ArrowRight')).toBe('A')
+    expect(enter('ArrowLeft')).toBe('A')
+    expect(enter('End')).toBe('C')
+    expect(enter('ArrowRight')).toBe('C')
+    expect(enter('Home')).toBe('A')
+
+    // A key for the other axis still does nothing.
+    root.focus()
+    expect(key(root, 'ArrowDown').defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(root)
+  })
+
   it('reverses horizontal arrows in RTL', async () => {
     const wrapper = mountRoving(
       { orientation: 'horizontal', dir: 'rtl' },

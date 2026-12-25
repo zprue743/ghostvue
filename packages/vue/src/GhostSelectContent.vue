@@ -31,6 +31,7 @@ import { fitAvailableHeight } from './fit-available-height'
 import { isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { isImeComposing } from './is-ime-composing'
+import { createRegistrationOwner } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloatingWithMiddleware } from './use-floating'
@@ -87,6 +88,8 @@ const contentId = computed(() => {
     : context.defaultContentId.value
 })
 
+const owner = createRegistrationOwner(context)
+owner.claim('content')
 watch(
   contentId,
   (id) => {
@@ -94,10 +97,6 @@ watch(
   },
   { immediate: true },
 )
-
-onUnmounted(() => {
-  context.setContentId(null)
-})
 
 function focusedOption(): HTMLElement | null {
   const active = document.activeElement
@@ -260,7 +259,11 @@ watch(
 )
 
 onUnmounted(() => {
-  context.setContentElement(null)
+  // Replacement content may already have registered.
+  if (owner.release('content')) {
+    context.setContentId(null)
+    context.setContentElement(null)
+  }
 })
 
 useRovingFocus(listboxRef, { orientation: 'vertical', loop: true })

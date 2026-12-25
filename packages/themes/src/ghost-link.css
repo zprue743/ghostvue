@@ -30,11 +30,14 @@
     );
     text-decoration-thickness: var(--ghost-border-hairline-width);
     text-underline-offset: var(--ghost-space-gap-xs);
-    transition:
-      color var(--ghost-action-duration) var(--ghost-motion-easing-standard),
-      text-decoration-color var(--ghost-action-duration)
-        var(--ghost-motion-easing-standard);
     vertical-align: baseline;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        color var(--ghost-action-duration) var(--ghost-motion-easing-standard),
+        text-decoration-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard);
+    }
   }
 
   :where(

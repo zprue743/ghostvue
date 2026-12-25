@@ -88,6 +88,21 @@ approved in chat on 2026-11-23; recorded in
 > slot, as specified in the
 > [Default expand mark amendment](#default-expand-mark-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** selection and
+> expansion pruning also covers rows removed from local `data` in place. See
+> [Selection / expansion pruning](#v-model-contracts). Until it ships, only a
+> new array prunes.
+
+> **Amendment (proposed 2026-12-25, not implemented):** a column that mixes
+> numbers, text and other types gets one consistent order, as specified in the
+> [Mixed-type sort order amendment](#mixed-type-sort-amendment). Until it ships,
+> such a column can change order when `data` arrives in another order.
+
+> **Amendment (proposed 2026-12-25, not implemented):** virtualization in the
+> themed preset, a column layout helper and `Shift` range selection, all opt-in,
+> are specified in the [Table additions amendment](#table-additions-amendment),
+> which also lists the ideas left on hold.
+
 ## Purpose and user problems
 
 `GhostDataTable` is the interactive data grid for application admin surfaces:
@@ -801,10 +816,16 @@ with zero requests when filtering page-locally — deliberate ([PR #269](https:/
 **Selection / expansion pruning:**
 
 Automatic pruning runs **only** when the input is the **full collection** the
-table owns end-to-end: **`manualPagination: false` and `manualFiltering: false`**.
-On `data` reference change, drop ids that no longer appear among **source rows**
-in the new array (keyed by `getRowId`). **Do not prune** because a row is hidden
-by filter, pagination slice, or a transient server response.
+table owns end-to-end: **`manualPagination: false` and `manualFiltering:
+false`**. When `data` changes, drop ids that no longer appear among its **source
+rows** (keyed by `getRowId`). That covers a new array and an in-place change to
+a reactive one, such as `splice` or an edit that changes a row's id. Pruning
+runs once after the change has flushed: each affected `update:*` event fires at
+most once, and a change that removes no selected or expanded id emits nothing.
+Emptying the array in place prunes every id, as replacing it with `[]` does. An
+array changed without Vue's reactivity (for example inside a `shallowRef`) is
+pruned at its next reference change. **Do not prune** because a row is hidden by
+filter, pagination slice, or a transient server response.
 
 | Mode                                                                                     | Prune on filter hiding a row?     | Prune when server `data` omits a selected id?                                                                |
 | ---------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -1281,6 +1302,11 @@ the [Themed `GhostDataTable` addendum](#themed-ghostdatatable-addendum).
 - **Unit:** server select-all uses `getRowModel()` only (3-of-25 page-local filter).
 - **Unit:** local pruning uses source `data` rows, not filtered view (select A,
   filter out A, refresh `data`, clear filter).
+- **Unit:** in-place pruning. After `splice` removes a selected, expanded row,
+  both id lists drop it and each update event fires once; `push`, a sort in
+  place, an edit that keeps the row's id, and a removal and re-insertion in the
+  same tick emit nothing. With `manualPagination` or `manualFiltering`, nothing
+  is pruned.
 - **Acceptance:** cross-page selection test (pages 1 → 2 → 1).
 - **Playwright (approval fixture b):** sort Amount; `Space` on inv-2 checkbox;
   `Space` on inv-2 **expand** button (collapse then reopen); filter to zero;
@@ -3327,6 +3353,11 @@ keeping a stale one would run an action on rows the operator never saw.
 Selections in `ids` mode keep today's rules on filter change: explicit ids
 are kept and never pruned in server mode.
 
+**Unanswered filters.** The committed filters can be snapshotted for an
+opt-in only once `data` or `rowCount` has changed since they last changed.
+Until then the visible rows and the total describe the previous query, so
+`canSelectAllMatching` is `false`, also after the request fails.
+
 **Opting in replaces explicit ids.** `selectAllMatching()` discards the
 `ids` list. Ids on the current page match the query, so they are covered.
 Ids kept from an earlier filter may not match, and the server cannot tell
@@ -3693,3 +3724,564 @@ considered.
     implementation issue to `data-table` if that issue is public. Runtime
     changes, examples, manifests, and Changesets belong to the
     implementation work, not this amendment.
+
+## Mixed-type sort order amendment (proposed) {#mixed-type-sort-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-25, not approved.** This section fixes a defect in the
+> default comparator. It changes nothing until zprue743 approves it and the fix
+> ships. It is recommended to ship before the
+> [additions below](#table-additions-amendment).
+
+### Today's behavior {#mixed-type-sort-today}
+
+The default comparator subtracts two numbers, compares two dates, booleans or
+bigints with each other, and turns every other pair into text. A column that
+mixes numbers with text then has no consistent order: `2` is before `10` as a
+number, `10` is before `'15'` as text, and `'15'` is before `2` as text. The
+three form a cycle, so the visible order depends on the order of `data`. A
+refresh that returns the same rows in another order can move them, and move rows
+between pages.
+
+### Contract {#mixed-type-sort-contract}
+
+The default comparator ranks a present value by type first, and compares values
+only within one rank:
+
+| Rank | Values                                   | Order inside the rank                                      |
+| ---- | ---------------------------------------- | ---------------------------------------------------------- |
+| 1    | `number` and `bigint`, compared together | Numeric and exact, without converting a bigint to a number |
+| 2    | `Date`                                   | `getTime()`                                                |
+| 3    | `string`, including `''`                 | The shared locale-aware collator                           |
+| 4    | `boolean`                                | `false`, then `true`                                       |
+| 5    | Anything else                            | The collator on `String(value)`                            |
+
+- **Descending** reverses ranks and values together, so it is the exact mirror
+  of ascending. Rows that tie keep their source order in both directions.
+- **Missing values are unchanged.** `null`, `undefined`, `NaN` and invalid dates
+  are placed by `sortUndefined` before any rank applies.
+- **A numeric string is text.** `'15'` sorts with the strings. An app that means
+  a number returns one from `accessorFn`; the comparator never guesses.
+- **`sortFn` is untouched**, and so is server sorting (`manualSorting`).
+- **Several sorted columns** use the same order in each column's turn.
+
+There is no new option. The change adds about 50 B gzip to `GhostDataTable`
+(measured with a prototype: 9.09 to 9.14 kB, against a budget of 9.10 kB), so
+the fix also raises that budget.
+
+### Invariants and evidence {#mixed-type-sort-evidence}
+
+| Invariant                                                                                       | Violating example                                                      | Evidence                                                                                                                    |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| If a sorts before b and b before c, a sorts before c.                                           | `2`, `10`, `'15'` form a cycle.                                        | Unit: every triple of a fixture that holds each rank, infinities, `''`, and a bigint next to an equal and an unequal number |
+| Every order of `data` whose values do not tie gives one visible order.                          | `[10, '15', 2]` and `[2, 10, '15']` sort differently.                  | Unit: every permutation, ascending and descending                                                                           |
+| Descending mirrors ascending, except for missing values that `sortUndefined` pins and for ties. | Strings come first in both directions.                                 | Unit                                                                                                                        |
+| A page boundary between values that do not tie does not depend on the source order.             | After a refresh, a row shows on pages 1 and 2, and another on neither. | Vue: two permutations, every page read                                                                                      |
+| A tie in a mixed column falls through to the next sorted column, then to source order.          | `2` and `2n` do not tie, so the second column never applies.           | Unit and browser: `ghost-data-table-multi-sort`                                                                             |
+| Columns that hold one type, `sortFn` columns, and `NaN` or invalid dates sort as they do today. | A `sortFn` receives ranked values, or `NaN` lands between numbers.     | Existing unit suites, unchanged                                                                                             |
+
+### Compatibility {#mixed-type-sort-compatibility}
+
+Only columns that mix types change. A column of numbers with a few strings such
+as `'n/a'` now keeps its numbers in numeric order with the strings after them.
+A column that mixes numbers and numeric strings changes most: the two groups
+separate. The Changeset is a patch that names both cases and the `accessorFn`
+answer, and [Sort by several columns](/components/data-table#multi-sort) and the
+column documentation gain the rank table.
+
+## Table additions amendment (proposed) {#table-additions-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-25, not approved.** Nothing here changes `GhostDataTable`
+> until zprue743 approves it and each part ships as its own change. An approval
+> covers the three contracts below, not the
+> [ideas left on hold](#table-additions-on-hold).
+
+### What was considered {#table-additions-considered}
+
+Thirteen data table ideas were reviewed together, because approving them one by
+one would grow the table past what its users asked for. One is the
+[sort fix above](#mixed-type-sort-amendment). Three are recommended now:
+
+1. [Row virtualization in the themed preset](#themed-virtual-preset), which is
+   half there and looks broken today.
+2. [A column layout helper](#column-layout-helper), so users can hide and
+   reorder columns.
+3. [Shift range selection](#range-selection) in the preset.
+
+Each one is opt-in. A table that uses none of them keeps today's events, types
+and markup, apart from a `data-column-id` on each header cell.
+
+**Size.** Measured in one prototype that also held the sort fix, gzip:
+
+| Entry                               | Today     | Prototype | Budget    | Caused by                                                    |
+| ----------------------------------- | --------- | --------- | --------- | ------------------------------------------------------------ |
+| `GhostDataTable`                    | 9.09 kB   | 9.25 kB   | 9.10 kB   | About 0.05 sort fix, 0.11 range selection                    |
+| `GhostDataTablePreset`              | 14.82 kB  | 15.05 kB  | 16.10 kB  | Range selection and its message                              |
+| `@ghostvue/themes` `data-table.css` | 2.52 kB   | 2.80 kB   | 2.60 kB   | Virtualized preset styles                                    |
+| `@ghostvue/vue` in total            | 225.15 kB | 225.95 kB | 226.00 kB | Also the column layout helper, which only its importers load |
+
+Three budgets rise: `GhostDataTable`, `data-table.css`, and, because it is left
+with 50 B, the `@ghostvue/vue` total. Each change sets the new number from its
+own measurement and stays within 0.1 kB of this table, or explains why not. The
+prototype left out `data-column-id` and the measured header height.
+
+### Row virtualization in the themed preset {#themed-virtual-preset}
+
+#### Today's behavior {#themed-virtual-preset-today}
+
+The headless `GhostDataTablePreset` takes `virtualization`, and its template ref
+has `scrollToRow`, `scrollToOffset`, `getScrollOffset` and
+`invalidateTabbableCache`
+([virtualization spec](/specs/data-table-virtualization)). The themed preset
+accepts and forwards the same prop, but:
+
+- **Its ref has none of the four members**, so an app cannot return to a row.
+- **It loses the table styles.** The recipe matches the table as a direct child
+  of the preset's wrapper, and the viewport element sits in between. In Chromium
+  the sort buttons fall back to browser buttons, the sort mark is gone, and
+  `stickyHeader` does nothing.
+- **Its rows are 61 px tall** with a selection column whatever `rowHeight` says,
+  which the fixed mode reports as `GHOST060`.
+
+#### Contract {#themed-virtual-preset-contract}
+
+No new prop. With `virtualization` set on the themed preset:
+
+- **Ref.** The themed preset exposes `GhostDataTablePresetExposed`: the same four
+  members, results and `GHOST070` warning as the headless one.
+- **Styles.** The header, sort marks, hover, selection wash, inline padding,
+  card variant, forced colors and disabled look are those of the same table
+  without `virtualization`.
+- **Fixed rows.** In the default `'fixed'` mode the theme makes every data row
+  exactly `rowHeight` tall and the header row at least that tall: fixed table
+  layout, no block padding, and one line of text, with an ellipsis in body cells.
+  In a header too narrow for its label, the label is cut and the sort mark stays
+  visible. A cell does not clip while a control in it has visible focus, so focus
+  rings stay whole. The selection and expansion columns get a width that fits
+  their control, because a fixed layout would otherwise make them too narrow.
+  Open detail rows keep their own height.
+- **Measured rows.** With `rowHeightMode: 'measured'`, text wraps and cells keep
+  the density's padding. The theme still uses a fixed table layout, so columns do
+  not shift while scrolling.
+- **Sticky header.** `stickyHeader` pins the header inside the viewport. The
+  preset measures the header row and publishes its height on the viewport as a
+  custom property, which the theme uses as the block-start scroll padding. A
+  revealed or focused row is therefore never under the header, also when a label
+  wraps or a touch target makes the header taller. Until the first measurement
+  the padding is `rowHeight`. `GhostDataTableViewport` on its own still never
+  sets scroll padding.
+- **Focus ring.** The viewport is a Tab stop and shows the theme's focus ring.
+- **Column widths** stay the app's CSS. So that a width follows its column when
+  columns are hidden or moved, both default renderers put `data-column-id` on
+  each header cell, as [`GhostDataGrid`](/specs/data-grid) does. In a fixed
+  layout the header cell sets the width of the whole column.
+- **App-owned.** `viewportAttrs` still sets the bounded height, and wins over
+  the theme. `rowHeight` must be larger than the tallest control in a row. For
+  the selection checkbox that is `--ghost-control-size-md-min` (36 px, or 40 px
+  in the spacious density), and 44 px for every control where touch is the main
+  pointer. `GHOST060` reports a data row that does not fit.
+
+A manual composition with `GhostDataTableViewport` keeps its own CSS, as today.
+
+**Returning to a row.** The table does not move focus itself, because only the
+app knows which control in the row was used. The app scrolls first and focuses
+its own control after the row has rendered:
+
+```ts
+const preset = useTemplateRef<GhostDataTablePresetExposed>('preset')
+const list = useTemplateRef<HTMLElement>('list')
+
+async function returnTo(invoiceId: string) {
+  // `false` when a filter or a new page left the row out: focus the region.
+  const found = preset.value?.scrollToRow(invoiceId, { align: 'nearest' })
+  await nextTick()
+  const target = found
+    ? `[data-invoice="${CSS.escape(invoiceId)}"]` // set in the app's #id slot
+    : '[data-part="viewport"]'
+  list.value?.querySelector<HTMLElement>(target)?.focus()
+}
+```
+
+**Turning it off.** Without `virtualization`, every row renders, `scrollToRow`
+returns `false`, `getScrollOffset` returns `0`, and nothing scrolls the page. To
+return to a row then, the app focuses its control directly, and the browser
+scrolls to it.
+
+#### Invariants and evidence {#themed-virtual-preset-evidence}
+
+| Invariant                                                                                                                             | Violating example                                                 | Evidence                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `scrollToRow` on the themed ref mounts an offscreen row, and the app can focus it.                                                    | The method is `undefined`, or focus falls to `<body>`.            | Browser: 500 rows, row 300, `toBeFocused()`, and the row's top is at or below the header's bottom |
+| A fixed data row is `rowHeight` tall in both sizes, with selection and expansion columns.                                             | A row measures 61 px for `rowHeight: 40`.                         | Browser: measured height, no `GHOST060`                                                           |
+| The virtualized table looks like the plain one.                                                                                       | Browser-default sort buttons, or a header that scrolls away.      | Browser: computed styles; visual baselines in light, dark and forced colors                       |
+| A sort, or a filter that keeps the row, leaves focus on the same row's control. A filter that removes it moves focus to the viewport. | Focus lands on another row that took its place.                   | Browser: themed preset, sorting and filter set by the app while the control is focused            |
+| The scroll padding equals the header height in both modes.                                                                            | A wrapped label or a 44 px sort button covers the revealed row.   | Browser: a wrapping label in measured mode, and a coarse pointer in fixed mode                    |
+| A focused control in a cell shows its whole focus ring.                                                                               | The ring of a button in an actions column is cut at the row edge. | Browser: computed overflow and a visual baseline                                                  |
+| A width set by `data-column-id` stays with its column.                                                                                | After a move, the width lands on the next column.                 | Browser: hide and move, then measure                                                              |
+| Without `virtualization`, markup is unchanged except for `data-column-id`, and so are computed styles.                                | A plain table gets a fixed layout.                                | Existing visual baselines, unchanged                                                              |
+| Strict templates accept the ref type and reject unknown `virtualization` keys.                                                        | The ref is typed without `scrollToRow`.                           | Type fixture                                                                                      |
+
+### Column layout helper {#column-layout-helper}
+
+#### Today's behavior {#column-layout-today}
+
+The `columns` prop on both default renderers already decides which columns show
+and in what order, and the root's `columns` decides what can be sorted, filtered
+and searched. Visibility and order are therefore possible today. What each app
+has to write is the state behind them: a saved order that survives a release
+that adds or removes a column, and a guard against hiding everything.
+
+#### Contract {#column-layout-contract}
+
+A separate composable owns that state. It renders nothing, and `GhostDataTable`
+does not import it.
+
+```ts
+/** A user's column preference. Plain JSON, so an app can store it. */
+export interface DataTableColumnLayout {
+  /** Column ids in display order, hidden ones included. */
+  order: string[]
+  /** Ids the user has hidden. */
+  hidden: string[]
+}
+
+export interface DataTableColumnLayoutItem {
+  id: string
+  /** The column's `header`, or its id. */
+  label: string
+  visible: boolean
+  /** `false` for an always visible column, a hidden one, and the last visible one. */
+  canHide: boolean
+}
+
+export interface UseGhostDataTableColumnLayoutOptions<
+  TColumns extends readonly { id: string; header?: string }[],
+> {
+  /** The columns given to `GhostDataTable`. Never mutated. */
+  columns: MaybeRefOrGetter<TColumns>
+  /** Controlled layout. */
+  layout?: MaybeRefOrGetter<DataTableColumnLayout | undefined>
+  /** Initial layout when uncontrolled. Later changes are ignored. */
+  defaultLayout?: MaybeRefOrGetter<DataTableColumnLayout | undefined>
+  onLayoutChange?: (layout: DataTableColumnLayout) => void
+  /** Columns that show, and cannot be hidden, whatever the layout says. */
+  alwaysVisible?: MaybeRefOrGetter<readonly string[] | undefined>
+}
+
+export interface UseGhostDataTableColumnLayoutReturn<
+  TColumns extends readonly { id: string; header?: string }[],
+> {
+  /** The reconciled layout. */
+  layout: ComputedRef<DataTableColumnLayout>
+  /** Pass to the renderer's `columns` prop. Keeps the slot types of `columns`. */
+  visibleColumns: ComputedRef<TColumns[number][]>
+  /** Every column in order, for a chooser. */
+  items: ComputedRef<readonly DataTableColumnLayoutItem[]>
+  /**
+   * Adds the id to `hidden` or removes it. Returns `false` when nothing was
+   * requested, for example when hiding the last visible column.
+   */
+  setColumnVisible: (id: string, visible: boolean) => boolean
+  /** Moves a column to an index of `items`, clamped to its ends. */
+  moveColumn: (id: string, toIndex: number) => boolean
+  /** Requests `{ order: [], hidden: [] }`: every column, in definition order. */
+  resetLayout: () => void
+}
+```
+
+**Reconciling a saved layout.** `layout` is computed from the stored value and
+the current `columns`, and reading it never writes:
+
+- An id that no column has, or that appears twice, is dropped.
+- A column the saved order does not know is visible and goes right after the
+  column that precedes it in `columns`, or first when there is none. A new
+  column therefore appears where the developer put it.
+- `hidden` keeps the user's choice for an always visible column, so the choice
+  returns when the column is no longer listed there.
+- If nothing would be visible, the first column in order is removed from
+  `hidden`, so it stays visible when another column is shown later.
+- An action writes one new object that starts from the reconciled layout, and
+  calls `onLayoutChange` once. A controlled parent may refuse it by not updating
+  `layout`.
+- `{ order: [], hidden: [] }` means nothing is saved yet. A parent that loads the
+  layout later starts with that value rather than `undefined`, which would switch
+  from uncontrolled to controlled and report `GHOST001`.
+
+**What it leaves alone.** Hiding or moving a column never changes sorting,
+filters, selection or `stateChange`. The global filter still searches a hidden
+column, and a table can stay sorted by one. Because users could not then see why
+the rows are in that order, the documented recipe keeps a sorted column visible:
+it cannot be hidden while it is sorted, and it stays visible after the sort is
+cleared, so the focused sort button never disappears. An app can treat filtered
+columns the same way. Pass `visibleColumns` to the renderer only: removing a
+column from the root's `columns` would also drop its sort and search.
+
+**Virtualized tables.** When the root's columns change, the viewport forgets the
+row heights it measured and which rows have no control. It does not see the
+renderer's `columns`, so hiding a wrapping column would leave wrong heights for
+unmounted rows, and showing a column of buttons could leave rows out of the Tab
+order. This contract closes that gap for `GhostDataTablePreset`: a change in the
+column ids it renders has the same effect there as a change of the root's
+columns. An app that puts `GhostDataTableTable` in a viewport calls
+`invalidateTabbableCache()` for the Tab order. Its measured heights correct
+themselves only as rows mount.
+
+**Storage and SSR.** The app stores the layout. A layout read from
+`localStorage` is not known on the server, so load it after mount into the
+controlled value, or keep it where the server can read it.
+
+#### The chooser {#column-layout-chooser}
+
+No chooser component. A documented example composes one from `GhostPopover`,
+`GhostCheckbox` and `GhostButton` in the preset's `#toolbarEnd` slot:
+
+```vue
+<script setup lang="ts">
+// The app stores this, and may load it after mount.
+const saved = ref<DataTableColumnLayout>({ order: [], hidden: [] })
+const sorting = ref<DataTableColumnSort[]>([])
+const status = ref('')
+const { items, visibleColumns, setColumnVisible, moveColumn } =
+  useGhostDataTableColumnLayout({
+    columns,
+    layout: saved,
+    onLayoutChange: (next) => (saved.value = next),
+    alwaysVisible: () => ['customer', ...sorting.value.map(({ id }) => id)],
+  })
+
+// A sorted column also leaves `hidden`, so it stays when the sort is cleared.
+watch(
+  [sorting, saved],
+  () => sorting.value.forEach(({ id }) => setColumnVisible(id, true)),
+  { immediate: true },
+)
+
+async function move(event: MouseEvent, id: string, toIndex: number) {
+  const button = event.currentTarget as HTMLElement
+  if (!moveColumn(id, toIndex)) return
+  await nextTick()
+  // Moving the row in the DOM can drop focus, so return it to the same button.
+  button.focus()
+  const index = items.value.findIndex((item) => item.id === id)
+  const label = items.value[index]?.label ?? id
+  status.value = `${label}, column ${index + 1} of ${items.value.length}`
+}
+</script>
+
+<!-- inside GhostPopoverContent, which is named "Columns" -->
+<ol>
+  <li v-for="(item, index) in items" :key="item.id">
+    <label>
+      <GhostCheckbox
+        :model-value="item.visible"
+        :disabled="item.visible && !item.canHide"
+        @update:model-value="setColumnVisible(item.id, $event)"
+      />
+      {{ item.label }}
+    </label>
+    <GhostButton
+      :aria-label="`Move ${item.label} earlier`"
+      :aria-disabled="index === 0 || undefined"
+      @click="move($event, item.id, index - 1)"
+    />
+    <GhostButton
+      :aria-label="`Move ${item.label} later`"
+      :aria-disabled="index === items.length - 1 || undefined"
+      @click="move($event, item.id, index + 1)"
+    />
+  </li>
+</ol>
+<p role="status" class="visually-hidden">{{ status }}</p>
+```
+
+- Every action works with `Tab`, `Space` and `Enter`. There is no drag, so there
+  is no second path to keep in step.
+- A move button at the end of the list stays focusable (`aria-disabled`), so
+  focus is not lost when a column reaches the first or last place.
+- The status names the column and its new place. The checkbox announces its own
+  change.
+
+#### Invariants and evidence {#column-layout-evidence}
+
+| Invariant                                                                                                            | Violating example                                               | Evidence                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| A user can hide, show and reorder columns with the keyboard, and focus stays on the control.                         | After a move, focus is on `<body>`.                             | Browser: the example, `toBeFocused()` after each step, axe with the popover open               |
+| The same stored layout gives the same columns after a remount.                                                       | The table mounts with definition order.                         | Vue and browser: remount with the emitted object                                               |
+| Adding and removing columns keeps the order of the rest and mutates no input.                                        | A new column lands last, or the saved array is edited in place. | Unit: frozen inputs; a new first, middle and last column, two new neighbors, a removed one     |
+| A layout loaded after mount applies without a warning.                                                               | `GHOST001` in the console.                                      | Vue: empty layout, then a stored one                                                           |
+| Clearing the sort of a column that was saved as hidden keeps focus on its sort button.                               | The header unmounts and focus is on `<body>`.                   | Browser: a default sort on a hidden column, cleared from its header                            |
+| At least one column is visible.                                                                                      | A layout that hides every id renders an empty table.            | Unit: a saved layout that hides all, then showing a second column; repeated `setColumnVisible` |
+| Header and body cells stay in the same order, matched by id.                                                         | The Amount heading sits above customer names.                   | Vue: both renderers after a move and a hide                                                    |
+| Changing the layout emits no table event and keeps selection and the active row.                                     | Hiding a column emits `update:sorting` or `stateChange`.        | Vue: event log; browser: the focused row control keeps focus while another column hides        |
+| In a virtualized preset with measured rows, after a wrapping column is hidden, `scrollToRow` still lands on the row. | The spacers keep the old heights.                               | Browser: hide, then reveal an unmounted row                                                    |
+| In a virtualized preset, a newly shown column of buttons is in the Tab order.                                        | Tab skips rows that had no control before.                      | Browser: `virtualization`, show an actions column, Tab across unmounted rows                   |
+| `visibleColumns` keeps typed cell slots.                                                                             | `#amount`'s `value` becomes `unknown`.                          | Type fixture                                                                                   |
+
+### Shift range selection {#range-selection}
+
+#### Today's behavior {#range-selection-today}
+
+`Shift`+click on a row checkbox selects that one row, like a plain click.
+Selecting twelve neighboring rows takes twelve clicks. The renderers' checkbox
+handler receives only the new value, so an app cannot add the behavior from
+outside without a second, conflicting update.
+
+#### Contract {#range-selection-contract}
+
+| Surface                                                                                           | Addition                                                                                   |
+| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GhostDataTablePreset` (headless and themed)                                                      | `enableRangeSelection?: boolean`, default `false`. Needs `enableRowSelection` on the root. |
+| `GhostDataTablePreset`                                                                            | `messages?: Partial<GhostDataTablePresetMessages>`                                         |
+| `toggleRowSelected` on the composable, the root slot, and the ref of the headless and themed root | Third argument `options?: DataTableToggleRowOptions`                                       |
+| `row.toggleSelected` in the root slot                                                             | Second argument `options?: DataTableToggleRowOptions`                                      |
+
+```ts
+export interface DataTableToggleRowOptions {
+  /**
+   * Applies the change to every row from the last toggled row to this one, as
+   * displayed. Without a usable last row, only this row changes.
+   * @default false
+   */
+  range?: boolean
+}
+
+export interface GhostDataTablePresetMessages {
+  /**
+   * Announced after a range changed more than one row. `count` is the number of
+   * rows that changed. "3 more rows selected" or "3 rows cleared"
+   */
+  rangeSelected: (count: number, selected: boolean) => string
+}
+```
+
+A manual composition passes `{ range: true }` from its own `Shift` handling, so
+the root needs no new prop. `messages` is the [shared
+convention](../standards/public-api.md#convention-messages) for new strings; the
+preset's shipped label props stay as they are.
+
+**What a range is.**
+
+- It starts at the row whose selection `toggleRowSelected` last changed, whether
+  or not that was a range. It ends at the row being toggled. Both ends are
+  included.
+- It covers `getRowModel()` between them, in the order shown now: after sorting,
+  filtering and paging. With virtualization that includes unmounted rows between
+  the two, and never a hidden, filtered-out or unloaded row.
+- Every row in it takes the new state of the checkbox that was activated. So
+  `Shift` on a selected row clears the range.
+- The start is dropped when the row is no longer in `getRowModel()`, when
+  anything else has changed its selection since, or when anything but a row
+  toggle empties the selection. After a filter, a page change, a removal or
+  **Clear selection**, `Shift` therefore toggles one row, and that row starts
+  the next range.
+- One activation writes the selection once: one `update:selectedRowIds` or
+  `update:selection`. Ids outside the range stay. A range that changes nothing
+  emits nothing.
+- With a `query` selection, the range adds to or removes from `excludedIds` in
+  the same way. Rows whose id cannot be sent are skipped.
+
+**Locked rows.** `GhostDataTable` has no per-row selection lock, and a range
+treats every row alike, as select all does. A lock is
+[left on hold](#table-additions-on-hold), because it would have to cover the
+checkbox, select all, query selection and the counts together. Until then an app
+that selects by id can filter locked ids out of its controlled `selectedRowIds`,
+which also covers ranges. That has limits the guide must name: the header
+checkbox never reads as fully selected and so cannot clear, the app needs its own
+**Clear selection** button and a visible reason on the row, and it does not work
+with `enableQuerySelection`.
+
+**Input.** Any pointer click on a row checkbox with `Shift` held, and
+`Shift+Space` on a focused one. As for [`Shift+Space` on sort
+buttons](#shift-space-activation-and-focus-stability), the key press decides, so
+releasing `Shift` just before `Space` still gives a range. Focus stays on the
+activated checkbox, and the click leaves no page text selected. Touch has no
+`Shift`: every row stays reachable by its own checkbox and by select all.
+
+**Announcement.** A sighted user sees the rows fill. For everyone else the
+preset's polite `selection-status` region, rendered with either
+`enableRangeSelection` or query selection, says how many rows changed once the
+update is applied. Each range is announced, even when its text equals the last
+one, and any later selection change clears the message. A range that changed one
+row or none, or that the parent refused, says nothing. When the range completes
+a page and query selection has its own message, that message is used, so the
+region never says two things.
+
+#### Invariants and evidence {#range-selection-evidence}
+
+| Invariant                                                                       | Violating example                                                                                                    | Evidence                                                                                                                                                                   |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Selecting row 2 and then `Shift`-activating row 5 selects rows 2 to 5, once.    | Two `update:selectedRowIds` events, or only row 5.                                                                   | Browser: mouse and `Shift+Space`, both directions; Vue: event count, controlled and uncontrolled, and through the themed root's ref                                        |
+| A range follows the displayed order after a sort.                               | It selects the rows that were between them in `data`.                                                                | Vue: sort between the two activations                                                                                                                                      |
+| Rows that are not displayed never change.                                       | The start is filtered out, and the range selects everything from the top.                                            | Vue: filter, page change, removal and server page replacement between the activations                                                                                      |
+| Rows the app filters out of `selectedRowIds` stay unselected.                   | A locked invoice between the two ends is selected.                                                                   | Browser: a filtered model, by pointer and keyboard                                                                                                                         |
+| `Shift` released before `Space` still gives a range.                            | Only one row changes.                                                                                                | Browser: real key events                                                                                                                                                   |
+| Without `enableRangeSelection`, `Shift` changes one row and no region is added. | An upgrade changes what `Shift`+click does.                                                                          | Vue: markup snapshot; browser                                                                                                                                              |
+| The change is announced once with the right count.                              | "4 more rows selected" when three changed, silence for a second range of equal size, or an old message that returns. | Browser: region text, a DOM change for two equal ranges in a row, an empty region after a plain toggle; manual NVDA with Firefox and VoiceOver with Safari before `stable` |
+| In a virtualized table, a range spans unmounted rows.                           | Only mounted rows are selected.                                                                                      | Browser: `scrollToRow` between the activations                                                                                                                             |
+
+### Ideas left on hold {#table-additions-on-hold}
+
+An approval of this amendment does not cover these. Each needs its own decision.
+
+| Idea                               | Why it waits                                                                                                                                                                          |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resizing and pinning columns       | It needs a saved width per column, a keyboard resizer and measured offsets, which is best added to the column layout once that has been used. Widths can be set in CSS by column id.  |
+| Reordering rows                    | An order the user sets conflicts with sorting, filtering and pages, and `GhostBoard` already moves items by pointer and keyboard.                                                     |
+| Groups and nested rows             | It changes the row model that selection, paging and virtualization share, and belongs with the deferred treegrid work. One level of detail rows exists.                               |
+| Group aggregates and pinned totals | It depends on groups. A manual composition can already show a total in a `<tfoot>`.                                                                                                   |
+| Faceted header filters             | It needs the approved [header filter control](#header-filter-control-amendment), which has not been built. Counts can then be a separate import that reads the rows.                  |
+| Browser history                    | Covered: the [server example](/components/data-table#server-data) syncs sort, filters and page with the router, including Back. A built-in version would tie the table to one router. |
+| CSV and JSON export                | Covered: [CSV export](/plans/csv-export) was decided as a recipe outside the table, and JSON needs only `JSON.stringify` of the same records, with any bigint turned into text.       |
+| Rows that cannot be selected       | Not one of the thirteen; it came up with ranges. It has to cover the checkbox, select all, query selection and the counts at once.                                                    |
+| Excel export                       | It needs a workbook dependency. Excel opens the CSV file.                                                                                                                             |
+| Rendering only the visible columns | It pays off with hundreds of columns and depends on pinning. Hiding columns with the column layout lowers the number of cells first.                                                  |
+
+### Documentation plan {#table-additions-documentation}
+
+- Themed preset: a themed version of `virtual-preset-invoices` that uses
+  `stickyHeader`, selection and "return to the row", and a themed part in
+  [Virtualize the preset](/components/data-table#large-data-sets-preset).
+- Column layout: `examples/data-table/column-chooser.vue` with a saved layout and
+  a sorted column that cannot be hidden, a "Let users choose columns" section,
+  and the API of the composable.
+- Range selection: turned on in one existing selection example, with a visible
+  hint that `Shift` selects a range, and a section that names the limits for
+  locked rows.
+- When the column layout ships, the
+  [out-of-scope list](/components/data-table#api) in the guide drops "reorder".
+  It still names resize and frozen columns.
+
+### Compatibility {#table-additions-compatibility}
+
+- Everything is additive, and each part needs a minor Changeset. The new optional
+  parameters do not break a caller; a consumer who implements
+  `UseGhostDataTableReturn` by hand can ignore the argument.
+- **Header cells gain `data-column-id`**, which shows in markup snapshots.
+- **Themed virtualized presets change their look.** Apps that already style
+  around the gap keep their own CSS, since the theme's rules have no specificity,
+  but should remove it. The Changeset says so.
+- The [non-goals](#non-goals) keep resize and drag handles, grouping and
+  aggregation. On approval, "Column resize/reorder drag handles" stays true: the
+  column layout has no drag. The virtualization spec's non-goals for themed
+  styling and sticky headers point here instead, as does the guide's note that
+  the themed table does not offer virtualization yet. The CSV plan's remark that
+  columns cannot be reordered is updated.
+
+### Decisions for maintainer review {#table-additions-decisions}
+
+1. **TA1: sort fix.** Rank by type, then compare
+   ([contract](#mixed-type-sort-contract)). Not chosen: comparing the whole
+   column as text when it mixes types, because one `'n/a'` would put `10` before
+   `2`; and reading numeric strings as numbers, which guesses.
+2. **TA2: themed virtualization.** The theme owns row height in fixed mode, and
+   the ref matches the headless preset. Not chosen: a `focusRow` method, because
+   a row has no focus target of its own.
+3. **TA3: column layout.** A composable and an example. Not chosen: state in
+   `GhostDataTable`, which every table would pay for, and a chooser component.
+4. **TA4: range selection.** Built into the root's toggle, for about 0.11 kB, and
+   turned on in the preset. Not chosen: a separate import. It would see the click
+   only from outside the checkbox, so one activation would write the selection
+   twice, and with a controlled model the second write could undo the first.
+5. **TA5: locked rows.** No per-row selection lock now, so a range can select any
+   row between its ends.

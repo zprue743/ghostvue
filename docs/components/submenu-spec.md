@@ -55,6 +55,13 @@ This specification records the shared interaction contract for
 > submenus of a menu that scrolls, are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 
+> **Amendments (proposed 2026-12-25, not implemented):** a submenu stays open while
+> the mouse is on its way to it, however slow or diagonal the path; see
+> [Pointer travel](#submenu-pointer-travel). Until it ships, a submenu closes 220
+> ms after the mouse leaves its trigger, and another submenu's trigger on the way
+> takes over after 90 ms. Exit motion for menus and submenus is proposed in
+> [Exits for menus and lists](/specs/presence#menu-list-exits).
+
 ## Purpose and user problems
 
 An application can group related commands, such as export formats, into a
@@ -287,3 +294,82 @@ This specification leaves the current runtime and published exports intact.
 Reviewers should confirm the shared parts and portal contract, including the
 inline default and the Menubar boundary between child navigation and
 top-level switching. The proposal selects behavior for each case above.
+
+## Pointer travel (proposed) {#submenu-pointer-travel}
+
+> **Proposed 2026-12-25, not approved and not implemented.**
+
+"Rendering and customization" asks for a short grace period that covers the travel
+from trigger to child. Today that is a fixed 220 ms. It fails in two cases:
+
+- **A slow hand.** Someone with a tremor, a trackpad or a screen magnifier takes
+  longer than 220 ms to cross a gap or the rest of the parent menu. The child
+  closes before they reach it.
+- **A diagonal path.** The straight line to a child's lower items crosses the
+  triggers below its own. Resting 90 ms on another submenu's trigger opens that
+  one instead.
+
+### Behavior {#submenu-pointer-travel-rules}
+
+1. **Safe area.** When the mouse leaves the trigger of an open child, the area is
+   the triangle between the point where it left and the two ends of the child's
+   facing edge. When it leaves the child, the area is the triangle between that
+   point and the trigger's facing edge. It uses where both are on screen now, so
+   flipped, shifted, scrolled and right-to-left menus need no rule of their own.
+2. **On the way, nothing changes.** While the pointer is inside the area and has
+   come closer to the facing edge within the last 300 ms, the child and its
+   ancestors stay open, and triggers it crosses do not open. The journey as a whole
+   has no time limit.
+3. **Off the way, today's rules apply.** When the pointer leaves the area, or goes
+   300 ms without coming closer, whatever is under it counts as entered at that
+   moment. Another submenu's trigger opens after its usual 90 ms delay. Anywhere
+   else, the child closes after its usual 220 ms. If the pointer comes back into the
+   area, closer to the edge, before that happens, the journey goes on and the pending
+   change is dropped. So a hand that slips off the line for a moment loses nothing.
+4. **Arrival.** Reaching the child, or its trigger on the way back, ends the
+   journey with the child open. It does not close and open again.
+5. **Explicit actions win at once.** Escape, a menu key, a press, an outside
+   dismissal or an owner that closes the menu ends the journey. Nothing opens or
+   closes later because of it.
+6. **Mouse only.** Touch and pen open by pressing, as today. Keyboard focus never
+   moves because of pointer travel, and a branch that contains focus still stays
+   open.
+7. **No room.** If the child overlaps its trigger, so that there is no edge ahead of
+   the pointer, the 220 ms grace period applies alone.
+
+There is no new prop, event or attribute, and the timing cannot be configured, as
+the non-goals say. Movement is tracked only between leaving one surface and the end
+of the journey. A menu that is closed or at rest adds no listener or timer.
+
+### Tests {#submenu-pointer-travel-tests}
+
+Playwright moves a real mouse in steps and advances a controlled clock, so no test
+sleeps. Each case runs in DropdownMenu, ContextMenu and Menubar, and the first three
+also with a flipped child, a portaled child and in RTL.
+
+| Must hold                                      | Broken if                                                                          | Test                                                                                                                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A slow crossing reaches the child              | The child closes 220 ms after the pointer leaves the trigger                       | Cross in steps of 2 pixels every 100 ms for at least a second. `aria-expanded` stays `true` at every step                                                            |
+| So does the way back                           | The child closes in the gap and opens again on the trigger                         | The same path reversed, with a portal gap. `update:open` is not emitted                                                                                              |
+| A diagonal path crosses other triggers         | A trigger on the line opens its own child                                          | Aim at the child's last item across two sibling triggers, spending more than 90 ms on each                                                                           |
+| Leaving the path switches promptly             | The area holds the old child open while the user wants a sibling                   | Leave the area onto a sibling trigger. After 90 ms only the sibling's child is open                                                                                  |
+| Stopping on the path is a choice               | A pointer resting on a sibling inside the area waits forever                       | Stop on a sibling trigger inside the area. After 390 ms its child is open                                                                                            |
+| Escape ends the journey                        | A late timer opens or closes a menu afterwards                                     | Child opened by hover, Escape mid-gap: the whole menu closes and the host trigger has focus, because focus never left the root menu. Advance a second: nothing opens |
+| Escape inside the child still closes one level | The journey closes the parent too                                                  | Child opened by a press, pointer in the gap, Escape: only the child closes and its trigger has focus                                                                 |
+| A slip off the path is forgiven                | The sibling's timer survives the return                                            | Leave the area onto a sibling for 20 ms, come back and go on: the first child stays open. Repeat right after leaving the trigger, where the area is narrowest        |
+| Changes on the way are respected               | A sibling that was disabled or removed mid-journey still opens, or the page errors | Disable, then remove, the crossed trigger and the open trigger mid-journey                                                                                           |
+| Nothing is left running                        | A listener or timer outlives the menu                                              | Unmount mid-journey and count document listeners and pending timers                                                                                                  |
+
+The existing hover, keyboard, touch, focus and controlled-refusal tests stay
+unchanged and must pass.
+
+### Compatibility {#submenu-pointer-travel-compatibility}
+
+A patch Changeset for `@ghostvue/vue`. Two timings change. A child stays open longer
+while the mouse moves toward it. And a mouse that stops inside the safe area switches
+or closes up to 300 ms later than today: up to 390 ms instead of 90 on a sibling's
+trigger, and up to 520 ms instead of 220 elsewhere. Outside the area nothing changes.
+
+**Alternatives considered.** A longer fixed delay also helps a slow hand, but it
+makes every sibling switch slow and still fails for a slower one. A prop for the
+delay moves that problem to each app.

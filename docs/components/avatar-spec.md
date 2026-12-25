@@ -49,6 +49,12 @@ unresolvedQuestions:
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed 2026-12-25, not implemented):** initials skip
+> punctuation, keep whole characters, and no longer depend on the locale. See
+> [`deriveGhostAvatarInitials`](#deriveghostavatarinitials). Until it ships, an
+> initial is the first code point of a word, punctuation included, flags are
+> skipped, and the runtime's locale decides the uppercase form.
+
 ## Purpose and user problems
 
 `GhostAvatar` shows a user or entity image in a compact, circular frame. When
@@ -138,19 +144,27 @@ Template ref exposes:
 
 ### `deriveGhostAvatarInitials`
 
-Exported pure function: trims `name`, splits it into whitespace-separated
-words, and drops words that contain no letter (`\p{L}`), number (`\p{N}`), or
-pictographic emoji (`\p{Extended_Pictographic}`), such as a standalone `&`,
-`+`, `-`, `/`, or `·`. It then takes the first character of the first two
-remaining words (locale uppercased), or the first two characters of a single
-remaining word. Returns `""` for empty input or when no word remains, so the
-fallback content decides what shows.
+Exported pure function: splits `name` into whitespace-separated words and drops
+words that contain no letter (`\p{L}`), number (`\p{N}`), or emoji
+(`\p{Extended_Pictographic}` or a flag), such as a standalone `&`, `+`, `-`,
+`/`, or `·`. An initial is one letter, number, or emoji; other characters in the
+word are skipped, so `(John) Smith` gives `JS`. The result is the first initial
+of each of the first two remaining words, or the first two initials of a single
+remaining word (`O'Brien` gives `OB`), uppercased with `toUpperCase()`. Returns
+`""` for empty input or when no word remains, so the fallback content decides
+what shows.
 
-A character here is one Unicode code point, not a grapheme cluster. A
-decomposed accent is dropped (`"e\u0301ric"` gives `E`), a ZWJ emoji sequence
-contributes only its first code point, and a word made only of a flag
-(regional indicators) is skipped like punctuation. Consumers who need exact
-initials for such names pass them through the `fallback` slot.
+An initial keeps the code points that belong to it: combining marks (a
+decomposed `E\u0301ric` keeps its accent), emoji modifiers and variation
+selectors, emoji joined with a zero-width joiner, both halves of a flag, and the
+tag characters of a subdivision flag such as England's.
+
+The result depends only on `name`, never on the runtime's locale or on whether
+it has `Intl.Segmenter`, so server and browser render the same initials. For
+that reason the function finds initials with a fixed Unicode pattern. It can
+differ from full grapheme segmentation in scripts that join consonants, such as
+Devanagari. Consumers who need other initials pass them through the `fallback`
+slot.
 
 ## State model
 
@@ -258,9 +272,12 @@ Manifests: `packages/vue/manifests/ghost-avatar.manifest.json`,
 
 ## Test plan
 
-- Vue tests: defaults, initials derivation, fallback slot, `src` load/error
-  (mocked `Image`), `alt` resolution, fallthrough attrs, exposed `element`, SSR
-  markup, and `expectSsrHydration`.
+- Vue tests: defaults, initials derivation (punctuation around and inside a
+  word, a decomposed accent, flags, a subdivision flag, joined emoji and skin
+  tones, and the same result with a Turkish default locale and without
+  `Intl.Segmenter`), fallback slot, `src` load/error (mocked `Image`), `alt`
+  resolution, fallthrough attrs, exposed `element`, SSR markup, and
+  `expectSsrHydration`.
 - Compile-time tests on props and exposed ref.
 - Browser: registered examples, axe smoke, broken `src` fallback, themed
   `data-size`.

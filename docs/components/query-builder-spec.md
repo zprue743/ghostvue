@@ -49,6 +49,11 @@ unresolvedQuestions: []
 > [implementation gate](#implementation-gate) lists the work that this
 > approval releases.
 
+> **Amendment (proposed 2026-12-25, not implemented):** choices the app loads
+> later, relative dates such as "the last 7 days", and rules on a record's list
+> of labels. Each is opt-in per field. See the
+> [Query value additions amendment](#query-values-amendment).
+
 ## Purpose and user problems
 
 A team lead triages issues with a filter such as
@@ -1958,3 +1963,368 @@ function matchQueryExpression<
 - Docs: the guide's themed examples use the recipe instead of their own CSS,
   and the consumer CSS stays documented as the path for apps that do not use
   `@ghostvue/themes`.
+
+## Query value additions amendment (proposed) {#query-values-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-25, not approved.** Nothing here changes
+> `GhostQueryBuilder` or `matchQueryExpression` until zprue743 approves it and
+> each part ships as its own change. Until then the [non-goals](#non-goals) for
+> relative dates and loaded options stand. An approval covers the three
+> contracts below, not the [ideas left on hold](#query-values-on-hold).
+
+### What was considered {#query-values-considered}
+
+Thirteen query builder ideas were reviewed together, because approving them one
+by one would grow every filter past what its users need. None of them is a
+defect. Three are recommended, because an app cannot add them from outside
+without losing validation or saved filters:
+
+1. [Choices the app loads later](#query-partial-options), such as people or
+   projects.
+2. [Relative dates](#query-periods), such as "the last 7 days".
+3. [Lists on a record](#query-tag-operators), such as an issue's labels.
+
+All three are opt-in per field. A schema that uses none of them keeps today's
+operators, editors, types and saved filters.
+
+**Size.** Measured in one prototype that held all three, gzip:
+
+| Entry                  | Today    | Prototype | Budget   |
+| ---------------------- | -------- | --------- | -------- |
+| `GhostQueryBuilder`    | 56.27 kB | 56.74 kB  | 59.10 kB |
+| `matchQueryExpression` | 1.03 kB  | 1.17 kB   | 1.20 kB  |
+| `resolveQueryPeriod`   | —        | 0.77 kB   | new      |
+
+Only apps that import `resolveQueryPeriod` load it. The `@ghostvue/vue` total
+goes over its budget together with the
+[data grid additions](/specs/data-grid#grid-cell-entry-considered), which list
+it. Each change stays within 0.1 kB of this table, or explains why not.
+
+### New operators are never on by default {#query-listed-operators}
+
+A field without `operators` offers every operator of its type. The four new
+operators below are the exception: **a field has them only when its `operators`
+list names them.** The filters, server translators and exhaustive `switch`
+statements that exist today therefore never meet one after an upgrade.
+
+`GhostQueryOperatorsByType` keeps describing the default operators. The two new
+unions, `GhostQueryPeriodOperator` and `GhostQueryTagOperator`, are accepted in
+the `operators` of date and choice fields, and expressions typed from such a
+schema include them. `during` takes a `GhostQueryPeriod` in those types, and the
+list operators take a non-empty list of option values.
+
+Types for any schema (`GhostQueryExpression` without its type argument) keep the
+default operators only. A server helper typed that way rejects an expression
+from a schema that names a new operator, which points to the translator that has
+to learn it. It is then typed with the schema:
+`GhostQueryExpression<typeof fields>`. `matchQueryExpression` accepts an
+expression from any schema, so its parameter type is widened.
+
+`version` stays `1`, since
+[adding operators is additive](#compatibility-and-release-impact). An older
+release of the app that opens a filter with a new operator reports
+`operator-incompatible` and does not apply it. An older `matchQueryExpression`
+matches nothing for it, which a NOT group turns into everything, so input from
+elsewhere goes through `validateQueryExpression` first, as today.
+
+### Choices the app loads later {#query-partial-options}
+
+#### Today's behavior {#query-partial-options-today}
+
+A choice field lists all of its options. An empty list makes the field
+`field-misconfigured`, and a stored value that is not listed is `value-invalid`.
+Both block Apply. An app with thousands of people has to load all of them first,
+or use a text field with a custom editor and lose "is any of" and labels.
+
+#### Contract {#query-partial-options-contract}
+
+```ts
+type ChoiceField = GhostQueryFieldBase & {
+  type: 'choice'
+  options: readonly GhostQueryChoiceOption[]
+  /**
+   * `options` holds only the choices known so far, and may be empty.
+   * @default false
+   */
+  partialOptions?: boolean
+}
+```
+
+With `partialOptions: true`:
+
+- **Any non-empty string is a valid value.** One that is not in `options`
+  applies, restores and saves without an issue. An option marked `retired` still
+  reports `option-retired`.
+- **Labels follow `options`.** An unlisted value shows as stored in the select,
+  the names of Remove buttons and read-only text, until the app adds its option.
+  Adding options never changes the draft, the applied expression or its events.
+- **Changing the field** still clears a value that the new field's `options`
+  does not list. A priority `high` must not become a person called `high`.
+- **Types.** The value type is `string`, not the union of the listed values.
+- **The builder requests nothing.** It has no loader, loading state or search.
+  With the built-in select the user picks from `options`. For search, the app
+  renders a `GhostCombobox` in the [`value` slot](#value-editor-customization),
+  loads what the user types, and adds each picked option to `options`, so that
+  its label shows everywhere. After a restore it does the same for the ids in
+  the filter.
+- **The app checks the ids.** The builder cannot tell a deleted person from one
+  not loaded yet. The server that runs the filter decides what an unknown id
+  means.
+
+A failed or slow request is the app's to show, inside its editor. A search text
+that is not a choice yet is reported with `setPending`, so Apply cannot use the
+previous choice without notice.
+
+### Relative dates {#query-periods}
+
+#### Today's behavior {#query-periods-today}
+
+Date operators compare with fixed dates. A saved filter "due this week" is wrong
+the week after.
+
+#### Contract {#query-periods-contract}
+
+One new date operator, `during`, whose value is the id of a period:
+
+```ts
+type GhostQueryPeriodOperator = 'during'
+
+type GhostQueryPeriod =
+  | 'today'
+  | 'yesterday'
+  | 'tomorrow'
+  | 'last7Days'
+  | 'last30Days'
+  | 'next7Days'
+  | 'next30Days'
+  | 'lastWeek'
+  | 'thisWeek'
+  | 'nextWeek'
+  | 'lastMonth'
+  | 'thisMonth'
+  | 'nextMonth'
+  | 'lastQuarter'
+  | 'thisQuarter'
+  | 'lastYear'
+  | 'thisYear'
+
+type DateField = GhostQueryFieldBase & {
+  type: 'date'
+  // …
+  /** Periods to offer, in order. @default every period, in the order above */
+  periods?: readonly [GhostQueryPeriod, ...GhostQueryPeriod[]]
+}
+
+/** The first and last calendar date of a period. Both are included. */
+function resolveQueryPeriod(
+  period: GhostQueryPeriod,
+  options: {
+    /** `'YYYY-MM-DD'` */
+    today: string
+    /** 0 is Sunday. @default 1 (Monday) */
+    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6
+  },
+): { start: string; end: string }
+
+interface GhostQueryMatchOptions<Fields, R> {
+  // …
+  /** Dates of a period. Required to match an expression with a `during` rule. */
+  resolvePeriod?: (period: GhostQueryPeriod) => { start: string; end: string }
+}
+```
+
+```ts
+const fields = defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    operators: ['on', 'between', 'during', 'isMissing'],
+    periods: ['today', 'thisWeek', 'nextWeek', 'thisMonth'],
+  },
+])
+
+const today = todayFor(user.timeZone) // the app decides, for example '2026-12-25'
+const resolvePeriod = (period: GhostQueryPeriod) =>
+  resolveQueryPeriod(period, { today })
+const visible = issues.filter((issue) =>
+  matchQueryExpression(applied, issue, { resolvePeriod }),
+)
+```
+
+- **The expression keeps the period, not dates.**
+  `{ operator: 'during', value: 'thisWeek' }` is what `apply` emits and what is
+  saved. Whoever runs the filter resolves it then, so the same filter gives
+  other records tomorrow. The builder does not re-emit when the day changes. The
+  app runs the filter again.
+- **The app says what today is.** It depends on a time zone that neither the
+  builder nor a server can guess, so there is no default. One value per run
+  keeps all records on the same day. A server translates with the same function,
+  or in its own language from the table below.
+- **The first day of the week is a number**, not taken from a locale, so that a
+  browser and a server agree.
+- **Matching** is that of `between`, both ends included. `matchQueryExpression`
+  throws a `TypeError` when it reaches a `during` rule without `resolvePeriod`.
+  Matching nothing would hide the mistake, and turn into every record under NOT.
+- **Editor.** A select of the periods. The value is required, and a new rule
+  starts without one. A value that is no known period is `value-invalid`. A
+  known period that `periods` leaves out stays valid and stays shown while
+  selected. The field's `min` and `max` limit dates that a user types and do not
+  apply to periods.
+- **`periods`** follows the rules of `operators`: unknown and repeated entries
+  are dropped with a development warning, and a list with none left makes the
+  field `field-misconfigured`.
+- **Changing the operator** between `during` and another date operator clears
+  the value and any pending text, because a date is not a period.
+- **Text.** The operator reads "is within". `messages.value` receives the period
+  id for a date field and returns "today", "the last 7 days", "this week" and so
+  on in English.
+- **Errors.** `resolveQueryPeriod` throws a `RangeError` for an unknown period,
+  a `today` that is not a calendar date, or a `weekStartsOn` outside 0–6.
+
+Resolved for Friday 2026-12-25 with weeks from Monday:
+
+| Period                    | Start                      | End                        |
+| ------------------------- | -------------------------- | -------------------------- |
+| `today`                   | 2026-12-25                 | 2026-12-25                 |
+| `yesterday` / `tomorrow`  | 2026-12-24 / 2026-12-26    | the same day               |
+| `last7Days`               | 2026-12-19                 | 2026-12-25, today included |
+| `last30Days`              | 2026-11-26                 | 2026-12-25                 |
+| `next7Days`               | 2026-12-25, today included | 2026-12-31                 |
+| `next30Days`              | 2026-12-25                 | 2027-01-23                 |
+| `lastWeek`                | 2026-12-14                 | 2026-12-20                 |
+| `thisWeek`                | 2026-12-21                 | 2026-12-27                 |
+| `nextWeek`                | 2026-12-28                 | 2027-01-03                 |
+| `lastMonth` / `nextMonth` | 2026-11-01 / 2027-01-01    | 2026-11-30 / 2027-01-31    |
+| `thisMonth`               | 2026-12-01                 | 2026-12-31                 |
+| `lastQuarter`             | 2026-07-01                 | 2026-09-30                 |
+| `thisQuarter`             | 2026-10-01                 | 2026-12-31                 |
+| `lastYear` / `thisYear`   | 2025-01-01 / 2026-01-01    | 2025-12-31 / 2026-12-31    |
+
+**Not included.** "Overdue" has no first day. The app offers it as a boolean
+field as the [worked example](#worked-example) does, for example computed in
+`getValue`. A record with a time is turned into a calendar date in `getValue`,
+in the same time zone as `today`.
+
+### Lists on a record {#query-tag-operators}
+
+#### Today's behavior {#query-tag-operators-today}
+
+Choice operators compare one string. A record value that is a list, such as
+`labels: ['bug', 'ui']`, is wrong-typed and matches nothing, including the
+negative operators.
+
+#### Contract {#query-tag-operators-contract}
+
+```ts
+type GhostQueryTagOperator = 'includesAny' | 'includesAll' | 'includesNone'
+```
+
+They are choice operators. The value and its editor are those of `isAnyOf`: a
+multiple select and a non-empty list of option values.
+
+| Operator       | English text       | Matches when the record's list | `['bug', 'ui']` against `bug, api` | `[]` | missing |
+| -------------- | ------------------ | ------------------------------ | ---------------------------------- | ---- | ------- |
+| `includesAny`  | "includes any of"  | holds at least one value       | yes                                | no   | no      |
+| `includesAll`  | "includes all of"  | holds every value              | no                                 | no   | no      |
+| `includesNone` | "includes none of" | holds none of the values       | no                                 | yes  | no      |
+
+- **An empty list is present.** It matches `includesNone` and `isPresent`. A
+  missing list matches only `isMissing`, like every other field
+  ([reference semantics](#reference-semantics)).
+- **Wrong types match nothing:** a single string, or a list with anything other
+  than strings. `isAnyOf` and the other choice operators still do not accept
+  lists.
+- **One kind of value per field.** A field over a list names the three operators
+  and `isMissing` or `isPresent`, and leaves out `is` and `isAnyOf`.
+- **Changing the operator** between these three and `isAnyOf` or `isNoneOf`
+  keeps the selected values.
+
+### Accessibility {#query-values-accessibility}
+
+There is no new keyboard behavior. Both editors are the selects that the builder
+already uses, with the rule's label, description and invalid state. A custom
+combobox binds `controlProps`, as [custom editors](#value-editor-customization)
+do today. Announcements do not change.
+
+### Invariants and evidence {#query-values-evidence}
+
+| Invariant                                                                                              | Violating example                                                   | Evidence                                                                                                  |
+| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| A schema without the new options keeps its operators, types and results.                               | A server translator meets `during` after an upgrade.                | The existing model, matcher and component tests, unchanged; type fixture                                  |
+| An unlisted value on a `partialOptions` field applies, and survives save and restore.                  | Restoring a filter by person needs repair until people have loaded. | Unit: apply, restore, `validateQueryExpression` with empty `options`                                      |
+| Adding the option later changes labels only.                                                           | `apply` or a draft event fires, or the open editor remounts.        | Component: add an option while the rule has focus                                                         |
+| Without `partialOptions`, unlisted values and empty lists still block.                                 | A typo in a saved filter applies.                                   | Existing tests, unchanged                                                                                 |
+| A combobox in the `value` slot searches, picks several people, and cannot lose typed text.             | Apply uses the old person while a new name is half typed.           | Browser: example with a delayed and a failed request                                                      |
+| Each period resolves as in the table, in any host time zone.                                           | `thisWeek` starts a day early in Chicago.                           | Unit: the table, month ends, leap day, year change, Sunday start, three host time zones                   |
+| The example above compiles: an expression with `during` goes from `apply` into `matchQueryExpression`. | The matcher rejects its own builder's expression.                   | Type fixture                                                                                              |
+| Changing a rule from a choice field to a `partialOptions` field clears an unlisted value.              | "Priority is high" becomes "Assignee is high" and applies.          | Unit and component                                                                                        |
+| A saved `during` rule holds the period id.                                                             | A saved "this week" holds the dates of the week it was made.        | Unit and component                                                                                        |
+| A `during` rule without `resolvePeriod` throws.                                                        | A NOT group shows every record.                                     | Unit                                                                                                      |
+| Lists match as in the table, and `includesNone` does not match a missing list.                         | An issue without a `labels` value shows for "includes none of bug". | Unit: every cell of the table, and each under NOT                                                         |
+| Server and client render the same rule text.                                                           | Period text depends on the clock.                                   | SSR fixture                                                                                               |
+| Screen readers read the new operators and the period select with their labels.                         | The select is announced without its rule.                           | Manual: NVDA with Firefox and VoiceOver with Safari, before the additions are called stable; not yet done |
+
+**Already observed.** The prototype produced the period table above and the list
+results, and accepted and rejected the values as written here. The existing
+query builder tests passed on it unchanged. The combobox editor and the new
+types were not tried.
+
+### Ideas left on hold {#query-values-on-hold}
+
+An approval of this amendment does not cover these. Each needs its own decision.
+
+| Idea                                                                  | Why it waits                                                                                                                                                                                                                |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| More operators (ends with, pattern, not between, field against field) | Not between is NOT on a group. Patterns differ between databases and can be slow to run. Comparing two fields changes the shape of a rule.                                                                                  |
+| Operators defined by the app                                          | The builder could not validate or match them. A boolean field computed in `getValue` covers most cases.                                                                                                                     |
+| Times and time zones                                                  | A date-time field needs its own editor and rules. `getValue` turns a time into a calendar date today.                                                                                                                       |
+| Duplicating a rule                                                    | It saves a few presses. It can come later without changing saved filters.                                                                                                                                                   |
+| Turning a rule off                                                    | It needs a new member in saved rules. A translator that does not know it would run the rule anyway.                                                                                                                         |
+| Collapsing groups                                                     | It hides conditions and their issues. The depth limit already keeps filters small.                                                                                                                                          |
+| Reordering                                                            | Order does not change the result ([Q4](#open-architectural-questions)).                                                                                                                                                     |
+| A filter in the URL                                                   | Covered: the expression is JSON. Encode it, and check it with `validateQueryExpression` or `restore` when it comes back. A guide section shows it.                                                                          |
+| Removable chips                                                       | Covered: the app renders a chip for each top-level rule of `applied`, removes that rule from a copy, and passes it to `restore` with `apply: true`, which also drops edits that were not applied. A guide section shows it. |
+| Adapters for SQL, ORMs, MongoDB or OData                              | Each has its own quoting, null and case rules, which makes an adapter a security surface and a dependency to follow. The guide shows a translation, and `matchQueryExpression` checks its results on the same records.      |
+| Filters from plain language                                           | Covered: the app's model returns an expression, `validateQueryExpression` checks it, a second builder with `readonly` previews it, and `restore` accepts it. Nothing needs a model in the package.                          |
+
+### Documentation plan {#query-values-documentation}
+
+- `examples/query-builder/people-filter.vue`: a combobox with delayed results, a
+  failed request, and a restored filter whose labels arrive later.
+- The saved-filter example gains a due date with periods and a labels field.
+- The guide's translation section gains `during` and the three list operators,
+  with the missing-value rule for `includesNone`, and sections for the URL and
+  for chips.
+- API tables for the new exports, and the period table above.
+
+### Compatibility {#query-values-compatibility}
+
+- Additive, with a minor Changeset for each part. Saved filters keep their
+  meaning.
+- Once a period id or its dates have shipped, changing them is breaking, like
+  any other part of the [reference semantics](#reference-semantics). Adding one
+  is not.
+- An app that writes its own `messages.operator` or `messages.value` adds the
+  new texts when it lists the operators.
+- On approval, the non-goals for relative dates and loaded options point here.
+  Fetching stays a non-goal.
+
+### Decisions for maintainer review {#query-values-decisions}
+
+1. **QV1: new operators only when listed.** Not chosen: adding them to the
+   defaults, because every server translator would have to handle them on the
+   day of the upgrade.
+2. **QV2: `partialOptions`, and the app loads.** Not chosen: a loader function
+   on the field, because caching, errors, paging and canceling belong to the
+   app.
+3. **QV3: a fixed list of periods.** Not chosen: a number and a unit ("last N
+   days"), which needs a new value shape and editor. It can be added later as
+   its own operator.
+4. **QV4: `today` comes from the app, and `during` without `resolvePeriod`
+   throws.** Not chosen: the clock of the browser or server, because two people
+   would see different records for the same filter without knowing why.
+5. **QV5: separate operators for lists.** Not chosen: letting `isAnyOf` accept
+   lists, because saved filters would start to match records they do not match
+   today.

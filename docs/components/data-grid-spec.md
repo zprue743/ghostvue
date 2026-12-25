@@ -70,6 +70,11 @@ unresolvedQuestions: []
 > error from widening its column. See the
 > [Column hooks amendment](#grid-column-hooks-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** typing on a cell starts
+> its editor, and a cell can hold buttons, selects and other controls without
+> adding `Tab` stops. Both are opt-in. See the
+> [Cell entry amendment](#grid-cell-entry-amendment).
+
 ## Purpose and user problems
 
 Phase one deliberately keeps `GhostDataTable` a native `<table>` with ordinary
@@ -391,6 +396,8 @@ const tasks = ref<Task[]>([
   { id: 'test', name: 'Test', owner: 'Cy', estimate: 5 },
 ])
 const cellErrors = ref<DataGridCellError[]>([])
+// Estimates on their way to the server, as typed, by row ID.
+const saving = ref(new Map<DataTableRowId, string>())
 
 const columns: DataGridColumnDef<Task>[] = [
   { id: 'task', header: 'Task', accessorKey: 'name', rowHeader: true },
@@ -399,8 +406,16 @@ const columns: DataGridColumnDef<Task>[] = [
     id: 'estimate',
     header: 'Estimate',
     accessorKey: 'estimate',
-    editable: true,
+    // An accepted save changes the cell's value, which discards a draft open in
+    // the cell. Lock only this cell until its save settles.
+    editable: (_task, rowId) => !saving.value.has(rowId),
     editorInputMode: 'numeric',
+    cell: ({ row, rowId }) => {
+      const draft = saving.value.get(rowId)
+      return draft === undefined
+        ? String(row.estimate)
+        : `${String(row.estimate)}, saving ${draft}`
+    },
   },
 ]
 
@@ -424,65 +439,41 @@ function setError(request: DataGridEditRequest, message: string | null) {
   }
 }
 
-// The app owns ordering of concurrent saves. Saves for one cell run one at a
-// time, in proposal order, and each result is applied when it arrives, so the
-// rows always match what the server last accepted. Keying by the typed row ID,
-// then the column ID, keeps distinct IDs such as `1` and `'1'` apart.
-const queues = new Map<DataTableRowId, Map<string, Promise<void>>>()
-
-function enqueue(
-  rowId: DataTableRowId,
-  columnId: string,
-  run: () => Promise<void>,
-): Promise<void> {
-  let byColumn = queues.get(rowId)
-  if (!byColumn) {
-    byColumn = new Map()
-    queues.set(rowId, byColumn)
-  }
-  // A failed save must not stall the saves queued behind it.
-  const previous = byColumn.get(columnId) ?? Promise.resolve()
-  const next = previous.catch(() => undefined).then(run)
-  byColumn.set(columnId, next)
-  // Drop settled entries so rows that come and go don't accumulate.
-  const forget = () => {
-    const columns = queues.get(rowId)
-    if (columns?.get(columnId) !== next) return
-    columns.delete(columnId)
-    if (columns.size === 0) queues.delete(rowId)
-  }
-  next.then(forget, forget)
-  return next
-}
-
-function onEditRequest(request: DataGridEditRequest) {
+async function onEditRequest(request: DataGridEditRequest) {
   if (request.columnId !== 'estimate') return
-  // Validation joins the same queue, so a newer proposal's error is never
-  // overwritten by an older save that settles after it.
-  return enqueue(request.rowId, request.columnId, async () => {
-    const task = tasks.value.find((t) => t.id === request.rowId)
-    if (!task) return
-    setError(request, null)
-    const estimate = Number(request.draftText.trim())
-    if (!Number.isInteger(estimate) || estimate < 1) {
-      setError(
-        request,
-        `${task.name} estimate not saved: enter a whole number of days.`,
-      )
-      return
-    }
-    const result = await saveEstimate(task.id, estimate, task.estimate)
-    if (!result.ok) {
-      // Rejection: data is untouched, so the cell keeps its last saved value.
-      setError(request, `${task.name} estimate not saved: ${result.reason}`)
-      return
-    }
-    setError(request, null)
-    // Acceptance: a new array in a new order; focus follows the IDs.
-    tasks.value = byEstimate(
-      tasks.value.map((t) => (t.id === task.id ? { ...t, estimate } : t)),
+  const { rowId } = request
+  const task = tasks.value.find((t) => t.id === rowId)
+  if (!task) return
+  setError(request, null)
+  const draft = request.draftText.trim()
+  const estimate = Number(draft)
+  if (!Number.isInteger(estimate) || estimate < 1) {
+    setError(
+      request,
+      `${task.name} estimate not saved: enter a whole number of days.`,
     )
-  })
+    return
+  }
+  // Set before the first await: the locked cell is what keeps one save per
+  // cell in flight. Other cells stay editable and save on their own.
+  saving.value.set(rowId, draft)
+  let result: Awaited<ReturnType<typeof saveEstimate>>
+  try {
+    result = await saveEstimate(task.id, estimate, task.estimate)
+  } catch {
+    result = { ok: false, reason: 'the server could not be reached.' }
+  }
+  saving.value.delete(rowId)
+  if (!result.ok) {
+    // Rejection: data is untouched, so the cell keeps its last saved value.
+    setError(request, `${task.name} estimate not saved: ${result.reason}`)
+    return
+  }
+  // Acceptance: a new array in a new order, built from the rows as they are
+  // now, because other saves may have finished first. Focus follows the IDs.
+  tasks.value = byEstimate(
+    tasks.value.map((t) => (t.id === rowId ? { ...t, estimate } : t)),
+  )
 }
 </script>
 
@@ -503,6 +494,9 @@ function onEditRequest(request: DataGridEditRequest) {
 - **Acceptance.** The application replaces `data`. The grid re-indexes rows
   by ID; Build's Estimate cell keeps the same key, so focus, which `Enter`
   already returned to that cell, follows it to the new position.
+- **While a save is pending.** Only that cell is read-only, so a second estimate
+  for it waits until the first settles. It shows the saved value and the one on
+  its way ("3, saving 8"). Every other cell stays editable.
 - **Rejection.** `data` is unchanged, so the cell shows 3. The application's
   `cellErrors` entry for Build's Estimate is rendered as visible text in the
   cell, referenced by the cell's `aria-describedby`, exposed with
@@ -617,11 +611,14 @@ non-reactive row object is not observed.
 ### Async behavior
 
 The grid has no async work. Saves are application-owned and may resolve out of
-order; the application decides how to order them (the example runs saves for
-one cell one at a time, in proposal order, and applies each result as it
-arrives, so the rows match what the server last accepted). Rows reordered or removed while a save is pending follow
-the ordinary identity and recovery rules. A `cellErrors` entry for a cell that
-no longer exists is ignored.
+order; the application decides how to order them. An accepted save changes the
+cell's draft text, so it discards a draft opened in that cell meanwhile
+([Draft invalidation](#grid-draft-invalidation)). The example avoids both
+problems: it makes the cell read-only until its save settles, so one cell never
+has two saves in flight, and it applies each result to the current rows. Rows
+reordered or removed while a save is pending follow the ordinary identity and
+recovery rules. A `cellErrors` entry for a cell that no longer exists is
+ignored.
 
 ## Consumer data
 
@@ -1113,13 +1110,12 @@ asserts real DOM focus (`toBeFocused()`) and accessible state, never only
     description, and announcement, `Tab` out and re-entry after reorder, and
     an outside press that discards without moving focus to the cell. Every
     path asserts the application-owned Design selection is unchanged.
-  - **Concurrent saves:** with the documented per-cell queue, a second proposal
-    for the same cell is not sent until the first save settles. If the first
-    succeeds and the second is rejected, the cell shows the first value and
-    the second's error, matching the server; if both succeed, the cell shows
-    the second value. A valid proposal still saving followed by an invalid one
-    for the same cell ends with the invalid proposal's error visible, because
-    validation waits in the same queue.
+  - **Concurrent saves:** with the documented per-cell lock, the saving cell is
+    read-only and shows both values, and no second proposal for it is sent until
+    the first save settles. Other cells stay editable, and a save that settles
+    while one of them is open keeps that draft. Two saves in different rows that
+    settle in either order both appear in `data`. A rejected or failed save
+    unlocks the cell, keeps its saved value and shows its error.
   - **Draft invalidation while editing:** inserting a row above and reordering
     rows keep the editor focused with its draft and selection; removing the
     edited row or column discards without emitting and focuses the recovered
@@ -1339,7 +1335,8 @@ changes pointer activation of an inactive cell.
 9. **E9: No `requestId` in `editRequest`.** The payload is exactly
    `{ rowId, columnId, previousValue, draftText }`; ordering concurrent saves
    is the application's, with a documented per-cell save queue
-   ([Async behavior](#async-behavior)).
+   ([Async behavior](#async-behavior)). Since 2026-12-25 the documented example
+   locks the saving cell instead of queueing; the decision is unchanged.
 10. **E10: `Escape` scope.** Edit-mode `Escape` is default-prevented so an
     enclosing dialog stays open; navigation-mode `Escape` is left to the page
     ([Unhandled keys](#grid-keyboard-unhandled-keys)).
@@ -1711,7 +1708,7 @@ the rule that the application owns rejection.
   gave up on the rejected text. Remove the entry; the save can be skipped.
 - **Concurrent saves.** The grid uses whatever entry is present when the
   editor opens. Ordering rejections and acceptances for one cell stays the
-  application's, as in the documented per-cell queue.
+  application's, as in the documented per-cell lock.
 
 ### Compatibility {#grid-rejected-draft-compatibility}
 
@@ -2260,3 +2257,319 @@ The build PR adds:
 - **Manual:** no new manual assistive-technology check; the existing NVDA +
   Firefox and VoiceOver + Safari review before `stable` covers reading an
   end-aligned column.
+
+## Cell entry amendment (proposed) {#grid-cell-entry-amendment}
+
+> [!NOTE]
+> **Proposed 2026-12-25, not approved.** Nothing here changes
+> `GhostDataGrid` until zprue743 approves it and each part ships as its own
+> change. Until then [G3 and G4](#grid-keyboard-decisions) and the
+> [non-goals](#non-goals) describe the grid. An approval covers the fix and the
+> two contracts below, not the [ideas left on hold](#grid-cell-entry-on-hold).
+
+### What was considered {#grid-cell-entry-considered}
+
+Eleven data grid ideas were reviewed together, because approving them one by one
+would turn a small editable grid into a spreadsheet. The review found one fix,
+in other components, and recommends two additions:
+
+1. [Triggers that keep their `tabindex`](#grid-trigger-tabindex) (fix).
+2. [Type to edit and clear](#grid-type-to-edit).
+3. [Controls inside cells](#grid-cell-controls): buttons, links, selects,
+   checkboxes and date pickers. This also covers most requests for more editor
+   types.
+
+Both additions are opt-in. A grid that uses neither keeps today's keys, events
+and markup.
+
+**Size.** Measured in one throwaway prototype, gzip. The last row also holds the
+[query builder additions](/specs/query-builder#query-values-considered), which
+were in the same prototype.
+
+| Entry                    | Today     | Prototype | Budget    |
+| ------------------------ | --------- | --------- | --------- |
+| `GhostDataGrid`          | 6.15 kB   | 6.88 kB   | 6.30 kB   |
+| `@ghostvue/vue` in total | 225.33 kB | 226.91 kB | 226.00 kB |
+
+Both budgets rise. Each change sets the new number from its own measurement and
+stays within 0.1 kB of this table, or explains why not.
+
+### Triggers that keep their `tabindex` (fix) {#grid-trigger-tabindex}
+
+`GhostSelectTrigger`, `GhostPopoverTrigger`, `GhostDialogTrigger`,
+`GhostDrawerTrigger` and `GhostCollapsibleTrigger` drop a `tabindex` given to
+them when they render their default native button, and some also with a
+component as their host. `GhostDropdownMenuTrigger` already
+[forwards it on every host](/specs/dropdown-menu), so that a widget that manages
+focus can take the trigger out of the `Tab` order. The other five do the same.
+Without a `tabindex` from the app, their markup does not change.
+
+`Tab` past the end of a popover rendered outside its place continues from the
+trigger's position, also when the trigger is not a `Tab` stop. Today that works
+only for a trigger that is one.
+
+This is useful by itself, and controls in cells need it: in the prototype, the
+select triggers of all other rows stayed in the `Tab` order.
+
+### Type to edit and clear {#grid-type-to-edit}
+
+#### Today's behavior {#grid-type-to-edit-today}
+
+`Enter`, `F2` or a second press opens the editor. Printable keys, `Delete` and
+`Backspace` do nothing in navigation mode ([G3](#grid-keyboard-decisions)), so
+replacing a value takes one more key than in a spreadsheet.
+
+#### Contract {#grid-type-to-edit-contract}
+
+One prop on `GhostDataGrid`, and the same option on `useGhostDataGrid`:
+
+| Prop         | Type      | Default | Notes                                                                     |
+| ------------ | --------- | ------- | ------------------------------------------------------------------------- |
+| `editOnType` | `boolean` | `false` | A printable key, `Delete` or `Backspace` on an editable cell starts edit. |
+
+With `editOnType`, in navigation mode on an editable cell:
+
+- **A printable key** opens the editor. The draft is that character, with the
+  caret after it, so the rest of the word continues the draft. The character
+  arrives exactly once, also when typing fast.
+- **`Delete` and `Backspace`** open the editor with an empty draft.
+- **Composition.** A dead key, or a key that an input method takes, opens an
+  empty editor, and the composition runs in it. A dead key followed by a letter
+  gives the composed character.
+- **Nothing is proposed by opening.** `Enter` and `Tab` propose, `Escape`
+  restores the cell, and focus loss discards, as today
+  ([E3–E5](#grid-editing-decisions)). The baseline for "changed" is still the
+  text that `toDraftText` returns, not the empty draft, so `Delete` then `Enter`
+  proposes `''` for a cell that had text.
+- **A rejected draft** ([`draftText`](#grid-rejected-draft-amendment)) is
+  replaced like any other text. `Enter` and `F2` still reopen it.
+- **Left alone:** `Space`, `Shift+Delete`, `Shift+Backspace`, and any chord with
+  `Ctrl`, `Meta` or `Alt`. A character typed with `AltGraph` counts as
+  printable. On macOS a character that needs Option does not, because apps use
+  Option chords. `Enter` opens the editor for it. Read-only cells and
+  [cells with controls](#grid-cell-controls) ignore all of these keys. The grid
+  cancels only the keys it uses.
+
+It is off by default because an app may use single letters as shortcuts for the
+active row. Such a shortcut has to skip events that are `defaultPrevented`
+before the app turns `editOnType` on. A touch keyboard does not open for a cell,
+so nothing changes on touch.
+
+Screen readers hear the labeled editor take focus, as with `Enter`. The app
+should mention the keys where it describes its grid.
+
+#### Invariants and evidence {#grid-type-to-edit-evidence}
+
+| Invariant                                                                                   | Violating example                                           | Evidence                                                                      |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Typing "hello" on a cell proposes "hello".                                                  | Firefox gives "ello", or the second key replaces the first. | Browser, three engines: type without delay, then `Enter`                      |
+| `Escape` after typing or `Delete` leaves the value and emits nothing.                       | The cell stays empty.                                       | Unit and browser                                                              |
+| `Delete` then `Enter` emits one request with `draftText: ''` and the old `previousValue`.   | `Delete` alone emits, or nothing is emitted.                | Unit                                                                          |
+| An input method composes in the editor from its first key.                                  | The first key is lost, or appears twice.                    | Browser: Chromium composition; manual: Japanese and a dead key in each engine |
+| Chords, `Space` and read-only cells behave as they do today, and the event is not canceled. | `Ctrl+C` opens an editor.                                   | Unit: `defaultPrevented` is `false`                                           |
+| Without `editOnType`, no key changes.                                                       | A page shortcut on `e` opens an editor after an upgrade.    | The existing unhandled-key tests, unchanged                                   |
+
+### Controls inside cells {#grid-cell-controls}
+
+#### Today's behavior {#grid-cell-controls-today}
+
+A cell holds display content or the text editor
+([G4](#grid-keyboard-decisions)). A button rendered by `column.cell` appears,
+but it adds a `Tab` stop in every row, and `Enter` on the cell does not reach
+it. Apps therefore put actions and choices, such as a status, outside the grid.
+
+#### Contract {#grid-cell-controls-contract}
+
+```ts
+export interface DataGridColumnDef<TData> {
+  // …
+  /**
+   * The column's cells hold controls that the app renders in `cell`.
+   * Such a column has no text editor, and `editable` is ignored.
+   * @default false
+   */
+  controls?: boolean
+}
+
+export interface DataGridCellContext<TData> {
+  // …
+  /** Bind as `tabindex` on every control in a `controls` cell. */
+  controlTabindex: 0 | -1
+}
+
+export interface UseGhostDataGridReturn<TData> {
+  // …
+  /** For custom markup: the value of `controlTabindex` for a cell. */
+  getControlTabindex: (cell: DataGridCellKey) => 0 | -1
+}
+```
+
+A control is a native button, input, select, textarea or link, or an element
+with its own `tabindex`. The app owns each one: its name, its value and what it
+does. Its event updates `data` directly, and there is no `editRequest`.
+
+```ts
+const columns: DataGridColumnDef<Task>[] = [
+  { id: 'task', header: 'Task', accessorKey: 'title', rowHeader: true },
+  {
+    id: 'actions',
+    header: 'Actions',
+    controls: true,
+    cell: ({ row, rowId, controlTabindex }) => [
+      h(
+        GhostButton,
+        {
+          tabindex: controlTabindex,
+          'aria-label': `Archive ${row.title}`,
+          onClick: () => archive(rowId),
+        },
+        () => 'Archive',
+      ),
+      h(
+        GhostButton,
+        {
+          tabindex: controlTabindex,
+          'aria-label': `Delete ${row.title}`,
+          onClick: () => remove(rowId),
+        },
+        () => 'Delete',
+      ),
+    ],
+  },
+]
+```
+
+**Keyboard.** Arrow keys still move over the cell as one stop. The cell is
+"entered" while one of its controls has focus.
+
+| Key                        | On the cell                                                                           | On a control in the cell                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `Enter` / `F2`             | Focuses the first control that `Tab` can reach in an entered cell. Does not press it. | Belongs to the control. The `Enter` that entered the cell never presses it, also while it is held down                 |
+| `Escape`                   | Unhandled, as today                                                                   | Returns focus to the cell and cancels the key, unless the control used it or has a popup open, which it closes instead |
+| `Tab` / `Shift+Tab`        | Leaves the grid                                                                       | Next or previous control in the cell; after the last or first one, leaves the grid                                     |
+| Arrows, `Home`, `End` etc. | Move between cells                                                                    | Belong to the control                                                                                                  |
+| Other keys                 | Unhandled, also with `editOnType`                                                     | Belong to the control                                                                                                  |
+
+- **One `Tab` stop.** At rest the active cell is the grid's only `Tab` stop and
+  every `controlTabindex` is `-1`. In an entered cell the cell itself is `-1`
+  and its controls are `0`. `Shift+Tab` from the first control therefore leaves
+  the grid. Leaving the cell by any route ends this, and `Tab` into the grid
+  lands on the cell again.
+- **A cell with no such control**, for example because all are disabled, keeps
+  focus on `Enter` and `F2`.
+- **Pointer.** A press on a control works at once and makes its cell the active
+  cell. A press elsewhere in the cell activates the cell, as today. In a browser
+  that does not focus a pressed button, the cell becomes the active cell and
+  focus goes where the browser puts it.
+- **Popups.** Focus that moves to a popup rendered outside the cell leaves the
+  cell. When the popup closes and returns focus to its trigger, the cell is
+  entered again. If an action in the popup removes the row, there is no trigger
+  to return to, so the app moves focus, for example with `focusCell` on a
+  neighboring row.
+- **Focus is not lost.** If the focused control is removed or becomes disabled,
+  focus returns to its cell. If the row or column goes away, focus follows
+  [Identity and recovery](#grid-keyboard-identity-and-recovery). If the row
+  moves, the control keeps focus. If the app moved focus itself, for example to
+  a dialog, the grid leaves it there. The grid sees a control go away or become
+  disabled when it renders the cell again. It does not see state inside the
+  app's own component, and in custom markup it sees changes of `data` and
+  `columns` only. There the app calls `focusCell`, or keeps the control
+  focusable with `aria-disabled` while it saves.
+- **`focusCell`** focuses the cell, not a control.
+- **Semantics.** The cell keeps its `gridcell` or `rowheader` role and has no
+  `aria-readonly`, because the grid does not know whether its controls change
+  anything. It keeps `data-readonly` for styling, and `isEditable` and
+  `context.editable` are `false`, because it has no text editor. A `cellErrors`
+  entry is shown and announced as today. The app links it to its control with
+  `aria-invalid`, using `context.error`.
+- **Development warnings.** One when a column sets both `controls` and
+  `editable`, and one when a control in a cell that is not entered can be
+  reached with `Tab`, which means `controlTabindex` is missing.
+
+**Which controls fit.** Native controls, `GhostButton`, `GhostLink`,
+`GhostCheckbox`, `GhostSwitch`, `GhostNumberInput`, `GhostSelect`,
+`GhostCombobox`, `GhostDatePicker` and `GhostDropdownMenu` put a given
+`tabindex` on the element that takes focus, once the
+[trigger fix](#grid-trigger-tabindex) ships. `GhostSlider` and `GhostTagsInput`
+manage their own and are not supported in a cell.
+
+A checkbox column takes `F2` and then `Space`. That is one key more than a
+checkbox grid with its own rules, and it keeps one rule for every cell.
+
+#### Invariants and evidence {#grid-cell-controls-evidence}
+
+| Invariant                                                                                                     | Violating example                                           | Evidence                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| At rest, `Tab` crosses the grid in one step, whatever its cells hold.                                         | Fifty rows with two buttons add 100 stops.                  | Browser, three engines: buttons, select, checkbox and date picker columns                                                       |
+| `Enter` enters without pressing; a second `Enter` presses once.                                               | Entering the cell deletes the row, or holding `Enter` does. | Browser: count activations, with key repeat; `GhostNumberInput` gets focus in its input, not its minus button                   |
+| `Tab` past the last control, or `Shift+Tab` before the first, leaves the grid.                                | Focus lands on a control in another row.                    | Browser, three engines                                                                                                          |
+| `Escape` closes an open list first, then returns to the cell, and an enclosing dialog stays open.             | One `Escape` closes the dialog.                             | Browser: select, and a popover rendered in place, in a cell inside a dialog                                                     |
+| Deleting the row from its own button focuses the cell that takes its place.                                   | Focus falls to `<body>`.                                    | Browser: delete a middle row, the last row, and the only row                                                                    |
+| A control that disables itself while saving returns focus to the cell; a reorder leaves focus on the control. | Arrow keys stop working after "Archive".                    | Browser                                                                                                                         |
+| A dialog opened from a cell gets focus, and closing it returns to the button.                                 | The grid takes focus back.                                  | Browser: dialog, dropdown menu and popover, with `Tab` out of the popover; a menu action that deletes its row, with `focusCell` |
+| Column types accept `controls`, and `controlTabindex` is `0 \| -1`.                                           | `tabindex: string`.                                         | Type fixture                                                                                                                    |
+| Server and client render the same `tabindex` values.                                                          | A hydration warning on every control.                       | SSR fixture                                                                                                                     |
+| Screen readers announce the cell, then the control with its name.                                             | The control is read without the row it belongs to.          | Manual: NVDA with Firefox and VoiceOver with Safari, before the feature is called stable; not yet done                          |
+
+**Already observed.** The prototype ran in Chromium, Firefox and WebKit with
+typing, clearing, protected cells, chords, entry, held `Enter`, `Tab` in both
+directions, removal, disabling, reordering, a select, a checkbox and pointer
+presses. All of them behaved as written here, with the trigger fix applied to
+the select. The prototype entered the first enabled control, which is the minus
+button of a number input; the contract corrects that. Composition ran in
+Chromium only. Date pickers, popups outside the cell, touch and screen readers
+were not tried.
+
+### Ideas left on hold {#grid-cell-entry-on-hold}
+
+An approval of this amendment does not cover these. Each needs its own decision.
+
+| Idea                                  | Why it waits                                                                                                                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cell ranges, copy, paste and fill     | A range needs its own selection state, `Shift` keys, drag, announcements and a request that carries many cells. It is the most useful next step and the largest one, so it should be designed alone. |
+| Undo and redo                         | Covered: the app owns the data, so it owns the history. It handles `Ctrl+Z` with a `keydown` listener on the grid, restores `previousValue` and calls `focusCell`. A guide section shows it.         |
+| Multi-line and other built-in editors | A `controls` cell can open a popover with a textarea. A second built-in editor would add its size to every grid.                                                                                     |
+| Hiding and reordering columns         | Covered: the grid shows `columns` in the order given. The [column layout helper](/specs/data-table#column-layout-helper) accepts grid columns once it ships.                                         |
+| Resizing columns                      | On hold with the [data table](/specs/data-table#table-additions-on-hold), so that both get one design. Widths are [CSS by column id](#grid-column-hooks-width) today.                                |
+| Pinned columns and a sticky header    | Covered: `position: sticky` on `[data-column-id]` and on the header, with `scroll-padding` on the scroll container so that the focused cell is never underneath. A guide section shows it.           |
+| Sorting and filtering in headers      | Headers would become focus targets, which changes the first `Tab` stop and `Ctrl+Home` for every grid. A control outside the grid sorts `data` today.                                                |
+| Rows that are not mounted             | Still [deferred](#grid-keyboard-deferred-virtualized-rows). The grid should follow one shared set of rules for long lists, and none is approved yet.                                                 |
+| Rendering only the visible columns    | On hold with the data table. Hiding columns lowers the number of cells first.                                                                                                                        |
+| Formulas                              | Covered: `accessorFn` computes a value from the row. A formula language is a product of its own.                                                                                                     |
+
+### Documentation plan {#grid-cell-entry-documentation}
+
+- `examples/data-grid/cell-controls.vue`: a status select, a done checkbox and
+  Archive and Delete buttons, with the text editor beside them.
+- `editOnType` on in one existing editing example, with a visible line that
+  names the keys.
+- Guide sections for undo, and for a sticky header with a pinned column.
+- The guide's keyboard table gains the control rows. Its note that cells hold
+  display content only is replaced.
+
+### Compatibility {#grid-cell-entry-compatibility}
+
+- Additive, with a minor Changeset for each part. `controlTabindex` is a new
+  required member of `DataGridCellContext`, which the grid creates. A test that
+  builds such a context by hand adds it.
+- An app that already renders controls in cells sees no change until it sets
+  `controls`. To move over, it sets `controls: true` and binds
+  `controlTabindex`.
+- On approval, G3 and G4, the non-goals for embedded widgets, type-to-edit and
+  clear-on-`Delete`, and [Unhandled keys](#grid-keyboard-unhandled-keys) point
+  here. G5 stays.
+
+### Decisions for maintainer review {#grid-cell-entry-decisions}
+
+1. **GC1: type to edit is opt-in.** Not chosen: on by default, because it would
+   take letters from page shortcuts in apps that upgrade.
+2. **GC2: `Delete` opens an empty editor.** Not chosen: clearing the cell at
+   once, because a single key would then change data with no way back.
+3. **GC3: `Enter` enters a cell, arrows stay in the control.** Not chosen:
+   placing focus on a cell's only control directly, because a select or a number
+   input uses the arrow keys that would leave the cell.
+4. **GC4: the app binds `controlTabindex`.** Not chosen: the grid writing
+   `tabindex` into rendered content, because Vue would write its own value back
+   on the next render.
+5. **GC5: no new editor types.** Choices, dates and checkboxes are controls that
+   the app renders.

@@ -50,6 +50,11 @@ unresolvedQuestions: []
 > [#417](https://github.com/zprue743/ghostvue/issues/417). Usage guide:
 > [GhostPresence](./presence.md).
 
+> **Amendment (proposed 2026-12-25, not implemented):** menus, submenus, select
+> lists and combobox lists get the same exit as dialogs and popovers. See
+> [Exits for menus and lists](#menu-list-exits). Until it ships, they disappear
+> in the frame they close.
+
 **Predecessors:** [ADR 0003: Public component API conventions](../adr/0003-public-component-api-conventions.md),
 [ADR 0004: Headless and styled layering](../adr/0004-headless-styled-layering.md),
 [ADR 0011: Overlay primitives](../adr/0011-overlay-primitives.md),
@@ -117,11 +122,13 @@ surface and backdrop lifecycle.
 - **Drag-to-dismiss or swipe-velocity gestures** on `GhostDrawer` or `GhostDialog`.
 - **Multi-item list exit choreography (`<TransitionGroup>`).** Keyed toast stack
   exits (`GhostToastViewport` / `GhostToast`) require list reflow coordination and
-  remain outside this single-surface presence contract.
+  remain outside this single-surface presence contract. The toast specification
+  proposes [its own exit](/specs/toast#toast-exit).
 - **Nested menu (`GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar`) and
   persistent-DOM listbox (`GhostSelect`, `GhostCombobox`) exit wiring in the first
   slice (`#417`).** See [First-release overlay hosts](#first-release-overlay-hosts)
-  for exact boundaries and follow-up sequencing.
+  for exact boundaries, and [Exits for menus and lists](#menu-list-exits) for the
+  proposed follow-up.
 - **Waiting on persistent infinite animations.** Unbounded animations applied to
   the registered surface itself (`animation-iteration-count: infinite`, or any
   animation with a non-finite end time or `playbackRate === 0`) are explicitly
@@ -383,6 +390,9 @@ and `@ghostvue/themes` exit recipes in the following hosts (approved per
 Overlay host parts add **no required props** in `#417` (zero breaking or
 ceremonial changes to consumer templates; see [P3](#resolved-decisions)
 regarding omitted `forceMount`).
+
+The menu and listbox rows above record the first release. A proposed amendment
+adds those hosts: [Exits for menus and lists](#menu-list-exits).
 
 ## State model
 
@@ -721,12 +731,19 @@ equal to enters using `--ghost-motion-exit-duration` (`120ms` scaled by
 `--ghost-motion-intensity`) and `--ghost-motion-exit-easing`
 (`cubic-bezier(0.3, 0, 1, 1)`):
 
-| Surface / part                                                               | Entry (`[data-state='open']` + `@starting-style`)                                          | Exit (`[data-state='closed']`, `no-preference`)                                                                      | Reduced motion (`prefers-reduced-motion: reduce`, `[data-state='closed']`)                           |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GhostDialogOverlay`, `GhostDrawerOverlay`, `GhostCommandPaletteOverlay`     | `opacity: 0 -> 1` (`--ghost-motion-duration-fast` / `--ghost-motion-enter-duration`)       | `opacity: 0` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                                | `opacity: 0` over `var(--ghost-motion-fade-duration) var(--ghost-motion-easing-standard)`            |
-| `GhostDialogContent` (and `GhostDatePickerContent` via `GhostDialogContent`) | `opacity: 0 -> 1`, `translate: 0 calc(var(--ghost-motion-translate) / 2) -> 0` (full-size) | `opacity: 0; translate: 0 calc(var(--ghost-motion-translate) / 2)` over `--ghost-motion-exit-duration` + exit easing | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
-| `GhostDrawerContent` (`start`, `end`, `top`, `bottom` × `ltr` / `rtl`)       | `opacity: 0 -> 1`, edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-enter-*` | `opacity: 0` + matching physical edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-exit-*` (see P6)     | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
-| `GhostPopoverContent`, `GhostHoverCardContent`, `GhostCommandPaletteContent` | `opacity: 0 -> 1`, `scale: 0.98 -> 1` over `--ghost-motion-duration-fast` + enter easing   | `opacity: 0; scale: 0.98` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                   | `opacity: 0; scale: 1` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard`        |
+| Surface / part                                                               | Entry (`[data-state='open']` + `@starting-style`)                                                                                                                       | Exit (`[data-state='closed']`, `no-preference`)                                                                      | Reduced motion (`prefers-reduced-motion: reduce`, `[data-state='closed']`)                           |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GhostDialogOverlay`, `GhostDrawerOverlay`, `GhostCommandPaletteOverlay`     | `opacity: 0 -> 1` (`--ghost-motion-duration-fast` / `--ghost-motion-enter-duration`)                                                                                    | `opacity: 0` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                                | `opacity: 0` over `var(--ghost-motion-fade-duration) var(--ghost-motion-easing-standard)`            |
+| `GhostDialogContent` (and `GhostDatePickerContent` via `GhostDialogContent`) | `opacity: 0 -> 1`, `translate: 0 calc(var(--ghost-motion-translate) / 2) -> 0` (full-size)                                                                              | `opacity: 0; translate: 0 calc(var(--ghost-motion-translate) / 2)` over `--ghost-motion-exit-duration` + exit easing | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
+| `GhostDrawerContent` (`start`, `end`, `top`, `bottom` × `ltr` / `rtl`)       | `opacity: 0 -> 1`, edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-enter-*`                                                                              | `opacity: 0` + matching physical edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-exit-*` (see P6)     | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
+| `GhostDrawerContent` (proposed, see below)                                   | `opacity: 0 -> 1` over `--ghost-motion-enter-*`, edge `translate` over `--ghost-motion-spring-gentle` + its settle duration                                             | same as the row above                                                                                                | same as the row above                                                                                |
+| `GhostPopoverContent`, `GhostHoverCardContent`, `GhostCommandPaletteContent` | `opacity: 0 -> 1`, `scale: 0.98 -> 1` over `--ghost-motion-duration-fast` + enter easing                                                                                | `opacity: 0; scale: 0.98` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                   | `opacity: 0; scale: 1` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard`        |
+| `GhostPopoverContent` (proposed, see below)                                  | `opacity: 0 -> 1` over `--ghost-motion-duration-fast` + enter easing, `scale: var(--ghost-motion-scale) -> 1` over `--ghost-motion-spring-snappy` + its settle duration | same as the row above                                                                                                | same as the row above                                                                                |
+
+> **Amendment (proposed 2026-12-25, not implemented):** the two proposed rows
+> replace the entry of the row above them for that part only. Exits, reduced
+> motion, HoverCard and CommandPalette stay as they are. Until it ships, the
+> rows above them apply.
 
 All recipes keep zero hardcoded color, pixel, rem, or millisecond/second literals
 so `tests/integration/ghost-*-theme-css.test.ts` token checks continue to pass.
@@ -1015,3 +1032,136 @@ new approval.
   that changes `pointer-events` during an exit re-applies its own value
   afterwards. `GhostPresence` does not read Vue component internals to recover
   such writes.
+
+## Exits for menus and lists (proposed) {#menu-list-exits}
+
+> **Proposed 2026-12-25, not approved and not implemented.** Until it ships,
+> DropdownMenu, ContextMenu, Menubar, Submenu, Select and Combobox surfaces
+> disappear in the frame they close.
+
+The first release left these hosts out (decision P2). Submenus have shipped
+since, so their exits can be specified. The rest of this specification already
+covers most of the work. Immediate focus recovery, an inert exiting surface,
+interrupted exits, reduced motion and portal cleanup apply to these hosts as
+written. This section adds only what differs. `useGhostPresence` and
+`GhostPresence` do not change, and no host gains a prop, event or slot.
+
+### Hosts {#menu-list-exit-hosts}
+
+| Host                                                                         | Surface that exits                      | Focus at logical close                                                                                                                                                              |
+| ---------------------------------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDropdownMenuContent`, `GhostContextMenuContent`, `GhostMenubarContent` | The menu, removed when its exit ends    | As its specification says today: the trigger or invoking element, the next Tab stop, or the control pressed outside                                                                 |
+| `GhostSubmenuContent`                                                        | The submenu, removed when its exit ends | The submenu's trigger after Escape or the back arrow, and otherwise as the [submenu specification](/specs/submenu#accessibility-contract) says                                      |
+| `GhostSelectContent`                                                         | The list, hidden when its exit ends     | The trigger, the next Tab stop, or the control pressed outside                                                                                                                      |
+| `GhostComboboxContent`                                                       | The list, hidden when its exit ends     | Stays in the input. `aria-activedescendant` is removed, and `aria-expanded` is `false`, in the same update                                                                          |
+| `GhostTooltipContent`                                                        | None                                    | Not included. The [tooltip specification](/specs/tooltip#shared-tooltip-differences) rules out an exit, and tooltips have no entry motion either. Both belong in that specification |
+
+### Rules {#menu-list-exit-rules}
+
+1. **Closing is finished before the exit starts.** Selection events,
+   `update:open(false)`, focus, dismissal and ARIA follow the logical close, once
+   and with today's timing. The exiting surface has `data-state="closed"` and is
+   `inert`, so it cannot be clicked, focused, typed into or read. A second press
+   on the item that closed the menu lands on what is behind the menu.
+2. **A surface that a sibling replaces has no exit.** When one top-level Menubar
+   menu opens after another, or one submenu after its sibling, the old surface is
+   gone by the time the new one shows, even if it was already exiting. The two
+   overlap or nearly touch, and moving along a bar would leave a trail of fading
+   panels. The new surface enters as it does today. A controlled owner that keeps
+   the old surface open still wins, as today.
+3. **A branch closes together.** When a menu closes, every open submenu below it
+   starts its exit in the same update. An inline submenu fades inside its parent.
+   A portaled one runs its own exit and is removed with its parent at the latest.
+4. **Reopening keeps the element and starts a new opening.** The same surface
+   returns to `data-state="open"`, and focus moves as it does for any opening: the
+   first or last item, or the selected option. Submenus that were open before the
+   close stay closed, unless a controlled owner still supplies `true`. A context
+   menu that is reopened somewhere else appears at the new point and is not
+   painted at the old one after that.
+5. **Lists stay registered.** Select and Combobox content stays mounted while
+   closed, so an exit delays `hidden` and the move out of the portal, not an
+   unmount. Every option keeps its registration, and the trigger text, form value
+   and validity do not wait for the exit.
+6. **A closing combobox list does not refilter.** Closing often changes the query:
+   choosing an option sets it to that option's label, and leaving the field resets
+   it. The app still receives the change at once. Options written directly in the
+   content or in a `GhostComboboxGroup` stay as they were at the close until the
+   exit ends or the list reopens, and then render as they are now. Without this
+   rule the list changes length while it fades. Options that an app's own component
+   filters inside the list can still change, because the library does not control
+   when that component renders.
+
+### Theme motion {#menu-list-exit-motion}
+
+The six surfaces reverse the entry they have now, with the values popovers use:
+`opacity: 0; scale: 0.98` over `--ghost-motion-exit-duration` with
+`--ghost-motion-exit-easing`. Under `prefers-reduced-motion: reduce` they fade
+over `--ghost-motion-fade-duration` and do not scale. With
+`--ghost-motion-intensity: 0`, or without theme or app motion, the surface goes in
+the same frame, as today.
+
+### What would break this {#menu-list-exit-counterexamples}
+
+Each sequence is wrong if the implementation behaves as described:
+
+- Press Escape, Enter, and wait. The first exit's completion removes the menu that
+  the second key opened, or moves focus back to the trigger.
+- Press Escape and Tab. When the exit ends, focus jumps from the next control back
+  to the trigger.
+- Choose "Delete" and click the same spot again. The exiting item runs its action
+  twice.
+- Move across three Menubar triggers. An arrow key moves focus in a menu that is
+  fading, or Escape has to be pressed once for each menu.
+- Choose an option in a Select inside a form and submit before the exit ends. The
+  form sends the old value.
+
+### Tests {#menu-list-exit-tests}
+
+One shared browser scenario runs for each host in the [table](#menu-list-exit-hosts),
+with inline and portaled content. The build task for a host adds its row and may
+not drop a step. The fixture gives the surface a 10-second exit, so a test never
+races it, and ends the exit by finishing the surface's own animations. No step
+waits for a fixed time.
+
+| Step                     | Keyboard path                                                                                                                | Must be true                                                                                                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A. Close                 | Open with the host's key, close with Escape                                                                                  | The focus target in the table has focus (`toBeFocused()`), `aria-expanded` is `false` where the host has it, the surface is connected, `inert` and `data-state="closed"` |
+| B. Use the page mid-exit | Tab to the next control, then finish the exit                                                                                | Focus is still on that control, and the surface is removed or `hidden`                                                                                                   |
+| C. Reopen mid-exit       | Close, reopen with the host's key, finish the surface's animations, dispatch a `transitionend` on it, then press Escape once | Until Escape the same element is open, not `inert`, and holds or controls focus. No second `update:open` was emitted. One Escape closes it                               |
+| D. Close, reopen, close  | As C, but close again before finishing                                                                                       | The surface stays until the last exit ends and is then removed or `hidden` once                                                                                          |
+| E. Reduced motion        | A and B with reduced motion emulated                                                                                         | Computed `scale` stays `1` or `none` and only opacity changes                                                                                                            |
+| F. Teardown              | Unmount the owner mid-exit                                                                                                   | No surface is left in the portal target, and there are no console errors                                                                                                 |
+| G. Accessibility         | axe while open, mid-exit and closed                                                                                          | No violations                                                                                                                                                            |
+
+Host-specific checks: a Menubar switch and a sibling submenu switch leave one
+surface in the document; a root closed with a portaled grandchild open leaves none;
+a context menu reopened mid-exit at another point is never painted at the first
+one; a Select submitted mid-exit sends the new value; a filtered Combobox, with and
+without groups, keeps its options and height until the exit ends, after a choice and
+after focus leaves, and shows the current options when reopened mid-exit. A and C run
+in Chromium, Firefox and WebKit.
+
+A later change to `useGhostPresence` or to a theme's exit rules reruns the scenario
+for every adopting host, including the ones in
+[the first release](#browser-test-matrix-modal-ghostdialog-and-non-modal-ghostpopover).
+
+### Compatibility {#menu-list-exit-compatibility}
+
+- **Themed apps** see a 120 ms exit. A test that expects a menu to be gone
+  immediately after it closes must wait for it, as with popovers.
+- **Headless apps without motion** see no change. An app whose CSS already
+  animates one of these surfaces now sees that motion finish: a surface closed
+  while its own entry animation runs stays, `inert`, until the animation ends.
+- **Selectors.** `[role='menu']` can match an exiting menu. Use
+  `[data-state='open']` for the open one.
+- Each build updates the sentences in the host specifications that say content
+  mounts with `v-if="open"` or is `hidden` while closed, and adds a minor
+  Changeset for both packages.
+
+### Decisions for review {#menu-list-exit-decisions}
+
+| ID  | Proposed                                          | Alternative                                                                               |
+| --- | ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| E1  | Exits for menus, submenus, selects and comboboxes | Leave them without exits. Popovers fade and menus with the same surface style vanish.     |
+| E2  | No exit for a surface that a sibling replaces     | Cross-fade them. Moving along a bar shows two or more overlapping panels.                 |
+| E3  | A closing combobox list holds the options it can  | Let it refilter. Less to build, but a filtered list jumps to another size while it fades. |

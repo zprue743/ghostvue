@@ -66,6 +66,11 @@ amendments below were approved separately.
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
+> **Amendment (proposed 2026-12-25, not implemented):** a `v-model` that
+> starts `undefined` no longer reports GHOST001 on the first selection. See the
+> [shared rule](../architecture/component-state.md#empty-v-model). Until it
+> ships, development builds report it.
+
 ## Purpose and user problems
 
 `GhostTabs` groups related views behind a shared tab list so users can switch
@@ -161,10 +166,10 @@ native `<button>`).
   the parent makes to `modelValue` is not emitted back.
 - An uncontrolled root with no `defaultValue` also emits once when it selects
   the first registered trigger, including during server rendering.
-- Bind `v-model` to a ref that already holds a trigger value. A ref that
-  starts `undefined` is uncontrolled: the root selects and emits the first
-  trigger, the parent's write then makes the root controlled, and development
-  builds report [GHOST001](../warnings.md#ghost001).
+- Bind `v-model` to a ref that already holds a trigger value. A ref that starts
+  `undefined` is uncontrolled: the root selects and emits the first trigger, and
+  the parent's write then makes the root controlled, without a warning (see the
+  [shared rule](../architecture/component-state.md#empty-v-model)).
 - `value` strings are opaque to the component; consumers must keep trigger/content
   pairs consistent. A selection request for a value with no registered trigger
   is ignored.

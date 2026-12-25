@@ -42,10 +42,7 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'A single-mode v-model that starts undefined works, but development builds report GHOST001 on the first press because undefined means uncontrolled until the model first holds a value. Keep the warning and document it (current text), or stop reporting the uncontrolled-to-controlled switch for this model?'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostToggleGroup specification
@@ -58,6 +55,11 @@ amendment below was approved separately.
 > [Control size amendment](#control-size-amendment). The maintainer
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
+
+> **Amendment (proposed 2026-12-25, not implemented):** a `v-model` that
+> starts `undefined` no longer reports GHOST001 on the first selection. See the
+> [shared rule](../architecture/component-state.md#empty-v-model). Until it
+> ships, development builds report it.
 
 ## Purpose and user problems
 
@@ -143,11 +145,10 @@ other than a native `<button>`).
 - `undefined` means uncontrolled only until `modelValue` first holds a value.
   After that, `undefined` is the controlled empty selection, which is what
   single mode emits when the pressed item is pressed again. A single-mode
-  `v-model` whose ref starts `undefined` therefore works, but the group starts
-  uncontrolled and development builds report
-  [GHOST001](../warnings.md#ghost001) on the first press (see
-  [Open architectural questions](#open-architectural-questions)). In multiple
-  mode, start the ref at `[]`.
+  `v-model` whose ref starts `undefined` therefore works: the group starts
+  uncontrolled and becomes controlled on the first press, without a warning
+  (see the [shared rule](../architecture/component-state.md#empty-v-model)). In
+  multiple mode, start the ref at `[]`.
 - **Single:** emitted value is `string | undefined` (pressing the active item
   clears selection).
 - **Multiple:** emitted value is a new `string[]`. Values already pressed keep
@@ -364,11 +365,9 @@ by the newer headless component.
 
 ## Open architectural questions
 
-- **GHOST001 for a single-mode `v-model` that starts empty (non-blocking).**
-  See [v-model contracts](#v-model-contracts). The model works; only the
-  development warning is in question. Either keep the warning as documented,
-  or stop reporting the uncontrolled-to-controlled switch for this model,
-  since `undefined` is also its controlled empty value.
+None. Whether a single-mode `v-model` that starts empty should report GHOST001
+is answered by the [shared
+rule](../architecture/component-state.md#empty-v-model): it does not.
 
 ## Control size amendment {#control-size-amendment}
 

@@ -46,6 +46,12 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed 2026-12-25, not implemented):** the painted box
+> [shrinks while pressed and springs back](#rendering-and-customization) as the
+> check lands, and the mixed bar grows from its center. Until it ships, the
+> whole input shrinks by 2% while pressed, without a transition, and the mixed
+> bar appears at once.
+
 ## Purpose and user problems
 
 `GhostCheckbox` is a binary (and optionally mixed) choice control. It is the
@@ -361,7 +367,13 @@ tokens):
 - `--ghost-state-layer-*` for hover / press
 - `--ghost-focus-ring-*` for `:focus-visible`
 - `--ghost-action-duration` / `--ghost-motion-easing-standard` for color
-  transitions
+  transitions and for the press
+- `--ghost-motion-scale` for the pressed box: five times its change, so 80% at
+  the default 96%, because a box this small hides a smaller one. Only the
+  painted box scales; the hit target and its neighbors stay still
+- `--ghost-motion-spring-bouncy` and its settle duration for the release, and
+  `--ghost-motion-spring-snappy` for the mixed bar. Nothing animates on first
+  render, and reduced motion removes the scale and both springs
 
 Forced colors map the box to `ButtonFace` / `ButtonText` / `GrayText` and
 keep the checkmark as `ButtonText`. Coarse pointers pick up the existing
@@ -432,7 +444,8 @@ The machine-readable contracts are
 - Browser tests cover `Space` toggle, `Enter` not toggling outside submit
   (`checkbox.spec.ts`, mapped to both keys in the manifest),
   wrapping label and `for`/`id` naming, form participation, mixed
-  select-all display, disabled, themed size/tone hooks, and an axe scan of
+  select-all display, disabled, themed size/tone hooks, the press and release
+  with pointer and keyboard, no motion on first render, and an axe scan of
   pages that use the component.
 - No framework-neutral unit tests: the component owns no core logic.
 - Visual baselines: registered examples, via the existing examples visual

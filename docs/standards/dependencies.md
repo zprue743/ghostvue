@@ -44,6 +44,11 @@ pnpm blocks dependency install scripts unless they are explicitly allowlisted in
 platform binary; additions to that list require the same security review as a
 new runtime dependency.
 
+`tailwindcss` (MIT, no dependencies) is a root development dependency for
+`tests/e2e/docs-tailwind-layers.spec.ts` only. The test compiles the real
+reset and utilities, because a copy would not catch a change to Tailwind's
+layers. No package imports it.
+
 ### `@ghostvue/eslint-plugin` (GHO-22)
 
 The ESLint plugin adds no runtime dependency and no new package to the

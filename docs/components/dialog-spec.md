@@ -293,6 +293,9 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
     A missing, disconnected, or unfocusable (for example disabled) element
     keeps the saved opener. It is not called while a controlled parent keeps
     the dialog open, and focus does not move in that case.
+  - A modal dialog with no usable opener, for example one that is open on the
+    first render, returns focus to its trigger. If the trigger cannot take
+    focus either, a dialog around it keeps focus inside.
   - Resolvers are plain functions read at those moments, so a descendant can
     register its target (for example a Calendar grid cell) without timers or
     DOM queries into undocumented nesting.

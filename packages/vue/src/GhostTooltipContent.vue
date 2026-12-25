@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  inject,
-  onUnmounted,
-  useAttrs,
-  useTemplateRef,
-  watch,
-} from 'vue'
+import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
@@ -23,6 +16,7 @@ import {
   type GhostTooltipShiftOptions,
   type GhostTooltipStrategy,
 } from './ghost-tooltip'
+import { useContentPartId } from './registration-owner'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { useMovedSurface } from './use-moved-surface'
@@ -84,28 +78,7 @@ const contentElement = computed(() =>
   context.isOpen.value ? resolveTooltipHtmlElement(hostRef.value) : null,
 )
 
-const contentId = computed(() => {
-  const custom = attrs['id']
-  return typeof custom === 'string' && custom.length > 0
-    ? custom
-    : context.defaultContentId.value
-})
-
-watch(
-  [() => context.isOpen.value, contentId],
-  ([open, id]) => {
-    if (open && id !== context.defaultContentId.value) {
-      context.setContentId(id)
-    } else {
-      context.setContentId(null)
-    }
-  },
-  { immediate: true },
-)
-
-onUnmounted(() => {
-  context.setContentId(null)
-})
+const contentId = useContentPartId(context, () => context.isOpen.value)
 
 const floating = useFloating(
   () => context.triggerElement.value,
