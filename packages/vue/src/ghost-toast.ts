@@ -1,5 +1,7 @@
 import type { ComputedRef, InjectionKey, Ref, ShallowRef } from 'vue'
 
+import type { GhostPortalTarget } from './ghost-portal'
+
 /** Store id of one toast. Generated ids look like `${storeKey}:auto:${n}`. */
 export type GhostToastId = string
 
@@ -150,10 +152,16 @@ export interface GhostToastViewportProps {
    */
   as?: GhostToastViewportElement
   /**
-   * Teleport the region and both announcers to `document.body` after mount.
+   * Teleport the region to `portalTo`, and both announcers to `document.body`,
+   * after mount.
    * @default true
    */
   portal?: boolean
+  /**
+   * Where the region is mounted when `portal` is on. When not set, the nearest
+   * `GhostConfigProvider` decides, then `'body'`.
+   */
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Slot props of the {@link GhostToastViewport} `default` slot. */

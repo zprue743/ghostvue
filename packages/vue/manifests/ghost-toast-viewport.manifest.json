@@ -22,6 +22,13 @@
       "required": false,
       "description": "Teleport the region and both announcers to `document.body` after mount.",
       "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Where the region is mounted when `portal` is on. Takes a selector or an element.",
+      "deprecated": false
     }
   ],
   "models": [],

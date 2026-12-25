@@ -24,6 +24,7 @@ manifests:
   - packages/vue/manifests/ghost-toast-action.manifest.json
   - packages/vue/manifests/ghost-toast-close.manifest.json
   - packages/themes/manifests/ghost-toast.manifest.json
+  - packages/themes/manifests/ghost-toast-viewport.manifest.json
 sections:
   purpose:
     applicable: true
@@ -82,7 +83,7 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > [Status tone amendment](#toast-status-tone-amendment).
 
 > **Amendment (approved 2026-12-25, partly implemented):** success and warning
-> types and timed action toasts (both implemented), stack placement, a portal target, swipe to dismiss
+> types, timed action toasts, stack placement and a portal target (all implemented), swipe to dismiss
 > and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
 > Each part there says whether it ships. Until it does, the text above it applies.
 
@@ -155,10 +156,11 @@ renders children only (`provide` scope).
 
 ### `GhostToastViewport`
 
-| Prop     | Type                 | Default | Contract                                                                                                                                                                                                                        |
-| -------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`     | `'div' \| 'section'` | `'div'` | Host element for the stack. Use `section` when the region should be a landmark.                                                                                                                                                 |
-| `portal` | `boolean`            | `true`  | When `true`, teleports the viewport (and both announcers) to `document.body` via `GhostPortal` so stacking context and `position: fixed` recipes stay predictable. When `false`, renders in place (SSR tests, embedded panels). |
+| Prop       | Type                 | Default  | Contract                                                                                                                                                                                                                                    |
+| ---------- | -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`       | `'div' \| 'section'` | `'div'`  | Host element for the stack. Use `section` when the region should be a landmark.                                                                                                                                                             |
+| `portal`   | `boolean`            | `true`   | When `true`, teleports the viewport to `portalTo` and both announcers to `document.body` via `GhostPortal` so stacking context and `position: fixed` recipes stay predictable. When `false`, renders in place (SSR tests, embedded panels). |
+| `portalTo` | `GhostPortalTarget`  | `'body'` | Mount target of the region while `portal` is on. See [Placement and target](#toast-placement).                                                                                                                                              |
 
 Exposed template ref: `element: HTMLElement | null` (viewport host after mount).
 
@@ -996,8 +998,8 @@ option first, with the alternative considered.
 
 ## Timing, placement and dismissal (approved) {#toast-behavior-amendment}
 
-> **Approved by @zprue743 on 2026-12-25.** Status types and timed actions are
-> implemented. The other parts are not yet. All five parts merged in
+> **Approved by @zprue743 on 2026-12-25.** Status types, timed actions,
+> placement and target are implemented. The other parts are not yet. All five parts merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) are accepted as
 > written, with decisions [T8–T12](#toast-behavior-decisions). Where a part replaces
 > earlier approved text, that text describes what ships until the part is built.
@@ -1075,6 +1077,8 @@ relaxes an accessibility guarantee, but only for an app that asks for it on that
 toast.
 
 ### Placement and target {#toast-placement}
+
+Implemented.
 
 Themed `GhostToastViewport`:
 

@@ -390,7 +390,7 @@ describe.each(layers)('teleported surfaces, %s', (_layer, library) => {
     expect(surface().hasAttribute('dir')).toBe(false)
   })
 
-  it.each(placed.filter(([name]) => name !== 'GhostToastViewport'))(
+  it.each(placed)(
     '%s lets its own portalTo win, also null',
     async (_name, render) => {
       addTargets()

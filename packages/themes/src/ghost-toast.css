@@ -4,8 +4,8 @@
  * API. Defaults are surface / neutral (omitted data-* hooks); the wrapper picks
  * the tone of success, warning and error records.
  *
- * Stack placement (corner, gap, width, stacking order) is theme-owned per the
- * spec. Nested selectors use child combinators so content rendered inside a
+ * Stack placement (gap, width, stacking order and the corner that `placement`
+ * picks) is theme-owned per the spec. Nested selectors use child combinators so content rendered inside a
  * toast (badges, links, buttons) is never restyled.
  *
  * Motion (spec T7) is enter-only: a CSS animation plays once when a toast
@@ -35,6 +35,33 @@
     /* Above modal layers (dialog, drawer, palette use 50) so a toast shown
        while a dialog is open stays visible and operable (ADR 0012). */
     z-index: 60;
+  }
+
+  /* Corners move the region only. Toasts keep their order, oldest first, so what
+     is seen, read and reached with Tab stays the same. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-toast-viewport,
+    .ghost-toast-viewport[data-themed]
+  ):where([data-placement^='top']) {
+    /* Enter from the nearest edge, which is now above. */
+    --_ghost-toast-enter: calc(-1 * var(--ghost-motion-translate));
+
+    inset-block: var(--ghost-space-inset-lg) auto;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-toast-viewport,
+    .ghost-toast-viewport[data-themed]
+  ):where([data-placement$='-start']) {
+    inset-inline: var(--ghost-space-inset-lg) auto;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-toast-viewport,
+    .ghost-toast-viewport[data-themed]
+  ):where([data-placement='top'], [data-placement='bottom']) {
+    inset-inline: 0;
+    margin-inline: auto;
   }
 
   :where(
@@ -317,7 +344,7 @@
   @keyframes ghost-toast-enter {
     from {
       opacity: 0;
-      translate: 0 var(--ghost-motion-translate);
+      translate: 0 var(--_ghost-toast-enter, var(--ghost-motion-translate));
     }
   }
 

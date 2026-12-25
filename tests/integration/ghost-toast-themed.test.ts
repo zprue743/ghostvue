@@ -20,6 +20,7 @@ import {
 } from '../../packages/themes/src/ghost-toast'
 import {
   GhostToastViewport,
+  type GhostToastPlacement,
   type GhostToastViewportExposed,
 } from '../../packages/themes/src/ghost-toast-viewport'
 
@@ -114,6 +115,26 @@ describe('themed GhostToastViewport', () => {
     expect(host.classList.contains('ghost-toast-viewport')).toBe(true)
     expect(host.classList.contains('app-toasts')).toBe(true)
     expect(viewportRef.value?.element).toBe(host)
+  })
+
+  it('sets data-placement for every corner but the default one', async () => {
+    const corners: [GhostToastPlacement | undefined, string | null][] = [
+      [undefined, null],
+      ['bottom-end', null],
+      ['top', 'top'],
+      ['bottom-start', 'bottom-start'],
+    ]
+    for (const [placement, attribute] of corners) {
+      const { wrapper } = mountThemed({ viewportProps: { placement } })
+      await flushPromises()
+      expect(region().getAttribute('data-placement')).toBe(attribute)
+      wrapper.unmount()
+    }
+
+    // The layout around an in-place viewport places it.
+    mountThemed({ viewportProps: { placement: 'top', portal: false } })
+    await flushPromises()
+    expect(region().hasAttribute('data-placement')).toBe(false)
   })
 
   it('marks an in-place viewport with data-inline and forwards `as`', async () => {

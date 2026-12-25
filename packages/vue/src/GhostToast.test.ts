@@ -17,6 +17,7 @@ import {
   type MockInstance,
 } from 'vitest'
 
+import GhostConfigProvider from './GhostConfigProvider.vue'
 import GhostDialog from './GhostDialog.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
 import GhostDialogTitle from './GhostDialogTitle.vue'
@@ -278,6 +279,80 @@ describe('GhostToastViewport', () => {
     await nextTick()
     expect(assertive.textContent).toBe('Card declined')
     expect(polite.textContent).toBe('Saved Draft stored.')
+  })
+
+  it('moves only the region to portalTo and keeps both announcers in body', async () => {
+    const target = document.body.appendChild(document.createElement('div'))
+    const portalTo = ref<string | HTMLElement>('body')
+    const capture = apiCapture()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostToastProvider, null, () => [
+            h(capture.Capture),
+            h(GhostToastViewport, { portalTo: portalTo.value }),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    capture.api.toast({ id: 'a', title: 'A' })
+    await nextTick()
+    const [root] = toastRoots()
+    const polite = query('[data-part="announcer-polite"]')
+    const message = polite.firstElementChild
+    expect(message?.textContent).toBe('A')
+
+    portalTo.value = target
+    await nextTick()
+    expect(query('[data-part="viewport"]').parentElement).toBe(target)
+    expect(toastRoots()).toEqual([root])
+    expect(polite.parentElement).toBe(document.body)
+    expect(polite.firstElementChild).toBe(message)
+    expect(query('[data-part="announcer-assertive"]').parentElement).toBe(
+      document.body,
+    )
+
+    portalTo.value = '#missing'
+    await nextTick()
+    const inline = query('[data-part="viewport"]')
+    expect(inline.parentElement).not.toBe(target)
+    expect(inline.parentElement).not.toBe(document.body)
+    expect(toastRoots()).toEqual([root])
+    expect(warnedCodes()).toEqual(['GHOST123'])
+    wrapper.unmount()
+    target.remove()
+  })
+
+  it('keeps focus when a config provider moves the region', async () => {
+    const target = document.body.appendChild(document.createElement('div'))
+    const portalTo = ref<string | HTMLElement>('body')
+    const capture = apiCapture()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostConfigProvider, { portalTo: portalTo.value }, () => [
+            h(GhostToastProvider, null, () => [
+              h(capture.Capture),
+              h(GhostToastViewport),
+            ]),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    capture.api.toast({ id: 'a', title: 'A' })
+    await nextTick()
+    const close = query('[data-part="close"]')
+    close.focus()
+
+    portalTo.value = target
+    await flushPromises()
+    expect(target.contains(close)).toBe(true)
+    expect(document.activeElement).toBe(close)
+    expect(query('[data-part="announcer-polite"]').parentElement).toBe(
+      document.body,
+    )
+    wrapper.unmount()
+    target.remove()
   })
 
   it('replaces the keyed announcer child on every show, even for identical text', async () => {

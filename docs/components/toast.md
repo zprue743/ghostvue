@@ -257,8 +257,8 @@ with `:limit="3"`.
 ## Themed stack
 
 - **Stack:** the themed viewport sets `data-themed`, so the portaled region is a
-  fixed stack in the bottom-end corner (logical insets, so it flips in RTL),
-  above modal layers. The empty region ignores pointer events. With
+  fixed stack above modal layers, in the bottom-end corner unless you set
+  [`placement`](#placement). The empty region ignores pointer events. With
   `:portal="false"` it also sets `data-inline` and stays in normal flow, so
   your layout places it.
 - **Default content:** without slots, each toast renders as a themed
@@ -274,6 +274,38 @@ with `:limit="3"`.
   `data-ghost-theme` (or `.ghost-theme`) ancestor, usually `<html>`, as other
   portaled themed surfaces do. On this site the stack follows the light or dark
   appearance you pick.
+
+### Corner and mount target {#placement}
+
+`placement` picks the corner of the themed stack: `'top-start'`, `'top'`,
+`'top-end'`, `'bottom-start'`, `'bottom'` or `'bottom-end'` (the default). `start`
+and `end` follow the text direction, and `top` and `bottom` are centered.
+
+```vue
+<GhostToastViewport placement="top" />
+```
+
+The order never changes: the oldest toast is first and new ones join at the end, in
+every corner. At the top, toasts enter from above. With `:portal="false"` your
+layout places the stack and `placement` has no effect.
+
+Portaled toasts are mounted in `<body>`, or in the `portalTo` of a
+[config provider](./config-provider.md) around the viewport. Use `portalTo` with a selector or an element
+to mount them somewhere else, for example in a nested `data-ghost-theme` element
+whose colors they should take:
+
+```vue
+<GhostToastViewport portal-to="#preview" />
+```
+
+You can change either prop while toasts are open. The toasts keep their elements,
+focus and remaining time, and nothing is announced again. The two hidden announcers
+always stay in `<body>`.
+
+An open modal makes the rest of the page inert, and that includes toasts in a target
+of your own. They stay usable only if the modal is mounted in the same target, or if
+the target is a direct child of `<body>` with `data-ghost-live`. Otherwise they are
+visible but cannot be used until the modal closes.
 
 ### Status tones {#status-tones}
 
@@ -538,7 +570,7 @@ Select on these attributes instead of element structure. They are stable public 
 ## API
 
 Inside a [config provider](./config-provider.md), the viewport teleports to the
-provider's `portalTo` and carries its `dir`.
+provider's `portalTo` and carries its `dir`. The two announcers stay in `<body>`.
 
 <!-- @generated docs-api:vue/ghost-toast begin -->
 
@@ -575,10 +607,12 @@ provider's `portalTo` and carries its `dir`.
 | `limit`         | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3.               |
 | `label`         | `'Notifications'` | Accessible name of the viewport region.                                       |
 
-| Prop (viewport) | Default | Contract                                                                                      |
-| --------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `as`            | `'div'` | `'section'` makes the region a landmark in more screen readers.                               |
-| `portal`        | `true`  | Teleports the region and announcers to `document.body` after mount. `false` renders in place. |
+| Prop (viewport) | Default        | Contract                                                                                                                                                                                            |
+| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`            | `'div'`        | `'section'` makes the region a landmark in more screen readers.                                                                                                                                     |
+| `portal`        | `true`         | Teleports the region to `portalTo` and the announcers to `document.body` after mount. `false` renders in place.                                                                                     |
+| `portalTo`      | not set        | Selector or element that the region is mounted in. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. A selector that matches nothing warns (`GHOST123`) and renders in place. |
+| `placement`     | `'bottom-end'` | Themed only. Corner of the stack. See [Corner and mount target](#placement).                                                                                                                        |
 
 Every part merges your `class` and `style` and exposes `element`. Action and
 Close also expose `focus()` and `blur()`. Close and Action emit `click` after
