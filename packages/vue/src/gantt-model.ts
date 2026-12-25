@@ -11,7 +11,9 @@ import type {
   GanttRange,
   GanttSchedule,
   GanttScheduledDates,
+  GanttSpan,
   GanttTask,
+  GanttTaskDetailsContext,
   GanttTaskId,
   GanttTimeScale,
 } from './ghost-gantt'
@@ -203,6 +205,121 @@ export function layoutBar(
     days: spanDays(first, last),
     clippedStart,
     clippedFinish,
+  }
+}
+
+// ---- Non-working days ----------------------------------------------------------------
+
+/** The answers of `isNonWorkingDay` for the range and for every task's dates. */
+export interface GanttNonWorkingDays {
+  /** Day 0 of `days`. */
+  readonly origin: CalendarDate
+  /** The days that are not worked, counted from `origin`. */
+  readonly days: ReadonlySet<number>
+}
+
+/**
+ * Asks once for each distinct date. The dates of a drag need no more questions:
+ * a preview stays within the task's own dates and the range. A date whose
+ * question throws counts as worked.
+ */
+export function findNonWorkingDays(
+  range: GanttRange,
+  tasks: readonly GanttTask[],
+  isNonWorkingDay: (date: CalendarDate) => boolean,
+  onError: (error: unknown) => void,
+): GanttNonWorkingDays {
+  const origin = range.start
+  const asked = new Set<number>()
+  const days = new Set<number>()
+  const ask = (start: CalendarDate, finish: CalendarDate) => {
+    const last = finish.compare(origin)
+    for (let day = start.compare(origin); day <= last; day += 1) {
+      if (asked.has(day)) continue
+      asked.add(day)
+      try {
+        if (isNonWorkingDay(origin.add({ days: day }))) days.add(day)
+      } catch (error) {
+        onError(error)
+      }
+    }
+  }
+  ask(range.start, range.finish)
+  for (const task of tasks) {
+    const { schedule } = task
+    if (schedule.kind === 'span') ask(schedule.start, schedule.finish)
+  }
+  return { origin, days }
+}
+
+/** Runs of non-working days in the range, as day columns. */
+export function nonWorkingRuns(
+  range: GanttRange,
+  { days }: GanttNonWorkingDays,
+): { offset: number; days: number }[] {
+  const runs: { offset: number; days: number }[] = []
+  for (let day = 0; day < rangeDays(range); day += 1) {
+    if (!days.has(day)) continue
+    const run = runs.at(-1)
+    if (run && run.offset + run.days === day) run.days += 1
+    else runs.push({ offset: day, days: 1 })
+  }
+  return runs
+}
+
+/** Working days of a span, `undefined` for a milestone or no dates. */
+export function countWorkingDays(
+  schedule: GanttSchedule,
+  { origin, days }: GanttNonWorkingDays,
+): number | undefined {
+  if (schedule.kind !== 'span') return undefined
+  const last = schedule.finish.compare(origin)
+  let count = 0
+  for (let day = schedule.start.compare(origin); day <= last; day += 1) {
+    if (!days.has(day)) count += 1
+  }
+  return count
+}
+
+// ---- Progress and baseline -------------------------------------------------------------
+
+/** `task.progress` held between 0 and 100, `undefined` when it is not a finite number. */
+export function readProgress({ progress }: GanttTask): number | undefined {
+  return typeof progress === 'number' && Number.isFinite(progress)
+    ? Math.min(100, Math.max(0, progress))
+    : undefined
+}
+
+/**
+ * The share of a visible bar that its progress fills, from 0 to 1. Progress is
+ * a share of the whole task, so days cut off by the range are filled first.
+ */
+export function progressFill(
+  schedule: GanttSpan,
+  bar: { readonly days: number },
+  range: GanttRange,
+  progress: number,
+): number {
+  const done = (spanDays(schedule.start, schedule.finish) * progress) / 100
+  const hidden = Math.max(0, range.start.compare(schedule.start))
+  return Math.min(1, Math.max(0, (done - hidden) / bar.days))
+}
+
+/**
+ * `task.baseline`, `undefined` for a span that ends before it starts. A record
+ * may have had a field of this name before the chart read it, so any other
+ * value is left out too.
+ */
+export function readBaseline({
+  baseline,
+}: GanttTask): GanttScheduledDates | undefined {
+  switch (baseline?.kind) {
+    case 'milestone':
+      return baseline
+    case 'span':
+      return baseline.finish.compare(baseline.start) < 0 ? undefined : baseline
+    default:
+      return undefined
   }
 }
 
@@ -782,6 +899,10 @@ function briefDates(
     : `${format(schedule.start)} to ${format(schedule.finish)}`
 }
 
+/** "1 day" or "3 days". */
+const countOf = (count: number, unit: string) =>
+  `${String(count)} ${unit}${count === 1 ? '' : 's'}`
+
 const gestureWord = (gesture: GanttGestureKind) =>
   gesture === 'move' ? 'Move' : 'Resize'
 
@@ -794,8 +915,7 @@ function endpointName(context: GanttDependencyTextContext): string {
 /** "finish-to-start", or "finish-to-start, 2 days lag". */
 function linkText({ type, lagDays = 0 }: GanttDependency): string {
   if (lagDays === 0 || !Number.isInteger(lagDays)) return type
-  const days = Math.abs(lagDays)
-  return `${type}, ${String(days)} ${days === 1 ? 'day' : 'days'} ${lagDays > 0 ? 'lag' : 'lead'}`
+  return `${type}, ${countOf(Math.abs(lagDays), 'day')} ${lagDays > 0 ? 'lag' : 'lead'}`
 }
 
 /** "finishes" or "starts": the edge that the link names at one end. */
@@ -815,6 +935,29 @@ function endpointNotes(context: GanttDependencyTextContext): string {
     notes += ` (hidden in ${context.otherHiddenIn.title})`
   }
   return notes
+}
+
+/** "June 1 to June 3, 3 days", or "June 9" for a milestone. */
+const datesWithLength = (
+  dates: GanttScheduledDates,
+  format: GanttDateFormatter,
+): string =>
+  dates.kind === 'span'
+    ? `${briefDates(dates, format)}, ${countOf(spanDays(dates.start, dates.finish), 'day')}`
+    : format(dates.date)
+
+function taskDetails(context: GanttTaskDetailsContext): string {
+  const { workingDays, progress, baseline, format } = context
+  const sentences: string[] = []
+  if (workingDays !== undefined) {
+    sentences.push(`${countOf(workingDays, 'working day')}.`)
+  }
+  if (progress !== undefined) {
+    // Rounded down, so that 99.6 is not read as complete.
+    sentences.push(`${String(Math.floor(progress))}% complete.`)
+  }
+  if (baseline) sentences.push(`Baseline ${datesWithLength(baseline, format)}.`)
+  return sentences.join(' ')
 }
 
 /** English defaults for every {@link GanttMessages} member. */
@@ -842,10 +985,9 @@ export const defaultGanttMessages: GanttMessages = {
     if (schedule.kind === 'milestone') {
       return `Milestone, ${format(schedule.date)}`
     }
-    const days = spanDays(schedule.start, schedule.finish)
-    const unit = days === 1 ? 'day' : 'days'
-    return `${briefDates(schedule, format)}, ${String(days)} ${unit}`
+    return datesWithLength(schedule, format)
   },
+  taskDetails,
   quarter: (quarter) => `Q${String(quarter)}`,
   dependencyBefore: (context) =>
     `Before ${endpointName(context)} ${edgeVerb(context.dependency, 'to')}${endpointNotes(context)}`,
@@ -880,6 +1022,7 @@ export function resolveGanttMessages(
     fieldDate: overrides.fieldDate ?? d.fieldDate,
     save: overrides.save ?? d.save,
     cancel: overrides.cancel ?? d.cancel,
+    taskDetails: overrides.taskDetails ?? d.taskDetails,
     dateRequired: overrides.dateRequired ?? d.dateRequired,
     finishBeforeStart: overrides.finishBeforeStart ?? d.finishBeforeStart,
     dates: overrides.dates ?? d.dates,

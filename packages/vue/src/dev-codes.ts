@@ -555,6 +555,27 @@ export const ghostCodes = {
       'GhostGantt dependency "{id}" has lagDays {lagDays}, which counts as 0. Use a whole number of days: positive for lag, negative for lead.',
     relatedDocs: './components/gantt.md',
   },
+  GHOST081: {
+    level: 'warn',
+    title: 'GhostGantt isNonWorkingDay threw',
+    message:
+      'GhostGantt isNonWorkingDay threw ({error}). That date counts as worked. Later errors are not logged.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST082: {
+    level: 'warn',
+    title: 'GhostGantt progress invalid',
+    message:
+      'GhostGantt task "{id}" has the progress {progress}, which is not shown. Use a finite number from 0 to 100, or omit it.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST083: {
+    level: 'warn',
+    title: 'GhostGantt baseline invalid',
+    message:
+      'GhostGantt task "{id}" has a baseline that is not shown. Use a milestone, or a span whose finish is not before its start.',
+    relatedDocs: './components/gantt.md',
+  },
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {

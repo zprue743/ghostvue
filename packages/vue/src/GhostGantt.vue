@@ -13,7 +13,12 @@ import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
 import { useConfigLocale } from './ghost-config-provider'
-import { rangeDays, timelineLabels } from './gantt-model'
+import {
+  rangeDays,
+  readBaseline,
+  readProgress,
+  timelineLabels,
+} from './gantt-model'
 import type {
   GanttExposed,
   GanttTask,
@@ -77,6 +82,7 @@ const props = withDefaults(
     taskErrors: () => [],
     taskAttrs: undefined,
     timeScale: 'day',
+    isNonWorkingDay: undefined,
     today: undefined,
     locale: undefined,
     dir: undefined,
@@ -99,6 +105,13 @@ const gantt = useGanttController({
   dependencies: () => props.dependencies,
   range: () => props.range,
   timeScale: () => props.timeScale,
+  isNonWorkingDay: () => props.isNonWorkingDay,
+  onNonWorkingDayError: (error) => {
+    if (process.env.NODE_ENV === 'production') return
+    warnOnce('non-working-day', () => {
+      logGhostCode('GHOST081', { error: errorText(error) })
+    })
+  },
   expanded: () => props.expanded,
   defaultExpanded: () => props.defaultExpanded,
   selected: () => props.selected,
@@ -178,6 +191,16 @@ function idFor(id: GanttTaskId, part: string): string {
 
 const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
+/* What a row is, then what it waits for, then what went wrong. */
+const descriptionIds = (id: GanttTaskId) =>
+  [
+    gantt.getDetailsText(id) !== '' && idFor(id, 'details'),
+    idFor(id, 'dependencies'),
+    gantt.getError(id) !== undefined && idFor(id, 'error'),
+  ]
+    .filter(Boolean)
+    .join(' ')
+
 /* The chart's own `data-*` names, on any part, which `taskAttrs` cannot set. */
 const PROTECTED_DATA =
   /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
@@ -237,6 +260,9 @@ const position = (offset: number, days?: number) =>
         '--ghost-gantt-offset': String(offset),
         '--ghost-gantt-days': String(days),
       }
+
+/* Drawings that a press must reach the bar through, also without a stylesheet. */
+const PRESS_THROUGH = { 'pointer-events': 'none' } as const
 
 // ---- Gestures -----------------------------------------------------------------------
 
@@ -388,13 +414,27 @@ if (process.env.NODE_ENV !== 'production') {
         })
       }
       for (const entry of hierarchy.rows) {
-        const schedule = entry.task.schedule
+        const { task } = entry
+        const { schedule } = task
         if (
           schedule.kind === 'span' &&
           schedule.finish.compare(schedule.start) < 0
         ) {
           warnOnce(`span:${entry.id}`, () => {
             logGhostCode('GHOST048', { id: entry.id })
+          })
+        }
+        if (task.progress != null && readProgress(task) === undefined) {
+          warnOnce(`progress:${entry.id}`, () => {
+            logGhostCode('GHOST082', {
+              id: entry.id,
+              progress: String(task.progress),
+            })
+          })
+        }
+        if (task.baseline && !readBaseline(task)) {
+          warnOnce(`baseline:${entry.id}`, () => {
+            logGhostCode('GHOST083', { id: entry.id })
           })
         }
       }
@@ -488,11 +528,7 @@ defineExpose<GanttExposed>({
           :aria-expanded="gantt.isExpanded(entry)"
           :aria-selected="gantt.isSelected(entry.id)"
           :aria-labelledby="`${idFor(entry.id, 'title')} ${idFor(entry.id, 'dates')}`"
-          :aria-describedby="
-            gantt.getError(entry.id) !== undefined
-              ? `${idFor(entry.id, 'dependencies')} ${idFor(entry.id, 'error')}`
-              : idFor(entry.id, 'dependencies')
-          "
+          :aria-describedby="descriptionIds(entry.id)"
           :data-level="entry.level"
           :data-kind="
             gantt.getBar(entry.task)?.kind ?? entry.task.schedule.kind
@@ -528,6 +564,12 @@ defineExpose<GanttExposed>({
             <span :id="idFor(entry.id, 'dates')">{{
               gantt.getDatesText(entry.task)
             }}</span>
+            <span
+              v-if="gantt.getDetailsText(entry.id) !== ''"
+              :id="idFor(entry.id, 'details')"
+              data-part="details"
+              >{{ gantt.getDetailsText(entry.id) }}</span
+            >
             <button
               v-if="entry.task.editable"
               type="button"
@@ -572,6 +614,29 @@ defineExpose<GanttExposed>({
             data-part="timeline"
           >
             <template
+              v-for="baseline in [gantt.getBaselineBar(entry.task)]"
+              :key="baseline?.kind ?? 'none'"
+            >
+              <span
+                v-if="baseline"
+                data-part="baseline"
+                :data-kind="baseline.kind"
+                :data-clipped-start="
+                  flag(baseline.kind === 'span' && baseline.clippedStart)
+                "
+                :data-clipped-finish="
+                  flag(baseline.kind === 'span' && baseline.clippedFinish)
+                "
+                :style="[
+                  position(
+                    baseline.offset,
+                    baseline.kind === 'span' ? baseline.days : undefined,
+                  ),
+                  PRESS_THROUGH,
+                ]"
+              />
+            </template>
+            <template
               v-for="bar in [gantt.getBar(entry.task)]"
               :key="bar?.kind ?? 'none'"
             >
@@ -592,6 +657,18 @@ defineExpose<GanttExposed>({
                 ]"
                 v-on="gestureListeners(entry.task)"
               >
+                <span
+                  v-if="gantt.getProgressFill(entry.task, bar) > 0"
+                  data-part="progress"
+                  :style="[
+                    {
+                      '--ghost-gantt-progress': String(
+                        gantt.getProgressFill(entry.task, bar),
+                      ),
+                    },
+                    PRESS_THROUGH,
+                  ]"
+                />
                 <span
                   v-if="
                     gantt.getGestureTargets(entry.task).start &&
@@ -652,6 +729,12 @@ defineExpose<GanttExposed>({
           '--ghost-gantt-rows': String(gantt.visibleRows.value.length),
         }"
       >
+        <span
+          v-for="run in gantt.shadedDays.value"
+          :key="run.offset"
+          data-part="non-working"
+          :style="[position(run.offset, run.days), PRESS_THROUGH]"
+        />
         <template v-if="timeScale !== 'day'">
           <span
             v-for="unit in timeline.lower"

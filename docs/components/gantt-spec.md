@@ -56,8 +56,8 @@ unresolvedQuestions: []
 > [gesture rules](#gantt-gestures).
 
 > **Additions (approved 2026-12-25):** `portalTo`, `defaultSelected`,
-> `taskAttrs`, the time scales, and the dependency types with lag are implemented.
-> Non-working days, progress and baseline are not yet. See
+> `taskAttrs`, the time scales, the dependency types with lag, non-working days,
+> progress and baseline are implemented. See
 > [0.9.0 additions](#gantt-additions).
 
 ## Purpose and user problems
@@ -109,8 +109,9 @@ edit, a dangling dependency, and selection during editing.
   reparenting, or reordering rows. Hierarchy and order are app data.
 - **Converting** a task to a milestone or back, and unscheduling a task.
   Those are app actions outside the chart.
-- **Working calendars.** Non-working days, holidays, and working-day durations.
-  Snapping and durations use calendar days, including weekends.
+- **Working calendars.** Snapping and durations use calendar days, including
+  weekends. (Narrowed on 2026-12-25: the chart [shades and counts](#gantt-additions-non-working)
+  the days that the application names as not worked.)
 - **Zoom levels** other than the four [time scales](#gantt-additions-scale), such
   as hours or years. (Narrowed on 2026-12-25; the first delivery had only days.)
 - **Virtualized rows or columns.** Every row in the visible hierarchy is
@@ -725,8 +726,8 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
 - Each body row is `role="row"` with `aria-level`, `aria-setsize`,
   `aria-posinset`, `aria-expanded` on parent rows only, and `aria-selected`
   only when `selected` is bound or `defaultSelected` is supplied. The row is named by its Task and Dates cells
-  (`aria-labelledby`) and described by its Dependencies cell and error text
-  (`aria-describedby`).
+  (`aria-labelledby`) and described by its [details](#gantt-additions-plan) if it has
+  any, its Dependencies cell and error text (`aria-describedby`).
 - Cells: `rowheader` (title, plus "Milestone" or "Not scheduled" where it
   applies), `gridcell` Dates (for example "June 1 to June 3, 3 days";
   "June 7, 1 day"; "Milestone, June 9"; "Not scheduled"), `gridcell`
@@ -846,7 +847,8 @@ selected state, dependencies, and any error.
 - **Styling hooks.** `data-part` values: `root`, `treegrid`,
   `header`, `row`, `title`, `dates`, `dependencies`, `edit-button`, `timeline`,
   `bar`, `milestone`, `start-edge`, `finish-edge`, `connector`, `today`,
-  `unit-line`, `error`, `status`. State attributes: `data-time-scale`, `data-kind`, `data-level`,
+  `unit-line`, `non-working`, `progress`, `baseline`, `details`, `error`, `status`.
+  State attributes: `data-time-scale`, `data-kind`, `data-level`,
   `data-expanded`, `data-selected`, `data-editable`, `data-state="previewing"`,
   `data-invalid`, `data-clipped-start`, `data-clipped-finish`,
   `data-dangling`, and `data-type` on a connector.
@@ -1831,13 +1833,12 @@ unless noted. Page-count and PDF assertions are Chromium only.
 ## 0.9.0 additions (approved) {#gantt-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25.** Built so far: the
-> [small additions](#gantt-additions-small), the [time scale](#gantt-additions-scale) and
-> the [dependency types](#gantt-additions-dependencies). The text merged in
+> **Approved by @zprue743 on 2026-12-25.** Every addition
+> is built. The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions D9 to D13. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.
-> The text above changes with the build of each addition. This is design approval
+> The text above changed with the build of each addition. This is design approval
 > only and not merge approval of any implementation.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
@@ -2143,9 +2144,6 @@ others for this component. None is recorded.
 - **Build order.** `portalTo` and `defaultSelected`, then `timeScale`, then the
   dependency types, `taskAttrs`, and the non-working days with progress and baseline,
   which share the details text. None depends on another except in that last pair.
-- **The builds change these above.** The [non-goal](#non-goals) "Working
-  calendars" is narrowed to what is left out here: durations and snapping stay in
-  calendar days. The [row description](#gantt-semantics) starts with the details.
 
 ### Decisions for review {#gantt-additions-decisions}
 

@@ -1,4 +1,4 @@
-import { CalendarDate } from '@internationalized/date'
+import { CalendarDate, isWeekend } from '@internationalized/date'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -25,6 +25,7 @@ import type {
   GanttMessages,
   GanttRange,
   GanttSchedule,
+  GanttSpan,
   GanttTask,
   GanttTaskError,
   GanttTimeScale,
@@ -38,7 +39,7 @@ import type {
  */
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
-const span = (start: number, finish: number): GanttSchedule => ({
+const span = (start: number, finish: number): GanttSpan => ({
   kind: 'span',
   start: june(start),
   finish: june(finish),
@@ -1288,6 +1289,57 @@ describe('GhostGantt gestures', () => {
     expect(status()).toBe('')
   })
 
+  it('counts the preview dates, and a new progress or baseline cancels nothing', async () => {
+    const harness = mountForGestures({
+      attrs: {
+        isNonWorkingDay: (date: CalendarDate) =>
+          isWeekend(date, 'en-US') || date.compare(june(7)) === 0,
+      },
+    })
+    const details = () =>
+      row('Build').querySelector('[data-part="details"]')?.textContent
+    const plan = (progress: number) => {
+      harness.tasks.value = TASKS.map((task) =>
+        task.id === 'build'
+          ? { ...task, progress, baseline: span(3, 4) }
+          : task,
+      )
+    }
+    plan(10)
+    await nextTick()
+    expect(details()).toBe(
+      '1 working day. 10% complete. Baseline June 3 to June 4, 2 days.',
+    )
+    const finish = timelineElement('Build').querySelector<HTMLElement>(
+      '[data-part="finish-edge"]',
+    )
+    if (!finish) throw new Error('No finish edge')
+    const pointerId = await startDrag(finish, 2)
+    expect(datesText('Build')).toBe('June 4 to June 8, 5 days')
+    plan(20)
+    await flushPromises()
+    expect(datesText('Build')).toBe('June 4 to June 8, 5 days')
+    expect(details()).toBe(
+      '2 working days. 20% complete. Baseline June 3 to June 4, 2 days.',
+    )
+    const baseline = row('Build').querySelector<HTMLElement>(
+      '[data-part="baseline"]',
+    )
+    expect(baseline?.style.getPropertyValue('--ghost-gantt-offset')).toBe('2')
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([
+      {
+        taskId: 'build',
+        intent: 'change-finish',
+        proposed: { kind: 'span', start: june(4), finish: june(8) },
+      },
+    ])
+    // Still an open request: progress is no answer to it.
+    plan(30)
+    await flushPromises()
+    expect(status()).toBe('')
+  })
+
   it('resizes each edge with the same payload the editor produces', async () => {
     const harness = mountForGestures()
     const finish = timelineElement('Design').querySelector<HTMLElement>(
@@ -2118,6 +2170,165 @@ describe('GhostGantt messages and diagnostics', () => {
     expect(warn.mock.calls.map((call) => String(call[0]))).toEqual([
       expect.stringContaining('GHOST050'),
     ])
+  })
+})
+
+describe('GhostGantt working days, progress and baseline', () => {
+  /** Weekends and the holiday on June 7, 2027, as in the specification's trace. */
+  const isNonWorkingDay = (date: CalendarDate) =>
+    isWeekend(date, 'en-US') || date.compare(june(7)) === 0
+  const PLAN: readonly GanttTask[] = TASKS.map((task) =>
+    task.id === 'design'
+      ? { ...task, progress: 40 }
+      : task.id === 'build'
+        ? { ...task, baseline: span(3, 4) }
+        : task,
+  )
+  const descriptionOf = (title: string) =>
+    (row(title).getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent.trim())
+      .join(' ')
+  const part = (title: string, name: string) =>
+    row(title).querySelector<HTMLElement>(`[data-part="${name}"]`)
+  const layout = (element: HTMLElement | null) =>
+    ['--ghost-gantt-offset', '--ghost-gantt-days'].map((name) =>
+      element?.style.getPropertyValue(name),
+    )
+  const shading = () =>
+    [
+      ...document.querySelectorAll<HTMLElement>('[data-part="non-working"]'),
+    ].map(layout)
+
+  it('describes a row by its working days, progress and baseline first', () => {
+    mountGantt({ tasks: PLAN, attrs: { isNonWorkingDay } })
+    expect(descriptionOf('Design')).toBe(
+      '3 working days. 40% complete. Before Build starts (finish-to-start)',
+    )
+    expect(descriptionOf('Build')).toBe(
+      '1 working day. Baseline June 3 to June 4, 2 days. After Design finishes (finish-to-start) Before Review starts (finish-to-start)',
+    )
+    // Not part of the name, and nothing for a task that has none of them.
+    const nameIds = row('Build').getAttribute('aria-labelledby') ?? ''
+    expect(nameIds).not.toContain('details')
+    expect(part('Docs', 'details')).toBeNull()
+    expect(row('Docs').getAttribute('aria-describedby')).not.toContain(
+      'details',
+    )
+  })
+
+  it('draws the progress in the bar and the baseline beside it, neither as a target', () => {
+    mountGantt({ tasks: PLAN })
+    const progress = part('Design', 'progress')
+    expect(progress?.parentElement?.dataset['part']).toBe('bar')
+    expect(
+      Number(progress?.style.getPropertyValue('--ghost-gantt-progress')),
+    ).toBeCloseTo(0.4)
+    const baseline = part('Build', 'baseline')
+    expect(baseline?.parentElement?.dataset['part']).toBe('timeline')
+    expect(baseline?.dataset['kind']).toBe('span')
+    expect(layout(baseline)).toEqual(['2', '2'])
+    for (const element of [progress, baseline]) {
+      expect(element?.closest('[aria-hidden="true"]')).not.toBeNull()
+      expect(element?.style.pointerEvents).toBe('none')
+    }
+    expect(part('Design', 'baseline')).toBeNull()
+    expect(part('Build', 'progress')).toBeNull()
+  })
+
+  it('draws a baseline for a task without dates, and progress only for a span', () => {
+    mountGantt({
+      tasks: TASKS.map((task) => ({
+        ...task,
+        progress: 50,
+        baseline: { kind: 'milestone', date: june(9) } as const,
+      })),
+    })
+    expect(layout(part('Docs', 'baseline'))).toEqual(['8', ''])
+    expect(part('Docs', 'baseline')?.dataset['kind']).toBe('milestone')
+    expect(part('Docs', 'bar')).toBeNull()
+    expect(part('Launch', 'milestone')).not.toBeNull()
+    expect(part('Launch', 'progress')).toBeNull()
+    expect(descriptionOf('Docs')).toContain('50% complete. Baseline June 9.')
+  })
+
+  it('shades the days that are not worked, by days and by weeks only', async () => {
+    const harness = mountGantt({ attrs: { isNonWorkingDay } })
+    expect(shading().slice(0, 2)).toEqual([
+      ['4', '3'],
+      ['11', '2'],
+    ])
+    harness.timeScale.value = 'week'
+    await nextTick()
+    expect(shading()).toHaveLength(4)
+    for (const scale of ['month', 'quarter'] as const) {
+      harness.timeScale.value = scale
+      await nextTick()
+      expect(shading()).toEqual([])
+      expect(descriptionOf('Build')).toContain('1 working day.')
+    }
+  })
+
+  it('asks for each date once, and again when holidays load later', async () => {
+    const holidays = shallowRef<readonly string[]>([])
+    const ask = vi.fn(
+      (date: CalendarDate) =>
+        isWeekend(date, 'en-US') || holidays.value.includes(date.toString()),
+    )
+    const harness = mountGantt({ attrs: { isNonWorkingDay: ask } })
+    expect(ask).toHaveBeenCalledTimes(30)
+    expect(descriptionOf('Review')).toContain('1 working day.')
+
+    // Neither a scale nor an error asks again.
+    harness.timeScale.value = 'week'
+    harness.taskErrors.value = [{ taskId: 'build', message: 'No.' }]
+    await nextTick()
+    expect(ask).toHaveBeenCalledTimes(30)
+
+    holidays.value = ['2027-06-07']
+    await nextTick()
+    expect(ask).toHaveBeenCalledTimes(60)
+    expect(descriptionOf('Review')).toContain('0 working days.')
+  })
+
+  it('warns once for a question that throws, a bad progress and a bad baseline', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const harness = mountGantt({
+      tasks: [
+        { ...DESIGN, progress: Number.NaN },
+        { ...BUILD, baseline: span(4, 3) },
+      ],
+      attrs: {
+        isNonWorkingDay: () => {
+          throw new Error('No calendar')
+        },
+      },
+    })
+    harness.tasks.value = [...harness.tasks.value]
+    await nextTick()
+    const messages = warn.mock.calls
+      .map((call) => String(call[0]))
+      .filter((message) => /GHOST08[1-3]/.test(message))
+    expect(messages.sort()).toEqual([
+      expect.stringMatching(/GHOST081.*No calendar/),
+      expect.stringMatching(/GHOST082.*"design" has the progress NaN/),
+      expect.stringMatching(/GHOST083.*"build"/),
+    ])
+    expect(shading()).toEqual([])
+    expect(descriptionOf('Design')).toContain('3 working days.')
+    expect(descriptionOf('Design')).not.toContain('complete')
+  })
+
+  it('replaces the details text, and leaves the element out for an empty one', () => {
+    mountGantt({
+      tasks: PLAN,
+      messages: {
+        taskDetails: ({ progress }) =>
+          progress === undefined ? '' : `Done: ${String(progress)}`,
+      },
+    })
+    expect(part('Design', 'details')?.textContent).toBe('Done: 40')
+    expect(part('Build', 'details')).toBeNull()
   })
 })
 

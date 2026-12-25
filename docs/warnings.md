@@ -613,6 +613,30 @@ GhostGantt dependency "{id}" has lagDays {lagDays}, which counts as 0. Use a who
 
 Related: [./components/gantt.md](./components/gantt.md)
 
+## GHOST081
+
+**Warning:** GhostGantt isNonWorkingDay threw
+
+GhostGantt isNonWorkingDay threw ({error}). That date counts as worked. Later errors are not logged.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST082
+
+**Warning:** GhostGantt progress invalid
+
+GhostGantt task "{id}" has the progress {progress}, which is not shown. Use a finite number from 0 to 100, or omit it.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST083
+
+**Warning:** GhostGantt baseline invalid
+
+GhostGantt task "{id}" has a baseline that is not shown. Use a milestone, or a span whose finish is not before its start.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->

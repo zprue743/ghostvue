@@ -10,9 +10,11 @@ import {
   buildDependencyLines,
   buildGanttHierarchy,
   canDragAtScale,
+  countWorkingDays,
   createGanttDateFormatter,
   deriveEditIntent,
   effectiveSchedule,
+  findNonWorkingDays,
   gesturePreview,
   gestureTargets,
   hiddenInAncestor,
@@ -20,6 +22,10 @@ import {
   rangeDays,
   layoutBar,
   layoutConnectors,
+  nonWorkingRuns,
+  progressFill,
+  readBaseline,
+  readProgress,
   recoveryTarget,
   resolveGanttMessages,
   sameSchedule,
@@ -85,6 +91,9 @@ export interface GanttControllerOptions {
   dependencies: () => readonly GanttDependency[]
   range: () => GanttRange
   timeScale: () => GanttTimeScale
+  isNonWorkingDay: () => ((date: CalendarDate) => boolean) | undefined
+  /** `isNonWorkingDay` threw. The date counts as worked. */
+  onNonWorkingDayError: (error: unknown) => void
   expanded: () => readonly GanttTaskId[] | undefined
   defaultExpanded: () => readonly GanttTaskId[] | 'all'
   selected: () => readonly GanttTaskId[] | undefined
@@ -372,6 +381,75 @@ export function useGanttController(options: GanttControllerOptions) {
 
   const getDatesText = (task: GanttTask) =>
     messages.value.dates(drawnSchedule(task), format.value)
+
+  // ---- Working days, progress and baseline ------------------------------------------
+
+  /*
+   * One pass over the range and the tasks, so a date is asked about once. State
+   * that the function reads, such as holidays that load later, runs it again; a
+   * drag preview or a change of scale does not.
+   */
+  const nonWorkingDays = computed(() => {
+    const isNonWorkingDay = options.isNonWorkingDay()
+    return (
+      isNonWorkingDay &&
+      findNonWorkingDays(
+        options.range(),
+        options.tasks(),
+        isNonWorkingDay,
+        options.onNonWorkingDayError,
+      )
+    )
+  })
+  /** Shaded runs. A day is too narrow for them in the other scales. */
+  const shadedDays = computed(() =>
+    nonWorkingDays.value && canDragAtScale(options.timeScale())
+      ? nonWorkingRuns(options.range(), nonWorkingDays.value)
+      : [],
+  )
+
+  function detailsText(task: GanttTask): string {
+    const schedule = drawnSchedule(task)
+    const workingDays =
+      nonWorkingDays.value && countWorkingDays(schedule, nonWorkingDays.value)
+    const progress = readProgress(task)
+    const baseline = readBaseline(task)
+    if (workingDays === undefined && progress === undefined && !baseline) {
+      return ''
+    }
+    return messages.value.taskDetails({
+      task,
+      schedule,
+      workingDays,
+      progress,
+      baseline,
+      format: format.value,
+    })
+  }
+
+  /* One pass for each change: a row's text is read by its cell and its ID list. */
+  const detailsByTask = computed(
+    () =>
+      new Map(
+        visibleRows.value.map((entry) => [entry.id, detailsText(entry.task)]),
+      ),
+  )
+  /** The details text, or `''` for a task that has none. */
+  const getDetailsText = (id: GanttTaskId) => detailsByTask.value.get(id) ?? ''
+
+  /** Filled share of a task's visible bar, `0` without progress. */
+  function getProgressFill(task: GanttTask, bar: { days: number }): number {
+    const schedule = drawnSchedule(task)
+    const progress = readProgress(task)
+    return schedule.kind === 'span' && progress !== undefined
+      ? progressFill(schedule, bar, options.range(), progress)
+      : 0
+  }
+
+  function getBaselineBar(task: GanttTask): GanttBarLayout | undefined {
+    const baseline = readBaseline(task)
+    return baseline && layoutBar(baseline, options.range())
+  }
 
   const getDependencyLines = (id: GanttTaskId): GanttDependencyLine[] =>
     dependencyLines.value.get(id) ?? []
@@ -1373,8 +1451,12 @@ export function useGanttController(options: GanttControllerOptions) {
     selectable,
     getError,
     getDatesText,
+    getBaselineBar,
     getDependencyLines,
     getDependencyText,
+    getDetailsText,
+    getProgressFill,
+    shadedDays,
     getBar,
     canDrag,
     getGestureTargets,

@@ -1,23 +1,29 @@
 /** @vitest-environment node */
 
-import { CalendarDate } from '@internationalized/date'
+import { CalendarDate, isWeekend } from '@internationalized/date'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import {
   buildDependencyLines,
   buildGanttHierarchy,
+  countWorkingDays,
   createGanttDateFormatter,
   defaultGanttMessages,
   deriveEditIntent,
   effectiveSchedule,
+  findNonWorkingDays,
   gesturePreview,
   gestureTargets,
   hiddenInAncestor,
   layoutBar,
   layoutConnectors,
   moveOffsetBounds,
+  nonWorkingRuns,
+  progressFill,
   rangeDays,
+  readBaseline,
+  readProgress,
   recoveryTarget,
   resolveGanttMessages,
   sameSchedule,
@@ -35,6 +41,7 @@ import type {
   GanttRange,
   GanttSchedule,
   GanttTask,
+  GanttTaskDetailsContext,
   GanttTimeScale,
 } from './ghost-gantt'
 
@@ -703,6 +710,174 @@ describe('dependency types and lag', () => {
     expect(result.dependencies.map(({ id }) => id)).toEqual(['half'])
     expect(result.unknownTypes).toEqual([{ id: 'odd', type: 'blocks' }])
     expect(result.badLags).toEqual([{ id: 'half', lagDays: 0.5 }])
+  })
+})
+
+describe('non-working days', () => {
+  /** The days of June that count as not worked, and how often each was asked. */
+  function ask(
+    isNonWorkingDay: (date: CalendarDate) => boolean,
+    tasks: readonly GanttTask[] = [],
+    range: GanttRange = { start: june(1), finish: june(14) },
+  ) {
+    const asked: string[] = []
+    const errors: unknown[] = []
+    const days = findNonWorkingDays(
+      range,
+      tasks,
+      (date) => {
+        asked.push(date.toString())
+        return isNonWorkingDay(date)
+      },
+      (error) => errors.push(error),
+    )
+    return { days, asked, errors, range }
+  }
+
+  it.each([
+    // June 5 and 6, 2027, are a Saturday and a Sunday.
+    [
+      'a weekend and a holiday',
+      (date: CalendarDate) =>
+        isWeekend(date, 'en-US') || date.compare(june(7)) === 0,
+      [
+        { offset: 4, days: 3 },
+        { offset: 11, days: 2 },
+      ],
+      2,
+    ],
+    [
+      'a Friday and Saturday weekend',
+      (date: CalendarDate) => isWeekend(date, 'ar-EG'),
+      [
+        { offset: 3, days: 2 },
+        { offset: 10, days: 2 },
+      ],
+      3,
+    ],
+    [
+      'a worked Saturday',
+      (date: CalendarDate) =>
+        isWeekend(date, 'en-US') && date.compare(june(5)) !== 0,
+      [
+        { offset: 5, days: 1 },
+        { offset: 11, days: 2 },
+      ],
+      4,
+    ],
+  ])('shades and counts %s from the same answers', (_, rule, runs, worked) => {
+    const { days, range } = ask(rule)
+    expect(nonWorkingRuns(range, days)).toEqual(runs)
+    expect(countWorkingDays(span(4, 8), days)).toBe(worked)
+  })
+
+  it('asks once for each date of the range and of the tasks', () => {
+    const { days, asked } = ask(
+      (date) => isWeekend(date, 'en-US'),
+      [
+        { id: 'a', title: 'A', schedule: span(10, 20) },
+        { id: 'b', title: 'B', schedule: span(12, 20) },
+        { id: 'c', title: 'C', schedule: milestone(25) },
+        { id: 'd', title: 'D', schedule: span(9, 2) },
+      ],
+    )
+    expect(asked).toHaveLength(20)
+    expect(new Set(asked).size).toBe(20)
+    // A span past the range is counted too: June 12, 13, 19 and 20 are not.
+    expect(countWorkingDays(span(10, 20), days)).toBe(7)
+    expect(countWorkingDays(milestone(9), days)).toBeUndefined()
+    expect(countWorkingDays({ kind: 'unscheduled' }, days)).toBeUndefined()
+  })
+
+  it('counts a day whose question throws as worked, and reports each error', () => {
+    const { days, errors, range } = ask((date) => {
+      if (date.day === 5) throw new Error('No calendar')
+      return isWeekend(date, 'en-US')
+    })
+    expect(nonWorkingRuns(range, days)[0]).toEqual({ offset: 5, days: 1 })
+    expect(errors).toEqual([new Error('No calendar')])
+  })
+
+  it('asks nothing for the range when it is invalid', () => {
+    const { asked, days, range } = ask(() => true, [], {
+      start: june(9),
+      finish: june(2),
+    })
+    expect(asked).toEqual([])
+    expect(nonWorkingRuns(range, days)).toEqual([])
+  })
+})
+
+describe('progress and baseline', () => {
+  const task = (extra: Partial<GanttTask>): GanttTask => ({
+    id: 'a',
+    title: 'A',
+    schedule: span(1, 10),
+    ...extra,
+  })
+
+  it.each([
+    [undefined, undefined],
+    [0, 0],
+    [40, 40],
+    [100, 100],
+    [-5, 0],
+    [140, 100],
+    [Number.NaN, undefined],
+    [Infinity, undefined],
+  ])('reads progress %s as %s', (value, expected) => {
+    expect(
+      readProgress(task(value === undefined ? {} : { progress: value })),
+    ).toBe(expected)
+  })
+
+  it.each([
+    // June 1 to 10, so 40% is the first four days.
+    ['whole', JUNE, 40, 0.4],
+    ['nothing done', JUNE, 0, 0],
+    ['all done', JUNE, 100, 1],
+    ['first half cut off', { start: june(6), finish: june(30) }, 40, 0],
+    ['first two days cut off', { start: june(3), finish: june(30) }, 40, 0.25],
+    ['last half cut off', { start: june(1), finish: june(5) }, 40, 0.8],
+    ['last eight days cut off', { start: june(1), finish: june(2) }, 40, 1],
+    ['both ends cut off', { start: june(3), finish: june(6) }, 40, 0.5],
+  ] as const)('fills the visible bar with the %s', (_, range, value, fill) => {
+    const schedule = span(1, 10)
+    const bar = layoutBar(schedule, range)
+    if (bar?.kind !== 'span') throw new Error('No bar')
+    expect(progressFill(schedule, bar, range, value)).toBeCloseTo(fill, 10)
+  })
+
+  it('leaves out a baseline that is not a span or a milestone', () => {
+    expect(readBaseline(task({}))).toBeUndefined()
+    expect(readBaseline(task({ baseline: span(3, 4) }))).toEqual(span(3, 4))
+    expect(readBaseline(task({ baseline: milestone(4) }))).toEqual(milestone(4))
+    expect(readBaseline(task({ baseline: span(4, 3) }))).toBeUndefined()
+    // A record that had a field of that name before.
+    const legacy = JSON.parse('{"baseline":"v1"}') as Partial<GanttTask>
+    expect(readBaseline(task(legacy))).toBeUndefined()
+  })
+
+  it('describes what a task has, and nothing else', () => {
+    const details = (extra: Partial<GanttTaskDetailsContext>) =>
+      defaultGanttMessages.taskDetails({
+        task: task({}),
+        schedule: span(1, 10),
+        workingDays: undefined,
+        progress: undefined,
+        baseline: undefined,
+        format,
+        ...extra,
+      })
+    expect(details({})).toBe('')
+    expect(
+      details({ workingDays: 3, progress: 40, baseline: span(1, 3) }),
+    ).toBe('3 working days. 40% complete. Baseline June 1 to June 3, 3 days.')
+    expect(details({ workingDays: 1 })).toBe('1 working day.')
+    expect(details({ workingDays: 0 })).toBe('0 working days.')
+    expect(details({ progress: 0 })).toBe('0% complete.')
+    expect(details({ progress: 99.6 })).toBe('99% complete.')
+    expect(details({ baseline: milestone(9) })).toBe('Baseline June 9.')
   })
 })
 
