@@ -586,6 +586,57 @@ describe('get_component', () => {
   })
 
   it.each([
+    ['button', 'GhostButton'],
+    ['Button', 'GhostButton'],
+    ['ghost-button', 'GhostButton'],
+    ['Buton', 'GhostButton'],
+    ['GhostButotn', 'GhostButton'],
+    ['select value', 'GhostSelectValue'],
+  ])('names the closest component for %j', async (name, closest) => {
+    const { result } = await call(await fixtureAssets(), 'get_component', {
+      name,
+    })
+
+    expect(errorOf(result)).toMatchObject({
+      code: 'NOT_FOUND',
+      message: `No manifest for ${name} in @ghostvue/vue. Did you mean ${closest}?`,
+    })
+  })
+
+  it('suggests only names the requested package can answer, then the other package', async () => {
+    const assets = await fixtureAssets()
+    const messageFor = async (name: string) =>
+      errorOf(
+        (
+          await call(assets, 'get_component', {
+            name,
+            package: '@ghostvue/themes',
+          })
+        ).result,
+      ).message
+
+    expect(await messageFor('buton')).toBe(
+      'No manifest for buton in @ghostvue/themes. Did you mean GhostButton?',
+    )
+    expect(await messageFor('SelectValue')).toBe(
+      'No manifest for SelectValue in @ghostvue/themes. Did you mean GhostSelectValue in @ghostvue/vue?',
+    )
+  })
+
+  it.each(['foo', 'ghost', '***', 'x'.repeat(5000)])(
+    'suggests nothing when no name is close (%#)',
+    async (name) => {
+      const { result } = await call(await fixtureAssets(), 'get_component', {
+        name,
+      })
+
+      expect(errorOf(result).message).toBe(
+        `No manifest for ${name} in @ghostvue/vue.`,
+      )
+    },
+  )
+
+  it.each([
     [{}],
     [{ name: '' }],
     [{ name: 'GhostButton', package: 'all' }],

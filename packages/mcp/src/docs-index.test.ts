@@ -27,7 +27,7 @@ function search(
   options: { limit?: number; section?: string } = {},
 ) {
   return searchDocsIndex(buildDocsIndex(pages), {
-    terms: tokenizeQuery(query),
+    query,
     limit: options.limit ?? 10,
     section: options.section,
   })
@@ -191,6 +191,113 @@ describe('searchDocsIndex', () => {
 
     expect(hit?.score).toBeGreaterThan(0)
     expect(hit?.score).toBe(Math.round((hit?.score ?? 0) * 1000) / 1000)
+  })
+})
+
+describe('a query that names a component', () => {
+  /** Pages that say the words far more often than the component's own page. */
+  const pages = [
+    page({
+      section: 'Components',
+      link: '/components/table',
+      title: 'Table',
+      body: `Markup for static data. ${filler}`,
+    }),
+    page({
+      section: 'Components',
+      link: '/components/data-table',
+      title: 'Data table',
+      body: `Sorting and paging. ${filler.repeat(30)}`,
+    }),
+    page({
+      section: 'Components',
+      link: '/components/choice-card',
+      title: 'Choice cards',
+      body: `Pick one choice card. ${filler.repeat(30)}`,
+    }),
+    page({ section: 'Components', link: '/components/', title: 'Overview' }),
+    page({
+      section: 'Contribute',
+      link: '/architecture/overview',
+      title: 'Overview',
+      body: 'overview',
+    }),
+    page({
+      section: 'Contribute',
+      link: '/specs/data-table',
+      title: 'Data table',
+      body: 'data table data table data table choice card choice cards',
+    }),
+    page({
+      section: 'Contribute',
+      link: '/adr/0014',
+      title: 'DataTable architecture',
+      body: `DataTable DataTable GhostDataTable data-table ${filler.repeat(30)}`,
+    }),
+    // As in the real docs, the words are on many pages and the name is rare.
+    ...Array.from({ length: 20 }, (_, index) =>
+      page({
+        link: `/guide/${String(index)}`,
+        body: `A table or card with the data you pick by choice. ${filler}`,
+      }),
+    ),
+  ]
+
+  it.each([
+    'DataTable',
+    'GhostDataTable',
+    'data table',
+    'Data Table',
+    'data-table',
+    'ghost-data-table',
+    'ghost data table',
+    '<GhostDataTable>',
+    'data table data',
+    'which data table',
+  ])('leads with that component’s page for %j', (query) => {
+    expect(search(pages, query)[0]?.link).toBe('/components/data-table')
+  })
+
+  it.each(['choice card', 'ChoiceCard', 'choice cards'])(
+    'knows a page by its link and its title for %j',
+    (query) => {
+      expect(search(pages, query)[0]?.link).toBe('/components/choice-card')
+    },
+  )
+
+  it('takes the longest name, so “data table” does not also name Table', () => {
+    const tableScore = (corpus: readonly DocsPage[]) =>
+      search(corpus, 'data table').find((hit) => hit.title === 'Table')?.score
+    const unnamed = pages.map((entry) =>
+      entry.title === 'Table' ? { ...entry, link: '/guides/table' } : entry,
+    )
+
+    expect(tableScore(pages)).toBeGreaterThan(0)
+    expect(tableScore(pages)).toBe(tableScore(unnamed))
+  })
+
+  it('does not take the catalog page for a component', () => {
+    expect(search(pages, 'overview').map((hit) => hit.link)).toEqual([
+      '/architecture/overview',
+      '/components/',
+    ])
+  })
+
+  it('keeps hits in score order', () => {
+    const scores = search(pages, 'data table').map((hit) => hit.score)
+
+    expect(scores).toEqual([...scores].sort((a, b) => b - a))
+  })
+
+  it('leaves the scores of other queries alone', () => {
+    const plain = pages.map((entry) => ({
+      ...entry,
+      link: entry.link.replace('/components/', '/guides/'),
+    }))
+    const scores = (corpus: readonly DocsPage[]) =>
+      search(corpus, 'static paging').map((hit) => hit.score)
+
+    expect(scores(pages)).toEqual(scores(plain))
   })
 })
 

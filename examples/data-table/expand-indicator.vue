@@ -61,6 +61,8 @@ const expandedRowIds = ref<DataTableRowId[]>(['DEP-411'])
       :columns="columns"
       :layout-slots="['expandIndicator']"
       :show-global-filter="false"
+      contain-horizontal
+      scroll-label="Deployments table"
     >
       <template #expandIndicator="{ expanded }">
         <svg

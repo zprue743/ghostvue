@@ -325,6 +325,103 @@ function createCatalogLoader(
   }
 }
 
+/** Lowercased name without separators or the `Ghost` prefix, for comparing. */
+function nameKey(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/[^a-z0-9]/gu, '')
+    .replace(/^ghost/u, '')
+}
+
+/** Names a `get_component` call for `pkg` can answer. */
+function lookupNames(
+  catalog: ComponentCatalog,
+  pkg: ComponentPackage,
+): string[] {
+  const names = catalog.entries.flatMap((entry) =>
+    entry.name !== undefined &&
+    // A themed export without its own manifest answers with the headless one.
+    (entry.package === pkg ||
+      (pkg === '@ghostvue/themes' &&
+        catalog.exports[pkg].names.has(entry.name)))
+      ? [entry.name]
+      : [],
+  )
+  return [...new Set(names)]
+}
+
+/**
+ * Sentence naming the closest component to an unknown name, or an empty
+ * string when none is close. The requested package is searched first, so the
+ * suggested call works as it stands.
+ */
+function didYouMean(
+  catalog: ComponentCatalog,
+  requested: { readonly name: string; readonly package: ComponentPackage },
+): string {
+  const closest = (pkg: ComponentPackage) =>
+    closestName(requested.name, lookupNames(catalog, pkg))
+  const own = closest(requested.package)
+  if (own !== undefined) return ` Did you mean ${own}?`
+  const related = otherPackage(requested.package)
+  const other = closest(related)
+  return other === undefined ? '' : ` Did you mean ${other} in ${related}?`
+}
+
+/**
+ * Closest of `names` to `name`, ignoring case, separators, and the `Ghost`
+ * prefix. Only a likely typo counts: one edit in a short name, two in a
+ * longer one. Ties go to the first name in code-unit order.
+ */
+function closestName(
+  name: string,
+  names: readonly string[],
+): string | undefined {
+  const wanted = nameKey(name)
+  if (wanted === '') return undefined
+  let limit = wanted.length > 5 ? 2 : 1
+  let closest: string | undefined
+  for (const candidate of [...names].sort(compareCodeUnits)) {
+    const key = nameKey(candidate)
+    // The length check also keeps a very long input from being compared.
+    if (Math.abs(key.length - wanted.length) > limit) continue
+    const distance = editDistance(wanted, key)
+    if (distance > limit || (closest !== undefined && distance === limit)) {
+      continue
+    }
+    limit = distance
+    closest = candidate
+  }
+  return closest
+}
+
+/**
+ * Insertions, deletions, substitutions, and swaps of neighboring characters
+ * that turn `a` into `b` (optimal string alignment).
+ */
+function editDistance(a: string, b: string): number {
+  let beforePrevious: number[] = []
+  let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i]
+    for (let j = 1; j <= b.length; j += 1) {
+      const same = a[i - 1] === b[j - 1]
+      let cost = Math.min(
+        (previous[j] ?? 0) + 1,
+        (current[j - 1] ?? 0) + 1,
+        (previous[j - 1] ?? 0) + (same ? 0 : 1),
+      )
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        cost = Math.min(cost, (beforePrevious[j - 2] ?? 0) + 1)
+      }
+      current.push(cost)
+    }
+    beforePrevious = previous
+    previous = current
+  }
+  return previous[b.length] ?? 0
+}
+
 function requireValid(entry: CatalogEntry): ManifestFields {
   if (!entry.manifest.valid) {
     throw new GhostvueToolError('MANIFEST_INVALID', entry.manifest.problem)
@@ -580,9 +677,9 @@ export function createComponentTools(
         )
         throw new GhostvueToolError(
           'NOT_FOUND',
-          `No manifest for ${input.name} in ${input.package}${
-            elsewhere ? `; it exists in ${otherPackage(input.package)}` : ''
-          }.`,
+          elsewhere
+            ? `No manifest for ${input.name} in ${input.package}; it exists in ${otherPackage(input.package)}.`
+            : `No manifest for ${input.name} in ${input.package}.${didYouMean(catalog, input)}`,
         )
       }
       const manifest = requireValid(entry)

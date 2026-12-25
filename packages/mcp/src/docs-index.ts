@@ -32,7 +32,10 @@ interface IndexedPage {
   /** Position in the corpus, which the bundler writes in sidebar order. */
   readonly order: number
   readonly sectionOrder: number
-  /** Field-weighted term frequency (title ×3, description ×2, body ×1). */
+  /**
+   * Field-weighted term frequency (title ×3, description ×2, body ×1). A
+   * component's page also holds its name terms (see {@link componentNames}).
+   */
   readonly termFrequency: ReadonlyMap<string, number>
   /** Field-weighted length in terms, with the same weights. */
   readonly length: number
@@ -47,6 +50,8 @@ export interface DocsIndex {
   readonly documentFrequency: ReadonlyMap<string, number>
   /** Mean field-weighted page length over the corpus. */
   readonly averageLength: number
+  /** Words of each component name, keyed by its name term. */
+  readonly componentNames: ReadonlyMap<string, readonly string[]>
 }
 
 /**
@@ -115,6 +120,71 @@ export function tokenizeQuery(query: string): string[] {
   return [...terms]
 }
 
+/** Site path prefix of the component pages, e.g. `/components/button`. */
+const componentLinkPrefix = '/components/'
+
+/**
+ * Prefix of name terms. No extracted term contains `:`, so page text can
+ * never match one.
+ */
+const nameTermPrefix = 'component:'
+
+/** Lowercased words of `text`, with joined identifiers split into words. */
+function extractWords(text: string): string[] {
+  return extractTerms(text).flatMap((term) => term.split(/[-_.]/u))
+}
+
+/**
+ * Name term for a run of words. The words are joined, so `Data table`,
+ * `data-table`, and `GhostDataTable` are one name.
+ */
+function nameTerm(words: readonly string[]): string {
+  return nameTermPrefix + words.join('').replace(/^ghost/u, '')
+}
+
+/**
+ * Names of the component a page documents, as word lists: its sidebar title
+ * (`Choice cards`) and its link (`choice-card`). Other pages have none, so a
+ * specification or design record that shares the title does not count as the
+ * component's page. Neither does the catalog at `/components/`.
+ */
+function componentNames({ section, title, link }: DocsPage): string[][] {
+  if (section !== 'Components' || !link.startsWith(componentLinkPrefix)) {
+    return []
+  }
+  const slug = link.slice(componentLinkPrefix.length)
+  return slug === '' ? [] : [extractWords(title), extractWords(slug)]
+}
+
+/**
+ * Terms for the components a query names: each name term plus the words of
+ * the name. Whole-word matching alone cannot find them, because `DataTable`
+ * is not a word of a page titled `Data table`. At each word the longest name
+ * wins, so `data table` does not also name `Table`.
+ */
+function namedComponentTerms(index: DocsIndex, query: string): string[] {
+  const words = extractWords(query)
+  // One extra word allows for a separate `ghost`, as in `ghost-data-table`.
+  const longestName =
+    1 +
+    Math.max(0, ...Array.from(index.componentNames.values(), (n) => n.length))
+  const terms: string[] = []
+  let start = 0
+  while (start < words.length) {
+    let next = start + 1
+    for (let end = start + longestName; end > start; end -= 1) {
+      const name = nameTerm(words.slice(start, end))
+      const nameWords = index.componentNames.get(name)
+      if (nameWords === undefined) continue
+      terms.push(name, ...nameWords)
+      next = end
+      break
+    }
+    start = next
+  }
+  return terms
+}
+
 /**
  * One-line plain text for snippets: HTML comments (generated-file banners)
  * and heading markers are removed and whitespace is collapsed, so a window
@@ -146,6 +216,7 @@ export function buildDocsIndex(pages: readonly DocsPage[]): DocsIndex {
   const sections: string[] = []
   const documentFrequency = new Map<string, number>()
   let totalLength = 0
+  const names = new Map<string, readonly string[]>()
 
   const indexed = pages.map((page, order): IndexedPage => {
     if (!sections.includes(page.section)) sections.push(page.section)
@@ -156,6 +227,13 @@ export function buildDocsIndex(pages: readonly DocsPage[]): DocsIndex {
     addWeighted(termFrequency, title, fieldWeights.title)
     addWeighted(termFrequency, description, fieldWeights.description)
     addWeighted(termFrequency, body, fieldWeights.body)
+    // A name is one more title term. It stays out of the page length, so the
+    // scores of queries that name no component do not depend on it.
+    for (const words of componentNames(page)) {
+      const name = nameTerm(words)
+      termFrequency.set(name, fieldWeights.title)
+      names.set(name, words)
+    }
     for (const term of termFrequency.keys()) {
       documentFrequency.set(term, (documentFrequency.get(term) ?? 0) + 1)
     }
@@ -178,6 +256,7 @@ export function buildDocsIndex(pages: readonly DocsPage[]): DocsIndex {
     pages: indexed,
     documentFrequency,
     averageLength: indexed.length === 0 ? 0 : totalLength / indexed.length,
+    componentNames: names,
   }
 }
 
@@ -202,9 +281,12 @@ function scorePage(
   for (const term of terms) {
     const frequency = page.termFrequency.get(term)
     if (frequency === undefined) continue
+    // Length says nothing about a name: a component's page is long because it
+    // is the reference, not because it mentions the component in passing.
+    const lengthRatio = term.startsWith(nameTermPrefix) ? 1 : relativeLength
     score +=
       (inverseDocumentFrequency(index, term) * frequency * (k1 + 1)) /
-      (frequency + k1 * (1 - b + b * relativeLength))
+      (frequency + k1 * (1 - b + b * lengthRatio))
   }
   return score
 }
@@ -272,8 +354,8 @@ export function snippetFor(page: DocsPage, terms: readonly string[]): string {
 
 /** Options for {@link searchDocsIndex}. */
 export interface DocsSearchOptions {
-  /** Output of {@link tokenizeQuery}. */
-  readonly terms: readonly string[]
+  /** The query as the caller wrote it. */
+  readonly query: string
   /** Maximum hits returned. */
   readonly limit: number
   /** Only pages in this top-level section; `undefined` searches all. */
@@ -290,13 +372,17 @@ export function searchDocsIndex(
   index: DocsIndex,
   options: DocsSearchOptions,
 ): DocsHit[] {
-  if (options.terms.length === 0) return []
+  const words = tokenizeQuery(options.query)
+  if (words.length === 0) return []
+  const terms = [
+    ...new Set([...words, ...namedComponentTerms(index, options.query)]),
+  ]
   return index.pages
     .filter(
       (page) =>
         options.section === undefined || page.page.section === options.section,
     )
-    .map((page) => ({ page, score: scorePage(index, page, options.terms) }))
+    .map((page) => ({ page, score: scorePage(index, page, terms) }))
     .filter(({ score }) => score > 0)
     .sort(
       (left, right) =>
@@ -311,7 +397,7 @@ export function searchDocsIndex(
       link: page.link,
       section: page.section,
       score: Math.round(score * 1000) / 1000,
-      snippet: snippetFor(page, options.terms),
+      snippet: snippetFor(page, words),
     }))
 }
 

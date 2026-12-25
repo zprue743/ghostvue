@@ -124,6 +124,14 @@ ruleTester.run('no-unknown-props', rules['no-unknown-props'], {
         '<GhostLink :as="RouterLink" to="/home" replace>Home</GhostLink>',
       ),
     },
+    // `xml:lang` is a native attribute with a colon in its name.
+    {
+      filename,
+      code: sfc(
+        headlessButton,
+        '<GhostButton lang="fr" xml:lang="fr" /><GhostButton :xml:lang="locale" />',
+      ),
+    },
     // Spreads, dynamic arguments, and .prop/.attr bindings are skipped.
     {
       filename,
