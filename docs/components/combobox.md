@@ -109,7 +109,8 @@ border with `aria-invalid`, and the disabled action tokens. None of these
 states change the control's size. The list is capped to the viewport width and
 long option text wraps. A long list is also capped to the room on the side of the
 input it opened on, and the arrow keys, `Home` and `End` scroll it to the active
-option.
+option. Each selected option has a bar at its start edge, so it stays easy to
+find while another option is highlighted.
 
 While the list is open, `GhostComboboxContent` sets the height it has as a custom
 property that your own CSS can read, with or without a theme:

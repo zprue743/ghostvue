@@ -12,8 +12,10 @@ import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-file
 import {
   contrastPairs,
   evaluateContrast,
+  evaluatePlainContrast,
   evaluateSoftContrast,
   extractGradientStopColors,
+  PLAIN_STATE_TEXT_TONE_SHARE,
   SOFT_TEXT_TONE_SHARE,
 } from '../../packages/themes/scripts/lib/contrast.js'
 import {
@@ -365,23 +367,26 @@ describe('semantic contrast gate', () => {
   })
 })
 
-describe('composed soft Button and Badge contrast', () => {
+describe('composed Button and Badge contrast', () => {
   const brand = (primary: string) =>
     defineTheme({ name: 'brand', primary }).tokens
 
-  it('meets WCAG 2 AA in every state on the shipped palettes and two brand colors', async () => {
+  it('meets WCAG 2 AA in every state on the shipped palettes and three brand colors', async () => {
     const catalogs = [
       (await compileThemeTokens(tokensDir)).tokens,
       ...FLAGSHIP_THEME_INPUTS.map((input) => defineTheme(input).tokens),
       brand('#0f766e'),
       brand('#767676'),
+      brand('#e11d48'),
     ]
 
     for (const tokens of catalogs) {
-      const results = evaluateSoftContrast(tokens)
-      // Three tones, five states, two modes.
-      expect(results).toHaveLength(30)
-      expect(results.filter((result) => !result.passesWcagAa)).toEqual([])
+      for (const evaluate of [evaluateSoftContrast, evaluatePlainContrast]) {
+        const results = evaluate(tokens)
+        // Three tones, five states, two modes.
+        expect(results).toHaveLength(30)
+        expect(results.filter((result) => !result.passesWcagAa)).toEqual([])
+      }
     }
   })
 
@@ -406,6 +411,24 @@ describe('composed soft Button and Badge contrast', () => {
     expect(failures[0]?.wcag).toBeCloseTo(4.17, 1)
   })
 
+  it('reports outline and ghost text that keeps the plain tone on hover', () => {
+    const failing = (primary: string) =>
+      evaluatePlainContrast(brand(primary), 1)
+        .filter(
+          (result) =>
+            !result.passesWcagAa &&
+            result.mode === 'light' &&
+            result.fg === 'outline and ghost primary text',
+        )
+        .map((result) => /\((\w+)\)/.exec(result.bg)?.[1])
+
+    // The plain tone passes at rest, where the recipe still uses it.
+    const states = ['hover', 'selected', 'pressed', 'dragged']
+    expect(failing('#767676')).toEqual(states)
+    expect(failing('#e11d48')).toEqual(states)
+    expect(failing('#0f766e')).toEqual(['dragged'])
+  })
+
   it('checks the share of the tone that both recipes use', () => {
     for (const recipe of ['button', 'badge']) {
       const css = readFileSync(
@@ -419,5 +442,18 @@ describe('composed soft Button and Badge contrast', () => {
       ).exec(css)?.[1]
       expect(Number(share) / 100).toBe(SOFT_TEXT_TONE_SHARE)
     }
+  })
+
+  it('checks the share that outline and ghost buttons use outside rest', () => {
+    const css = readFileSync(
+      resolve(process.cwd(), 'packages/themes/src/ghost-button.css'),
+      'utf8',
+    )
+    const share = new RegExp(
+      '--_ghost-inline-alert-button-color,\\s*color-mix\\(\\s*in oklab,\\s*' +
+        'var\\(--_ghost-button-tone-color\\) (\\d+)%,\\s*' +
+        'var\\(--ghost-surface-fg\\)',
+    ).exec(css)?.[1]
+    expect(Number(share) / 100).toBe(PLAIN_STATE_TEXT_TONE_SHARE)
   })
 })

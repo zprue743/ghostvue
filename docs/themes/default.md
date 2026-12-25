@@ -551,10 +551,12 @@ Soft, outline, and ghost rest colors mix the selected action tone into
 Hover and press then apply the same state-layer overlay as solid, so
 overriding a tone remains coherent across every treatment. Soft button and
 badge text mixes a quarter of `--ghost-surface-fg` into the tone, because each
-of those tints brings the background closer to the text. `pnpm contrast` checks
-that text at rest and in every state on the four shipped palettes and two brand
-colors, `#0f766e` and `#767676`. `defineTheme` checks token pairs only, so
-measure soft text yourself when your brand color is lighter than those.
+of those tints brings the background closer to the text. Outline and ghost
+button text is the plain tone at rest and gets the same mix on hover, press,
+selected and drag. `pnpm contrast` checks all of this text at rest and in every
+state on the four shipped palettes and three brand colors, `#0f766e`, `#767676`
+and `#e11d48`. `defineTheme` checks token pairs only, so measure this text
+yourself when your brand color is lighter than those.
 
 Radius and motion duration tokens are recalculated on every element from
 `--ghost-roundness` and `--ghost-motion-intensity`, so a wrapper rule such as

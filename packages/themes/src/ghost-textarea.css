@@ -43,11 +43,13 @@
     );
   }
 
+  /* A pseudo-element is not allowed inside :where(), so it follows the list. */
   :where(
-    .ghost-theme .ghost-textarea::placeholder,
-    .ghost-themed-scope .ghost-textarea::placeholder
-  ) {
+    .ghost-theme .ghost-textarea,
+    .ghost-themed-scope .ghost-textarea
+  )::placeholder {
     color: var(--ghost-text-muted);
+    opacity: 1;
   }
 
   :where(
