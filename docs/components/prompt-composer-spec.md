@@ -152,8 +152,9 @@ interface GhostPromptComposerMessages extends GhostFileUploadMessages {
   `Enter` sends. `submitOnEnter: false` makes `Enter` a new line, which suits
   phones. It has no placeholder or name of its own: pass `aria-label` or use a
   `<label for>`. Its text is always the composer's draft. It also accepts
-  `modelValue`, so that a wrapper such as a mention input can bind it, but the
-  root's draft wins; bind both to the same ref.
+  `modelValue` and `defaultValue`, so that a wrapper such as a mention input can
+  pass them, but the root's draft and `defaultValue` win. Bind both roots to the
+  same ref, and give both the same `defaultValue` if you set one.
 - **`GhostPromptComposerSubmit`** and **`GhostPromptComposerStop`** take no
   props.
 
@@ -275,12 +276,13 @@ command. Each part has the first three for its own element.
   </GhostPromptComposer>
   ```
 
-  For this, the input accepts `modelValue`, emits `update:modelValue` with every
-  edit, calls a passed `keydown` listener before its own, and exposes `element`
-  and `focus()`. While a suggestion is active, `Enter` chooses it and is
-  prevented, so nothing is sent. The draft holds the inserted text only. An app
-  that needs to know which person was meant keeps that from the mention's
-  `select` event.
+  For this, the input accepts `modelValue` and `defaultValue`, emits
+  `update:modelValue` with every edit, calls a passed `keydown` listener before
+  its own, and exposes `element` and `focus()`. While a suggestion is active,
+  `Enter` chooses it and is prevented, so nothing is sent. While suggestions are
+  still loading there is none, and `Enter` sends the text as typed. The draft
+  holds the inserted text only. An app that needs to know which person was meant
+  keeps that from the mention's `select` event.
 
   The names above come from the proposed mention contract and follow it if it
   changes. The composer does not depend on it for anything else and can be built
@@ -290,7 +292,8 @@ command. Each part has the first three for its own element.
 
 - **P13. Reset restores the first draft.** A native reset of the form sets the
   text to `defaultValue` and the files to `defaultFiles`, clears `rejections`,
-  and announces nothing, through the same models as any other change. As in
+  and announces nothing, through the same models as any other change. This one
+  reset also covers a mention input around the composer's input. As in
   [`GhostInput`](/specs/input#v-model-contracts), it happens in a task after the
   `reset` event, and a prevented reset does nothing. A `send` handler has no
   reason to reset: the draft is already empty, and a reset would run after a
@@ -447,7 +450,7 @@ from the send until that reply is complete, stopped or failed.
 | P7 P8 | A late Stop sends, or a failed stop cannot be tried again.                | Browser test that ends `busy` between press and release, and compares Send's position.                                                    |
 | P9    | A spreadsheet paste becomes a picture, or a pasted file name is inserted. | Browser tests with constructed clipboard data for each combination.                                                                       |
 | P10   | A message goes out with an upload that failed.                            | Browser test: one upload fails, Retry works, then one send with both files.                                                               |
-| P11   | Choosing a mention with `Enter` sends the message.                        | Browser test with `GhostMention`, once both exist, for `@` and `/`.                                                                       |
+| P11   | Choosing a mention with `Enter` sends the message.                        | Browser test with `GhostMention`, once both exist, for `@` and `/`, while loading, and after a form reset.                                |
 | P12   | Stopping by keyboard drops focus to the page.                             | Browser tests with `toBeFocused()`, by key and by click.                                                                                  |
 | P13   | Reset clears the text but leaves the files.                               | Vue tests, bound and unbound, and a prevented reset.                                                                                      |
 
