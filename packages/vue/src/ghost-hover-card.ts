@@ -179,15 +179,19 @@ export interface GhostHoverCardContentExposed {
 export interface UseGhostHoverCardOptions {
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
 }
 
 /** Reactive state and helpers returned by {@link useGhostHoverCard}. */
 export interface UseGhostHoverCardReturn {
+  /** Whether it is open. */
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
+  /** Id for the element that opens it. */
   triggerId: ComputedRef<string>
+  /** Id for the content element. */
   contentId: ComputedRef<string>
 }
 

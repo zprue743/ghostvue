@@ -19,6 +19,7 @@ import { promisify } from 'node:util'
 
 import { describe, expect, it } from 'vitest'
 
+import { buildPackageCollection } from '../../scripts/lib/component-manifest-collections.js'
 import {
   componentIdentity,
   draftSpecification,
@@ -706,6 +707,15 @@ describe('component scaffolding', () => {
       await verifyScaffolds(root, [themed.result, headless], {
         full: process.env['RUN_FULL_SCAFFOLD_VERIFY'] === '1',
       })
+      // The build lists public composables and refuses undocumented members.
+      expect(
+        (
+          await buildPackageCollection(root, {
+            directory: 'vue',
+            name: '@ghostvue/vue',
+          })
+        ).violations,
+      ).toEqual([])
       await expect(
         scaffoldComponent(root, 'GhostScaffoldProbe'),
       ).rejects.toThrow('Refusing to overwrite')

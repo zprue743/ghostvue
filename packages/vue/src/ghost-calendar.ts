@@ -130,6 +130,7 @@ export interface UseGhostCalendarOptions {
   defaultVisibleMonth?: MaybeRefOrGetter<CalendarDate | undefined>
   today?: MaybeRefOrGetter<CalendarDate | undefined>
   disabled?: MaybeRefOrGetter<boolean>
+  /** Called with the new value. */
   onValueChange?: (value: GhostCalendarValue) => void
   /**
    * Called once for every accepted date activation, after the selection
@@ -140,6 +141,7 @@ export interface UseGhostCalendarOptions {
    * rejected and do not call it.
    */
   onSelect?: (date: CalendarDate) => void
+  /** Called with the newly shown month. */
   onVisibleMonthChange?: (month: CalendarDate) => void
 }
 
@@ -151,29 +153,53 @@ export interface UseGhostCalendarReturn {
   weekStartsOn: ComputedRef<number | undefined>
   today: ComputedRef<CalendarDate | undefined>
   disabled: ComputedRef<boolean>
+  /** The date in the Tab order. */
   focusedDate: Ref<CalendarDate>
+  /** Every date in the grid, including those of the months around it. */
   gridDates: ComputedRef<CalendarDate[]>
+  /** The dates of the grid, one list for each week. */
   weekRows: ComputedRef<CalendarDate[][]>
+  /** Weekday names in the order of the columns. */
   weekdayLabels: ComputedRef<string[]>
+  /** Name of the shown month and year. */
   monthYearLabel: ComputedRef<string>
+  /** Selects a date, unless it can not be selected. */
   selectDate: (date: CalendarDate) => void
+  /** Whether a date can not get focus: the calendar is disabled or the date is out of range. */
   isDateFocusDisabled: (date: CalendarDate) => boolean
+  /** Whether `isDateDisabled` marks a date. It can get focus but can not be selected. */
   isDateUnavailable: (date: CalendarDate) => boolean
+  /** Whether a date is out of range or unavailable. */
   isDateDisabledForInteraction: (date: CalendarDate) => boolean
+  /** Whether a date can not be selected, which includes dates outside the shown month. */
   isDateSelectionDisabled: (date: CalendarDate) => boolean
+  /** Selection state of a date. */
   getCellState: (date: CalendarDate) => GhostCalendarCellState
+  /** Whether this is the date in the Tab order. */
   isDateFocused: (date: CalendarDate) => boolean
+  /** Moves to a date and shows its month. */
   setFocusedDate: (date: CalendarDate, options?: { announce?: boolean }) => void
+  /** Moves to the next day, or to the previous one with `reverse`. */
   focusNextDay: (reverse?: boolean) => void
+  /** Moves one week ahead, or one week back with `reverse`. */
   focusNextWeek: (reverse?: boolean) => void
+  /** Moves to the first day of the week, or to the last one with `end`. */
   focusWeekBoundary: (end?: boolean) => void
+  /** Moves one month ahead, or one month back with `reverse`. */
   focusNextMonth: (reverse?: boolean) => void
+  /** Moves one year ahead, or one year back with `reverse`. */
   focusNextYear: (reverse?: boolean) => void
+  /** Shows the previous month. */
   goToPreviousMonth: () => void
+  /** Shows the next month. */
   goToNextMonth: () => void
+  /** Sets the id of the heading that names the grid. */
   registerHeadingId: (id: string) => void
+  /** Clears the id of the heading. */
   unregisterHeadingId: () => void
+  /** Id of the heading that names the grid. */
   headingId: Ref<string | undefined>
+  /** Name of the newly shown month, for the live region. */
   announceMonth: Ref<string>
 }
 

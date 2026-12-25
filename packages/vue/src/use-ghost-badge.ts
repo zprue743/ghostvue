@@ -11,6 +11,7 @@ export interface GhostBadgeRootProps {
  * contract has no behavioral states, and inventing one would pre-empt GHO-38.
  */
 export function useGhostBadge(): {
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostBadgeRootProps>
 } {
   const rootProps = computed((): GhostBadgeRootProps => ({

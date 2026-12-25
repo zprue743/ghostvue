@@ -35,6 +35,9 @@ predecessor. Do not start markup to stand in for an unresolved design.
    part of `pnpm verify`. Do not invent a parallel shape. The docs page's
    props, events, and slots tables are generated from the manifest: run
    `pnpm docs:api:write` after it changes (`pnpm docs:api` checks them).
+   A public composable needs no record of its own: `pnpm build` reads it from
+   the package entry and fails when an option or a result member has no JSDoc.
+   See [composables](../architecture/component-manifest.md#composables).
 5. **Changeset.** Required when a publishable package's consumer-visible
    behavior changes.
 

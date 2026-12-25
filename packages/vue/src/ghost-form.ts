@@ -431,13 +431,16 @@ export interface UseGhostFormOptions<
    * @default true
    */
   provideContext?: boolean
+  /** Called with the parsed values once validation passes. */
   onSubmit?: (
     payload: GhostFormSubmitPayload<
       StandardSchemaV1.InferOutput<TSchema>,
       TValues
     >,
   ) => unknown
+  /** Called when a submit fails validation. */
   onInvalid?: (payload: GhostFormInvalidPayload<TValues>) => void
+  /** Called after the form resets. */
   onReset?: (event: Event | null) => void
 }
 
@@ -447,7 +450,9 @@ export interface UseGhostFormReturn<
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
   readonly element: Ref<HTMLFormElement | null>
+  /** Function ref for the form element. */
   readonly formRef: (el: Element | ComponentPublicInstance | null) => void
+  /** Attributes and listeners for the form element. */
   readonly formProps: ComputedRef<GhostFormRootAttributes>
   readonly fieldErrors: ComputedRef<Readonly<Record<string, readonly string[]>>>
   readonly formErrors: ComputedRef<readonly string[]>

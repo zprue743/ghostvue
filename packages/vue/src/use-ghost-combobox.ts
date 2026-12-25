@@ -37,46 +37,80 @@ export interface GhostComboboxRootProps {
 export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   multiple: ComputedRef<boolean>
   virtualized: ComputedRef<boolean>
+  /** The selected value, or values when `multiple` is set. */
   selectedValue: Ref<GhostComboboxValue>
+  /** The search text. */
   searchValue: Ref<string>
+  /** Whether it is open. */
   isOpen: Ref<boolean>
   loading: ComputedRef<boolean>
   open: () => void
+  /** Closes it. */
   close: () => void
+  /** Opens it when closed and closes it when open. */
   toggleOpen: () => void
+  /** Closes the list and puts the text of the selected option back in the input. */
   dismissOnFocusLeave: () => void
   disabled: ComputedRef<boolean>
   required: ComputedRef<boolean>
   invalid: ComputedRef<boolean>
   allowDeselect: ComputedRef<boolean>
   placeholder: ComputedRef<string | undefined>
+  /** Id for the input when none is set. */
   defaultInputId: ComputedRef<string>
+  /** Id for the list when none is set. */
   defaultContentId: ComputedRef<string>
+  /** Option values in document order. */
   optionOrder: ComputedRef<string[]>
+  /** Number of registered options. */
   optionCount: ComputedRef<number>
+  /** Adds an option. Call it when the option mounts. */
   registerOption: GhostComboboxRegisterOption
+  /** Removes an option. Call it when the option unmounts. */
   unregisterOption: (value: string) => void
+  /** Updates whether a registered option is disabled. */
   setOptionDisabled: (value: string, disabled: boolean) => void
+  /** Updates the text of a registered option. */
   setOptionTextValue: (value: string, textValue: string) => void
+  /** Selects the option with this value. */
   select: (value: string) => void
+  /** Whether the option with this value is selected. */
   isSelected: (value: string) => boolean
+  /** Whether the option with this value is disabled. */
   isOptionDisabled: (value: string) => boolean
+  /** Text of the option with this value. */
   getOptionText: (value: string) => string | undefined
+  /** Id of the option with this value. */
   getOptionId: (value: string) => string | undefined
+  /** Value of the active option. */
   activeOptionValue: Ref<string | undefined>
+  /** Id of the active option, for `aria-activedescendant`. */
   activeDescendantId: ComputedRef<string | undefined>
+  /** Moves the active option: 1 for the next one, -1 for the previous one. */
   moveActive: (direction: 1 | -1) => void
+  /** Makes the option with this value active. */
   setActiveOptionByValue: (value: string | undefined) => void
+  /** Makes the first enabled option active. */
   moveActiveFirst: () => void
+  /** Makes the last enabled option active. */
   moveActiveLast: () => void
+  /** Handles typed text: updates the search and opens the list. */
   onInputSearch: (query: string) => void
+  /** Attributes for each hidden input. Empty without a name. */
   formMirrorInputs: ComputedRef<GhostComboboxFormInputProps[]>
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Updates native form validation from the current value. */
   syncFormValidity: () => void
+  /** Handles the native `invalid` event of the hidden input. */
   handleFormInputInvalid: () => void
+  /** Changes whenever the text of a registered option changes. */
   labelVersion: Ref<number>
+  /** Text for the live region. */
   announceMessage: Ref<string>
+  /** Id for the live region. */
   liveRegionId: ComputedRef<string>
+  /** Attributes for the live region that announces changes. */
   liveRegionProps: ComputedRef<GhostComboboxLiveRegionProps>
 } {
   const multiple = computed(() => Boolean(toValue(options.multiple)))
@@ -687,7 +721,9 @@ type GhostComboboxRegisterOption = (
  * async handlers can ignore stale responses without a second id source.
  */
 export function useGhostComboboxAsyncSearch(): {
+  /** Marks a request as the latest one. */
   begin: (requestId: number) => void
+  /** Whether no newer request has started. */
   isLatest: (requestId: number) => boolean
 } {
   let latest = 0

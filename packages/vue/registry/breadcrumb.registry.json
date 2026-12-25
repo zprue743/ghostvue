@@ -17,7 +17,7 @@
     "export { default as GhostBreadcrumbPage } from './GhostBreadcrumbPage.vue'",
     "export { default as GhostBreadcrumbSeparator } from './GhostBreadcrumbSeparator.vue'",
     "export { default as GhostBreadcrumbEllipsis } from './GhostBreadcrumbEllipsis.vue'",
-    "export {\n  useGhostBreadcrumb,\n  type GhostBreadcrumbRootProps,\n} from './use-ghost-breadcrumb'",
+    "export {\n  useGhostBreadcrumb,\n  type GhostBreadcrumbRootProps,\n  type UseGhostBreadcrumbOptions,\n} from './use-ghost-breadcrumb'",
     "export type {\n  GhostBreadcrumbElement,\n  GhostBreadcrumbListElement,\n  GhostBreadcrumbItemElement,\n  GhostBreadcrumbLinkElement,\n  GhostBreadcrumbPageElement,\n  GhostBreadcrumbSeparatorElement,\n  GhostBreadcrumbEllipsisProps,\n  GhostBreadcrumbExposed,\n  GhostBreadcrumbListExposed,\n  GhostBreadcrumbItemExposed,\n  GhostBreadcrumbLinkExposed,\n  GhostBreadcrumbPageExposed,\n  GhostBreadcrumbSeparatorExposed,\n  GhostBreadcrumbEllipsisExposed,\n  GhostBreadcrumbProps,\n  GhostBreadcrumbListProps,\n  GhostBreadcrumbItemProps,\n  GhostBreadcrumbLinkProps,\n  GhostBreadcrumbPageProps,\n  GhostBreadcrumbSeparatorProps,\n} from './ghost-breadcrumb'"
   ],
   "themesBarrel": [

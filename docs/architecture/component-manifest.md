@@ -421,18 +421,23 @@ distinct from the component schema `$id`
 `docs/public/schemas/v1/` ([ADR 0006](../adr/0006-component-manifest-schema.md#amendment-hosted-v1-urls)).
 Envelope fields:
 
-- `schemaVersion` — envelope schema version (`1.0.0`), independent of each
+- `schemaVersion` — envelope schema version (`1.1.0`), independent of each
   component's own `schemaVersion`.
 - `scope` — `package` for a published per-package collection (exactly one
   `packages` entry) or `workspace` for the root artifact.
-- `packages` — `{ name, version }` for each contributing package, sorted by
-  name. `version` is the `package.json` version at build time.
+- `packages` — each contributing package, sorted by name. `version` is the
+  `package.json` version at build time. `exports` lists every component the
+  package exports, and `importPaths` the specifiers that have all of them, the
+  preferred one first. The names in `@ghostvue/themes` include those it shares
+  from `@ghostvue/vue`.
 - `components` — component manifests embedded unchanged (same fields, values,
   and key order as the checked-in files). Each item validates against the
   component manifest schema through its `$id`, so future additive component
   fields flow through without an envelope change.
 
-Components are sorted by `package`, then `name`, using code-unit order so the
+- `composables` — the public composables, see [below](#composables).
+
+Records are sorted by `package`, then `name`, using code-unit order so the
 output does not depend on the build machine's locale. The same component name
 may appear once per package (headless and themed `GhostButton`); a duplicate
 `(package, name)` identity, or a component whose `package` is not in the
@@ -445,8 +450,29 @@ collection `$id` major.
 
 `pnpm published-exports` (after `pnpm build`) fails when a manifest package is
 missing the export, when a built collection does not validate, or when it is
-stale versus the checked-in manifests. `pnpm exports:check` runs publint and
+stale versus the checked-in manifests. It also compares `exports` and
+`composables` with the built `dist/index.d.ts`, so a missing name, a private
+helper or a different signature fails. `pnpm exports:check` runs publint and
 attw on the packed tarballs, which include `dist/manifest.json`.
+
+### Composables {#composables}
+
+The build reads them from the package entry, so there is no list to maintain:
+
+- **Which ones.** Each export named `use*`, in the collection of the package
+  that declares it. `@ghostvue/themes` exports some from `@ghostvue/vue`, and
+  only the latter lists them.
+- **`signature`** is one line with public type names. A result type without a
+  name reads `ReturnType<typeof useGhostCard>`, because `returns` has its
+  members.
+- **`options` and `returns`** are the members of the options object and of the
+  result, with types as written in the source. A member that starts with `_`
+  connects the parts of a component and is left out.
+- **Descriptions** come from JSDoc: the first paragraph for the composable. An
+  option without JSDoc takes the text of the component prop, slot binding or
+  exposed member with the same name. The build fails when there is neither, for
+  example with `useGhostPanel: option "size" has no description; add a JSDoc
+comment`.
 
 ## Next: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
 
@@ -456,17 +482,16 @@ independently reviewed in
 
 The schemas have every field below. The [family](#family-and-relationships),
 [slot](#slots-and-type-parameters) and [behavior](#behavior) fields of a
-manifest are in use. The collection fields are not recorded yet, and a
-collection without them says nothing about them.
+manifest are in use, and so are the [package exports and
+composables](#composables) of a collection. The stylesheet fields are not
+recorded yet, and a collection without them says nothing about them.
 
 ### New collection fields {#proposed-collection}
 
-| Field                                          | Holds                                                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `packages[].importPaths`, `packages[].exports` | The specifiers of a package and every component it exports, including those shared from `@ghostvue/vue` |
-| `composables`                                  | Each public composable with a one-line signature. `options` and `returns` add member details            |
-| `palettes`                                     | The palette stylesheets, the default one first                                                          |
-| `recipes`                                      | Each component stylesheet of `@ghostvue/themes`, whether `default.css` has it, and what to load first   |
+| Field      | Holds                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| `palettes` | The palette stylesheets, the default one first                                                        |
+| `recipes`  | Each component stylesheet of `@ghostvue/themes`, whether `default.css` has it, and what to load first |
 
 Stylesheets are in the themes collection because `@ghostvue/vue` must not know
 about `@ghostvue/themes`. An app that does not load `default.css` needs
@@ -510,15 +535,14 @@ in load order, and `requires` lists the files one recipe needs, in order.
 | Unknown keys are errors                                                         | `invalid/unknown-key.json`                                 |
 | Collection records use real specifiers, known scopes and complete signatures    | `collection/invalid/`                                      |
 
-A schema cannot compare two files or run a component. The families, slots and
-behavior sections above list the checks for those fields. The tasks that add
+A schema cannot compare two files or run a component. The families, slots,
+behavior and composables sections above list the checks for those fields. The tasks that add
 the other fields bring these checks. Each case is a fixture that is seen to
 fail:
 
 | Task                       | Check and CI job                                            | Must fail when                                                                                                                                                                      |
 | -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Stylesheets                | `pnpm published-exports` for the collection, `verify-build` | the order puts calendar after date picker, drawer after navigation shell, table after data grid or field after scheduler; the link condition is lost; a stylesheet is not published |
-| Composables and exports    | `pnpm published-exports`, `verify-build`                    | a public composable or component is missing; a private helper is listed; a signature or member differs from the type declarations                                                   |
 | Native attribute lint rule | ESLint plugin tests, `verify-unit`                          | a dynamic or bound `as` host is reported as a known element                                                                                                                         |
 
 ### Left out {#proposed-left-out}

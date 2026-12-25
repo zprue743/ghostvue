@@ -428,7 +428,12 @@ export function use${name}() {
     'data-part': 'root',
     'data-${base}': '',
   }
-  return { element, rootProps }
+  return {
+    /** Root element after mount; null before mount. */
+    element,
+    /** Attributes for the root element. */
+    rootProps,
+  }
 }
 `,
     ],

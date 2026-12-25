@@ -516,6 +516,7 @@ export interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
   addGroup(groupId: string): string | null
   /** Removes a rule or nested group. The root is never removed; use `clear()`. */
   removeNode(nodeId: string): void
+  /** Changes how the rules of a group combine. */
   setCombinator(groupId: string, combinator: 'and' | 'or'): void
   /** Sets NOT on a group. Turning NOT on does nothing while the group is empty. */
   setNot(groupId: string, not: boolean): void

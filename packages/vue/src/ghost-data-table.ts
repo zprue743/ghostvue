@@ -503,6 +503,7 @@ export interface UseGhostDataTableReturn<TData> {
   /** Clears the selection (`{ mode: 'ids', ids: [] }` in either mode). */
   resetRowSelection: () => void
 
+  /** Whether the row with this id is expanded. */
   isRowExpanded: (rowId: DataTableRowId) => boolean
   /** Toggles (or sets with `value`) one row. Inert when expansion is off or disabled. */
   toggleRowExpanded: (rowId: DataTableRowId, value?: boolean) => void

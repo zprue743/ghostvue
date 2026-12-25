@@ -33,6 +33,9 @@ import { workspacePackages } from '../../scripts/workspace-packages.mjs'
 
 const repositoryRoot = process.cwd()
 
+/** Type-checking both package entries takes seconds on a busy machine. */
+const ENTRY_READ_TIMEOUT = 30_000
+
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -160,8 +163,16 @@ describe('per-package manifest collections', () => {
   })
 
   it.each([
-    { directory: 'vue', name: '@ghostvue/vue' },
-    { directory: 'themes', name: '@ghostvue/themes' },
+    {
+      directory: 'vue',
+      name: '@ghostvue/vue',
+      importPaths: ['@ghostvue/vue'],
+    },
+    {
+      directory: 'themes',
+      name: '@ghostvue/themes',
+      importPaths: ['@ghostvue/themes', '@ghostvue/themes/components'],
+    },
   ])(
     '$name embeds every checked-in manifest unchanged in stable order',
     async (pkg) => {
@@ -176,8 +187,23 @@ describe('per-package manifest collections', () => {
         join(repositoryRoot, 'packages', pkg.directory, 'package.json'),
       )
       expect(collection.packages).toEqual([
-        { name: pkg.name, version: packageJson['version'] },
+        {
+          name: pkg.name,
+          version: packageJson['version'],
+          importPaths: pkg.importPaths,
+          exports: expect.arrayContaining([
+            'GhostButton',
+            'GhostDialogContent',
+          ]) as unknown,
+        },
       ])
+      expect(
+        collection.composables?.map(({ package: owner }) => owner),
+      ).toEqual(
+        pkg.name === '@ghostvue/vue'
+          ? collection.composables?.map(() => '@ghostvue/vue')
+          : undefined,
+      )
 
       const names = collection.components.map((component) =>
         String(component['name']),
@@ -212,47 +238,60 @@ describe('per-package manifest collections', () => {
         )
       }
     },
+    ENTRY_READ_TIMEOUT,
   )
 })
 
 describe('workspace manifest collection', () => {
-  it('is the union of package collections sorted by package, then component', async () => {
-    const { collection, violations } =
-      await buildWorkspaceCollection(repositoryRoot)
-    expect(violations).toEqual([])
-    expect(collection.scope).toBe('workspace')
-    expect(collection.packages.map((pkg) => pkg.name)).toEqual([
-      '@ghostvue/themes',
-      '@ghostvue/vue',
-    ])
+  it(
+    'is the union of package collections sorted by package, then component',
+    async () => {
+      const { collection, violations } =
+        await buildWorkspaceCollection(repositoryRoot)
+      expect(violations).toEqual([])
+      expect(collection.scope).toBe('workspace')
+      expect(collection.packages.map((pkg) => pkg.name)).toEqual([
+        '@ghostvue/themes',
+        '@ghostvue/vue',
+      ])
 
-    const ids = identities(collection.components)
-    expect(ids).toEqual(codeUnitSorted(ids))
-    expect(new Set(ids).size).toBe(ids.length)
-    // The same component name may appear once per package (headless + themed).
-    expect(ids).toEqual(
-      expect.arrayContaining([
-        '@ghostvue/themes GhostButton',
-        '@ghostvue/vue GhostButton',
-      ]),
-    )
+      const ids = identities(collection.components)
+      expect(ids).toEqual(codeUnitSorted(ids))
+      expect(new Set(ids).size).toBe(ids.length)
+      // The same component name may appear once per package (headless + themed).
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          '@ghostvue/themes GhostButton',
+          '@ghostvue/vue GhostButton',
+        ]),
+      )
 
-    const themes = await buildPackageCollection(repositoryRoot, {
-      directory: 'themes',
-      name: '@ghostvue/themes',
-    })
-    const vue = await buildPackageCollection(repositoryRoot, {
-      directory: 'vue',
-      name: '@ghostvue/vue',
-    })
-    expect(collection.components).toEqual([
-      ...themes.collection.components,
-      ...vue.collection.components,
-    ])
-    expect(
-      (await createCollectionValidator(repositoryRoot))(collection, 'ws'),
-    ).toEqual([])
-  })
+      const themes = await buildPackageCollection(repositoryRoot, {
+        directory: 'themes',
+        name: '@ghostvue/themes',
+      })
+      const vue = await buildPackageCollection(repositoryRoot, {
+        directory: 'vue',
+        name: '@ghostvue/vue',
+      })
+      expect(collection.components).toEqual([
+        ...themes.collection.components,
+        ...vue.collection.components,
+      ])
+      expect(collection.packages).toEqual([
+        ...themes.collection.packages,
+        ...vue.collection.packages,
+      ])
+      expect(collection.composables).toEqual(vue.collection.composables)
+      expect(collection.composables?.map(({ name }) => name)).toContain(
+        'useGhostDialog',
+      )
+      expect(
+        (await createCollectionValidator(repositoryRoot))(collection, 'ws'),
+      ).toEqual([])
+    },
+    ENTRY_READ_TIMEOUT,
+  )
 })
 
 describe('buildManifestCollection', () => {
@@ -406,6 +445,77 @@ describe('built collection check', () => {
       'dist/manifest.json is stale versus the source manifests. Run pnpm build',
     ])
   })
+
+  it(
+    'compares exports and composables with the built declarations',
+    async () => {
+      const root = await fixtureRepository()
+      const vue = join(root, 'packages/vue')
+      const entry = (signature: string) => `
+      /** Panel state. */
+      export declare function useGhostPanel(${signature}): void
+      export declare const GhostPanel: object
+    `
+      await mkdir(join(vue, 'src'))
+      await writeFile(join(vue, 'src/index.ts'), entry('id: string'))
+      await writePackageCollection(root, {
+        directory: 'vue',
+        name: '@ghostvue/vue',
+      })
+      await writeWorkspaceCollection(root, packages)
+      const built = await readJsonObject(join(vue, 'dist/manifest.json'))
+      expect(built['composables']).toEqual([
+        {
+          name: 'useGhostPanel',
+          package: '@ghostvue/vue',
+          signature: 'useGhostPanel(id: string): void',
+          description: 'Panel state.',
+        },
+      ])
+
+      expect(await checkBuiltCollections(root, packages)).toEqual([
+        '@ghostvue/vue dist/index.d.ts is missing. Run pnpm build',
+      ])
+
+      await writeFile(join(vue, 'dist/index.d.ts'), entry('id: string'))
+      expect(await checkBuiltCollections(root, packages)).toEqual([])
+
+      await writeFile(
+        join(vue, 'dist/index.d.ts'),
+        `${entry('id: number')}
+      export declare const GhostNew: object
+      /** Helper. */
+      export declare function useNew(): void`,
+      )
+      expect(await checkBuiltCollections(root, packages)).toEqual([
+        '@ghostvue/vue ./dist/manifest.json does not list GhostNew, which dist/index.d.ts exports',
+        '@ghostvue/vue ./dist/manifest.json describes useGhostPanel differently than dist/index.d.ts',
+        '@ghostvue/vue ./dist/manifest.json does not list useNew, which dist/index.d.ts exports',
+      ])
+    },
+    ENTRY_READ_TIMEOUT,
+  )
+
+  it(
+    'refuses to write a composable without a description',
+    async () => {
+      const root = await fixtureRepository()
+      await mkdir(join(root, 'packages/vue/src'))
+      await writeFile(
+        join(root, 'packages/vue/src/index.ts'),
+        'export declare function useGhostPanel(): void',
+      )
+      expect(
+        await writePackageCollection(root, {
+          directory: 'vue',
+          name: '@ghostvue/vue',
+        }),
+      ).toContain(
+        'packages/vue/src/index.ts: useGhostPanel has no description; add a JSDoc comment',
+      )
+    },
+    ENTRY_READ_TIMEOUT,
+  )
 
   it('requires the ./manifest.json export on packages with manifests', async () => {
     const root = await fixtureRepository()

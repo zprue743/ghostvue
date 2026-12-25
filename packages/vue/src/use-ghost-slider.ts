@@ -158,20 +158,33 @@ function normalizeSeed(
  */
 export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   value: WritableComputedRef<GhostSliderValue>
+  /** Whether it has two thumbs. */
   isRange: ComputedRef<boolean>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
   orientation: ComputedRef<GhostSliderOrientation>
+  /** Text direction in use. */
   dir: ComputedRef<'ltr' | 'rtl'>
+  /** Lowest and highest value. */
   bounds: ComputedRef<{ min: number; max: number }>
   step: ComputedRef<number>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostSliderRootProps>
+  /** Attributes and listeners for the track. */
   trackProps: ComputedRef<GhostSliderTrackProps>
+  /** Attributes for the filled part of the track. */
   rangeProps: ComputedRef<GhostSliderRangeProps>
+  /** Attributes and listeners for each thumb. */
   thumbProps: ComputedRef<GhostSliderThumbProps[]>
+  /** Attributes for the hidden input of each thumb. */
   inputProps: ComputedRef<GhostSliderInputProps[]>
+  /** Sets the value of one thumb. */
   setThumbValue: (index: 0 | 1, next: number) => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
+  /** Moves focus to a thumb. */
   focusThumb: (index?: 0 | 1) => void
+  /** Removes focus from the focused thumb. */
   blurActiveThumb: () => void
 } {
   const isRange = computed(() => Boolean(toValue(options.range)))

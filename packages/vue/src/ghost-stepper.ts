@@ -181,6 +181,7 @@ export interface UseGhostStepperReturn<TStep extends GhostStepperStep> {
   readonly currentValue: ComputedRef<GhostStepperValue<TStep> | undefined>
   /** Index of the current step, or `-1`. */
   readonly currentIndex: ComputedRef<number>
+  /** The steps with their state, in order. */
   readonly items: ComputedRef<readonly GhostStepperStepContext<TStep>[]>
   /**
    * Moves to `value` when its step is navigable and not current. Returns
