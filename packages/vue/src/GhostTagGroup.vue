@@ -82,9 +82,10 @@ function trackFocus(event: FocusEvent): void {
 }
 
 function trackBlur(): void {
-  // Chromium also blurs a moved element. Only a blur that no move follows ends
-  // the focus, so this waits until the observer has run.
-  setTimeout(() => {
+  // Chromium also blurs a moved element. That move is complete when this runs,
+  // while a blur on purpose gets here before a later update can move the tag.
+  queueMicrotask(() => {
+    restoreMovedFocus(observer?.takeRecords() ?? [])
     if (!focused?.contains(focused.ownerDocument.activeElement)) focused = null
   })
 }

@@ -277,9 +277,9 @@ describe('GhostTagGroup', () => {
     await nextTick()
     expect(document.activeElement).toBe(button.element)
 
-    // Focus that the user took away does not come back.
+    // Focus that was taken away on purpose does not come back, not even when the
+    // tags move in the same turn.
     button.element.blur()
-    await new Promise((resolve) => setTimeout(resolve))
     ids.value = ['a', 'b', 'c']
     await nextTick()
     expect(document.activeElement).toBe(document.body)
