@@ -1,0 +1,255 @@
+/*
+ * Themed GhostNavigationMenu. Triggers and the links beside them look the same.
+ * In a panel only a plain list of links has a look; other content is the app's.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu) {
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    /* A panel with data-width="full" is as wide as this. */
+    position: relative;
+
+    /* It takes focus only when there is no trigger left to give it to. */
+    &:where(:focus) {
+      outline: none;
+    }
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu-list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ghost-space-gap-xs);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    &:where([data-orientation='vertical']) {
+      align-items: stretch;
+      flex-direction: column;
+      flex-wrap: nowrap;
+    }
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu-item) {
+    margin: 0;
+    min-inline-size: 0;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu-trigger,
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu-item > a,
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-navigation-menu-content
+      > ul
+      > li
+      > a
+  ) {
+    align-items: center;
+    appearance: none;
+    background-color: transparent;
+    border: var(--ghost-border-hairline-width) solid transparent;
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: inherit;
+    cursor: pointer;
+    display: flex;
+    font-family: var(--ghost-action-label-family);
+    font-size: var(--ghost-control-size-md-font);
+    font-weight: var(--ghost-action-label-weight);
+    gap: var(--ghost-space-gap-xs);
+    line-height: var(--ghost-action-label-line);
+    margin: 0;
+    min-block-size: var(--ghost-control-size-md-min);
+    padding-block: var(--ghost-control-size-md-padding-block);
+    padding-inline: var(--ghost-space-inset-sm);
+    text-align: start;
+    text-decoration: none;
+
+    &:where(:hover, [data-state='open']) {
+      background-color: color-mix(
+        in oklab,
+        var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
+        transparent
+      );
+    }
+
+    &:where([aria-current]:not([aria-current='false'])) {
+      font-weight: var(--ghost-type-weight-semibold);
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 0.35em;
+    }
+
+    &:where(:disabled) {
+      background-color: transparent;
+      cursor: not-allowed;
+      opacity: var(--ghost-action-disabled-opacity);
+    }
+
+    &:where(:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: max(
+        var(--ghost-control-size-md-min),
+        var(--ghost-control-touch-min)
+      );
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color var(--ghost-motion-duration-fast)
+        var(--ghost-motion-easing-standard);
+    }
+
+    @media (forced-colors: active) {
+      &:where([data-state='open']) {
+        border-color: Highlight;
+      }
+
+      &:where(:focus-visible) {
+        outline-color: Highlight;
+      }
+
+      &:where(:disabled) {
+        color: GrayText;
+        opacity: 1;
+      }
+    }
+  }
+
+  /* The chevron. Painted, so it adds nothing to the name of the button. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu-trigger
+  ) {
+    &::after {
+      background-color: currentColor;
+      block-size: var(--ghost-action-icon-size);
+      clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+      content: '';
+      flex: none;
+      forced-color-adjust: none;
+      inline-size: var(--ghost-action-icon-size);
+      margin-inline-start: auto;
+    }
+
+    &:where([data-state='open'])::after {
+      rotate: 180deg;
+    }
+
+    &:where([data-orientation='vertical']) {
+      inline-size: 100%;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::after {
+        transition: rotate var(--ghost-motion-duration-fast)
+          var(--ghost-motion-easing-standard);
+      }
+    }
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-navigation-menu-content
+  ) {
+    box-sizing: border-box;
+
+    & > :where(ul) {
+      display: grid;
+      gap: var(--ghost-space-gap-xs);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* In place: part of the page's flow, so nothing covers what is below. */
+    &:where([data-orientation='vertical']) {
+      padding-block: var(--ghost-space-inset-2xs);
+      padding-inline-start: var(--ghost-space-inset-sm);
+    }
+
+    &:where([data-orientation='horizontal']) {
+      background-color: var(--ghost-elevation-3-bg);
+      border: var(--ghost-border-hairline-width) solid
+        var(--ghost-elevation-3-border);
+      border-radius: var(--ghost-radius-lg);
+      box-shadow:
+        var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight);
+      /* Without a position, as on the server, it is below its trigger. */
+      left: var(--_ghost-navigation-menu-x, auto);
+      max-block-size: max(8rem, var(--_ghost-navigation-menu-space, 80vh));
+      max-inline-size: calc(100vw - 1rem);
+      min-inline-size: 12rem;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: var(--ghost-space-inset-xs);
+      position: absolute;
+      top: var(--_ghost-navigation-menu-y, auto);
+      z-index: 50;
+
+      &:where(:not([data-width='full'])) {
+        inline-size: max-content;
+      }
+
+      &:where([data-width='full']) {
+        inline-size: 100%;
+      }
+    }
+
+    /* The panel comes from the side where reading starts. */
+    &:where([data-orientation='horizontal'][data-state='open']) {
+      transition: opacity var(--ghost-motion-fade-duration)
+        var(--ghost-motion-easing-standard);
+
+      @starting-style {
+        opacity: 0;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition:
+          opacity var(--ghost-motion-duration-fast)
+            var(--ghost-motion-enter-easing),
+          translate var(--ghost-motion-duration-fast)
+            var(--ghost-motion-enter-easing);
+
+        @starting-style {
+          translate: -0.5rem 0;
+
+          &:where(:dir(rtl)) {
+            translate: 0.5rem 0;
+          }
+        }
+      }
+    }
+
+    &:where([data-orientation='horizontal'][data-state='closed']) {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--ghost-motion-fade-duration)
+        var(--ghost-motion-easing-standard);
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: opacity var(--ghost-motion-exit-duration)
+          var(--ghost-motion-exit-easing);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &:where([data-orientation='horizontal']) {
+        background-color: Canvas;
+        border-color: CanvasText;
+        box-shadow: none;
+        color: CanvasText;
+      }
+    }
+
+    /* An open panel lies over the page, so it never reaches paper. */
+    @media print {
+      &:where([data-orientation='horizontal']) {
+        display: none;
+      }
+    }
+  }
+}

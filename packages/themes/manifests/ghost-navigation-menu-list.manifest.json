@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostNavigationMenuList",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed list: a row that wraps, or a column when vertical.",
+  "summary": "Styled row or column of items.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "The items."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The element after mount; null before mount, and for a closed panel."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "list",
+        "description": "The ul element, with class ghost-navigation-menu-list."
+      }
+    ],
+    "states": [
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the items are in a row."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the items are stacked and panels open in place."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "list",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "navigation-menu/site-header",
+    "navigation-menu/full-width",
+    "navigation-menu/narrow-screen"
+  ],
+  "spec": {
+    "path": "docs/components/navigation-menu-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

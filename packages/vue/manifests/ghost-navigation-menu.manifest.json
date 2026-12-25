@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostNavigationMenu",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless disclosure navigation. One panel at most is open. It opens by click, keyboard and, for a mouse, hover, and the pointer can cross other triggers on its way to it. Links keep their role.",
+  "summary": "Site links in a row, some of which open a panel.",
+  "props": [
+    {
+      "name": "closeDelay",
+      "type": "number",
+      "default": 300,
+      "required": false,
+      "description": "Milliseconds after the pointer has left the trigger and panel before the\npanel closes.",
+      "deprecated": false
+    },
+    {
+      "name": "closeOnNavigate",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Closes the open panel when the user follows a link in the menu, or goes back\nor forward in history.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "The item that is open at first when `modelValue` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "The `value` of the open item. `undefined` means that none is open.",
+      "deprecated": false
+    },
+    {
+      "name": "openDelay",
+      "type": "number",
+      "default": 100,
+      "required": false,
+      "description": "Milliseconds the pointer rests on a trigger before its panel opens, also\nwhen another panel is open.",
+      "deprecated": false
+    },
+    {
+      "name": "openOnHover",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Whether a mouse opens panels by hovering. No effect when `vertical`.",
+      "deprecated": false
+    },
+    {
+      "name": "orientation",
+      "type": "GhostNavigationMenuOrientation",
+      "default": "horizontal",
+      "required": false,
+      "description": "`vertical` opens panels in place, below their trigger, by click only.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "One GhostNavigationMenuList."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The nav element, with class ghost-navigation-menu."
+      }
+    ],
+    "states": [
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the items are in a row."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the items are stacked and panels open in place."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "navigation",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "navigation-menu/headless"
+  ],
+  "spec": {
+    "path": "docs/components/navigation-menu-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -1263,6 +1263,30 @@ GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that sa
 
 Related: [./components/carousel.md#accessibility](./components/carousel.md#accessibility)
 
+## GHOST222
+
+**Warning:** GhostNavigationMenu has no name
+
+This page has more than one navigation landmark, and GhostNavigationMenu has no accessible name to tell them apart. Pass aria-label or aria-labelledby, such as "Main".
+
+Related: [./components/navigation-menu.md#accessibility](./components/navigation-menu.md#accessibility)
+
+## GHOST223
+
+**Warning:** GhostNavigationMenuTrigger without content
+
+The GhostNavigationMenuItem with the value {value} has a trigger but no GhostNavigationMenuContent, so the button opens nothing. Add the content after the trigger, or use a link instead of the trigger.
+
+Related: [./components/navigation-menu.md#basic-use](./components/navigation-menu.md#basic-use)
+
+## GHOST224
+
+**Warning:** GhostNavigationMenuItem value missing or repeated
+
+A GhostNavigationMenuItem with a trigger has the value {value}, which is missing or used twice. Give each of these items a value of its own. Without one its panel does not open, and of two with the same value only the first does.
+
+Related: [./components/navigation-menu.md#basic-use](./components/navigation-menu.md#basic-use)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230

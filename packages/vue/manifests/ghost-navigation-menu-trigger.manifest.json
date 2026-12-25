@@ -1,0 +1,125 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostNavigationMenuTrigger",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Native button of GhostNavigationMenuItem with aria-expanded. It is never a link: a section's own page is a link in the panel.",
+  "summary": "The button that opens the panel of an item.",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables the button. An open panel closes.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the panel of this trigger is open."
+        }
+      ],
+      "description": "The name of the section. The slot props tell whether its panel is open."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The element after mount; null before mount, and for a closed panel."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The button, with class ghost-navigation-menu-trigger."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on data-state while its panel is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on data-state while its panel is closed."
+      },
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the items are in a row."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the items are stacked and panels open in place."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+    "keyboard": {
+      "Enter": "Opens or closes the panel. Focus stays on the trigger.",
+      "Space": "Opens or closes the panel. Focus stays on the trigger.",
+      "Tab": "Moves to the first link of the open panel, or to the next item."
+    },
+    "requiredAriaAttributes": [
+      "aria-expanded"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-navigation-menu.spec.ts",
+              "title": "GhostNavigationMenu @component:GhostNavigationMenu › keyboard: Enter and Space toggle, and Tab walks through the open panel @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-navigation-menu.spec.ts",
+              "title": "GhostNavigationMenu @component:GhostNavigationMenu › keyboard: Enter and Space toggle, and Tab walks through the open panel @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-navigation-menu.spec.ts",
+              "title": "GhostNavigationMenu @component:GhostNavigationMenu › keyboard: Enter and Space toggle, and Tab walks through the open panel @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "navigation-menu/headless"
+  ],
+  "spec": {
+    "path": "docs/components/navigation-menu-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
