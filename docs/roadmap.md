@@ -281,6 +281,7 @@ build order, not package boundaries.
 `GhostSeparator`,
 `GhostSkeleton`,
 `GhostSlider`,
+`GhostSparkline`,
 `GhostSpinner`,
 `GhostStepper`,
 `GhostSubmenu`,

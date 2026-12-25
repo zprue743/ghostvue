@@ -256,6 +256,9 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST170–GHOST179: Form and date components
       // Reserved range GHOST190–GHOST209: Choice and editing components
       | 'GHOST190'
+      // Reserved range GHOST230–GHOST259: Small and single-purpose charts
+      | 'GHOST230'
+      | 'GHOST231'
     >()
   })
 

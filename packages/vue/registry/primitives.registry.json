@@ -77,7 +77,8 @@
     "diff",
     "navigation-shell",
     "icon",
-    "tag"
+    "tag",
+    "sparkline"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

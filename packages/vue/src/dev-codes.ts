@@ -843,6 +843,21 @@ export const ghostCodes = {
       'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
     relatedDocs: './components/tag.md#keyboard-and-screen-readers',
   },
+  // Reserved range GHOST230–GHOST259: Small and single-purpose charts
+  GHOST230: {
+    level: 'warn',
+    title: 'GhostSparkline value is not a finite number',
+    message:
+      'GhostSparkline values[{position}] is {value}, which is not a finite number, so it is treated as missing. Pass null for a missing value. Only the first such value is reported.',
+    relatedDocs: './components/sparkline.md#missing-values',
+  },
+  GHOST231: {
+    level: 'warn',
+    title: 'GhostSparkline valueDomain ignored',
+    message:
+      'GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.',
+    relatedDocs: './components/sparkline.md#compare',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -930,6 +945,12 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     component: 'Choice and editing components',
     first: 'GHOST190',
     last: 'GHOST209',
+  },
+  // Sparkline, bullet, pie, scatter, heatmap and combo charts.
+  {
+    component: 'Small and single-purpose charts',
+    first: 'GHOST230',
+    last: 'GHOST259',
   },
 ]
 

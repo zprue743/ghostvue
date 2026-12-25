@@ -955,3 +955,21 @@ GhostTagGroup has no accessible name, so screen readers announce an unnamed list
 
 Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
 
+<!-- Reserved range GHOST230–GHOST259: Small and single-purpose charts -->
+
+## GHOST230
+
+**Warning:** GhostSparkline value is not a finite number
+
+GhostSparkline values[{position}] is {value}, which is not a finite number, so it is treated as missing. Pass null for a missing value. Only the first such value is reported.
+
+Related: [./components/sparkline.md#missing-values](./components/sparkline.md#missing-values)
+
+## GHOST231
+
+**Warning:** GhostSparkline valueDomain ignored
+
+GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.
+
+Related: [./components/sparkline.md#compare](./components/sparkline.md#compare)
+

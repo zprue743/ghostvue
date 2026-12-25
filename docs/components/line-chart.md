@@ -489,8 +489,8 @@ lost with the space:
   read it off the line.
 
 Keep the chart at least 12rem wide, so two point labels fit. For a line inside
-a sentence or a table cell, use text or a drawing of your own: this chart is
-too large for that.
+a tile, a sentence or a table cell, use a [sparkline](./sparkline.md): it has no
+axes and no Tab stop.
 
 ## Pointer, touch and screen readers {#pointer}
 

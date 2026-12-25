@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostSparkline",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless trend line at the size of a word: one line over a plain list of values, with no axes, no Tab stop and no interaction. Missing values leave a gap and are never drawn as 0. A generated text summary with the first, last, lowest and highest value is its accessible name. CSS sizes it, and it takes the text color around it.",
+  "summary": "Word-sized trend line with a text summary as its name.",
+  "props": [
+    {
+      "name": "dir",
+      "type": "LineChartDirection",
+      "required": false,
+      "description": "The first value is on the left, or on the right in `rtl`. When omitted,\nread from the computed `direction` once after mount.",
+      "deprecated": false
+    },
+    {
+      "name": "formatValue",
+      "type": "((value: number) => string)",
+      "required": false,
+      "description": "Text for the values in the summary. When omitted, `Intl.NumberFormat`\nwith `locale`.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "What the trend shows. Starts the accessible name.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "default": "en-US",
+      "required": false,
+      "description": "Locale of the default formatter.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostSparklineMessages>",
+      "required": false,
+      "description": "Text overrides, merged over the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "valueDomain",
+      "type": "readonly [number, number]",
+      "required": false,
+      "description": "Bottom and top of the drawing. When omitted, the smallest and largest\nvalue, extended to include 0. Pass it to compare several sparklines.",
+      "deprecated": false
+    },
+    {
+      "name": "values",
+      "type": "readonly (null | number | undefined)[]",
+      "required": true,
+      "description": "The values in order, evenly spaced. `null` and `undefined` are missing\nvalues, which leave a gap in the line.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The image, with the summary as its accessible name."
+      },
+      {
+        "name": "drawing",
+        "description": "The svg, hidden from assistive technology. 96 by 24 pixels until CSS sizes it."
+      },
+      {
+        "name": "line",
+        "description": "One path for each run of values without a gap."
+      },
+      {
+        "name": "point",
+        "description": "A dot for a value with no measured value on either side."
+      }
+    ],
+    "states": [
+      {
+        "name": "data-empty",
+        "description": "On the root: no value is measured, so nothing is drawn."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "img",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "sparkline/tiles",
+    "sparkline/table"
+  ],
+  "spec": {
+    "path": "docs/components/sparkline-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions P1–P4 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation."
+  }
+}
