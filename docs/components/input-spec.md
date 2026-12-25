@@ -46,6 +46,11 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed 2026-12-25, not implemented):** a fix for typing with an input
+> method when the app changes the text, and the reasons for adding no clear button,
+> counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
+> Everything above that section describes what ships today.
+
 ## Purpose and user problems
 
 `GhostInput` is the foundational single-line text control. It keeps native
@@ -457,3 +462,67 @@ None blocking.
 - **GhostTextarea.** A separate primitive. No shared form-control helper is
   introduced here.
 - **GhostNumberInput.** Native `type="number"` is out of this union.
+
+## Composition and extras (proposed) {#input-composition-amendment}
+
+> **Proposed 2026-12-25, not approved and not implemented.** One fix and no new API.
+
+### Typing with an input method {#input-composition}
+
+People who write Japanese, Chinese or Korean, and many who use a phone keyboard, build a
+word in steps before it is final. During that time the browser owns the text in the
+field.
+
+Today the component writes the model back after every `input` event, also during such a
+composition. That is harmless while the parent stores the text as it is. When the parent
+changes it, the write breaks the composition. Checked in Chromium with a parent that
+stores uppercase text: composing "kan" leaves `KKAKANKAN` in the field. With a parent
+that limits the length, the composition is cut off.
+
+- **While composing, the component does not write to the field,** neither after an
+  `input` event nor because `modelValue` changed. The model still updates on each
+  `input` event, so a counter or a search stays live.
+- **When composition ends,** the field shows the model once, by the existing rule for a
+  parent that changed or ignored the value, and keeps the caret where possible. The
+  parent above ends with `KAN`.
+- If the field loses focus or is reset before the browser reports the end, the same single
+  update happens then.
+- Outside a composition nothing changes.
+
+`GhostPasswordInput` and `GhostInputGroup`, both proposed, build on this input and get the
+fix. `GhostTextarea` has its own contract.
+
+### Not added {#input-not-added}
+
+| Request           | Why not, and what to use                                                                                                                                                                                                                                                                                                                                                               |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clear button      | The approved [clearable search recipe](/specs/input-group#value-and-the-clear-action) and the proposed input group cover it. The model belongs to the app, so a prop would only hide one line.                                                                                                                                                                                         |
+| Character counter | A `GhostInputGroupText` that shows the length of the model, such as "12 of 80", is read with the field. Announce the rest only near the limit, in a separate polite status, never on every key. The guide gets this example. Prefer a message over a native `maxlength`, which silently cuts pasted text.                                                                              |
+| Loading           | The work belongs to the app. Put a `GhostSpinner` in the input group. Do not disable the field while loading, because that drops focus.                                                                                                                                                                                                                                                |
+| Input mask        | A mask rewrites the text on every key. That fights with paste, deleting in the middle, input methods and screen readers, and needs rules per country. Accept what people type and format it on `change`, when they leave the field. Numbers have `GhostNumberInput` and dates the date picker; one-time codes have a proposed `GhostPinInput`. Revisit it for a case that none covers. |
+| Textarea sizing   | Part of the [textarea](/specs/textarea) contract.                                                                                                                                                                                                                                                                                                                                      |
+
+### Tests {#input-composition-tests}
+
+| Must hold                                                 | Broken if                                         | Evidence                                                                                 |
+| --------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| A changed or shortened model does not disturb composition | "kan" ends as `KKAKANKAN`                         | Chromium with real composition events, parents that uppercase, shorten, reject and delay |
+| The model updates during composition                      | The counter stands still until the word is final  | The same test, reading the emitted values                                                |
+| The final text is the parent's                            | The field keeps `kan` while the model holds `KAN` | The same test, value and caret after the end                                             |
+| A reset or blur in the middle leaves no stale state       | The next typed letter is not reconciled           | Vue test with synthetic events, with the last `input` before and after `compositionend`  |
+| Ordinary typing, caret and refused input behave as before | Any change outside a composition                  | Existing tests, unchanged                                                                |
+| The counter recipe is quiet and correct                   | Each key is announced                             | Browser: description, status text at the limit, axe                                      |
+
+An input method on a real Windows, macOS and Android keyboard is a manual check before
+`stable`.
+
+### Compatibility {#input-composition-compatibility}
+
+A patch Changeset for `@ghostvue/vue`. No API changes. During a composition the field can
+differ from the model for a moment, which is the point of the fix. Two examples are added
+to the Input guide: the counter, and formatting on `change`.
+
+### Decisions for approval {#input-composition-decisions}
+
+1. Fix composition.
+2. Add no props to `GhostInput`. A mask is declined for now.

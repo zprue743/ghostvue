@@ -46,6 +46,11 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed 2026-12-25, not implemented):** steps that never move the wrong
+> way, a choice to keep out-of-range numbers, your own stepper icons, and hold to
+> repeat. See [Range and steppers](#number-input-amendment). Everything above that
+> section describes what ships today.
+
 ## Purpose and user problems
 
 `GhostNumberInput` is a locale-aware numeric spinbutton for forms and DataTable
@@ -368,3 +373,117 @@ Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 None blocking. Uses existing `data-part` / `data-state` hooks, not a new
 styling-hooks contract.
+
+## Range and steppers (proposed) {#number-input-amendment}
+
+> **Proposed 2026-12-25, not approved and not implemented.** Each part can be approved or
+> declined by itself. Where a part differs from the text above, it replaces it once it
+> ships.
+
+| Part                                                        | What changes for a user                                        | New public API                    |
+| ----------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------- |
+| [Steps keep their direction](#number-input-direction) (fix) | Increase never lowers a number                                 | None                              |
+| [Out-of-range numbers](#number-input-out-of-range)          | A typed 150 can stay and be explained, not silently become 100 | `outOfRange`                      |
+| [Stepper icons](#number-input-stepper-slots)                | The buttons can match the app's icons                          | `decrement` and `increment` slots |
+| [Hold to repeat](#number-input-hold)                        | Holding a button keeps stepping                                | None                              |
+
+### Steps keep their direction {#number-input-direction}
+
+A supplied value may be outside the bounds until an edit or a step. Today a step then
+clamps it, whatever the direction: with `max` `100` and a value of `150`, Increase gives
+`100`.
+
+- A step toward the range lands on the nearest bound: Decrease gives `100`.
+- A step away from the range does nothing, for the button, the arrow and Page keys, and
+  the exposed methods. Its button is disabled, as at the bound itself.
+- `Home` and `End` still jump to the bounds.
+
+### Out-of-range numbers {#number-input-out-of-range}
+
+| Prop         | Type                | Default   |
+| ------------ | ------------------- | --------- |
+| `outOfRange` | `'clamp' \| 'keep'` | `'clamp'` |
+
+It decides what blur and `Enter` do with a typed number beyond `min` or `max`.
+
+- **`'clamp'`** is today's behavior: the nearest bound is committed. It fits a page size,
+  where any valid number will do.
+- **`'keep'`** commits the number as typed. It fits an amount or a quantity, where a changed
+  number is a wrong answer that the user may not notice.
+- **With `'keep'` the app must say what is wrong.** The number is emitted and submitted, and
+  the component does not mark itself invalid. A `GhostForm` schema or `invalid` with a
+  `GhostFieldError` does that, in the app's words.
+- `min` and `max` keep their other jobs: `aria-valuemin`, `aria-valuemax`, `Home`, `End` and
+  the end of stepping. A pending draft is committed first, as today, so typing 150 and
+  pressing `ArrowUp` keeps 150. `aria-valuenow` is then 150 with an `aria-valuemax` of
+  100, as for a supplied value outside the bounds today.
+- An empty field still commits `null`, and text that is not a number still reverts.
+- `useGhostNumberInput` takes the same option.
+
+### Stepper icons {#number-input-stepper-slots}
+
+```vue
+<GhostNumberInput v-model="seats" aria-label="Seats">
+  <template #decrement><MinusIcon /></template>
+  <template #increment><PlusIcon /></template>
+</GhostNumberInput>
+```
+
+- Each slot replaces the `−` or `+` inside the button. The button itself, its behavior and
+  its position stay with the component. There are no slot props.
+- The name is still `decrementLabel` or `incrementLabel`, so an icon needs no text.
+- The themed wrapper passes both slots on. The slot must not contain a button or link.
+
+This replaces the non-goal "No custom increment/decrement slot API in v1".
+
+### Hold to repeat {#number-input-hold}
+
+Holding an arrow key already repeats. Holding a button steps once, on release.
+
+- A short press is unchanged: one step on `click`.
+- After 500 ms of holding with the primary pointer button, the control steps, and then
+  again every 75 ms. The `click` that ends a hold adds no step.
+- It stops on release, when the pointer is canceled or leaves the button, when the window
+  loses focus, when the control becomes disabled or read-only, on unmount, and as soon as
+  a step changes nothing, for example at a bound or when the parent refuses the value.
+- Each step emits as a key step does. An app that saves on every change should wait for a
+  pause, which it already needs for a held arrow key.
+- On touch screens a hold does not open the context menu or select text.
+- There is no prop, and the timing cannot be configured. The composable's
+  `decrementProps` and `incrementProps` carry the handlers, so it works there too.
+
+### Not added {#number-input-not-added}
+
+- **Mouse wheel.** People scroll a page with the pointer over a field and change a number
+  without noticing. An app that wants it listens to `@wheel` on the component and calls
+  the exposed `increment()` and `decrement()` while the field has focus.
+- **Snapping typed numbers to `step`.** Same concern as clamping: it changes an answer.
+  A schema can check it.
+- **`name` and `form` as declared props.** They already work as attributes.
+
+### Tests {#number-input-amendment-tests}
+
+| Must hold                                                | Broken if                                               | Evidence                                                                               |
+| -------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| No step moves a value against its direction              | Value 150, `max` 100, Increase gives 100                | Vue tests for buttons, keys and methods at both bounds                                 |
+| `'keep'` commits once and exactly                        | 150 is emitted as 100, or twice                         | Vue tests: blur, `Enter`, a draft before a step, a decimal comma, `null`               |
+| A parent that refuses the number gets its own value back | The field shows 150 while the model holds 20            | Vue test, controlled                                                                   |
+| A kept number is explained                               | The form submits 150 without a message                  | Browser with `GhostForm`: `aria-invalid`, description, focus after submit              |
+| Without the prop nothing changes                         | A default field stops clamping                          | Existing tests, unchanged                                                              |
+| A hold steps to the bound and stops                      | It goes on after release, cancel, disable or unmount    | Browser with a held pointer and a controlled clock, mouse and touch, with custom icons |
+| A short press is one step                                | A press of 600 ms steps once more on release            | The same test, counting emitted values                                                 |
+| Custom icons keep the button's name                      | The button is announced as an image                     | Browser, role and name, axe                                                            |
+| Keys, an external `form` and reset work as before        | Holding steals focus from the field or submits the form | Existing keyboard and owner-form tests                                                 |
+
+### Compatibility {#number-input-amendment-compatibility}
+
+Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. Two things change without
+opting in: a step away from the range does nothing, and a long press repeats. The headless
+component is at 4.51 of 5.10 kB, so the parts are expected to fit its own budget. The
+package total has to be raised together with the other `0.9.0` work.
+
+### Decisions for approval {#number-input-amendment-decisions}
+
+1. `outOfRange="keep"`, with clamping as the default.
+2. Two slots for the icons.
+3. Holding a button repeats for everyone, without a prop.
