@@ -2,7 +2,7 @@ import { copyFile, mkdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import * as esbuild from 'esbuild'
+import { bundleBrowserDefine, bundleNodeDefine } from './lib/define-bundles.js'
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const tokenFiles = [
@@ -14,17 +14,12 @@ const tokenFiles = [
   'semantic.spacious.json',
 ]
 
-await esbuild.build({
-  entryPoints: [resolve(packageRoot, 'scripts/lib/define-bundle-entry.js')],
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  target: 'node22',
-  outfile: resolve(packageRoot, 'dist/define.js'),
-  // culori stays a devDependency; bundling inlines it into dist/define.js for packed consumers.
-  sourcemap: false,
-  logLevel: 'warning',
-})
+await Promise.all([
+  bundleNodeDefine({ outfile: resolve(packageRoot, 'dist/define.js') }),
+  bundleBrowserDefine({
+    outfile: resolve(packageRoot, 'dist/define-browser.js'),
+  }),
+])
 
 const tokensDir = resolve(packageRoot, 'dist/tokens')
 await mkdir(tokensDir, { recursive: true })

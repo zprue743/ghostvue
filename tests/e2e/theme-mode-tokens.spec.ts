@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { compileThemeTokens } from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import {
   builtInPaletteSheets,
   defineTheme,
