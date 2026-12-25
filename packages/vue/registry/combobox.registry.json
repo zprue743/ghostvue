@@ -10,7 +10,7 @@
     "sidebarLabel": "Combobox"
   },
   "vueBarrel": [
-    "export { default as GhostCombobox } from './GhostCombobox.vue'",
+    "export { GhostCombobox } from './ghost-combobox-component'",
     "export { default as GhostComboboxInput } from './GhostComboboxInput.vue'",
     "export { default as GhostComboboxTrigger } from './GhostComboboxTrigger.vue'",
     "export { default as GhostComboboxContent } from './GhostComboboxContent.vue'",
@@ -19,7 +19,7 @@
     "export { default as GhostComboboxLabel } from './GhostComboboxLabel.vue'",
     "export { default as GhostComboboxEmpty } from './GhostComboboxEmpty.vue'",
     "export { useGhostCombobox, useGhostComboboxAsyncSearch, type GhostComboboxRootProps } from './use-ghost-combobox'",
-    "export type {\n  GhostComboboxContentElement,\n  GhostComboboxContentExposed,\n  GhostComboboxContext,\n  GhostComboboxEmptyElement,\n  GhostComboboxFlipOptions,\n  GhostComboboxGroupElement,\n  GhostComboboxInputElement,\n  GhostComboboxInputExposed,\n  GhostComboboxLabelElement,\n  GhostComboboxMessages,\n  GhostComboboxOffsetOptions,\n  GhostComboboxOptionElement,\n  GhostComboboxOptionExposed,\n  GhostComboboxPlacement,\n  GhostComboboxSearchPayload,\n  GhostComboboxShiftOptions,\n  GhostComboboxStrategy,\n  GhostComboboxTriggerElement,\n  GhostComboboxTriggerExposed,\n  GhostComboboxValue,\n  GhostComboboxExposed,\n  UseGhostComboboxOptions,\n} from './ghost-combobox'"
+    "export type {\n  GhostComboboxContentElement,\n  GhostComboboxContentExposed,\n  GhostComboboxContext,\n  GhostComboboxEmptyElement,\n  GhostComboboxFlipOptions,\n  GhostComboboxGroupElement,\n  GhostComboboxInputElement,\n  GhostComboboxInputExposed,\n  GhostComboboxLabelElement,\n  GhostComboboxMessages,\n  GhostComboboxModelValue,\n  GhostComboboxOffsetOptions,\n  GhostComboboxOptionElement,\n  GhostComboboxOptionExposed,\n  GhostComboboxPlacement,\n  GhostComboboxSearchPayload,\n  GhostComboboxShiftOptions,\n  GhostComboboxStrategy,\n  GhostComboboxTriggerElement,\n  GhostComboboxTriggerExposed,\n  GhostComboboxValue,\n  GhostComboboxExposed,\n  UseGhostComboboxOptions,\n} from './ghost-combobox'"
   ],
   "themesBarrel": [
     "export { GhostCombobox, type GhostComboboxExposed } from './ghost-combobox'",

@@ -1,7 +1,7 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { compileThemeTokens } from './lib/compile-tokens.js'
+import { compileThemeTokens } from './lib/token-files.js'
 import {
   evaluateContrast,
   evaluateSoftContrast,

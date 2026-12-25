@@ -143,7 +143,7 @@ The mode decides the model type, so a consumer never narrows a union by hand:
   `enableRowSelection`: it only ever selects several rows, so there is no mode to
   choose.
 - **Checked by.** Strict-template fixtures (`ModelUnions.vue`,
-  `ModelNarrowing.vue`). `Combobox`, `Tree`, `Accordion`, `ToggleGroup`,
+  `ModelNarrowing.vue`). `Tree`, `Accordion`, `ToggleGroup`,
   `Calendar` and `DatePicker` still emit wide unions and need rows there.
 - **Migration.** Narrow what the control emits and keep accepting the wider prop
   type, as `GhostSlider` does. A consumer who bound a wide ref then still
