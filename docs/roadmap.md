@@ -54,13 +54,19 @@ menus, and overlays.
 
 ## In development
 
-0.9.0, and the rest of the work before 1.0, improves, polishes, and hardens
-the components and themes GhostVue already has. A few new components join when
-apps built on GhostVue need them.
+0.9.0 works through the
+[product audit](https://github.com/zprue743/ghostvue/issues/1061), in this
+order:
 
-The contents of 0.9.0 are not decided yet. The
-[product audit](https://github.com/zprue743/ghostvue/issues/1061) lists the
-candidates.
+- **Fixes first**: the audit's correctness, accessibility, and theme bugs in
+  the components GhostVue already has.
+- **New components and packages** from the audit. Each one starts as a written
+  contract under the [component gate](./contributing/component-gate.md), is
+  built only after a maintainer approves that contract, and ships as
+  experimental.
+
+A candidate in the audit is not a promise for 0.9.0: one that is not approved
+or not ready stays out of the release.
 
 ## Component implementation history
 
