@@ -39,6 +39,8 @@ const panel = {
   warnings: ['GHOST001', 'GHOST002'],
 }
 
+const wrapped = { name: 'GhostPanel', package: '@ghostvue/vue' }
+
 const check = (manifest: Record<string, unknown>) =>
   validateBehaviorRecords([{ file: 'panel.json', manifest }], sources)
 
@@ -63,9 +65,22 @@ describe('behavior records', () => {
       check({
         name: 'GhostPanel',
         package: '@ghostvue/themes',
-        relations: { wraps: 'GhostPanel' },
+        relations: { wraps: wrapped },
       }),
     ).toEqual([])
+  })
+
+  it('checks what a themed manifest records against the wrapped component', () => {
+    const themed = {
+      ...panel,
+      package: '@ghostvue/themes',
+      relations: { wraps: wrapped },
+    }
+
+    expect(check(themed)).toEqual([])
+    expect(check({ ...themed, warnings: [] })).toEqual(
+      check({ ...panel, warnings: [] }),
+    )
   })
 
   it('rejects a code that is not in the public list', () => {

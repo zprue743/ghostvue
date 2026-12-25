@@ -24,9 +24,9 @@ const CODE = /GHOST\d{3}/g
 
 const withoutComments = (source) =>
   source
-    .replaceAll(/<!--[\s\S]*?-->/g, '')
-    .replaceAll(/\/\*[\s\S]*?\*\//g, '')
-    .replaceAll(/^\s*\/\/.*$/gm, '')
+    .replaceAll(/<!--[\s\S]*?-->/g, ' ')
+    .replaceAll(/\/\*[\s\S]*?\*\//g, ' ')
+    .replaceAll(/^\s*\/\/.*$/gm, ' ')
 
 function readModule(file, source, files) {
   // The catalog names every code, so only its readers count.
@@ -126,7 +126,7 @@ function validateSetup({ providers, portal }, reached, { exported }) {
 export function validateBehaviorRecords(entries, sources) {
   return entries.flatMap(({ file, manifest }) => {
     const { name, package: packageName, relations, setup, warnings } = manifest
-    const headless = relations?.wraps ?? name
+    const headless = relations?.wraps?.name ?? name
     const reached = reachableModules(`${headless}.vue`, sources.modules)
     return [
       ...(packageName === HEADLESS_PACKAGE
