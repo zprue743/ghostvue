@@ -80,6 +80,10 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
     await form.getByRole('textbox').fill('2026-01-09')
     await form.getByRole('textbox').press('Tab')
   },
+  async GhostDateTimePicker(form) {
+    await form.getByRole('textbox', { name: 'Date' }).fill('2026-01-09')
+    await form.getByRole('textbox', { name: 'Date' }).press('Enter')
+  },
   async GhostEditable(form) {
     await form.locator('[data-part=trigger]').click()
     await form.getByRole('textbox').fill('c')

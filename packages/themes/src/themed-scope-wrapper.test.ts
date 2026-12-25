@@ -3,10 +3,11 @@ import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, type Component, type VNode } from 'vue'
 
-import { GhostForm } from '@ghostvue/vue'
+import { GhostForm, parseZonedDateTime } from '@ghostvue/vue'
 
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
+import { GhostDateTimePicker } from './ghost-date-time-picker'
 import { GhostPromptComposer } from './ghost-prompt-composer'
 import { GhostInputGroup } from './ghost-input-group'
 import {
@@ -54,6 +55,8 @@ const bypassAllowlist: Record<string, string> = {
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
   './ghost-date-picker-content.ts':
     'The scope node wraps the content slot inside the portaled content root, which forwards the scope id itself.',
+  './ghost-date-time-picker.ts':
+    'The headless root renders no element, so there is no inner root for `class` or the scope id.',
   './ghost-time-picker.ts':
     'The headless root renders no element, so there is no inner root for `class` or the scope id.',
 }
@@ -199,6 +202,20 @@ function insideFormWithError(child: () => VNode): VNode {
   )
 }
 
+/** The choice renders nothing unless the time occurs twice. */
+function insideRepeatedTime(child: () => VNode): VNode {
+  return h(
+    GhostDateTimePicker,
+    {
+      timeZone: 'America/Chicago',
+      defaultValue: parseZonedDateTime(
+        '2027-11-07T01:30:00-06:00[America/Chicago]',
+      ),
+    },
+    child,
+  )
+}
+
 /**
  * Mount context for wrappers that need required props or a parent. A wrapper
  * not listed here mounts with no props; a required prop it lacks fails the
@@ -218,6 +235,7 @@ const mountContext: Record<
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
   GhostDiff: { props: { before: 'a', after: 'b' } },
+  GhostDateTimePickerOccurrence: { wrap: insideRepeatedTime },
   GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },

@@ -2,6 +2,7 @@ import { h, type Component, type FunctionalComponent } from 'vue'
 
 import {
   CalendarDate,
+  CalendarDateTime,
   GhostButton,
   GhostCheckbox,
   GhostCheckboxCard,
@@ -12,6 +13,7 @@ import {
   GhostComboboxOption,
   GhostDatePicker,
   GhostDatePickerInput,
+  GhostDateTimePicker,
   GhostEditable,
   GhostFileUpload,
   GhostFileUploadTrigger,
@@ -134,6 +136,15 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
   GhostCheckboxGroup: group(GhostCheckboxGroup, GhostCheckbox, 'group'),
   GhostCombobox: combobox,
   GhostDatePicker: datePicker,
+  GhostDateTimePicker: {
+    component: GhostDateTimePicker as Component,
+    initial: new CalendarDateTime(2026, 1, 1, 9),
+    other: new CalendarDateTime(2026, 1, 2, 9),
+    children: () => [
+      h(GhostDatePickerInput, { 'aria-label': 'Date' }),
+      h(GhostTimePickerInput, { 'aria-label': 'Time' }),
+    ],
+  },
   GhostEditable: {
     component: GhostEditable,
     props: { label: 'Control' },

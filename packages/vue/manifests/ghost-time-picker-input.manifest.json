@@ -70,7 +70,8 @@
     "providers": [
       {
         "names": [
-          "GhostTimePicker"
+          "GhostTimePicker",
+          "GhostDateTimePicker"
         ],
         "required": true,
         "description": "Time value, open state and limits."

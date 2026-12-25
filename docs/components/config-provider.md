@@ -61,7 +61,7 @@ const messages: GhostConfigMessages = {
 </template>
 ```
 
-A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `citation`, `codeBlock`, `combobox`, `commandPalette`, `copyButton`, `diff`, `editable`, `fileUpload`, `formErrorSummary`, `gantt`, `lineChart`, `passwordInput`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `tagsInput`, `timePicker`, `toolCall` and `transfer`.
+A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `citation`, `codeBlock`, `combobox`, `commandPalette`, `copyButton`, `dateTimePicker`, `diff`, `editable`, `fileUpload`, `formErrorSummary`, `gantt`, `lineChart`, `passwordInput`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `tagsInput`, `timePicker`, `toolCall` and `transfer`.
 
 Strings merge one by one. A nested provider or a component that sets one member
 keeps the others, and a member you leave out stays in English. Components that
@@ -121,7 +121,7 @@ renders overlays inline.
 
 | Field         | Read by                                                                                                       | Default without a provider                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `locale`      | Bar chart, Calendar, Date picker, Gantt, Line chart, Scheduler, Time picker                                   | `'en-US'`                                                   |
+| `locale`      | Bar chart, Calendar, Date picker, Date-time picker, Gantt, Line chart, Scheduler, Time picker                 | `'en-US'`                                                   |
 | `locale`      | Number input                                                                                                  | The runtime's locale                                        |
 | `dir`         | Bar chart, Line chart, Slider and Tree, until they mount                                                      | `'ltr'`                                                     |
 | `dir`         | Every overlay below, on the surface it teleports                                                              | No attribute: the surface takes the direction of its target |

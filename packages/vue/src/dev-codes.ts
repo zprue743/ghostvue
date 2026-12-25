@@ -919,6 +919,20 @@ export const ghostCodes = {
       'GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.',
     relatedDocs: './components/time-picker.md#api',
   },
+  GHOST176: {
+    level: 'warn',
+    title: 'Repeated time without a choice',
+    message:
+      '{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.',
+    relatedDocs: './components/date-time-picker.md#clock-changes',
+  },
+  GHOST177: {
+    level: 'warn',
+    title: 'GhostDateTimePicker misconfigured',
+    message:
+      'GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.',
+    relatedDocs: './components/date-time-picker.md#api',
+  },
   // Reserved range GHOST180–GHOST189: AI chat components
   GHOST180: {
     level: 'warn',

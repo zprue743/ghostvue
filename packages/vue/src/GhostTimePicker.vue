@@ -220,6 +220,7 @@ const ownErrors = computed(() =>
 
 provide(ghostTimePickerContextKey, {
   ...picker,
+  canRevert: picker.pending,
   contentId,
   errorId,
   form: computed(() => props.form),

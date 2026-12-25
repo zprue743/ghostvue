@@ -7,8 +7,9 @@ headless use.
 
 <GhostExample id="time-picker/basic" />
 
-Use it for one time of day. For a date, use [`GhostDatePicker`](./date-picker.md).
-It does not take durations or seconds.
+Use it for one time of day. For a date, use [`GhostDatePicker`](./date-picker.md),
+and for both as one value [`GhostDateTimePicker`](./date-time-picker.md). It does not
+take durations or seconds.
 
 Importing from `@ghostvue/themes` loads every style the picker needs. If you import
 from `@ghostvue/themes/components`, also import a palette,

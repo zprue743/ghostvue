@@ -20,6 +20,7 @@ import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
+import type { GhostDateTimePickerMessages } from './ghost-date-time-picker'
 import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
@@ -68,6 +69,7 @@ export interface GhostConfigMessages {
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
   copyButton?: Partial<GhostCopyButtonMessages> | undefined
+  dateTimePicker?: Partial<GhostDateTimePickerMessages> | undefined
   diff?: Partial<GhostDiffMessages> | undefined
   editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined

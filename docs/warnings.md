@@ -1051,6 +1051,22 @@ GhostTimePicker accepts no time and does not open its list: {problem}. Make a va
 
 Related: [./components/time-picker.md#api](./components/time-picker.md#api)
 
+## GHOST176
+
+**Warning:** Repeated time without a choice
+
+{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.
+
+Related: [./components/date-time-picker.md#clock-changes](./components/date-time-picker.md#clock-changes)
+
+## GHOST177
+
+**Warning:** GhostDateTimePicker misconfigured
+
+GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.
+
+Related: [./components/date-time-picker.md#api](./components/date-time-picker.md#api)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190

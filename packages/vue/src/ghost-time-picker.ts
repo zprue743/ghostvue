@@ -310,7 +310,13 @@ export interface UseGhostTimePickerReturn {
 }
 
 /** Internal context shared by the parts. */
-export interface GhostTimePickerContext extends UseGhostTimePickerReturn {
+export interface GhostTimePickerContext extends Omit<
+  UseGhostTimePickerReturn,
+  'errors'
+> {
+  errors: ComputedRef<readonly Pick<GhostTimePickerError, 'message'>[]>
+  /** Whether **Escape** has text to restore. */
+  canRevert: ComputedRef<boolean>
   contentId: ComputedRef<string>
   errorId: ComputedRef<string>
   form: ComputedRef<string | undefined>

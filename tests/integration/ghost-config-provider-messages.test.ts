@@ -168,6 +168,16 @@ const rows: Record<Family, Row> = {
     member: 'copy',
     fallback: 'Copy',
   },
+  dateTimePicker: {
+    render: (part, props) =>
+      h(part('GhostDateTimePicker'), props, () => [
+        h(part('GhostDatePickerInput'), { 'aria-label': 'Date' }),
+        h(part('GhostTimePickerInput'), { 'aria-label': 'Time' }),
+        h(part('GhostTimePickerTrigger')),
+      ]),
+    member: 'trigger',
+    fallback: 'Choose a time',
+  },
   diff: {
     render: (part, props) =>
       h(part('GhostDiff'), { before: 'a\n', after: 'a\n', ...props }),

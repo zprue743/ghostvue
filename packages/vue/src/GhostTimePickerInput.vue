@@ -173,7 +173,7 @@ function handleEscape(event: KeyboardEvent): void {
     context.close()
     return
   }
-  if (context.pending.value) event.preventDefault()
+  if (context.canRevert.value) event.preventDefault()
   context.revertText()
 }
 

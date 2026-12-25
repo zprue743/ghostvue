@@ -1,4 +1,4 @@
-import { computed, shallowRef, toValue, watch } from 'vue'
+import { computed, shallowRef, toValue, watch, type ComputedRef } from 'vue'
 
 import { logGhostCode } from './dev-codes'
 import {
@@ -28,6 +28,25 @@ type CheckedText =
   | { minutes: Minutes; error?: undefined }
   | { minutes?: undefined; error: GhostTimePickerError }
 
+/** Picker state plus what only a root that wraps it uses. */
+export interface GhostTimePickerState {
+  state: UseGhostTimePickerReturn
+  /** The time in the input, or `null` while it is not an allowed one. */
+  readMinutes: ComputedRef<Minutes | null>
+  /** A time as the input shows it. */
+  formatTime: (minutes: Minutes) => string
+}
+
+/** What a root that wraps this state can change. */
+export interface GhostTimePickerStateOverrides {
+  /** Replaces the committed value as the key whose change drops a draft. */
+  draftKey?: () => unknown
+  /** Disables a time in the list only. The root checks typed times itself. */
+  isOptionDisabled?: (minutes: Minutes) => boolean
+  /** Keeps the list closed. */
+  isBlocked?: () => boolean
+}
+
 /**
  * Value, draft text, rules and list of a time picker. The draft and the value
  * are separate: text that is not an allowed time never replaces the value, and
@@ -36,6 +55,14 @@ type CheckedText =
 export function useGhostTimePicker(
   options: UseGhostTimePickerOptions = {},
 ): UseGhostTimePickerReturn {
+  return createGhostTimePickerState(options).state
+}
+
+/** Shared implementation behind {@link useGhostTimePicker}. */
+export function createGhostTimePickerState(
+  options: UseGhostTimePickerOptions = {},
+  overrides: GhostTimePickerStateOverrides = {},
+): GhostTimePickerState {
   // Captured once: a form reset restores the initial default.
   const resetValue = toValue(options.defaultValue) ?? null
 
@@ -95,7 +122,10 @@ export function useGhostTimePicker(
   }
 
   const canOpen = computed(
-    () => isEditable.value && configurationProblem.value === null,
+    () =>
+      isEditable.value &&
+      configurationProblem.value === null &&
+      !overrides.isBlocked?.(),
   )
   const isOpen = computed(() => requestedOpen.value && canOpen.value)
 
@@ -291,7 +321,9 @@ export function useGhostTimePicker(
     listTimes.value.map((minutes) => ({
       time: fromMinutes(minutes),
       text: timeText.value.format(minutes),
-      disabled: isUnavailable(minutes),
+      disabled:
+        isUnavailable(minutes) ||
+        Boolean(overrides.isOptionDisabled?.(minutes)),
     })),
   )
   const listOptions = computed<GhostTimePickerOption[]>(() => {
@@ -399,7 +431,9 @@ export function useGhostTimePicker(
   // A value from the app replaces the draft. The picker's own commits have
   // already cleared it.
   watch(
-    () => (isPickerTime(value.value) ? value.value.toString() : value.value),
+    overrides.draftKey ??
+      (() =>
+        isPickerTime(value.value) ? value.value.toString() : value.value),
     clearDraft,
   )
 
@@ -410,7 +444,12 @@ export function useGhostTimePicker(
     movedTo.value = null
   })
 
-  return {
+  const readMinutes = computed(() => {
+    if (pending.value) return checkText(text.value).minutes ?? null
+    return isPickerTime(value.value) ? toMinutes(value.value) : null
+  })
+
+  const state: UseGhostTimePickerReturn = {
     value,
     text,
     hourCycle: computed(() => timeText.value.hourCycle),
@@ -442,5 +481,11 @@ export function useGhostTimePicker(
     openList,
     close,
     applyFormReset,
+  }
+
+  return {
+    state,
+    readMinutes,
+    formatTime: (minutes) => timeText.value.format(minutes),
   }
 }

@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "date-time-picker",
+  "docs": {
+    "title": "GhostDateTimePicker",
+    "specStatus": "approved",
+    "link": "/components/date-time-picker",
+    "specLink": "/specs/date-time-picker",
+    "category": "forms",
+    "sidebarLabel": "Date-time picker"
+  },
+  "vueBarrel": [
+    "export { default as GhostDateTimePicker } from './GhostDateTimePicker.vue'",
+    "export { default as GhostDateTimePickerOccurrence } from './GhostDateTimePickerOccurrence.vue'",
+    "export { useGhostDateTimePicker } from './use-ghost-date-time-picker'",
+    "export {\n  CalendarDateTime,\n  parseDateTime,\n  ZonedDateTime,\n} from './date-time-picker-public-date'",
+    "export type {\n  GhostDateTimePickerDateTime,\n  GhostDateTimePickerError,\n  GhostDateTimePickerErrorCode,\n  GhostDateTimePickerMessages,\n  GhostDateTimePickerOccurrenceExposed,\n  GhostDateTimePickerOccurrenceText,\n  GhostDateTimePickerPart,\n  GhostDateTimePickerProps,\n  GhostDateTimePickerSkippedTime,\n  GhostDateTimePickerSlotProps,\n  GhostDateTimePickerValue,\n  UseGhostDateTimePickerOptions,\n  UseGhostDateTimePickerReturn,\n} from './ghost-date-time-picker'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostDateTimePicker,\n  type GhostDateTimePickerDateTime,\n  type GhostDateTimePickerError,\n  type GhostDateTimePickerMessages,\n  type GhostDateTimePickerSlotProps,\n  type GhostDateTimePickerValue,\n} from './ghost-date-time-picker'",
+    "export {\n  GhostDateTimePickerOccurrence,\n  type GhostDateTimePickerOccurrenceExposed,\n} from './ghost-date-time-picker-occurrence'",
+    "export {\n  CalendarDateTime,\n  parseDateTime,\n  parseZonedDateTime,\n  ZonedDateTime,\n} from '@ghostvue/vue'"
+  ],
+  "examples": [
+    {
+      "id": "date-time-picker/local",
+      "title": "Reminder",
+      "description": "A local date and time, which means the same on the wall everywhere.",
+      "layer": "themed"
+    },
+    {
+      "id": "date-time-picker/meeting",
+      "title": "Meeting",
+      "description": "A moment in Central Time that people elsewhere share, inside GhostForm.",
+      "layer": "themed"
+    },
+    {
+      "id": "date-time-picker/clock-changes",
+      "title": "Clock changes",
+      "description": "1:30 AM on a night when it occurs twice, and 2:30 AM on one when it doesn't occur.",
+      "layer": "themed"
+    },
+    {
+      "id": "date-time-picker/headless",
+      "title": "Headless",
+      "description": "The unstyled parts, and your own control for a repeated time.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -95,7 +95,8 @@
     "tool-call",
     "prompt-composer",
     "form-error-summary",
-    "time-picker"
+    "time-picker",
+    "date-time-picker"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -455,7 +456,8 @@
     "ghost-tool-call.css",
     "ghost-prompt-composer.css",
     "ghost-form-error-summary.css",
-    "ghost-time-picker.css"
+    "ghost-time-picker.css",
+    "ghost-date-time-picker.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

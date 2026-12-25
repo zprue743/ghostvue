@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@internationalized/date'
-import { computed, shallowRef, toValue, watch } from 'vue'
+import { computed, shallowRef, toValue, watch, type ComputedRef } from 'vue'
 
 import { FALLBACK_VISIBLE_MONTH } from './calendar-date-math'
 import {
@@ -26,7 +26,8 @@ import { useControllableState } from './use-controllable-state'
 type Drafts = Partial<Record<GhostDatePickerPart, string>>
 
 type ParsedText =
-  { date: CalendarDate; error?: undefined } | { error: GhostDatePickerError }
+  | { date: CalendarDate; error?: undefined }
+  | { date?: undefined; error: GhostDatePickerError }
 
 const RANGE_PARTS = ['start', 'end'] as const
 
@@ -61,11 +62,22 @@ export interface GhostDatePickerState {
    * Kept off the public return so the amendment adds no public API.
    */
   clearValidationAttempted: () => void
+  /** The date in a single picker's input, or `null` while it is not allowed. */
+  readDate: ComputedRef<CalendarDate | null>
+  /** The date as the input shows it. */
+  formatDate: (date: CalendarDate) => string
+}
+
+/** What a root that wraps this state can change. */
+export interface GhostDatePickerStateOverrides {
+  /** Replaces the committed value as the key whose change drops a draft. */
+  draftKey?: () => unknown
 }
 
 /** Shared implementation behind {@link useGhostDatePicker}. */
 export function createGhostDatePickerState(
   options: UseGhostDatePickerOptions = {},
+  overrides: GhostDatePickerStateOverrides = {},
 ): GhostDatePickerState {
   // Captured once: the selection mode is fixed per instance, and an
   // uncontrolled form reset restores the initial default, not a later prop.
@@ -578,13 +590,10 @@ export function createGhostDatePickerState(
 
   // A material external value change replaces drafts and cancels range
   // progress. Our own commits already cleared them, so re-clearing is a no-op.
-  watch(
-    () => valueKey(value.value),
-    () => {
-      clearDrafts()
-      cancelCalendar()
-    },
-  )
+  watch(overrides.draftKey ?? (() => valueKey(value.value)), () => {
+    clearDrafts()
+    cancelCalendar()
+  })
 
   // Entering disabled/readonly cancels progress and requests close; the
   // effective open state already hides the surface even if the parent ignores
@@ -678,6 +687,12 @@ export function createGhostDatePickerState(
     return target
   })
 
+  const readDate = computed(() => {
+    if (!isDirty('single')) return committedPart('single')
+    const text = displayText('single')
+    return text === '' ? null : (parseText(text, 'single').date ?? null)
+  })
+
   const state: UseGhostDatePickerReturn = {
     value,
     selectionMode,
@@ -710,5 +725,10 @@ export function createGhostDatePickerState(
     cancelCalendar,
     applyFormReset,
   }
-  return { state, clearValidationAttempted }
+  return {
+    state,
+    clearValidationAttempted,
+    readDate,
+    formatDate: (date) => formatDate(date, 'single'),
+  }
 }
