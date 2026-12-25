@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -41,8 +43,7 @@ unresolvedQuestions: []
 
 # GhostEditable specification
 
-**Status:** Proposed for 0.9.0. No production code lands before the maintainer
-approves this contract and `specStatus` becomes `approved`.
+**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet.
 
 **Related:** [GhostInput](/specs/input), [GhostDataGrid](/specs/data-grid),
 whose cell editing rules this control follows for a single value, and
@@ -303,7 +304,7 @@ before the component becomes `stable`.
 
 ## Open architectural questions
 
-None blocking. Approving this contract approves these choices:
+None blocking. The approval of 2026-12-25 covers these choices:
 
 1. Leaving the field saves by default. `commitOn="action"` is the explicit mode.
 2. An outside change ends the edit and reports the draft, as the data grid does.
