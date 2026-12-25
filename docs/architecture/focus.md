@@ -128,6 +128,33 @@ useFocusScope(content, {
 })
 ```
 
+## When a surface closes {#closing-surfaces}
+
+Focus follows the logical close, not the end of an exit animation. Dialog, Drawer,
+Popover, HoverCard, CommandPalette and DatePicker surfaces can stay in the document
+for a moment after they close, while [`GhostPresence`](/specs/presence) lets their
+exit motion finish.
+
+1. **Release at the close.** `useFocusScope` and the dismissable layer get a
+   container that becomes `null` when the overlay closes, not when its element is
+   removed. The next `Escape` or `Tab` then belongs to what is below.
+2. **Restore focus in the same update** that makes the exiting surface `inert`,
+   never a frame later. The browser moves focus out of an inert subtree to `<body>`
+   on its own soon after.
+3. **Removing the element never moves focus.** The user may be somewhere else by
+   then.
+4. **Reopening before the exit ends is a new activation.** The scope records the
+   focused element again and moves focus in, as on any opening. The exit that was
+   interrupted may not move focus or remove the element later.
+
+HoverCard follows the same timing without `useFocusScope`: it never moves focus in,
+and returns focus itself if it was inside.
+
+> **Proposed 2026-12-25, not implemented:** the same rules for menus, submenus,
+> selects and comboboxes ([Exits for menus and lists](/specs/presence#menu-list-exits)),
+> and for toasts, which return focus themselves ([Exit motion](/specs/toast#toast-exit)).
+> Until then those surfaces are removed or hidden in the frame they close.
+
 ## `useRovingFocus(container, options?)`
 
 APG roving tabindex for one-dimensional composites (tabs, toggle groups,
