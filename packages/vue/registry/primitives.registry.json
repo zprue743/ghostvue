@@ -475,10 +475,12 @@
     "ghost-date-time-picker.css"
   ],
   "themesOptInCssRecipes": [
+    "ghost-bar-chart.css",
     "ghost-board.css",
     "ghost-data-grid.css",
     "ghost-gantt.css",
     "ghost-layout.css",
+    "ghost-line-chart.css",
     "ghost-query-builder.css",
     "ghost-scheduler.css"
   ],

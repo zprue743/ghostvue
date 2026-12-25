@@ -1,0 +1,25 @@
+import { createApp } from 'vue'
+
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/calm.css'
+import '@ghostvue/themes/vibrant.css'
+import '@ghostvue/themes/mono.css'
+import '@ghostvue/themes/recipes/bar-chart.css'
+import '@ghostvue/themes/recipes/line-chart.css'
+
+import ChartRecipe from './ChartRecipe.vue'
+import { applyExamplesHost, resolveExamplesHost } from './examples-host'
+
+/*
+ * Browser fixture for the opt-in line and bar chart recipes
+ * (tests/e2e/chart-recipe.spec.ts). Token host attributes go on <body> beside
+ * `.ghost-theme`, so a flagship palette named there wins over the default
+ * tokens `.ghost-theme` hosts.
+ */
+const params = new URLSearchParams(window.location.search)
+applyExamplesHost(document.body, resolveExamplesHost(window.location.search))
+if (params.get('dir') === 'rtl') {
+  document.documentElement.dir = 'rtl'
+}
+
+createApp(ChartRecipe, { chart: params.get('chart') ?? 'line' }).mount('#app')

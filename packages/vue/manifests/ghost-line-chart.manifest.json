@@ -585,6 +585,17 @@
       {
         "name": "--ghost-line-chart-readout-x",
         "description": "Set on the readout: the guide line position as a percentage of the plot width."
+      },
+      {
+        "name": "--ghost-line-chart-plot-height",
+        "description": "Set by your stylesheet, for the recipes/line-chart.css recipe: the height of the plot."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-line-chart",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },
@@ -850,7 +861,8 @@
     "line-chart/weekly-closures",
     "line-chart/show-and-hide",
     "line-chart/linked-charts",
-    "line-chart/small"
+    "line-chart/small",
+    "line-chart/themed"
   ],
   "spec": {
     "path": "docs/components/line-chart-spec.md",

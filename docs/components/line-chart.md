@@ -8,7 +8,8 @@ point key and the value it showed, and your app opens the matching records.
 The chart never fetches, filters or counts records.
 
 Import it from `@ghostvue/vue`. It is headless, so it ships structure, ARIA
-and positions but no colors: bring your own CSS through the
+and positions but no colors: import the ready-made
+[theme recipe](#theme-recipe), or bring your own CSS through the
 [styling hooks](#styling). The full contract is the
 [GhostLineChart specification](/specs/line-chart). The component is
 `experimental`.
@@ -604,6 +605,41 @@ The examples do this:
 }
 ```
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` can skip writing chart CSS. Import the line chart
+recipe once, next to the theme, and put the chart inside a theme scope:
+`.ghost-theme` on the app, or a `.ghost-themed-scope` wrapper as here.
+
+<GhostExample id="line-chart/themed" />
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/line-chart.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it. Your own CSS always wins over it, so an app that copied
+the CSS of an example can add the import and keep its look.
+
+- **Colors.** Series 1 to 4 take the [chart colors](../architecture/tokens.md#chart-colors)
+  of the palette, and a fifth series starts again. Set `--ghost-chart-series-0` to
+  `--ghost-chart-series-3` on the chart to use your own. Direct labels
+  and the readout use the series color for text, so yours need 4.5:1 contrast against the
+  surface.
+- **Height.** The plot is `20rem` high, and `16rem` in the narrow layout. Set
+  `--ghost-line-chart-plot-height` on the chart or any ancestor to change it.
+- **Print.** The button that shows the table is left out. Open the table with
+  `values-table="visible"` when a printed page needs the numbers.
+
+```css
+.my-chart {
+  --ghost-line-chart-plot-height: 14rem;
+  --ghost-chart-series-0: var(--ghost-text-primary);
+}
+```
+
 ## Styling hooks {#styling}
 
 `data-part` values: `root`, `legend`, `legend-item`, `legend-sample`,
@@ -717,12 +753,14 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-state="data-press-activates"`      | On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer.                                                                      |
 | `GhostLineChart` | `data-state="data-side"`                 | On readout: start or end, the half of the plot the guide line is in.                                                                                                       |
 | `GhostLineChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                        |
+| `GhostLineChart` | `data-ghost-line-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                              |
 | `GhostLineChart` | `--ghost-line-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Default 40px.                                                                                                               |
 | `GhostLineChart` | `--ghost-line-chart-x-axis-height`       | Read by the chart: height reserved for x ticks. Default 28px.                                                                                                              |
 | `GhostLineChart` | `--ghost-line-chart-direct-label-width`  | Read by the chart: width reserved for direct labels when they show. Default 96px.                                                                                          |
 | `GhostLineChart` | `--ghost-line-chart-tick-spacing`        | Read by the chart: minimum distance between x tick labels. Default 56px.                                                                                                   |
 | `GhostLineChart` | `--ghost-line-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                           |
 | `GhostLineChart` | `--ghost-line-chart-readout-x`           | Set on the readout: the guide line position as a percentage of the plot width.                                                                                             |
+| `GhostLineChart` | `--ghost-line-chart-plot-height`         | Set by your stylesheet, for the recipes/line-chart.css recipe: the height of the plot.                                                                                     |
 
 The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 

@@ -9,7 +9,8 @@ reader, and, when your app opts in, **activated**, so your app can open the
 matching records.
 
 Import it from `@ghostvue/vue`. It is headless, so it ships structure, ARIA
-and positions but no colors: bring your own CSS through the
+and positions but no colors: import the ready-made
+[theme recipe](#theme-recipe), or bring your own CSS through the
 [styling hooks](#styling). The full contract is the
 [GhostBarChart specification](/specs/bar-chart). The component is
 `experimental`.
@@ -350,6 +351,43 @@ one severity in a row chart, use `data-point-index` on a solid series:
 }
 ```
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` can skip writing chart CSS. Import the bar chart
+recipe once, next to the theme, and put the chart inside a theme scope:
+`.ghost-theme` on the app, or a `.ghost-themed-scope` wrapper as here.
+
+<GhostExample id="bar-chart/themed" />
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/bar-chart.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it. Your own CSS always wins over it, so an app that copied
+the CSS of an example can add the import and keep its look.
+
+- **Colors.** Series 1 to 4 take the [chart colors](../architecture/tokens.md#chart-colors)
+  of the palette, and a fifth series starts again. Set `--ghost-chart-series-0` to
+  `--ghost-chart-series-3` on the chart to use your own. Text keeps the text color, so
+  yours need only 3:1 contrast against the surface.
+- **Height.** The plot is `20rem` high, and `16rem` in a chart narrower than `36rem`. Set
+  `--ghost-bar-chart-plot-height` on the chart or any ancestor to change it.
+- **Rows.** CSS cannot count the rows of a horizontal chart. Set
+  `--ghost-bar-chart-rows` to the number of points, and the plot gets `2.5rem` for each.
+  Grouped rows need more: set the height yourself.
+- **Print.** The button that shows the table is left out. Open the table with
+  `values-table="visible"` when a printed page needs the numbers.
+
+```css
+.my-chart {
+  --ghost-bar-chart-plot-height: 14rem;
+  --ghost-chart-series-0: var(--ghost-text-primary);
+}
+```
+
 ## Styling hooks {#styling}
 
 The focused cell's own box is the focus indicator: style
@@ -432,6 +470,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBarChart` | `data-state="data-press-activates"`      | On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer.                                                                                                                                                   |
 | `GhostBarChart` | `data-state="data-side"`                 | On readout: start or end, the half of the plot it is anchored in.                                                                                                                                                                                       |
 | `GhostBarChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                                                                                                     |
+| `GhostBarChart` | `data-ghost-bar-chart` (presence)        | Present on the root. The recipe starts at it.                                                                                                                                                                                                           |
 | `GhostBarChart` | `--ghost-bar-chart-point-axis-size`      | Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal.                                                                                                                                                                 |
 | `GhostBarChart` | `--ghost-bar-chart-value-axis-size`      | Read by the chart: room for value ticks. Default 40px in vertical, 28px in horizontal.                                                                                                                                                                  |
 | `GhostBarChart` | `--ghost-bar-chart-tick-spacing`         | Read by the chart: minimum distance between point labels in vertical. Default 56px.                                                                                                                                                                     |
@@ -439,6 +478,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBarChart` | `--ghost-bar-chart-readout-band-height`  | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                                                                                                        |
 | `GhostBarChart` | `--ghost-bar-chart-reference-label-size` | Read by the chart: room for the labels of reference lines and bands beside a vertical chart. Default 72px, taken only when there is a label.                                                                                                            |
 | `GhostBarChart` | `--ghost-bar-chart-readout-x`            | Set on the readout: the inspected column, or the end of the inspected row's bar, as a percentage of the plot width.                                                                                                                                     |
+| `GhostBarChart` | `--ghost-bar-chart-plot-height`          | Set by your stylesheet, for the recipes/bar-chart.css recipe: the height of the plot.                                                                                                                                                                   |
+| `GhostBarChart` | `--ghost-bar-chart-rows`                 | Set by your page, for the recipes/bar-chart.css recipe: the number of rows of a horizontal chart, which gives the plot its height.                                                                                                                      |
 
 The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 

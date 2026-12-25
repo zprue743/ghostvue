@@ -80,6 +80,13 @@ export const RUNTIME_GHOST_VARS = new Set([
   '--ghost-scheduler-range-minutes',
   '--ghost-scheduler-hour-size',
   '--ghost-scheduler-gutter',
+  // Set inline by the charts on their readout, and app-owned sizes that the line
+  // and bar chart recipes read with a fallback and never declare.
+  '--ghost-line-chart-readout-x',
+  '--ghost-line-chart-plot-height',
+  '--ghost-bar-chart-readout-x',
+  '--ghost-bar-chart-plot-height',
+  '--ghost-bar-chart-rows',
   // App-owned minimum column width the board recipe reads with a fallback
   // and never declares.
   '--ghost-board-column-min-width',

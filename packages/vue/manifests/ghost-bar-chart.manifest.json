@@ -574,6 +574,21 @@
       {
         "name": "--ghost-bar-chart-readout-x",
         "description": "Set on the readout: the inspected column, or the end of the inspected row's bar, as a percentage of the plot width."
+      },
+      {
+        "name": "--ghost-bar-chart-plot-height",
+        "description": "Set by your stylesheet, for the recipes/bar-chart.css recipe: the height of the plot."
+      },
+      {
+        "name": "--ghost-bar-chart-rows",
+        "description": "Set by your page, for the recipes/bar-chart.css recipe: the number of rows of a horizontal chart, which gives the plot its height."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-bar-chart",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },
@@ -825,7 +840,8 @@
     "bar-chart/layouts",
     "bar-chart/show-and-hide",
     "bar-chart/targets",
-    "bar-chart/severity-rows"
+    "bar-chart/severity-rows",
+    "bar-chart/themed"
   ],
   "spec": {
     "path": "docs/components/bar-chart-spec.md",
