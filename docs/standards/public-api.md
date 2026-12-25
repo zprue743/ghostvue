@@ -138,7 +138,9 @@ The mode decides the model type, so a consumer never narrows a union by hand:
 - **Exceptions.** `GhostAccordion` and `GhostToggleGroup` keep `type`. They
   were published with it, and an alias would give one state two props. Review
   before either becomes `stable`. `GhostFileUpload` keeps `maxFiles`, because
-  its limit is a count and the model is always an array.
+  its limit is a count and the model is always an array. `GhostDataTable` keeps
+  `enableRowSelection`: it only ever selects several rows, so there is no mode to
+  choose.
 - **Checked by.** Strict-template fixtures (`ModelUnions.vue`,
   `ModelNarrowing.vue`). `Combobox`, `Tree`, `Accordion`, `ToggleGroup`,
   `Calendar` and `DatePicker` still emit wide unions and need rows there.
@@ -155,25 +157,30 @@ mechanics. In addition:
   uncontrolled.
 - One interaction emits one update per model.
 - The empty value depends on what the model holds. A control that picks an option
-  by its key, such as `GhostSelect`, uses `undefined` for no choice and sets
-  `allowControlledUndefined`, so that a parent can clear it. A control that parses
+  by its key, such as `GhostSelect`, uses `undefined` for no choice. It sets
+  `allowControlledUndefined`, so that a parent can clear it, and
+  `allowControlledAdoption`, so that a parent can start with an empty ref. A control that parses
   a value, such as `GhostNumberInput` or `GhostDatePicker`, uses `null`. Text uses
   `''`, and an array model uses `[]`.
 - A control that parses input keeps an unfinished draft out of its model.
 
 ```ts
-// Canonical
-const time = ref<Time | null>(null) // <GhostTimePicker v-model="time" />
+// Canonical. `shallowRef`, because `ref` unwraps the class and loses its type.
+const time = shallowRef<Time | null>(null) // <GhostTimePicker v-model="time" />
 
-// Counterexample: an empty ref starts out uncontrolled, so the first choice
-// switches modes and reports GHOST001.
-const time = ref<Time | undefined>()
+// Counterexample: for a parsed value, `undefined` means "not controlled", so
+// the first choice switches modes and reports GHOST001.
+const time = shallowRef<Time | undefined>()
 ```
 
 - **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
-  items keep `checked` with `defaultChecked`; both spellings of their value stay
-  supported. `GhostNavigationShell` has no
-  `defaultOpen`: that is a gap to close, not an exception.
+  items keep `checked` with `defaultChecked`. These are gaps to close, not
+  exceptions: `GhostNavigationShell` has no `defaultOpen`, `GhostGantt` no default
+  for `selected`, `GhostScheduler` none for `selectedEvents`, and the charts none
+  for `valuesTableOpen`. `GhostSelect` and the other option controls report
+  GHOST001 when a ref starts empty, `GhostRadioGroup` and `GhostTabs` cannot be
+  cleared by their parent, and `GhostCalendar` emits `undefined` for an empty date
+  although it accepts `null`.
 - **Checked by.** The component's controlled and uncontrolled Vue tests, and
   `no-undeclared-v-model` in the ESLint plugin for consumers. Nothing checks
   that each model has a default; the manifest lists both, so `pnpm manifests`
@@ -184,8 +191,9 @@ const time = ref<Time | undefined>()
 
 ### Size and block {#convention-size-block}
 
-`size` and `block` are themed props. Sizes read the `control.size.*` tokens,
-never their own padding. A component may offer fewer sizes, in this order, but
+`size` and `block` are themed props. An interactive control reads its sizes from
+the `control.size.*` tokens and never sets its own padding. Displays such as
+badges, keycaps and progress bars have their own scale. A component may offer fewer sizes, in this order, but
 not other names.
 
 Place `size` on the outermost part that renders an element the size changes. A
@@ -220,7 +228,7 @@ Tone is meaning and variant is shape, and they are independent. A component
 takes a subset of the five tones. Controls that act or choose use `accent`,
 `neutral` and `danger`; components that report a status use all five. Actions
 default to `accent`, displays to `neutral`. There is no `info` tone: use
-`accent`.
+`neutral`.
 
 A component with a fill takes a subset of the four fill variants. A component
 that is a container chooses between `plain` and `card`. Do not add
@@ -238,8 +246,8 @@ that is a container chooses between `plain` and `card`. Do not add
   because a link can be text or a button. `GhostToast` uses `surface` and
   `solid`, and `GhostTabsContent` and `GhostCollapsibleContent` use `framed` and
   `plain`. Their names describe surfaces that `card` does not. Review the
-  container names before any of them becomes `stable`. `GhostProgress` defaults
-  to `accent` because it shows activity.
+  container names before any of them becomes `stable`. `GhostProgress` and
+  `GhostSpinner` default to `accent` because they show activity.
 - **Checked by.** `GhostStatusToneConsumer.vue` and
   `GhostContentVariantConsumer.vue`, and `pnpm contrast` for the colors.
 - **Migration.** Adding a tone is additive. Never change a default tone in place:
@@ -270,7 +278,10 @@ export interface GhostTimePickerMessages {
 - **Exceptions.** Shipped single-string props (`previousLabel`, `closeLabel`,
   `scrollLabel`, `typingLabel` and similar) stay. When such a component gains
   `messages`, its own string prop wins over the same member, because it is the
-  more specific choice. `GhostFieldError`-style content that the consumer writes
+  more specific choice. The board, Gantt, scheduler and chart interfaces have no
+  `Ghost` prefix, and `GhostSelect`, `GhostCombobox` and `GhostSlider` make each
+  member optional instead of using `Partial`; both read the same to a consumer.
+  `GhostFieldError`-style content that the consumer writes
   is a slot, not a message.
 - **Checked by.** Component tests that override one member and expect the others
   unchanged. Nothing finds a hard-coded string yet; the task that adds provider
@@ -294,10 +305,12 @@ development.
 <GhostSlider v-model="volume" accessible-name="Volume" />
 ```
 
-- **Exceptions.** `GhostBreadcrumb`, `GhostPagination`, `GhostStepper` and
-  `GhostDataTable` declare `ariaLabel`. Templates still write `aria-label`; the
-  declaration only supplies a default. A new component puts that default in
-  `messages`.
+- **Exceptions.** `GhostBreadcrumb`, `GhostPagination` and `GhostStepper` declare
+  `ariaLabel` to give it a default. A new component puts that default in
+  `messages`. `GhostDataTable` declares `ariaLabel` and `ariaLabelledby` without
+  one. Templates write the native attribute in every case. `GhostToolbar`,
+  `GhostProgress` and `GhostScrollArea` have a `label` prop that sets the
+  `aria-label` of their own root; it stays, and new components do not copy it.
 - **Checked by.** The browser axe scan of each component and its missing-name
   diagnostic.
 - **Migration.** None. No shipped name changes.
@@ -317,8 +330,9 @@ keep an element-only `as`.
 <GhostLink :as="RouterLink" v-bind="{ to: '/settings' }">Settings</GhostLink>
 ```
 
-- **Exceptions.** `GhostButton`, menu items, tab triggers and listbox options
-  accept `as` without typed target attributes. This is a gap with its own tasks.
+- **Exceptions.** `GhostButton`, menu items, tab triggers, listbox options, the
+  select, combobox and command palette triggers and the calendar's navigation
+  buttons accept `as` without typed target attributes. This is a gap with its own tasks.
 - **Checked by.** `PolymorphicAs.vue`, with one component target, one element
   target and one expected error for each part.
 - **Migration.** Typing a target can reject an attribute the target never

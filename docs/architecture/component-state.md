@@ -39,7 +39,7 @@ Returns a writable computed. Assignment is the write path, matching
 control from whether the parent passed v-model. Headless components need a
 separately named `default*` prop and a helper other composables can call.
 Control here is: **`prop()` is defined**. `undefined` is uncontrolled. `null`
-is a real controlled value (for example a selected key). `prop` is a getter
+is a real controlled value (for example a cleared date). `prop` is a getter
 (`() => props.open`), not a `MaybeRef`, so a function value cannot be
 inferred as `Value`.
 
