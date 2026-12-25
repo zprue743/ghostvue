@@ -90,7 +90,13 @@ function moveKeyboardFocus(action: () => void): void {
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (context.disabled.value) {
+  // Alt, Control and Meta combinations are browser and system shortcuts.
+  if (
+    context.disabled.value ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey
+  ) {
     return
   }
   const rtl = resolveTextDirection(element.value) === 'rtl'

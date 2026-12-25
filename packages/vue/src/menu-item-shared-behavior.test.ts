@@ -719,3 +719,48 @@ describe.each(families)('$name item parts (shared contract)', (family) => {
     }
   })
 })
+
+describe.each(families)('$name changes while the menu is open', (family) => {
+  it.each([
+    ['ArrowDown', 'd'],
+    ['ArrowUp', 'b'],
+  ])(
+    'steps with %s from a focused item that became disabled',
+    async (key, target) => {
+      const disabled = ref(false)
+      await mountMenu(family, ref(true), () =>
+        ['a', 'b', 'c', 'd'].map((id) =>
+          family.Item(
+            { 'data-testid': id, disabled: id === 'c' && disabled.value },
+            () => id,
+          ),
+        ),
+      )
+      byTestId('c').focus()
+      disabled.value = true
+      await flushPromises()
+      expect(document.activeElement).toBe(byTestId('c'))
+
+      keydown(byTestId('c'), { key })
+      expect(document.activeElement).toBe(byTestId(target))
+    },
+  )
+
+  it('clears the checked radio item when the model becomes undefined', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const model = ref<string | undefined>('a')
+    await mountMenu(family, ref(true), () => [
+      family.RadioGroup({ modelValue: model.value }, () => [
+        family.RadioItem({ value: 'a', 'data-testid': 'a' }, () => 'A'),
+        family.RadioItem({ value: 'b', 'data-testid': 'b' }, () => 'B'),
+      ]),
+    ])
+    expect(byTestId('a').getAttribute('aria-checked')).toBe('true')
+
+    model.value = undefined
+    await flushPromises()
+    expect(byTestId('a').getAttribute('aria-checked')).toBe('false')
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})

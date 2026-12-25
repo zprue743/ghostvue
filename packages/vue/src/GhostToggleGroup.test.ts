@@ -741,4 +741,28 @@ describe('GhostToggleGroup', () => {
     expect(updates).toEqual([undefined])
     expect(items(wrapper)[0]?.attributes('aria-pressed')).toBe('true')
   })
+
+  it('keeps the pressed item as the Tab stop after the items remount', async () => {
+    const key = ref(0)
+    const wrapper = mount(
+      () =>
+        h(GhostToggleGroup, { modelValue: 'b', 'aria-label': 'Group' }, () =>
+          h('div', { key: key.value }, [
+            h(GhostToggleGroupItem, { value: 'a' }, () => 'A'),
+            h(GhostToggleGroupItem, { value: 'b' }, () => 'B'),
+          ]),
+        ),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await flushPromises()
+
+    key.value += 1
+    await flushPromises()
+
+    expect(items(wrapper).map((item) => item.attributes('tabindex'))).toEqual([
+      '-1',
+      '0',
+    ])
+  })
 })

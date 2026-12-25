@@ -3,7 +3,7 @@ import type { CalendarDate } from '@internationalized/date'
 import {
   computed,
   inject,
-  onUnmounted,
+  onBeforeUnmount,
   useAttrs,
   useTemplateRef,
   watch,
@@ -54,7 +54,8 @@ watch(
   { immediate: true },
 )
 
-onUnmounted(() => {
+// Before a replacement heading runs setup, so its id is not cleared.
+onBeforeUnmount(() => {
   context.unregisterHeadingId()
 })
 

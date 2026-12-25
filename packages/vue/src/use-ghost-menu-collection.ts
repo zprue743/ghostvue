@@ -279,18 +279,24 @@ function handleMenuKeyDown(
 
   const items = getAllMenuItems(root)
   const enabled = enabledMenuItems(items)
+  // An item keeps focus when it becomes disabled, so arrows start from it too.
   const active =
-    enabled.find((item) => item === document.activeElement) ??
+    items.find((item) => item === document.activeElement) ??
     enabled.find((item) => item.tabIndex >= 0) ??
     enabled[0]
 
   const arrowDelta = menuArrowDelta(event.key)
   if (arrowDelta !== undefined && active) {
     event.preventDefault()
-    const index = enabled.indexOf(active)
-    const nextIndex = loopIndex(index + arrowDelta, enabled.length)
-    const next = enabled[nextIndex]
-    if (next) {
+    const ordered = items.filter(
+      (item) => item === active || !isDisabledElement(item),
+    )
+    const nextIndex = loopIndex(
+      ordered.indexOf(active) + arrowDelta,
+      ordered.length,
+    )
+    const next = ordered[nextIndex]
+    if (next && !isDisabledElement(next)) {
       options?.onNavigate?.(next)
       applyMenuTabStops(items, next)
       focusMenuItem(root, next)
