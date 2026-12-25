@@ -1072,6 +1072,30 @@ describe('GhostQueryBuilder value slot', () => {
     expect(exposed.apply().ok).toBe(true)
   })
 
+  it('drops the pending message of a custom editor that read-only rendering unmounts', async () => {
+    const props = reactive({ defaultExpression: VALID, readonly: false })
+    const { exposed } = mountBuilder({
+      props,
+      slots: {
+        value: (slot: GhostQueryValueSlotProps<Fields>) =>
+          h('button', {
+            type: 'button',
+            'data-test': 'half-typed',
+            onClick: () => {
+              slot.setPending('Pick a person.')
+            },
+          }),
+      },
+    })
+    document
+      .querySelector<HTMLButtonElement>('[data-test="half-typed"]')
+      ?.click()
+    expect(exposed.apply().ok).toBe(false)
+    props.readonly = true
+    await nextTick()
+    expect(exposed.apply().ok).toBe(true)
+  })
+
   it('still rejects an incompatible value from a custom editor on Apply', () => {
     const { exposed } = mountBuilder({
       props: { defaultExpression: VALID },

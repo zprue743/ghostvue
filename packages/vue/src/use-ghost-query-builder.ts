@@ -580,7 +580,10 @@ export function useGhostQueryBuilder<
   }
 
   function setPending(ruleId: string, message: string | null): void {
-    if (isLocked()) return
+    // Clearing is not an edit: an editor that unmounts because the builder
+    // became read-only must still be able to take its message back, or Apply
+    // stays blocked by text that no longer exists.
+    if (message !== null && isLocked()) return
     if (!locate('setPending', ruleId, 'rule')) return
     const current = pending.value.get(ruleId)
     if (message === null ? current === undefined : current === message) return

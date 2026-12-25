@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Ref } from 'vue'
 
 import GhostDataGrid from './GhostDataGrid.vue'
 import type {
@@ -688,6 +688,24 @@ describe('GhostDataGrid editing', () => {
     expect(requests).toEqual([])
   })
 
+  it('selecting text that ends on the cell padding keeps the draft', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await type('8')
+    // The browser sends the click of such a drag to the cell itself.
+    const press = { bubbles: true, cancelable: true, button: 0 }
+    editorInput().dispatchEvent(new MouseEvent('mousedown', press))
+    cell('Build', 'Estimate').dispatchEvent(new MouseEvent('click', press))
+    await settle()
+    expect(editorInput().value).toBe('8')
+    expect(document.activeElement).toBe(editor())
+
+    // A press that begins on the padding is outside the editor (E5).
+    await click(cell('Build', 'Estimate'))
+    expect(editor()).toBeNull()
+    expect(requests).toEqual([])
+  })
+
   it('keeps focus on the edited cell after an accepted reorder', async () => {
     mountGrid({
       onEditRequest: (request, harness) => {
@@ -1207,6 +1225,61 @@ describe('GhostDataGrid updates and recovery', () => {
     expect(editor()).toBeNull()
     expect(document.activeElement).toBe(cell('Test', 'Estimate'))
     expect(requests).toEqual([])
+  })
+
+  it('leaves focus where the app moved it in the same update', async () => {
+    const { data } = mountGrid({
+      onEditRequest: () => {
+        void nextTick(() => {
+          byId('after').focus()
+        })
+      },
+    })
+    // Removing the focused row, then focusing an undo button.
+    cell('Test', 'Owner').focus()
+    data.value = data.value.filter((task) => task.id !== 'test')
+    await nextTick()
+    byId('after').focus()
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+
+    // Submitting an edit whose handler moves focus on.
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    await key(editorInput(), 'Enter')
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+  })
+
+  it('discards an open draft when the app moves focus out during an update (E5)', async () => {
+    const { data, requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    // Another row changes, so the edited cell and its editor survive.
+    data.value = data.value.filter((task) => task.id !== 'test')
+    void nextTick(() => {
+      byId('after').focus()
+    })
+    await settle()
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+    expect(editor()).toBeNull()
+    expect(requests).toEqual([])
+    expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+  })
+
+  it('focusCell moves focus into the grid for a row added in the same tick', async () => {
+    const tasks = reactive([DESIGN])
+    const { grid } = mountGrid({ data: tasks })
+    byId('after').focus()
+    tasks.push(BUILD)
+    expect(grid.value?.focusCell({ rowId: 'build', columnId: 'owner' })).toBe(
+      true,
+    )
+    await settle()
+    expect(document.activeElement).toBe(cell('Build', 'Owner'))
   })
 
   it('removing the last row leaves a named, focusable empty grid', async () => {
