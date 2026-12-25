@@ -69,7 +69,7 @@ Related: [./components/toast.md](./components/toast.md)
 
 **Warning:** Toast duration ignored
 
-duration is ignored on toast "{id}" because {reason} toasts persist until dismissed. Remove duration, or make the toast informational.
+duration is ignored on toast "{id}" because error toasts persist until dismissed. Remove duration, or use another type.
 
 Related: [./components/toast.md](./components/toast.md)
 

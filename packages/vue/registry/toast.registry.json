@@ -57,6 +57,12 @@
       "layer": "themed"
     },
     {
+      "id": "toast/timed-action",
+      "title": "Actions that time out",
+      "description": "Archiving a message shows a toast whose Undo leaves after 10 seconds. The button that archived the message can also move it back.",
+      "layer": "themed"
+    },
+    {
       "id": "toast-provider/export-queue",
       "title": "Provider settings",
       "description": "One GhostToastProvider sets the limit, duration, and region name for every toast published below it.",

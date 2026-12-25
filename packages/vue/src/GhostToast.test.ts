@@ -675,6 +675,29 @@ describe('GhostToastProvider', () => {
     ])
   })
 
+  it('does not time an action with a useGhostToast duration', async () => {
+    const { capture } = mountToasts({ apiOptions: { duration: 5000 } })
+    const { toast, toasts, update } = capture.api
+    const action = { label: 'Retry', onClick: () => undefined }
+    const durations = () =>
+      Object.fromEntries(toasts.value.map((t) => [t.id, t.duration]))
+    toast({ id: 'new', title: 'A', action })
+    toast({ id: 'existing', title: 'B' })
+    update('existing', { action })
+    toast({ id: 'timed', title: 'C', action, duration: 10_000 })
+    await nextTick()
+    expect(durations()).toEqual({ new: null, existing: null, timed: 10_000 })
+
+    // Another call without a duration changes neither of them.
+    toast({ id: 'existing', title: 'B again' })
+    toast({ id: 'timed', title: 'C again' })
+    expect(durations()).toEqual({ new: null, existing: null, timed: 10_000 })
+
+    // Without the action, the default applies again.
+    update('existing', { action: undefined } as object)
+    expect(durations()['existing']).toBe(5000)
+  })
+
   it('warns once for an invalid limit and falls back to 3', async () => {
     const { capture } = mountToasts({ providerProps: { limit: 0 } })
     for (let index = 0; index < 5; index += 1) {

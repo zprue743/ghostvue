@@ -59,6 +59,47 @@ test.describe('GhostToast @component:GhostToast', () => {
     await expect(toasts(page)).toHaveCount(0)
   })
 
+  test('a timed Undo waits for the keyboard and leaves by itself', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'toast/timed-action',
+    )
+    const place = preview.getByText('The message from Billing')
+    const archive = preview.getByRole('button', { name: 'Archive message' })
+    const undo = page.getByRole('button', { name: 'Undo' })
+
+    await archive.focus()
+    await page.keyboard.press('Enter')
+    await expect(place).toContainText('archive')
+    await page.clock.runFor(6_000)
+    await page.keyboard.press('Tab')
+    await expect(undo).toBeFocused()
+    await expectNoAxeViolations(page)
+
+    // Focus pauses the countdown, so Undo is still there after its 10 seconds.
+    await page.clock.runFor(20_000)
+    await page.keyboard.press('Enter')
+    await expect(place).toContainText('inbox')
+    await expect(toasts(page)).toHaveCount(0)
+    await expect(archive).toBeFocused()
+
+    // Without hover or focus it leaves after 10 seconds. The other way remains.
+    await page.keyboard.press('Enter')
+    await page.mouse.move(0, 0)
+    await page.clock.runFor(9_000)
+    await expect(toasts(page)).toHaveCount(1)
+    await page.clock.runFor(1_100)
+    await expect(toasts(page)).toHaveCount(0)
+    await expect(place).toContainText('archive')
+    await page.keyboard.press('Enter')
+    await expect(place).toContainText('inbox')
+  })
+
   test('pauses while the page is hidden and resumes when visible', async ({
     page,
     playgroundUrl,

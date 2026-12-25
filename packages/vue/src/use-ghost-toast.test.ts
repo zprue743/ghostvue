@@ -11,6 +11,7 @@ import {
 } from 'vitest'
 
 import GhostToastProvider from './GhostToastProvider.vue'
+import type { GhostToastUpdateOptions } from './ghost-toast'
 import {
   createGhostToastStore,
   GHOST_TOAST_WAITING_WARNING_THRESHOLD,
@@ -43,6 +44,11 @@ function createAttachedStore(
   const store = createStore(overrides)
   store.attachViewport()
   return store
+}
+
+/** A patch that clears one field; the types expect it to be left out instead. */
+function cleared(field: 'action' | 'duration'): GhostToastUpdateOptions {
+  return { [field]: undefined }
 }
 
 function visibleIds(store: GhostToastStore): string[] {
@@ -145,23 +151,20 @@ describe('toast store: duration resolution', () => {
     expect(visibleIds(store)).toEqual([])
   })
 
-  it('persists error and action toasts and warns when duration is set', () => {
+  it('persists error toasts and warns when duration is set', () => {
     const store = createAttachedStore()
+    const action = { label: 'Retry', onClick: () => undefined }
     store.api.toast({ id: 'err', title: 'Failed', type: 'error' })
+    store.api.toast({ id: 'timed', title: 'A', type: 'error', duration: 5000 })
     store.api.toast({
-      id: 'err-timed',
-      title: 'Failed',
+      id: 'action',
+      title: 'B',
       type: 'error',
+      action,
       duration: 5000,
     })
-    store.api.toast({
-      id: 'act',
-      title: 'Deleted',
-      action: { label: 'Undo', onClick: () => undefined },
-      duration: 1000,
-    })
     vi.advanceTimersByTime(60_000)
-    expect(visibleIds(store)).toEqual(['err', 'err-timed', 'act'])
+    expect(visibleIds(store)).toEqual(['err', 'timed', 'action'])
     expect(store.api.toasts.value.every((t) => t.duration === null)).toBe(true)
     expect(warnedCodes()).toEqual(['GHOST007', 'GHOST007'])
   })
@@ -187,6 +190,67 @@ describe('toast store: duration resolution', () => {
       expect(visibleIds(store)).toEqual(['null'])
     },
   )
+
+  describe('toasts with an action', () => {
+    const action = { label: 'Undo', onClick: () => undefined }
+
+    function durationOf(store: GhostToastStore, id: string) {
+      return store.api.toasts.value.find((toast) => toast.id === id)?.duration
+    }
+
+    it('times out only with a duration of its own', () => {
+      const store = createAttachedStore({ duration: 3000, limit: 5 })
+      store.api.toast({ id: 'none', title: 'A', action })
+      store.api.toast({ id: 'timed', title: 'B', action, duration: 10_000 })
+      store.api.toast({ id: 'null', title: 'C', action, duration: null })
+      store.api.toast({ id: 'zero', title: 'D', action, duration: 0 })
+      expect(warn).not.toHaveBeenCalled()
+      store.api.toast({ id: 'bad', title: 'E', action, duration: -1 })
+      expect(warnedCodes()).toEqual(['GHOST008'])
+
+      vi.advanceTimersByTime(9999)
+      expect(visibleIds(store)).toContain('timed')
+      vi.advanceTimersByTime(60_000)
+      expect(visibleIds(store)).toEqual(['none', 'null', 'zero', 'bad'])
+    })
+
+    it('stays when an action is added to a toast that is counting down', () => {
+      const store = createAttachedStore()
+      store.api.toast({ id: 'given', title: 'A', duration: 5000 })
+      store.api.toast({ id: 'provider', title: 'B' })
+      vi.advanceTimersByTime(4900)
+      store.api.update('given', { action })
+      store.api.toast({ id: 'provider', title: 'B', action })
+      vi.advanceTimersByTime(60_000)
+      expect(visibleIds(store)).toEqual(['given', 'provider'])
+    })
+
+    it('takes a duration passed after the action, until the next action', () => {
+      const store = createAttachedStore()
+      store.api.toast({ id: 'a', title: 'A', action })
+      store.api.update('a', { duration: 10_000 })
+      store.api.update('a', { title: 'B' })
+      expect(durationOf(store, 'a')).toBe(10_000)
+      store.api.update('a', { action: { ...action, label: 'Retry' } })
+      expect(durationOf(store, 'a')).toBeNull()
+      store.api.update('a', { duration: 10_000 })
+      store.api.update('a', cleared('duration'))
+      expect(durationOf(store, 'a')).toBeNull()
+    })
+
+    it('returns to the last given or provider duration without its action', () => {
+      const store = createAttachedStore({ duration: 6000 })
+      store.api.toast({ id: 'given', title: 'A', duration: 5000 })
+      store.api.toast({ id: 'provider', title: 'B', action })
+      store.api.update('given', { action })
+      store.api.update('given', cleared('action'))
+      store.api.update('provider', cleared('action'))
+      expect(durationOf(store, 'given')).toBe(5000)
+      expect(durationOf(store, 'provider')).toBe(6000)
+      vi.advanceTimersByTime(6000)
+      expect(visibleIds(store)).toEqual([])
+    })
+  })
 
   it('starts and stops timing when update() changes the type', () => {
     const store = createAttachedStore()

@@ -118,7 +118,8 @@
   },
   "examples": [
     "toast/themed",
-    "toast/status-tones"
+    "toast/status-tones",
+    "toast/timed-action"
   ],
   "spec": {
     "path": "docs/components/toast-spec.md",

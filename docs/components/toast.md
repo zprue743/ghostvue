@@ -137,8 +137,8 @@ example `useGhostToast({ type: 'error' })` in an error boundary.
 | `id`          | generated   | Pass one for "latest status" toasts. Generated ids look like `${storeKey}:auto:${n}`.                                           |
 | `type`        | `'default'` | `'success'`, `'warning'` or `'error'`. Colors the themed toast. Not an ARIA role. Only `'error'` also persists until dismissed. |
 | `urgency`     | `'default'` | `'urgent'` announces through the assertive region. See [Urgency](#urgency).                                                     |
-| `duration`    | provider    | Informational toasts only. `null` or `0` persists; a positive number is milliseconds.                                           |
-| `action`      | none        | `{ label, onClick }`. The toast persists until dismissed.                                                                       |
+| `duration`    | provider    | Not for `type: 'error'`. `null` or `0` persists; a positive number is milliseconds.                                             |
+| `action`      | none        | `{ label, onClick }`. The toast persists unless you also pass a `duration`.                                                     |
 | `onDismiss`   | none        | Called once when the toast leaves the store, for any reason. Not called on updates.                                             |
 
 ### Stable ids and updates
@@ -171,15 +171,16 @@ Explicit ids must not start with the provider's generated prefix
 
 ## Duration rules
 
-1. `type: 'error'` toasts and toasts with an `action` **persist** until the user
-   or your code dismisses them. A `duration` on them is ignored with a
-   development warning (`GHOST007`).
-2. Informational toasts use their own `duration` when it is set: `null` or `0`
+1. `type: 'error'` toasts **persist** until the user or your code dismisses
+   them. A `duration` on them is ignored with a development warning (`GHOST007`).
+2. Toasts with an `action` persist too, unless you pass a `duration` with the
+   action. See [Actions that time out](#timed-actions).
+3. Other toasts use their own `duration` when it is set: `null` or `0`
    persists, a positive number is milliseconds. A negative or non-finite value
    warns (`GHOST008`) and is treated as unset.
-3. Otherwise the provider `duration` applies (default **8000 ms**). Provider
-   `duration: 0` makes informational toasts persist. An invalid provider value
-   warns and uses 8000.
+4. Otherwise the provider `duration` applies (default **8000 ms**). Provider
+   `duration: 0` makes these toasts persist. An invalid provider value warns and
+   uses 8000.
 
 Timers pause while the pointer is over a toast, while focus is inside it, and
 while the page is hidden. Pauses overlap: a toast that is both hovered and
@@ -187,6 +188,62 @@ focused resumes only after both end, with the time it had left. A toast that
 waits in the queue does not use up its time; its countdown starts when it is
 shown. Changing `duration` with `update()` restarts a longer interval and keeps
 the elapsed time for a shorter one.
+
+### Actions that time out {#timed-actions}
+
+<GhostExample id="toast/timed-action" />
+
+Pass a `duration` with the action when the offer should go away by itself, such as
+Undo:
+
+```ts
+toast({
+  title: 'Message archived',
+  action: { label: 'Undo', onClick: restore },
+  duration: 10_000,
+})
+```
+
+An action never inherits a time:
+
+- The provider's `duration` and one given to `useGhostToast()` do not apply to it.
+- A call that sets an action without a `duration` makes the toast persist, even if
+  it was counting down. Adding Retry to a toast that was about to leave keeps it on
+  screen.
+- A later `update(id, { duration: 10_000 })` starts the countdown. `null` and `0`
+  persist, and an invalid value warns (`GHOST008`) and persists.
+- After `update(id, { action: undefined })` the rules for other toasts apply again.
+
+A user can miss a toast that leaves by itself. Give an action at least 8 seconds,
+and offer another way to do the same thing: in the example, the button that archived
+the message also moves it back. The countdown waits while the toast is hovered or has focus.
+
+### One toast for a task that finishes later {#task-toast}
+
+Show the start and the result of a task in one toast. Create it with
+`duration: null`, then update it when the work settles:
+
+```ts
+const id = toast({ title: 'Uploading report', duration: null })
+try {
+  await upload()
+  update(id, {
+    type: 'success',
+    title: 'Report uploaded',
+    duration: 8000,
+    announceUpdate: true,
+  })
+} catch {
+  update(id, {
+    type: 'error',
+    title: 'Upload failed',
+    announceUpdate: true,
+  })
+}
+```
+
+If the user has closed the toast, the update does nothing. Generated ids are never
+reused, so a late result cannot change another toast.
 
 ## Queue and limit
 
@@ -512,11 +569,11 @@ provider's `portalTo` and carries its `dir`.
 
 ## Provider and viewport props
 
-| Prop (provider) | Default           | Contract                                                        |
-| --------------- | ----------------- | --------------------------------------------------------------- |
-| `duration`      | `8000`            | Default interval for informational toasts. `0` persists.        |
-| `limit`         | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3. |
-| `label`         | `'Notifications'` | Accessible name of the viewport region.                         |
+| Prop (provider) | Default           | Contract                                                                      |
+| --------------- | ----------------- | ----------------------------------------------------------------------------- |
+| `duration`      | `8000`            | Default interval. `0` persists. Not used for errors or toasts with an action. |
+| `limit`         | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3.               |
+| `label`         | `'Notifications'` | Accessible name of the viewport region.                                       |
 
 | Prop (viewport) | Default | Contract                                                                                      |
 | --------------- | ------- | --------------------------------------------------------------------------------------------- |
