@@ -96,13 +96,19 @@ A `v-model` bound to a ref that starts `undefined` is the usual way to begin
 with no value. The root starts uncontrolled, and when the parent applies the
 root's own write, the root becomes controlled without reporting GHOST001,
 because the binding existed from the start. "Own write" means that the new prop
-is the last value the root passed to `onChange`, compared after `toRaw` on both
-sides, because an emitted array comes back from a `ref` as a proxy.
+equals the last value the root passed to `onChange`, compared after `toRaw`: the
+same value, or an array with the same items in the same order. Several roots
+emit a copy of their array, so identity is not enough.
 
 Any other switch still reports GHOST001: a parent that sets a value unprompted
-or a different value (a copy of an emitted array counts as different), and a
-return to `undefined` where that is not a controlled empty value. A component
-spec that calls switching unsupported means these switches.
+or a different value, and a return to `undefined` where that is not a controlled
+empty value. A component spec that calls switching unsupported means these
+switches.
 
 `allowControlledAdoption` then has no effect. It stays in the type, marked
 `@deprecated`, so existing calls compile.
+
+Tests: the first pick on an empty `v-model` logs nothing in single and multiple
+Select and Listbox, CheckboxGroup, multiple ToggleGroup, Tabs, and Gantt
+`expanded`. A value set unprompted, a different value, and an unsupported return
+to `undefined` each still log GHOST001 once.

@@ -90,10 +90,9 @@ behavior and the multiple-selection contract approved for implementation in
 > specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** `Space` can
-> continue a typeahead query. See [Space in a typeahead
-> query](#space-in-typeahead). Until it ships, `Space` on an option always
-> selects.
+> **Amendment (proposed 2026-12-25, not implemented):** `Space` can continue a
+> typeahead query. See [Space in a typeahead query](#space-in-typeahead). Until
+> it ships, `Space` on an option always selects.
 
 ## Purpose and user problems
 
@@ -301,12 +300,16 @@ duplicate activation from native button semantics (same guard pattern as
 #### Space in a typeahead query {#space-in-typeahead}
 
 While a query is active, `Space` extends it if an enabled option's text starts
-with the query plus a space, ignoring case. It is then a printable key like any other: focus moves to
-the match by the usual rules, nothing is selected, and the 500 ms start again.
-If no option matches, `Space` selects the focused option, so pressing B and
-then `Space` still selects quickly. `Enter` always selects. In multiple mode the
-same rule decides between extending the query and toggling. `GhostListbox`
-differs: there `Space` always belongs to a query that is not empty.
+with the query plus a space, ignoring case. Focus stays on the focused option if
+its text starts with the query plus the space, and otherwise moves to the next
+enabled option whose text does. The space is not trimmed for this match. Nothing
+is selected, and the 500 ms start again. A query also ends when an arrow key,
+`Home`, `End` or a pointer moves focus, when an option is selected or toggled,
+and when the list closes. If no option matches, `Space` selects the focused
+option, so pressing B and then `Space` still selects quickly. `Enter` always
+selects. In multiple mode the same rule decides between extending the query and
+toggling. `GhostListbox` differs: there `Space` always belongs to a query that
+is not empty.
 
 ### Focus
 
@@ -418,15 +421,16 @@ of `pnpm verify`).
 - **Vue unit tests:** v-model, uncontrolled/defaultValue, disabled options,
   controlled emit ignore, open/close, typeahead, roving keys, required submit
   input constraint validation, form reset, Field aria wiring, value survives
-  close, defaultValue label while closed, SSR hydration, value + label + FormData
-  survive option unmount/reorder/remount without emits, first/last open focus
-  and typeahead in DOM order after keyed reorder, insertion, filter + restore;
-  IME-owned keys (`isComposing`, `keyCode` 229) skip typeahead, roving,
+  close, defaultValue label while closed, SSR hydration, value + label +
+  FormData survive option unmount/reorder/remount without emits, first/last open
+  focus and typeahead in DOM order after keyed reorder, insertion, filter +
+  restore; IME-owned keys (`isComposing`, `keyCode` 229) skip typeahead, roving,
   selection, and Escape, and typeahead resumes afterwards; with Austria, New
-  Mexico and New York, typing "new y" focuses New York and selects nothing,
-  "a" then `Space` selects Austria, `Space` more than 500 ms after "new"
-  selects New Mexico, a disabled match does not extend the query, and the same
-  cases toggle in multiple mode
+  Mexico and New York, typing "new y" focuses New York and selects nothing, "a"
+  then `Space` selects Austria, `Space` more than 500 ms after "new" selects New
+  Mexico, a disabled match does not extend the query, with "A Team" and "Apple"
+  "a" then `Space` stays on "A Team", "new" then `ArrowDown` then `Space`
+  selects New York, and the same cases toggle in multiple mode
 - **SSR:** `overlay-ssr.test.ts` closed/open; `expectSsrHydration` integration;
   a distinct trigger-text assertion on the trigger element itself, not
   anywhere in the HTML: with a default-closed value `a` and option label

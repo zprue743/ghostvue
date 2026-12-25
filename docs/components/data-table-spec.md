@@ -806,12 +806,12 @@ with zero requests when filtering page-locally — deliberate ([PR #269](https:/
 **Selection / expansion pruning:**
 
 Automatic pruning runs **only** when the input is the **full collection** the
-table owns end-to-end: **`manualPagination: false` and `manualFiltering: false`**.
-When `data` changes, drop ids that no longer appear among its **source rows**
-(keyed by `getRowId`). That covers a new array and an in-place change to a
-reactive one, such as `splice` or an edit that changes a row's id. Pruning runs
-once after the change has flushed: each affected `update:*` event fires at most
-once, and a change that removes no selected or expanded id emits nothing.
+table owns end-to-end: **`manualPagination: false` and `manualFiltering:
+false`**. When `data` changes, drop ids that no longer appear among its **source
+rows** (keyed by `getRowId`). That covers a new array and an in-place change to
+a reactive one, such as `splice` or an edit that changes a row's id. Pruning
+runs once after the change has flushed: each affected `update:*` event fires at
+most once, and a change that removes no selected or expanded id emits nothing.
 Emptying the array in place prunes every id, as replacing it with `[]` does. An
 array changed without Vue's reactivity (for example inside a `shallowRef`) is
 pruned at its next reference change. **Do not prune** because a row is hidden by

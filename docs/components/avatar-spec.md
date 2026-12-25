@@ -156,7 +156,8 @@ what shows.
 
 An initial keeps the code points that belong to it: combining marks (a
 decomposed `E\u0301ric` gives `ÉR`), emoji modifiers and variation selectors,
-emoji joined with a zero-width joiner, and both halves of a flag.
+emoji joined with a zero-width joiner, both halves of a flag, and the tag
+characters of a subdivision flag such as England's.
 
 The result depends only on `name`, never on the runtime's locale or on whether
 it has `Intl.Segmenter`, so server and browser render the same initials. For
@@ -272,11 +273,11 @@ Manifests: `packages/vue/manifests/ghost-avatar.manifest.json`,
 ## Test plan
 
 - Vue tests: defaults, initials derivation (punctuation around and inside a
-  word, a decomposed accent, flags, joined emoji and skin tones, and the same
-  result with a Turkish default locale and without `Intl.Segmenter`), fallback
-  slot, `src` load/error
-  (mocked `Image`), `alt` resolution, fallthrough attrs, exposed `element`, SSR
-  markup, and `expectSsrHydration`.
+  word, a decomposed accent, flags, a subdivision flag, joined emoji and skin
+  tones, and the same result with a Turkish default locale and without
+  `Intl.Segmenter`), fallback slot, `src` load/error (mocked `Image`), `alt`
+  resolution, fallthrough attrs, exposed `element`, SSR markup, and
+  `expectSsrHydration`.
 - Compile-time tests on props and exposed ref.
 - Browser: registered examples, axe smoke, broken `src` fallback, themed
   `data-size`.

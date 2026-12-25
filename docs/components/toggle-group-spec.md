@@ -366,8 +366,8 @@ by the newer headless component.
 ## Open architectural questions
 
 None. Whether a single-mode `v-model` that starts empty should report GHOST001
-is answered by the [shared rule](../architecture/component-state.md#empty-v-model):
-it does not.
+is answered by the [shared
+rule](../architecture/component-state.md#empty-v-model): it does not.
 
 ## Control size amendment {#control-size-amendment}
 

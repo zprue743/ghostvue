@@ -166,10 +166,10 @@ native `<button>`).
   the parent makes to `modelValue` is not emitted back.
 - An uncontrolled root with no `defaultValue` also emits once when it selects
   the first registered trigger, including during server rendering.
-- Bind `v-model` to a ref that already holds a trigger value. A ref that
-  starts `undefined` is uncontrolled: the root selects and emits the first
-  trigger, and the parent's write then makes the root controlled, without a
-  warning (see the [shared rule](../architecture/component-state.md#empty-v-model)).
+- Bind `v-model` to a ref that already holds a trigger value. A ref that starts
+  `undefined` is uncontrolled: the root selects and emits the first trigger, and
+  the parent's write then makes the root controlled, without a warning (see the
+  [shared rule](../architecture/component-state.md#empty-v-model)).
 - `value` strings are opaque to the component; consumers must keep trigger/content
   pairs consistent. A selection request for a value with no registered trigger
   is ignored.

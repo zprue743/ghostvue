@@ -769,51 +769,53 @@ have no listeners.
   Labels closer than one line height are pushed apart vertically, keeping
   series order. Hidden when `directLabels` is `never`, or `auto` in a narrow
   layout; the legend is always rendered.
-- **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one
-  per 40 pixels of height, never fractional when every value and the domain
-  are integers. X ticks label every _k_-th point so labels are at least the
-  minimum spacing apart, always including the first point.
+- **Ticks.** Y ticks use steps of 1, 2 or 5 times a power of ten, about one per
+  40 pixels of height (times the [text size](#line-chart-text-size) factor),
+  never fractional when every value and the domain are integers. X ticks label
+  every _k_-th point so labels are at least the minimum spacing apart, always
+  including the first point.
 - **Geometry variables**, read once per measurement from the root's computed
   style (defaults used during server rendering). A value is in `px` (or a plain
-  number) or `rem`. A variable that is set is used as written, without the
-  [text size](#line-chart-text-size) factor, so set it in `rem` to make it
-  follow the browser's text size:
-  `--ghost-line-chart-y-axis-width` (40px),
+  number) or `rem`. A variable that is set is used as written, without the [text
+  size](#line-chart-text-size) factor, so set it in `rem` to make it follow the
+  browser's text size: `--ghost-line-chart-y-axis-width` (40px),
   `--ghost-line-chart-x-axis-height` (28px),
   `--ghost-line-chart-direct-label-width` (96px),
   `--ghost-line-chart-tick-spacing` (56px),
-  `--ghost-line-chart-readout-band-height` (40px). The plot height comes from CSS
-  (the reference example uses `aspect-ratio` with a minimum height).
+  `--ghost-line-chart-readout-band-height` (40px). The plot height comes from
+  CSS (the reference example uses `aspect-ratio` with a minimum height).
 - **Readout position.** The readout is rendered in the readout band above the
   plotting region, outside the grid layer, in every layout. The band's block
-  size comes from `--ghost-line-chart-readout-band-height`, is subtracted
-  from the plot height before the plotting region is laid out, and is
-  reserved whether or not the readout is visible, so showing or hiding the
-  readout never moves the plot. The band abuts the plotting region with no
-  gap; padding belongs inside the band. The readout box is confined to the
-  band: the 40px default fits the two-series reference fixture on one line
-  at 375 pixels, and themes or consumers raise
-  `--ghost-line-chart-readout-band-height` (per layout if needed) for more
-  series. Larger text also wraps the readout onto more lines, which the text
-  size factor does not count, so the examples set the band in `rem` for narrow
-  containers. The readout sets
-  `--ghost-line-chart-readout-x` (the guide line's position as a percentage
-  of the plot width) and `data-side="start|end"`, so a wide theme can align
-  it with the guide line within the band, and a narrow theme can stretch it
-  across the band.
+  size comes from `--ghost-line-chart-readout-band-height`, is subtracted from
+  the plot height before the plotting region is laid out, and is reserved
+  whether or not the readout is visible, so showing or hiding the readout never
+  moves the plot. The band abuts the plotting region with no gap; padding
+  belongs inside the band. The readout box is confined to the band: the 40px
+  default fits the two-series reference fixture on one line at 375 pixels, and
+  themes or consumers raise `--ghost-line-chart-readout-band-height` (per layout
+  if needed) for more series. Larger text also wraps the readout onto more
+  lines, which the text size factor does not count, so the examples set the band
+  in `rem` for narrow containers. The readout sets
+  `--ghost-line-chart-readout-x` (the guide line's position as a percentage of
+  the plot width) and `data-side="start|end"`, so a wide theme can align it with
+  the guide line within the band, and a narrow theme can stretch it across the
+  band.
 
 ### Text size {#line-chart-text-size}
 
 Every length the chart reserves for label text is set for 12-pixel labels: the
 defaults of the geometry variables, the room for axis titles, the label offsets,
-the label line height and the distance between y ticks. At each measurement the chart reads the computed font size
-of its first tick label and multiplies those lengths by that size over 12,
-never by less than 1. So labels do not run into each other or into the axis
-titles when the browser's text size, or the application's CSS, enlarges
-them, and a chart with labels of 12 pixels or less keeps its layout. Give
-axis titles, direct labels and reference labels the tick labels' size,
-because one factor covers them all. A text size change that does not resize
-the plot applies at the next measurement. Server markup uses a factor of 1.
+the label line height and the distance between y ticks. At each measurement the
+chart reads the computed font size of its first tick label and multiplies those
+lengths by that size over 12, never by less than 1. So labels do not run into
+each other or into the axis titles when the browser's text size, or the
+application's CSS, enlarges them, and a chart with labels of 12 pixels or less
+keeps its layout. Give axis titles, direct labels and reference labels the tick
+labels' size, because one factor covers them all. The chart measures again after
+`data-layout` changes, because CSS can give each layout its own label size. Any
+other text size change that does not resize the plot applies at the next
+measurement. The 4-pixel gaps around reference labels do not grow. Server markup
+uses a factor of 1.
 
 ## Layout sketches {#line-chart-layouts}
 
@@ -1258,7 +1260,9 @@ state.
   quarter of the label size, which is line-box padding, not glyphs. At the
   default size the visual baselines do not change.
 - Unit: a variable in `px`, as a plain number and in `rem`; a set variable is
-  not multiplied; labels under 12 pixels keep the default layout.
+  not multiplied; labels under 12 pixels keep the default layout; a tick size
+  set only under `[data-layout='narrow']` is used after the layout switches,
+  without a resize.
 - Axe on the reference dashboard with the table closed and open, in light
   and dark.
 - Grid and cell roles and names in Chromium, Firefox and WebKit through
@@ -1708,31 +1712,30 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
   series dash pattern (`6 4`, `1.5 3`, `6 3 1.5 3` or solid), and the 1-pixel
   width is half a series line's.
 - **Label.** One `<text data-part="reference-label">` per drawn entry, with
-  `fill="currentColor"`, inside the plotting region at its start side (the
-  left in LTR, the right in RTL, with `text-anchor` to match), 4 pixels from
-  the region edge. A label takes a box one label line height (16 pixels, times
-  the [text size](#line-chart-text-size) factor) tall,
-  with its text centered in the box (`dominant-baseline="middle"`, as direct
-  labels are). Labels are placed in the vertical order of their lines, top
-  first; lines at the same position keep array order. A label sits above its
-  line, its box ending 4 pixels above the line. When that box would start
-  above the region top or overlap a label already placed, the label sits below
-  its line instead, its box starting 4 pixels below the line, and moves
-  further down only as far as needed to clear the labels already placed. When
-  that box would end below the region bottom, the label goes above its line
-  after all, and the labels already placed move up, nearest first, only as far
-  as needed to clear it. So no label leaves the region at the bottom, and
-  labels keep the order of their lines. The direct-label rule is not reused:
-  it orders labels by their own position, which would swap the labels of a
-  line at the region top and a line just below it. When drawn lines are at
-  least 20 pixels apart and no label needs the region-bottom step, every label
-  is beside its own line and crosses no line and no other label. Closer lines
-  cannot all be labelled cleanly, and a label can cross a neighboring line;
-  the guide recommends few, well separated lines. Labels are drawn in every
-  layout, including narrow, because the label is the line's main non-color
-  cue. They are not truncated; the guide recommends short labels. A series
-  drawn through the label paints over it; the label's text is also in the
-  summary and the caption.
+  `fill="currentColor"`, inside the plotting region at its start side (the left
+  in LTR, the right in RTL, with `text-anchor` to match), 4 pixels from the
+  region edge. A label takes a box one label line height (16 pixels, times the
+  [text size](#line-chart-text-size) factor) tall, with its text centered in the
+  box (`dominant-baseline="middle"`, as direct labels are). Labels are placed in
+  the vertical order of their lines, top first; lines at the same position keep
+  array order. A label sits above its line, its box ending 4 pixels above the
+  line. When that box would start above the region top or overlap a label
+  already placed, the label sits below its line instead, its box starting 4
+  pixels below the line, and moves further down only as far as needed to clear
+  the labels already placed. When that box would end below the region bottom,
+  the label goes above its line after all, and the labels already placed move
+  up, nearest first, only as far as needed to clear it. So no label leaves the
+  region at the bottom, and labels keep the order of their lines. The
+  direct-label rule is not reused: it orders labels by their own position, which
+  would swap the labels of a line at the region top and a line just below it.
+  When drawn lines are at least one label line height plus 4 pixels apart and no
+  label needs the region-bottom step, every label is beside its own line and
+  crosses no line and no other label. Closer lines cannot all be labelled
+  cleanly, and a label can cross a neighboring line; the guide recommends few,
+  well separated lines. Labels are drawn in every layout, including narrow,
+  because the label is the line's main non-color cue. They are not truncated;
+  the guide recommends short labels. A series drawn through the label paints
+  over it; the label's text is also in the summary and the caption.
 - **Attributes.** `reference-line` and `reference-label` carry
   `data-reference-index`. Both are added to the `data-part` list in
   [Rendering and customization](#rendering-and-customization), with

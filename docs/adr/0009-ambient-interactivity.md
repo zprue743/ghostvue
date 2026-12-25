@@ -246,21 +246,29 @@ primary fill was a gradient. The default fill is flat now.
    `GhostInteractiveSurface` keep the `action.primary.bg` glow.
    `interactivity: 'none'` and a motion intensity of 0 still show no glow.
 3. **An app's own `--ghost-interactive-spotlight-color` wins everywhere,**
-   including on solid buttons. It is used unchanged, whether it comes from
-   `defineTheme` or from CSS at any level, and its contrast is the app's
-   responsibility. To tell an app's value from the default, the theme
-   stylesheets stop declaring the variable, and the recipes fall back to the
-   default glow. An app that reads the variable in its own CSS adds the same
-   fallback: `var(--ghost-interactive-spotlight-color, var(--ghost-action-primary-bg))`.
-   The Changeset says so.
+   including on solid buttons. It is used unchanged when set in CSS at any
+   level, and its contrast is the app's responsibility. `defineTheme` has no
+   input for it. To tell an app's value from the default, the theme stylesheets
+   stop declaring the variable, and the recipes fall back to the default glow.
+   An app that reads the variable in its own CSS adds the same fallback:
+   `var(--ghost-interactive-spotlight-color, var(--ghost-action-primary-bg))`.
+   The token stays in `tokens.json`, `tokens.ts` and the token reference, marked
+   as not declared by the stylesheets. The Changeset says so.
+4. **The colors are chosen for the theme's own fills.** An app that changes a
+   button fill in CSS checks the label contrast, or sets the glow color itself.
+
+Tests: the same button with and without the glow differs, in light and dark;
+both limits are computed for every solid tone, palette, mode and gradient stop
+over the hovered fill; a color set by the app is used unchanged on a solid
+button and on a card.
 
 White or black at the shipped peaks meets both limits for all three tones in
 the default, calm, mono and vibrant palettes, in light and dark. The smallest
 difference from the fill is 1.12:1 (default palette, dark, neutral). A color
 that moves away from the label is not always enough: on mono's light primary
 button, black gives 1.03:1, while white gives 1.44:1 and leaves the label
-12.4:1. These figures are over the resting fill; the implementation measures
-the hovered one.
+12.4:1. These figures are over the resting fill. Over the hovered one,
+white or black meets both limits too.
 
 **Alternative considered:** a separate variable for solid buttons, with the
 current one still declared. Rejected, because an app that sets

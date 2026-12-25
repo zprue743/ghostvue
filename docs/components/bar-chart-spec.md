@@ -497,11 +497,12 @@ is a manual check with a screen magnifier at 400% before the component leaves
   From the seventh series they repeat, with a development warning, so charts
   that rely on the pattern keep to six series.
 - **Ticks.** Value ticks about every 40 pixels in `vertical` and 80 in
-  `horizontal`. Point labels are thinned to `--ghost-bar-chart-tick-spacing`
-  in `vertical` and to 16 pixels in `horizontal`, always keeping the first.
-  Labels are one line of SVG text and are not shortened: raise
-  `--ghost-bar-chart-point-axis-size` for long row labels. The full label is
-  always in the readout and the table.
+  `horizontal`. These distances and the 16 pixels between row labels grow with
+  the [text size](#bar-chart-text-size) factor. Point labels are thinned to
+  `--ghost-bar-chart-tick-spacing` in `vertical` and to 16 pixels in
+  `horizontal`, always keeping the first. Labels are one line of SVG text and
+  are not shortened: raise `--ghost-bar-chart-point-axis-size` for long row
+  labels. The full label is always in the readout and the table.
 - **Guide.** The inspected point has a `guide` rectangle behind its bar.
 - **RTL.** `vertical` mirrors the point order. `horizontal` mirrors the value
   axis, so bars grow from the right. The value axis in `vertical` and the point
@@ -546,16 +547,16 @@ the drawing to `CanvasText` in forced colors.
 
 ### Text size {#bar-chart-text-size}
 
-As in the
-[line chart](/specs/line-chart#line-chart-text-size): the axis, tick spacing
-and readout band defaults, the room for axis titles, the label offsets, the
-16 pixels between row labels and the distance between value ticks are
-multiplied by the tick labels' computed font size over 12, never by less
-than 1. The bar size is not. A variable that is set is used as written. In a
-narrow container the grown row-label area of a `horizontal` chart can leave
-little room for bars, and the readout wraps onto more lines, so the examples
-set `--ghost-bar-chart-point-axis-size` and
-`--ghost-bar-chart-readout-band-height` in `rem` there.
+As in the [line chart](/specs/line-chart#line-chart-text-size): the axis, tick
+spacing and readout band defaults, the room for axis titles, the label offsets,
+the 16 pixels between row labels, the distance between value ticks and the room
+past the end of a horizontal value axis are multiplied by the tick labels'
+computed font size over 12, never by less than 1. The bar size is not. A
+variable that is set is used as written. In a narrow container the grown
+row-label area of a `horizontal` chart can leave little room for bars, and the
+readout wraps onto more lines, so the examples set
+`--ghost-bar-chart-point-axis-size` and `--ghost-bar-chart-readout-band-height`
+in `rem` there.
 
 ## Environment behavior
 
@@ -665,7 +666,8 @@ axis variables and a plot height of about 10rem.
   dialog; 375 and 960 pixel layouts with no sideways page scroll; every
   example with the root font size doubled at both widths, with the line
   chart's [checks](/specs/line-chart#test-plan), a readout that does not cover
-  the legend, and bars that are still visible; computed
+  the legend, and bars that are still visible; a four-digit last tick
+  on a horizontal value axis stays inside the plot at that size; computed
   colors in forced colors; axe with the table closed and open, in light and
   dark.
 - **SSR and hydration** without mismatches, including pattern IDs with two

@@ -516,19 +516,19 @@ The chart has three interaction states per instance. Only one can be active.
   listener prevents page and chart scrolling until release. A long press does
   not open the browser's callout or context menu on an editable bar.
 - **Day snapping.** The day width is measured once at activation from the
-  rendered timeline. The preview offset is
-  `Math.round(horizontalDelta / dayWidth)` days, where `horizontalDelta`
-  includes chart scroll since activation, minus how far the treegrid itself has
-  moved on screen since activation because the page or a scrolling ancestor
-  scrolled, and is negated in RTL. Scrolling the treegrid, the page or a
+  rendered timeline. The preview offset is `Math.round(horizontalDelta /
+dayWidth)` days, where `horizontalDelta` includes chart scroll since
+  activation, minus how far the treegrid itself has moved on screen since
+  activation, and is negated in RTL. The treegrid moves on screen when the page
+  or a scrolling ancestor scrolls. Scrolling the treegrid, the page or a
   scrolling ancestor by other means during an active gesture (a wheel, a
   trackpad, or the application) updates the preview without pointer movement,
   and release uses the scroll positions at that moment. The chart follows page
   and ancestor scrolling itself; the shared pointer drag session does not
-  change. Moving shifts both dates (or a milestone's date) by
-  the offset. Resizing shifts one edge, clamped so that `start` never passes
-  `finish` (minimum one day). Snapping stays in calendar days; weekends are
-  ordinary days.
+  change. Moving shifts both dates (or a milestone's date) by the offset.
+  Resizing shifts one edge, clamped so that `start` never passes `finish`
+  (minimum one day). Snapping stays in calendar days; weekends are ordinary
+  days.
 - **Range clamping.** Gestures never change a
   duration to fit the range. For a move, with authoritative dates `s`–`f`
   (`s` equal to `f` for a milestone), the day offset is clamped to
@@ -548,12 +548,13 @@ The chart has three interaction states per instance. Only one can be active.
 - **Edge auto-scroll.** While a gesture is active and the pointer is within 32
   CSS pixels of the visible timeline's inline-start or inline-end edge (inside
   the sticky task-list columns, not the page edge), the chart scrolls its own
-  treegrid horizontally, faster closer to the edge, on animation
-  frames. The preview updates as new days come into view. Scrolling stops when
-  the pointer leaves the edge zone, on release, and on cancellation. At the
-  container's scroll limit it stops; it never scrolls the page or an
-  ancestor, and never hands off to page scrolling. The edges are measured from
-  where the treegrid is on screen now, not at activation.
+  treegrid horizontally, faster closer to the edge, on animation frames. The
+  preview updates as new days come into view. Scrolling stops when the pointer
+  leaves the edge zone, on release, and on cancellation. At the container's
+  scroll limit it stops; it never scrolls the page or an ancestor, and never
+  hands off to page scrolling. The edges are measured from where the treegrid is
+  on screen now, not at activation, and a page scroll alone does not start
+  auto-scroll.
 - **Release.** If the preview dates differ from the authoritative dates, the
   chart removes the preview and emits one request. The bar then shows the
   authoritative dates until the application supplies new ones; the chart does

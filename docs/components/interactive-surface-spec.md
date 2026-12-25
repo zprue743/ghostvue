@@ -92,8 +92,9 @@ values come from `interactive.spotlight.*` tokens and the
 
 Themed `GhostButton` gains `interactive?: 'spotlight'`. Omitting it leaves
 markup identical to today. The glow color of a solid button, and an app's own
-color, follow the [ADR 0009 amendment](../adr/0009-ambient-interactivity.md#solid-button-glow)
-(proposed 2026-12-25, not implemented).
+color, follow the [ADR 0009
+amendment](../adr/0009-ambient-interactivity.md#solid-button-glow) (proposed
+2026-12-25, not implemented).
 
 ### v-model contracts
 

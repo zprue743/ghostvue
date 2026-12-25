@@ -1050,12 +1050,12 @@ its wording is neutral.
 - **Scrolling by other means.** When a wheel, a trackpad or the application
   scrolls the timeline, the page or a scrolling ancestor during a drag, the
   preview updates without pointer movement, and release uses the scroll
-  positions at that moment. The edge zone is measured from where the timeline
-  is on screen now, not at activation. As in the
-  [board](/specs/board#board-drag-auto-scroll), the scheduler follows page and
-  ancestor scrolling itself; the shared pointer drag session does not change.
-  Touch does not change either: a finger cannot scroll the page after
-  activation.
+  positions at that moment. The edge zone is measured from where the timeline is
+  on screen now, not at activation, and a page scroll alone does not start
+  auto-scroll. As in the [board](/specs/board#board-drag-auto-scroll), the
+  scheduler follows page and ancestor scrolling itself; the shared pointer drag
+  session does not change. Touch does not change either: a finger cannot scroll
+  the page after activation.
 - **Release.** If the preview start differs from the authoritative start,
   the scheduler removes the preview and calls `requestReschedule` once. The
   event shows its authoritative times with `messages.pending` until the
@@ -1843,8 +1843,8 @@ tests. Browser tests press every documented key and assert real focus with
 - A timeline with no fixed height, dragged while a wheel scrolls the page, and
   one inside a scrolling ancestor: with the pointer still, the event stays
   under it, and release requests the time under the pointer. After a page
-  scroll, edge auto-scroll of a timeline with a fixed height starts at its
-  edges' new position.
+  scroll, the next pointer move starts edge auto-scroll of a timeline with a
+  fixed height at its edges' new position.
 - External time change, title change, reorder and removal during a drag,
   each followed by release, asserting the request count, visible times,
   announcement and focus.
