@@ -7,6 +7,8 @@ components:
   - GhostCalendarHeading
   - GhostCalendarPrevButton
   - GhostCalendarNextButton
+  - GhostCalendarMonthSelect
+  - GhostCalendarYearSelect
   - GhostCalendarGrid
   - GhostCalendarCell
 packages:
@@ -21,6 +23,8 @@ manifests:
   - packages/vue/manifests/ghost-calendar-heading.manifest.json
   - packages/vue/manifests/ghost-calendar-prev-button.manifest.json
   - packages/vue/manifests/ghost-calendar-next-button.manifest.json
+  - packages/vue/manifests/ghost-calendar-month-select.manifest.json
+  - packages/vue/manifests/ghost-calendar-year-select.manifest.json
   - packages/vue/manifests/ghost-calendar-grid.manifest.json
   - packages/vue/manifests/ghost-calendar-cell.manifest.json
   - packages/themes/manifests/ghost-calendar.manifest.json
@@ -104,6 +108,8 @@ Headless exports from `@ghostvue/vue`:
 - `GhostCalendarHeading` (visible month/year label)
 - `GhostCalendarPrevButton` (previous month control)
 - `GhostCalendarNextButton` (next month control)
+- `GhostCalendarMonthSelect` and `GhostCalendarYearSelect` (native selects that
+  replace the heading, see [month and year choice](#calendar-month-year))
 - `GhostCalendarGrid` (`role="grid"` month matrix with weekday headers)
 - `GhostCalendarCell` (`role="gridcell"` date control)
 - `useGhostCalendar` (composable returning navigation, selection, and helpers)
@@ -537,8 +543,9 @@ Recorded in the frontmatter as non-blocking:
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
 > [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
 > **Implemented so far**: the [emitted ranges](#calendar-range-values), the
-> [name of the grid](#calendar-grid-name) and the
-> [model types](#calendar-model-types) for single and range.
+> [name of the grid](#calendar-grid-name), the
+> [model types](#calendar-model-types) for single and range, and the
+> [month and year choice](#calendar-month-year).
 > The rest has design approval only. Where a part that ships differs from the
 > text above this section, this section replaces it.
 

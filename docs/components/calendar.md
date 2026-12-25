@@ -38,6 +38,27 @@ styling in SSR, tests, or snapshots. The today cell also carries
 `aria-current="date"`. When `today` is omitted, no implicit runtime clock is
 used during render.
 
+## Month and year selects {#month-and-year}
+
+<GhostExample id="calendar/month-year" />
+
+For a birthday or an archive, put `GhostCalendarMonthSelect` and
+`GhostCalendarYearSelect` in the header in place of the heading. Both are native
+selects, so typing jumps to an entry and a phone shows its own picker. Order
+them as your locale does.
+
+- The years run from `min-value` to `max-value`. On a side without a bound the
+  list goes 100 years from `today`, or from the first visible month.
+- Months without a date inside the bounds are disabled. If the current month is
+  not open in the year someone chooses, the calendar shows the nearest month
+  that is, and a screen reader hears it.
+- Choosing emits `update:visibleMonth`. It selects no date, and focus stays on
+  the select.
+- They are named “Month” and “Year”. Pass `aria-label` to translate them. The
+  grid is then named by the month it shows, because no heading names it.
+
+They work the same way in the header of a `GhostDatePickerCalendar`.
+
 ## Range selection
 
 <GhostExample id="calendar/availability" />
@@ -108,8 +129,8 @@ the labels use its language with Gregorian months and days, so they match the
 grid. `th-TH` keeps its own year (2569 for 2026).
 
 The calendar does not translate your own copy. In a translated app, pass
-localized `aria-label` values to `GhostCalendarPrevButton` and
-`GhostCalendarNextButton`, and set `lang` on an element around the calendar so
+localized `aria-label` values to `GhostCalendarPrevButton`,
+`GhostCalendarNextButton` and the month and year selects, and set `lang` on an element around the calendar so
 screen readers pronounce the localized names. The selected `CalendarDate`
 carries no locale: switching offices relabels the grid, but the selected day
 and its ISO string stay the same.
@@ -175,25 +196,27 @@ once per app when you write your own calendar styles.
 
 <!-- @generated docs-api:styling/ghost-calendar begin -->
 
-<!-- Source: styling in packages/vue/manifests/ghost-calendar.manifest.json, packages/vue/manifests/ghost-calendar-cell.manifest.json, packages/vue/manifests/ghost-calendar-grid.manifest.json, packages/vue/manifests/ghost-calendar-header.manifest.json, packages/vue/manifests/ghost-calendar-heading.manifest.json, packages/vue/manifests/ghost-calendar-next-button.manifest.json, packages/vue/manifests/ghost-calendar-prev-button.manifest.json. Run pnpm docs:api:write after they change. -->
+<!-- Source: styling in packages/vue/manifests/ghost-calendar.manifest.json, packages/vue/manifests/ghost-calendar-cell.manifest.json, packages/vue/manifests/ghost-calendar-grid.manifest.json, packages/vue/manifests/ghost-calendar-header.manifest.json, packages/vue/manifests/ghost-calendar-heading.manifest.json, packages/vue/manifests/ghost-calendar-month-select.manifest.json, packages/vue/manifests/ghost-calendar-next-button.manifest.json, packages/vue/manifests/ghost-calendar-prev-button.manifest.json, packages/vue/manifests/ghost-calendar-year-select.manifest.json. Run pnpm docs:api:write after they change. -->
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                 | Hook                        | Description                                                                                           |
-| ------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GhostCalendar`           | `data-part="root"`          | Visually hidden polite live region that announces the visible month after navigation.                 |
-| `GhostCalendar`           | `data-state="hidden"`       | Set on the live region while it is visually hidden.                                                   |
-| `GhostCalendarCell`       | `data-part="cell"`          | The role=gridcell date control (a button by default); it also sets data-today and data-outside-month. |
-| `GhostCalendarCell`       | `data-state="selected"`     | The date is the single selection, or both ends of a one-day range.                                    |
-| `GhostCalendarCell`       | `data-state="range-start"`  | The date starts the selected range.                                                                   |
-| `GhostCalendarCell`       | `data-state="range-middle"` | The date lies strictly inside the selected range.                                                     |
-| `GhostCalendarCell`       | `data-state="range-end"`    | The date ends the selected range.                                                                     |
-| `GhostCalendarCell`       | `data-state="none"`         | The date is not selected.                                                                             |
-| `GhostCalendarGrid`       | `data-part="grid"`          | The role=grid element holding the weekday row and the week rows of cells.                             |
-| `GhostCalendarHeader`     | `data-part="header"`        | The role=group navigation row that holds the heading and month buttons.                               |
-| `GhostCalendarHeading`    | `data-part="heading"`       | The month and year label that names the grid.                                                         |
-| `GhostCalendarNextButton` | `data-part="next"`          | The control that moves to the next month.                                                             |
-| `GhostCalendarPrevButton` | `data-part="prev"`          | The control that moves to the previous month.                                                         |
+| Component                  | Hook                        | Description                                                                                           |
+| -------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GhostCalendar`            | `data-part="root"`          | Visually hidden polite live region that announces the visible month after navigation.                 |
+| `GhostCalendar`            | `data-state="hidden"`       | Set on the live region while it is visually hidden.                                                   |
+| `GhostCalendarCell`        | `data-part="cell"`          | The role=gridcell date control (a button by default); it also sets data-today and data-outside-month. |
+| `GhostCalendarCell`        | `data-state="selected"`     | The date is the single selection, or both ends of a one-day range.                                    |
+| `GhostCalendarCell`        | `data-state="range-start"`  | The date starts the selected range.                                                                   |
+| `GhostCalendarCell`        | `data-state="range-middle"` | The date lies strictly inside the selected range.                                                     |
+| `GhostCalendarCell`        | `data-state="range-end"`    | The date ends the selected range.                                                                     |
+| `GhostCalendarCell`        | `data-state="none"`         | The date is not selected.                                                                             |
+| `GhostCalendarGrid`        | `data-part="grid"`          | The role=grid element holding the weekday row and the week rows of cells.                             |
+| `GhostCalendarHeader`      | `data-part="header"`        | The role=group navigation row that holds the heading and month buttons.                               |
+| `GhostCalendarHeading`     | `data-part="heading"`       | The month and year label that names the grid.                                                         |
+| `GhostCalendarMonthSelect` | `data-part="month-select"`  | The native select with the twelve months.                                                             |
+| `GhostCalendarNextButton`  | `data-part="next"`          | The control that moves to the next month.                                                             |
+| `GhostCalendarPrevButton`  | `data-part="prev"`          | The control that moves to the previous month.                                                         |
+| `GhostCalendarYearSelect`  | `data-part="year-select"`   | The native select with the years.                                                                     |
 
 The components on this page also set `[aria-selected]`; you can select on them too.
 

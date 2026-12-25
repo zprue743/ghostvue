@@ -15,6 +15,8 @@
     "export { default as GhostCalendarHeading } from './GhostCalendarHeading.vue'",
     "export { default as GhostCalendarPrevButton } from './GhostCalendarPrevButton.vue'",
     "export { default as GhostCalendarNextButton } from './GhostCalendarNextButton.vue'",
+    "export { default as GhostCalendarMonthSelect } from './GhostCalendarMonthSelect.vue'",
+    "export { default as GhostCalendarYearSelect } from './GhostCalendarYearSelect.vue'",
     "export { default as GhostCalendarGrid } from './GhostCalendarGrid.vue'",
     "export { default as GhostCalendarCell } from './GhostCalendarCell.vue'",
     "export { useGhostCalendar } from './use-ghost-calendar'",
@@ -29,6 +31,8 @@
     "export { GhostCalendarHeading } from './ghost-calendar-heading'",
     "export { GhostCalendarPrevButton } from './ghost-calendar-prev-button'",
     "export { GhostCalendarNextButton } from './ghost-calendar-next-button'",
+    "export { GhostCalendarMonthSelect } from './ghost-calendar-month-select'",
+    "export { GhostCalendarYearSelect } from './ghost-calendar-year-select'",
     "export {\n  GhostCalendarGrid,\n  type GhostCalendarGridCellSlotProps,\n} from './ghost-calendar-grid'",
     "export { GhostCalendarCell } from './ghost-calendar-cell'"
   ],
@@ -85,6 +89,12 @@
       "id": "calendar/deadlines",
       "title": "Release deadlines",
       "description": "Themed #cell slot that keeps the day number and marks days with a deadline.",
+      "layer": "themed"
+    },
+    {
+      "id": "calendar/month-year",
+      "title": "Month and year",
+      "description": "Themed calendar with month and year selects in place of the heading, for a date many years back.",
       "layer": "themed"
     }
   ]

@@ -153,6 +153,9 @@ defineExpose<GhostCalendarExposed>({
 
 provide(ghostCalendarContextKey, {
   ...calendar,
+  minValue: computed(() => props.minValue),
+  maxValue: computed(() => props.maxValue),
+  firstVisibleMonth: calendar.visibleMonth.value,
   setGridElement(element: HTMLElement | null) {
     gridElement.value = element
   },

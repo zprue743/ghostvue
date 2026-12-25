@@ -242,6 +242,7 @@ test.describe('docs Calendar guide', () => {
         )
       expect(ids).toEqual([
         ['calendar/themed', 'themed'],
+        ['calendar/month-year', 'themed'],
         [RANGE_ID, 'themed'],
         [LOCALE_ID, 'themed'],
         [CELL_ID, 'themed'],

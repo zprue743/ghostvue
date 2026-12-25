@@ -195,6 +195,10 @@ export interface UseGhostCalendarReturn {
 }
 
 export interface GhostCalendarContext extends UseGhostCalendarReturn {
+  minValue: ComputedRef<CalendarDate | undefined>
+  maxValue: ComputedRef<CalendarDate | undefined>
+  /** The month the calendar opened on, which the year list starts from. */
+  firstVisibleMonth: CalendarDate
   setGridElement: (element: HTMLElement | null) => void
   syncFocusedTabStops: (gridRoot: HTMLElement) => void
   /**

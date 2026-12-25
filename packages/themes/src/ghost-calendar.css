@@ -35,6 +35,36 @@
     text-align: center;
   }
 
+  /* Too narrow for both selects: the year and the next button go below. */
+  :where(.ghost-calendar-header):has(> .ghost-calendar-year-select) {
+    flex-wrap: wrap;
+  }
+
+  /*
+   * Native selects in place of the heading. They fill the row between the
+   * buttons. The browser keeps drawing the arrow, in the text color.
+   */
+  :where(
+    .ghost-theme .ghost-calendar-month-select,
+    .ghost-themed-scope .ghost-calendar-month-select,
+    .ghost-calendar-month-select[data-themed],
+    .ghost-theme .ghost-calendar-year-select,
+    .ghost-themed-scope .ghost-calendar-year-select,
+    .ghost-calendar-year-select[data-themed]
+  ) {
+    background-color: var(--ghost-surface-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-md);
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    flex: 1 1 auto;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-control-size-md-font);
+    min-block-size: var(--ghost-control-size-sm-min);
+    min-inline-size: 0;
+    padding-inline: var(--ghost-space-gap-xs);
+  }
+
   /* Compact icon buttons; the accessible name stays on `aria-label`. */
   :where(
     .ghost-theme .ghost-calendar-prev,
@@ -204,6 +234,12 @@
     .ghost-theme .ghost-calendar-next:disabled,
     .ghost-themed-scope .ghost-calendar-next:disabled,
     .ghost-calendar-next[data-themed]:disabled,
+    .ghost-theme .ghost-calendar-month-select:disabled,
+    .ghost-themed-scope .ghost-calendar-month-select:disabled,
+    .ghost-calendar-month-select[data-themed]:disabled,
+    .ghost-theme .ghost-calendar-year-select:disabled,
+    .ghost-themed-scope .ghost-calendar-year-select:disabled,
+    .ghost-calendar-year-select[data-themed]:disabled,
     .ghost-theme
       .ghost-calendar-cell:is(:disabled, [aria-disabled='true']):not(
         [data-outside-month]
@@ -254,6 +290,12 @@
     .ghost-theme .ghost-calendar-next:focus-visible,
     .ghost-themed-scope .ghost-calendar-next:focus-visible,
     .ghost-calendar-next[data-themed]:focus-visible,
+    .ghost-theme .ghost-calendar-month-select:focus-visible,
+    .ghost-themed-scope .ghost-calendar-month-select:focus-visible,
+    .ghost-calendar-month-select[data-themed]:focus-visible,
+    .ghost-theme .ghost-calendar-year-select:focus-visible,
+    .ghost-themed-scope .ghost-calendar-year-select:focus-visible,
+    .ghost-calendar-year-select[data-themed]:focus-visible,
     .ghost-theme .ghost-calendar-cell:focus-visible,
     .ghost-themed-scope .ghost-calendar-cell:focus-visible,
     .ghost-calendar-cell[data-themed]:focus-visible
