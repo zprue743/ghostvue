@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "tag",
+  "docs": {
+    "title": "GhostTag",
+    "specStatus": "approved",
+    "link": "/components/tag",
+    "specLink": "/specs/tag",
+    "category": "feedback",
+    "sidebarLabel": "Tag"
+  },
+  "vueBarrel": [
+    "export { default as GhostTag } from './GhostTag.vue'",
+    "export { default as GhostTagGroup } from './GhostTagGroup.vue'",
+    "export type { GhostTagExposed, GhostTagGroupExposed, GhostTagGroupProps, GhostTagMessages, GhostTagProps } from './ghost-tag'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostTag,\n  type GhostTagExposed,\n  type GhostTagMessages,\n  type GhostTagProps,\n} from './ghost-tag'",
+    "export {\n  GhostTagGroup,\n  type GhostTagGroupExposed,\n  type GhostTagGroupProps,\n} from './ghost-tag-group'"
+  ],
+  "examples": [
+    {
+      "id": "tag/filters",
+      "title": "Applied filters",
+      "description": "A filter bar with a fixed tag and removable ones. Focus moves to the next tag after each removal.",
+      "layer": "themed"
+    },
+    {
+      "id": "tag/save-first",
+      "title": "Wait for the server",
+      "description": "Each reviewer is disabled while the removal is saved, and stays when the server refuses.",
+      "layer": "themed"
+    },
+    {
+      "id": "tag/tones",
+      "title": "Tones, variants and sizes",
+      "description": "The visual props that the themed tag shares with GhostBadge.",
+      "layer": "themed"
+    },
+    {
+      "id": "tag/headless",
+      "title": "Headless tags",
+      "description": "Unstyled parts with an icon, a link inside the label and a complete custom button name.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -786,6 +786,13 @@ export const ghostCodes = {
   },
   // Reserved range GHOST170–GHOST179: Form and date components
   // Reserved range GHOST190–GHOST209: Choice and editing components
+  GHOST190: {
+    level: 'warn',
+    title: 'GhostTagGroup without an accessible name',
+    message:
+      'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
+    relatedDocs: './components/tag.md#keyboard-and-screen-readers',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
