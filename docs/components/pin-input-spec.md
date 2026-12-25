@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -35,17 +37,13 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'One native input drawn as cells (proposed) vs one input per character.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostPinInput specification
 
-**Status:** Proposed for `0.9.0`. No production markup, exports, manifests or
-Changeset land before a maintainer approves this contract and `specStatus` is
-`approved`.
+**Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
+[Approval](#approval)). Not built yet.
 
 **Related:** [GhostInput](/specs/input) and
 [GhostPasswordInput](/specs/password-input).
@@ -274,7 +272,14 @@ Additive: minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 
 ## Open architectural questions
 
-One non-blocking choice is in the frontmatter. One native input is proposed
-because paste, autofill, naming and form submission then come from the browser.
+None. The approval settled on one native input, because paste, autofill, naming
+and form submission then come from the browser.
 Separate inputs would make each cell focusable, which this contract gives
 through the active cell.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-25 as written in
+[PR #1087](https://github.com/zprue743/ghostvue/pull/1087), after an independent
+review whose blocking findings were applied. This is design approval only, not
+merge approval of any implementation.

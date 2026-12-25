@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -35,17 +37,13 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Focus target: a mounted summary takes the focus that a failed submit gives to the first invalid control today (proposed) vs the control keeps it and the summary only lists errors.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostFormErrorSummary specification
 
-**Status:** Proposed for `0.9.0`. No production markup, exports, manifests or
-Changeset land before a maintainer approves this contract and `specStatus` is
-`approved`.
+**Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
+[Approval](#approval)). Not built yet.
 
 **Related:** [GhostForm](/specs/form), [GhostField](/specs/field) and the
 [date picker error flow](/specs/date-picker#field-and-form-error-flow-amendment).
@@ -166,8 +164,8 @@ or validated (`hasSubmitted`). Otherwise it renders nothing.
 
 A path matches the `GhostField` with that `name`. If there is none, it matches
 the field with the longest leading path, so `tags.1` links to the field
-`tags`. A `GhostFieldset` with a `name` matches the same way if
-[its amendment](/specs/fieldset#fieldset-component-amendment) is approved. The
+`tags`. A `GhostFieldset` with a `name` matches the
+same way ([its contract](/specs/fieldset#fieldset-component-amendment)). The
 messages are the ones the field lists, so
 [picker and schema messages](/specs/date-picker#field-and-form-error-flow-amendment)
 are already merged. A field with `:invalid="false"` hides its messages but still
@@ -306,6 +304,13 @@ changes focus behavior only when it renders the summary.
 
 ## Open architectural questions
 
-One non-blocking choice is in the frontmatter: whether a mounted summary takes
-focus. It is proposed because a list that a screen reader user is not taken to
+None. The approval settled that a mounted summary takes focus, because a list
+that a screen reader user is not taken to
 is easy to miss, and `focusOnSubmit="false"` keeps the old rule.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-25 as written in
+[PR #1087](https://github.com/zprue743/ghostvue/pull/1087), after an independent
+review whose blocking findings were applied. This is design approval only, not
+merge approval of any implementation.
