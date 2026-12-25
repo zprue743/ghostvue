@@ -141,7 +141,7 @@ export class DefineThemeError extends Error {
 }
 
 /**
- * Node-only generator. Returns CSS scoped to `[data-ghost-theme='name']`.
+ * Generates a theme. Returns CSS scoped to `[data-ghost-theme='name']`.
  * Throws {@link DefineThemeError} on invalid input or unfixable WCAG AA misses.
  */
 export function defineTheme(input: DefineThemeInput): DefinedTheme

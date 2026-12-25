@@ -210,6 +210,7 @@
   "@ghostvue/themes": 234400,
   "@ghostvue/themes/components": 178000,
   "@ghostvue/themes/define": 33200,
+  "@ghostvue/themes/define/browser": 39700,
   "@ghostvue/themes/default.css": 38200,
   "@ghostvue/themes/base.css": 1600,
   "@ghostvue/themes/recipes/accordion.css": 600,

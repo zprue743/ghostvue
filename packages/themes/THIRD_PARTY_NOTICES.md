@@ -1,9 +1,10 @@
 # Third-party notices for `@ghostvue/themes`
 
-The Node-only `@ghostvue/themes/define` bundle (`dist/define.js`) inlines
-[culori](https://github.com/Evercoder/culori) at build time. Culori is a
-`devDependency` and does not ship with the browser `@ghostvue/themes` entry, but
-it is present in the published `define` artifact.
+Both `defineTheme` bundles inline [culori](https://github.com/Evercoder/culori)
+at build time: `@ghostvue/themes/define` for Node (`dist/define.js`) and
+`@ghostvue/themes/define/browser` (`dist/define-browser.js`). Culori is a
+`devDependency` and is not part of the main `@ghostvue/themes` entry, but its
+code reaches the browser in apps that import `define/browser`.
 
 ## culori 4.0.2
 
