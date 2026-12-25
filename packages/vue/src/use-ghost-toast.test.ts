@@ -166,6 +166,38 @@ describe('toast store: duration resolution', () => {
     expect(warnedCodes()).toEqual(['GHOST007', 'GHOST007'])
   })
 
+  it.each(['default', 'success', 'warning'] as const)(
+    'times a %s toast like any informational one',
+    (type) => {
+      const store = createAttachedStore({ limit: 5 })
+      store.api.toast({ id: 'none', type, title: 'A' })
+      store.api.toast({ id: 'five', type, title: 'B', duration: 5000 })
+      store.api.toast({ id: 'null', type, title: 'C', duration: null })
+      store.api.toast({ id: 'bad', type, title: 'D', duration: -1 })
+      expect(
+        store.api.toasts.value.map((toast) => [toast.type, toast.duration]),
+      ).toEqual([
+        [type, 8000],
+        [type, 5000],
+        [type, null],
+        [type, 8000],
+      ])
+      expect(warnedCodes()).toEqual(['GHOST008'])
+      vi.advanceTimersByTime(8000)
+      expect(visibleIds(store)).toEqual(['null'])
+    },
+  )
+
+  it('starts and stops timing when update() changes the type', () => {
+    const store = createAttachedStore()
+    store.api.toast({ id: 'a', title: 'Uploading', duration: null })
+    store.api.update('a', { type: 'success', duration: 8000 })
+    vi.advanceTimersByTime(5000)
+    store.api.update('a', { type: 'error' })
+    vi.advanceTimersByTime(60_000)
+    expect(visibleIds(store)).toEqual(['a'])
+  })
+
   it('treats null and 0 as persist and positive values as milliseconds', () => {
     const store = createAttachedStore({ limit: 5 })
     store.api.toast({ id: 'null', title: 'A', duration: null })

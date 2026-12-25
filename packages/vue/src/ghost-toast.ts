@@ -4,10 +4,11 @@ import type { ComputedRef, InjectionKey, Ref, ShallowRef } from 'vue'
 export type GhostToastId = string
 
 /**
- * Visual tone hook. `'error'` toasts always persist until dismissed. It is not
- * an ARIA role: urgency of the announcement is set by {@link GhostToastUrgency}.
+ * What the toast reports. The themed toast colors it from this, and only
+ * `'error'` also persists until dismissed. It is not an ARIA role: urgency of
+ * the announcement is set by {@link GhostToastUrgency}.
  */
-export type GhostToastType = 'default' | 'error'
+export type GhostToastType = 'default' | 'success' | 'warning' | 'error'
 
 /**
  * Which live region announces the toast when it becomes visible. Only

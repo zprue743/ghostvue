@@ -56,9 +56,11 @@
       {
         "name": "data-type",
         "values": [
+          "success",
+          "warning",
           "error"
         ],
-        "description": "On error toasts (`type: 'error'`); omitted for default toasts."
+        "description": "The toast's `type`; omitted for default toasts."
       }
     ]
   },

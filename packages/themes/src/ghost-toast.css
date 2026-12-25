@@ -1,8 +1,8 @@
 /*
  * Themed GhostToast stack. Visual values come from semantic --ghost-* tokens.
  * Private --_ghost-toast-* properties are per-instance wiring, not a public
- * API. Defaults are surface / neutral (omitted data-* hooks); type: 'error'
- * records pick the danger tone in the wrapper.
+ * API. Defaults are surface / neutral (omitted data-* hooks); the wrapper picks
+ * the tone of success, warning and error records.
  *
  * Stack placement (corner, gap, width, stacking order) is theme-owned per the
  * spec. Nested selectors use child combinators so content rendered inside a
@@ -280,11 +280,21 @@
     --_ghost-toast-fill: var(--ghost-gradient-action-neutral);
   }
 
-  :where(.ghost-toast[data-themed][data-variant='solid'][data-tone='accent']) {
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-toast-viewport
+      > .ghost-toast[data-variant='solid'][data-tone='accent'],
+    .ghost-toast[data-themed][data-variant='solid'][data-tone='accent']
+  ) {
     --_ghost-toast-fill: var(--ghost-gradient-action-primary);
   }
 
-  :where(.ghost-toast[data-themed][data-variant='solid'][data-tone='danger']) {
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-toast-viewport
+      > .ghost-toast[data-variant='solid'][data-tone='danger'],
+    .ghost-toast[data-themed][data-variant='solid'][data-tone='danger']
+  ) {
     --_ghost-toast-fill: var(--ghost-gradient-action-danger);
   }
 

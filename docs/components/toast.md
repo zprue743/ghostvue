@@ -130,16 +130,16 @@ example `useGhostToast({ type: 'error' })` in an error boundary.
 
 `toast()` options:
 
-| Field         | Default     | Notes                                                                                 |
-| ------------- | ----------- | ------------------------------------------------------------------------------------- |
-| `title`       | required    | Non-empty after trimming; otherwise the call is ignored (`GHOST011`).                 |
-| `description` | none        | Shown and announced after the title.                                                  |
-| `id`          | generated   | Pass one for "latest status" toasts. Generated ids look like `${storeKey}:auto:${n}`. |
-| `type`        | `'default'` | `'error'` persists until dismissed. A styling hook, not an ARIA role.                 |
-| `urgency`     | `'default'` | `'urgent'` announces through the assertive region. See [Urgency](#urgency).           |
-| `duration`    | provider    | Informational toasts only. `null` or `0` persists; a positive number is milliseconds. |
-| `action`      | none        | `{ label, onClick }`. The toast persists until dismissed.                             |
-| `onDismiss`   | none        | Called once when the toast leaves the store, for any reason. Not called on updates.   |
+| Field         | Default     | Notes                                                                                                                           |
+| ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | required    | Non-empty after trimming; otherwise the call is ignored (`GHOST011`).                                                           |
+| `description` | none        | Shown and announced after the title.                                                                                            |
+| `id`          | generated   | Pass one for "latest status" toasts. Generated ids look like `${storeKey}:auto:${n}`.                                           |
+| `type`        | `'default'` | `'success'`, `'warning'` or `'error'`. Colors the themed toast. Not an ARIA role. Only `'error'` also persists until dismissed. |
+| `urgency`     | `'default'` | `'urgent'` announces through the assertive region. See [Urgency](#urgency).                                                     |
+| `duration`    | provider    | Informational toasts only. `null` or `0` persists; a positive number is milliseconds.                                           |
+| `action`      | none        | `{ label, onClick }`. The toast persists until dismissed.                                                                       |
+| `onDismiss`   | none        | Called once when the toast leaves the store, for any reason. Not called on updates.                                             |
 
 ### Stable ids and updates
 
@@ -210,8 +210,8 @@ with `:limit="3"`.
   content; see [Custom rendering](#custom-rendering).
 - **Variant and tone:** the themed `GhostToast` takes `variant`
   (`'surface'` default, or `'solid'`) and `tone` (`'neutral'`, `'accent'`,
-  `'danger'`, `'success'`, `'warning'`). Without `tone`, `type: 'error'` toasts
-  use `danger` and others `neutral`. Defaults omit `data-variant` and
+  `'danger'`, `'success'`, `'warning'`). Without `tone`, the color
+  follows the toast's `type`. Defaults omit `data-variant` and
   `data-tone`, as on `GhostInlineAlert`. See [Status tones](#status-tones).
 - **Appearance:** portaled toasts get token values from the nearest
   `data-ghost-theme` (or `.ghost-theme`) ancestor, usually `<html>`, as other
@@ -222,47 +222,82 @@ with `:limit="3"`.
 
 <GhostExample id="toast/status-tones" />
 
-`tone` picks a color, not a status. The title and description say what
-happened. Choose the tone that matches the copy:
-
-- `neutral` for informational toasts.
-- `success` for completed or healthy states.
-- `warning` for degraded states, or ones that need attention soon.
-- `danger` for failures. `type: 'error'` picks it for you.
-- `accent` for brand emphasis only.
-
-Do not use `accent` to mean success. It follows the brand color, so it turns
-purple in Vibrant and is close to `neutral` in Mono. `success` and `warning`
-take their colors from the `--ghost-status-success-*` and
-`--ghost-status-warning-*` tokens, as on
-[`GhostInlineAlert`](./inline-alert.md#status-tones), so a toast and an alert
-about the same outcome match. The `solid` variant swaps the status foreground
-and background and has no gradient. There is no `info` tone; use `neutral`.
-
-A toast record has no tone, and `success` and `warning` are never picked for
-you. Choose them where you render the themed `GhostToast`: in the viewport's
-`toast` slot. The example keeps a map from toast id to tone. It writes the entry
-before it calls `toast()`, so the first render already has the tone, and removes
-it in `onDismiss`, which runs however the toast leaves. Toasts without an entry
-keep the default tone.
-
-Tone does not keep a toast on screen or make it urgent. A `warning` toast still
-dismisses itself after 8 seconds unless you make it persist: give it an
-`action`, as the example does, or pass `duration: null`.
+Pass `type` to `toast()` and the themed toast takes the matching color:
 
 ```ts
-tones.set('storage', 'warning')
-toast({
-  id: 'storage',
-  title: 'Storage almost full',
-  duration: null, // stays until dismissed
-  onDismiss: () => tones.delete('storage'),
-})
+toast({ type: 'success', title: 'Changes saved' })
 ```
 
-Announcement still follows [`urgency`](#urgency). Keep `tone` and `type`
-consistent: a `success` tone on a `type: 'error'` toast is allowed, but it
-stays on screen like any other error.
+- `'success'` for completed or healthy states.
+- `'warning'` for degraded states, or ones that need attention soon.
+- `'error'` for failures. It uses the `danger` tone and stays on screen until
+  dismissed.
+- Leave it out for informational toasts, which are `neutral`.
+
+A type adds no icon, role or hidden text, so let the title say what happened.
+`'success'` and `'warning'` do not keep a toast on screen or make it urgent. A
+warning still dismisses itself after 8 seconds unless you make it persist: give it
+an `action`, as the example does, or pass `duration: null`. Announcement follows
+[`urgency`](#urgency).
+
+`success` and `warning` take their colors from the `--ghost-status-success-*` and
+`--ghost-status-warning-*` tokens, as on
+[`GhostInlineAlert`](./inline-alert.md#status-tones), so a toast and an alert about
+the same outcome match. The `solid` variant swaps the status foreground and
+background and has no gradient. There is no `info` tone; use `neutral`.
+
+### Extra data for one toast {#toast-extra-data}
+
+A toast record holds only what `toast()` accepts. For anything else, such as an
+icon or a tone that does not follow from the type, keep a map from toast id to that
+data and render your own toast in the viewport's `toast` slot. Write the entry
+before you call `toast()`, so the first render already has it, and remove it in
+`onDismiss`, which runs however the toast leaves:
+
+```vue
+<script setup lang="ts">
+import { shallowReactive } from 'vue'
+
+import {
+  GhostToast,
+  GhostToastClose,
+  GhostToastTitle,
+  GhostToastViewport,
+  useGhostToast,
+  type GhostToastId,
+  type GhostToastTone,
+} from '@ghostvue/themes'
+
+const tones = shallowReactive(new Map<GhostToastId, GhostToastTone>())
+const { toast } = useGhostToast()
+
+function announceRelease() {
+  tones.set('release', 'accent')
+  toast({
+    id: 'release',
+    title: 'A new version is ready',
+    onDismiss: () => tones.delete('release'),
+  })
+}
+</script>
+
+<template>
+  <button type="button" @click="announceRelease">Check for updates</button>
+  <GhostToastViewport>
+    <template #toast="{ toast: item }">
+      <GhostToast :toast="item" :tone="tones.get(item.id)">
+        <GhostToastTitle>{{ item.title }}</GhostToastTitle>
+        <GhostToastClose>Dismiss</GhostToastClose>
+      </GhostToast>
+    </template>
+  </GhostToastViewport>
+</template>
+```
+
+An explicit `tone` wins over the type. It is only a color: a `success` tone on a
+`type: 'error'` toast still stays on screen like any other error. Use `accent` for
+brand emphasis, not for success. It follows the brand color, so it turns purple in
+Vibrant and is close to `neutral` in Mono.
 
 ### Inline region {#inline-region}
 
@@ -429,17 +464,17 @@ defaults.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component               | Hook                              | Description                                                                            |
-| ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
-| `GhostToast`            | `data-part="root"`                | Toast root, also marked data-ghost-toast.                                              |
-| `GhostToast`            | `data-type`: `error`              | On error toasts (`type: 'error'`); omitted for default toasts.                         |
-| `GhostToastAction`      | `data-part="action"`              | Action button.                                                                         |
-| `GhostToastClose`       | `data-part="close"`               | Dismiss button.                                                                        |
-| `GhostToastDescription` | `data-part="description"`         | Toast description.                                                                     |
-| `GhostToastTitle`       | `data-part="title"`               | Toast title.                                                                           |
-| `GhostToastViewport`    | `data-part="viewport"`            | Notification region host.                                                              |
-| `GhostToastViewport`    | `data-part="announcer-polite"`    | Visually hidden polite live region (role=status). Not a styling hook for visible UI.   |
-| `GhostToastViewport`    | `data-part="announcer-assertive"` | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI. |
+| Component               | Hook                                       | Description                                                                            |
+| ----------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `GhostToast`            | `data-part="root"`                         | Toast root, also marked data-ghost-toast.                                              |
+| `GhostToast`            | `data-type`: `success`, `warning`, `error` | The toast's `type`; omitted for default toasts.                                        |
+| `GhostToastAction`      | `data-part="action"`                       | Action button.                                                                         |
+| `GhostToastClose`       | `data-part="close"`                        | Dismiss button.                                                                        |
+| `GhostToastDescription` | `data-part="description"`                  | Toast description.                                                                     |
+| `GhostToastTitle`       | `data-part="title"`                        | Toast title.                                                                           |
+| `GhostToastViewport`    | `data-part="viewport"`                     | Notification region host.                                                              |
+| `GhostToastViewport`    | `data-part="announcer-polite"`             | Visually hidden polite live region (role=status). Not a styling hook for visible UI.   |
+| `GhostToastViewport`    | `data-part="announcer-assertive"`          | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI. |
 
 <!-- @generated docs-api:styling/ghost-toast end -->
 
@@ -468,10 +503,10 @@ provider's `portalTo` and carries its `dir`.
 
 `@ghostvue/themes` adds these to the headless `GhostToast` API, which it forwards:
 
-| Prop      | Type                                                          | Default     | Description                                                                                                                                                                                                                                                                        |
-| --------- | ------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant` | `'surface' \| 'solid'`                                        | `"surface"` | Visual treatment. The default omits data-variant.                                                                                                                                                                                                                                  |
-| `tone`    | `'neutral' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | —           | Semantic color intent. When unset, type 'error' maps to danger and other records to neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone. |
+| Prop      | Type                                                          | Default     | Description                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'surface' \| 'solid'`                                        | `"surface"` | Visual treatment. The default omits data-variant.                                                                                                                                                                                                                                                             |
+| `tone`    | `'neutral' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | —           | Semantic color intent. When unset, the record's type picks it: success, warning, danger for 'error', otherwise neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone. |
 
 <!-- @generated docs-api:themes/ghost-toast end -->
 

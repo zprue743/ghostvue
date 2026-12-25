@@ -294,6 +294,39 @@ describe('themed GhostToastViewport', () => {
     },
   )
 
+  it('picks the tone from the type without a slot, and lets an explicit tone win', async () => {
+    const { api } = mountThemed({ viewportProps: { portal: false } })
+    const hooks = () =>
+      toastRoots().map((root) => [root.dataset['type'], root.dataset['tone']])
+    await flushPromises()
+    for (const type of ['success', 'warning', 'error'] as const) {
+      api.toast({ id: type, type, title: type })
+    }
+    await flushPromises()
+    expect(hooks()).toEqual([
+      ['success', 'success'],
+      ['warning', 'warning'],
+      ['error', 'danger'],
+    ])
+    const [root] = toastRoots()
+    api.update('success', { type: 'default' })
+    await flushPromises()
+    expect(toastRoots()[0]).toBe(root)
+    expect(hooks()[0]).toEqual([undefined, undefined])
+    // A type adds no role, icon or hidden text.
+    for (const toast of toastRoots()) {
+      expect(toast.hasAttribute('role')).toBe(false)
+      expect(toast.querySelectorAll('svg')).toHaveLength(1)
+    }
+    api.dismissAll()
+
+    const toned = mountToned(() => 'accent')
+    await flushPromises()
+    toned.api.toast({ type: 'warning', title: 'Warning' })
+    await flushPromises()
+    expect(hooks()).toEqual([['warning', 'accent']])
+  })
+
   it('omits data-tone for an explicit neutral tone, even on an error record', async () => {
     const { api } = mountToned(() => 'neutral')
     await flushPromises()

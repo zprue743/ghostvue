@@ -53,7 +53,7 @@
     {
       "id": "toast/status-tones",
       "title": "Status tones",
-      "description": "Success and warning toasts whose tone is chosen in the viewport's toast slot, keyed by toast id. The success toast dismisses itself; the warning stays because it has an action.",
+      "description": "Success and warning toasts, colored by their type. The success toast dismisses itself; the warning stays because it has an action.",
       "layer": "themed"
     },
     {

@@ -26,7 +26,7 @@
       "name": "tone",
       "type": "'neutral' | 'accent' | 'danger' | 'success' | 'warning'",
       "required": false,
-      "description": "Semantic color intent. When unset, type 'error' maps to danger and other records to neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone.",
+      "description": "Semantic color intent. When unset, the record's type picks it: success, warning, danger for 'error', otherwise neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone.",
       "deprecated": false
     }
   ],
