@@ -13,6 +13,7 @@ import type {
   LineChartExposed,
   LineChartPointRef,
   LineChartReadoutSlotProps,
+  LineChartReferenceLineText,
 } from './ghost-line-chart'
 import GhostLineChart from './GhostLineChart.vue'
 import {
@@ -900,6 +901,281 @@ describe('GhostLineChart readout', () => {
   })
 })
 
+describe('GhostLineChart reference lines', () => {
+  const CAPACITY = [{ value: 8, label: 'Capacity' }]
+  const TEXT = 'Reference line: Capacity at 8.'
+  const lines = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-part="reference-line"]')
+  const labels = (wrapper: VueWrapper) =>
+    wrapper.findAll('[data-part="reference-label"]')
+  const yTicks = (wrapper: VueWrapper) =>
+    wrapper
+      .findAll('[data-part="axis-y"] [data-part="tick"]')
+      .map((tick) => tick.text())
+  const occurrences = (text: string, part: string) =>
+    text.split(part).length - 1
+
+  it('draws one line and one label behind the series', () => {
+    const { wrapper } = setup({ referenceLines: CAPACITY })
+    expect(lines(wrapper)).toHaveLength(1)
+    expect(labels(wrapper)).toHaveLength(1)
+    const line = lines(wrapper)[0]
+    const label = labels(wrapper)[0]
+    expect(line?.attributes()).toMatchObject({
+      'data-reference-index': '0',
+      stroke: 'currentColor',
+      'stroke-width': '1',
+      'stroke-dasharray': '12 4',
+      x1: '40',
+      x2: '544',
+    })
+    expect(line?.attributes('y1')).toBe(line?.attributes('y2'))
+    expect(label?.attributes()).toMatchObject({
+      'data-reference-index': '0',
+      fill: 'currentColor',
+      'text-anchor': 'start',
+      'dominant-baseline': 'middle',
+      x: '44',
+    })
+    expect(label?.text()).toBe('Capacity')
+
+    const order = [
+      ...wrapper.get('[data-part="drawing"]').element.children,
+    ].map((element) => element.getAttribute('data-part'))
+    expect(order.slice(0, 6)).toEqual([
+      'axis-y',
+      'axis-x',
+      'baseline',
+      'reference-line',
+      'reference-label',
+      'series',
+    ])
+  })
+
+  it('ends the summary with the text once, after the activation hint', () => {
+    const { wrapper } = setup({ referenceLines: CAPACITY })
+    const summary = wrapper.get('[data-part="summary"]').text()
+    expect(summary).toMatch(
+      /inspect values\. Press Enter to open a value\. Reference line: Capacity at 8\.$/,
+    )
+    expect(occurrences(summary, TEXT)).toBe(1)
+    mounted?.unmount()
+
+    const readOnly = setup({ referenceLines: CAPACITY, activatable: false })
+    expect(readOnly.wrapper.get('[data-part="summary"]').text()).toMatch(
+      /inspect values\. Reference line: Capacity at 8\.$/,
+    )
+  })
+
+  it('adds the text once to the caption, also with a tableCaption override', () => {
+    const { wrapper } = setup({
+      referenceLines: CAPACITY,
+      valuesTable: 'visible',
+    })
+    const caption = wrapper.get('caption')
+    expect(caption.text()).toBe(`${LABEL}, exact values ${TEXT}`)
+    expect(caption.get('[data-part="caption-reference-lines"]').text()).toBe(
+      TEXT,
+    )
+    mounted?.unmount()
+
+    const custom = setup({
+      referenceLines: CAPACITY,
+      valuesTable: 'visible',
+      messages: { tableCaption: () => 'Numbers' },
+    })
+    expect(custom.wrapper.get('caption').text()).toBe(`Numbers ${TEXT}`)
+  })
+
+  it('leaves the legend, labels, readout, grid and table as they are without it', async () => {
+    async function dataSurfaces(options: HostProps) {
+      const { wrapper } = setup({ valuesTable: 'visible', ...options })
+      cell(wrapper, W4).focus()
+      await nextTick()
+      const texts = (selector: string) =>
+        wrapper.findAll(selector).map((entry) => entry.text())
+      const result = {
+        legend: texts('[data-part="legend-item"]'),
+        directLabels: texts('[data-part="direct-label"]'),
+        readout: texts('[data-part="readout-row"]'),
+        rowCount: grid(wrapper).getAttribute('aria-rowcount'),
+        gridName: grid(wrapper).getAttribute('aria-label'),
+        rows: wrapper
+          .findAll('[role="row"]')
+          .map((row) => row.attributes('aria-label')),
+        cells: wrapper
+          .findAll('[role="gridcell"]')
+          .map((entry) => entry.attributes('aria-label')),
+        header: texts('thead th'),
+        rowHeaders: texts('tbody th'),
+        tableCells: texts('tbody td'),
+        status: status(wrapper),
+      }
+      wrapper.unmount()
+      return result
+    }
+    const plain = await dataSurfaces({})
+    expect(plain.readout).toEqual(['Platform 6', 'Design 0'])
+    expect(await dataSurfaces({ referenceLines: CAPACITY })).toEqual(plain)
+  })
+
+  it('formats the value without an observation', () => {
+    const formatValue = vi.fn(
+      (value: number, observation?: { series: TeamSeries }) =>
+        observation ? String(value) : `${String(value)} issues`,
+    )
+    // 8.5 is neither a tick nor a measured value.
+    const { wrapper } = setup({
+      formatValue,
+      referenceLines: [{ value: 8.5, label: 'Capacity' }],
+    })
+    const calls = formatValue.mock.calls.filter(([value]) => value === 8.5)
+    expect(calls.length).toBeGreaterThan(0)
+    expect(calls.every((call) => call[1] === undefined)).toBe(true)
+    expect(wrapper.get('[data-part="summary"]').text()).toContain(
+      'Reference line: Capacity at 8.5 issues.',
+    )
+  })
+
+  it('replaces both texts with a referenceLineSummary override', () => {
+    const { wrapper } = setup({
+      referenceLines: CAPACITY,
+      valuesTable: 'visible',
+      messages: {
+        referenceLineSummary: (
+          entries: readonly LineChartReferenceLineText[],
+        ) =>
+          entries
+            .map(({ line, valueText }) => `${line.label}=${valueText}`)
+            .join(),
+      },
+    })
+    expect(wrapper.get('[data-part="summary"]').text()).toMatch(/ Capacity=8$/)
+    expect(wrapper.get('[data-part="caption-reference-lines"]').text()).toBe(
+      'Capacity=8',
+    )
+    expect(wrapper.text()).not.toContain('Reference line')
+  })
+
+  it('raises the automatic top tick to a line above every value', () => {
+    const top = (wrapper: VueWrapper) =>
+      Math.max(...yTicks(wrapper).map(Number))
+    const { wrapper } = setup()
+    expect(top(wrapper)).toBe(15)
+    mounted?.unmount()
+
+    const limited = setup({
+      referenceLines: [{ value: 20, label: 'Capacity' }],
+    })
+    expect(top(limited.wrapper)).toBe(20)
+    const gridlines = limited.wrapper
+      .findAll('[data-part="gridline"]')
+      .map((entry) => entry.attributes('y1'))
+    expect(lines(limited.wrapper)[0]?.attributes('y1')).toBe(
+      gridlines[yTicks(limited.wrapper).indexOf('20')],
+    )
+  })
+
+  it('does not change the ticks of a fixed yDomain', () => {
+    const plain = yTicks(setup({ yDomain: [0, 30] }).wrapper)
+    mounted?.unmount()
+    const { wrapper } = setup({
+      yDomain: [0, 30],
+      referenceLines: [{ value: 20.5, label: 'Capacity' }],
+    })
+    expect(yTicks(wrapper)).toEqual(plain)
+    expect(lines(wrapper)).toHaveLength(1)
+  })
+
+  it('keeps the label when narrow and mirrors it in RTL', () => {
+    const narrow = setup({
+      referenceLines: CAPACITY,
+      initialSize: { width: 375, height: 300 },
+    })
+    expect(narrow.wrapper.attributes('data-layout')).toBe('narrow')
+    expect(narrow.wrapper.find('[data-part="direct-label"]').exists()).toBe(
+      false,
+    )
+    expect(labels(narrow.wrapper)[0]?.text()).toBe('Capacity')
+    mounted?.unmount()
+
+    // The y axis takes 40 pixels at the right; the label starts 4 from it.
+    const rtl = setup({ referenceLines: CAPACITY, dir: 'rtl' })
+    expect(labels(rtl.wrapper)[0]?.attributes()).toMatchObject({
+      x: '596',
+      'text-anchor': 'end',
+    })
+  })
+
+  it('keeps focus and announces nothing when the lines change', async () => {
+    const { wrapper } = setup({ referenceLines: CAPACITY })
+    const target = cell(wrapper, W4)
+    target.focus()
+    await nextTick()
+    await wrapper.setProps({
+      extra: { referenceLines: [{ value: 20, label: 'New capacity' }] },
+    })
+    expect(labels(wrapper)[0]?.text()).toBe('New capacity')
+    expect(wrapper.get('[data-part="summary"]').text()).toContain(
+      'Reference line: New capacity at 20.',
+    )
+    expect(document.activeElement).toBe(target)
+    expect(target.getAttribute('tabindex')).toBe('0')
+    expect(status(wrapper)).toBe('')
+  })
+
+  it('drops invalid entries with a warning and counts only kept ones', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({
+      referenceLines: [
+        { value: Number.NaN, label: 'Broken' },
+        { value: 3, label: ' ' },
+        ...CAPACITY,
+      ],
+    })
+    const messages = warn.mock.calls.map((call) => String(call[0]))
+    expect(messages).toHaveLength(2)
+    expect(messages[0]).toMatch(/GHOST117.*referenceLines\[0\].*NaN/s)
+    expect(messages[1]).toMatch(/GHOST117.*referenceLines\[1\].*empty label/s)
+    expect(
+      [...lines(wrapper), ...labels(wrapper)].map((entry) =>
+        entry.attributes('data-reference-index'),
+      ),
+    ).toEqual(['0', '0'])
+    expect(wrapper.get('[data-part="summary"]').text()).toContain(TEXT)
+    expect(wrapper.get('[data-part="summary"]').text()).not.toContain('Broken')
+  })
+
+  it('does not draw a line outside a fixed yDomain, warns once and still names it', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({
+      yDomain: [0, 15],
+      referenceLines: [
+        { value: 20, label: 'High' },
+        { value: 15, label: 'Top' },
+        { value: -1, label: 'Low' },
+      ],
+      valuesTable: 'visible',
+    })
+    const messages = warn.mock.calls.map((call) => String(call[0]))
+    expect(messages).toHaveLength(1)
+    expect(messages[0]).toMatch(/GHOST118.*"High" at 20.*\[0, 15\]/s)
+    expect(labels(wrapper).map((entry) => entry.text())).toEqual(['Top'])
+    expect(lines(wrapper)[0]?.attributes('data-reference-index')).toBe('1')
+    const text = 'Reference lines: High at 20, Top at 15, Low at -1.'
+    expect(wrapper.get('[data-part="summary"]').text()).toContain(text)
+    expect(wrapper.get('caption').text()).toContain(text)
+  })
+
+  it('renders nothing for them in the empty state', () => {
+    const { wrapper } = setup({ series: [], referenceLines: CAPACITY })
+    expect(wrapper.find('[data-part="empty"]').exists()).toBe(true)
+    expect(lines(wrapper)).toHaveLength(0)
+    expect(labels(wrapper)).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('Reference line')
+  })
+})
+
 describe('GhostLineChart development warnings', () => {
   it('warns for each dropped input', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
@@ -1010,7 +1286,10 @@ describe('GhostLineChart measurement', () => {
 })
 
 describe('GhostLineChart hydration', () => {
-  it('hydrates server markup without mismatches', async () => {
+  it.each([
+    ['without reference lines', []],
+    ['with a reference line', [{ value: 8, label: 'Capacity' }]],
+  ])('hydrates server markup %s', async (_name, referenceLines) => {
     const { createSSRApp } = await import('vue')
     const { renderToString } = await import('vue/server-renderer')
     const app = () =>
@@ -1022,6 +1301,8 @@ describe('GhostLineChart hydration', () => {
             points: weeks,
             activatable: true,
             xLabel: 'Week',
+            valuesTable: 'visible',
+            referenceLines,
           }),
       })
     const html = await renderToString(app())
@@ -1038,6 +1319,9 @@ describe('GhostLineChart hydration', () => {
     )
     expect(messages.filter((message) => /hydration/i.test(message))).toEqual([])
     expect(container.querySelectorAll('[role="gridcell"]')).toHaveLength(104)
+    expect(
+      container.querySelectorAll('[data-part="reference-line"]'),
+    ).toHaveLength(referenceLines.length)
     instance.unmount()
   })
 })
