@@ -5,7 +5,9 @@ components:
   - GhostPieChart
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions Q1–Q5 as written, including Q1, that the library has this chart, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -40,9 +42,10 @@ unresolvedQuestions: []
 # GhostPieChart specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.9.0`. Not approved, and nothing is built.
-> [Decisions](#pie-chart-decisions) lists what approval would settle. The first
-> one is whether the library should have this chart at all.
+> **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
+> specification on 2026-12-25, accepting each of the [decisions](#pie-chart-decisions) as
+> written; see [Approval](#approval). That includes
+> the first one, that the library has this chart.
 
 ## Purpose and user problems
 
@@ -289,4 +292,13 @@ change: it reads the existing series colors.
 
 ## Open architectural questions
 
-None that block approval. Q1 is a product choice for the maintainer.
+None. Q1, whether to have this chart, was the maintainer's product choice and is
+[approved](#approval).
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-25, as merged in [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an
+independent review whose blocking findings were all applied. Decisions Q1 to Q5 are
+accepted as written. Q1 accepts a pie chart in the library, against the earlier advice of the
+[analytics exploration](/plans/analytics-charts). This is design approval of the public API only. It is not
+merge approval of any implementation.

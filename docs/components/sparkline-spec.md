@@ -5,7 +5,9 @@ components:
   - GhostSparkline
 packages:
   - '@ghostvue/vue'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved the specification on 2026-12-25, accepting each of the decisions P1–P4 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -40,8 +42,9 @@ unresolvedQuestions: []
 # GhostSparkline specification
 
 > [!IMPORTANT]
-> **Status:** Proposed for `0.9.0`. Not approved, and nothing is built.
-> [Decisions](#sparkline-decisions) lists what approval would settle.
+> **Status:** Approved for `0.9.0`, not built yet. The maintainer approved this
+> specification on 2026-12-25, accepting each of the [decisions](#sparkline-decisions) as
+> written; see [Approval](#approval).
 
 ## Purpose and user problems
 
@@ -264,4 +267,11 @@ the component finishes. Review it with the promotion to `stable`.
 
 ## Open architectural questions
 
-None that block approval.
+None.
+
+## Approval {#approval}
+
+Approved by @zprue743 on 2026-12-25, as merged in [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an
+independent review whose blocking findings were all applied. Decisions P1 to P4 are
+accepted as written. This is design approval of the public API only. It is not
+merge approval of any implementation.
