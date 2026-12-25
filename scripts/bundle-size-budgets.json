@@ -209,7 +209,7 @@
   "@ghostvue/vue:GhostVisuallyHidden": 700,
   "@ghostvue/vue:matchQueryExpression": 1200,
   "@ghostvue/themes": 234400,
-  "@ghostvue/themes/components": 178000,
+  "@ghostvue/themes/components": 180000,
   "@ghostvue/themes/define": 33200,
   "@ghostvue/themes/default.css": 38200,
   "@ghostvue/themes/base.css": 1600,
@@ -352,7 +352,7 @@
   "@ghostvue/themes:GhostToolbar": 41200,
   "@ghostvue/themes:GhostTooltip": 43100,
   "@ghostvue/themes:GhostTree": 42800,
-  "@ghostvue/vue:GhostLineChart": 12500,
+  "@ghostvue/vue:GhostLineChart": 13000,
   "@ghostvue/vue:GhostDiff": 4600,
   "@ghostvue/themes:GhostDiff": 44300,
   "@ghostvue/themes/recipes/diff.css": 1100,
@@ -364,5 +364,9 @@
   "@ghostvue/vue:GhostNavigationShellTrigger": 1800,
   "@ghostvue/vue:GhostIcon": 800,
   "@ghostvue/themes:GhostIcon": 41300,
-  "@ghostvue/themes/recipes/icon.css": 200
+  "@ghostvue/themes/recipes/icon.css": 200,
+  "@ghostvue/vue:GhostTag": 1200,
+  "@ghostvue/vue:GhostTagGroup": 1100,
+  "@ghostvue/themes:GhostTag": 42500,
+  "@ghostvue/themes/recipes/tag.css": 1400
 }

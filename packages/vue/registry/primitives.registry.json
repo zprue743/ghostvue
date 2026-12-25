@@ -75,7 +75,8 @@
     "bar-chart",
     "diff",
     "navigation-shell",
-    "icon"
+    "icon",
+    "tag"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -416,7 +417,8 @@
     "ghost-prose.css",
     "ghost-diff.css",
     "ghost-navigation-shell.css",
-    "ghost-icon.css"
+    "ghost-icon.css",
+    "ghost-tag.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

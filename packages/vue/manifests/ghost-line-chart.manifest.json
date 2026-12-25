@@ -4,7 +4,7 @@
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
   "props": [
     {
@@ -79,6 +79,13 @@
       "type": "LineChartPointRef",
       "required": false,
       "description": "The observation whose records the application is showing. Marks its cell\nand table button with `aria-current=\"true\"` and `data-opened`. Unknown\nrefs are ignored.",
+      "deprecated": false
+    },
+    {
+      "name": "pointPosition",
+      "type": "((point: TPoint) => number)",
+      "required": false,
+      "description": "Where a point sits on the x axis, for points at irregular dates:\n`(point) => point.date.getTime()`. Any unit works. The numbers must be\nfinite and grow from each point to the next; otherwise the points are\nevenly spaced, as they are without it. Ticks stay the points' labels.",
       "deprecated": false
     },
     {
@@ -616,6 +623,7 @@
   "examples": [
     "line-chart/read-only",
     "line-chart/limit-line",
+    "line-chart/irregular-dates",
     "line-chart/weekly-closures",
     "line-chart/small"
   ],

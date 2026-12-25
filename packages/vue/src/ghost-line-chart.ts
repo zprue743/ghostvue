@@ -12,8 +12,8 @@ export type LineChartSeriesKey = string
 export type LineChartPointKey = string
 
 /**
- * One position on the shared x axis, such as a reporting week. Points are
- * evenly spaced in `points` array order. Application records may extend this
+ * One position on the shared x axis, such as a reporting week. Points are in
+ * `points` array order, evenly spaced unless `pointPosition` places them. Application records may extend this
  * type; the chart passes the whole record to slots and payloads unchanged.
  */
 export interface LineChartPoint {
@@ -261,6 +261,13 @@ export interface GhostLineChartProps<
    * The automatic range also covers every reference line.
    */
   yDomain?: readonly [number, number] | undefined
+  /**
+   * Where a point sits on the x axis, for points at irregular dates:
+   * `(point) => point.date.getTime()`. Any unit works. The numbers must be
+   * finite and grow from each point to the next; otherwise the points are
+   * evenly spaced, as they are without it. Ticks stay the points' labels.
+   */
+  pointPosition?: ((point: TPoint) => number) | undefined
   /**
    * Horizontal lines at y values, such as a limit, in array order. Drawn
    * behind the series and named in the summary and the table caption only;
