@@ -83,6 +83,57 @@ test.describe('GhostPagination', () => {
     },
   )
 
+  playgroundTest(
+    'gives keyboard focus back after loading and after pages go away @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await gotoPlayground(page, playgroundUrl)
+
+      const nav = page.getByTestId('pagination-loading')
+      const next = nav.getByRole('button', { name: 'Next page' })
+      const current = nav.locator('button[aria-current="page"]')
+      // A scripted click leaves focus where it is, like a response arriving.
+      const respond = (name: string) =>
+        page
+          .getByRole('button', { name })
+          .evaluate((button: HTMLButtonElement) => {
+            button.click()
+          })
+
+      await next.focus()
+      await page.keyboard.press('Enter')
+      await expect(current).toHaveText('2')
+      await expect(next).toBeDisabled()
+      await respond('Finish loading the page')
+      await expect(next).toBeEnabled()
+      await expect(next).toBeFocused()
+      // The control works again, not only looks focused.
+      await page.keyboard.press('Enter')
+      await expect(current).toHaveText('3')
+      await respond('Finish loading the page')
+
+      const last = nav.getByRole('button', { name: 'Page 5' })
+      await last.focus()
+      await page.keyboard.press('Enter')
+      await respond('Finish loading the page')
+      await expect(last).toBeFocused()
+      await respond('Shrink to 3 pages')
+      await expect(last).toHaveCount(0)
+      await expect(current).toHaveText('3')
+      await expect(current).toBeFocused()
+
+      // Focus that moved on while the page loads stays where it went.
+      await nav.getByRole('button', { name: 'Page 1' }).focus()
+      await page.keyboard.press('Enter')
+      const finish = page.getByRole('button', {
+        name: 'Finish loading the page',
+      })
+      await finish.focus()
+      await page.keyboard.press('Enter')
+      await expect(next).toBeEnabled()
+      await expect(finish).toBeFocused()
+    },
+  )
+
   test('pagination examples pass axe', async ({ page }) => {
     const playground = await startStaticServer('apps/playground/dist')
     try {

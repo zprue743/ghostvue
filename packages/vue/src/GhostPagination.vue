@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, useAttrs, useTemplateRef } from 'vue'
+import {
+  computed,
+  onBeforeUpdate,
+  onUpdated,
+  toRefs,
+  useAttrs,
+  useTemplateRef,
+} from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPaginationExposed } from './ghost-pagination'
@@ -63,20 +70,7 @@ const {
   pageButtonProps,
   ellipsisMarkerProps,
 } = useGhostPagination({
-  modelValue: () => props.modelValue,
-  defaultPage: () => props.defaultPage,
-  pageCount: () => props.pageCount,
-  siblingCount: () => props.siblingCount,
-  boundaryCount: () => props.boundaryCount,
-  showEdges: () => props.showEdges,
-  disabled: () => props.disabled,
-  ariaLabel: () => props.ariaLabel,
-  getPageLabel: () => props.getPageLabel,
-  previousLabel: () => props.previousLabel,
-  nextLabel: () => props.nextLabel,
-  firstLabel: () => props.firstLabel,
-  lastLabel: () => props.lastLabel,
-  ellipsisLabel: () => props.ellipsisLabel,
+  ...toRefs(props),
   onChange: (next) => {
     emit('update:modelValue', next)
   },
@@ -104,6 +98,39 @@ function focusCurrentOrFirst(options?: FocusOptions): void {
     current ?? listElement.querySelector<HTMLElement>('button:not([disabled])')
   target?.focus(options)
 }
+
+/*
+ * A control loses focus when the pagination is disabled, usually while a page
+ * loads, and when a render removes its button. Focus then falls to the page, so
+ * give it back: to the same control once it is enabled again, or to the current
+ * page if the button is gone. Focus that moved elsewhere in the meantime wins.
+ */
+let lostControl: HTMLElement | undefined
+
+function forgetLostControl(): void {
+  lostControl = undefined
+}
+
+onBeforeUpdate(() => {
+  const active = document.activeElement
+  if (active instanceof HTMLElement && list.value?.contains(active)) {
+    lostControl = active
+  }
+})
+
+onUpdated(() => {
+  if (!lostControl) return
+  if (props.disabled) {
+    // Removes itself at the next focus, wherever that is.
+    document.addEventListener('focusin', forgetLostControl, { once: true })
+    return
+  }
+  if (document.activeElement === document.body) {
+    if (lostControl.isConnected) lostControl.focus({ preventScroll: true })
+    else focusCurrentOrFirst({ preventScroll: true })
+  }
+  forgetLostControl()
+})
 
 defineSlots<{
   page(props: { page: number; current: boolean }): unknown
