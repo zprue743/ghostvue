@@ -4,7 +4,7 @@
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and finish-to-start dependencies (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker. One Tab stop with row focus, hierarchy keys, controlled selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
+  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and finish-to-start dependencies (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
   "summary": "Headless Gantt chart with keyboard rows, Edit dates, and bar dragging.",
   "props": [
     {
@@ -13,6 +13,13 @@
       "default": "all",
       "required": false,
       "description": "Initial expanded parents when `expanded` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultSelected",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Turns selection on without `selected` and sets the first selection. An\nempty array starts with none. Read once; no effect while `selected` is\nbound.",
       "deprecated": false
     },
     {
@@ -53,6 +60,14 @@
       "deprecated": false
     },
     {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Teleport target for the Edit dates dialog and its date pickers, so they\ncan render inside a theme scope.",
+      "deprecated": false
+    },
+    {
       "name": "range",
       "type": "GanttRange",
       "required": true,
@@ -72,6 +87,13 @@
       "default": "single",
       "required": false,
       "description": "Used only when `selected` is bound.",
+      "deprecated": false
+    },
+    {
+      "name": "taskAttrs",
+      "type": "((task: GanttTask) => GanttTaskAttrs | undefined)",
+      "required": false,
+      "description": "Adds a `class` and `data-*` attributes to each task's row, for application\nCSS. Called during render, on the server too, so it must be pure. Any\nother name, and the chart's own `data-*` names, are dropped.",
       "deprecated": false
     },
     {
@@ -227,7 +249,7 @@
       },
       {
         "name": "row",
-        "description": "A task row (role=\"row\") and the roving focus target."
+        "description": "A task row (role=\"row\") and the roving focus target. It also carries the class and data-* attributes from taskAttrs."
       },
       {
         "name": "title",
@@ -389,7 +411,7 @@
       {
         "name": "data-selected",
         "values": [],
-        "description": "Present on selected rows when selected is bound."
+        "description": "Present on selected rows, with selected or defaultSelected."
       },
       {
         "name": "data-editable",
@@ -434,7 +456,7 @@
       {
         "name": "data-ghost-gantt-editor",
         "values": [],
-        "description": "Present on the Edit dates dialog content, which is portaled to the body."
+        "description": "Present on the Edit dates dialog content, which is portaled to portalTo, the body by default."
       },
       {
         "name": "data-ghost-gantt-editor-overlay",
@@ -624,7 +646,8 @@
   "examples": [
     "gantt/release-plan",
     "gantt/edit-dates",
-    "gantt/print-preview"
+    "gantt/print-preview",
+    "gantt/undo"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

@@ -274,11 +274,12 @@ function selectedRoomName(): string {
 
         <div v-else-if="current === 'room'" class="booking__fields">
           <GhostField name="roomId" required>
-            <GhostFieldLabel>Room</GhostFieldLabel>
+            <GhostFieldLabel id="booking-room-label">Room</GhostFieldLabel>
             <GhostFieldControl v-slot="field">
               <GhostRadioGroup
                 v-bind="field"
                 v-model="values.roomId"
+                aria-labelledby="booking-room-label"
                 name="roomId"
               >
                 <label

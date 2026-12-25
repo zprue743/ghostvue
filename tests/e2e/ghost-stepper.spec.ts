@@ -81,7 +81,11 @@ async function reachContact(page: Page, heading: Locator): Promise<void> {
   await expect(heading).toHaveText('Guests')
   await next.click()
   await expect(heading).toHaveText('Room')
-  await page.getByRole('radio', { name: /Deluxe king/ }).check()
+  // The question names the group, not only the step heading above it.
+  await page
+    .getByRole('group', { name: 'Room', exact: true })
+    .getByRole('radio', { name: /Deluxe king/ })
+    .check()
   await next.click()
   await expect(heading).toHaveText('Contact')
 }

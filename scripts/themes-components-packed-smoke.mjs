@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript'
 
 import { execPackageManagerSync } from './lib/package-manager.js'
+import { buildWorkspaceForSmoke } from './lib/smoke-build.js'
 import { ensureWorkspaceBuilt } from './lib/workspace-build-lock.js'
 import {
   fileDependenciesFromTarballs,
@@ -55,16 +56,9 @@ export async function runThemesComponentsPackedSmoke(options = {}) {
     ensureWorkspaceBuilt({
       root,
       isBuilt: ghostvuePackArtifactsPresent,
-      build: () =>
-        execPackageManagerSync('pnpm', ['build'], {
-          cwd: root,
-          stdio: 'pipe',
-          env: {
-            ...process.env,
-            COREPACK_HOME:
-              process.env.COREPACK_HOME ?? join(tmpdir(), 'corepack'),
-          },
-        }),
+      build: () => {
+        buildWorkspaceForSmoke(root)
+      },
     })
   }
 

@@ -48,6 +48,10 @@ const layers = {
 
 <<< @/../apps/docs/showcases/billing-ops/InvoiceInspector.vue [InvoiceInspector.vue]
 
+<<< @/../apps/docs/showcases/billing-ops/invoice-actions.ts [invoice-actions.ts]
+
+<<< @/../apps/docs/showcases/billing-ops/InvoiceCommands.vue [InvoiceCommands.vue]
+
 <<< @/../apps/docs/showcases/billing-ops/invoices.ts [invoices.ts]
 
 <<< @/../apps/docs/showcases/billing-ops/billing-ops.css [billing-ops.css]

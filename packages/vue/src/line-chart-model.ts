@@ -29,7 +29,6 @@ export {
   observationAt,
   repairTabStop,
   slotStop,
-  tickIndices as xTickIndices,
 } from './chart-model'
 export { isValidDomain, pathData, px }
 
@@ -190,10 +189,10 @@ export interface LineChartFrame {
   readonly dir: LineChartDirection
   /** Plotting region, the grid layer's box, in frame pixels. */
   readonly region: LineChartRect
-  /** Distance between adjacent points. `0` with fewer than two points. */
-  readonly step: number
   /** Physical x of a point. */
   x(pointIndex: number): number
+  /** Column of a missing value: halfway to each neighbor, 24 pixels at least. */
+  column(pointIndex: number): { readonly left: number; readonly width: number }
   /** y of a value, clamped to the data area, and whether it was clamped. */
   y(value: number): { readonly y: number; readonly clipped: boolean }
   /** Nearest point to a physical x. */
@@ -207,7 +206,33 @@ export interface LineChartFrameOptions {
   readonly dir: LineChartDirection
   readonly directLabels: boolean
   readonly pointCount: number
+  /** From `pointRatios`. Even spacing without it. */
+  readonly ratios?: readonly number[] | undefined
   readonly domain: readonly [number, number]
+}
+
+/**
+ * Places points along the x axis by the app's own numbers, as fractions of
+ * the way from the first point to the last. The numbers have to be finite and
+ * grow from point to point; `invalid` is the first point where they do not,
+ * and then there are no ratios and the chart is spaced evenly.
+ */
+export function pointRatios<TPoint>(
+  points: readonly TPoint[],
+  position: (point: TPoint) => number,
+): { readonly ratios?: number[]; readonly invalid?: TPoint } {
+  let first = 0
+  let last = -1
+  const distances: number[] = []
+  for (const point of points) {
+    const value = position(point)
+    if (last < 0) first = value
+    const distance = value - first
+    // Also false for NaN, and for values too far apart to subtract.
+    if (!(distance > last && distance < Infinity)) return { invalid: point }
+    distances.push((last = distance))
+  }
+  return { ratios: distances.map((distance) => distance / last) }
 }
 
 /**
@@ -217,7 +242,7 @@ export interface LineChartFrameOptions {
  * RTL mirrors every x.
  */
 export function createFrame(options: LineChartFrameOptions): LineChartFrame {
-  const { geometry, dir, pointCount, domain } = options
+  const { geometry, dir, pointCount, ratios, domain } = options
   const width = Math.max(0, options.width)
   const height = Math.max(0, options.height)
   const endReserve = options.directLabels ? geometry.directLabelWidth : 0
@@ -237,7 +262,20 @@ export function createFrame(options: LineChartFrameOptions): LineChartFrame {
   const span = Math.max(0, regionWidth - 2 * DATA_INSET)
   const step = pointCount > 1 ? span / (pointCount - 1) : 0
   const logicalX = (index: number) =>
-    logicalLeft + DATA_INSET + (pointCount > 1 ? index * step : span / 2)
+    logicalLeft +
+    DATA_INSET +
+    (pointCount > 1
+      ? ratios
+        ? at(ratios, index) * span
+        : index * step
+      : span / 2)
+  /* Half the way from a point to the next one. Past the ends there is no way. */
+  const halfGap = (index: number) =>
+    ratios
+      ? index < 0 || index > pointCount - 2
+        ? 0
+        : (logicalX(index + 1) - logicalX(index)) / 2
+      : step / 2
   const toPhysical = (x: number) => (dir === 'rtl' ? width - x : x)
 
   const dataTop = top + DATA_INSET
@@ -249,8 +287,15 @@ export function createFrame(options: LineChartFrameOptions): LineChartFrame {
     height,
     dir,
     region,
-    step,
     x: (index) => toPhysical(logicalX(index)),
+    column: (index) => {
+      const before = Math.max(HALF_BOX, halfGap(index - 1))
+      const after = Math.max(HALF_BOX, halfGap(index))
+      return {
+        left: toPhysical(logicalX(index)) - (dir === 'rtl' ? after : before),
+        width: before + after,
+      }
+    },
     y: (value) => {
       const ratio = high === low ? 0 : (value - low) / (high - low)
       const raw = dataBottom - ratio * (dataBottom - dataTop)
@@ -259,12 +304,39 @@ export function createFrame(options: LineChartFrameOptions): LineChartFrame {
       return { y: raw, clipped: false }
     },
     nearestPoint: (x) => {
-      if (pointCount <= 1) return 0
+      if (span === 0) return 0
       const logical = toPhysical(x)
-      const raw = step > 0 ? (logical - logicalLeft - DATA_INSET) / step : 0
-      return Math.min(pointCount - 1, Math.max(0, Math.round(raw)))
+      let low = 0
+      let high = pointCount - 1
+      // Halving keeps a pointer move cheap with many points.
+      while (low < high) {
+        const middle = (low + high) >> 1
+        if (logical < logicalX(middle) + halfGap(middle)) high = middle
+        else low = middle + 1
+      }
+      return low
     },
   }
+}
+
+/**
+ * Points whose labels are drawn as x ticks: the first, then each one at least
+ * `minSpacing` from the last drawn. With even spacing that is every k-th point.
+ */
+export function xTickIndices(
+  { x }: Pick<LineChartFrame, 'x'>,
+  pointCount: number,
+  minSpacing: number,
+): number[] {
+  const indices: number[] = []
+  let last = Infinity
+  for (let index = 0; index < pointCount; index++) {
+    // Tolerates floating-point noise in evenly spaced positions.
+    if (Math.abs(x(index) - last) < minSpacing - 1e-6) continue
+    indices.push(index)
+    last = x(index)
+  }
+  return indices
 }
 
 // ---- Lines and markers -----------------------------------------------------------------

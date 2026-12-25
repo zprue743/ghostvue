@@ -35,8 +35,9 @@ one. Cards and plain items can share a group.
 ## Name the group and each card {#naming}
 
 Give the group a visible question. The default root is a `<fieldset>`, so put a
-`<legend>` first inside it, or name the group with `aria-labelledby` or
-[`GhostField`](/components/field).
+`<legend>` first inside it, or point `aria-labelledby` at a visible
+label. A [`GhostField`](/components/field) label
+[needs `aria-labelledby` too](/components/radio-group#field-integration).
 
 ```vue
 <GhostRadioGroup v-model="plan" name="plan">

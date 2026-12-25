@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
+import { shallowRef, useTemplateRef } from 'vue'
 
 import {
   CalendarDate,
@@ -20,7 +20,20 @@ import {
  * No consumer CSS styles the chart: every visual comes from the recipe. The
  * `release-plan-chart` class only gives the cascade test a single-class
  * consumer selector to aim at.
+ *
+ * `?nested` puts the page in a theme scope of its own, dark calm inside the
+ * light body, and opens the editor in that scope through `portalTo`.
  */
+
+const nested = new URLSearchParams(window.location.search).has('nested')
+const nestedHost = nested
+  ? {
+      class: 'ghost-theme',
+      'data-ghost-theme': 'calm',
+      'data-ghost-mode': 'dark',
+    }
+  : {}
+const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
 const day = (value: number) => new CalendarDate(2027, 6, value)
 const range = { start: day(1), finish: day(30) }
@@ -100,7 +113,7 @@ const selected = shallowRef<readonly string[]>(['build'])
 </script>
 
 <template>
-  <div class="gantt-recipe-page">
+  <div class="gantt-recipe-page" v-bind="nestedHost">
     <h1 id="gantt-heading">Release plan</h1>
     <GhostGantt
       v-model:selected="selected"
@@ -112,11 +125,13 @@ const selected = shallowRef<readonly string[]>(['build'])
       :range="range"
       :today="today"
       :task-errors="taskErrors"
+      :portal-to="portalHost ?? 'body'"
     >
       <template #bar="{ task, level }">
         <template v-if="level > 1">{{ task.title }}</template>
       </template>
     </GhostGantt>
+    <div v-if="nested" ref="portalHost" />
   </div>
 </template>
 

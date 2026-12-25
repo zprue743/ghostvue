@@ -32,6 +32,8 @@ test.describe('GhostForm', () => {
         await expect(starterRadio).toBeFocused()
         const planGroup = page.getByTestId('form-plan-group')
         await expect(planGroup).toHaveAttribute('aria-invalid', 'true')
+        await expect(planGroup).toHaveRole('group')
+        await expect(planGroup).toHaveAccessibleName('Billing plan')
         await expect(nameInput).toHaveAttribute('aria-invalid', 'true')
         await expect(seatsInput).toHaveAttribute('aria-invalid', 'true')
 

@@ -527,6 +527,20 @@ export const ghostCodes = {
     relatedDocs: './components/data-table.md',
   },
   // Reserved range GHOST077–GHOST086: GhostGantt
+  GHOST077: {
+    level: 'warn',
+    title: 'GhostGantt taskAttrs name dropped',
+    message:
+      'GhostGantt taskAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-status; the chart keeps its own data-* names, and style, ARIA attributes and listeners are never taken.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST078: {
+    level: 'warn',
+    title: 'GhostGantt taskAttrs threw',
+    message:
+      'GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without those attributes. Later errors are not logged.',
+    relatedDocs: './components/gantt.md',
+  },
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {
@@ -677,6 +691,13 @@ export const ghostCodes = {
       'GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {high}], so it is not drawn; the summary and the table caption still state it. Only the first such line is reported.',
     relatedDocs: './components/line-chart.md',
   },
+  GHOST119: {
+    level: 'warn',
+    title: 'GhostLineChart point positions unusable',
+    message:
+      'GhostLineChart pointPosition returned a value for point "{key}" that is not a finite number greater than the one before it, so all points are evenly spaced. Sort the points by position, and give each one a position of its own. Only the first such point is reported.',
+    relatedDocs: './components/line-chart.md',
+  },
   // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',
@@ -784,6 +805,16 @@ export const ghostCodes = {
       'GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.',
     relatedDocs: './components/button.md#icon-only-actions',
   },
+  // Reserved range GHOST162–GHOST166: GhostDataGrid
+  // Reserved range GHOST170–GHOST179: Form and date components
+  // Reserved range GHOST190–GHOST209: Choice and editing components
+  GHOST190: {
+    level: 'warn',
+    title: 'GhostTagGroup without an accessible name',
+    message:
+      'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
+    relatedDocs: './components/tag.md#keyboard-and-screen-readers',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -855,6 +886,23 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // A button without an accessible name (docs/components/button.md#icon-only-actions).
   { component: 'GhostButton', first: 'GHOST161', last: 'GHOST161' },
+  // Controls inside cells (docs/components/data-grid-spec.md#grid-cell-controls).
+  { component: 'GhostDataGrid', first: 'GHOST162', last: 'GHOST166' },
+  // GhostInputGroup, GhostFieldset, GhostFormErrorSummary, GhostPinInput,
+  // GhostTimePicker and GhostDateTimePicker (their specs in docs/components/).
+  {
+    component: 'Form and date components',
+    first: 'GHOST170',
+    last: 'GHOST179',
+  },
+  // GhostTag, GhostColorSwatch, GhostRating, GhostEditable, GhostTransfer,
+  // GhostMention, GhostColorPicker and GhostTreeSelect (their specs in
+  // docs/components/). The gap leaves room for components developed at the same time.
+  {
+    component: 'Choice and editing components',
+    first: 'GHOST190',
+    last: 'GHOST209',
+  },
 ]
 
 /**

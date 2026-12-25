@@ -83,6 +83,12 @@ and `update:search` and `search` are emitted once, so your filtered or async
 results match what the input shows on the next open. A parent that controls
 `search` can keep its own value.
 
+When the same action also sits in a toolbar or a menu, define its label, its
+state and its handler once in your app, and check permission again when it
+runs, because a palette can stay open while a role or a record changes. The
+[Billing & Invoices example](../examples/billing.md) does this in
+`invoice-actions.ts`.
+
 ### Accessible name
 
 The palette must have a name. Render `GhostCommandPaletteTitle`, or pass
@@ -117,6 +123,15 @@ from `useGhostCommandPaletteAsyncSearch`, and apply a response only while
 `isLatest(requestId)` is true. A slow response for an older query then never
 replaces newer results or clears `loading` early. The example answers shorter
 queries more slowly, so typing quickly resolves out of order.
+
+Until the latest search answers, the mounted items belong to an older query. The
+palette does not know which of your items came from a search, so `Enter` would
+still run one. Bind `:disabled="loading"` on every item that came from the
+search, as the example does. The items stay visible, the highlight clears, and
+neither `Enter` nor a click runs them. Items that do not depend on the query, such
+as **Try again** after a failed search, can stay enabled. Turn on **Fail searches
+until I retry** to see it: the example keeps the palette open for that command
+with `:close-on-select="!failed"`.
 
 Set `loading` while a request is in flight. The list then keeps any mounted
 items (stale results), sets `aria-busy`, hides `GhostCommandPaletteEmpty`, and

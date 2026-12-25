@@ -50,16 +50,14 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): a gesture follows horizontal scrolling of the page and of
-> scrolling ancestors, so the bar stays under the pointer. See day snapping and
-> edge auto-scroll under the gesture rules. Until it ships, only the chart's own
-> scroll is followed.
+> **Amendment (approved 2026-12-25, implemented):** a gesture follows horizontal
+> scrolling of the page and of scrolling ancestors, so the bar stays under the
+> pointer. See day snapping and edge auto-scroll under the
+> [gesture rules](#gantt-gestures).
 
-> **Additions (proposed 2026-12-25, not implemented):** week, month and quarter
-> scales, the other dependency types with lag, non-working days, progress and
-> baseline, `portalTo` and an uncontrolled selection. See
+> **Additions (approved 2026-12-25):** `portalTo`, `defaultSelected` and
+> `taskAttrs` are implemented. Week, month and quarter scales, the other
+> dependency types with lag, non-working days, progress and baseline are not yet. See
 > [0.9.0 additions](#gantt-additions).
 
 ## Purpose and user problems
@@ -330,20 +328,20 @@ transitions ([Date model](#gantt-date-model)).
 
 ### Props and configuration
 
-| Prop              | Type                              | Default     | Contract                                                                                                        |
-| ----------------- | --------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `tasks`           | `readonly GanttTask[]`            | required    | Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                       |
-| `dependencies`    | `readonly GanttDependency[]`      | `[]`        | Rendered as supplied, including overlapping and dangling dependencies.                                          |
-| `range`           | `GanttRange`                      | required    | Inclusive visible dates. Required so server and client markup agree; the chart never derives it from `today`.   |
-| `expanded`        | `readonly GanttTaskId[]`          | `undefined` | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                     |
-| `defaultExpanded` | `readonly GanttTaskId[] \| 'all'` | `'all'`     | Initial expanded parents when `expanded` is omitted.                                                            |
-| `selected`        | `readonly GanttTaskId[]`          | `undefined` | Controlled selection (`v-model:selected`). When omitted, rows have no selection state ([D6](#gantt-decisions)). |
-| `selectionMode`   | `'single' \| 'multiple'`          | `'single'`  | Used only when `selected` is bound.                                                                             |
-| `taskErrors`      | `readonly GanttTaskError[]`       | `[]`        | App-controlled messages; the chart never adds or clears entries.                                                |
-| `today`           | `CalendarDate`                    | `undefined` | Optional today marker. Never computed with `new Date()`.                                                        |
-| `locale`          | `string`                          | `'en-US'`   | `Intl` locale for date text. Explicit so SSR and hydration format identically.                                  |
-| `dir`             | `'ltr' \| 'rtl'`                  | `undefined` | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.           |
-| `messages`        | `Partial<GanttMessages>`          | English     | Overrides for labels, descriptions, and announcements.                                                          |
+| Prop              | Type                              | Default     | Contract                                                                                                                            |
+| ----------------- | --------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `tasks`           | `readonly GanttTask[]`            | required    | Sibling order is array order. Never sorted, filtered, cloned, or mutated.                                                           |
+| `dependencies`    | `readonly GanttDependency[]`      | `[]`        | Rendered as supplied, including overlapping and dangling dependencies.                                                              |
+| `range`           | `GanttRange`                      | required    | Inclusive visible dates. Required so server and client markup agree; the chart never derives it from `today`.                       |
+| `expanded`        | `readonly GanttTaskId[]`          | `undefined` | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                         |
+| `defaultExpanded` | `readonly GanttTaskId[] \| 'all'` | `'all'`     | Initial expanded parents when `expanded` is omitted.                                                                                |
+| `selected`        | `readonly GanttTaskId[]`          | `undefined` | Controlled selection (`v-model:selected`). Without it and `defaultSelected`, rows have no selection state ([D6](#gantt-decisions)). |
+| `selectionMode`   | `'single' \| 'multiple'`          | `'single'`  | Used only when `selected` is bound or `defaultSelected` is supplied.                                                                |
+| `taskErrors`      | `readonly GanttTaskError[]`       | `[]`        | App-controlled messages; the chart never adds or clears entries.                                                                    |
+| `today`           | `CalendarDate`                    | `undefined` | Optional today marker. Never computed with `new Date()`.                                                                            |
+| `locale`          | `string`                          | `'en-US'`   | `Intl` locale for date text. Explicit so SSR and hydration format identically.                                                      |
+| `dir`             | `'ltr' \| 'rtl'`                  | `undefined` | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                               |
+| `messages`        | `Partial<GanttMessages>`          | English     | Overrides for labels, descriptions, and announcements.                                                                              |
 
 - **Accessible name.** `aria-label` and `aria-labelledby` are fallthrough
   attributes applied to the `treegrid` element (`inheritAttrs: false`).
@@ -523,9 +521,9 @@ The chart has three interaction states per instance. Only one can be active.
   listener prevents page and chart scrolling until release. A long press does
   not open the browser's callout or context menu on an editable bar.
 - **Day snapping.** The day width is measured once at activation from the
-  rendered timeline. The preview offset is `Math.round(horizontalDelta /
-dayWidth)` days, where `horizontalDelta` includes chart scroll since
-  activation, minus how far the treegrid itself has moved on screen since
+  rendered timeline. The preview offset is
+  `Math.round(horizontalDelta / dayWidth)` days, where `horizontalDelta`
+  includes chart scroll since activation, minus how far the treegrid itself has moved on screen since
   activation, and is negated in RTL. The treegrid moves on screen when the page
   or a scrolling ancestor scrolls. Scrolling the treegrid, the page or a
   scrolling ancestor by other means during an active gesture (a wheel, a
@@ -707,7 +705,8 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
 - **Identity** is the task ID. An application that mints new IDs on save loses
   focus, selection, gesture continuity, and error association for that task.
 - **Selection, details panels, and pending state** are application state. The
-  chart reflects `selected` and never stores a copy.
+  chart reflects `selected` and stores no copy while it is bound. Without it,
+  [`defaultSelected`](#gantt-additions-small) starts a selection the chart keeps.
 
 ## Accessibility contract
 
@@ -725,7 +724,7 @@ the application, as in the [DataGrid async guidance](/specs/data-grid#async-beha
   plus the timeline header (month and day labels), which is `aria-hidden`.
 - Each body row is `role="row"` with `aria-level`, `aria-setsize`,
   `aria-posinset`, `aria-expanded` on parent rows only, and `aria-selected`
-  only when `selected` is bound. The row is named by its Task and Dates cells
+  only when `selected` is bound or `defaultSelected` is supplied. The row is named by its Task and Dates cells
   (`aria-labelledby`) and described by its Dependencies cell and error text
   (`aria-describedby`).
 - Cells: `rowheader` (title, plus "Milestone" or "Not scheduled" where it
@@ -779,17 +778,17 @@ styling from the chart. Connectors are presentation only.
 The treegrid is one page Tab stop with a roving `tabindex` on rows
 ([D1](#gantt-decisions)). Keys apply to the focused row in navigation state.
 
-| Key                     | Behavior                                                                                                    |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `ArrowDown` / `ArrowUp` | Next / previous visible row. No wrap.                                                                       |
-| `Home` / `End`          | First / last visible row. `Ctrl+Home` / `Ctrl+End` do the same.                                             |
-| `PageDown` / `PageUp`   | Moves by the number of fully visible rows, stopping at the first or last row.                               |
-| `ArrowRight` (LTR)      | Collapsed parent: expand. Expanded parent: first child. Leaf: nothing.                                      |
-| `ArrowLeft` (LTR)       | Expanded parent: collapse. Child row: its parent row. Root leaf or collapsed root: nothing.                 |
-| `Enter` / `F2`          | Editable row: open Edit dates. Otherwise nothing.                                                           |
-| `Space`                 | When `selected` is bound: toggle the row in `multiple` mode, select it in `single` mode. Otherwise nothing. |
-| `Escape`                | Active gesture: cancel. Otherwise not handled, so an enclosing dialog may close.                            |
-| `Tab` / `Shift+Tab`     | Leave the chart. Not default-prevented.                                                                     |
+| Key                     | Behavior                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp` | Next / previous visible row. No wrap.                                                                                                        |
+| `Home` / `End`          | First / last visible row. `Ctrl+Home` / `Ctrl+End` do the same.                                                                              |
+| `PageDown` / `PageUp`   | Moves by the number of fully visible rows, stopping at the first or last row.                                                                |
+| `ArrowRight` (LTR)      | Collapsed parent: expand. Expanded parent: first child. Leaf: nothing.                                                                       |
+| `ArrowLeft` (LTR)       | Expanded parent: collapse. Child row: its parent row. Root leaf or collapsed root: nothing.                                                  |
+| `Enter` / `F2`          | Editable row: open Edit dates. Otherwise nothing.                                                                                            |
+| `Space`                 | When `selected` is bound or `defaultSelected` is supplied: toggle the row in `multiple` mode, select it in `single` mode. Otherwise nothing. |
+| `Escape`                | Active gesture: cancel. Otherwise not handled, so an enclosing dialog may close.                                                             |
+| `Tab` / `Shift+Tab`     | Leave the chart. Not default-prevented.                                                                                                      |
 
 In RTL, `ArrowRight` and `ArrowLeft` swap. Arrow keys move focus only; they
 never change selection. Editor keys are those of `GhostDialog` and
@@ -1249,7 +1248,8 @@ alternatives stay listed as the record of what was considered.
    rejection) is announced; applications announce pending state if they show
    it.
 6. **D6: Controlled-only selection.** Selection exists only when `selected`
-   is bound, so the application decides when a deletion is confirmed.
+   is bound, so the application decides when a deletion is confirmed. Narrowed on
+   2026-12-25: [`defaultSelected`](#gantt-additions-small) also turns it on.
 7. **D7: Touch hold of 500 ms and 8-pixel slop**, fixed in the first delivery.
 8. **D8: Internal composable.** Only `GhostGantt` and its types are exported;
    a `useGhostGantt` escape hatch waits for a demonstrated need.
@@ -1299,8 +1299,7 @@ recipe replaces that copy.
   The editor dialog portals out of the root, so its rules start at the theme
   scope followed by its `data-ghost-gantt-editor` hooks, and they apply only
   when the dialog portals into a theme scope (the theme host on `<html>` or
-  `<body>`; the chart has no `portalTo` prop, so under a nested theme scope
-  the editor is not themed).
+  `<body>`, or when `portalTo` names an element inside a theme scope).
 - **Cascade.** Every rule sits in the `ghostvue-theme` layer and every
   complete selector is wrapped in `:where()`, as in the other recipes, so any
   consumer rule wins and an app's existing chart CSS keeps working when it
@@ -1829,12 +1828,16 @@ unless noted. Page-count and PDF assertions are Chromium only.
 - The implementation is a separate change made against this amendment once
   it is approved.
 
-## 0.9.0 additions (proposed) {#gantt-additions}
+## 0.9.0 additions (approved) {#gantt-additions}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
-> approved, the [non-goals](#non-goals), types, props and decisions above stand
-> as written.
+> **Approved by @zprue743 on 2026-12-25.** Built so far: the
+> [small additions](#gantt-additions-small). The text merged in
+> [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
+> review, is accepted as written, with decisions D9 to D13. Where it differs from the
+> [non-goals](#non-goals), types, props and decisions above, this section applies.
+> The text above changes with the build of each addition. This is design approval
+> only and not merge approval of any implementation.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
 chart with full project planning tools. This section answers each gap. The
@@ -1936,10 +1939,7 @@ No event, slot or exposed method is added. Every date change is still a
 
 - **`portalTo`.** The name, type and default of the board and the scheduler. It
   reaches the overlay, the dialog and the editor's date pickers, so none of them
-  opens behind the dialog or outside the theme. On approval, the sentence in
-  **Scope** of the [recipe contract](#gantt-recipe-contract) that says the editor is
-  not themed under a nested scope is replaced by "or when `portalTo` names an
-  element inside a theme scope".
+  opens behind the dialog or outside the theme.
 - **`defaultSelected`.** With `selected` bound it has no effect. With
   `defaultSelected`, also an empty array, rows have a selection state that the chart
   keeps, the [keys](#gantt-keyboard) work and `update:selected` is still emitted.
@@ -2142,12 +2142,10 @@ others for this component. None is recorded.
 - **Build order.** `portalTo` and `defaultSelected`, then `timeScale`, then the
   dependency types, `taskAttrs`, and the non-working days with progress and baseline,
   which share the details text. None depends on another except in that last pair.
-- **On approval, these change above.** The [non-goals](#non-goals) "Other dependency
+- **The builds change these above.** The [non-goals](#non-goals) "Other dependency
   types", "Working calendars" (durations and snapping stay in calendar days) and "Zoom
   levels" are narrowed to what is left out here. [Connectors](#gantt-dependencies)
-  join the edges that the type names. Each "only when `selected` is bound" gets "or
-  `defaultSelected` is supplied", and "never stores a copy" of `selected` holds only while it is
-  bound. The [row description](#gantt-semantics) starts with the details. The
+  join the edges that the type names. The [row description](#gantt-semantics) starts with the details. The
   [type test](#test-plan) for a single dependency type covers four.
 
 ### Decisions for review {#gantt-additions-decisions}

@@ -105,6 +105,9 @@ describe('GhostDrawer theme CSS tokens', () => {
     expect(motion).toContain('translate: 0 100%;')
     expect(motion).toContain('var(--ghost-motion-enter-duration)')
     expect(motion).toContain('var(--ghost-motion-enter-easing)')
+    expect(motion).toMatch(
+      /translate var\(--ghost-motion-spring-gentle-duration\)\s+var\(--ghost-motion-spring-gentle\)/,
+    )
 
     const reduced = mediaBlock(css, '(prefers-reduced-motion: reduce)')
     expect(reduced).toContain('@starting-style')

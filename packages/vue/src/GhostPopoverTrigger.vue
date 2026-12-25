@@ -99,13 +99,13 @@ onUnmounted(() => {
 })
 
 const triggerAttrs = computed(() => {
+  // `tabindex` stays in `rest`, so every host keeps a given one.
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
     if (
       key !== 'id' &&
       key !== 'type' &&
       key !== 'role' &&
-      key !== 'tabindex' &&
       key !== 'onClick' &&
       key !== 'onKeydown'
     ) {

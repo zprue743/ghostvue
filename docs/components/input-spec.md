@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the composition amendment (one fix, no new props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-input.manifest.json
   - packages/themes/manifests/ghost-input.manifest.json
@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed 2026-12-25, not implemented):** a fix for typing with an input
+> **Amendment (approved 2026-12-25, not implemented yet):** a fix for typing with an input
 > method when the app changes the text, and the reasons for adding no clear button,
 > counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
 > Everything above that section describes what ships today.
@@ -463,9 +463,10 @@ None blocking.
   introduced here.
 - **GhostNumberInput.** Native `type="number"` is out of this union.
 
-## Composition and extras (proposed) {#input-composition-amendment}
+## Composition and extras (approved) {#input-composition-amendment}
 
-> **Proposed 2026-12-25, not approved and not implemented.** One fix and no new API.
+> **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. One fix and no new API.
 
 ### Typing with an input method {#input-composition}
 
@@ -489,18 +490,18 @@ that limits the length, the composition is cut off.
   update happens then.
 - Outside a composition nothing changes.
 
-`GhostPasswordInput` and `GhostInputGroup`, both proposed, build on this input and get the
+`GhostPasswordInput` and `GhostInputGroup`, both approved, build on this input and get the
 fix. `GhostTextarea` has its own contract.
 
 ### Not added {#input-not-added}
 
-| Request           | Why not, and what to use                                                                                                                                                                                                                                                                                                                                                               |
-| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Clear button      | The approved [clearable search recipe](/specs/input-group#value-and-the-clear-action) and the proposed input group cover it. The model belongs to the app, so a prop would only hide one line.                                                                                                                                                                                         |
-| Character counter | A `GhostInputGroupText` that shows the length of the model, such as "12 of 80", is read with the field. Announce the rest only near the limit, in a separate polite status, never on every key. The guide gets this example. Prefer a message over a native `maxlength`, which silently cuts pasted text.                                                                              |
-| Loading           | The work belongs to the app. Put a `GhostSpinner` in the input group. Do not disable the field while loading, because that drops focus.                                                                                                                                                                                                                                                |
-| Input mask        | A mask rewrites the text on every key. That fights with paste, deleting in the middle, input methods and screen readers, and needs rules per country. Accept what people type and format it on `change`, when they leave the field. Numbers have `GhostNumberInput` and dates the date picker; one-time codes have a proposed `GhostPinInput`. Revisit it for a case that none covers. |
-| Textarea sizing   | Part of the [textarea](/specs/textarea) contract.                                                                                                                                                                                                                                                                                                                                      |
+| Request           | Why not, and what to use                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clear button      | The approved [clearable search recipe](/specs/input-group#value-and-the-clear-action) and the approved input group cover it. The model belongs to the app, so a prop would only hide one line.                                                                                                                                                                                           |
+| Character counter | A `GhostInputGroupText` that shows the length of the model, such as "12 of 80", is read with the field. Announce the rest only near the limit, in a separate polite status, never on every key. The guide gets this example. Prefer a message over a native `maxlength`, which silently cuts pasted text.                                                                                |
+| Loading           | The work belongs to the app. Put a `GhostSpinner` in the input group. Do not disable the field while loading, because that drops focus.                                                                                                                                                                                                                                                  |
+| Input mask        | A mask rewrites the text on every key. That fights with paste, deleting in the middle, input methods and screen readers, and needs rules per country. Accept what people type and format it on `change`, when they leave the field. Numbers have `GhostNumberInput` and dates the date picker; one-time codes have the approved `GhostPinInput`. Revisit it for a case that none covers. |
+| Textarea sizing   | Part of the [textarea](/specs/textarea) contract.                                                                                                                                                                                                                                                                                                                                        |
 
 ### Tests {#input-composition-tests}
 
@@ -522,7 +523,7 @@ A patch Changeset for `@ghostvue/vue`. No API changes. During a composition the 
 differ from the model for a moment, which is the point of the fix. Two examples are added
 to the Input guide: the counter, and formatting on `change`.
 
-### Decisions for approval {#input-composition-decisions}
+### Approved decisions {#input-composition-decisions}
 
 1. Fix composition.
 2. Add no props to `GhostInput`. A mask is declined for now.

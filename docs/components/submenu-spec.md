@@ -55,11 +55,11 @@ This specification records the shared interaction contract for
 > submenus of a menu that scrolls, are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 
-> **Amendments (proposed 2026-12-25, not implemented):** a submenu stays open while
+> **Amendments (approved 2026-12-25, not implemented):** a submenu stays open while
 > the mouse is on its way to it, however slow or diagonal the path; see
 > [Pointer travel](#submenu-pointer-travel). Until it ships, a submenu closes 220
 > ms after the mouse leaves its trigger, and another submenu's trigger on the way
-> takes over after 90 ms. Exit motion for menus and submenus is proposed in
+> takes over after 90 ms. Submenus have the exit motion specified in
 > [Exits for menus and lists](/specs/presence#menu-list-exits).
 
 ## Purpose and user problems
@@ -295,9 +295,11 @@ Reviewers should confirm the shared parts and portal contract, including the
 inline default and the Menubar boundary between child navigation and
 top-level switching. The proposal selects behavior for each case above.
 
-## Pointer travel (proposed) {#submenu-pointer-travel}
+## Pointer travel (approved) {#submenu-pointer-travel}
 
-> **Proposed 2026-12-25, not approved and not implemented.**
+> **Approved by @zprue743 on 2026-12-25, not implemented.** The text merged in
+> [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) is accepted as
+> written.
 
 "Rendering and customization" asks for a short grace period that covers the travel
 from trigger to child. Today that is a fixed 220 ms. It fails in two cases:

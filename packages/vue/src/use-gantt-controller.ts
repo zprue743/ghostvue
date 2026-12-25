@@ -55,6 +55,7 @@ import {
   type PointerDragSession,
   type PointerDragZone,
 } from './pointer-drag-session'
+import { followScreenShift, type ScreenShift } from './screen-shift'
 import { isImeComposing } from './is-ime-composing'
 import { resolveTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
@@ -84,6 +85,7 @@ export interface GanttControllerOptions {
   expanded: () => readonly GanttTaskId[] | undefined
   defaultExpanded: () => readonly GanttTaskId[] | 'all'
   selected: () => readonly GanttTaskId[] | undefined
+  defaultSelected: () => readonly GanttTaskId[] | undefined
   selectionMode: () => GanttSelectionMode
   taskErrors: () => readonly GanttTaskError[]
   locale: () => string
@@ -174,8 +176,9 @@ function scrollNearest(element: HTMLElement | null | undefined): void {
 /*
  * The visible timeline, in client coordinates: the treegrid's padding box
  * minus the sticky task-list cells that cover its inline-start side. Read
- * at activation; the sticky cells do not move while the chart scrolls
- * horizontally. Only the left and right edges are used (`axis: 'x'`).
+ * at activation and then moved with the treegrid (`screen-shift.ts`); the
+ * sticky cells do not move while the chart scrolls horizontally. Only the left
+ * and right edges are used (`axis: 'x'`).
  */
 function measureTimelineZone(
   container: HTMLElement,
@@ -259,10 +262,27 @@ export function useGanttController(options: GanttControllerOptions) {
     return map
   })
 
-  const selectedSet = computed(() => {
-    const selected = options.selected()
-    return selected === undefined ? null : new Set(selected)
-  })
+  /*
+   * Rows have a selection state with `selected` or `defaultSelected`. Without
+   * a default the chart keeps none, so unbinding `selected` turns it off.
+   */
+  const defaultSelected = options.defaultSelected()
+  const keptSelection =
+    defaultSelected &&
+    useControllableState<readonly GanttTaskId[]>({
+      prop: options.selected,
+      defaultValue: defaultSelected,
+      onChange: (next) => {
+        options.onUpdateSelected([...next])
+      },
+    })
+  const selectedIds = computed(() =>
+    keptSelection ? keptSelection.value : options.selected(),
+  )
+  const selectedSet = computed(() =>
+    selectedIds.value === undefined ? null : new Set(selectedIds.value),
+  )
+  const selectable = computed(() => selectedSet.value !== null)
 
   function isExpanded(entry: GanttRowEntry): boolean | undefined {
     return entry.hasChildren ? expandedSet.value.has(entry.id) : undefined
@@ -281,11 +301,16 @@ export function useGanttController(options: GanttControllerOptions) {
       : current.filter((value) => value !== id)
   }
 
+  function setSelected(next: GanttTaskId[]): void {
+    if (keptSelection) keptSelection.value = next
+    else options.onUpdateSelected(next)
+  }
+
   function toggleSelection(id: GanttTaskId): void {
-    const selected = options.selected()
+    const selected = selectedIds.value
     if (selected === undefined) return
     if (options.selectionMode() === 'multiple') {
-      options.onUpdateSelected(
+      setSelected(
         selected.includes(id)
           ? selected.filter((value) => value !== id)
           : [...selected, id],
@@ -293,7 +318,7 @@ export function useGanttController(options: GanttControllerOptions) {
       return
     }
     if (selected.length === 1 && selected[0] === id) return
-    options.onUpdateSelected([id])
+    setSelected([id])
   }
 
   // ---- Derived content --------------------------------------------------------------
@@ -609,7 +634,7 @@ export function useGanttController(options: GanttControllerOptions) {
         openEditor(entry.id)
         break
       case ' ':
-        if (ctrl || selectedSet.value === null) return
+        if (ctrl || !selectable.value) return
         toggleSelection(entry.id)
         break
       default:
@@ -780,6 +805,8 @@ export function useGanttController(options: GanttControllerOptions) {
   // ---- Gestures ---------------------------------------------------------------------------
 
   let session: PointerDragSession | null = null
+  /** The treegrid's movement on screen; set only while a gesture is active. */
+  let shift: ScreenShift | null = null
 
   const gestureAllowed = (
     targets: GanttGestureTargets,
@@ -821,10 +848,16 @@ export function useGanttController(options: GanttControllerOptions) {
     preview.value = { taskId: state.taskId, dates }
   }
 
+  function stopShift(): void {
+    shift?.stop()
+    shift = null
+  }
+
   /** Ends any gesture silently, or with one announcement. */
   function cancelGesture(announcement?: string): void {
     session?.dispose()
     session = null
+    stopShift()
     gesture.value = null
     preview.value = null
     if (announcement !== undefined) announceOwn(announcement)
@@ -836,6 +869,10 @@ export function useGanttController(options: GanttControllerOptions) {
   ): void {
     const state = gesture.value
     session = null
+    // Release uses the scroll positions at that moment, page included.
+    shift?.measure()
+    const days = result.type === 'release' ? toDays(result.point) : undefined
+    stopShift()
     gesture.value = null
     // The preview goes before the request (spec "Release").
     preview.value = null
@@ -845,7 +882,7 @@ export function useGanttController(options: GanttControllerOptions) {
       if (visibleIndex.value.has(state.taskId)) moveFocusTo(state.taskId)
       return
     }
-    if (result.type !== 'release') return
+    if (days === undefined) return
     const task = hierarchy.value.byId.get(state.taskId)
     if (!task) return
     // A schedule the app changed in its own `pointerup` handler is not yet
@@ -855,7 +892,7 @@ export function useGanttController(options: GanttControllerOptions) {
     const proposed = gesturePreview(
       state.origin,
       state.kind,
-      toDays(result.point),
+      days,
       options.range(),
     )
     if (proposed) emitRequest(task, proposed)
@@ -898,10 +935,25 @@ export function useGanttController(options: GanttControllerOptions) {
     let shownDays = 0
     const toDays = (point: PointerDragPoint) =>
       snapDayOffset(
-        point.clientX - event.clientX + point.scrollX,
+        point.clientX - event.clientX + point.scrollX - (shift?.x ?? 0),
         dayWidth,
         direction,
       )
+    // The last reported point, for a page scroll under a still pointer.
+    let last: PointerDragPoint = {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      scrollX: 0,
+      scrollY: 0,
+    }
+    const follow = (point: PointerDragPoint) => {
+      last = point
+      // Moves within one day keep the preview, as whole-day reports did.
+      const days = toDays(point)
+      if (days === shownDays) return
+      shownDays = days
+      setPreview(days)
+    }
     session = startPointerDragSession({
       event,
       container,
@@ -911,9 +963,15 @@ export function useGanttController(options: GanttControllerOptions) {
         // Nothing to snap to (for example a hidden or unstyled timeline).
         if (!(dayWidth > 0)) return false
         zone = measureTimelineZone(container, direction)
+        shift = followScreenShift(container, () => {
+          follow(last)
+        })
         return true
       },
-      readZone: () => zone,
+      readZone: () => {
+        shift?.measure()
+        return zone && shift ? shift.moved(zone) : zone
+      },
       onActivate: () => {
         const state = gesture.value
         if (!state) return
@@ -922,13 +980,7 @@ export function useGanttController(options: GanttControllerOptions) {
         moveFocusTo(id)
         setPreview(0)
       },
-      onMove: (point) => {
-        // Moves within one day keep the preview, as whole-day reports did.
-        const days = toDays(point)
-        if (days === shownDays) return
-        shownDays = days
-        setPreview(days)
-      },
+      onMove: follow,
       onFinish: (result) => {
         finishGesture(result, toDays)
       },
@@ -1216,6 +1268,7 @@ export function useGanttController(options: GanttControllerOptions) {
     fieldErrors,
     isExpanded,
     isSelected,
+    selectable,
     getError,
     getDatesText,
     getDependencyLines,

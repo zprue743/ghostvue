@@ -479,7 +479,8 @@
     "board/triage",
     "board/move-to",
     "board/sprint-planning",
-    "board/schedule-round-trip"
+    "board/schedule-round-trip",
+    "board/limits"
   ],
   "spec": {
     "path": "docs/components/board-spec.md",

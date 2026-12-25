@@ -229,7 +229,9 @@ Scoped slot props:
 
 ## Accessibility
 
-- Name the control with `GhostFieldLabel` (`for` or wrap).
+- Name the control with `GhostFieldLabel` (`for` or wrap). That does not name a radio
+  group, a checkbox group or a slider. Give the label an `id` and pass it to the
+  control as `aria-labelledby`, or use a `<legend>` in the group.
 - Hints and errors are linked with `aria-describedby`.
 - Invalid uses native `aria-invalid` / `invalid` on library controls.
 - Field does not trap focus or handle keyboard input; the control does.

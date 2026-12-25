@@ -230,9 +230,10 @@ not receive roving focus.
 
 ## State model
 
-- Binary open/closed on the root; content mounts with `v-if="open"`.
-- `data-state="open" | "closed"` on trigger; `data-state="open"` on content while
-  mounted.
+- Binary open/closed on the root; content renders while open and, after closing,
+  while its own [exit motion](/specs/presence#menu-list-exits) runs.
+- `data-state="open" | "closed"` on trigger and content. Content is `closed` only
+  during its exit.
 - `data-placement` on content from `useFloating`.
 - First-paint guard: `visibility: hidden` until `isPositioned`.
 - `focusLastOnOpen` flag set when opened via `ArrowUp` on the trigger.

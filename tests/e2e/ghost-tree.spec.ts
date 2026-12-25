@@ -265,6 +265,205 @@ test.describe('GhostTree @component:GhostTree', () => {
     }
   })
 
+  test('tree/themed: each item is named by its visible label while branches open and close', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      const tree = await openExample(page, playground.url, 'tree/themed')
+      // A role query computes the name, the trigger's rendered text is what a
+      // sighted user reads.
+      const expectNames = async (labels: string[]) => {
+        const items = tree.getByRole('treeitem')
+        await expect(items).toHaveCount(labels.length)
+        for (const [index, label] of labels.entries()) {
+          const item = treeItem(page, label)
+          await expect(item).toHaveCount(1)
+          await expect(items.nth(index)).toHaveAccessibleName(label)
+          await expect(
+            item.locator(':scope > [data-part="trigger"]').getByText(label),
+          ).toBeVisible()
+        }
+      }
+      const components = treeItem(page, 'Components')
+      const forms = treeItem(page, 'Forms')
+      await expectNames(['Components', 'Button', 'Tree', 'Forms', 'Tokens'])
+      await expectNoTreeAxeViolations(page)
+
+      await forms.focus()
+      await page.keyboard.press('ArrowRight')
+      await expect(forms).toHaveAttribute('aria-expanded', 'true')
+      await expectNames([
+        'Components',
+        'Button',
+        'Tree',
+        'Forms',
+        'Input',
+        'Select (beta)',
+        'Design system accessibility review checklist.md',
+        'Tokens',
+      ])
+      await expect(forms).toBeFocused()
+      await expectNoTreeAxeViolations(page)
+
+      // Scan while the closing branch still shows its children: the parent is
+      // named by its own label, not by theirs.
+      await components.focus()
+      await page.keyboard.press('ArrowLeft')
+      await expect(components).toHaveAttribute('aria-expanded', 'false')
+      await expectNoTreeAxeViolations(page)
+      await expectNames(['Components', 'Tokens'])
+      await expect(components).toBeFocused()
+      await expectNoTreeAxeViolations(page)
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('a hidden active row hands the Tab stop to a visible row and takes it back @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    // Each way an application hides a row in place, or the branch around it.
+    const hidings = [
+      { row: 'src/main.ts', attribute: 'hidden', value: '' },
+      { row: 'src/main.ts', attribute: 'style', value: 'display: none' },
+      { row: 'src/main.ts', attribute: 'style', value: 'visibility: hidden' },
+      { row: 'src/main.ts', attribute: 'inert', value: '' },
+      { row: 'src', attribute: 'hidden', value: '' },
+    ]
+    try {
+      for (const { row, attribute, value } of hidings) {
+        await test.step(`${row} ${attribute} ${value}`, async () => {
+          const tree = await openExample(page, playground.url, 'tree/basic')
+          const main = treeItem(page, 'main.ts')
+          const docs = treeItem(page, 'docs')
+          const before = page.getByRole('button', { name: 'Before tree' })
+          const target = tree.locator(`[data-ghost-tree-value="${row}"]`)
+          const stops = tree.locator('[tabindex="0"]')
+          await expect(main).toHaveAttribute('tabindex', '0')
+          await focusBefore(tree)
+
+          await target.evaluate(
+            (element, [name, text]) => {
+              element.setAttribute(name, text)
+            },
+            [attribute, value] as const,
+          )
+          await expect(docs).toHaveAttribute('tabindex', '0')
+          await expect(stops).toHaveCount(1)
+          await page.keyboard.press('Tab')
+          await expect(docs).toBeFocused()
+          await expectNoTreeAxeViolations(page)
+          await page.keyboard.press('Shift+Tab')
+          await expect(before).toBeFocused()
+
+          // The user moved to docs, so it keeps the stop once the row is back.
+          await target.evaluate((element, name) => {
+            element.removeAttribute(name)
+          }, attribute)
+          await page.keyboard.press('Tab')
+          await expect(docs).toBeFocused()
+          await expect(stops).toHaveCount(1)
+          await page.keyboard.press('ArrowDown')
+          await page.keyboard.press('ArrowDown')
+          await expect(main).toBeFocused()
+        })
+      }
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('a restored selected row takes the Tab stop back when focus never entered', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      const tree = await openExample(page, playground.url, 'tree/basic')
+      const main = treeItem(page, 'main.ts')
+      const docs = treeItem(page, 'docs')
+      await focusBefore(tree)
+      // A stylesheet rule outside the tree, as a filter or media query applies.
+      const rule = await page.addStyleTag({
+        content: '[data-ghost-tree-value="src/main.ts"] { display: none }',
+      })
+      await expect(docs).toHaveAttribute('tabindex', '0')
+
+      // Hiding the whole tree must not lose which row is hidden.
+      const root = page.locator('.ghost-tree')
+      for (const display of ['none', '']) {
+        await root.evaluate((element, value) => {
+          element.style.display = value
+        }, display)
+      }
+      await expect(docs).toHaveAttribute('tabindex', '0')
+
+      await rule.evaluate((element) => {
+        element.parentNode?.removeChild(element)
+      })
+      await expect(main).toHaveAttribute('tabindex', '0')
+      await expect(tree.locator('[tabindex="0"]')).toHaveCount(1)
+      await page.keyboard.press('Tab')
+      await expect(main).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
+
+  test('hiding the focused row moves focus to its visible neighbor @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      const tree = await openExample(page, playground.url, 'tree/basic')
+      const hide = (value: string) =>
+        tree
+          .locator(`[data-ghost-tree-value="${value}"]`)
+          .evaluate((element: HTMLElement) => {
+            element.hidden = true
+          })
+      await treeItem(page, 'main.ts').focus()
+      await hide('src/main.ts')
+      await expect(treeItem(page, 'router.ts')).toBeFocused()
+      // The branch around the focused row.
+      await hide('src')
+      await expect(treeItem(page, 'package.json')).toBeFocused()
+      // No later row is left.
+      await hide('package.json')
+      await expect(treeItem(page, 'docs')).toBeFocused()
+      await expect(tree.locator('[tabindex="0"]')).toHaveCount(1)
+
+      // Focus moved out of the tree stays where it is, also when the
+      // application moves it in the same step that hides the row.
+      const docs = treeItem(page, 'docs')
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowRight')
+      await expect(treeItem(page, 'readme.md')).toBeFocused()
+      const before = page.getByRole('button', { name: 'Before tree' })
+      await focusBefore(tree)
+      await hide('docs/readme.md')
+      await expect(docs).toHaveAttribute('tabindex', '0')
+      await expect(before).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(docs).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      const guides = treeItem(page, 'guides')
+      await expect(guides).toBeFocused()
+      await guides.evaluate((element: HTMLElement) => {
+        element.hidden = true
+        element
+          .closest('[role="tree"]')
+          ?.parentElement?.querySelector('button')
+          ?.focus()
+      })
+      await expect(docs).toHaveAttribute('tabindex', '0')
+      await expect(before).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('playground: focus recovery on collapse and unmount, DOM-order navigation after reorder', async ({
     page,
   }) => {

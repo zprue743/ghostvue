@@ -96,6 +96,10 @@ export function useGhostTree(
   const registryVersion = shallowRef(0)
 
   const focusedValue = shallowRef<string | undefined>(undefined)
+  // Tab stop candidates the application hides in place (`v-show`, `inert`, a
+  // filter class): every one that comes before the current stop. Read from the
+  // DOM after mount, so the server and hydration renders still agree.
+  const hiddenValues = shallowRef<ReadonlySet<string>>(new Set())
   const mounted = shallowRef(false)
   onMounted(() => {
     mounted.value = true
@@ -152,18 +156,24 @@ export function useGhostTree(
     return nodes.has(value) && !isDisabled(value) && isLogicallyVisible(value)
   }
 
-  function isDomVisible(record: GhostTreeNodeRecord): boolean {
+  /** With `root`, attributes on it or outside it (a modal's `inert`) are ignored. */
+  function isDomVisible(
+    record: GhostTreeNodeRecord,
+    root?: HTMLElement | null,
+  ): boolean {
     const element = record.getElement()
     if (!element?.isConnected) {
       return false
     }
-    if (element.closest(HIDDEN_ANCESTOR_SELECTOR)) {
+    const hider = element.closest(HIDDEN_ANCESTOR_SELECTOR)
+    if (hider && !(root && hider.contains(root))) {
       return false
     }
-    // `checkVisibility` covers `display: none` ancestors in browsers; jsdom
-    // lacks it, where the attribute check above is the whole contract.
+    // `checkVisibility` covers `display: none` ancestors and `visibility` in
+    // browsers; jsdom lacks it, where the attribute check above is the whole
+    // contract.
     if (typeof element.checkVisibility === 'function') {
-      return element.checkVisibility()
+      return element.checkVisibility({ visibilityProperty: true })
     }
     return true
   }
@@ -179,31 +189,39 @@ export function useGhostTree(
   }
 
   /**
-   * Initial and fallback roving tab stop. Uses registration order and logical
+   * Items that may hold the roving tab stop, best first: the focused item, the
+   * selected ones, then the rest. Uses registration order and logical
    * visibility only, so the server and the hydration render agree: setup (and
    * therefore registration) runs in document order in both.
    */
+  function tabStopCandidates(): string[] {
+    const eligible = [...registeredValues.values()].filter(isEligible)
+    const focused = focusedValue.value
+    const selected = eligible.filter((value) => selectedSet.value.has(value))
+    // Before mount a selected item may simply not have rendered yet (items
+    // render one by one during SSR). Withhold the stop rather than giving it
+    // to an earlier item that the selected one would later contradict.
+    if (
+      !mounted.value &&
+      selected.length === 0 &&
+      selectedValues.value.some((value) => !nodes.has(value))
+    ) {
+      return []
+    }
+    return [focused ?? [], selected, eligible].flat().filter(isEligible)
+  }
+
   const tabStopValue = computed<string | undefined>(() => {
     trackReactiveReads(registryVersion)
+    const hidden = hiddenValues.value
     const focused = focusedValue.value
-    if (focused !== undefined && isEligible(focused)) {
+    if (focused !== undefined && isEligible(focused) && !hidden.has(focused)) {
       return focused
     }
-    const eligible = [...registeredValues.values()].filter(isEligible)
-    const selected = selectedValues.value
-    if (selected.length > 0) {
-      const match = eligible.find((value) => selectedSet.value.has(value))
-      if (match !== undefined) {
-        return match
-      }
-      // Before mount a selected item may simply not have rendered yet (items
-      // render one by one during SSR). Withhold the stop rather than giving it
-      // to an earlier item that the selected one would later contradict.
-      if (!mounted.value && selected.some((value) => !nodes.has(value))) {
-        return undefined
-      }
-    }
-    return eligible[0]
+    const candidates = tabStopCandidates()
+    // With every item hidden, the tree itself is (a closed panel): keep the
+    // stop it needs when it is shown again.
+    return candidates.find((value) => !hidden.has(value)) ?? candidates[0]
   })
 
   function getElement(value: string | undefined): HTMLElement | null {
@@ -214,11 +232,16 @@ export function useGhostTree(
   }
 
   function focusNode(value: string, focusOptions?: FocusOptions): boolean {
-    if (!isEligible(value)) {
+    const record = nodes.get(value)
+    if (
+      !record ||
+      !isEligible(value) ||
+      (record.getElement() && !isDomVisible(record))
+    ) {
       return false
     }
     focusedValue.value = value
-    getElement(value)?.focus(focusOptions)
+    record.getElement()?.focus(focusOptions)
     return true
   }
 
@@ -391,6 +414,89 @@ export function useGhostTree(
   // is not expanded.
   watch([expanded, registryVersion], recoverFromCollapse, { flush: 'post' })
 
+  // Whether DOM focus was last seen on the focused item. Chromium drops focus
+  // from a hidden element before an observer runs, so `activeElement` is too
+  // late to tell that from a user who had already left the tree.
+  let ownsDomFocus = false
+
+  function isHidden(value: string | undefined): boolean {
+    const record = value === undefined ? undefined : nodes.get(value)
+    return (
+      record !== undefined &&
+      !isDomVisible(record, toValue(options.rootElement))
+    )
+  }
+
+  function handleFocusOut(): void {
+    ownsDomFocus = isHidden(focusedValue.value)
+  }
+
+  /**
+   * Keeps the tab stop on a visible item; focus leaves one that is hidden.
+   * Runs for each change in the tree and each frame of a branch's height
+   * transition, so it reads all items only when the answer can differ.
+   */
+  function syncHidden(): void {
+    if (
+      isHidden(tabStopValue.value) ||
+      ![...hiddenValues.value].every(isHidden)
+    ) {
+      const hidden = new Set<string>()
+      for (const value of tabStopCandidates()) {
+        if (!isHidden(value)) {
+          break
+        }
+        hidden.add(value)
+      }
+      hiddenValues.value = hidden
+    }
+    const element = getElement(focusedValue.value)
+    if (ownsDomFocus && isHidden(focusedValue.value)) {
+      ownsDomFocus = false
+      const { next, previous } = neighborsOf(element, getNavigableValues())
+      const target = next ?? previous
+      // The application may have hidden the item and focused something else.
+      if (
+        target !== undefined &&
+        (holdsDomFocus(element) || document.activeElement === document.body)
+      ) {
+        focusNode(target, { preventScroll: true })
+      }
+    }
+  }
+
+  // A new selection or item can move the stop to a row not checked yet.
+  watch(tabStopValue, syncHidden, { flush: 'post' })
+
+  watch(
+    () => toValue(options.rootElement),
+    (root, _previous, onCleanup) => {
+      if (!root) {
+        return
+      }
+      syncHidden()
+      root.addEventListener('focusout', handleFocusOut)
+      const observer = new MutationObserver(syncHidden)
+      observer.observe(root, {
+        attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'],
+        childList: true,
+        subtree: true,
+      })
+      // Also sees a stylesheet hide a row, and a hidden tree come back.
+      const resizeObserver =
+        typeof ResizeObserver === 'function'
+          ? new ResizeObserver(syncHidden)
+          : undefined
+      resizeObserver?.observe(root)
+      onCleanup(() => {
+        root.removeEventListener('focusout', handleFocusOut)
+        observer.disconnect()
+        resizeObserver?.disconnect()
+      })
+    },
+    { flush: 'post' },
+  )
+
   /** The focused item (or an ancestor of it) is unmounting. */
   function recoverFromRemoval(record: GhostTreeNodeRecord): void {
     const removed = record.value
@@ -465,6 +571,7 @@ export function useGhostTree(
     const value = itemValueFromTarget(event.target)
     if (value !== undefined && isEligible(value)) {
       focusedValue.value = value
+      ownsDomFocus = true
     }
   }
 
