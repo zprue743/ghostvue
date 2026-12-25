@@ -22,6 +22,7 @@ type ExampleId =
   | 'scheduler/team-calendar'
   | 'scheduler/clock-change-week'
   | 'scheduler/overnight-shift'
+  | 'scheduler/two-resources'
   | 'scheduler/read-only-day'
 
 async function openExample(
@@ -386,6 +387,121 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
       'Batch run moved. It is no longer shown.',
     )
     await expect(row(grid, 'handover')).toBeFocused()
+  })
+
+  test('two resources: time order across both halves, and overlaps on one resource only', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/two-resources',
+    )
+    const grid = preview.getByRole('grid', { name: 'Telescope sessions' })
+    await expect(grid).toBeVisible()
+
+    // Each telescope keeps to its half of the event column.
+    const boxOf = async (id: string) => {
+      const box = await row(grid, id).boundingBox()
+      if (!box) throw new Error(`no box for ${id}`)
+      return { start: box.x, end: box.x + box.width }
+    }
+    const [n1, s1, n2, s2] = await Promise.all(
+      ['n1', 's1', 'n2', 's2'].map(boxOf),
+    )
+    if (!n1 || !s1 || !n2 || !s2) throw new Error('missing rows')
+    expect(n1.end).toBeLessThanOrEqual(n2.start + 1)
+    expect(n2.end).toBeLessThanOrEqual(s1.start + 1)
+    expect(s2).toEqual(s1)
+
+    // Rows stay one list in time order, although they are drawn in halves.
+    await preview.getByRole('button', { name: 'Timeline' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(row(grid, 'n1')).toBeFocused()
+    await expect(row(grid, 'n1')).toHaveAccessibleDescription(
+      'Overlaps North calibration',
+    )
+    await page.keyboard.press('ArrowDown')
+    await expect(row(grid, 's1')).toBeFocused()
+    await expect(row(grid, 's1')).toHaveAccessibleDescription('')
+    await page.keyboard.press('ArrowDown')
+    await expect(row(grid, 'n2')).toBeFocused()
+    await expect(row(grid, 'n2')).toHaveAccessibleDescription(
+      'Overlaps North deep field',
+    )
+    await page.keyboard.press('ArrowDown')
+    await expect(row(grid, 's2')).toBeFocused()
+    await expect(row(grid, 's2')).toHaveAccessibleDescription('')
+    await page.keyboard.press('Home')
+    await expect(row(grid, 'n1')).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(row(grid, 'n1')).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(row(grid, 'n1')).toBeFocused()
+    await page.keyboard.press('PageDown')
+    await expect(row(grid, 's2')).toBeFocused()
+    await page.keyboard.press('PageUp')
+    await expect(row(grid, 'n1')).toBeFocused()
+    await page.keyboard.press('End')
+    await expect(row(grid, 's2')).toBeFocused()
+    await expectNoAxeViolations(page, { include: '.two-resources' })
+
+    // 10:00 AM meets three sessions; only the one on South counts.
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toHaveAccessibleName('Reschedule South survey')
+    await expect(dateField(page)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(timeField(page)).toBeFocused()
+    await replaceText(page, '10:00 AM')
+    await page.keyboard.press('Tab')
+    await expect(saveButton(page)).toBeFocused()
+    await expect(
+      editor(page).locator('[data-scheduler-part="draft-overlaps"]'),
+    ).toHaveText('Overlaps South comet watch.')
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toHaveCount(0)
+    await expect(row(grid, 's2')).toBeFocused()
+    await expect(rootStatus(preview)).toHaveText(
+      'South survey moved to 10:00 AM to 11:00 AM. Overlaps South comet watch.',
+    )
+
+    await preview.getByRole('button', { name: 'Agenda' }).click()
+    await expect(item(preview, 's2')).toHaveAttribute('data-telescope', 'south')
+    await expect(item(preview, 's2')).toContainText(
+      'Overlaps South comet watch',
+    )
+    await expectNoAxeViolations(page, { include: '.two-resources' })
+  })
+
+  test('two resources without placement CSS: the focused row is drawn on top', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(
+      new URL('/scheduler-recipe.html?fixture=resources', playgroundUrl).href,
+    )
+    const grid = page.getByRole('grid', { name: 'Telescope sessions' })
+    await expect(grid).toBeVisible()
+    const ownsItsCenter = (id: string) =>
+      row(grid, id).evaluate((element) => {
+        const block = element.querySelector('[data-part="event"]')
+        if (!block) throw new Error('no event block')
+        const box = block.getBoundingClientRect()
+        const top = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2,
+        )
+        return element.contains(top)
+      })
+    // South comet watch covers the middle of North deep field at rest.
+    expect(await ownsItsCenter('n1')).toBe(false)
+    await row(grid, 'n1').focus()
+    expect(await ownsItsCenter('n1')).toBe(true)
+    await page.keyboard.press('ArrowDown')
+    await expect(row(grid, 's1')).toBeFocused()
+    expect(await ownsItsCenter('s1')).toBe(true)
   })
 
   test('a mouse press on Save or Cancel straight from Start time is not lost to the note that the field shows', async ({

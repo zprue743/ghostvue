@@ -68,6 +68,61 @@ values outside a fixed domain are drawn at the plot edge with `data-clipped`,
 and their names and table text still state the value. Lines are straight
 segments between adjacent measured points.
 
+An automatic axis also covers every [reference line](#reference-lines).
+
+## Reference lines {#reference-lines}
+
+<GhostExample id="line-chart/limit-line" />
+
+Pass `referenceLines` to draw a horizontal line at a y value, such as a limit
+or a target:
+
+```vue
+<GhostLineChart
+  label="Weekly issue closures by team"
+  :points="points"
+  :series="series"
+  :reference-lines="[{ value: 8, label: 'Capacity' }]"
+/>
+```
+
+A reference line is not data. It is drawn behind the series as a thin line
+with long dashes and its label, and it cannot be focused or activated. It is
+not in the legend, the readout or the rows and columns of the values table, so
+a keyboard or screen reader user never steps through copies of the limit. Its
+text, "Reference line: Capacity at 8.", is stated twice: at the end of the
+summary that describes the plot, and in the caption of the values table.
+
+- **Use few lines, well apart, with short labels.** Labels are not truncated
+  and stay visible in narrow layouts. When lines are less than 20 pixels
+  apart, a label can cross a neighboring line.
+- **The automatic y axis grows to include every line**, so a limit that was
+  never reached is still visible. A limit far above the data flattens the
+  series. When the shape of the data matters more, set `yDomain`.
+- **A line outside a fixed `yDomain` is not drawn**, because a line at the
+  plot edge would show a limit at the wrong value. The summary and the caption
+  still state it, and development builds warn
+  ([GHOST118](../warnings.md#ghost118)).
+- An entry whose `value` is not finite or whose `label` is empty is dropped
+  with a warning ([GHOST117](../warnings.md#ghost117)).
+
+Values are written with `formatValue`, called without an observation, as for y
+ticks. If a tick text is too short for a sentence, or to translate the text,
+format `line.value` yourself in `messages.referenceLineSummary`:
+
+```ts
+import type { LineChartMessages } from '@ghostvue/vue'
+
+const messages: Partial<LineChartMessages> = {
+  referenceLineSummary: (lines) =>
+    lines
+      .map(({ line }) => `${line.label}: ${line.value} issues a week.`)
+      .join(' '),
+}
+```
+
+Vertical lines, shaded bands and notes on single points are not supported.
+
 ## Zero versus missing {#zero-and-missing}
 
 A measured `0` has a marker on the baseline, a cell named "Design, Week 4: 0",
@@ -360,9 +415,13 @@ The examples do this:
 
 `data-part` values: `root`, `legend`, `legend-item`, `legend-sample`,
 `summary`, `plot`, `drawing`, `axis-x`, `axis-y`, `axis-title`, `tick`,
-`gridline`, `baseline`, `series`, `line`, `marker`, `guide`, `direct-label`,
+`gridline`, `baseline`, `reference-line`, `reference-label`, `series`, `line`,
+`marker`, `guide`, `direct-label`,
 `grid`, `row`, `cell`, `readout-band`, `readout`, `readout-heading`,
-`readout-row`, `status`, `table-toggle`, `table`, `table-button` and `empty`.
+`readout-row`, `status`, `table-toggle`, `table`, `caption-reference-lines`,
+`table-button` and `empty`. `reference-line` and `reference-label` carry
+`data-reference-index`, the line's position in `referenceLines` after dropped
+entries.
 
 State attributes: `data-layout="wide|narrow"` and `data-dir` on the root;
 `data-missing`, `data-activatable`, `data-opened`, `data-inspected` and
@@ -410,6 +469,8 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-part="tick"`                       | One tick label. Y ticks use formatValue; x ticks use point labels, thinned to the tick spacing.                                                                            |
 | `GhostLineChart` | `data-part="gridline"`                   | Horizontal line at a y tick.                                                                                                                                               |
 | `GhostLineChart` | `data-part="baseline"`                   | Horizontal line at zero, or at the domain bottom when zero is outside a fixed yDomain.                                                                                     |
+| `GhostLineChart` | `data-part="reference-line"`             | Horizontal dashed line at a referenceLines value, behind the series. Carries data-reference-index. Not drawn when the value is outside a fixed yDomain.                    |
+| `GhostLineChart` | `data-part="reference-label"`            | The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index.                                        |
 | `GhostLineChart` | `data-part="series"`                     | Group of one series' line runs and markers.                                                                                                                                |
 | `GhostLineChart` | `data-part="line"`                       | One run of consecutive measured values. A missing observation ends a run, so gaps are visible.                                                                             |
 | `GhostLineChart` | `data-part="marker"`                     | Marker on a measured value, in the series' marker shape.                                                                                                                   |
@@ -425,6 +486,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-part="status"`                     | Visually hidden role="status" element that carries announcements.                                                                                                          |
 | `GhostLineChart` | `data-part="table-toggle"`               | Native disclosure button for the values table in toggle mode.                                                                                                              |
 | `GhostLineChart` | `data-part="table"`                      | The exact-values &lt;table&gt;: rows are points, columns are series.                                                                                                       |
+| `GhostLineChart` | `data-part="caption-reference-lines"`    | Reference line text (messages.referenceLineSummary) after the table caption. Rendered only with reference lines.                                                           |
 | `GhostLineChart` | `data-part="table-button"`               | Native button (tabindex="-1") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext.                                     |
 | `GhostLineChart` | `data-part="empty"`                      | Focusable (tabindex="-1") empty state when points or series are empty. Holds the empty slot.                                                                               |
 | `GhostLineChart` | `data-state="data-layout"`               | On root: wide, or narrow when the plot is narrower than narrowBelow.                                                                                                       |
@@ -432,6 +494,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-state="data-series-index"`         | On series, legend-item, readout-row, direct-label and row: 0-based series position, for coloring series.                                                                   |
 | `GhostLineChart` | `data-state="data-marker"`               | On series, legend-item, readout-row and direct-label: the series marker shape.                                                                                             |
 | `GhostLineChart` | `data-state="data-dash"`                 | On series, legend-item, readout-row and direct-label: the series dash pattern.                                                                                             |
+| `GhostLineChart` | `data-state="data-reference-index"`      | On reference-line and reference-label: 0-based position in referenceLines after dropped entries.                                                                           |
 | `GhostLineChart` | `data-state="data-missing"`              | On cell: the observation has no value.                                                                                                                                     |
 | `GhostLineChart` | `data-state="data-activatable"`          | On cell and marker: the value can be activated.                                                                                                                            |
 | `GhostLineChart` | `data-state="data-opened"`               | On cell and table-button: the observation is openedPoint (also aria-current="true").                                                                                       |
@@ -486,7 +549,7 @@ after 5 warm-up runs). Local results on a 4 vCPU cloud container, Chromium
 | Keyboard handler          | 2.7 ms       | 6.4 ms     | 8 / 12 ms                     |
 | Keyboard frames           | p95 1        | max 1      | p95 2, max 3                  |
 | DOM elements              | 258 (closed) | 680 (open) | 600 / 1,400                   |
-| Bundle (gzip)             | 11,218 bytes | —          | review threshold 10,000 bytes |
+| Bundle (gzip)             | 12,378 bytes | —          | review threshold 10,000 bytes |
 
 The budgets are provisional until the script is re-run on the reference
 runner (GitHub-hosted `ubuntu-latest`), as the specification describes. CI
@@ -499,25 +562,26 @@ budget in `pnpm size`.
 
 <!-- Source: packages/vue/manifests/ghost-line-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                                                                                       | Default                         | Description                                                                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activatable`     | `((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing observations never are. Called during render: keep it synchronous and side-effect free.                           |
-| `dir`             | `LineChartDirection`                                                                       | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                           |
-| `directLabels`    | `'always' \| 'auto' \| 'never'`                                                            | `"auto"`                        | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                         |
-| `formatValue`     | `((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks. Defaults to `Intl.NumberFormat(locale)`.                                      |
-| `initialSize`     | `LineChartSize`                                                                            | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                        |
-| `label`           | `string`                                                                                   | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                       |
-| `locale`          | `string`                                                                                   | `"en-US"`                       | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                              |
-| `messages`        | `Partial<LineChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                         |
-| `narrowBelow`     | `number`                                                                                   | `480`                           | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                             |
-| `openedPoint`     | `LineChartPointRef`                                                                        | —                               | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored. |
-| `points`          | `readonly TPoint[]`                                                                        | Required                        | Ordered x positions shared by every series.                                                                                                                       |
-| `series`          | `readonly TSeries[]`                                                                       | Required                        | App-owned series. Order is legend, Up/Down, readout and table column order.                                                                                       |
-| `valuesTable`     | `'toggle' \| 'visible'`                                                                    | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                      |
-| `valuesTableOpen` | `boolean`                                                                                  | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.                   |
-| `xLabel`          | `string`                                                                                   | —                               | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                     |
-| `yDomain`         | `readonly [number, number]`                                                                | —                               | Fixed y range. Automatic when omitted: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale.               |
-| `yLabel`          | `string`                                                                                   | —                               | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                         |
+| Prop              | Type                                                                                       | Default                         | Description                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activatable`     | `((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing observations never are. Called during render: keep it synchronous and side-effect free.                                                                       |
+| `dir`             | `LineChartDirection`                                                                       | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                                                                       |
+| `directLabels`    | `'always' \| 'auto' \| 'never'`                                                            | `"auto"`                        | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                                                                     |
+| `formatValue`     | `((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks. Defaults to `Intl.NumberFormat(locale)`.                                                                                  |
+| `initialSize`     | `LineChartSize`                                                                            | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                                                                    |
+| `label`           | `string`                                                                                   | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                                                                   |
+| `locale`          | `string`                                                                                   | `"en-US"`                       | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                                                          |
+| `messages`        | `Partial<LineChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                                                                     |
+| `narrowBelow`     | `number`                                                                                   | `480`                           | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                                                         |
+| `openedPoint`     | `LineChartPointRef`                                                                        | —                               | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.                                             |
+| `points`          | `readonly TPoint[]`                                                                        | Required                        | Ordered x positions shared by every series.                                                                                                                                                                   |
+| `referenceLines`  | `readonly LineChartReferenceLine[]`                                                        | `"[]"`                          | Horizontal lines at y values, such as a limit, in array order. Drawn behind the series and named in the summary and the table caption only; they are not data. A line outside a fixed `yDomain` is not drawn. |
+| `series`          | `readonly TSeries[]`                                                                       | Required                        | App-owned series. Order is legend, Up/Down, readout and table column order.                                                                                                                                   |
+| `valuesTable`     | `'toggle' \| 'visible'`                                                                    | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                                                                  |
+| `valuesTableOpen` | `boolean`                                                                                  | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.                                                               |
+| `xLabel`          | `string`                                                                                   | —                               | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                                                                 |
+| `yDomain`         | `readonly [number, number]`                                                                | —                               | Fixed y range. Automatic when omitted: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale.                                                           |
+| `yLabel`          | `string`                                                                                   | —                               | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                                                                     |
 
 | Event      | Payload                                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -543,6 +607,7 @@ budget in `pnpm size`.
 
 Time-scaled x axes, zoom and selection, downsampling,
 curved lines, interactive legends, live value announcements, dual or
-logarithmic axes, annotations, and a themed `GhostLineChart` in
-`@ghostvue/themes`. See the specification's non-goals. For bars, use
+logarithmic axes, vertical reference lines, shaded bands or ranges, per-point
+annotations, thresholds that recolor or flag values, and a themed
+`GhostLineChart` in `@ghostvue/themes`. See the specification's non-goals. For bars, use
 [GhostBarChart](./bar-chart.md).

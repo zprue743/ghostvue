@@ -13,7 +13,7 @@
     "export { default as GhostScheduler } from './GhostScheduler.vue'",
     "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
     "export type {\n  CalendarDateTime,\n  Time,\n  ZonedDateTime,\n} from '@internationalized/date'",
-    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
+    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
   ],
   "examples": [
     {
@@ -26,6 +26,12 @@
       "id": "scheduler/overnight-shift",
       "title": "Start outside the times shown",
       "description": "A timeline that crosses midnight. Changing only Start time keeps the draft's date, so the editor notes when the new start is outside the times shown; Save still sends the request.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/two-resources",
+      "title": "Two resources on one timeline",
+      "description": "Two telescopes share a timeline. An overlap predicate counts only sessions on the same telescope, and a data attribute from each event lets the page's CSS give each telescope half of the column with its own color and border.",
       "layer": "themed"
     },
     {

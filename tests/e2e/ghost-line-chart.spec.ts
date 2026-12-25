@@ -913,6 +913,146 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     expect(opened.outlineColor).toBe(forcedText)
   })
 
+  test('reference line keys: the same stops as the chart without a limit, and the table adds none', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const example of [
+      'line-chart/read-only',
+      'line-chart/limit-line',
+    ] as const) {
+      const preview = await waitForExamplePreview(page, playgroundUrl, example)
+      const grid = preview.getByRole('grid', { name: CHART })
+      const toggle = preview.locator('[data-part="table-toggle"]')
+      const readout = preview.locator('[data-part="readout"]')
+      const press = async (steps: readonly (readonly [string, string])[]) => {
+        for (const [key, name] of steps) {
+          await page.keyboard.press(key)
+          await expect(cell(grid, name), `${example} ${key}`).toBeFocused()
+        }
+      }
+
+      await toggle.focus()
+      await press([
+        ['Shift+Tab', 'Platform, Week 1: 4'],
+        ['ArrowLeft', 'Platform, Week 1: 4'],
+        ['ArrowRight', 'Platform, Week 2: 5'],
+        ['ArrowRight', 'Platform, Week 3: No data'],
+        ['ArrowDown', 'Design, Week 3: 3'],
+        ['ArrowDown', 'Design, Week 3: 3'],
+        ['ArrowUp', 'Platform, Week 3: No data'],
+        ['ArrowLeft', 'Platform, Week 2: 5'],
+        ['End', 'Platform, Week 12: 12'],
+        ['Home', 'Platform, Week 1: 4'],
+        ['Control+End', 'Design, Week 12: 6'],
+        ['Control+Home', 'Platform, Week 1: 4'],
+        ['Enter', 'Platform, Week 1: 4'],
+      ])
+      await expect(preview.locator('[data-part="status"]')).toHaveText(
+        'Platform, Week 1 cannot be opened.',
+      )
+      await expect(readout).toBeVisible()
+      await press([['Escape', 'Platform, Week 1: 4']])
+      await expect(readout).toHaveCount(0)
+
+      // The plot and the disclosure button are the only Tab stops, with the
+      // table closed and open.
+      await page.keyboard.press('Tab')
+      await expect(toggle).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await press([['Shift+Tab', 'Platform, Week 1: 4']])
+      await page.keyboard.press('Tab')
+      await expect(toggle).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(preview.locator(':focus')).toHaveCount(0)
+    }
+  })
+
+  test('reference line: described once by the grid and once in the caption, and visible when narrow', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/limit-line',
+    )
+    const text = 'Reference line: Capacity at 8.'
+    const grid = preview.getByRole('grid', { name: CHART })
+    await expect(grid).toHaveAccessibleDescription(
+      new RegExp(`inspect values\\. ${text}$`),
+    )
+    await preview.getByRole('button', { name: 'Show exact values' }).click()
+    await expect(
+      preview.getByRole('table', { name: `${CHART}, exact values ${text}` }),
+    ).toBeVisible()
+
+    await expect(preview.locator('[data-ghost-line-chart]')).toHaveAttribute(
+      'data-layout',
+      'narrow',
+    )
+    const label = preview.locator('[data-part="reference-label"]')
+    await expect(label).toBeVisible()
+    await expect(label).toHaveText('Capacity')
+    // Inside the plotting region, which the grid layer covers.
+    const labelBox = await label.boundingBox()
+    const gridBox = await grid.boundingBox()
+    if (!labelBox || !gridBox) throw new Error('Plot not rendered')
+    expect(labelBox.x).toBeGreaterThanOrEqual(gridBox.x)
+    expect(labelBox.y).toBeGreaterThanOrEqual(gridBox.y)
+    expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(
+      gridBox.y + gridBox.height,
+    )
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
+  })
+
+  test('forced colors: the reference line keeps its label, its dash and the forced text color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Light theme, dark contrast theme: see the series test above.
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/limit-line',
+      'light',
+    )
+    const line = preview.locator('[data-part="reference-line"]')
+    const label = preview.locator('[data-part="reference-label"]')
+    await expect(label).toBeVisible()
+    await expect(label).toHaveText('Capacity')
+    const styleOf = (part: Locator) =>
+      part.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          color: style.color,
+          stroke: style.stroke,
+          fill: style.fill,
+          dash: style.strokeDasharray,
+        }
+      })
+    const { color: forcedText } = await styleOf(
+      preview.locator('[data-ghost-line-chart]'),
+    )
+    expect(forcedText).toBe('rgb(255, 255, 255)')
+    expect(await styleOf(line)).toMatchObject({
+      color: forcedText,
+      stroke: forcedText,
+      dash: '12px, 4px',
+    })
+    expect(await styleOf(label)).toMatchObject({
+      color: forcedText,
+      fill: forcedText,
+    })
+  })
+
   test('axe: dashboard with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,
@@ -923,6 +1063,17 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
       await expectNoAxeViolations(page)
     }
     await axeScan(page, playgroundUrl, 'line-chart/read-only')
+  })
+
+  test('axe: reference line with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/limit-line', { mode })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      await expectNoAxeViolations(page)
+    }
   })
 })
 
