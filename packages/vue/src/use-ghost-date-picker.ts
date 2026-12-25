@@ -1,6 +1,7 @@
 import type { CalendarDate } from '@internationalized/date'
 import { computed, shallowRef, toValue, watch } from 'vue'
 
+import { FALLBACK_VISIBLE_MONTH } from './calendar-date-math'
 import {
   hasValidShape,
   isPickerDate,
@@ -646,6 +647,7 @@ export function createGhostDatePickerState(
    * Selected date (or range start), else `today` when it is in the initial
    * month, else the first day of that month, clamped to min/max. `today` in
    * another month is skipped: a roving focus date must be in the visible grid.
+   * A clamped date moves the calendar to its month when the dialog opens.
    */
   const initialFocusDate = computed<CalendarDate | undefined>(() => {
     const committed = startOf(value.value)
@@ -658,11 +660,11 @@ export function createGhostDatePickerState(
         (!month || (today.year === month.year && today.month === month.month))
       ) {
         target = today
-      } else if (month) {
-        target = month.set({ day: 1 })
+      } else {
+        target = (month ?? FALLBACK_VISIBLE_MONTH).set({ day: 1 })
       }
     }
-    if (!target || hasConfigurationError.value) {
+    if (hasConfigurationError.value) {
       return target
     }
     const min = minValue.value

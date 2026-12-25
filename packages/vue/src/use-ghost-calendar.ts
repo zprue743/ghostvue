@@ -13,6 +13,7 @@ import {
   chunkWeekRows,
   clampToSupportedDates,
   compareCalendarDate,
+  FALLBACK_VISIBLE_MONTH,
   getMonthGridDates,
   isSupportedCalendarDate,
   normalizeVisibleMonth,
@@ -67,7 +68,7 @@ function initialVisibleMonth(options: UseGhostCalendarOptions): CalendarDate {
   if (isCalendarRangeValue(selection)) {
     return normalizeVisibleMonth(toCalendarDate(selection.start))
   }
-  return toCalendarDate(new CalendarDate(2024, 1, 1))
+  return FALLBACK_VISIBLE_MONTH
 }
 
 function initialFocusedDate(
@@ -419,28 +420,12 @@ export function useGhostCalendar(
     }
   }
 
-  function localeWeekOptions(): Parameters<typeof startOfWeek>[2] | undefined {
-    if (weekStartsOn.value === undefined) {
-      return undefined
-    }
-    return resolveWeekStartName(weekStartsOn.value)
-  }
-
   function focusWeekBoundary(end = false): void {
-    const weekOption = localeWeekOptions()
-    const focused = keyboardOrigin()
-    const boundary = end
-      ? toCalendarDate(
-          weekOption
-            ? endOfWeek(focused, locale.value, weekOption)
-            : endOfWeek(focused, locale.value),
-        )
-      : toCalendarDate(
-          weekOption
-            ? startOfWeek(focused, locale.value, weekOption)
-            : startOfWeek(focused, locale.value),
-        )
-    setFocusedDate(clampToFocusBounds(boundary))
+    // The same week start as the grid, so Home and End stay in the shown row.
+    const weekStart = resolveWeekStartName(effectiveWeekStart.value)
+    const boundaryOf = end ? endOfWeek : startOfWeek
+    const boundary = boundaryOf(keyboardOrigin(), locale.value, weekStart)
+    setFocusedDate(clampToFocusBounds(toCalendarDate(boundary)))
   }
 
   function focusNextMonth(reverse = false): void {

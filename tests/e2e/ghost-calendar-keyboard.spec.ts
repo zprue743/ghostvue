@@ -135,6 +135,50 @@ playgroundTest.describe('GhostCalendar keyboard', () => {
     },
   )
 
+  playgroundTest(
+    'Home and End reach the first and last column of a Monday-first week @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(`${playgroundUrl}/calendar-focus.html`)
+      const region = page.getByRole('region', { name: 'Monday-first locale' })
+      const day = (iso: string) =>
+        region.locator(`[data-ghost-calendar-date="${iso}"]`)
+      const week = region
+        .getByRole('row')
+        .filter({
+          has: page.locator('[data-ghost-calendar-date="2025-03-12"]'),
+        })
+
+      await expect(region.getByRole('columnheader').first()).toHaveText('Mon')
+      await day('2025-03-12').focus()
+      await page.keyboard.press('Home')
+      await expect(day('2025-03-10')).toBeFocused()
+      await expect(week.getByRole('gridcell').first()).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(day('2025-03-16')).toBeFocused()
+      await expect(week.getByRole('gridcell').last()).toBeFocused()
+    },
+  )
+
+  playgroundTest(
+    'keys pressed right after a month change still move the date @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(`${playgroundUrl}/calendar-focus.html`)
+      const region = page.getByRole('region', { name: 'Monday-first locale' })
+      const day = (iso: string) =>
+        region.locator(`[data-ghost-calendar-date="${iso}"]`)
+
+      await day('2025-03-12').focus()
+      const scrollTop = await page.evaluate(() => window.scrollY)
+      // No waiting between the presses: a key that reaches the page instead of
+      // the grid scrolls it and is lost.
+      for (let press = 0; press < 5; press += 1) {
+        await page.keyboard.press('PageDown')
+      }
+      await expect(day('2025-08-12')).toBeFocused()
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollTop)
+    },
+  )
+
   for (const limit of [
     {
       name: 'First supported date',

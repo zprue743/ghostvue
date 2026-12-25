@@ -44,7 +44,6 @@ const hostRef = useTemplateRef('host')
 const element = computed(() => resolveCalendarHtmlElement(hostRef.value))
 /** Set during grid keyboard moves so post-flush focus follows re-rendered cells. */
 const pendingKeyboardFocus = shallowRef(false)
-const visibleMonthAtKeyboard = shallowRef('')
 
 const attrs = useAttrs()
 
@@ -80,7 +79,6 @@ function focusRovingTabStop(): void {
 }
 
 function moveKeyboardFocus(action: () => void): void {
-  visibleMonthAtKeyboard.value = context.visibleMonth.value.toString()
   pendingKeyboardFocus.value = true
   action()
   // A key pressed at a bound changes nothing, so the watcher below never
@@ -187,17 +185,10 @@ watch(
     syncTabStops()
     if (pendingKeyboardFocus.value) {
       pendingKeyboardFocus.value = false
-      const monthChanged =
-        visibleMonthAtKeyboard.value !== context.visibleMonth.value.toString()
-      if (monthChanged && typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            focusRovingTabStop()
-          })
-        })
-      } else {
-        focusRovingTabStop()
-      }
+      // This post-flush callback runs after a new month has rendered. Focus it
+      // now, not in a later frame: the old cell is gone, so until then focus is
+      // on the body, where the next key of a fast repeat scrolls the page.
+      focusRovingTabStop()
     }
   },
   { flush: 'post' },

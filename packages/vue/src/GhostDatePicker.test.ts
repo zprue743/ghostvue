@@ -402,6 +402,21 @@ describe('GhostDatePickerTrigger and content', () => {
     })
   })
 
+  it('opens on the month of minValue when nothing else picks a month', async () => {
+    mountPicker({
+      props: { defaultOpen: true, today: undefined, minValue: d(2026, 5, 9) },
+    })
+    await settle()
+    await vi.waitFor(() => {
+      expect(
+        document.activeElement?.getAttribute('data-ghost-calendar-date'),
+      ).toBe('2026-05-09')
+    })
+    expect(dialog()?.querySelector('[data-part="heading"]')?.textContent).toBe(
+      'May 2026',
+    )
+  })
+
   it('focuses Close when no date can receive focus (min > max)', async () => {
     mountPicker({
       props: {

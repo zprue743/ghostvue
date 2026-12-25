@@ -1,21 +1,39 @@
 import type { CalendarDate } from '@internationalized/date'
 
-import { CalendarDate as CalendarDateValue } from '@internationalized/date'
+import {
+  CalendarDate as CalendarDateValue,
+  getDayOfWeek,
+} from '@internationalized/date'
 
-/** ECMA `weekInfo.firstDay` (1=Mon … 7=Sun) to Sunday-based 0–6. */
+interface LocaleWeekData {
+  firstDay?: number
+}
+
+/**
+ * The locale's first day of the week, Sunday-based (0–6). `Intl.Locale` reports
+ * it from `getWeekInfo()`, or from a `weekInfo` property in older engines. An
+ * engine with neither gets the date library's table, which is keyed by region,
+ * so a tag such as `de` or `zh-Hant-TW` is reduced to its language and region.
+ */
 export function resolveLocaleWeekStart(locale: string): number {
   try {
     const localeValue = new Intl.Locale(locale) as Intl.Locale & {
-      weekInfo?: { firstDay?: number }
+      getWeekInfo?: () => LocaleWeekData
+      weekInfo?: LocaleWeekData
     }
-    const firstDay = localeValue.weekInfo?.firstDay
+    const firstDay = (localeValue.getWeekInfo?.() ?? localeValue.weekInfo)
+      ?.firstDay
     if (firstDay !== undefined) {
-      return firstDay === 7 ? 0 : firstDay
+      // ECMA counts 1 = Monday … 7 = Sunday.
+      return firstDay % 7
     }
+    const { language, region } = localeValue.maximize()
+    const sunday = new CalendarDateValue(2024, 1, 7)
+    return (7 - getDayOfWeek(sunday, `${language}-${region ?? ''}`)) % 7
   } catch {
-    // Locales without weekInfo fall back to Sunday.
+    // An invalid locale tag falls back to Sunday.
+    return 0
   }
-  return 0
 }
 
 /** Weekday labels for the column header row (short, locale-aware). */

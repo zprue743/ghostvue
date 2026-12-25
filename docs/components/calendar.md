@@ -89,9 +89,8 @@ is how **Clear dates** works in the studio example.
 
 `locale` drives the `Intl` labels for the month heading, weekday header, and
 day names, and the first day of the week (Sunday for `en-US`, Monday for
-`en-GB`). Browsers that do not report a locale's week start fall back to
-Sunday, so set `week-starts-on` (0 = Sunday) when the layout must match a
-region everywhere. The example does this for each office.
+`en-GB`). Set `week-starts-on` (0 = Sunday) when the layout must not depend on
+the locale. The example does this for each office.
 
 The calendar does not translate your own copy. In a translated app, pass
 localized `aria-label` values to `GhostCalendarPrevButton` and
