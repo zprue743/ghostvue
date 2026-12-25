@@ -179,7 +179,8 @@ virtualReference, triggerId, contentId }` for a custom root.
 
 ## State model
 
-- Binary open/closed on the root; content mounts with `v-if="open"`.
+- Binary open/closed on the root; content renders while open and, after closing,
+  while its own [exit motion](/specs/presence#menu-list-exits) runs.
 - Pointer coordinates are captured each time open is requested. Invoking the menu
   again while it is open closes any child menu, moves the menu to the new point,
   and focuses its first enabled item.

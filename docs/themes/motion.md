@@ -101,8 +101,8 @@ place after its fade. A dialog takes focus and input from the first frame, and
 closing it early starts the exit from wherever it is.
 Reduced motion keeps an opacity-only fade.
 
-Dialog, Drawer, Popover, HoverCard, CommandPalette, and DatePicker surfaces
-(and the Dialog, Drawer, and CommandPalette backdrops) also animate out. On
+Dialog, Drawer, Popover, HoverCard, CommandPalette, DatePicker, DropdownMenu,
+ContextMenu, Menubar, and Submenu surfaces (and the Dialog, Drawer, and CommandPalette backdrops) also animate out. On
 close, the headless part switches the surface to `data-state="closed"` and
 [`GhostPresence`](../components/presence.md) keeps it mounted only while its
 own CSS transition runs. The theme's `[data-state='closed']` rules mirror the
@@ -114,6 +114,8 @@ entry and are never slower than it, over `--ghost-motion-exit-duration` with
 | Dialog, DatePicker                   | Fade out and slide back 4px             |
 | Drawer                               | Fade out and slide to its anchored edge |
 | Popover, HoverCard, CommandPalette   | Fade out and scale to 98%               |
+| DropdownMenu, ContextMenu, Menubar   | Fade out and scale to 98%               |
+| Submenu                              | Fade out and scale to 98%               |
 | Dialog, Drawer, CommandPalette scrim | Fade out                                |
 
 Under reduced motion, exits fade over `--ghost-motion-fade-duration` with no
