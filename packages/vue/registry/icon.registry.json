@@ -3,7 +3,7 @@
   "slug": "icon",
   "docs": {
     "title": "GhostIcon",
-    "specStatus": "proposed",
+    "specStatus": "approved",
     "link": "/components/icon",
     "specLink": "/specs/icon",
     "category": "utilities",

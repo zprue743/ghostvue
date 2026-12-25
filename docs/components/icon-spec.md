@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-24, in a blanket approval of the pull requests awaiting a maintainer, recorded in PR #1016: https://github.com/zprue743/ghostvue/pull/1016.'
 manifests:
   - packages/vue/manifests/ghost-icon.manifest.json
   - packages/themes/manifests/ghost-icon.manifest.json
@@ -42,7 +44,8 @@ unresolvedQuestions: []
 
 # GhostIcon specification
 
-**Status:** Proposed on 2026-12-24.
+**Status:** Approved on 2026-12-24 by zprue743 for `0.8.0` (see
+[Approval](#approval)).
 
 ## Purpose and user problems
 
@@ -248,3 +251,9 @@ component for consumer-supplied artwork fits its decision.
 ## Open architectural questions
 
 None.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-24, in a blanket approval of the
+pull requests awaiting a maintainer. Recorded in
+[PR #1016](https://github.com/zprue743/ghostvue/pull/1016).

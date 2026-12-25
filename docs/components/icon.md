@@ -6,6 +6,11 @@ hides the icon from screen readers unless you name it. Import it from
 `@ghostvue/themes` to size icons to the text or control around them. For the
 unstyled component, see [Advanced: headless use](#advanced-headless-use).
 
+Importing `GhostIcon` from `@ghostvue/themes` loads every style it needs. If you
+import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/icon.css`. See [which
+import each recipe needs](/themes/default#recipe-imports).
+
 ## Icons beside labels
 
 <GhostExample id="icon/navigation" />

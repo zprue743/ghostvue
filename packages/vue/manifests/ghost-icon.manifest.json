@@ -60,5 +60,10 @@
   },
   "examples": [
     "icon/headless"
-  ]
+  ],
+  "spec": {
+    "path": "docs/components/icon-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, in a blanket approval of the pull requests awaiting a maintainer, recorded in PR #1016: https://github.com/zprue743/ghostvue/pull/1016."
+  }
 }
