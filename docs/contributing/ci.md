@@ -258,10 +258,20 @@ never overlap or drop a test. A spec file missing from the timing table is
 costed at its project's median, so new specs only make the balance slightly
 worse until the table is refreshed.
 
-Refresh the table when a shard's runtime drifts well away from the others:
-download the `playwright-results-json` artifact from a recent full `master`
-run and run
-`node scripts/e2e-shard-plan.mjs --write-timings=<path/to/results.json>`.
+After each full run, the `browser` job compares the table with the measured
+times and adds a **Chromium shard balance** section to the run summary: planned
+and measured test time per shard, the specs without a recorded timing, and
+their share of the measured time. It never fails the run.
+
+Refresh the table when that step warns, which it does when the slowest and
+fastest shard differ by more than 10%, or when specs without a timing take more
+than 10% of the test time. One slow runner can cause a single warning, so
+check that a second full `master` run warns too. Then download the
+`playwright-results-json` artifact from two or three successful full `master`
+runs and run
+`node scripts/e2e-shard-plan.mjs --write-timings=<first.json>,<second.json>`.
+Leave out docs-scoped, failed, and cancelled runs. The warning step also prints
+a table refreshed from that one run, for when artifacts are out of reach.
 Only relative durations matter, so a local full Chromium run also works.
 
 ## Keyboard evidence

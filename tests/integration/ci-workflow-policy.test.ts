@@ -453,6 +453,10 @@ describe('CI workflow', () => {
     ]
     expect(plans.length).toBe(2)
     for (const plan of plans) expect(Number(plan[1])).toBe(shards.length)
+    // The drift report replays the plan, so it needs the same shard count.
+    expect(jobBlock(workflow, 'browser')).toContain(
+      `--drift=.artifacts/playwright/results.json --shards=${String(shards.length)} `,
+    )
     // Docs-only PRs also run component specs that open docs pages.
     expect(shard).toMatch(/e2e-shard-plan\.mjs [^\n]*--docs-scope /)
 

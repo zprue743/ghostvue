@@ -1,7 +1,15 @@
 /** @vitest-environment node */
 
-import { readFileSync, readdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
@@ -12,6 +20,7 @@ import {
   collectReportTests,
   formatTestList,
   isDocsScopedSpec,
+  measureTimingDrift,
   parseShardArg,
   planShards,
   unitKey,
@@ -230,6 +239,108 @@ describe('e2e shard planning', () => {
     for (const key of keys) {
       expect(key).toMatch(/^\[[\w-]+\] › [\w./-]+\.spec\.ts$/)
       expect(table[key]).toBeTypeOf('number')
+    }
+  })
+})
+
+describe('timing drift', () => {
+  const options = { total: 2, projects: ['chromium-e2e'] }
+  function run(durations: Record<string, number>, project = 'chromium-e2e') {
+    return report(
+      Object.entries(durations).map(([file, duration]) => ({
+        project,
+        file,
+        status: 'expected',
+        durations: [duration],
+      })),
+    )
+  }
+  const timings = {
+    [unitKey('chromium-e2e', 'a.spec.ts')]: 1000,
+    [unitKey('chromium-e2e', 'b.spec.ts')]: 1000,
+  }
+
+  it('accepts a table that still matches the run', () => {
+    expect(
+      measureTimingDrift(
+        run({ 'a.spec.ts': 1050, 'b.spec.ts': 1000 }),
+        timings,
+        options,
+      ),
+    ).toMatchObject({
+      units: 2,
+      unmatched: [],
+      unmatchedShare: 0,
+      stale: [],
+      drifted: false,
+    })
+  })
+
+  it('flags shards whose measured time moved apart', () => {
+    const drift = measureTimingDrift(
+      run({ 'a.spec.ts': 4000, 'b.spec.ts': 1000 }),
+      timings,
+      options,
+    )
+    expect(drift.shards.map((shard) => shard.measuredMs).sort()).toEqual([
+      1000, 4000,
+    ])
+    expect(drift.spread).toBe(0.75)
+    expect(drift.drifted).toBe(true)
+  })
+
+  it('reports units without a timing by measured share, and timings without a unit', () => {
+    const drift = measureTimingDrift(
+      run({ 'a.spec.ts': 1000, 'new.spec.ts': 3000 }),
+      timings,
+      options,
+    )
+    expect(drift.unmatched).toEqual([
+      { key: unitKey('chromium-e2e', 'new.spec.ts'), measuredMs: 3000 },
+    ])
+    expect(drift.unmatchedShare).toBe(0.75)
+    expect(drift.stale).toEqual([unitKey('chromium-e2e', 'b.spec.ts')])
+    expect(drift.drifted).toBe(true)
+  })
+
+  it('ignores projects that are not sharded, and an empty report', () => {
+    for (const other of [run({ 'a.spec.ts': 9000 }, 'webkit-e2e'), run({})]) {
+      expect(measureTimingDrift(other, timings, options)).toMatchObject({
+        units: 0,
+        unmatchedShare: 0,
+        spread: 0,
+        drifted: false,
+      })
+    }
+  })
+
+  it('averages several reports into one table', () => {
+    expect(
+      buildTimingTable(run({ 'a.spec.ts': 1000 }), run({ 'a.spec.ts': 2000 })),
+    ).toEqual({ [unitKey('chromium-e2e', 'a.spec.ts')]: 1500 })
+  })
+
+  it('prints a summary, and the refreshed table only when it drifted', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'ghostvue-shard-drift-'))
+    try {
+      const path = join(directory, 'results.json')
+      writeFileSync(path, JSON.stringify(run({ 'brand-new.spec.ts': 60_000 })))
+      const result = spawnSync(
+        process.execPath,
+        ['scripts/e2e-shard-plan.mjs', `--drift=${path}`, '--shards=3'],
+        { encoding: 'utf8' },
+      )
+      expect(result.status).toBe(0)
+      expect(result.stdout).toContain('| 1 | ')
+      expect(result.stdout).toContain(
+        '- No timing: [chromium-e2e] › brand-new.spec.ts (60s)',
+      )
+      expect(result.stderr).toContain('::warning title=')
+      expect(result.stderr).toContain(
+        '"[chromium-e2e] › brand-new.spec.ts": 60000',
+      )
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
     }
   })
 })
