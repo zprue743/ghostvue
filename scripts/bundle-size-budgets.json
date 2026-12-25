@@ -86,7 +86,7 @@
   "@ghostvue/vue:GhostDrawerClose": 1300,
   "@ghostvue/vue:GhostDrawerContent": 8700,
   "@ghostvue/vue:GhostDrawerDescription": 1000,
-  "@ghostvue/vue:GhostDrawerOverlay": 3300,
+  "@ghostvue/vue:GhostDrawerOverlay": 3700,
   "@ghostvue/vue:GhostDrawerTitle": 1000,
   "@ghostvue/vue:GhostDrawerTrigger": 1700,
   "@ghostvue/vue:GhostDropdownMenu": 1100,

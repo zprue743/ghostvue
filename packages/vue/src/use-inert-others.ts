@@ -33,15 +33,18 @@ interface InertActivation {
   readonly id: symbol
   /** Activations of the overlays this one is nested in, across portals. */
   readonly ancestorIds: readonly symbol[]
-  readonly kept: readonly HTMLElement[]
-  /** Elements this activation made inert. */
+  kept: readonly HTMLElement[]
+  /** Elements to make inert unless an activation above keeps something in them. */
+  targets: Set<Element>
+  /** The targets this activation makes inert now. */
   readonly acquired: Set<Element>
 }
 
 /**
  * Active modals, topmost last, in the order `trappedStack` in
  * `use-focus-scope.ts` keeps focus traps. Only the top one may take focus, so
- * it must never be inert.
+ * it must never be inert. An activation keeps its place until it ends, also
+ * when its elements move in the DOM.
  */
 const activations: InertActivation[] = []
 
@@ -49,10 +52,21 @@ const inertAncestorsKey: InjectionKey<readonly symbol[]> = Symbol(
   'ghost-inert-others-ancestors',
 )
 
-function releaseInert(activation: InertActivation, target: Element): void {
-  if (!activation.acquired.delete(target)) {
+function acquireInert(activation: InertActivation, target: Element): void {
+  const count = inertCounts.get(target) ?? 0
+  // Never adopt or later remove an `inert` attribute that was already on
+  // the element before the first `useInertOthers` activation.
+  if (count === 0 && target.hasAttribute('inert')) {
+    activation.targets.delete(target)
     return
   }
+  target.setAttribute('inert', '')
+  inertCounts.set(target, count + 1)
+  activation.acquired.add(target)
+}
+
+function releaseInert(activation: InertActivation, target: Element): void {
+  activation.acquired.delete(target)
   const count = inertCounts.get(target) ?? 0
   if (count <= 1) {
     inertCounts.delete(target)
@@ -62,37 +76,48 @@ function releaseInert(activation: InertActivation, target: Element): void {
   }
 }
 
-function containsAny(
-  target: Element,
-  elements: readonly HTMLElement[],
-): boolean {
-  return elements.some((element) => target.contains(element))
-}
-
 /**
- * Adds `activation` to the stack and returns the elements that activations
- * above it keep interactive.
+ * Applies every activation, topmost first.
  *
  * Modals that open in one update are all in the DOM before any of them
  * activates, so each would find the others and make them inert, and nothing on
- * the page could be used. The one below gives way instead. Vue activates a
- * nested modal before the one around it, hence the ancestry check.
+ * the page could be used. The one below gives way instead, until the one above
+ * it ends.
  */
-function pushActivation(activation: InertActivation): readonly HTMLElement[] {
+function updateInert(): void {
+  const keptAbove: HTMLElement[] = []
+  for (const activation of [...activations].reverse()) {
+    const { targets, acquired } = activation
+    const isKeptAbove = (target: Element): boolean =>
+      keptAbove.some((element) => target.contains(element))
+    for (const target of [...acquired]) {
+      if (!targets.has(target) || isKeptAbove(target)) {
+        releaseInert(activation, target)
+      }
+    }
+    for (const target of [...targets]) {
+      if (!acquired.has(target) && !isKeptAbove(target)) {
+        acquireInert(activation, target)
+      }
+    }
+    keptAbove.push(...activation.kept)
+  }
+}
+
+/** Vue activates a nested modal before the one around it, which goes below. */
+function addActivation(activation: InertActivation): void {
   const nested = activations.findIndex((other) =>
     other.ancestorIds.includes(activation.id),
   )
-  const index = nested >= 0 ? nested : activations.length
-  for (const below of activations.slice(0, index)) {
-    for (const target of [...below.acquired]) {
-      if (containsAny(target, activation.kept)) {
-        releaseInert(below, target)
-      }
-    }
+  activations.splice(nested >= 0 ? nested : activations.length, 0, activation)
+}
+
+function removeActivation(activation: InertActivation): void {
+  activations.splice(activations.indexOf(activation), 1)
+  for (const target of [...activation.acquired]) {
+    releaseInert(activation, target)
   }
-  const above = activations.slice(index)
-  activations.splice(index, 0, activation)
-  return above.flatMap((other) => other.kept)
+  updateInert()
 }
 
 function isElementArray(
@@ -119,14 +144,14 @@ function resolveElements(elements: InertOthersElements): HTMLElement[] {
   return [outer]
 }
 
+/** Points `activation` at `kept` where those elements are in the DOM now. */
 function applyInertOthers(
-  id: symbol,
-  ancestorIds: readonly symbol[],
+  activation: InertActivation,
   kept: readonly HTMLElement[],
-): () => void {
+): void {
   const body = document.body as HTMLBodyElement | null
   if (!body) {
-    return () => undefined
+    return
   }
 
   // Only walk elements currently inside `document.body` so the walk always
@@ -134,9 +159,6 @@ function applyInertOthers(
   const validKept = kept.filter(
     (element) => element !== body && body.contains(element),
   )
-  if (validKept.length === 0) {
-    return () => undefined
-  }
 
   // Kept elements and every ancestor up to `body` must stay interactive.
   const keepSet = new Set<Element>()
@@ -171,35 +193,9 @@ function applyInertOthers(
     }
   }
 
-  const activation: InertActivation = {
-    id,
-    ancestorIds,
-    kept: validKept,
-    acquired: new Set(),
-  }
-  const keptAbove = pushActivation(activation)
-
-  for (const target of targets) {
-    if (containsAny(target, keptAbove)) {
-      continue
-    }
-    const count = inertCounts.get(target) ?? 0
-    // Never adopt or later remove an `inert` attribute that was already on
-    // the element before the first `useInertOthers` activation.
-    if (count === 0 && target.hasAttribute('inert')) {
-      continue
-    }
-    target.setAttribute('inert', '')
-    inertCounts.set(target, count + 1)
-    activation.acquired.add(target)
-  }
-
-  return () => {
-    activations.splice(activations.indexOf(activation), 1)
-    for (const target of [...activation.acquired]) {
-      releaseInert(activation, target)
-    }
-  }
+  activation.kept = validKept
+  activation.targets = targets
+  updateInert()
 }
 
 /** Options accepted by {@link useInertOthers}. */
@@ -300,7 +296,15 @@ export function useInertOthers(
         }
 
         let lastChains = getAncestorChains(kept)
-        let release = applyInertOthers(id, ancestorIds, kept)
+        const activation: InertActivation = {
+          id,
+          ancestorIds,
+          kept: [],
+          targets: new Set(),
+          acquired: new Set(),
+        }
+        addActivation(activation)
+        applyInertOthers(activation, kept)
 
         const refresh = (): void => {
           const nextChains = getAncestorChains(kept)
@@ -308,8 +312,7 @@ export function useInertOthers(
             return
           }
           lastChains = nextChains
-          release()
-          release = applyInertOthers(id, ancestorIds, kept)
+          applyInertOthers(activation, kept)
         }
         activeRefresh = refresh
 
@@ -324,7 +327,7 @@ export function useInertOthers(
             activeRefresh = undefined
           }
           observer?.disconnect()
-          release()
+          removeActivation(activation)
         })
       },
       { immediate: true },
