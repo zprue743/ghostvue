@@ -578,6 +578,36 @@ for (const grouped of [false, true]) {
       await expect(options).toHaveCount(5)
       await expect(page.getByTestId('list-content')).toHaveCount(1)
     })
+
+    for (const [filter, key, chosen] of [
+      ['ch', 'ArrowDown', 'Apple'],
+      ['ch', 'ArrowUp', 'Grape'],
+      ['zzz', 'ArrowDown', 'Apple'],
+    ] as const) {
+      test(`reopened with ${key} after "${filter}", it starts from the current options`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        await openPage(page, playgroundUrl, query)
+        const list = page.getByTestId('list-content')
+        await trigger(page).focus()
+        await page.keyboard.type(filter)
+        await expect(list).toHaveAttribute('data-state', 'open')
+        await settle(page)
+        await page.keyboard.press('Tab')
+        await expectExiting(list)
+        await page.keyboard.press('Shift+Tab')
+        await page.keyboard.press(key)
+        const option = list.getByRole('option', { name: chosen, exact: true })
+        await expect(option).toHaveAttribute('data-highlighted', '')
+        await expect(trigger(page)).toHaveAttribute(
+          'aria-activedescendant',
+          (await option.getAttribute('id')) ?? '',
+        )
+        await page.keyboard.press('Enter')
+        await expect(trigger(page)).toHaveValue(chosen)
+      })
+    }
   })
 }
 
