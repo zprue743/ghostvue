@@ -436,6 +436,8 @@ Envelope fields:
   fields flow through without an envelope change.
 
 - `composables` — the public composables, see [below](#composables).
+- `palettes` and `recipes` — the stylesheets of `@ghostvue/themes`, see
+  [below](#stylesheets).
 
 Records are sorted by `package`, then `name`, using code-unit order so the
 output does not depend on the build machine's locale. The same component name
@@ -452,7 +454,8 @@ collection `$id` major.
 missing the export, when a built collection does not validate, or when it is
 stale versus the checked-in manifests. It also compares `exports` and
 `composables` with the built `dist/index.d.ts`, so a missing name, a private
-helper or a different signature fails. `pnpm exports:check` runs publint and
+helper or a different signature fails, and it compares `palettes` and `recipes`
+with the stylesheets in `dist`. `pnpm exports:check` runs publint and
 attw on the packed tarballs, which include `dist/manifest.json`.
 
 ### Composables {#composables}
@@ -474,32 +477,49 @@ The build reads them from the package entry, so there is no list to maintain:
   example with `useGhostPanel: option "size" has no description; add a JSDoc
 comment`.
 
-## Next: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
+### Stylesheets {#stylesheets}
 
-**Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
-independently reviewed in
-[#1107](https://github.com/zprue743/ghostvue/pull/1107).
-
-The schemas have every field below. The [family](#family-and-relationships),
-[slot](#slots-and-type-parameters) and [behavior](#behavior) fields of a
-manifest are in use, and so are the [package exports and
-composables](#composables) of a collection. The stylesheet fields are not
-recorded yet, and a collection without them says nothing about them.
-
-### New collection fields {#proposed-collection}
+The collection of `@ghostvue/themes` says which stylesheets an app loads when
+it does not load `default.css`:
 
 | Field      | Holds                                                                                                 |
 | ---------- | ----------------------------------------------------------------------------------------------------- |
 | `palettes` | The palette stylesheets, the default one first                                                        |
 | `recipes`  | Each component stylesheet of `@ghostvue/themes`, whether `default.css` has it, and what to load first |
 
-Stylesheets are in the themes collection because `@ghostvue/vue` must not know
-about `@ghostvue/themes`. An app that does not load `default.css` needs
-exactly one of `palettes`, before every other theme stylesheet. `recipes` is
-in load order, and `requires` lists the files one recipe needs, in order.
-`when` marks a condition: the link recipe needs the button recipe for
-`appearance="button"` only. `scope: "host"` means an ancestor must carry the
-`ghost-theme` class.
+- **Palettes.** The app needs exactly one, before every other theme stylesheet.
+- **Order.** `recipes` is in load order. Recipes have no specificity, so of two
+  that set the same property, the later one wins.
+- **`requires`** lists every file one recipe needs, in order, with `base.css`
+  first. The list is complete: the date picker is there for the scheduler, and
+  so is the calendar the date picker needs.
+- **`when`** marks a condition. The link recipe needs the button recipe for
+  `appearance="button"` only.
+- **`scope: "host"`** means an ancestor must carry the `ghost-theme` class. The
+  opt-in recipes style parts from `@ghostvue/vue`, which do not add it.
+
+The stylesheets are in the themes collection because `@ghostvue/vue` must not
+know about `@ghostvue/themes`. `prose.css` and `layout.css` style plain
+elements, so they belong to no component and are not listed.
+
+The build takes the records from `packages/vue/registry/primitives.registry.json`.
+When a recipe builds on another one, name the other one in
+`themesCssRequires`. `tests/integration/theme-stylesheets.test.ts` mounts every
+example and fails when the records differ from the stylesheets that style what
+each component renders.
+
+## Next: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
+
+**Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
+independently reviewed in
+[#1107](https://github.com/zprue743/ghostvue/pull/1107).
+
+The schemas have every field of these versions, and all of them are in use: the
+[family](#family-and-relationships),
+[slot](#slots-and-type-parameters) and [behavior](#behavior) fields of a
+manifest, and the [package exports, composables](#composables) and
+[stylesheets](#stylesheets) of a collection. One check is still to come, see
+[Rules and enforcement](#proposed-enforcement).
 
 ### Versions and unknown data {#proposed-versions}
 
@@ -535,15 +555,13 @@ in load order, and `requires` lists the files one recipe needs, in order.
 | Unknown keys are errors                                                         | `invalid/unknown-key.json`                                 |
 | Collection records use real specifiers, known scopes and complete signatures    | `collection/invalid/`                                      |
 
-A schema cannot compare two files or run a component. The families, slots,
-behavior and composables sections above list the checks for those fields. The tasks that add
-the other fields bring these checks. Each case is a fixture that is seen to
-fail:
+A schema cannot compare two files or run a component. The sections above list
+the checks for families, slots, behavior, composables and stylesheets. One task
+is left, and it brings its own check:
 
-| Task                       | Check and CI job                                            | Must fail when                                                                                                                                                                      |
-| -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stylesheets                | `pnpm published-exports` for the collection, `verify-build` | the order puts calendar after date picker, drawer after navigation shell, table after data grid or field after scheduler; the link condition is lost; a stylesheet is not published |
-| Native attribute lint rule | ESLint plugin tests, `verify-unit`                          | a dynamic or bound `as` host is reported as a known element                                                                                                                         |
+| Task                       | Check and CI job                   | Must fail when                                              |
+| -------------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| Native attribute lint rule | ESLint plugin tests, `verify-unit` | a dynamic or bound `as` host is reported as a known element |
 
 ### Left out {#proposed-left-out}
 
