@@ -25,6 +25,12 @@
       "title": "Open findings by severity",
       "description": "Two sets of bar rows side by side: plain rows with one series, and the same severities split by how long they have been open.",
       "layer": "headless"
+    },
+    {
+      "id": "bar-chart/show-and-hide",
+      "title": "Legend that shows and hides kinds of work",
+      "description": "Stacked hours for four teams, as columns or rows. Legend buttons take a kind of work out of the bars, the totals and the table.",
+      "layer": "headless"
     }
   ]
 }

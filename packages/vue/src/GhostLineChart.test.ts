@@ -13,7 +13,9 @@ import type {
   LineChartExposed,
   LineChartPointRef,
   LineChartReadoutSlotProps,
+  LineChartReferenceBandText,
   LineChartReferenceLineText,
+  LineChartReferencePointText,
 } from './ghost-line-chart'
 import GhostLineChart from './GhostLineChart.vue'
 import {
@@ -1282,6 +1284,282 @@ describe('GhostLineChart point positions', () => {
     const messages = warn.mock.calls.map((call) => String(call[0])).join()
     expect(messages).toMatch(/GHOST112/)
     expect(messages).not.toMatch(/GHOST119/)
+  })
+})
+
+describe('GhostLineChart area and step', () => {
+  const paths = (wrapper: VueWrapper, part: string) =>
+    wrapper
+      .findAll(`[data-part="${part}"]`)
+      .map((path) => path.attributes('d') ?? '')
+  const baseline = (wrapper: VueWrapper) =>
+    wrapper.get('[data-part="baseline"]').attributes('y1') ?? ''
+  /** Everything but the drawing. */
+  const outside = (wrapper: VueWrapper) =>
+    ['legend', 'summary', 'grid', 'table'].map((part) =>
+      wrapper.get(`[data-part="${part}"]`).html(),
+    )
+  const table = { valuesTable: 'visible' }
+
+  it('fills each run down to zero, before every line, and changes nothing else', () => {
+    const plain = setup(table)
+    const lines = paths(plain.wrapper, 'line')
+    const markers = paths(plain.wrapper, 'marker')
+    const rest = outside(plain.wrapper)
+    expect(paths(plain.wrapper, 'area')).toEqual([])
+    plain.wrapper.unmount()
+
+    const { wrapper } = setup({ ...table, area: true })
+    expect(paths(wrapper, 'line')).toEqual(lines)
+    expect(paths(wrapper, 'marker')).toEqual(markers)
+    expect(outside(wrapper)).toEqual(rest)
+    // One fill for each line: the gap in a series stays empty.
+    const zero = baseline(wrapper)
+    expect(paths(wrapper, 'area')).toEqual(
+      lines.map((line) => {
+        const start = line.split(' ')[1] ?? ''
+        return `${line} V ${zero} H ${start} Z`
+      }),
+    )
+    const drawn = wrapper
+      .findAll('[data-part="drawing"] [data-part]')
+      .map((part) => part.attributes('data-part') ?? '')
+    expect(drawn.lastIndexOf('area')).toBeLessThan(drawn.indexOf('series'))
+    const area = wrapper.get('[data-part="area"][data-series-index="1"]')
+    expect(area.attributes('fill')).toBe('currentColor')
+    expect(area.attributes('fill-opacity')).toBe('0.15')
+  })
+
+  it('fills between the line and zero on both sides of it', () => {
+    const { wrapper } = setup({
+      area: true,
+      points: weeks.slice(0, 2),
+      series: [
+        {
+          key: 'a',
+          label: 'A',
+          teamId: 'T',
+          values: [
+            { pointKey: '2027-W01', value: 5 },
+            { pointKey: '2027-W02', value: -5 },
+          ],
+        },
+      ],
+    })
+    const zero = Number(baseline(wrapper))
+    const [area = ''] = paths(wrapper, 'area')
+    const [, , y1, , , y2] = area.split(' ')
+    expect(Number(y1)).toBeLessThan(zero)
+    expect(Number(y2)).toBeGreaterThan(zero)
+    expect(area).toContain(` V ${String(zero)} H `)
+  })
+
+  it('holds each value until the next point, also under the fill', () => {
+    const straight = setup(table)
+    const markers = paths(straight.wrapper, 'marker')
+    const rest = outside(straight.wrapper)
+    const lines = paths(straight.wrapper, 'line')
+    straight.wrapper.unmount()
+
+    const { wrapper } = setup({ ...table, curve: 'step', area: true })
+    expect(outside(wrapper)).toEqual(rest)
+    expect(paths(wrapper, 'marker')).toEqual(markers)
+    const steps = lines.map((line) =>
+      line.replace(/L (\S+) (\S+)/g, 'H $1 V $2'),
+    )
+    expect(paths(wrapper, 'line')).toEqual(steps)
+    paths(wrapper, 'area').forEach((area, i) => {
+      expect(area.startsWith(`${steps[i] ?? 'no line'} V `)).toBe(true)
+    })
+  })
+
+  it('draws no fill without zero on the scale, and warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({ area: true, yDomain: [2, 20] })
+    expect(paths(wrapper, 'line').length).toBeGreaterThan(0)
+    expect(paths(wrapper, 'area')).toEqual([])
+    const messages = () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes('GHOST120'))
+    expect(messages()).toHaveLength(1)
+    expect(messages()[0]).toContain('[2, 20]')
+
+    await wrapper.setProps({ extra: { area: true, yDomain: [0, 20] } })
+    expect(paths(wrapper, 'area').length).toBeGreaterThan(0)
+    expect(messages()).toHaveLength(1)
+  })
+})
+
+describe('GhostLineChart bands and marked points', () => {
+  const NORMAL = [{ from: 2, to: 6, label: 'Normal' }]
+  const OUTAGE = [{ pointKey: '2027-W04', label: 'Outage' }]
+  const BAND_TEXT = 'Reference band: Normal from 2 to 6.'
+  const MARK_TEXT = 'Marked point: Outage at Week 4.'
+  const parts = (wrapper: VueWrapper, part: string) =>
+    wrapper.findAll(`[data-part="${part}"]`)
+  const summary = (wrapper: VueWrapper) =>
+    wrapper.get('[data-part="summary"]').text()
+
+  it('draws them behind the series, in order', () => {
+    const { wrapper } = setup({
+      referenceLines: [{ value: 8, label: 'Capacity' }],
+      referenceBands: NORMAL,
+      referencePoints: OUTAGE,
+      area: true,
+    })
+    const order = [
+      ...wrapper.get('[data-part="drawing"]').element.children,
+    ].map((element) => element.getAttribute('data-part'))
+    expect(order.filter((part, i) => part !== order[i - 1])).toEqual([
+      'axis-y',
+      'axis-x',
+      'baseline',
+      'reference-band',
+      'reference-band-label',
+      'area',
+      'reference-line',
+      'reference-label',
+      'reference-point',
+      'reference-point-label',
+      'series',
+      'direct-label',
+    ])
+
+    const band = wrapper.get('[data-part="reference-band"]')
+    expect(band.get('rect').attributes()).toMatchObject({
+      x: '40',
+      width: '504',
+      fill: 'currentColor',
+      'fill-opacity': '0.08',
+    })
+    expect(band.findAll('line')).toHaveLength(2)
+    const mark = wrapper.get('[data-part="reference-point"]').attributes()
+    expect(mark).toMatchObject({
+      'data-reference-index': '0',
+      'stroke-dasharray': '2 4',
+      y1: '40',
+      y2: '292',
+    })
+    expect(Number(mark['x1'])).toBeCloseTo(centerOf(0, 3).x, 1)
+    expect(mark['x1']).toBe(mark['x2'])
+  })
+
+  it('states each text once in the summary and once in the caption, in order', () => {
+    const { wrapper } = setup({
+      valuesTable: 'visible',
+      referencePoints: OUTAGE,
+      referenceBands: NORMAL,
+      referenceLines: [{ value: 8, label: 'Capacity' }],
+    })
+    const texts = `Reference line: Capacity at 8. ${BAND_TEXT} ${MARK_TEXT}`
+    expect(summary(wrapper).endsWith(` ${texts}`)).toBe(true)
+    expect(wrapper.get('caption').text()).toBe(
+      `${LABEL}, exact values ${texts}`,
+    )
+    expect(wrapper.get('[data-part="caption-reference-bands"]').text()).toBe(
+      BAND_TEXT,
+    )
+    expect(wrapper.get('[data-part="caption-reference-points"]').text()).toBe(
+      MARK_TEXT,
+    )
+    // Nowhere else: no legend item, cell name, readout row or table cell.
+    expect(wrapper.get('[data-part="legend"]').text()).not.toMatch(/Normal|Out/)
+    expect(grid(wrapper).outerHTML).not.toMatch(/Normal|Outage/)
+    expect(wrapper.get('tbody').text()).not.toMatch(/Normal|Outage/)
+  })
+
+  it('uses the plural and the message overrides', () => {
+    const { wrapper } = setup({
+      referenceBands: [...NORMAL, { from: 8, to: 9, label: 'High' }],
+      referencePoints: [...OUTAGE, { pointKey: '2027-W05', label: 'Fix' }],
+    })
+    expect(summary(wrapper)).toMatch(
+      / Reference bands: Normal from 2 to 6, High from 8 to 9\. Marked points: Outage at Week 4, Fix at Week 5\.$/,
+    )
+    wrapper.unmount()
+    const custom = setup({
+      referenceBands: NORMAL,
+      referencePoints: OUTAGE,
+      messages: {
+        referenceBandSummary: (bands: readonly LineChartReferenceBandText[]) =>
+          bands.map((entry) => `${entry.fromText}-${entry.toText}`).join(),
+        referencePointSummary: (
+          marks: readonly LineChartReferencePointText[],
+        ) => marks.map((entry) => entry.point.key).join(),
+      },
+    })
+    expect(summary(custom.wrapper)).toMatch(/ 2-6 2027-W04$/)
+  })
+
+  it('covers both ends of a band with the automatic axis', () => {
+    const { wrapper } = setup({
+      referenceBands: [{ from: -4, to: 40, label: 'Wide' }],
+    })
+    const ticks = wrapper
+      .findAll('[data-part="axis-y"] [data-part="tick"]')
+      .map((tick) => Number(tick.text().replace('\u2212', '-')))
+    expect(Math.min(...ticks)).toBeLessThanOrEqual(-4)
+    expect(Math.max(...ticks)).toBeGreaterThanOrEqual(40)
+  })
+
+  it('follows a mark when its point moves or goes away', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({ referencePoints: OUTAGE })
+    const x = () =>
+      parts(wrapper, 'reference-point').map((mark) => mark.attributes('x1'))
+    const [before] = x()
+    await wrapper.setProps({ points: weeks.slice(0, 5) })
+    expect(x()).toHaveLength(1)
+    expect(x()[0]).not.toBe(before)
+    await wrapper.setProps({ points: weeks.slice(0, 3) })
+    expect(x()).toEqual([])
+    expect(summary(wrapper)).not.toContain('Marked point')
+    expect(warn.mock.calls.map((call) => String(call[0])).join()).toMatch(
+      /GHOST121.*referencePoints\[0\] has the unknown point key "2027-W04"/s,
+    )
+  })
+
+  it('drops entries that cannot be used, with a warning each', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({
+      referenceBands: [
+        { from: 6, to: 2, label: 'Upside down' },
+        { from: 1, to: Number.NaN, label: 'Broken' },
+        { from: 1, to: 2, label: ' ' },
+        ...NORMAL,
+      ],
+      referencePoints: [
+        { pointKey: 'nope', label: 'Lost' },
+        { pointKey: '2027-W04', label: '' },
+        ...OUTAGE,
+      ],
+    })
+    for (const part of ['reference-band', 'reference-point']) {
+      expect(parts(wrapper, part)).toHaveLength(1)
+      expect(parts(wrapper, part)[0]?.attributes('data-reference-index')).toBe(
+        '0',
+      )
+    }
+    expect(summary(wrapper).endsWith(`${BAND_TEXT} ${MARK_TEXT}`)).toBe(true)
+    const messages = warn.mock.calls
+      .map((call) => String(call[0]))
+      .filter((message) => message.includes('GHOST121'))
+    expect(messages).toHaveLength(5)
+    expect(messages.join()).toMatch(
+      /Bands\[0\] has ends .*from 6 to 2.*Bands\[1\] has ends .*NaN.*Bands\[2\] has an empty label.*Points\[0\] has the unknown .*"nope".*Points\[1\] has an empty label/s,
+    )
+  })
+
+  it('renders nothing for them in the empty state', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({
+      series: [],
+      referenceBands: NORMAL,
+      referencePoints: OUTAGE,
+    })
+    expect(wrapper.find('[data-reference-index]').exists()).toBe(false)
+    expect(wrapper.text()).not.toMatch(/Normal|Outage/)
   })
 })
 

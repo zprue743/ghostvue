@@ -779,6 +779,22 @@ GhostLineChart pointPosition returned a value for point "{key}" that is not a fi
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST120
+
+**Warning:** GhostLineChart area without zero
+
+GhostLineChart yDomain [{low}, {high}] leaves zero out, so area draws no fill: a fill shows how far a value is above or below zero. Include zero in yDomain, or remove area.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST121
+
+**Warning:** GhostLineChart reference band or marked point dropped
+
+GhostLineChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
