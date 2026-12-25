@@ -70,6 +70,11 @@ unresolvedQuestions: []
 > charts and image export. See
 > [0.9.0 additions](#line-chart-additions).
 
+> **Amendment (approved 2026-12-25, not implemented):** an opt-in stylesheet,
+> `@ghostvue/themes/recipes/line-chart.css`, makes a chart match its theme without
+> copied example CSS. See the
+> [themed recipe amendment](#line-chart-themed-recipe-amendment).
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -143,8 +148,8 @@ was charted.
   stay out.
 - **A themed `GhostLineChart` in `@ghostvue/themes`.** This is the headless
   contract. The reference example styles its parts. The approved
-  [themed recipe decision](#line-chart-themed-recipe-decision) keeps this
-  non-goal for now and records what would reopen it.
+  [themed recipe amendment](#line-chart-themed-recipe-amendment) adds an opt-in
+  stylesheet for this component. A themed component stays out.
 
 ## Public API
 
@@ -1408,8 +1413,10 @@ written. The alternatives stay listed as the record of what was considered.
 14. **L14: No themed `GhostLineChart` in the first delivery.** The reference
     example styles the parts. Alternative: ship a themed preset now, which
     fixes series colors before the dashboard is reviewed. A
-    [themed recipe decision](#line-chart-themed-recipe-decision) keeps this
-    after delivery, until the themes have series colors.
+    [themed recipe decision](#line-chart-themed-recipe-decision) kept this
+    after delivery, until the themes had series colors. The
+    [themed recipe amendment](#line-chart-themed-recipe-amendment) then added an
+    opt-in stylesheet.
 15. **L15: A press inside the focused cell's box resolves to the focused
     observation;** otherwise nearest point, nearest measured series, ties to
     the earlier series. Tied values are always reachable by keyboard and the
@@ -1548,13 +1555,65 @@ graphics.
    _Update, 2026-12-23:_ the
    [series color tokens](../plans/series-color-tokens.md) are approved and in
    the themes as `chart.series.0` to `chart.series.3`. The examples and guide
-   use them, so the status-tone caveat no longer applies. The recipe amendment
-   is not drafted.
+   use them, so the status-tone caveat no longer applies.
+
+   _Update, 2026-12-25:_ the
+   [themed recipe amendment](#line-chart-themed-recipe-amendment) is approved.
 
 Alternative: an opt-in `recipes/line-chart.css` now that colors series with
 `primary` and the status tones. It would ship the problems in the first
 bullet of [Why not a recipe yet](#line-chart-recipe-reasons), and changing
 series colors after release would change every themed chart that imports it.
+
+## Themed recipe amendment (approved) {#line-chart-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-25, not built yet.** It covers this chart and the
+> [bar chart](/specs/bar-chart#bar-chart-themed-recipe-amendment). This is design
+> approval only and not merge approval of any implementation.
+
+Without it an app copies about 200 lines of CSS from an example to make a chart match
+its theme. The [decision of 2026-12-16](#line-chart-themed-recipe-decision) held a
+stylesheet back until the themes had series colors. They have them since 2026-12-23.
+
+- **Files.** `@ghostvue/themes/recipes/line-chart.css` and
+  `@ghostvue/themes/recipes/bar-chart.css`. They are opt-in like the
+  [Gantt](/specs/gantt#gantt-themed-recipe-amendment) and
+  [board](/specs/board#board-themed-recipe-amendment) recipes: not in `default.css`
+  and not in the all-in import. Nothing changes for an app until it imports one.
+- **No new component API.** The files style documented parts and state attributes only,
+  under a theme scope and `[data-ghost-line-chart]` or `[data-ghost-bar-chart]`. Both
+  attributes become documented styling hooks.
+- **The app always wins.** Rules are in the `ghostvue-theme` layer with zero
+  specificity. An app that copied the example CSS can add the import, and its own
+  rules stay in force.
+- **Colors.** Series 1 to 4 read `chart.series.0` to `chart.series.3`. A fifth series
+  starts again and keeps its own marker, dash or fill pattern. Text, lines, focus
+  ring, readout, table and buttons read the existing semantic tokens, so every palette
+  and color mode works without extra rules. An app changes a series color by setting
+  `--ghost-chart-series-0` to `-3` on the chart.
+- **Size.** The plot is 20rem high, and 16rem in the chart's narrow layout. One custom
+  property for each chart changes it: `--ghost-line-chart-plot-height` and
+  `--ghost-bar-chart-plot-height`. Horizontal bars get 2.5rem for each row counted in
+  `--ghost-bar-chart-rows`, which the app sets, because CSS cannot count the rows.
+- **Forced colors and print.** The rules of the examples move over: the forced text
+  color for every series, and outlines in place of shadows.
+- **Later parts.** Each of the [0.9.0 additions](#line-chart-additions) (areas, bands,
+  marked points, value labels, legend buttons) brings its own rules in the change that
+  builds it, or in the change that adds the stylesheet if that comes later.
+- **The headless examples stay** with their own CSS. Each chart gets one more example
+  that uses the stylesheet.
+- **Checks.** Visual references in light and dark, narrow and wide, right to left and
+  forced colors; an axe scan; a test that one app class overrides a rule; and a size
+  limit for each file, estimated at 1.5 kB compressed.
+
+**Not included:** a stylesheet for the [sparkline](/specs/sparkline),
+[bullet](/specs/bullet-chart), [pie](/specs/pie-chart),
+[scatter](/specs/scatter-chart), [combo](/specs/combo-chart) and
+[heatmap](/specs/heatmap). They ship with example CSS to copy, as their contracts say.
+
+**Alternative not taken:** keep copying from the examples. It costs nothing to
+maintain, but each app has to copy every fix to the example CSS again.
 
 ## Reference lines amendment (approved) {#line-chart-reference-lines-amendment}
 
