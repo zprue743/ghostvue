@@ -105,6 +105,19 @@ therefore judged by the rules already merged, and can't edit the step that
 judges it. The repository's Actions policy must allow `pull_request_target`
 for `.github/workflows/guarded-paths.yml`.
 
+## Runs on master
+
+A new commit on a pull request cancels that pull request's running checks. On
+`master` a running check always finishes. Pushes that arrive meanwhile wait, and
+only the newest one is kept, so when merges come quickly some commits have no
+run of their own. The next run covers them, because every push runs the full
+suite whatever it changed. The one exception is `verify-scaffold`, which looks
+at the files in that push only: it also runs on the pull request that changes
+the scaffolding and every week.
+
+When a `master` run fails, check the commits since the last completed run, not
+only the one it ran on.
+
 ## Path-scoped checks and caching
 
 The `changes` job classifies pull request diffs via

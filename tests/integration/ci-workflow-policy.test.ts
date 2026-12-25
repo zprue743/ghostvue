@@ -172,6 +172,23 @@ describe('CodeQL workflow', () => {
 })
 
 describe('CI workflow', () => {
+  it('cancels a run only when the pull request it checks has a newer commit', () => {
+    // A cancelled run on master is never repeated. While merges kept arriving,
+    // each one cancelled the run before it, so Firefox, WebKit and Node 24
+    // results never came in.
+    const concurrency = /^concurrency:\n(?: {2}.*\n)+/m.exec(
+      readRepoFile('.github/workflows/ci.yml'),
+    )?.[0]
+    expect(concurrency).toContain(
+      "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n",
+    )
+    // A waiting run is replaced by a newer one in its group. The weekly run
+    // also belongs to master, so the event name keeps a push from replacing it.
+    expect(concurrency).toContain(
+      '  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}\n',
+    )
+  })
+
   const workflow = readRepoFile('.github/workflows/ci.yml')
 
   it('keeps the default token read-only', () => {

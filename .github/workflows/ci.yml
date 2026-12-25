@@ -9,9 +9,13 @@ on:
     # Weekly full run exercises Node 24 compatibility and full scaffold verify.
     - cron: '17 5 * * 1'
 
+# A new commit on a pull request replaces its running checks. On master a
+# running check finishes and only the newest waiting one is kept: cancelling
+# there meant no run completed while merges kept arriving. The event name keeps
+# a push from replacing the weekly run, which also belongs to master.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
