@@ -619,7 +619,11 @@ non-reactive row object is not observed.
 The grid has no async work. Saves are application-owned and may resolve out of
 order; the application decides how to order them (the example runs saves for
 one cell one at a time, in proposal order, and applies each result as it
-arrives, so the rows match what the server last accepted). Rows reordered or removed while a save is pending follow
+arrives, so the rows match what the server last accepted).
+An accepted save changes the cell's draft text, so it discards a draft opened
+in that cell meanwhile ([Draft invalidation](#grid-draft-invalidation)); an
+application avoids that by making the cell read-only until its save settles.
+Rows reordered or removed while a save is pending follow
 the ordinary identity and recovery rules. A `cellErrors` entry for a cell that
 no longer exists is ignored.
 

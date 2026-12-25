@@ -41,6 +41,8 @@ const tasks = ref<Task[]>(
   ]),
 )
 const cellErrors = ref<DataGridCellError[]>([])
+// Estimates on their way to the server, as typed, by row ID.
+const saving = ref(new Map<DataTableRowId, string>())
 const lastSaved = ref('')
 
 // Application state outside the grid: the grid never reads or changes it.
@@ -56,8 +58,17 @@ const columns: DataGridColumnDef<Task>[] = [
     id: 'estimate',
     header: 'Estimate',
     accessorKey: 'estimate',
-    editable: true,
+    // An accepted save changes the cell's value, and that discards a draft open
+    // in the cell. Lock only this cell until its save settles, so nobody types
+    // a newer estimate that the older save would throw away.
+    editable: (_task, rowId) => !saving.value.has(rowId),
     editorInputMode: 'numeric',
+    cell: ({ row, rowId }) => {
+      const draft = saving.value.get(rowId)
+      return draft === undefined
+        ? String(row.estimate)
+        : `${String(row.estimate)}, saving ${draft}`
+    },
   },
 ]
 
@@ -82,63 +93,45 @@ function setError(request: DataGridEditRequest, message: string | null) {
   }
 }
 
-// Saves for one cell run one at a time, in proposal order, so the rows always
-// match what the server last accepted. Validation joins the same queue, so a
-// newer proposal's error is never overwritten by an older save.
-const queues = new Map<DataTableRowId, Map<string, Promise<void>>>()
-
-function enqueue(
-  rowId: DataTableRowId,
-  columnId: string,
-  run: () => Promise<void>,
-): Promise<void> {
-  let byColumn = queues.get(rowId)
-  if (!byColumn) {
-    byColumn = new Map()
-    queues.set(rowId, byColumn)
-  }
-  // A failed save must not stall the saves queued behind it.
-  const previous = byColumn.get(columnId) ?? Promise.resolve()
-  const next = previous.catch(() => undefined).then(run)
-  byColumn.set(columnId, next)
-  const forget = () => {
-    const columnQueues = queues.get(rowId)
-    if (columnQueues?.get(columnId) !== next) return
-    columnQueues.delete(columnId)
-    if (columnQueues.size === 0) queues.delete(rowId)
-  }
-  next.then(forget, forget)
-  return next
-}
-
-function onEditRequest(request: DataGridEditRequest) {
+async function onEditRequest(request: DataGridEditRequest): Promise<void> {
   if (request.columnId !== 'estimate') return
-  void enqueue(request.rowId, request.columnId, async () => {
-    const task = tasks.value.find((candidate) => candidate.id === request.rowId)
-    if (!task) return
-    setError(request, null)
-    const estimate = Number(request.draftText.trim())
-    if (!Number.isInteger(estimate) || estimate < 1) {
-      setError(
-        request,
-        `${task.name} estimate not saved: enter a whole number of days.`,
-      )
-      return
-    }
-    const result = await saveEstimate(estimate)
-    if (!result.ok) {
-      // Rejection: data is untouched, so the cell keeps its saved value.
-      setError(request, `${task.name} estimate not saved: ${result.reason}`)
-      return
-    }
-    // Acceptance: a new array in a new order; focus follows the row ID.
-    tasks.value = byEstimate(
-      tasks.value.map((candidate) =>
-        candidate.id === task.id ? { ...candidate, estimate } : candidate,
-      ),
+  const { rowId } = request
+  const task = tasks.value.find((candidate) => candidate.id === rowId)
+  if (!task) return
+  setError(request, null)
+  const draft = request.draftText.trim()
+  const estimate = Number(draft)
+  if (!Number.isInteger(estimate) || estimate < 1) {
+    setError(
+      request,
+      `${task.name} estimate not saved: enter a whole number of days.`,
     )
-    lastSaved.value = `${task.name}: ${String(estimate)} days`
-  })
+    return
+  }
+  // Set before the first await: the locked cell is what keeps one save per
+  // cell in flight. Other cells stay editable and save on their own.
+  saving.value.set(rowId, draft)
+  let result: SaveResult
+  try {
+    result = await saveEstimate(estimate)
+  } catch {
+    result = { ok: false, reason: 'the server could not be reached.' }
+  }
+  saving.value.delete(rowId)
+  if (!result.ok) {
+    // Rejection: data is untouched, so the cell keeps its saved value.
+    setError(request, `${task.name} estimate not saved: ${result.reason}`)
+    return
+  }
+  // Acceptance: a new array in a new order, built from the rows as they are
+  // now, because other saves may have finished first. Focus and an open draft
+  // follow the row ID.
+  tasks.value = byEstimate(
+    tasks.value.map((candidate) =>
+      candidate.id === rowId ? { ...candidate, estimate } : candidate,
+    ),
+  )
+  lastSaved.value = `${task.name}: ${String(estimate)} days`
 }
 </script>
 
@@ -169,7 +162,10 @@ function onEditRequest(request: DataGridEditRequest) {
         {{ selected?.name }}, owned by {{ selected?.owner }}:
         {{ selected?.estimate }} days.
       </p>
-      <p v-if="lastSaved">Last saved: {{ lastSaved }}</p>
+      <!-- Always mounted, so a finished save is announced. -->
+      <p role="status">
+        <template v-if="lastSaved">Last saved: {{ lastSaved }}</template>
+      </p>
       <button type="button">Share sprint</button>
     </section>
   </div>
