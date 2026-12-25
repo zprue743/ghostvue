@@ -391,6 +391,8 @@ const tasks = ref<Task[]>([
   { id: 'test', name: 'Test', owner: 'Cy', estimate: 5 },
 ])
 const cellErrors = ref<DataGridCellError[]>([])
+// Estimates on their way to the server, as typed, by row ID.
+const saving = ref(new Map<DataTableRowId, string>())
 
 const columns: DataGridColumnDef<Task>[] = [
   { id: 'task', header: 'Task', accessorKey: 'name', rowHeader: true },
@@ -399,8 +401,16 @@ const columns: DataGridColumnDef<Task>[] = [
     id: 'estimate',
     header: 'Estimate',
     accessorKey: 'estimate',
-    editable: true,
+    // An accepted save changes the cell's value, which discards a draft open in
+    // the cell. Lock only this cell until its save settles.
+    editable: (_task, rowId) => !saving.value.has(rowId),
     editorInputMode: 'numeric',
+    cell: ({ row, rowId }) => {
+      const draft = saving.value.get(rowId)
+      return draft === undefined
+        ? String(row.estimate)
+        : `${String(row.estimate)}, saving ${draft}`
+    },
   },
 ]
 
@@ -424,65 +434,41 @@ function setError(request: DataGridEditRequest, message: string | null) {
   }
 }
 
-// The app owns ordering of concurrent saves. Saves for one cell run one at a
-// time, in proposal order, and each result is applied when it arrives, so the
-// rows always match what the server last accepted. Keying by the typed row ID,
-// then the column ID, keeps distinct IDs such as `1` and `'1'` apart.
-const queues = new Map<DataTableRowId, Map<string, Promise<void>>>()
-
-function enqueue(
-  rowId: DataTableRowId,
-  columnId: string,
-  run: () => Promise<void>,
-): Promise<void> {
-  let byColumn = queues.get(rowId)
-  if (!byColumn) {
-    byColumn = new Map()
-    queues.set(rowId, byColumn)
-  }
-  // A failed save must not stall the saves queued behind it.
-  const previous = byColumn.get(columnId) ?? Promise.resolve()
-  const next = previous.catch(() => undefined).then(run)
-  byColumn.set(columnId, next)
-  // Drop settled entries so rows that come and go don't accumulate.
-  const forget = () => {
-    const columns = queues.get(rowId)
-    if (columns?.get(columnId) !== next) return
-    columns.delete(columnId)
-    if (columns.size === 0) queues.delete(rowId)
-  }
-  next.then(forget, forget)
-  return next
-}
-
-function onEditRequest(request: DataGridEditRequest) {
+async function onEditRequest(request: DataGridEditRequest) {
   if (request.columnId !== 'estimate') return
-  // Validation joins the same queue, so a newer proposal's error is never
-  // overwritten by an older save that settles after it.
-  return enqueue(request.rowId, request.columnId, async () => {
-    const task = tasks.value.find((t) => t.id === request.rowId)
-    if (!task) return
-    setError(request, null)
-    const estimate = Number(request.draftText.trim())
-    if (!Number.isInteger(estimate) || estimate < 1) {
-      setError(
-        request,
-        `${task.name} estimate not saved: enter a whole number of days.`,
-      )
-      return
-    }
-    const result = await saveEstimate(task.id, estimate, task.estimate)
-    if (!result.ok) {
-      // Rejection: data is untouched, so the cell keeps its last saved value.
-      setError(request, `${task.name} estimate not saved: ${result.reason}`)
-      return
-    }
-    setError(request, null)
-    // Acceptance: a new array in a new order; focus follows the IDs.
-    tasks.value = byEstimate(
-      tasks.value.map((t) => (t.id === task.id ? { ...t, estimate } : t)),
+  const { rowId } = request
+  const task = tasks.value.find((t) => t.id === rowId)
+  if (!task) return
+  setError(request, null)
+  const draft = request.draftText.trim()
+  const estimate = Number(draft)
+  if (!Number.isInteger(estimate) || estimate < 1) {
+    setError(
+      request,
+      `${task.name} estimate not saved: enter a whole number of days.`,
     )
-  })
+    return
+  }
+  // Set before the first await: the locked cell is what keeps one save per
+  // cell in flight. Other cells stay editable and save on their own.
+  saving.value.set(rowId, draft)
+  let result: Awaited<ReturnType<typeof saveEstimate>>
+  try {
+    result = await saveEstimate(task.id, estimate, task.estimate)
+  } catch {
+    result = { ok: false, reason: 'the server could not be reached.' }
+  }
+  saving.value.delete(rowId)
+  if (!result.ok) {
+    // Rejection: data is untouched, so the cell keeps its last saved value.
+    setError(request, `${task.name} estimate not saved: ${result.reason}`)
+    return
+  }
+  // Acceptance: a new array in a new order, built from the rows as they are
+  // now, because other saves may have finished first. Focus follows the IDs.
+  tasks.value = byEstimate(
+    tasks.value.map((t) => (t.id === rowId ? { ...t, estimate } : t)),
+  )
 }
 </script>
 
@@ -503,6 +489,9 @@ function onEditRequest(request: DataGridEditRequest) {
 - **Acceptance.** The application replaces `data`. The grid re-indexes rows
   by ID; Build's Estimate cell keeps the same key, so focus, which `Enter`
   already returned to that cell, follows it to the new position.
+- **While a save is pending.** Only that cell is read-only, so a second estimate
+  for it waits until the first settles. It shows the saved value and the one on
+  its way ("3, saving 8"). Every other cell stays editable.
 - **Rejection.** `data` is unchanged, so the cell shows 3. The application's
   `cellErrors` entry for Build's Estimate is rendered as visible text in the
   cell, referenced by the cell's `aria-describedby`, exposed with
@@ -617,15 +606,14 @@ non-reactive row object is not observed.
 ### Async behavior
 
 The grid has no async work. Saves are application-owned and may resolve out of
-order; the application decides how to order them (the example runs saves for
-one cell one at a time, in proposal order, and applies each result as it
-arrives, so the rows match what the server last accepted).
-An accepted save changes the cell's draft text, so it discards a draft opened
-in that cell meanwhile ([Draft invalidation](#grid-draft-invalidation)); an
-application avoids that by making the cell read-only until its save settles.
-Rows reordered or removed while a save is pending follow
-the ordinary identity and recovery rules. A `cellErrors` entry for a cell that
-no longer exists is ignored.
+order; the application decides how to order them. An accepted save changes the
+cell's draft text, so it discards a draft opened in that cell meanwhile
+([Draft invalidation](#grid-draft-invalidation)). The example avoids both
+problems: it makes the cell read-only until its save settles, so one cell never
+has two saves in flight, and it applies each result to the current rows. Rows
+reordered or removed while a save is pending follow the ordinary identity and
+recovery rules. A `cellErrors` entry for a cell that no longer exists is
+ignored.
 
 ## Consumer data
 
@@ -1117,13 +1105,12 @@ asserts real DOM focus (`toBeFocused()`) and accessible state, never only
     description, and announcement, `Tab` out and re-entry after reorder, and
     an outside press that discards without moving focus to the cell. Every
     path asserts the application-owned Design selection is unchanged.
-  - **Concurrent saves:** with the documented per-cell queue, a second proposal
-    for the same cell is not sent until the first save settles. If the first
-    succeeds and the second is rejected, the cell shows the first value and
-    the second's error, matching the server; if both succeed, the cell shows
-    the second value. A valid proposal still saving followed by an invalid one
-    for the same cell ends with the invalid proposal's error visible, because
-    validation waits in the same queue.
+  - **Concurrent saves:** with the documented per-cell lock, the saving cell is
+    read-only and shows both values, and no second proposal for it is sent until
+    the first save settles. Other cells stay editable, and a save that settles
+    while one of them is open keeps that draft. Two saves in different rows that
+    settle in either order both appear in `data`. A rejected or failed save
+    unlocks the cell, keeps its saved value and shows its error.
   - **Draft invalidation while editing:** inserting a row above and reordering
     rows keep the editor focused with its draft and selection; removing the
     edited row or column discards without emitting and focuses the recovered
@@ -1343,7 +1330,8 @@ changes pointer activation of an inactive cell.
 9. **E9: No `requestId` in `editRequest`.** The payload is exactly
    `{ rowId, columnId, previousValue, draftText }`; ordering concurrent saves
    is the application's, with a documented per-cell save queue
-   ([Async behavior](#async-behavior)).
+   ([Async behavior](#async-behavior)). Since 2026-12-25 the documented example
+   locks the saving cell instead of queueing; the decision is unchanged.
 10. **E10: `Escape` scope.** Edit-mode `Escape` is default-prevented so an
     enclosing dialog stays open; navigation-mode `Escape` is left to the page
     ([Unhandled keys](#grid-keyboard-unhandled-keys)).
@@ -1715,7 +1703,7 @@ the rule that the application owns rejection.
   gave up on the rejected text. Remove the entry; the save can be skipped.
 - **Concurrent saves.** The grid uses whatever entry is present when the
   editor opens. Ordering rejections and acceptances for one cell stays the
-  application's, as in the documented per-cell queue.
+  application's, as in the documented per-cell lock.
 
 ### Compatibility {#grid-rejected-draft-compatibility}
 
