@@ -183,6 +183,9 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`; you c
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 ### `GhostCombobox`
 
 `GhostCombobox` renders no element around its parts, only a visually hidden live

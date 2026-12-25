@@ -194,4 +194,5 @@ TypeScript types, and a JSON manifest. See
 [ADR 0008](../adr/0008-define-theme.md). Public custom properties use
 `--ghost-<role>-<part>-<state>`. Components consume semantic tokens only.
 Brand themes are generated in Node (`@ghostvue/themes/define`) and applied
-with `data-ghost-theme`.
+with `data-ghost-theme`. `@ghostvue/themes/define/browser` runs the same
+generator in the browser for live previews.

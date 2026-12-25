@@ -46,9 +46,8 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "`Intl` locale for text. Explicit so server and client format identically.",
+      "description": "`Intl` locale for text. Explicit so server and client format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {
@@ -75,9 +74,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Teleport target for the editor and its pickers, so they can render\ninside a theme scope.",
+      "description": "Teleport target for the editor and its pickers, so they can render\ninside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {

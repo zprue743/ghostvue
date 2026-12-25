@@ -91,10 +91,10 @@ child declines to close, opening a sibling leaves that branch in place.
 
 <!-- Source: packages/vue/manifests/ghost-submenu-content.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                | Default  | Description                            |
-| ---------- | ------------------- | -------- | -------------------------------------- |
-| `portal`   | `boolean`           | `false`  | Renders the child via a Vue teleport.  |
-| `portalTo` | `GhostPortalTarget` | `"body"` | Destination for a portaled child menu. |
+| Prop       | Type                | Default | Description                                                                                                    |
+| ---------- | ------------------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `portal`   | `boolean`           | `false` | Renders the child via a Vue teleport.                                                                          |
+| `portalTo` | `GhostPortalTarget` | —       | Destination for a portaled child menu. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
 
 | Slot      | Slot props | Description                                       |
 | --------- | ---------- | ------------------------------------------------- |
@@ -198,6 +198,9 @@ The components on this page also set `[aria-expanded]`, `[aria-checked]`; you ca
 <!-- @generated docs-api:styling/ghost-dropdown-menu end -->
 
 ## API
+
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
 
 See the [generated component references](/reference/) for props, emits, slots,
 exposed members, styling hooks, CSS variables, and executable examples.
