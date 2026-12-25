@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved the GhostReasoning specification (R1–R8) for 0.9.0 on 2026-12-25, with the changes from an independent review applied. The specification was merged in PR #1083: https://github.com/zprue743/ghostvue/pull/1083. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-reasoning.manifest.json
+  - packages/themes/manifests/ghost-reasoning.manifest.json
 sections:
   purpose:
     applicable: true
