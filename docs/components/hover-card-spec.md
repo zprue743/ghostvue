@@ -229,7 +229,7 @@ Component hosts such as `:as="GhostLink"` own their semantics and get no
 
 | Key         | Where                                                            | Behavior                                                                                      |
 | ----------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `Escape`    | Document while open                                              | Closes when `closeOnEscape` is `true`; focus stays where it is.                               |
+| `Escape`    | Document while open                                              | Closes when `closeOnEscape` is `true`; focus inside the card returns to the trigger.          |
 | `Tab`       | `GhostHoverCardTrigger` while the card is open and has a stop    | Moves focus to the first stop in the card. The card stays open.                               |
 | `Tab`       | Last stop in `GhostHoverCardContent`                             | Moves focus to the stop after the trigger. The card closes after `closeDelay`.                |
 | `Shift+Tab` | First stop in `GhostHoverCardContent`                            | Moves focus to the trigger. The card stays open.                                              |
@@ -245,6 +245,9 @@ without auto-moving focus into the card.
   pointer is over the card, or while focus is inside the card.
 - Closing via `Escape`, outside pointerdown, leaving all hover/focus targets, or
   the `closeDelay` timing elapses after all leave.
+- A card that closes while focus is inside it returns focus to its trigger and
+  stays closed, except after an outside press. See the
+  [Closing focus amendment](#closing-focus-amendment).
 
 ### Assistive technology expectations
 
@@ -723,6 +726,40 @@ and a tap on a button and on an `a` without an `href`.
 Browser, all three engines: a tap on a native link and on `GhostLink` that keep
 the page, a mouse and the keyboard after a tap, and a button. Chromium: a tap
 that outlasts `openDelay`. Safari on iOS is not tested.
+
+## Closing focus amendment {#closing-focus-amendment}
+
+**Status:** Approved on 2026-12-25 under the authority @zprue743 gave on
+2026-12-24 to decide the remaining 0.8.0 pull requests. Implemented: its row is
+in [Keyboard interaction](#keyboard-interaction).
+
+**Problem.** Since the [Tab order amendment](#tab-order-amendment), `Tab` moves
+focus into the card. `Escape` then removed the element that had focus, so focus
+fell to `<body>` and the next `Tab` started from the top of the page. "Focus
+stays where it is" only held while focus was on the trigger.
+
+**Decision.** When the card closes while focus is inside it, focus moves to the
+trigger, or to the active trigger of a [shared card](#shared-card-amendment),
+before the card leaves the DOM.
+
+- This covers `Escape`, the `close` slot function and a controlled `open` that
+  becomes `false`.
+- An outside press does not move focus. The pressed element decides.
+- That focus does not start `openDelay`, so the card stays closed until the
+  trigger is entered or focused again.
+- A trigger that cannot take focus is skipped. Focus outside the card never
+  moves, and neither does focus while a controlled parent keeps the card open.
+- Removing the focused element from an open card counts as focus leaving the
+  card, in every browser: the card closes after `closeDelay` unless something
+  else holds it. Only Chromium sends `focusout` for that, so the card watches
+  its own subtree while open.
+
+**Compatibility.** No public API change. A patch Changeset for `@ghostvue/vue`.
+
+**Tests.** Unit tests for `Escape`, `close`, an outside press, focus elsewhere,
+a removed element and a parent that ignores the event. Browser tests (`@cross-browser`): `Escape`
+from a link in the card, portaled, inline and shared; a focused link that is
+removed.
 
 ## Open architectural questions
 

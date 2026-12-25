@@ -10,8 +10,9 @@ elevation surface.
 
 Hover over or focus the **@ghostvue/themes** button to preview the package.
 The delay lets the pointer move from the trigger into the card, and the card
-stays open while focus is inside. Press `Escape` to dismiss it. Put essential
-information on the page so it remains available without opening the preview.
+stays open while focus is inside. Press `Escape` to dismiss it; focus inside the
+card returns to its trigger. Put essential information on the page so it remains
+available without opening the preview.
 
 ## Touch screens {#touch}
 

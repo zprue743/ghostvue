@@ -93,6 +93,116 @@ describe('ghost-hover-card helpers', () => {
   })
 })
 
+describe('focus when the card closes', () => {
+  function mountCard(root: Record<string, unknown> = {}) {
+    const updates: boolean[] = []
+    let close = (): void => undefined
+    const wrapper = mountAttached(
+      defineComponent({
+        setup: () => () => [
+          h(
+            GhostHoverCard,
+            {
+              openDelay: 300,
+              closeDelay: 0,
+              'onUpdate:open': (open: boolean) => updates.push(open),
+              ...root,
+            },
+            {
+              default: (slot: { close: () => void }) => {
+                close = slot.close
+                return [
+                  h(GhostHoverCardTrigger, { id: 'trigger' }, () => 'Anchor'),
+                  h(GhostHoverCardContent, null, () =>
+                    h('button', { id: 'inside' }, 'Follow'),
+                  ),
+                ]
+              },
+            },
+          ),
+          h('button', { id: 'elsewhere' }, 'Elsewhere'),
+        ],
+      }),
+    )
+    return {
+      wrapper,
+      updates,
+      close: () => {
+        close()
+      },
+    }
+  }
+
+  async function openAndEnter(): Promise<void> {
+    document.querySelector<HTMLElement>('#trigger')?.focus()
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    document.querySelector<HTMLElement>('#inside')?.focus()
+    expect(document.activeElement?.id).toBe('inside')
+  }
+
+  it.each(['Escape', 'close()'])(
+    'returns it from the card to the trigger on %s, and stays closed',
+    async (via) => {
+      const { updates, close } = mountCard()
+      await openAndEnter()
+      if (via === 'Escape') {
+        pressKey('Escape')
+      } else {
+        close()
+      }
+      await flushPromises()
+      expect(document.activeElement?.id).toBe('trigger')
+      vi.advanceTimersByTime(1000)
+      await flushPromises()
+      expect(updates).toEqual([true, false])
+      expect(document.querySelector('#inside')).toBeNull()
+    },
+  )
+
+  it('does not move it on an outside press, or from anywhere else', async () => {
+    const { close } = mountCard()
+    await openAndEnter()
+    const trigger = document.querySelector<HTMLElement>('#trigger')
+    const focused = vi.fn()
+    trigger?.addEventListener('focus', focused)
+    pointerDown(document.body)
+    await flushPromises()
+    expect(document.querySelector('#inside')).toBeNull()
+    expect(focused).not.toHaveBeenCalled()
+
+    trigger?.dispatchEvent(new PointerEvent('pointerenter'))
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    expect(document.querySelector('#inside')).not.toBeNull()
+    document.querySelector<HTMLElement>('#elsewhere')?.focus()
+    close()
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('elsewhere')
+  })
+
+  it('closes the card when the element that has it is removed', async () => {
+    const { updates } = mountCard()
+    await openAndEnter()
+    // Only Chromium reports this with a `focusout`. jsdom does not.
+    document.querySelector('#inside')?.remove()
+    await flushPromises()
+    vi.advanceTimersByTime(1)
+    await flushPromises()
+    expect(updates).toEqual([true, false])
+  })
+
+  it('does not move it while a controlled parent keeps the card open', async () => {
+    const { updates } = mountCard({ open: true })
+    await flushPromises()
+    document.querySelector<HTMLElement>('#inside')?.focus()
+    pressKey('Escape')
+    await flushPromises()
+    expect(updates).toEqual([false])
+    expect(document.activeElement?.id).toBe('inside')
+  })
+})
+
 describe('GhostHoverCard', () => {
   it('opens after delay on pointer/focus and wires dialog semantics', async () => {
     const wrapper = mountAttached(
