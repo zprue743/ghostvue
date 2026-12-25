@@ -39,6 +39,8 @@ const series = shallowRef<Team[]>([
 ])
 const chart = ref<LineChartExposed | null>(null)
 const tableOpen = ref(false)
+const hiddenKeys = ref<string[]>([])
+const linkedKey = ref<string>()
 const opened = shallowRef<LineChartActivation<Team, Week> | undefined>()
 
 function onActivate(activation: LineChartActivation<Team, Week>): void {
@@ -204,6 +206,25 @@ markUsed(writeLimits, unlabelled, textValue)
     :points="points"
     :series="series"
     :reference-bands="[{ from: 2, label: 'Normal' }]"
+  />
+
+  <GhostLineChart
+    v-model:hidden-series="hiddenKeys"
+    label="Legend and link"
+    :points="points"
+    :series="series"
+    :linked-point="linkedKey"
+    :default-hidden-series="['design']"
+    interactive-legend
+    @inspect="linkedKey = $event?.pointKey"
+  />
+
+  <!-- @vue-expect-error hidden series are named by key, not by position. -->
+  <GhostLineChart
+    label="Bad hidden series"
+    :points="points"
+    :series="series"
+    :hidden-series="[0]"
   />
 
   <!-- @vue-expect-error smooth curves are not drawn. -->

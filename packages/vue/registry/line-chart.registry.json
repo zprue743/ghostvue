@@ -55,6 +55,18 @@
       "title": "Small trend charts",
       "description": "Three one-series charts side by side, each with its latest value as text next to the title. Smaller axes and a 10rem plot; the keyboard, readout and exact values work as in the full-size chart.",
       "layer": "headless"
+    },
+    {
+      "id": "line-chart/show-and-hide",
+      "title": "Legend that shows and hides teams",
+      "description": "Four teams, one of them ten times larger than the rest. Legend buttons hide and show a team in the lines, the readout and the table, and a \"Show only\" menu picks one team. The scale follows what is shown, and every team keeps its color.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/linked-charts",
+      "title": "Two linked charts",
+      "description": "Response time as lines above requests as columns, for the same ten weeks. Pointing at a week or moving to it with the arrow keys shows that week in both charts, and one Escape closes both readouts.",
+      "layer": "headless"
     }
   ]
 }

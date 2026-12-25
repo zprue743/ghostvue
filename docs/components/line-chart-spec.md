@@ -2214,6 +2214,8 @@ point's `description` too, which is read with every cell of that point.
 
 ### Legend that shows and hides series {#line-chart-additions-legend}
 
+**Implemented** in 0.9.0, also in the bar chart.
+
 - **Structure.** The legend becomes a `role="toolbar"` named by
   `messages.legendLabel`, with one `<button aria-pressed>` for each series. Pressed
   means shown. It is one Tab stop before the plot. Left and Right move between
@@ -2253,6 +2255,8 @@ gains `readonly seriesIndex: number`, the position in the full list, so that a c
 readout keeps the colors when an earlier series is hidden.
 
 ### Linked charts {#line-chart-additions-linked}
+
+**Implemented** in 0.9.0, also in the bar chart.
 
 ```vue
 <GhostLineChart … :linked-point="week" @inspect="week = $event?.pointKey" />

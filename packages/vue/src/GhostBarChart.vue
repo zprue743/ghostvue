@@ -60,6 +60,7 @@ import {
   useChartValuesTable,
   warnAboutChartData,
 } from './use-chart-interaction'
+import { useChartLegend } from './use-chart-legend'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -93,6 +94,10 @@ const props = withDefaults(
     valuesTable: 'toggle',
     valuesTableOpen: undefined,
     initialSize: () => ({ width: 640, height: 320 }),
+    interactiveLegend: false,
+    hiddenSeries: undefined,
+    defaultHiddenSeries: () => [],
+    linkedPoint: undefined,
     messages: undefined,
   },
 )
@@ -110,17 +115,40 @@ const plotRef = useTemplateRef<HTMLElement>('plot')
 const gridRef = useTemplateRef<HTMLElement>('grid')
 const readoutRef = useTemplateRef<HTMLElement>('readout')
 const emptyRef = useTemplateRef<HTMLElement>('empty')
+const toggleRef = useTemplateRef<HTMLElement>('toggle')
 
 const text = computed(() => resolveBarChartMessages(props.messages))
 const vertical = computed(() => props.orientation === 'vertical')
 
 // ---- Data ------------------------------------------------------------------------------
 
-const index = computed<ChartIndex<TSeries, TPoint>>(() =>
+const fullIndex = computed<ChartIndex<TSeries, TPoint>>(() =>
   indexChart<TSeries, TPoint>(props.series, props.points),
 )
 const isEmpty = computed(
-  () => index.value.series.length === 0 || index.value.points.length === 0,
+  () =>
+    fullIndex.value.series.length === 0 || fullIndex.value.points.length === 0,
+)
+const {
+  index,
+  hiddenSeries: hiddenEntries,
+  allHidden,
+  dimmed,
+  itemAttributes,
+  toolbarListeners,
+} = useChartLegend<TSeries, TPoint>({
+  all: fullIndex,
+  interactive: () => props.interactiveLegend,
+  hidden: () => props.hiddenSeries,
+  defaultHidden: props.defaultHiddenSeries,
+  onChange: (hidden) => {
+    emit('update:hiddenSeries', hidden)
+  },
+  dir: () => dir.value,
+})
+/* Shown in place of the grid, and announced when focus goes there. */
+const emptyText = computed(() =>
+  allHidden.value ? text.value.allHidden : text.value.empty,
 )
 const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
 
@@ -195,8 +223,9 @@ interface CellModel {
   readonly style: Record<string, string>
 }
 
-const seriesModels = computed(() =>
-  index.value.series.map((series, seriesIndex) => {
+/* Every series, for the legend. The place in the full list decides the cues. */
+const legend = computed(() =>
+  fullIndex.value.series.map((series, seriesIndex) => {
     const pattern = seriesPattern(series, seriesIndex)
     const tile = patternTile(pattern)
     const patternId = `${baseId.value}-pattern-${String(seriesIndex)}`
@@ -207,8 +236,13 @@ const seriesModels = computed(() =>
       patternId,
       tile,
       fill: tile ? `url(#${patternId})` : 'currentColor',
+      hidden: !index.value.seriesPosition.has(series.key),
     }
   }),
+)
+/* The shown series, in step with `index`. */
+const seriesModels = computed(() =>
+  legend.value.filter(({ hidden }) => !hidden),
 )
 
 /* `[series][point]`, in both orientations. */
@@ -268,10 +302,17 @@ const gridRows = computed(() =>
 
 const summary = computed(() => {
   const { series, points } = index.value
-  const sentence = text.value.summary({ series, points })
-  return cells.value.some((row) => row.some((cell) => cell.activatable))
-    ? `${sentence} ${text.value.activateHint}`
-    : sentence
+  const messages = text.value
+  return [
+    // With every series hidden, the text in place of the grid says so.
+    !allHidden.value && messages.summary({ series, points }),
+    cells.value.some((row) => row.some((cell) => cell.activatable)) &&
+      messages.activateHint,
+    hiddenEntries.value.length > 0 &&
+      messages.hiddenSummary(hiddenEntries.value),
+  ]
+    .filter(Boolean)
+    .join(' ')
 })
 
 const openedKey = computed(() =>
@@ -305,6 +346,7 @@ const {
     grid: gridRef,
     readout: readoutRef,
     empty: emptyRef,
+    tableToggle: toggleRef,
   },
   layoutSize: () => layout.value.frame,
   inspectAt: (x, y) =>
@@ -314,9 +356,13 @@ const {
     return resolveBarPress(frame, segments, x, y, focused, touch)
   },
   isActivatable,
-  messages: () => text.value,
+  messages: () => ({ ...text.value, empty: emptyText.value }),
   onActivate: (activation) => {
     emit('activate', activation)
+  },
+  linkedPoint: () => props.linkedPoint,
+  onInspect: (ref) => {
+    emit('inspect', ref)
   },
   // Leaving the grid sideways and then going up reaches the readout (spec B7).
   keepsInspection: (target) => plotRef.value?.contains(target) ?? false,
@@ -439,10 +485,10 @@ const drawing = computed(() => {
     viewBox: pathData(0, 0, frame.width, frame.height),
     axes,
     baseline: across(0),
-    series: seriesModels.value.map((entry) => ({
+    series: seriesModels.value.map((entry, rowIndex) => ({
       ...entry,
-      bars: (cells.value[entry.seriesIndex] ?? []).flatMap((cell) => {
-        const segment = segments[cell.pointIndex]?.[entry.seriesIndex]
+      bars: (cells.value[rowIndex] ?? []).flatMap((cell) => {
+        const segment = segments[cell.pointIndex]?.[rowIndex]
         return segment && segment.length > 0
           ? [
               {
@@ -493,12 +539,16 @@ const readout = computed(() => {
   const stack = stacks.value[slot.pointIndex]
   if (!point || !active || !stack) return undefined
   const rows = seriesModels.value.flatMap(
-    ({ series, seriesIndex, pattern }): BarChartReadoutRow<TSeries>[] => {
-      const cell = cells.value[seriesIndex]?.[slot.pointIndex]
+    (
+      { series, seriesIndex, pattern },
+      rowIndex,
+    ): BarChartReadoutRow<TSeries>[] => {
+      const cell = cells.value[rowIndex]?.[slot.pointIndex]
       return cell
         ? [
             {
               series,
+              seriesIndex,
               value: cell.observation.value,
               text: cell.valueText,
               pattern,
@@ -574,7 +624,7 @@ if (process.env.NODE_ENV !== 'production') {
   })
   watch(
     () =>
-      index.value.series.find(
+      fullIndex.value.series.find(
         (series, seriesIndex) =>
           seriesIndex >= PATTERN_ORDER.length && series.pattern === undefined,
       )?.key,
@@ -605,14 +655,19 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
   >
     <template v-if="!isEmpty">
       <!-- Each sample uses the pattern defined in its series' group below. -->
-      <ul
-        v-if="seriesModels.length > 1"
+      <component
+        :is="interactiveLegend ? 'div' : 'ul'"
+        v-if="legend.length > 1"
+        :role="interactiveLegend ? 'toolbar' : undefined"
         data-part="legend"
         :aria-label="text.legendLabel"
+        v-on="interactiveLegend ? toolbarListeners : {}"
       >
-        <li
-          v-for="entry in seriesModels"
+        <component
+          :is="interactiveLegend ? 'button' : 'li'"
+          v-for="entry in legend"
           :key="entry.series.key"
+          v-bind="itemAttributes(entry.series)"
           data-part="legend-item"
           :data-series-index="entry.seriesIndex"
           :data-pattern="entry.pattern"
@@ -625,6 +680,16 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
             height="16"
             viewBox="0 0 16 16"
           >
+            <!-- A hidden series has no group in the drawing. -->
+            <pattern
+              v-if="entry.hidden && entry.tile"
+              :id="entry.patternId"
+              patternUnits="userSpaceOnUse"
+              :width="entry.tile.size"
+              :height="entry.tile.size"
+            >
+              <path v-bind="entry.tile.path" />
+            </pattern>
             <path
               d="M0.5 0.5H15.5V15.5H0.5Z"
               :fill="entry.fill"
@@ -632,12 +697,16 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
             />
           </svg>
           <span dir="auto">{{ entry.series.label }}</span>
-        </li>
-      </ul>
+        </component>
+      </component>
       <GhostVisuallyHidden :id="summaryId" as="div" data-part="summary">
         {{ summary }}
       </GhostVisuallyHidden>
+      <div v-if="allHidden" ref="empty" data-part="all-hidden" tabindex="-1">
+        {{ emptyText }}
+      </div>
       <div
+        v-else
         ref="plot"
         data-part="plot"
         style="position: relative"
@@ -698,6 +767,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
             v-for="entry in drawing.series"
             :key="entry.series.key"
             data-part="series"
+            :data-dimmed="dimmed(entry.series.key)"
             :data-series-index="entry.seriesIndex"
             :data-pattern="entry.pattern"
           >
@@ -757,10 +827,10 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
             >
               <div data-part="readout-heading">{{ readout.point.label }}</div>
               <div
-                v-for="(row, seriesIndex) in readout.rows"
+                v-for="row in readout.rows"
                 :key="row.series.key"
                 data-part="readout-row"
-                :data-series-index="seriesIndex"
+                :data-series-index="row.seriesIndex"
                 :data-pattern="row.pattern"
               >
                 <span dir="auto">{{ row.series.label }}</span>{{ ' '
@@ -827,7 +897,8 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
         </div>
       </div>
       <button
-        v-if="valuesTable === 'toggle'"
+        v-if="!allHidden && valuesTable === 'toggle'"
+        ref="toggle"
         type="button"
         data-part="table-toggle"
         :aria-expanded="tableOpen ? 'true' : 'false'"
@@ -837,7 +908,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
       >
         {{ tableOpen ? text.hideTable : text.showTable }}
       </button>
-      <table v-if="tableShown" :id="tableId" data-part="table">
+      <table v-if="!allHidden && tableShown" :id="tableId" data-part="table">
         <caption>
           {{
             text.tableCaption(label)
@@ -898,7 +969,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
       </table>
     </template>
     <div v-else ref="empty" data-part="empty" tabindex="-1">
-      <slot name="empty">{{ text.empty }}</slot>
+      <slot name="empty">{{ emptyText }}</slot>
     </div>
     <GhostVisuallyHidden data-part="status" role="status">
       {{ statusMessage }}

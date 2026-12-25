@@ -507,6 +507,9 @@ export const sharedChartMessages: Readonly<
     `, ${observation.series.label}, ${observation.point.label}`,
   legendLabel: 'Series',
   empty: 'No data to chart',
+  hiddenSummary: (hidden) =>
+    `Hidden: ${hidden.map(({ label }) => label).join(', ')}.`,
+  allHidden: 'No series shown',
 }
 
 /**

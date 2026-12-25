@@ -42,6 +42,24 @@ async function openDashboard(
   return { preview, grid }
 }
 
+/** The chart whose legend hides and shows four teams. */
+async function openTickets(
+  page: Page,
+  playgroundUrl: string,
+): Promise<{ preview: Locator; grid: Locator }> {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'line-chart/show-and-hide',
+  )
+  const grid = preview.getByRole('grid', { name: 'Tickets answered by team' })
+  await expect(preview.locator('[data-part="drawing"]')).not.toHaveAttribute(
+    'viewBox',
+    '0 0 640 320',
+  )
+  return { preview, grid }
+}
+
 function cell(scope: Locator, name: string): Locator {
   return scope.getByRole('gridcell', { name, exact: true })
 }
@@ -1287,6 +1305,248 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
       await axeScan(page, playgroundUrl, 'line-chart/irregular-dates', { mode })
       await page.getByRole('button', { name: 'Show exact values' }).click()
       await expectNoAxeViolations(page)
+    }
+  })
+
+  test('legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openTickets(page, playgroundUrl)
+    const toolbar = preview.getByRole('toolbar', { name: 'Series' })
+    const legend = (name: string) => toolbar.getByRole('button', { name })
+    await preview.getByRole('button', { name: 'Show only' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(legend('Support')).toBeFocused()
+    for (const [key, name] of [
+      ['ArrowRight', 'Platform'],
+      ['ArrowRight', 'Design'],
+      ['ArrowLeft', 'Platform'],
+      ['End', 'Billing'],
+      ['ArrowRight', 'Support'],
+      ['ArrowLeft', 'Billing'],
+      ['Home', 'Support'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(legend(name), key).toBeFocused()
+    }
+
+    await page.keyboard.press('Space')
+    await expect(legend('Support')).toHaveAttribute('aria-pressed', 'false')
+    await expect(legend('Support')).toBeFocused()
+    await expect(grid).toHaveAttribute('aria-rowcount', '3')
+    await expect(grid).toHaveAccessibleDescription(/Hidden: Support\.$/)
+    // The scale fits the smaller teams now.
+    await expect(preview.locator('[data-part="axis-y"]')).not.toContainText(
+      '200',
+    )
+    await page.keyboard.press('Tab')
+    await expect(cell(grid, 'Platform, January: 18')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(legend('Support')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(legend('Support')).toHaveAttribute('aria-pressed', 'true')
+    await expect(grid).toHaveAttribute('aria-rowcount', '4')
+    await expect(cell(grid, 'Support, January: 210')).toBeVisible()
+  })
+
+  test('legend in RTL: Left goes to the next button', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview } = await openTickets(page, playgroundUrl)
+    await preview.evaluate((element) => {
+      element.setAttribute('dir', 'rtl')
+    })
+    // The computed direction is read with the next measurement.
+    await page.setViewportSize({ width: 800, height: 800 })
+    await expect(preview.locator('[data-ghost-line-chart]')).toHaveAttribute(
+      'data-dir',
+      'rtl',
+    )
+    const legend = (name: string) =>
+      preview.getByRole('toolbar').getByRole('button', { name })
+    await legend('Support').focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(legend('Platform')).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(legend('Support')).toBeFocused()
+  })
+
+  test('hiding the focused series, then all, never drops focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openTickets(page, playgroundUrl)
+    // A click from a script changes the model and leaves focus where it is.
+    const toggle = (name: string) =>
+      preview
+        .getByRole('toolbar')
+        .getByRole('button', { name })
+        .evaluate((button: HTMLElement) => {
+          button.click()
+        })
+    await focusCell(page, grid, ['ArrowDown', 'ArrowDown', 'ArrowRight'])
+    await expect(cell(grid, 'Design, February: 7')).toBeFocused()
+    await toggle('Design')
+    await expect(cell(grid, 'Billing, February: 16')).toBeFocused()
+    for (const name of ['Support', 'Platform', 'Billing']) await toggle(name)
+    const text = preview.locator('[data-part="all-hidden"]')
+    await expect(text).toHaveText('No series shown')
+    await expect(text).toBeFocused()
+    await expect(preview.getByRole('status')).toHaveText('No series shown')
+    await expect(grid).toHaveCount(0)
+    await expect(preview.locator('[data-part="table-toggle"]')).toHaveCount(0)
+    await toggle('Platform')
+    await expect(cell(grid, 'Platform, January: 18')).toBeFocused()
+  })
+
+  test('the Show only menu shows one team and keeps its color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openTickets(page, playgroundUrl)
+    const design = preview.locator(
+      '[data-part="series"][data-series-index="2"]',
+    )
+    const color = () =>
+      design.evaluate((element) => getComputedStyle(element).color)
+    const before = await color()
+    const trigger = preview.getByRole('button', { name: 'Show only' })
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await expect(
+      page.getByRole('menuitemradio', { name: 'All teams' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('d')
+    await page.keyboard.press('Enter')
+    await expect(trigger).toBeFocused()
+    await expect(grid).toHaveAttribute('aria-rowcount', '1')
+    await expect(preview.locator('[data-part="series"]')).toHaveCount(1)
+    expect(await color()).toBe(before)
+
+    await trigger.click()
+    await page.getByRole('menuitemradio', { name: 'All teams' }).click()
+    await expect(grid).toHaveAttribute('aria-rowcount', '4')
+  })
+
+  test('a legend button fades the other lines, and a tap leaves none faded', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview } = await openTickets(page, playgroundUrl)
+    const dimmed = preview.locator('[data-part="series"][data-dimmed]')
+    const platform = preview
+      .getByRole('toolbar')
+      .getByRole('button', { name: 'Platform' })
+    await platform.hover()
+    await expect(dimmed).toHaveCount(3)
+    await expect(
+      preview.locator('[data-part="direct-label"][data-dimmed]'),
+    ).toHaveCount(3)
+    await page.mouse.move(0, 0)
+    await expect(dimmed).toHaveCount(0)
+    const cdp = await page.context().newCDPSession(page)
+    const at = await center(platform)
+    await touchscreen(cdp).tap(at.x, at.y)
+    await expect(platform).toHaveAttribute('aria-pressed', 'false')
+    await expect(dimmed).toHaveCount(0)
+  })
+
+  test('forced colors: a hidden series is struck through', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const { preview } = await openTickets(page, playgroundUrl)
+    const design = preview
+      .getByRole('toolbar')
+      .getByRole('button', { name: 'Design' })
+    const line = () =>
+      design
+        .locator('span')
+        .evaluate((element) => getComputedStyle(element).textDecorationLine)
+    expect(await line()).toBe('none')
+    await design.click()
+    await expect.poll(line).toBe('line-through')
+  })
+
+  test('linked charts: hover, keys and one Escape act on both', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/linked-charts',
+    )
+    const time = preview.getByRole('grid', { name: 'Response time' })
+    const requests = preview.getByRole('grid', { name: 'Requests' })
+    for (const drawing of await preview.locator('[data-part="drawing"]').all())
+      await expect(drawing).not.toHaveAttribute('viewBox', '0 0 640 320')
+    const headings = preview.locator('[data-part="readout-heading"]')
+    const rows = preview.locator('[data-part="readout-row"]')
+
+    // Hover in one chart shows the point in both.
+    const web5 = await center(cell(requests, 'Web, Week 5: 71k, total 110k'))
+    await page.mouse.move(web5.x, web5.y)
+    await expect(headings).toHaveText(['Week 5', 'Week 5'])
+    await expect(rows).toHaveText([
+      'Median 190 ms',
+      'Slowest 5% 520 ms',
+      'Web 71k',
+      'API 39k',
+    ])
+    await expect(time.locator('[data-inspected]')).toHaveCount(0)
+    await page.mouse.move(0, 0)
+    await expect(headings).toHaveCount(0)
+
+    // Keys do too, and focus stays in the chart that has it.
+    await focusCell(page, time, ['ArrowRight', 'ArrowDown'])
+    const slowest2 = cell(time, 'Slowest 5%, Week 2: 305 ms')
+    await expect(slowest2).toBeFocused()
+    await expect(headings).toHaveText(['Week 2', 'Week 2'])
+    await expect(requests.locator('[tabindex="0"]')).toHaveAttribute(
+      'aria-label',
+      'Web, Week 1: 42k, total 60k',
+    )
+
+    // The pointer in the other chart is the latest change.
+    await page.mouse.move(web5.x, web5.y)
+    await expect(headings).toHaveText(['Week 5', 'Week 5'])
+    await expect(slowest2).toBeFocused()
+
+    // Both inspect the same point now, and one Escape closes both.
+    const api2 = await center(cell(requests, 'API, Week 2: 19k, total 63k'))
+    await page.mouse.move(api2.x, api2.y)
+    await expect(headings).toHaveText(['Week 2', 'Week 2'])
+    await page.keyboard.press('Escape')
+    await expect(headings).toHaveCount(0)
+    await expect(slowest2).toBeFocused()
+
+    // Leaving the chart without focus ends the inspection in both.
+    await page.mouse.move(web5.x, web5.y)
+    await expect(headings).toHaveText(['Week 5', 'Week 5'])
+    await page.mouse.move(0, 0)
+    await expect(headings).toHaveCount(0)
+    await page.keyboard.press('ArrowRight')
+    await expect(headings).toHaveText(['Week 3', 'Week 3'])
+  })
+
+  test('axe: legend buttons and linked charts, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/show-and-hide', { mode })
+      const toolbar = page.getByRole('toolbar', { name: 'Series' })
+      await toolbar.getByRole('button', { name: 'Design' }).click()
+      await expectNoAxeViolations(page)
+      for (const name of ['Support', 'Platform', 'Billing'])
+        await toolbar.getByRole('button', { name }).click()
+      await expect(page.getByText('No series shown').first()).toBeVisible()
+      await expectNoAxeViolations(page)
+      await axeScan(page, playgroundUrl, 'line-chart/linked-charts', { mode })
     }
   })
 })

@@ -168,6 +168,8 @@ export interface LineChartReadoutRow<
   TSeries extends LineChartSeries = LineChartSeries,
 > {
   readonly series: TSeries
+  /** Position in the full `series` list, also while others are hidden. */
+  readonly seriesIndex: number
   readonly value: number | undefined
   /** `formatValue` output, or `messages.noData` for a missing observation. */
   readonly text: string
@@ -256,6 +258,10 @@ export interface LineChartMessages {
   legendLabel: string
   /** Default empty-state text. "No data to chart" */
   empty: string
+  /** Added to the summary while series are hidden. "Hidden: Design." */
+  hiddenSummary: (hidden: readonly LineChartSeries[]) => string
+  /** Shown in the plot when every series is hidden. "No series shown" */
+  allHidden: string
 }
 
 /** Options for {@link LineChartExposed.focusPoint}. */
@@ -417,6 +423,26 @@ export interface GhostLineChartProps<
    * @default { width: 640, height: 320 }
    */
   initialSize?: LineChartSize
+  /**
+   * Turns the legend into a toolbar with a toggle button for each series.
+   * @default false
+   */
+  interactiveLegend?: boolean
+  /**
+   * Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden
+   * series leaves everything but the legend. Unknown keys are kept and ignored.
+   */
+  hiddenSeries?: readonly LineChartSeriesKey[] | undefined
+  /**
+   * Hidden series to start with when `hiddenSeries` is not bound.
+   * @default []
+   */
+  defaultHiddenSeries?: readonly LineChartSeriesKey[]
+  /**
+   * The point inspected in another chart. Shows its guide and readout here, and
+   * moves no focus. Set it from the other chart's `inspect`.
+   */
+  linkedPoint?: LineChartPointKey | undefined
   /** Overrides for labels and announcements, merged over the English defaults. */
   messages?: Partial<LineChartMessages> | undefined
 }
@@ -433,6 +459,13 @@ export interface GhostLineChartEmits<
   activate: [activation: LineChartActivation<TSeries, TPoint>]
   /** The disclosure button was pressed. The chart never opens or closes the table by itself. */
   'update:valuesTableOpen': [open: boolean]
+  /** A legend button was pressed. Always a new array. */
+  'update:hiddenSeries': [hidden: LineChartSeriesKey[]]
+  /**
+   * The user inspected another observation in this chart by pointer or focus, or
+   * stopped (`undefined`). Never emitted for `linkedPoint`.
+   */
+  inspect: [ref: LineChartPointRef | undefined]
 }
 
 /** Slots of {@link GhostLineChart}. */
