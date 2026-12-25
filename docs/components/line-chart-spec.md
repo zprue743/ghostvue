@@ -63,6 +63,11 @@ unresolvedQuestions: []
 > take `rem`. See [Text size](#line-chart-text-size). Until it ships, those
 > lengths are fixed pixels, so axis labels overlap at 200% text size.
 
+> **Additions (proposed 2026-12-25, not implemented):** irregular point spacing,
+> areas and steps, bands and marked points, a legend that hides series, linked
+> charts and image export. See
+> [0.9.0 additions](#line-chart-additions).
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -1971,3 +1976,372 @@ The implementation PR adds:
   including the forced-colors rule for the first two.
   The manifest's prop and part descriptions and the generated API tables
   are regenerated.
+
+## 0.9.0 additions (proposed) {#line-chart-additions}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
+> approved, the [non-goals](#non-goals) and decisions above stand as written.
+
+An outside audit of the library listed nine chart capabilities that are missing.
+This section answers each one for the line chart. The
+[bar chart](/specs/bar-chart#bar-chart-additions) and the new
+[combo](/specs/combo-chart) and [scatter](/specs/scatter-chart) charts use the
+shared parts by reference.
+
+| Capability                         | Answer                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Points at irregular dates          | **Add** [`pointPosition`](#line-chart-additions-position).                                                  |
+| Area fills and stepped lines       | **Add** [`area` and `curve`](#line-chart-additions-area).                                                   |
+| Threshold bands and marked points  | **Add** [`referenceBands` and `referencePoints`](#line-chart-additions-marks).                              |
+| Legend that shows and hides series | **Add** [`interactiveLegend` and `hiddenSeries`](#line-chart-additions-legend).                             |
+| Linked charts                      | **Add** [`linkedPoint` and `inspect`](#line-chart-additions-linked).                                        |
+| Image export                       | **Add** [two functions](#line-chart-additions-export), outside the component. CSV stays a recipe.           |
+| Eight series                       | **No new colors.** Eight are already [distinct](#line-chart-additions-series).                              |
+| Zoom and pan                       | **A recipe** with [`GhostSlider`](#line-chart-additions-zoom). No new API.                                  |
+| Larger data                        | **Measure and warn** at the [current limits](#line-chart-additions-scale).                                  |
+| Smooth curves                      | **Not added.** They draw values nobody measured ([L11](#line-chart-decisions)).                             |
+| Stacked areas                      | **Not added.** Stacked columns show the same data with totals and a mark for incomplete ones.               |
+| Two y axes                         | **Not added here.** Use two linked charts, or the [combo chart](/specs/combo-chart) for bars and lines.     |
+| Logarithmic scale                  | **Not added.** It has no place for a zero, which this chart promises to show. No consumer has asked for it. |
+
+Every addition is optional. A chart that uses none keeps its markup, text, keys
+and events.
+
+### API {#line-chart-additions-api}
+
+| Prop                  | Type                                                     | Default    | Notes                                                                       |
+| --------------------- | -------------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| `pointPosition`       | `(point: TPoint) => number`                              | —          | Where a point sits on the x axis, such as a time. Without it, even spacing. |
+| `curve`               | `'linear' \| 'step'`                                     | `'linear'` | `step` holds each value until the next point.                               |
+| `area`                | `boolean`                                                | `false`    | Fills between each line and zero.                                           |
+| `referenceBands`      | `readonly LineChartReferenceBand[]`                      | `[]`       | Horizontal bands between two y values.                                      |
+| `referencePoints`     | `readonly LineChartReferencePoint[]`                     | `[]`       | Vertical lines at points, such as an incident.                              |
+| `interactiveLegend`   | `boolean`                                                | `false`    | Legend items become toggle buttons.                                         |
+| `hiddenSeries`        | `readonly LineChartSeriesKey[]` (`v-model:hiddenSeries`) | —          | Series that are not shown.                                                  |
+| `defaultHiddenSeries` | `readonly LineChartSeriesKey[]`                          | `[]`       | Starting value when `hiddenSeries` is not bound.                            |
+| `linkedPoint`         | `LineChartPointKey`                                      | —          | The point inspected in another chart.                                       |
+
+| Event                 | Payload                          | When                                                                            |
+| --------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
+| `update:hiddenSeries` | `LineChartSeriesKey[]`           | A legend button was pressed. Always a new array.                                |
+| `inspect`             | `LineChartPointRef \| undefined` | The user inspected another observation in this chart, or stopped (`undefined`). |
+
+```ts
+/** A band across the plot between two y values, such as a normal range. */
+export interface LineChartReferenceBand {
+  /** Both finite, `from` below `to`. */
+  readonly from: number
+  readonly to: number
+  /** Plain text, not empty. "Normal" */
+  readonly label: string
+}
+
+/** One reference band and its formatted ends. */
+export interface LineChartReferenceBandText {
+  readonly band: LineChartReferenceBand
+  readonly fromText: string
+  readonly toText: string
+}
+
+/** A vertical line at one point. */
+export interface LineChartReferencePoint {
+  readonly pointKey: LineChartPointKey
+  /** Plain text, not empty. "Outage" */
+  readonly label: string
+}
+
+/** One reference point and the record it marks. */
+export interface LineChartReferencePointText {
+  readonly mark: LineChartReferencePoint
+  readonly point: LineChartPoint
+}
+
+export interface LineChartMessages {
+  // … every existing member, unchanged …
+  /** "Reference band: Normal from 2 to 6." Plural as for reference lines. */
+  referenceBandSummary: (bands: readonly LineChartReferenceBandText[]) => string
+  /** "Marked point: Outage at Week 4." With two, "Marked points: …, …." */
+  referencePointSummary: (
+    marks: readonly LineChartReferencePointText[],
+  ) => string
+  /** Added to the summary while series are hidden. "Hidden: Design." */
+  hiddenSummary: (hidden: readonly LineChartSeries[]) => string
+  /** Shown in the plot when every series is hidden. "No series shown" */
+  allHidden: string
+}
+```
+
+As with reference lines, an application that types a complete
+`LineChartMessages` object gets a type error until it adds the four members. The
+messages of `GhostBarChart` gain the ones that chart uses.
+
+### Points at irregular dates {#line-chart-additions-position}
+
+`:point-position="(p) => p.start.getTime()"` spaces points by time. Only the
+drawing changes: points keep their keys, labels, order and arrow keys, so a
+chart of irregular check-ins reads the same in the grid and the table.
+
+- Results must be finite and grow from each point to the next. Otherwise the
+  whole chart is spaced evenly, with a development warning that names the first
+  bad point. No point is dropped for it.
+- **Ticks are still the points' own labels.** The first is always shown, and then
+  each one that is far enough from the last shown. The chart never writes a date
+  itself, so there is no time zone or calendar to get wrong. A long period
+  without points is a long empty axis.
+- **A line still means "next measurement".** Two neighboring points are joined
+  however far apart they are. To show that a reading was expected and did not
+  come, add a point without a value.
+- Points can be closer than 24 pixels, as they already can on a phone. The same
+  press, touch and table routes apply. The column of a missing value reaches
+  halfway to its neighbors and is at least 24 pixels wide.
+
+It is a function and not a field on `points`, because an application record may
+already have a field of that name.
+
+### Area and step {#line-chart-additions-area}
+
+- **Area.** One fill for each run of two or more values, from the line to zero,
+  drawn before all lines (`data-part="area"` with `data-series-index`,
+  `currentColor` at 15% opacity). A
+  gap stays empty from top to bottom. Areas of several series overlap; they do
+  not add up. The fill claims "this much above zero", so with a fixed `yDomain`
+  that leaves zero out there is no fill, and development warns.
+- **Step.** The value holds until the next measured neighbor and then jumps, as a
+  price or a quota does. A run ends at its last measured point: the line is not
+  held into a gap or past the end.
+
+Markers, dashes, cells and names stay the same with both.
+
+### Bands and marked points {#line-chart-additions-marks}
+
+They follow the approved [reference
+lines](#line-chart-reference-lines-amendment): decoration in the drawing, text once
+in the summary and once in the table caption, no legend item, cell or readout row.
+The order of these texts is lines, bands, marked points, hidden series.
+
+- **Bands** are drawn after the grid lines and before the reference lines, as a
+  fill of `currentColor` at 8% with a 1-pixel line at each end. The end lines keep
+  the band visible in forced colors and grayscale. Both ends join the automatic
+  y domain. With a fixed domain the band is cut to the part inside it, without a
+  line at the cut, and it is not drawn when none of it is inside. Its label is
+  placed as the label of a reference line at the band's upper end.
+- **Marked points** are lines from top to bottom at the point's x position, with
+  `stroke-dasharray="2 4"`. The label starts at the top of the region, on the side
+  toward the end, and changes side when it would leave the region. A label that
+  would touch an earlier one moves down one line. Both need the label's measured
+  width, so server markup and the first render put every label on the end side in
+  the first line.
+- An entry with an empty label, a band with unusable ends and a mark with an
+  unknown point key are dropped, with a development warning.
+
+Parts: `reference-band`, `reference-band-label`, `reference-point` and
+`reference-point-label`, each with `data-reference-index`, and
+`caption-reference-bands` and `caption-reference-points`.
+
+A mark says where something happened. When it explains one value, put it in the
+point's `description` too, which is read with every cell of that point.
+
+### Legend that shows and hides series {#line-chart-additions-legend}
+
+- **Structure.** The legend becomes a `role="toolbar"` named by
+  `messages.legendLabel`, with one `<button aria-pressed>` for each series. Pressed
+  means shown. It is one Tab stop before the plot. Left and Right move between
+  buttons (swapped in RTL), Home and End go to the ends, and Enter or Space
+  toggles. Without `interactiveLegend` it stays the list it is today.
+- **A hidden series leaves everything but the legend:** drawing, grid rows,
+  readout, direct labels, table and automatic y domain. So the chart, the table
+  and a screen reader never disagree about what is shown. A fixed `yDomain` keeps
+  the scale still.
+- **Identity is kept.** `data-series-index`, marker, dash and color still come
+  from the full `series` list. Hiding Design never recolors Platform.
+- **Grid.** `aria-rowcount` and `aria-rowindex` count the shown rows.
+- **The Tab stop** is repaired as if the series had been removed
+  ([data changes](#state-model)), and `focusPoint` returns `false` for a hidden
+  series.
+- **All hidden.** The plot shows `messages.allHidden` in place of the grid, and the
+  table and its button are not rendered. That text and `messages.hiddenSummary`
+  are then the whole summary. Focus that was in the plot, in the table or on its
+  button moves to the text and it is announced, as for the empty state. `focusPlot`
+  returns `false`. The legend stays.
+- **Text.** Otherwise `messages.summary` gets the shown series, and
+  `messages.hiddenSummary` ends the text. A toggle is announced by its pressed state only.
+- **Keys not in `series`** are kept in the model and ignored, so a series that is
+  gone during a refresh comes back hidden.
+- **Highlight.** While a legend button has the pointer or visible focus, the other
+  shown series have `data-dimmed` on their `series` groups and their `area`,
+  `direct-label` and, in the bar chart, `value-label` parts, so a theme can fade
+  them. It is a visual aid only and says nothing that the names do not.
+- **Showing one series alone** has no gesture of its own, since a double click or
+  a modifier key would be hidden from most people. The model makes it one line in
+  the app, and the guide has a "Show only" menu that works by keyboard and
+  pointer.
+
+`hiddenSeries` works without `interactiveLegend`, for an app with its own
+controls. Attribute: `data-hidden` on `legend-item`. Part: `all-hidden`. `LineChartReadoutRow`
+gains `readonly seriesIndex: number`, the position in the full list, so that a custom
+readout keeps the colors when an earlier series is hidden.
+
+### Linked charts {#line-chart-additions-linked}
+
+```vue
+<GhostLineChart … :linked-point="week" @inspect="week = $event?.pointKey" />
+<GhostBarChart … :linked-point="week" @inspect="week = $event?.pointKey" />
+```
+
+Charts with the same point keys then show the same point. This also replaces most
+uses of two y axes: one chart for each unit, one above the other.
+
+- **A link shows the guide and the readout** for that point, with every shown
+  series. It moves no focus and changes no Tab stop, cell attribute or model.
+- **The latest change wins.** If focus is on Week 4 here and the user then points at
+  Week 5 in the other chart, both show Week 5.
+- **The key is all that the charts share,** not who set it. With focus on Week 4 here
+  and the pointer on Week 4 in the other chart, both inspect that point themselves
+  and the key does not change. That is fine, since both show the same point.
+- **When `linkedPoint` becomes `undefined`, the readout hides,** whichever chart opened
+  it and also when this chart has focus. It stays hidden until the user inspects
+  another value in this chart or a new `linkedPoint` arrives. The focus ring stays.
+  That keeps the charts in agreement.
+- **`inspect`** is emitted for pointer and focus inspection in this chart. When the
+  pointer leaves a chart whose plot has focus, that is its focused point, as
+  today, and otherwise `undefined`. A chart whose own point was replaced by a newer
+  link emits nothing when its focus or pointer leaves. `inspect` is never emitted for
+  a link, so charts cannot answer each other.
+- **A chart ignores its own echo.** In the example each chart gets its own key back.
+  A `linkedPoint` equal to the point this chart shows by its own inspection changes
+  nothing, so the series under the pointer stays the active one. The handler must set
+  the value in the same tick.
+- **Escape** is handled by a chart that shows a readout from its own inspection. When
+  two do, for the same point, the shared Escape layer stack picks the latest. That
+  chart hides its readout and emits `undefined`, which hides the other one too, so one
+  press closes both.
+- An unknown key shows nothing. In the `readout` slot, `activeSeriesKey` is the
+  series of the Tab stop while a link is shown.
+- **For screen readers a link is silent,** because announcing a second chart on
+  every arrow key would drown the first. The other chart has its own cells and
+  table.
+
+### Image export {#line-chart-additions-export}
+
+Two functions in `@ghostvue/vue`, so a chart that is never exported does not pay
+for them:
+
+```ts
+export interface ChartImageOptions {
+  /** Drawn above the chart. */
+  readonly title?: string
+  /** Draws the legend above the chart. @default true */
+  readonly legend?: boolean
+  /** Any CSS color. Default: the first opaque background behind the chart. */
+  readonly background?: string
+}
+/** The chart's template ref, or its root element. */
+export type ChartImageSource =
+  | Element
+  | LineChartExposed // also the type of a bar or combo chart's ref
+  | GhostScatterChartExposed
+
+export function chartToSvg(
+  chart: ChartImageSource,
+  options?: ChartImageOptions,
+): string
+
+export function chartToPng(
+  chart: ChartImageSource,
+  /** Pixels per CSS pixel. @default 2 */
+  options?: ChartImageOptions & { readonly scale?: number },
+): Promise<Blob>
+```
+
+- **What you see is what you get:** the current size, theme, mode, shown series,
+  bands and marks. The guide, focus ring, dimming and readout are left out. The
+  title and legend add height and never overlap the plot.
+- **The SVG stands alone.** Computed colors, strokes and text styles are written
+  into it. It has no script, no outside address, no `var()` and no stylesheet.
+  Labels are text and are escaped.
+- **Fonts are named, not embedded.** On a machine without the font, and in every
+  PNG that uses a web font, a fallback is drawn. Label widths can differ slightly.
+- **Errors.** Both throw when there is nothing to draw (empty, all hidden or not
+  mounted) and on the server. `chartToPng` rejects when the browser cannot make
+  the image, for example when it is too large.
+- **The file is a picture.** The SVG has `role="img"` and the title. The app still
+  needs alternative text or the numbers where it uses the image.
+- They work for the line, bar, combo and scatter charts. The function returns
+  data and never starts a download.
+
+**CSV** stays app code, as [decided for the data table](/plans/csv-export#serializer).
+The app has `points` and `series` already. The guide gets an example that uses that
+recipe's escaping rules, with an empty cell for a missing value.
+
+### Eight series {#line-chart-additions-series}
+
+The approved [four colors](../plans/series-color-tokens.md#six-colors) repeat from
+the fifth series on. That note measured why more hues would not help: with six, two
+pairs become nearly identical for some readers. The first eight series still differ
+from each other, because the marker cycle is six long: series 0 and 4 share a
+color and a dash but are a circle and a cross. A stylesheet colors series `n` with
+token `n mod 4`, as the examples do, and this becomes the documented rule. No token
+is added.
+
+### Zoom and pan {#line-chart-additions-zoom}
+
+An application zooms by passing part of `points`, with the matching values. The
+Tab stop, focus and table already follow by key. The missing piece is a control,
+and `GhostSlider` with `range` is one: two labeled handles, arrow keys, Home and
+End, touch and RTL. The guide gets an example with the slider, "Earlier", "Later"
+and "Reset" buttons that stop at the ends, a text with the shown period, and a
+fixed `yDomain` so that the scale does not jump.
+
+Selecting by dragging in the plot is not added. A drag there already scrubs the
+readout on touch, and the keyboard would need a second mode inside the grid.
+
+### Larger data {#line-chart-additions-scale}
+
+The supported size stays 8 series × 260 points. `pnpm bench:line-chart` gains runs
+at half of it, at it and at double, and the guide states the element count, render
+time and key response of each. Above the limit the chart still draws everything,
+and development logs one warning that says to pass weekly or monthly values
+instead. The chart never drops or averages points itself.
+
+### Size {#line-chart-additions-size}
+
+The entry `@ghostvue/vue:GhostLineChart` is 12,400 bytes, and the text size rule
+may take it to 12,800. These additions are estimated at 2 to 2.5 kB. Approval
+raises the review threshold to 15,500 bytes. The export functions get an entry of
+their own, at most 2,500 bytes. The whole package needs a higher total too: it has
+less than 1 kB left. The features are built and measured one at a time, in the
+order of the table above, so work can stop at the threshold.
+
+### Decisions {#line-chart-additions-decisions}
+
+| Id  | Decision                                                           | Alternative not taken                                                                              |
+| --- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| L18 | Irregular spacing through a function; labels stay the app's.       | A time axis with its own ticks and date formats, which needs time zones and a second kind of data. |
+| L19 | A hidden series is gone from every view, also the table.           | Hiding only the line, so the table and the plot disagree.                                          |
+| L20 | No solo gesture; the model makes it an app control.                | Double click or Shift, which nobody can discover by keyboard or screen reader.                     |
+| L21 | Linking through a key the app passes on.                           | A shared group name with hidden global state, which breaks with two dashboards on a page.          |
+| L22 | Zoom as a recipe with the slider.                                  | A brush in the plot, with its own keys and a conflict with touch.                                  |
+| L23 | Export as functions.                                               | A method on every chart, which every app would download.                                           |
+| L24 | No log scale, second y axis, smooth curve or stacked area for now. | Adding them because other libraries have them. Each can still be added as its own prop.            |
+
+### Test plan {#line-chart-additions-tests}
+
+| Invariant                                                      | A violation                                           | Evidence                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Charts without the new props do not change.                    | A new wrapper in the default markup.                  | Every existing test passes unedited; baselines do not change.                                                                                                                                                                                                                |
+| Distance on the axis is proportional to position.              | Days 1, 2 and 10 evenly spaced.                       | Unit test of positions, ticks and nearest point, with repeated, falling and `NaN` positions; every key in a browser.                                                                                                                                                         |
+| Gaps stay empty.                                               | A step or fill across a missing week.                 | Unit test of path runs for both curves, with and without `area`, and negative values.                                                                                                                                                                                        |
+| A fill always reaches zero.                                    | A fill down to 90 with `yDomain` `[90, 100]`.         | Vue test that there is no `area` and one warning.                                                                                                                                                                                                                            |
+| Marks are drawn at their value or point and named once.        | A mark that stays put after a resize.                 | Browser test of positions at 375 and 960 pixels; Vue test of summary and caption; labels of two marks close together do not overlap.                                                                                                                                         |
+| Hiding never changes another series' identity or loses focus.  | Series 1 takes color 0, or focus falls to the page.   | Vue test of attributes; browser test that hides the focused series, then all, from outside.                                                                                                                                                                                  |
+| The legend is one Tab stop with a visible and announced state. | A state shown by color only.                          | Browser test of every key in both directions, `aria-pressed`, and forced colors.                                                                                                                                                                                             |
+| Linked charts agree and never loop.                            | Two charts that emit `inspect` forever.               | Browser test with a line and a bar chart: hover, keys, Escape with focus in one chart and the pointer in the other, both on the same point and then Escape or leaving one, leaving one chart while the other has focus, a series that is not the Tab stop's, an unknown key. |
+| An exported SVG needs nothing from the page.                   | `var(--…)`, a class or a missing pattern in the file. | Browser test that opens the file alone and compares it with the chart, light and dark; a label with `<script>`; PNG pixel size.                                                                                                                                              |
+
+Also: server rendering and hydration with each prop, type tests for inferred
+points in `pointPosition`, for `ref<string[]>` in `v-model:hiddenSeries` and for
+`chartToSvg` with a `useTemplateRef<LineChartExposed>` under `strictTemplates`, 200% text
+size, and axe. The keyboard evidence in the manifest gains the legend. Manual
+before the component is `stable`: the toolbar and the "all hidden" text with NVDA
+in Firefox and VoiceOver in Safari.

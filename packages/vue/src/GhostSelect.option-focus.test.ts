@@ -127,6 +127,27 @@ describe('GhostSelect focus when the focused option unmounts', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  it.each([
+    { key: 'ArrowDown', multiple: false },
+    { key: 'ArrowDown', multiple: true },
+    { key: 'ArrowUp', multiple: false },
+  ])(
+    'enters a refilled list at its tab stop on $key (multiple: $multiple)',
+    async ({ key, multiple }) => {
+      const { options } = await openOnBanana({ multiple })
+      options.value = []
+      await settle()
+      options.value = FRUIT
+      await settle()
+      expect(document.activeElement?.getAttribute('role')).toBe('listbox')
+
+      await press(key)
+      expect(focusedValue()).toBe('apple')
+      await press('ArrowDown')
+      expect(focusedValue()).toBe('banana')
+    },
+  )
+
   it.each([false, true])(
     'stays on the same option when every option gets a new key (multiple: %s)',
     async (multiple) => {

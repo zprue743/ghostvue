@@ -68,6 +68,21 @@ playgroundTest.describe('GhostNumberInput keyboard', () => {
         await expect(spinbutton, key).toHaveAttribute('aria-valuenow', '3')
       }
 
+      const selection = () =>
+        spinbutton.evaluate((element) => {
+          const { selectionStart, selectionEnd } = element as HTMLInputElement
+          return [selectionStart, selectionEnd]
+        })
+      await page.keyboard.press('ControlOrMeta+a')
+      await page.keyboard.type('75')
+      await page.keyboard.press('Shift+Home')
+      await expect.poll(selection).toEqual([0, 2])
+      await page.keyboard.press('ArrowLeft')
+      await page.keyboard.press('Shift+End')
+      await expect.poll(selection).toEqual([0, 2])
+      await expect(spinbutton).toHaveValue('75')
+      await expect(spinbutton).toHaveAttribute('aria-valuenow', '3')
+
       await page.keyboard.press('ControlOrMeta+a')
       await page.keyboard.insertText('７')
       await expect(spinbutton).toHaveValue('７')

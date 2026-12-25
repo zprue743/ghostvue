@@ -176,4 +176,37 @@ playgroundTest.describe('GhostSelect keyboard', () => {
       await expect(trigger).toBeFocused()
     },
   )
+
+  playgroundTest(
+    'the first arrow key enters a refilled list at its first option @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await gotoPlayground(page, playgroundUrl)
+      const trigger = page.getByTestId('select-order-trigger')
+      const content = page.getByTestId('select-order-content')
+      const listbox = content.getByRole('listbox')
+      const option = (name: string) =>
+        content.getByRole('option', { name, exact: true })
+      await trigger.scrollIntoViewIfNeeded()
+
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(option('Apple')).toBeFocused()
+
+      // A refetch with an empty step: focus waits on the list itself.
+      await page.getByTestId('select-order-empty').dispatchEvent('click')
+      await expect(listbox).toBeFocused()
+      await page.getByTestId('select-order-restore').dispatchEvent('click')
+      await expect(option('Cherry')).toBeVisible()
+      await expect(listbox).toBeFocused()
+
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Apple')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Banana')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(content).toBeHidden()
+      await expect(trigger).toHaveText('Banana')
+      await expect(trigger).toBeFocused()
+    },
+  )
 })

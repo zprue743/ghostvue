@@ -15,8 +15,9 @@ This page shows how to wire each one into a consumer app and gives an
 [instruction block](#instructions-for-your-repository) to paste into your
 repository's `AGENTS.md`.
 
-The snippets use GhostVue's first npm release, `0.1.0`. Match the MCP server
-version to the GhostVue packages installed in your app.
+The snippets pin the current release. If your app has another version of
+`@ghostvue/vue` installed, use that version instead (`npm ls @ghostvue/vue`
+prints it).
 
 ## MCP server
 
@@ -196,10 +197,14 @@ the host reports a failed server.
 
 Ask the agent something only the server can answer, such as "Which slots does
 `GhostCard` declare? Use the ghostvue MCP server." It should call
-`get_component` and answer from the manifest. Every tool also accepts an
-optional `expectedGhostvueVersion`; when it differs from the server version,
-the call fails with `VERSION_MISMATCH` instead of answering for the wrong
-release.
+`get_component` and answer from the manifest.
+
+To check the version, compare `ghostvue.version` in any response with the
+`@ghostvue/vue` version in your app. Every tool also accepts an optional
+`expectedGhostvueVersion`. When it differs from the server version, the call
+fails with `VERSION_MISMATCH` instead of answering for the wrong release. The
+fix is to change the version the host configuration pins, not to drop the
+check.
 
 ### Without an MCP host
 
@@ -209,10 +214,10 @@ line. Install it as a dev dependency, at the same version as your GhostVue
 packages, and call it from the project:
 
 ```bash
-pnpm add -D @ghostvue/mcp
+pnpm add -D @ghostvue/mcp@0.8.0
 pnpm exec ghostvue-mcp list-components --query collapsible
 pnpm exec ghostvue-mcp get-component GhostCollapsible --package @ghostvue/themes
-pnpm exec ghostvue-mcp get-examples --component collapsible --layer themed
+pnpm exec ghostvue-mcp get-examples --id collapsible/release-notes
 ```
 
 A command is the tool name with hyphens, its options are the tool's inputs in
@@ -228,8 +233,8 @@ cannot run commands either, give it [`llms-full.txt`](#llms-txt-and-llms-full-tx
 
 Agents get the right component faster when they call the tools in this
 order: `list_components` to find candidates, `get_component` for the
-contract of the one they pick, then `get_examples` for working source. Here
-is that path for one feature request:
+contract of the one they pick, then `get_examples` for the source of one
+example. Here is that path for one feature request:
 
 > Add a collapsible "Release notes" section to the settings page. The app
 > uses the themed components.
@@ -262,18 +267,33 @@ is that path for one feature request:
    the import specifier. The same call with `GhostCollapsibleTrigger` or
    `GhostCollapsibleContent` returns each part's contract.
 
-3. **Read working source.** Fetch every example for the component:
+3. **Read one example.** The `exampleIds` from step 1 include
+   `collapsible/release-notes`, which matches the request. Fetch that one by
+   its id:
 
    ```json
-   { "name": "get_examples", "arguments": { "component": "collapsible" } }
+   {
+     "name": "get_examples",
+     "arguments": { "id": "collapsible/release-notes" }
+   }
    ```
 
-   `component` is the `examples/` directory name, `collapsible`, not the
-   manifest family `ghost-collapsible`. The result has the headless
-   `collapsible/basic` and the themed `collapsible/themed`,
-   `collapsible/release-notes`, and `collapsible/shipment-history`, each
-   with its `.vue` source. Add `"layer": "themed"` to leave out the headless
-   example.
+   The result is one example with its `.vue` source.
+
+When no id clearly fits the request, list the titles and descriptions first,
+without source, then fetch the one that fits by its id:
+
+```json
+{
+  "name": "get_examples",
+  "arguments": { "component": "collapsible", "includeSource": false }
+}
+```
+
+`component` is the `examples/` directory name, `collapsible`, not the manifest
+family `ghost-collapsible`. Without `"includeSource": false`, the same call
+returns the source of every example for the component. That fills the agent's
+context with code it does not need, so ask for it only to compare them all.
 
 The agent then writes the section from the example and the contract, and
 runs the [ESLint plugin](#eslint-plugin) to catch any name it got wrong. Use
@@ -377,11 +397,18 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
 
 - Before using a GhostVue component, read its contract with the `ghostvue`
   MCP server: `list_components` to find it, `get_component` for props, slots,
-  `v-model` bindings, events, styling hooks, and accessibility notes, and
-  `get_examples` for working usage. Use `search_docs` for guides and
-  `get_tokens` for design tokens. Without the MCP server, run the same lookups
-  as commands, such as `pnpm exec ghostvue-mcp get-component GhostButton`
-  (`--help` lists them). Do not read files inside `node_modules/@ghostvue/mcp`.
+  `v-model` bindings, events, styling hooks, and accessibility notes. Use
+  `search_docs` for guides and `get_tokens` for design tokens. Without the MCP
+  server, run the same lookups as commands, such as
+  `pnpm exec ghostvue-mcp get-component GhostButton` (`--help` lists them). Do
+  not read files inside `node_modules/@ghostvue/mcp`.
+- For working usage, pick one id from the component's `exampleIds` and call
+  `get_examples` with that `id`. If no id clearly fits, call it with
+  `component` and `includeSource: false` to read the descriptions first. Do
+  not fetch the source of every example.
+- On the first lookup, pass the installed `@ghostvue/vue` version as
+  `expectedGhostvueVersion`. If it fails with `VERSION_MISMATCH`, say that the
+  MCP server version needs to match the app instead of guessing.
 - Use only the props, slots, models, and events the manifest declares. Do not
   guess names from other UI libraries.
 - Style through the manifest's `styling` hooks (`data-part`, `data-state`,
@@ -401,8 +428,8 @@ exact APIs:
 ```text
 Build a notification settings form with GhostField, GhostSwitch, and
 GhostButton from @ghostvue/themes. Before writing the template, call
-get_component for each one and get_examples for a matching example. Then run
-ESLint and fix any ghostvue/* errors.
+get_component for each one, pick the example id that fits best, and call
+get_examples with that id. Then run ESLint and fix any ghostvue/* errors.
 ```
 
 ```text

@@ -305,6 +305,21 @@ describe('GhostCommandPalette', () => {
     expect(query('[role="dialog"]')).toBeNull()
   })
 
+  it.each(['Home', 'End'])(
+    'leaves Shift+%s to the browser so typed text can be selected',
+    async (key) => {
+      mountPalette({ props: { defaultOpen: true } })
+      await flushPromises()
+      press('ArrowDown')
+      await nextTick()
+      const active = item('open-file').id
+
+      expect(press(key, { shiftKey: true }).defaultPrevented).toBe(false)
+      await nextTick()
+      expect(input().getAttribute('aria-activedescendant')).toBe(active)
+    },
+  )
+
   it('ignores navigation and activation keys during IME composition', async () => {
     const { palette } = mountPalette({ props: { defaultOpen: true } })
     await flushPromises()

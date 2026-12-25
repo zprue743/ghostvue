@@ -8,6 +8,7 @@ import {
 } from '@internationalized/date'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import {
   performanceEvents,
   performanceRange,
@@ -55,12 +56,6 @@ import {
 function must<T>(value: T | null | undefined): T {
   if (value === null || value === undefined) throw new Error('missing value')
   return value
-}
-
-/* Node re-reads TZ when it is assigned; a missing value must be deleted, not set to "undefined". */
-function setTimeZone(zone: unknown): void {
-  if (typeof zone === 'string') Reflect.set(process.env, 'TZ', zone)
-  else Reflect.deleteProperty(process.env, 'TZ')
 }
 
 const CHICAGO = 'America/Chicago'
@@ -130,7 +125,7 @@ const MIN = 60_000
 describe('scheduler model', () => {
   const originalTz: unknown = Reflect.get(process.env, 'TZ')
   afterEach(() => {
-    setTimeZone(originalTz)
+    setHostTimeZone(originalTz)
   })
 
   describe('elapsed layout', () => {
@@ -641,7 +636,7 @@ describe('scheduler model', () => {
 
     it('gives the same lanes and text in every runtime time zone', () => {
       const inZone = (zone: string) => {
-        setTimeZone(zone)
+        setHostTimeZone(zone)
         return [
           rows(twoResourceEvents(), twoResourceRange, sameResource),
           rows(performanceEvents(), performanceRange, sameResource),
@@ -1263,7 +1258,7 @@ describe('scheduler model', () => {
     it.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
       'computes identical layout and text with TZ=%s',
       (tz) => {
-        setTimeZone(tz)
+        setHostTimeZone(tz)
         const layout = layoutSchedule(dayEvents, dayRange, CHICAGO)
         const f = format()
         expect(
@@ -1479,7 +1474,7 @@ describe('scheduler model', () => {
     it.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
       'snaps identically under TZ=%s',
       (tz) => {
-        setTimeZone(tz)
+        setHostTimeZone(tz)
         const backup = event(
           'backup',
           chicago('2027-11-07T00:30', '-05:00'),

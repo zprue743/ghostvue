@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import {
-  computed,
-  inject,
-  onUnmounted,
-  useAttrs,
-  useTemplateRef,
-  watch,
-} from 'vue'
+import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import {
   collapsibleHostAllowsAnimationShell,
@@ -16,6 +9,7 @@ import {
   type GhostCollapsibleContentExposed,
 } from './ghost-collapsible'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { useContentPartId } from './registration-owner'
 import { useCollapsibleContentHidden } from './use-collapsible-content-hidden'
 
 defineOptions({
@@ -50,30 +44,13 @@ const hostRef = useTemplateRef('host')
 
 const element = computed(() => resolveCollapsibleHtmlElement(hostRef.value))
 
-const contentId = computed(() => {
-  const custom = attrs['id']
-  return typeof custom === 'string' && custom.length > 0
-    ? custom
-    : context.defaultContentId.value
-})
+const contentId = useContentPartId(context, () => true)
 
 const hasExplicitLabel = computed(() => {
   return (
     typeof attrs['aria-label'] === 'string' ||
     typeof attrs['aria-labelledby'] === 'string'
   )
-})
-
-watch(
-  contentId,
-  (id) => {
-    context.setContentId(id === context.defaultContentId.value ? null : id)
-  },
-  { immediate: true },
-)
-
-onUnmounted(() => {
-  context.setContentId(null)
 })
 
 const hasDataThemed = computed(() => 'data-themed' in attrs)

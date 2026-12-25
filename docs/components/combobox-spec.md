@@ -349,7 +349,9 @@ unmount options routinely. Unregistering an option only removes it from the live
 registry (highlight, result count, `aria-activedescendant`). It never changes the
 selection: uncontrolled single and multiple values stay selected and keep
 submitting through the form mirror(s), and the closed single-mode input keeps the
-last registered `textValue` for the selected value. No `update:modelValue` is
+last registered `textValue` for the selected value. Labels of selected and
+`defaultValue` options are never dropped; of other removed options, only the
+last 100 labels are kept. No `update:modelValue` is
 emitted. The selection changes only through explicit user selection or
 deselection, native form reset, or the parent's controlled `modelValue`.
 
@@ -405,7 +407,7 @@ Details the table leaves out:
   it to the page; the query is not cleared.
 - `Home` / `End` move the caret natively while the list is closed.
 - Arrow keys and `Home` / `End` pressed with Control or Command, and `Home` /
-  `End` pressed with Alt, are left to the browser.
+  `End` pressed with Alt or Shift, are left to the browser.
 - The highlight is cleared when its option becomes disabled, and a parent that
   refuses to open the list leaves no highlight behind.
 - A click on the input opens the list. Focusing the input does not.

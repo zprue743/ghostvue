@@ -125,9 +125,13 @@ cellErrors.value = [
 ]
 ```
 
-Saves can finish out of order. The estimate example above queues saves per
-cell, so the cell always ends with what the server accepted last and a newer
-proposal's error is never overwritten by an older save.
+Accepting a save changes the cell's value, and a changed value
+[discards an open draft](#updates). If someone reopens a cell while its save
+is pending, the finished save would throw away what they are typing. The
+estimate example above avoids that: `editable` returns `false` for a cell
+until its save settles, and the cell shows the text being saved. Other cells
+stay editable, and their drafts survive the reorder. Locking also keeps saves
+for one cell in order, because a second one cannot start early.
 
 ## Lock rows and format values {#locked-rows}
 

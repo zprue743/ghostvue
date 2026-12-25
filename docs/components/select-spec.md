@@ -326,7 +326,8 @@ is not empty.
 - If the focused option unmounts while the list is open, focus moves as in
   multiple mode (S3): the next enabled option, else the previous, else the
   listbox. An option that returns in the same update under a new `key` keeps
-  focus, in both modes.
+  focus, in both modes. From the listbox, the first arrow key lands on the
+  list's tab stop (its first enabled option) instead of stepping past it.
 - `Tab` / `Shift+Tab` from the open list behave as if the list were not in the
   document: focus moves to the tabbable stop after / before the trigger (or to
   the trigger when there is none). A portaled list sits at the end of
@@ -398,7 +399,8 @@ Floating observers and dismiss listeners run only while the listbox is open; con
 stays mounted while closed so option labels remain registered.
 
 Option registration, unregistration, and disabled / `textValue` updates do
-constant work each (one insertion-ordered record map plus the label cache), so
+constant work each (one insertion-ordered record map plus the label cache; the
+cache keeps every label in use and the last 100 others), so
 mounting, filtering, restoring, or reordering _n_ options costs O(_n_)
 bookkeeping, and each option's own state re-evaluates only when that option
 changes. Registry state stays synchronous after every call. Measure with
@@ -785,7 +787,8 @@ The single-value rule extends to every member:
 - `GhostSelectValue` keeps the last registered `textValue` for a member whose
   option has unmounted. A member that never had an option (for example a
   controlled value from the server) renders as the raw value string, as single
-  mode does today.
+  mode does today. So does an unselected option that left the list more than
+  100 removed options ago. Selected and `defaultValue` labels are never dropped.
 - When the option mounts again it shows `aria-selected="true"` without an
   emit.
 - Reordering options changes keyboard order only. Model order, value text, and

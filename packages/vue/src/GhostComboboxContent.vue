@@ -29,6 +29,7 @@ import {
 } from './ghost-combobox'
 import { fitAvailableHeight } from './fit-available-height'
 import { isFocusable } from './get-tabbable-elements'
+import { createRegistrationOwner } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloatingWithMiddleware } from './use-floating'
@@ -84,6 +85,8 @@ const contentId = computed(() => {
     : context.defaultContentId.value
 })
 
+const owner = createRegistrationOwner(context)
+owner.claim('content')
 watch(
   contentId,
   (id) => {
@@ -91,10 +94,6 @@ watch(
   },
   { immediate: true },
 )
-
-onUnmounted(() => {
-  context.setContentId(null)
-})
 
 /** The option Enter would pick. DOM focus stays in the input. */
 function activeOption(surface: HTMLElement): HTMLElement | null {
@@ -144,18 +143,18 @@ watch(
 
 const shouldRestoreFocus = shallowRef(true)
 
-function hasFocusableAncestor(target: EventTarget | null): boolean {
+/** Whether `target`, or an ancestor inside `root`, can take focus. */
+function hasFocusableAncestor(
+  target: EventTarget | null,
+  root: Element = document.body,
+): boolean {
   let current: Element | null =
     target instanceof Element
       ? target
       : target instanceof Node
         ? target.parentElement
         : null
-  while (
-    current &&
-    current !== document.body &&
-    current !== document.documentElement
-  ) {
+  while (current && current !== document.body && root.contains(current)) {
     if (current instanceof HTMLElement && isFocusable(current)) {
       return true
     }
@@ -176,18 +175,9 @@ function hasFocusableAncestor(target: EventTarget | null): boolean {
  */
 function handleContentMouseDown(event: MouseEvent): void {
   const root = context.contentElement.value
-  let current: Element | null =
-    event.target instanceof Element ? event.target : null
-  while (current && root?.contains(current)) {
-    if (current instanceof HTMLElement && isFocusable(current)) {
-      return
-    }
-    if (current === root) {
-      break
-    }
-    current = current.parentElement
+  if (!root || !hasFocusableAncestor(event.target, root)) {
+    event.preventDefault()
   }
-  event.preventDefault()
 }
 
 useDismissableLayer(contentElement, {
@@ -243,43 +233,28 @@ useFocusScope(focusTarget, {
 })
 
 watch(
-  () => resolveComboboxHtmlElement(hostRef.value),
-  (el) => {
+  [() => resolveComboboxHtmlElement(hostRef.value), listboxRef],
+  ([el, listbox]) => {
     context.setContentElement(el)
-  },
-  { flush: 'post' },
-)
-
-watch(
-  listboxRef,
-  (el) => {
-    context.setListboxElement(el)
+    context.setListboxElement(listbox)
   },
   { flush: 'post' },
 )
 
 onUnmounted(() => {
-  context.setContentElement(null)
-  context.setListboxElement(null)
+  // Replacement content may already have registered.
+  if (owner.release('content')) {
+    context.setContentId(null)
+    context.setContentElement(null)
+    context.setListboxElement(null)
+  }
 })
 
 const contentAttrs = computed(() => {
   const open = isOpen.value
-  const rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    if (
-      key !== 'id' &&
-      key !== 'class' &&
-      key !== 'style' &&
-      key !== 'role' &&
-      key !== 'hidden'
-    ) {
-      rest[key] = value
-    }
-  }
 
   return {
-    ...rest,
+    ...attrs,
     id: contentId.value,
     role: attrs['role'] ?? 'presentation',
     // Library class first so consumer class bindings (string, array, object)
