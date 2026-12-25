@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostDataTableTable",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "GhostDataTableTable fixture.",
+  "summary": "GhostDataTableTable fixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "dynamicSlots": [
+    {
+      "pattern": "${column.id}",
+      "source": "columns[].id",
+      "inheritedFrom": "GhostDataTable",
+      "props": [
+        {
+          "name": "value",
+          "type": "TValue",
+          "description": "Value of the cell."
+        }
+      ],
+      "description": "Content of one column's cells."
+    }
+  ]
+}

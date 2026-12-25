@@ -28,6 +28,8 @@
     --_ghost-switch-thumb-size: calc(
       var(--_ghost-switch-size) - var(--_ghost-switch-inset) * 2
     );
+    /* Track width less the thumb and both insets. */
+    --_ghost-switch-travel: calc(var(--_ghost-switch-size) * 0.8);
 
     align-items: center;
     appearance: none;
@@ -93,11 +95,21 @@
     /* Centered rather than offset from the top, so a forced-colors border
        on the track cannot push the thumb off center. */
     inset-block: 0;
-    inset-inline-start: var(--_ghost-switch-inset);
+    /* Physical, like the translate below, so a direction that no `dir`
+       announces still keeps the thumb inside the track. */
+    left: calc(var(--_ghost-switch-inset) * (1 - var(--_ghost-switch-auto, 0)));
     margin-block: auto;
+    margin-inline: calc(
+        var(--_ghost-switch-inset) * var(--_ghost-switch-auto, 0)
+      )
+      auto;
     position: absolute;
-    transition: inset-inline-start var(--ghost-action-duration)
+    right: var(--_ghost-switch-right, auto);
+    transition: translate var(--ghost-action-duration)
       var(--ghost-motion-easing-standard);
+    translate: calc(
+      var(--_ghost-switch-travel) * var(--_ghost-switch-off-end, 0)
+    );
     z-index: 1;
   }
 
@@ -114,9 +126,41 @@
     .ghost-theme .ghost-switch[data-state='checked'] [data-part='thumb'],
     .ghost-themed-scope .ghost-switch[data-state='checked'] [data-part='thumb']
   ) {
-    inset-inline-start: calc(
-      100% - var(--_ghost-switch-thumb-size) - var(--_ghost-switch-inset)
+    margin-inline-start: calc(
+      (var(--_ghost-switch-inset) + var(--_ghost-switch-travel)) *
+        var(--_ghost-switch-auto, 0)
     );
+    translate: calc(
+      var(--_ghost-switch-travel) * var(--_ghost-switch-on-end, 1)
+    );
+  }
+
+  /*
+   * How far along the track off and on are: 0 is the left end, 1 the right.
+   * The nearest `dir` ancestor decides (see ghost-data-table.css). `dir="auto"`
+   * can't be read here, because Vite's default CSS minifier lowers `:dir()` to
+   * a `:lang()` list. There the thumb box is held at both ends, so a logical
+   * margin places it: on the correct end, but without the slide.
+   */
+  :where([dir='ltr' i]) {
+    --_ghost-switch-auto: 0;
+    --_ghost-switch-off-end: 0;
+    --_ghost-switch-on-end: 1;
+    --_ghost-switch-right: auto;
+  }
+
+  :where([dir='rtl' i]) {
+    --_ghost-switch-auto: 0;
+    --_ghost-switch-off-end: 1;
+    --_ghost-switch-on-end: 0;
+    --_ghost-switch-right: auto;
+  }
+
+  :where([dir='auto' i]) {
+    --_ghost-switch-auto: 1;
+    --_ghost-switch-off-end: 0;
+    --_ghost-switch-on-end: 0;
+    --_ghost-switch-right: 0;
   }
 
   :where(
@@ -257,6 +301,13 @@
     ) {
       transition: none;
     }
+
+    :where(
+      .ghost-theme .ghost-switch [data-part='track'],
+      .ghost-themed-scope .ghost-switch [data-part='track']
+    )::after {
+      transition: none;
+    }
   }
 
   @media (forced-colors: active) {
@@ -266,6 +317,10 @@
     ) {
       --_ghost-switch-fill: none;
       --_ghost-switch-layer: 0;
+      /* The border below narrows the box the thumb travels in. */
+      --_ghost-switch-travel: calc(
+        var(--_ghost-switch-size) * 0.8 - var(--ghost-border-hairline-width) * 2
+      );
 
       background-color: ButtonFace;
       background-image: none;

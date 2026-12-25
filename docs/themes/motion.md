@@ -87,7 +87,8 @@ becomes `1`, so the same rule fades without moving. Fade duration stays 80ms
 so the state change is still visible.
 
 Breadcrumb, CodeBlock, Input, Link, RadioGroup, Tabs, and ToggleGroup go
-further: their color, border, and focus ring changes happen at once.
+further: their color, border, and focus ring changes happen at once. So do the
+Switch track, hover layer, and thumb, and the Checkbox box and check.
 
 ## Overlay entry and exit
 

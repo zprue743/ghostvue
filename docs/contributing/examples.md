@@ -118,12 +118,16 @@ example's file name (for example `themed.vue`) on the left and Copy on the
 right, with the same size, position and focus ring. The fence's own copy icon
 and language label are hidden, so each example has one Copy.
 
-The [`GhostExample` adapter](https://github.com/zprue743/ghostvue/blob/master/apps/docs/.vitepress/theme/GhostExample.vue)
-loads the raw SFC for **Copy**.
-[`DemoPreview`](https://github.com/zprue743/ghostvue/blob/master/apps/docs/.vitepress/theme/DemoPreview.vue) writes that
-original source with a trailing newline, not the highlighted text, and reports
-success or failure in a polite live region. Without a usable clipboard it
-selects the source for a manual copy.
+**Copy** writes the text of that highlighted code, plus the file's trailing
+newline. The page already holds the whole file, so no other copy of it is
+downloaded. [`DemoPreview`](https://github.com/zprue743/ghostvue/blob/master/apps/docs/.vitepress/theme/DemoPreview.vue)
+reports success or failure in a polite live region. Without a usable clipboard
+it selects the source for a manual copy.
+
+Do not import example source into the docs theme. Every page loads the theme, so
+the text of every example would load with it. `tests/e2e/docs-startup.spec.ts`
+fails when that happens or when a page's startup JavaScript passes its budget.
+It also compares each rendered example with its file.
 
 The **Width** disclosure reveals a "Preview width" band with Auto, 320, 480 and
 768 presets and a range. It narrows the canvas only, capped at the width the

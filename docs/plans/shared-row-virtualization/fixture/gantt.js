@@ -193,6 +193,11 @@ export function mountGantt(root, params) {
   rowWindow.setPinned(activeId)
   rowWindow.render()
   return {
+    /** Changes the Task column's width, which wraps every label again. */
+    resizeTitles(width) {
+      viewport.style.setProperty('--title-width', `${String(width)}px`)
+      rowWindow.resized()
+    },
     rowWindow,
     describe: { count, estimate: 32, overscan: 5, dayWidth },
     placeRow: (id, offset) => {

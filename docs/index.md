@@ -3,6 +3,14 @@ layout: GhostLanding
 sidebar: false
 ---
 
+<script setup>
+// The `layout` named above. Only this page loads it: see
+// apps/docs/.vitepress/theme/home-layout.ts.
+import GhostLanding from '../apps/docs/.vitepress/theme/GhostLanding.vue'
+
+defineOptions({ components: { GhostLanding } })
+</script>
+
 # Vue-first, headless-first UI.
 
 Unstyled, accessible Vue 3 primitives in `@ghostvue/vue`. Optional,

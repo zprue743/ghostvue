@@ -223,11 +223,12 @@ export async function createDocsOnlyToolEnvironment(repositoryRoot) {
  *   repositoryRoot: string
  *   ensureBuilt?: boolean
  *   timeoutMs?: number
+ *   onResponse?: (frame: import('./mcp-client.d.ts').McpResponseFrame) => void
  * }} options
  * @returns {Promise<import('./mcp-client.d.ts').EvalToolEnvironment>}
  */
 export async function createMcpToolEnvironment(options) {
-  const { repositoryRoot, ensureBuilt = true, timeoutMs = 30_000 } = options
+  const { repositoryRoot, ensureBuilt = true, timeoutMs, onResponse } = options
   const mcpDir = join(repositoryRoot, 'packages', 'mcp')
   const binPath = join(mcpDir, 'dist', 'bin.js')
   const bundlePath = join(mcpDir, 'dist', 'assets', 'bundle.json')
@@ -272,7 +273,74 @@ export async function createMcpToolEnvironment(options) {
     stderr += chunk
   })
 
-  /** @type {Map<number, { resolve: (value: Record<string, unknown>) => void, reject: (error: Error) => void }>} */
+  const connection = openMcpConnection({
+    input: child.stdout,
+    output: child.stdin,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+    ...(onResponse ? { onResponse } : {}),
+  })
+  child.on('error', connection.fail)
+  child.on('close', (code) => {
+    connection.fail(
+      new Error(
+        `ghostvue-mcp exited unexpectedly with code ${String(code)}:\n${stderr}`,
+      ),
+    )
+  })
+
+  try {
+    return await initializeToolEnvironment(
+      connection,
+      pages.length,
+      async () => {
+        child.stdin.end()
+        const exited = new Promise((resolve) => {
+          if (child.exitCode !== null) resolve(undefined)
+          else child.once('exit', resolve)
+        })
+        const timer = setTimeout(() => child.kill('SIGKILL'), 5_000)
+        await exited
+        clearTimeout(timer)
+      },
+    )
+  } catch (error) {
+    child.kill('SIGKILL')
+    throw error
+  }
+}
+
+/**
+ * The same environment over streams the caller already connected to a server,
+ * such as the source server in a test that must not need a package build.
+ *
+ * @param {{
+ *   input: import('node:stream').Readable
+ *   output: import('node:stream').Writable
+ *   onResponse?: (frame: import('./mcp-client.d.ts').McpResponseFrame) => void
+ * }} options
+ * @returns {Promise<import('./mcp-client.d.ts').EvalToolEnvironment>}
+ */
+export async function connectMcpToolEnvironment(options) {
+  const connection = openMcpConnection(options)
+  return initializeToolEnvironment(connection, 0, async () => {
+    options.output.end()
+  })
+}
+
+/**
+ * JSON-RPC over newline-delimited frames, as MCP's stdio transport sends them.
+ *
+ * @param {{
+ *   input: import('node:stream').Readable
+ *   output: import('node:stream').Writable
+ *   timeoutMs?: number
+ *   onResponse?: (frame: import('./mcp-client.d.ts').McpResponseFrame) => void
+ * }} options
+ */
+function openMcpConnection(options) {
+  const { input, output, timeoutMs = 30_000, onResponse } = options
+
+  /** @type {Map<number, { method: string, resolve: (value: Record<string, unknown>) => void, reject: (error: Error) => void }>} */
   const pending = new Map()
   const failAll = (/** @type {Error} */ error) => {
     for (const entry of pending.values()) {
@@ -281,18 +349,7 @@ export async function createMcpToolEnvironment(options) {
     pending.clear()
   }
 
-  child.on('error', failAll)
-  child.on('close', (code) => {
-    if (pending.size > 0) {
-      failAll(
-        new Error(
-          `ghostvue-mcp exited unexpectedly with code ${String(code)}:\n${stderr}`,
-        ),
-      )
-    }
-  })
-
-  createInterface({ input: child.stdout }).on('line', (line) => {
+  createInterface({ input }).on('line', (line) => {
     if (!line.trim()) return
     /** @type {Record<string, unknown>} */
     let message
@@ -304,8 +361,11 @@ export async function createMcpToolEnvironment(options) {
     }
     const id = message.id
     if (typeof id !== 'number') return
-    pending.get(id)?.resolve(message)
+    const entry = pending.get(id)
+    if (!entry) return
     pending.delete(id)
+    onResponse?.({ method: entry.method, frame: line })
+    entry.resolve(message)
   })
 
   let nextId = 1
@@ -324,6 +384,7 @@ export async function createMcpToolEnvironment(options) {
         )
       }, timeoutMs)
       pending.set(id, {
+        method,
         resolve: (value) => {
           clearTimeout(timer)
           resolve(value)
@@ -333,11 +394,33 @@ export async function createMcpToolEnvironment(options) {
           reject(error)
         },
       })
-      child.stdin.write(
+      output.write(
         `${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`,
       )
     })
   }
+
+  return {
+    request,
+    fail: failAll,
+    notify(/** @type {string} */ method) {
+      output.write(`${JSON.stringify({ jsonrpc: '2.0', method })}\n`)
+    },
+  }
+}
+
+/**
+ * @param {ReturnType<typeof openMcpConnection>} connection
+ * @param {number} docsCorpusPageCount
+ * @param {() => Promise<void>} close
+ * @returns {Promise<import('./mcp-client.d.ts').EvalToolEnvironment>}
+ */
+async function initializeToolEnvironment(
+  connection,
+  docsCorpusPageCount,
+  close,
+) {
+  const { request, notify } = connection
 
   /** @param {Record<string, unknown>} response */
   const unwrap = (response) => {
@@ -347,108 +430,92 @@ export async function createMcpToolEnvironment(options) {
     return /** @type {Record<string, unknown>} */ (response.result)
   }
 
-  try {
-    unwrap(
-      await request('initialize', {
-        protocolVersion: PROTOCOL_VERSION,
-        capabilities: {},
-        clientInfo: { name: 'ghostvue-eval-harness', version: '1.0.0' },
-      }),
-    )
-    child.stdin.write(
-      `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`,
-    )
+  unwrap(
+    await request('initialize', {
+      protocolVersion: PROTOCOL_VERSION,
+      capabilities: {},
+      clientInfo: { name: 'ghostvue-eval-harness', version: '1.0.0' },
+    }),
+  )
+  notify('notifications/initialized')
 
-    const listed = unwrap(await request('tools/list'))
-    const rawTools =
-      /** @type {{ name: string, description?: string, inputSchema?: Record<string, unknown> }[]} */ (
-        listed.tools ?? []
+  const listed = unwrap(await request('tools/list'))
+  const rawTools =
+    /** @type {{ name: string, description?: string, inputSchema?: Record<string, unknown> }[]} */ (
+      listed.tools ?? []
+    )
+  const tools = rawTools.map((tool) => ({
+    name: tool.name,
+    description: tool.description ?? '',
+    inputSchema: tool.inputSchema ?? { type: 'object', properties: {} },
+  }))
+
+  // Probe list_components once so we capture the live server stamp.
+  const probe = unwrap(
+    await request('tools/call', {
+      name: 'list_components',
+      arguments: { limit: 1 },
+    }),
+  )
+  const structured = /** @type {Record<string, unknown> | undefined} */ (
+    probe.structuredContent
+  )
+  const stampRaw = /** @type {Record<string, unknown> | undefined} */ (
+    structured?.ghostvue
+  )
+  /** @type {import('./types.d.ts').McpStampMetadata | null} */
+  const mcpStamp =
+    stampRaw &&
+    typeof stampRaw.version === 'string' &&
+    typeof stampRaw.assetBundleId === 'string' &&
+    typeof stampRaw.manifestSchemaId === 'string'
+      ? {
+          version: stampRaw.version,
+          assetBundleId: stampRaw.assetBundleId,
+          manifestSchemaId: stampRaw.manifestSchemaId,
+          schemaVersion:
+            typeof structured?.schemaVersion === 'string'
+              ? structured.schemaVersion
+              : '1.0.0',
+        }
+      : null
+
+  return {
+    tools,
+    mcpStamp,
+    docsCorpusPageCount,
+    async callTool(name, args) {
+      const result = unwrap(
+        await request('tools/call', {
+          name,
+          arguments: args,
+        }),
       )
-    const tools = rawTools.map((tool) => ({
-      name: tool.name,
-      description: tool.description ?? '',
-      inputSchema: tool.inputSchema ?? { type: 'object', properties: {} },
-    }))
-
-    // Probe list_components once so we capture the live server stamp.
-    const probe = unwrap(
-      await request('tools/call', {
-        name: 'list_components',
-        arguments: { limit: 1 },
-      }),
-    )
-    const structured = /** @type {Record<string, unknown> | undefined} */ (
-      probe.structuredContent
-    )
-    const stampRaw = /** @type {Record<string, unknown> | undefined} */ (
-      structured?.ghostvue
-    )
-    /** @type {import('./types.d.ts').McpStampMetadata | null} */
-    const mcpStamp =
-      stampRaw &&
-      typeof stampRaw.version === 'string' &&
-      typeof stampRaw.assetBundleId === 'string' &&
-      typeof stampRaw.manifestSchemaId === 'string'
-        ? {
-            version: stampRaw.version,
-            assetBundleId: stampRaw.assetBundleId,
-            manifestSchemaId: stampRaw.manifestSchemaId,
-            schemaVersion:
-              typeof structured?.schemaVersion === 'string'
-                ? structured.schemaVersion
-                : '1.0.0',
-          }
-        : null
-
-    return {
-      tools,
-      mcpStamp,
-      docsCorpusPageCount: pages.length,
-      async callTool(name, args) {
-        const result = unwrap(
-          await request('tools/call', {
-            name,
-            arguments: args,
-          }),
-        )
-        const isError = result.isError === true
-        const payload = result.structuredContent ?? result.content ?? {}
-        const text =
-          typeof payload === 'string' ? payload : JSON.stringify(payload)
-        if (isError) {
-          const textContent = Array.isArray(result.content)
-            ? result.content
-                .map((item) =>
-                  item && typeof item === 'object' && 'text' in item
-                    ? String(item.text)
-                    : '',
-                )
-                .join('\n')
-            : text
-          return {
-            ok: false,
-            content: textContent,
-            error: textContent,
-          }
-        }
+      const isError = result.isError === true
+      const payload = result.structuredContent ?? result.content ?? {}
+      const text =
+        typeof payload === 'string' ? payload : JSON.stringify(payload)
+      if (isError) {
+        const textContent = Array.isArray(result.content)
+          ? result.content
+              .map((item) =>
+                item && typeof item === 'object' && 'text' in item
+                  ? String(item.text)
+                  : '',
+              )
+              .join('\n')
+          : text
         return {
-          ok: true,
-          content: text,
+          ok: false,
+          content: textContent,
+          error: textContent,
         }
-      },
-      async close() {
-        child.stdin.end()
-        const exited = new Promise((resolve) => {
-          if (child.exitCode !== null) resolve(undefined)
-          else child.once('exit', resolve)
-        })
-        const timer = setTimeout(() => child.kill('SIGKILL'), 5_000)
-        await exited
-        clearTimeout(timer)
-      },
-    }
-  } catch (error) {
-    child.kill('SIGKILL')
-    throw error
+      }
+      return {
+        ok: true,
+        content: text,
+      }
+    },
+    close,
   }
 }

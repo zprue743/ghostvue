@@ -1,0 +1,97 @@
+{
+  "schemaVersion": "1.1.0",
+  "scope": "package",
+  "packages": [
+    {
+      "name": "@ghostvue/themes",
+      "version": "0.9.0",
+      "importPaths": ["@ghostvue/themes", "@ghostvue/themes/components"],
+      "exports": ["GhostDatePicker", "GhostForm"]
+    }
+  ],
+  "components": [],
+  "palettes": [
+    "@ghostvue/themes/tokens.css",
+    "@ghostvue/themes/calm.css",
+    "@ghostvue/themes/vibrant.css",
+    "@ghostvue/themes/mono.css"
+  ],
+  "recipes": [
+    {
+      "specifier": "@ghostvue/themes/recipes/button.css",
+      "family": "button",
+      "includedInDefault": true,
+      "scope": "self",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        }
+      ]
+    },
+    {
+      "specifier": "@ghostvue/themes/recipes/calendar.css",
+      "family": "calendar",
+      "includedInDefault": true,
+      "scope": "self",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        }
+      ]
+    },
+    {
+      "specifier": "@ghostvue/themes/recipes/date-picker.css",
+      "family": "date-picker",
+      "includedInDefault": true,
+      "scope": "self",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        },
+        {
+          "specifier": "@ghostvue/themes/recipes/calendar.css"
+        }
+      ]
+    },
+    {
+      "specifier": "@ghostvue/themes/recipes/link.css",
+      "family": "link",
+      "includedInDefault": true,
+      "scope": "self",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        },
+        {
+          "specifier": "@ghostvue/themes/recipes/button.css",
+          "when": "appearance=\"button\""
+        }
+      ]
+    },
+    {
+      "specifier": "@ghostvue/themes/recipes/table.css",
+      "family": "table",
+      "includedInDefault": true,
+      "scope": "self",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        }
+      ]
+    },
+    {
+      "specifier": "@ghostvue/themes/recipes/data-grid.css",
+      "family": "data-grid",
+      "includedInDefault": false,
+      "scope": "host",
+      "requires": [
+        {
+          "specifier": "@ghostvue/themes/base.css"
+        },
+        {
+          "specifier": "@ghostvue/themes/recipes/table.css"
+        }
+      ]
+    }
+  ]
+}

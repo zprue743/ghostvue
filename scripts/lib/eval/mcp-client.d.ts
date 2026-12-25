@@ -1,3 +1,5 @@
+import type { Readable, Writable } from 'node:stream'
+
 import type { McpStampMetadata } from './types.d.ts'
 
 export interface DocsCorpusPage {
@@ -25,6 +27,12 @@ export interface EvalToolEnvironment {
   close(): Promise<void>
 }
 
+/** One JSON-RPC response exactly as the server serialized it. */
+export interface McpResponseFrame {
+  readonly method: string
+  readonly frame: string
+}
+
 export function loadDocsCorpus(
   repositoryRoot: string,
 ): Promise<readonly DocsCorpusPage[]>
@@ -37,4 +45,11 @@ export function createMcpToolEnvironment(options: {
   repositoryRoot: string
   ensureBuilt?: boolean
   timeoutMs?: number
+  onResponse?: (frame: McpResponseFrame) => void
+}): Promise<EvalToolEnvironment>
+
+export function connectMcpToolEnvironment(options: {
+  input: Readable
+  output: Writable
+  onResponse?: (frame: McpResponseFrame) => void
 }): Promise<EvalToolEnvironment>
