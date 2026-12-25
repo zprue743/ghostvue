@@ -154,33 +154,36 @@ function readOwnText(root: HTMLElement): string {
   return text
 }
 
-function register(): () => void {
-  const record: GhostTreeNodeRecord = {
-    value: props.value,
-    parentValue: parentItem?.value.value,
-    getElement: () => element.value,
-    isDisabled: () => props.disabled,
-    isExpandable: () => expandable.value,
-    getTextValue: () => {
-      if (props.textValue !== undefined) {
-        return props.textValue
-      }
-      const root = element.value
-      return root ? readOwnText(root) : ''
-    },
-  }
-  return tree.registerNode(record)
+// Getters, so children follow a parent that changes its value.
+const record: GhostTreeNodeRecord = {
+  get value() {
+    return props.value
+  },
+  get parentValue() {
+    return parentItem?.value.value
+  },
+  getElement: () => element.value,
+  isDisabled: () => props.disabled,
+  isExpandable: () => expandable.value,
+  getTextValue: () => {
+    if (props.textValue !== undefined) {
+      return props.textValue
+    }
+    const root = element.value
+    return root ? readOwnText(root) : ''
+  },
 }
 
 // Registration happens in setup (not onMounted) so the server render and the
 // hydration render see the same registry when computing the tab stop.
-let unregister = register()
+let unregister = tree.registerNode(record)
 
+// The same record again, without unregistering first: the tree then moves the
+// item to its new value instead of treating it as removed.
 watch(
   () => props.value,
   () => {
-    unregister()
-    unregister = register()
+    unregister = tree.registerNode(record)
   },
 )
 

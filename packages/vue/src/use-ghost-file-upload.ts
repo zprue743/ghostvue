@@ -259,9 +259,20 @@ export function useGhostFileUpload(
 
   // ---------------------------------------------------------------- intake
 
+  /**
+   * Also true inside `<fieldset disabled>`. The browser disables the picker
+   * there, but not the dropzone, which is no form control. Read per event: a
+   * fieldset is not reactive.
+   */
+  function ignoresIntake(): boolean {
+    return (
+      isDisabled.value || toValue(options.picker)?.matches(':disabled') === true
+    )
+  }
+
   function addFiles(input: Iterable<File>): void {
     // Scripted calls cannot bypass `disabled`, matching GhostInput.
-    if (isDisabled.value) {
+    if (ignoresIntake()) {
       return
     }
     const incoming = Array.from(input)
@@ -587,7 +598,7 @@ export function useGhostFileUpload(
       return
     }
     event.preventDefault()
-    if (!isDisabled.value) {
+    if (!ignoresIntake()) {
       setDragging(true)
     }
   }
@@ -598,12 +609,12 @@ export function useGhostFileUpload(
     }
     // Cancel even when disabled so a release here never navigates the page.
     event.preventDefault()
+    const ignored = ignoresIntake()
     if (event.dataTransfer) {
-      event.dataTransfer.dropEffect = isDisabled.value ? 'none' : 'copy'
+      event.dataTransfer.dropEffect = ignored ? 'none' : 'copy'
     }
-    if (!isDisabled.value) {
-      setDragging(true)
-    }
+    // Clears the state too when a fieldset was disabled during the drag.
+    setDragging(!ignored)
   }
 
   function onDropzoneDragLeave(event: DragEvent): void {

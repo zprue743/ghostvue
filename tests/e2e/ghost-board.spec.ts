@@ -369,6 +369,41 @@ test.describe('GhostBoard @component:GhostBoard', () => {
     })
   }
 
+  test('a column heading control keeps focus when it reorders the columns @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const region = section.getByRole('region', { name: 'Reference board' })
+    await section.locator('[data-board-heading-controls]').check()
+    const order = () =>
+      region
+        .locator('[data-part="column"]')
+        .evaluateAll((columns) =>
+          columns.map(
+            (element) => (element as HTMLElement).dataset['columnId'] ?? '',
+          ),
+        )
+    expect(await order()).toEqual(['triage', 'todo', 'doing', 'done'])
+
+    // A middle column.
+    const doing = region.getByRole('button', { name: 'Move In progress left' })
+    await doing.focus()
+    await page.keyboard.press('Enter')
+    await expect.poll(order).toEqual(['triage', 'doing', 'todo', 'done'])
+    await expect(doing).toBeFocused()
+
+    // The last column, moved again and again without leaving the button.
+    const done = region.getByRole('button', { name: 'Move Shipped left' })
+    await done.focus()
+    await page.keyboard.press('Enter')
+    await expect.poll(order).toEqual(['triage', 'doing', 'done', 'todo'])
+    await expect(done).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect.poll(order).toEqual(['triage', 'done', 'doing', 'todo'])
+    await expect(done).toBeFocused()
+  })
+
   test('late rejection stays on the card and reopens in the dialog', async ({
     page,
     playgroundUrl,

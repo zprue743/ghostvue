@@ -506,6 +506,71 @@ describe('GhostFileUpload dropzone', () => {
     wrapper.unmount()
   })
 
+  it('ignores drags and drops inside a disabled fieldset', async () => {
+    const disabled = ref(true)
+    const update = vi.fn()
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h('fieldset', { disabled: disabled.value }, [
+              h('legend', 'Attachments'),
+              h(
+                GhostFileUpload,
+                { 'onUpdate:modelValue': update },
+                { default: renderParts },
+              ),
+            ])
+        },
+      }),
+      { attachTo: document.body },
+    )
+    const zone = wrapper.get('[data-part="dropzone"]')
+    const over = dragEvent('dragover')
+    zone.element.dispatchEvent(dragEvent('dragenter'))
+    zone.element.dispatchEvent(over)
+    await nextTick()
+    // Still canceled, so releasing the file here never navigates the page.
+    expect(over.defaultPrevented).toBe(true)
+    expect(
+      (over as Event & { dataTransfer: DataTransfer }).dataTransfer.dropEffect,
+    ).toBe('none')
+    expect(zone.attributes('data-state')).toBeUndefined()
+    const drop = dragEvent('drop', [file('a')])
+    zone.element.dispatchEvent(drop)
+    await nextTick()
+    expect(drop.defaultPrevented).toBe(true)
+    expect(update).not.toHaveBeenCalled()
+
+    disabled.value = false
+    await nextTick()
+    zone.element.dispatchEvent(dragEvent('drop', [file('a')]))
+    await nextTick()
+    expect(update).toHaveBeenCalledOnce()
+  })
+
+  it('accepts drops in the first legend of a disabled fieldset, like native controls', async () => {
+    const update = vi.fn()
+    const wrapper = mount(
+      () =>
+        h('fieldset', { disabled: true }, [
+          h('legend', [
+            h(
+              GhostFileUpload,
+              { 'onUpdate:modelValue': update },
+              { default: renderParts },
+            ),
+          ]),
+        ]),
+      { attachTo: document.body },
+    )
+    wrapper
+      .get('[data-part="dropzone"]')
+      .element.dispatchEvent(dragEvent('drop', [file('a')]))
+    await nextTick()
+    expect(update).toHaveBeenCalledOnce()
+  })
+
   it('opens the picker on non-interactive clicks only', async () => {
     const onClick = vi.fn((event: MouseEvent) => {
       if ((event.target as Element).id === 'veto') event.preventDefault()

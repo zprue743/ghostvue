@@ -1382,6 +1382,70 @@ describe('GhostBoard focus continuity', () => {
       Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
     }
   })
+
+  it('keeps focus on a column heading control that reorders the columns', async () => {
+    const moveLeft = (id: string) => {
+      const next = [...harness.columns.value]
+      const from = next.findIndex((column) => column.id === id)
+      next.splice(from - 1, 0, ...next.splice(from, 1))
+      harness.columns.value = next
+    }
+    const harness = mountBoard({
+      slots: {
+        columnHeading: ({ column }: { column: BoardColumn }) =>
+          h(
+            'button',
+            {
+              type: 'button',
+              'data-shift': column.id,
+              onClick: () => {
+                moveLeft(column.id)
+              },
+            },
+            'Move left',
+          ),
+      },
+    })
+    const ids = harness.columns.value.map((column) => column.id)
+    // A middle column, then the last one.
+    for (const id of [at(ids, 1), at(ids, ids.length - 1)]) {
+      const button = $button(`[data-shift="${id}"]`)
+      const before = harness.columns.value
+      button?.focus()
+      button?.click()
+      await settle()
+      expect(harness.columns.value).not.toEqual(before)
+      expect(document.activeElement).toBe(button)
+    }
+    // Any other order the app supplies.
+    const button = $button(`[data-shift="${at(ids, 0)}"]`)
+    button?.focus()
+    harness.columns.value = [...harness.columns.value].reverse()
+    await settle()
+    expect(document.activeElement).toBe(button)
+  })
+
+  it('leaves focus alone when a focused column heading control goes away or focus moved on', async () => {
+    const harness = mountBoard({
+      slots: {
+        columnHeading: ({ column }: { column: BoardColumn }) =>
+          h('button', { type: 'button', 'data-shift': column.id }, 'Move left'),
+      },
+    })
+    $button('[data-shift="triage"]')?.focus()
+    harness.columns.value = harness.columns.value.filter(
+      (column) => column.id !== 'triage',
+    )
+    await settle()
+    expect(document.activeElement).toBe(document.body)
+
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+    harness.columns.value = [...harness.columns.value].reverse()
+    await settle()
+    expect(document.activeElement).toBe(outside)
+  })
 })
 
 describe('GhostBoard pointer drag', () => {
