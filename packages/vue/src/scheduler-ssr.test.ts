@@ -5,6 +5,12 @@ import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import {
+  sameResource,
+  twoResourceEvents,
+  twoResourceRange,
+  type ResourceEvent,
+} from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
 import type {
   SchedulerEvent,
@@ -163,6 +169,40 @@ describe('GhostScheduler SSR', () => {
       }
     },
   )
+
+  it('renders identical markup with an overlap predicate and event attributes in every runtime time zone', async () => {
+    const renderResources = (view: SchedulerView) =>
+      renderToString(
+        createSSRApp(
+          defineComponent({
+            setup: () => () =>
+              h(GhostScheduler<ResourceEvent>, {
+                'aria-label': 'Telescopes',
+                events: twoResourceEvents(),
+                range: twoResourceRange,
+                timeZone: 'America/Chicago',
+                view,
+                countsAsOverlap: sameResource,
+                eventAttrs: (event: ResourceEvent) => ({
+                  class: `telescope-${event.resource}`,
+                  'data-resource': event.resource,
+                }),
+              }),
+          }),
+        ),
+      )
+    for (const view of ['timeline', 'agenda'] as const) {
+      setTimeZone('America/Los_Angeles')
+      const losAngeles = await renderResources(view)
+      expect(losAngeles.match(/data-resource="south"/g)).toHaveLength(2)
+      expect(losAngeles).toContain('class="telescope-north"')
+      expect(losAngeles).not.toContain('Overlaps South')
+      setTimeZone('Pacific/Kiritimati')
+      expect(await renderResources(view)).toBe(losAngeles)
+      setTimeZone('Pacific/Pago_Pago')
+      expect(await renderResources(view)).toBe(losAngeles)
+    }
+  })
 
   it('renders the clock changes and repeated hours on the server', async () => {
     const spring = await render('spring')

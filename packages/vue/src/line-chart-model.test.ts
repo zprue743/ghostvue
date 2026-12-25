@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { teamSeries, weeks } from '../test-fixtures/line-chart-weekly-closures'
-import type { LineChartSeries } from './ghost-line-chart'
+import type {
+  LineChartReferenceLine,
+  LineChartSeries,
+} from './ghost-line-chart'
 import {
   DEFAULT_GEOMETRY,
   applyMove,
@@ -11,6 +14,8 @@ import {
   indexLineChart,
   insideMarkerBox,
   inspectAt,
+  keepReferenceLines,
+  layoutReferenceLines,
   moveForKey,
   niceStep,
   observationAt,
@@ -341,6 +346,178 @@ describe('placeDirectLabels', () => {
   })
 })
 
+describe('reference lines', () => {
+  const line = (value: number, label = 'Limit'): LineChartReferenceLine => ({
+    value,
+    label,
+  })
+
+  /** Scale and layout at the default 640 × 320 size: region 40–292, data 52–280. */
+  function layoutAt(
+    values: readonly number[],
+    lines: readonly LineChartReferenceLine[],
+    fixedDomain?: readonly [number, number],
+  ) {
+    const height = 320 - 68
+    const scale = computeYScale([values], fixedDomain, height, lines)
+    const frame = createFrame({
+      width: 640,
+      height: 320,
+      geometry: DEFAULT_GEOMETRY,
+      dir: 'ltr',
+      directLabels: true,
+      pointCount: 6,
+      domain: scale.domain,
+    })
+    return { scale, lines: layoutReferenceLines(lines, scale, frame) }
+  }
+
+  /** `[line y, label center]` per line, on a domain of one unit per pixel. */
+  function labelsAt(ys: readonly number[]) {
+    return layoutAt(
+      [],
+      ys.map((y) => line(280 - y)),
+      [0, 228],
+    ).lines.map((entry) => [entry.y, entry.labelY])
+  }
+
+  it('extends the automatic domain over every reference value', () => {
+    expect(layoutAt([0, 6], [line(8)]).scale.domain).toEqual([0, 8])
+    expect(layoutAt([0, 6], [line(-3)]).scale.domain).toEqual([-4, 6])
+    expect(layoutAt([0, 6], [line(-3), line(8)]).scale.domain).toEqual([-4, 8])
+    // A line inside the measured range changes nothing.
+    expect(layoutAt([0, 6], [line(4)]).scale).toEqual(
+      layoutAt([0, 6], []).scale,
+    )
+  })
+
+  it('keeps integer ticks on integer data with a fractional reference value', () => {
+    const { scale, lines } = layoutAt([0, 2], [line(0.8)])
+    expect(scale.ticks).toEqual([0, 1, 2])
+    expect(lines).toHaveLength(1)
+    expect(
+      layoutAt([-2], [line(0.5)]).scale.ticks.every(Number.isInteger),
+    ).toBe(true)
+  })
+
+  it('scales to the reference values alone when nothing but 0 is measured', () => {
+    expect(layoutAt([], [line(8)]).scale.domain).toEqual([0, 8])
+    expect(layoutAt([0, 0, 0, 0], [line(0.005)]).scale.domain).toEqual([
+      0, 0.005,
+    ])
+    expect(layoutAt([], []).scale.domain).toEqual([0, 1])
+  })
+
+  it('keeps a fixed domain and drops only lines outside it', () => {
+    const lines = [line(0), line(5), line(5.01), line(-1), line(2.5)]
+    const fixed = layoutAt([], lines, [0, 5])
+    // The ticks do not change either, though 2.5 and 5.01 are fractional.
+    expect(fixed.scale).toEqual(layoutAt([], [], [0, 5]).scale)
+    expect(fixed.lines.map((entry) => [entry.index, entry.y])).toEqual([
+      [0, 280],
+      [1, 52],
+      [4, 166],
+    ])
+    // An unusable domain is ignored, so every line is drawn.
+    expect(layoutAt([], lines, [5, 0]).lines).toHaveLength(5)
+  })
+
+  it('draws a line whose value rounds past the automatic top tick', () => {
+    // 0.1 + 0.2 is above 0.3, the tick it rounds to.
+    const { scale, lines } = layoutAt([0], [line(0.1 + 0.2)])
+    expect(scale.domain).toEqual([0, 0.3])
+    expect(lines.map((entry) => entry.y)).toEqual([52])
+  })
+
+  it('drops non-finite values and empty labels', () => {
+    const kept = line(8, 'Capacity')
+    expect(
+      keepReferenceLines([
+        line(Number.NaN),
+        line(Infinity),
+        line(4, ' '),
+        kept,
+        line(8, ''),
+        kept,
+      ]),
+    ).toEqual([kept, kept])
+  })
+
+  it('puts a label above its line, or below near the region top', () => {
+    // 4 pixels between the line and a 16-pixel box centered on the label.
+    expect(labelsAt([166])).toEqual([[166, 154]])
+    expect(labelsAt([60])).toEqual([[60, 48]])
+    expect(labelsAt([59])).toEqual([[59, 71]])
+    expect(labelsAt([52])).toEqual([[52, 64]])
+  })
+
+  it('keeps labels of lines 20 pixels apart beside their own lines', () => {
+    expect(labelsAt([140, 160, 180])).toEqual([
+      [140, 128],
+      [160, 148],
+      [180, 168],
+    ])
+  })
+
+  it('keeps the order of two close lines at the region top', () => {
+    const ten = line(10, 'Ten')
+    const nine = line(9, 'Nine')
+    for (const lines of [
+      [ten, nine],
+      [nine, ten],
+    ]) {
+      const placed = layoutAt([], lines, [0, 10]).lines
+      const [first, second] = ['Ten', 'Nine'].map((label) =>
+        placed.find((entry) => entry.label === label),
+      )
+      expect(first?.labelY).toBe(64)
+      expect(first?.y).toBeLessThan(64)
+      expect((second?.labelY ?? 0) - 8).toBeGreaterThan(second?.y ?? 0)
+      expect((second?.labelY ?? 0) - 64).toBeGreaterThanOrEqual(16)
+      // Entries stay in array order.
+      expect(placed.map((entry) => entry.index)).toEqual([0, 1])
+    }
+    // The space above the second line is free, but would swap the labels.
+    expect(labelsAt([59, 61])).toEqual([
+      [59, 71],
+      [61, 87],
+    ])
+  })
+
+  it('moves labels up at the region bottom, inside it and in line order', () => {
+    expect(labelsAt([268, 280])).toEqual([
+      [268, 252],
+      [280, 268],
+    ])
+    // Only as far as needed: the first label is already clear.
+    expect(labelsAt([240, 268, 280])).toEqual([
+      [240, 228],
+      [268, 252],
+      [280, 268],
+    ])
+    expect(labelsAt([280, 280, 280]).map(([, label]) => label)).toEqual([
+      236, 252, 268,
+    ])
+  })
+
+  it('stacks the labels of lines with the same value in array order', () => {
+    expect(labelsAt([166, 166])).toEqual([
+      [166, 154],
+      [166, 178],
+    ])
+  })
+
+  it('writes one and several lines in English', () => {
+    const summarize = defaultLineChartMessages.referenceLineSummary
+    const capacity = { line: line(8, 'Capacity'), valueText: '8' }
+    const minimum = { line: line(2, 'Minimum'), valueText: '2' }
+    expect(summarize([capacity])).toBe('Reference line: Capacity at 8.')
+    expect(summarize([capacity, minimum])).toBe(
+      'Reference lines: Capacity at 8, Minimum at 2.',
+    )
+  })
+})
+
 describe('press resolution', () => {
   it('resolves to the nearest point and the nearest measured series', () => {
     const { frame, centers } = fixtureFrame()
@@ -536,27 +713,45 @@ describe('Tab stop', () => {
     ).toBeUndefined()
   })
 
+  /** Where a key goes from a slot in 2 series × 52 points. */
+  function keyFrom(
+    slot: { seriesIndex: number; pointIndex: number },
+    key: string,
+    { ctrl = false, dir = 'ltr' }: { ctrl?: boolean; dir?: 'ltr' | 'rtl' } = {},
+  ) {
+    const move = moveForKey(key, ctrl, dir)
+    return move && applyMove(slot, move, 2, 52)
+  }
+
   it('maps keys to moves, swapping arrows in RTL', () => {
-    expect(moveForKey('ArrowRight', false, 'ltr')).toBe('next-point')
-    expect(moveForKey('ArrowRight', false, 'rtl')).toBe('previous-point')
-    expect(moveForKey('ArrowLeft', false, 'rtl')).toBe('next-point')
-    expect(moveForKey('Home', true, 'rtl')).toBe('first-slot')
-    expect(moveForKey('End', false, 'ltr')).toBe('last-point')
+    const start = { seriesIndex: 1, pointIndex: 10 }
+    const at = (seriesIndex: number, pointIndex: number) => ({
+      seriesIndex,
+      pointIndex,
+    })
+    expect(keyFrom(start, 'ArrowRight')).toEqual(at(1, 11))
+    expect(keyFrom(start, 'ArrowLeft')).toEqual(at(1, 9))
+    expect(keyFrom(start, 'ArrowRight', { dir: 'rtl' })).toEqual(at(1, 9))
+    expect(keyFrom(start, 'ArrowLeft', { dir: 'rtl' })).toEqual(at(1, 11))
+    expect(keyFrom(start, 'ArrowUp')).toEqual(at(0, 10))
+    expect(keyFrom(at(0, 10), 'ArrowDown')).toEqual(at(1, 10))
+    expect(keyFrom(start, 'Home')).toEqual(at(1, 0))
+    expect(keyFrom(start, 'End', { dir: 'rtl' })).toEqual(at(1, 51))
+    expect(keyFrom(start, 'Home', { ctrl: true, dir: 'rtl' })).toEqual(at(0, 0))
+    expect(keyFrom(at(0, 10), 'End', { ctrl: true })).toEqual(at(1, 51))
     expect(moveForKey(' ', false, 'ltr')).toBeUndefined()
     expect(moveForKey('PageDown', false, 'ltr')).toBeUndefined()
   })
 
   it('stops at edges', () => {
     const start = { seriesIndex: 0, pointIndex: 0 }
-    expect(applyMove(start, 'previous-point', 2, 52)).toEqual(start)
-    expect(applyMove(start, 'previous-series', 2, 52)).toEqual(start)
-    expect(applyMove(start, 'last-slot', 2, 52)).toEqual({
-      seriesIndex: 1,
-      pointIndex: 51,
-    })
-    expect(
-      applyMove({ seriesIndex: 1, pointIndex: 51 }, 'next-series', 2, 52),
-    ).toEqual({ seriesIndex: 1, pointIndex: 51 })
+    for (const key of ['ArrowLeft', 'ArrowUp', 'Home']) {
+      expect(keyFrom(start, key)).toEqual(start)
+    }
+    const end = { seriesIndex: 1, pointIndex: 51 }
+    for (const key of ['ArrowRight', 'ArrowDown', 'End']) {
+      expect(keyFrom(end, key)).toEqual(end)
+    }
   })
 })
 
