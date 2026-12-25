@@ -1,7 +1,7 @@
 # Command line tool: package, detection and write rules
 
-**Status:** Proposed on 2026-12-25. Nothing here is built or published until a
-maintainer approves it.
+**Status:** Approved by @zprue743 on 2026-12-25 as merged in
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not built or published yet.
 
 ## Problem
 

@@ -74,12 +74,12 @@ rules (core-to-Vue layering, cross-package relative imports, and `mcp-no-vue`)
 and the real checker CLI, including manifest validation (`@ghostvue/mcp`
 forbidden dependencies among them) and fixture/build-output exclusions.
 
-### Proposed: a published engine {#proposed-engine}
+### Planned: a published engine {#published-engine}
 
-[ADR 0016](../adr/0016-vue-free-engine.md) proposes to publish `core` as the
-Vue-free engine, and to make `vue` depend on it. It is not accepted, so the graph
-above still applies. Until then the import check has a known gap: it does not
-reject `vue` itself inside `core`.
+[ADR 0016](../adr/0016-vue-free-engine.md) is accepted: `core` will be
+published as the Vue-free engine, and `vue` will depend on it. It is not built
+yet, so the graph above still applies. Until then the import check has a known
+gap: it does not reject `vue` itself inside `core`.
 
 ## Adding a package
 

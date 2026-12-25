@@ -1,7 +1,9 @@
 # ADR 0016: Publish the Vue-free engine as `@ghostvue/core`
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-25
+- Accepted: 2026-12-25 by @zprue743, as merged in
+  [PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not implemented yet.
 - Decision owners: repository maintainers
 
 ## Context

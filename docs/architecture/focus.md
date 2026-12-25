@@ -225,7 +225,8 @@ Drawer resolves its side separately, because its content is portaled; see the
 
 ### Items outside the window of a long list {#windowed-items}
 
-**Status:** proposed on 2026-12-25, not adopted.
+**Status:** approved by @zprue743 on 2026-12-25 as merged in
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098).
 
 A list that keeps only part of its items in the DOM must not lose keyboard focus
 when the reader scrolls or the data changes. The
