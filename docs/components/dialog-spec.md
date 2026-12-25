@@ -206,6 +206,9 @@ Renders only when both `open` and `modal` are `true`.
   their own CSS exit motion runs (content also `inert` and both
   `pointer-events: none`), then unmount
   ([presence spec](/specs/presence#state-model)).
+- Modals that open in the same update never make each other unusable: the
+  innermost, or the last of unrelated ones, stays interactive, and the ones
+  below it are `inert` until it closes.
 - `data-state="open" | "closed"` is set on `GhostDialogTrigger`,
   `GhostDialogOverlay`, and `GhostDialogContent`.
 

@@ -1653,6 +1653,10 @@ describe('GhostDialog stacking', () => {
     )
   }
 
+  function isInert(name: string): boolean {
+    return queryHtml(`[data-testid="${name}"]`).hasAttribute('inert')
+  }
+
   it('keeps the backdrop under a dialog that the app opens in its mounted hook', async () => {
     mountAttached(
       defineComponent({
@@ -1675,5 +1679,70 @@ describe('GhostDialog stacking', () => {
       'inner-overlay',
       'inner',
     ])
+  })
+
+  it.each([true, false])(
+    'keeps the innermost of nested dialogs that open together interactive (on the first render: %s)',
+    async (initial) => {
+      const open = ref(initial)
+      mountAttached(
+        defineComponent({
+          setup: () => () =>
+            modal(
+              'outer',
+              {
+                open: open.value,
+                'onUpdate:open': (next: boolean) => (open.value = next),
+              },
+              () => [
+                h('button', 'outer'),
+                modal('middle', { defaultOpen: true }, () => [
+                  h('button', 'middle'),
+                  modal('inner', { defaultOpen: true }),
+                ]),
+              ],
+            ),
+        }),
+      )
+      open.value = true
+      await flushPromises()
+      expect(stack()).toEqual([
+        'outer-overlay',
+        'outer',
+        'middle-overlay',
+        'middle',
+        'inner-overlay',
+        'inner',
+      ])
+      for (const name of ['inner', 'middle', 'outer']) {
+        expect(isInert(name)).toBe(false)
+        expect(isInert(`${name}-overlay`)).toBe(false)
+        expect(document.activeElement?.textContent).toBe(name)
+        pressKey('Escape')
+        await flushPromises()
+      }
+      expect(document.querySelector('[inert]')).toBeNull()
+    },
+  )
+
+  it('keeps the last of two unrelated dialogs that mount open interactive', async () => {
+    mountAttached(
+      defineComponent({
+        setup: () => () => [
+          modal('first', { defaultOpen: true }),
+          modal('second', { defaultOpen: true }),
+        ],
+      }),
+    )
+    await flushPromises()
+    expect(isInert('first')).toBe(true)
+    expect(isInert('second')).toBe(false)
+    expect(document.activeElement?.textContent).toBe('second')
+    pressKey('Escape')
+    await flushPromises()
+    expect(isInert('first')).toBe(false)
+    pressKey('Escape')
+    await flushPromises()
+    expect(document.querySelector('[inert]')).toBeNull()
   })
 })
