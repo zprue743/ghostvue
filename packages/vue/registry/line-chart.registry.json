@@ -11,13 +11,19 @@
   },
   "vueBarrel": [
     "export { default as GhostLineChart } from './GhostLineChart.vue'",
-    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
+    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
   ],
   "examples": [
     {
       "id": "line-chart/read-only",
       "title": "Read-only chart with a gap and a zero",
       "description": "Two series over twelve weeks with one Tab stop. Arrow keys read each value, a missing week is a visible gap that says \"No data\", a measured zero sits on the baseline, and the exact values are one button away.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/limit-line",
+      "title": "Limit line",
+      "description": "The two-series chart with a labelled reference line at the weekly capacity. The line is drawn behind the data, is not in the legend or the keyboard path, and is stated once in the chart summary and in the table caption.",
       "layer": "headless"
     },
     {

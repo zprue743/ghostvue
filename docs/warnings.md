@@ -707,6 +707,22 @@ GhostLineChart yDomain [{low}, {high}] is not two finite numbers with the first 
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST117
+
+**Warning:** GhostLineChart reference line dropped
+
+GhostLineChart referenceLines[{position}] has {problem}, so it is dropped: the line is not drawn and is not in the summary or the table caption.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
+## GHOST118
+
+**Warning:** GhostLineChart reference line outside yDomain
+
+GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {high}], so it is not drawn; the summary and the table caption still state it. Only the first such line is reported.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122

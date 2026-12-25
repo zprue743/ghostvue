@@ -635,6 +635,20 @@ export const ghostCodes = {
       'GhostLineChart yDomain [{low}, {high}] is not two finite numbers with the first below the second, so the automatic domain is used.',
     relatedDocs: './components/line-chart.md',
   },
+  GHOST117: {
+    level: 'warn',
+    title: 'GhostLineChart reference line dropped',
+    message:
+      'GhostLineChart referenceLines[{position}] has {problem}, so it is dropped: the line is not drawn and is not in the summary or the table caption.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST118: {
+    level: 'warn',
+    title: 'GhostLineChart reference line outside yDomain',
+    message:
+      'GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {high}], so it is not drawn; the summary and the table caption still state it. Only the first such line is reported.',
+    relatedDocs: './components/line-chart.md',
+  },
   // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',
