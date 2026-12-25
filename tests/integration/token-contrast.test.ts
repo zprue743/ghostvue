@@ -296,7 +296,7 @@ describe('semantic contrast gate', () => {
     }
   })
 
-  it('meets dark-mode 3:1 non-text contrast for unchecked Switch and Slider tracks across all themes', async () => {
+  it('meets 3:1 non-text contrast for the unchecked Switch in both modes and for the dark Slider track across all themes', async () => {
     const switchCss = readFileSync(
       resolve(process.cwd(), 'packages/themes/src/ghost-switch.css'),
       'utf8',
@@ -309,11 +309,16 @@ describe('semantic contrast gate', () => {
       /--_ghost-switch-track:\s*var\((--ghost-[a-z0-9-]+)\)/.exec(
         switchCss,
       )?.[1]
+    const switchThumbVar =
+      /--_ghost-switch-thumb:\s*var\((--ghost-[a-z0-9-]+)\)/.exec(
+        switchCss,
+      )?.[1]
     const sliderTrackVar =
       /--_ghost-slider-track:\s*var\((--ghost-[a-z0-9-]+)\)/.exec(
         sliderCss,
       )?.[1]
     expect(switchTrackVar).toBeTruthy()
+    expect(switchThumbVar).toBeTruthy()
     expect(sliderTrackVar).toBeTruthy()
 
     const defaultCompiled = await compileThemeTokens(tokensDir)
@@ -326,21 +331,32 @@ describe('semantic contrast gate', () => {
     ]
 
     for (const catalog of catalogs) {
-      const byCssVar = new Map(
-        catalog.tokens.map((token) => [token.cssVar, token.value.dark]),
-      )
+      const valuesFor = (mode: 'light' | 'dark') =>
+        new Map(
+          catalog.tokens.map((token) => [token.cssVar, token.value[mode]]),
+        )
+      for (const mode of ['light', 'dark'] as const) {
+        const values = valuesFor(mode)
+        const track = values.get(switchTrackVar ?? '') ?? ''
+        // The page around the track, and the thumb inside it.
+        for (const adjacentVar of ['--ghost-surface-bg', switchThumbVar]) {
+          const adjacent = values.get(adjacentVar ?? '') ?? ''
+          expect(track).toMatch(/^#[0-9a-f]{6}$/i)
+          expect(adjacent).toMatch(/^#[0-9a-f]{6}$/i)
+          expect(
+            wcagContrastRatio(track, adjacent),
+            `${catalog.name} ${mode} unchecked Switch track vs ${String(adjacentVar)}`,
+          ).toBeGreaterThanOrEqual(3)
+        }
+      }
+
+      const byCssVar = valuesFor('dark')
       const surfaceBg = byCssVar.get('--ghost-surface-bg') ?? ''
-      const switchTrack = byCssVar.get(switchTrackVar ?? '') ?? ''
       const sliderTrack = byCssVar.get(sliderTrackVar ?? '') ?? ''
 
       expect(surfaceBg).toMatch(/^#[0-9a-f]{6}$/i)
-      expect(switchTrack).toMatch(/^#[0-9a-f]{6}$/i)
       expect(sliderTrack).toMatch(/^#[0-9a-f]{6}$/i)
 
-      expect(
-        wcagContrastRatio(switchTrack, surfaceBg),
-        `${catalog.name} unchecked Switch track vs surface.bg`,
-      ).toBeGreaterThanOrEqual(3)
       expect(
         wcagContrastRatio(sliderTrack, surfaceBg),
         `${catalog.name} Slider track vs surface.bg`,

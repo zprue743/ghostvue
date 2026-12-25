@@ -19,7 +19,9 @@
       var(--_ghost-switch-font) * var(--_ghost-switch-ratio)
     );
     --_ghost-switch-inset: calc(var(--_ghost-switch-size) * 0.1);
-    --_ghost-switch-track: var(--ghost-border-default);
+    /* The off track is the only thing that shows where the control is, so it
+       needs the 3:1 non-text minimum against the canvas and the thumb. */
+    --_ghost-switch-track: var(--ghost-border-strong);
     --_ghost-switch-thumb: var(--ghost-surface-bg);
     --_ghost-switch-fill: none;
     --_ghost-switch-layer: 0;
