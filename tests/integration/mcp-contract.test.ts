@@ -4,8 +4,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import limits from '../../packages/mcp/test/contract/response-limits.json'
 import outputSchemas from '../../packages/mcp/test/contract/output-schemas-1.0.0.json'
+import { readDocsPages } from '../../packages/mcp/src/docs-corpus'
 import { toErrorResult } from '../../packages/mcp/src/errors'
 import {
+  COMPACT_TOOLS,
   checkContractMatrix,
   checkResponseLimits,
   type CallMcpTool,
@@ -28,10 +30,14 @@ const stamp = {
 }
 
 let bundle: RepositoryMcpBundle
+let docsLinks: readonly string[]
 
 beforeAll(async () => {
-  bundle = await createRepositoryMcpBundle(process.cwd())
-})
+  bundle = await createRepositoryMcpBundle(process.cwd(), { docs: true })
+  docsLinks = (await readDocsPages(bundle.assetsDirectory)).map(
+    ({ link }) => link,
+  )
+}, 60_000)
 
 afterAll(async () => {
   await bundle.dispose()
@@ -58,7 +64,11 @@ function changing(
 
 describe('checkResponseLimits', () => {
   it('finds every answer within its limit', async () => {
-    const { problems, measured } = await checkResponseLimits(call, limits)
+    const { problems, measured } = await checkResponseLimits(
+      call,
+      limits,
+      docsLinks,
+    )
 
     expect(problems).toEqual([])
     expect(Object.keys(measured).sort()).toEqual(
@@ -67,7 +77,8 @@ describe('checkResponseLimits', () => {
     for (const { count } of Object.values(measured)) {
       expect(count).toBeGreaterThan(0)
     }
-    // Every example is read by id, not a sample.
+    // Every page is read to its end, and every example by id, not a sample.
+    expect(measured['get_doc']?.count).toBeGreaterThan(docsLinks.length)
     expect(measured['get_examples source allowance']?.count).toBeGreaterThan(
       400,
     )
@@ -81,6 +92,7 @@ describe('checkResponseLimits', () => {
         (payload) => ({ ...payload, note: 'x'.repeat(5000) }),
       ),
       limits,
+      docsLinks,
     )
 
     expect(problems).toEqual([
@@ -91,12 +103,16 @@ describe('checkResponseLimits', () => {
   }, 60_000)
 
   it('measures the whole result with its text block', async () => {
-    const { problems } = await checkResponseLimits(async (name, args) => {
-      const result = await call(name, args)
-      return args['component'] === 'GhostSelect'
-        ? { ...result, content: [{ type: 'text', text: 'x'.repeat(9300) }] }
-        : result
-    }, limits)
+    const { problems } = await checkResponseLimits(
+      async (name, args) => {
+        const result = await call(name, args)
+        return args['component'] === 'GhostSelect'
+          ? { ...result, content: [{ type: 'text', text: 'x'.repeat(9300) }] }
+          : result
+      },
+      limits,
+      docsLinks,
+    )
 
     expect(problems).toEqual([
       expect.stringMatching(
@@ -106,17 +122,21 @@ describe('checkResponseLimits', () => {
   }, 60_000)
 
   it('fails for a limit without a measurement', async () => {
-    const { problems } = await checkResponseLimits(call, {
-      ...limits,
-      responses: { ...limits.responses, 'get_nothing page': 10 },
-    })
+    const { problems } = await checkResponseLimits(
+      call,
+      {
+        ...limits,
+        responses: { ...limits.responses, 'get_nothing page': 10 },
+      },
+      docsLinks,
+    )
 
     expect(problems).toEqual(['"get_nothing page" has a limit but no request.'])
   }, 60_000)
 })
 
 describe('checkContractMatrix', () => {
-  const options = { outputSchemas, tools: ['get_examples'] }
+  const options = { outputSchemas, tools: COMPACT_TOOLS }
 
   it('passes every case', async () => {
     const { problems, passed } = await checkContractMatrix(call, options)
@@ -132,7 +152,7 @@ describe('checkContractMatrix', () => {
   it('notices a 1.0.0 field missing from a full answer', async () => {
     const { problems } = await checkContractMatrix(
       changing(
-        (_name, args) => args['detail'] === 'full',
+        (name, args) => name === 'get_examples' && args['detail'] === 'full',
         (payload) =>
           Object.fromEntries(
             Object.entries(payload).filter(([key]) => key !== 'nextCursor'),
@@ -150,7 +170,7 @@ describe('checkContractMatrix', () => {
   it('notices a compact answer that still claims contract 1', async () => {
     const { problems } = await checkContractMatrix(
       changing(
-        (_name, args) => args['detail'] === undefined,
+        (name, args) => name === 'get_examples' && args['detail'] === undefined,
         (payload) => ({ ...payload, schemaVersion: '1.1.0' }),
       ),
       options,

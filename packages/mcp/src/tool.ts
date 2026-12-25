@@ -192,8 +192,14 @@ export function defineTool<
     log: DiagnosticLog,
   ): Promise<CallToolResult> {
     const { version } = context.stamp
-    const fail = (code: ToolErrorCode, message: string) =>
-      toErrorResult(createErrorEnvelope(code, message, name, version))
+    const fail = (
+      code: ToolErrorCode,
+      message: string,
+      suggestions?: readonly string[],
+    ) =>
+      toErrorResult(
+        createErrorEnvelope(code, message, name, version, suggestions),
+      )
 
     const { guard, rest } = splitGuard(args)
     const expected = expectedGhostvueVersionSchema.safeParse(guard)
@@ -223,7 +229,7 @@ export function defineTool<
       success = await definition.handler(input.data, context)
     } catch (error) {
       if (error instanceof GhostvueToolError) {
-        return fail(error.code, error.message)
+        return fail(error.code, error.message, error.suggestions)
       }
       log(`${name} failed: ${describeError(error)}`)
       return fail('INTERNAL', internalErrorMessage(name))

@@ -8,16 +8,24 @@ import {
   writeAssetBundle,
 } from '../../packages/mcp/scripts/lib/asset-bundle.js'
 import { createComponentTools } from '../../packages/mcp/src/components'
+import { createGetDocTool } from '../../packages/mcp/src/get-doc'
 import { createGetExamplesTool } from '../../packages/mcp/src/get-examples'
+import { createSearchDocsTool } from '../../packages/mcp/src/search-docs'
 import { type GhostvueTool } from '../../packages/mcp/src/tool'
 import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
-import { loadExampleCatalog } from '../../scripts/lib/mcp-asset-sources.js'
+import {
+  generateDocsCorpusPages,
+  loadExampleCatalog,
+} from '../../scripts/lib/mcp-asset-sources.js'
 
 /** The component and example tools over a bundle of this repository. */
 export interface RepositoryMcpBundle {
   readonly assetsDirectory: URL
-  /** `list_components`, `get_component`, and `get_examples`. */
+  /**
+   * `list_components`, `get_component`, `get_examples`, and with `docs` also
+   * `search_docs` and `get_doc`.
+   */
   readonly tools: readonly GhostvueTool[]
   dispose(): Promise<void>
 }
@@ -25,11 +33,13 @@ export interface RepositoryMcpBundle {
 /**
  * Writes the repository's manifests and examples with the production bundler
  * and points the MCP source tools at them, so a test sees what a release would
- * serve without a package build. Docs pages and tokens are empty: they come
- * from build outputs that these tools never read.
+ * serve without a package build. Tokens are empty: they come from a build
+ * output that these tools never read. `docs` adds the docs pages, which takes
+ * about a second.
  */
 export async function createRepositoryMcpBundle(
   repositoryRoot: string,
+  { docs = false }: { docs?: boolean } = {},
 ): Promise<RepositoryMcpBundle> {
   const workspace = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-bundle-'))
   for (const path of [
@@ -55,7 +65,8 @@ export async function createRepositoryMcpBundle(
     assets,
     await collectAssetBundle({
       repositoryRoot: workspace,
-      loadDocsPages: () => Promise.resolve([]),
+      loadDocsPages: () =>
+        docs ? generateDocsCorpusPages(repositoryRoot) : Promise.resolve([]),
       loadExampleCatalog: () => loadExampleCatalog(repositoryRoot),
       loadComponentExports: () =>
         Promise.resolve({
@@ -70,6 +81,12 @@ export async function createRepositoryMcpBundle(
     tools: [
       ...createComponentTools(assetsDirectory),
       createGetExamplesTool({ assetsDirectory }),
+      ...(docs
+        ? [
+            createSearchDocsTool({ assetsDirectory }),
+            createGetDocTool({ assetsDirectory }),
+          ]
+        : []),
     ],
     dispose: () => rm(workspace, { recursive: true, force: true }),
   }

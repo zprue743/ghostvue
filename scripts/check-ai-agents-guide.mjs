@@ -9,7 +9,7 @@
  * For every launch the guide documents (JSON host configs, Codex TOML, and
  * `claude mcp add`), it checks that the snippet names the real package and
  * bin, then starts that bin over stdio from an unrelated directory, as a host
- * would, and requires `initialize`, `tools/list` with exactly the five tools,
+ * would, and requires `initialize`, `tools/list` with exactly the six tools,
  * and one successful call to each. Every tool name the guide mentions must be
  * one the server lists, and every listed tool must be mentioned.
  *

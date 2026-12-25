@@ -1,12 +1,12 @@
-import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js'
 import * as z from 'zod'
 
+import { cursorKey, decodeCursor, encodeCursor } from './cursor.js'
 import { GhostvueToolError } from './errors.js'
 import { manifestSchemaFile } from './identity.js'
-import { nameKey } from './names.js'
+import { compareCodeUnits, editDistance, nameKey } from './names.js'
 import { defineTool, type GhostvueTool } from './tool.js'
 
 /**
@@ -300,12 +300,6 @@ function markDuplicateNames(entries: CatalogEntry[]): void {
   })
 }
 
-/** Locale-independent order, so listings are identical on every host. */
-function compareCodeUnits(a: string, b: string): number {
-  if (a < b) return -1
-  return a > b ? 1 : 0
-}
-
 /**
  * Loads the catalog once per tool set and shares it between calls: the
  * bundle is immutable for the life of the process. A failed load is not
@@ -388,77 +382,11 @@ function closestName(
   return closest
 }
 
-/**
- * Insertions, deletions, substitutions, and swaps of neighboring characters
- * that turn `a` into `b` (optimal string alignment).
- */
-function editDistance(a: string, b: string): number {
-  let beforePrevious: number[] = []
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
-  for (let i = 1; i <= a.length; i += 1) {
-    const current = [i]
-    for (let j = 1; j <= b.length; j += 1) {
-      const same = a[i - 1] === b[j - 1]
-      let cost = Math.min(
-        (previous[j] ?? 0) + 1,
-        (current[j - 1] ?? 0) + 1,
-        (previous[j - 1] ?? 0) + (same ? 0 : 1),
-      )
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        cost = Math.min(cost, (beforePrevious[j - 2] ?? 0) + 1)
-      }
-      current.push(cost)
-    }
-    beforePrevious = previous
-    previous = current
-  }
-  return previous[b.length] ?? 0
-}
-
 function requireValid(entry: CatalogEntry): ManifestFields {
   if (!entry.manifest.valid) {
     throw new GhostvueToolError('MANIFEST_INVALID', entry.manifest.problem)
   }
   return entry.manifest.fields
-}
-
-/**
- * `list_components` cursors are opaque to clients (§5.1) but carry an offset
- * plus a fingerprint of the filters and bundle that produced them. A cursor
- * replayed with other filters, or against another bundle, would silently skip
- * or repeat rows, so it is rejected as `INVALID_INPUT` instead.
- */
-const cursorSchema = z.strictObject({
-  offset: z.int().min(1),
-  key: z.string(),
-})
-
-function cursorKey(filters: unknown, assetBundleId: string): string {
-  return createHash('sha256')
-    .update(JSON.stringify([assetBundleId, filters]))
-    .digest('base64url')
-    .slice(0, 22)
-}
-
-function encodeCursor(offset: number, key: string): string {
-  return Buffer.from(JSON.stringify({ offset, key }), 'utf8').toString(
-    'base64url',
-  )
-}
-
-function decodeCursor(cursor: string, key: string, total: number): number {
-  const reject = (): never => {
-    throw new GhostvueToolError(
-      'INVALID_INPUT',
-      'Invalid arguments: cursor: not a nextCursor from a list_components call with the same package, status, and query against this server. Omit cursor to start from the first page.',
-    )
-  }
-  const json = parseJson(Buffer.from(cursor, 'base64url').toString('utf8'))
-  if (!json.ok) return reject()
-  const parsed = cursorSchema.safeParse(json.value)
-  if (!parsed.success || parsed.data.key !== key) return reject()
-  if (parsed.data.offset >= total) return reject()
-  return parsed.data.offset
 }
 
 const summarySchema = z.strictObject({
@@ -569,7 +497,12 @@ export function createComponentTools(
       const offset =
         input.cursor === undefined
           ? 0
-          : decodeCursor(input.cursor, key, matches.length)
+          : decodeCursor(input.cursor, {
+              key,
+              total: matches.length,
+              origin:
+                'a list_components call with the same package, status, and query',
+            })
       const page = matches.slice(offset, offset + input.limit)
       const end = offset + page.length
 

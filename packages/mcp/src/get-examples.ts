@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
 import * as z from 'zod'
@@ -9,6 +8,7 @@ import {
   detailOutputSchema,
   toolContractSchemaVersion,
 } from './contract.js'
+import { cursorKey, decodeCursor, encodeCursor } from './cursor.js'
 import { GhostvueToolError } from './errors.js'
 import { packageStampSources } from './identity.js'
 import { nameKey } from './names.js'
@@ -133,51 +133,6 @@ function invalidCatalog(detail: string): GhostvueToolError {
 /** §3.3: the repository path an example id names. */
 function sourcePathOf(id: string): string {
   return `examples/${id}.vue`
-}
-
-/**
- * Cursors are opaque to clients (§5.3, "like `list_components`") but carry
- * an offset plus a fingerprint of the filters and bundle that produced them.
- * A cursor replayed with other filters, or against another bundle, would
- * silently skip or repeat rows, so it is rejected as `INVALID_INPUT` instead.
- * `includeSource` and `limit` are not part of the fingerprint: changing them
- * between pages does not change which rows exist or their order.
- */
-const cursorSchema = z.strictObject({
-  offset: z.int().min(1),
-  key: z.string(),
-})
-
-function cursorKey(filters: unknown, assetBundleId: string): string {
-  return createHash('sha256')
-    .update(JSON.stringify([assetBundleId, filters]))
-    .digest('base64url')
-    .slice(0, 22)
-}
-
-function encodeCursor(offset: number, key: string): string {
-  return Buffer.from(JSON.stringify({ offset, key }), 'utf8').toString(
-    'base64url',
-  )
-}
-
-function decodeCursor(cursor: string, key: string, total: number): number {
-  const reject = (): never => {
-    throw new GhostvueToolError(
-      'INVALID_INPUT',
-      'Invalid arguments: cursor: not a nextCursor from a get_examples call with the same id, component, and layer against this server. Omit cursor to start from the first page.',
-    )
-  }
-  let json: unknown
-  try {
-    json = JSON.parse(Buffer.from(cursor, 'base64url').toString('utf8'))
-  } catch {
-    return reject()
-  }
-  const parsed = cursorSchema.safeParse(json)
-  if (!parsed.success || parsed.data.key !== key) return reject()
-  if (parsed.data.offset >= total) return reject()
-  return parsed.data.offset
 }
 
 /** Options for {@link createGetExamplesTool}. */
@@ -341,7 +296,12 @@ export function createGetExamplesTool(
       const offset =
         input.cursor === undefined
           ? 0
-          : decodeCursor(input.cursor, key, matches.length)
+          : decodeCursor(input.cursor, {
+              key,
+              total: matches.length,
+              origin:
+                'a get_examples call with the same id, component, and layer',
+            })
       // M2: source is fetched by id or component only; catalog pages stay
       // small whatever includeSource says.
       const withSource =
@@ -404,6 +364,31 @@ export function createGetExamplesTool(
       }
     },
   })
+}
+
+/**
+ * Finds the bundled example with a given source. The docs embed examples, and
+ * `get_doc` names them instead of repeating them. Trailing line breaks do not
+ * count, because the docs build trims them.
+ */
+export async function loadExampleSources(
+  assetsDirectory: URL,
+): Promise<(source: string) => string | undefined> {
+  const catalog = await readCatalog(
+    new URL(exampleCatalogFile, assetsDirectory),
+  )
+  const ids = new Map(
+    await Promise.all(
+      catalog.map(async ({ id }): Promise<[string, string]> => {
+        const source = await readFile(
+          new URL(`${exampleSourcesDirectory}${id}.vue`, assetsDirectory),
+          'utf8',
+        )
+        return [source.trimEnd(), id]
+      }),
+    ),
+  )
+  return (source) => ids.get(source)
 }
 
 /** `get_examples` over the package's own bundled `dist/assets/examples/`. */

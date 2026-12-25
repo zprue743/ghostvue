@@ -480,7 +480,7 @@ packs `@ghostvue/mcp`, fails if the tarball holds anything outside `dist/` (othe
 than `package.json`, the README, and the license), installs it with
 `pnpm install --prod` into a scratch project, and fails when that production
 `node_modules`, excluding `dist/assets/`, is over 18 MiB. It then starts the
-installed `ghostvue-mcp` over stdio, lists the five tools, and calls each one
+installed `ghostvue-mcp` over stdio, lists the six tools, and calls each one
 offline. See the [MCP server guide](../tooling/mcp-server.md#release-checks).
 
 `pnpm consumer:packed` (`scripts/consumer-packed-smoke.mjs`) follows. It installs

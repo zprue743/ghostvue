@@ -29,6 +29,8 @@ export interface ToolErrorEnvelope {
     readonly ghostvueVersion: string
     /** Tool contract version, so clients can parse `data` safely. */
     readonly schemaVersion: typeof toolContractSchemaVersion
+    /** Up to five close values for an input the server does not know. */
+    readonly suggestions?: readonly string[]
   }
 }
 
@@ -41,11 +43,18 @@ export interface ToolErrorEnvelope {
  */
 export class GhostvueToolError extends Error {
   readonly code: ToolErrorCode
+  /** Close values the client can send instead; empty when there are none. */
+  readonly suggestions: readonly string[]
 
-  constructor(code: ToolErrorCode, message: string) {
+  constructor(
+    code: ToolErrorCode,
+    message: string,
+    options: { readonly suggestions?: readonly string[] } = {},
+  ) {
     super(message)
     this.name = 'GhostvueToolError'
     this.code = code
+    this.suggestions = options.suggestions ?? []
   }
 }
 
@@ -78,11 +87,17 @@ export function createErrorEnvelope(
   message: string,
   tool: string,
   ghostvueVersion: string,
+  suggestions: readonly string[] = [],
 ): ToolErrorEnvelope {
   return {
     code,
     message,
-    data: { tool, ghostvueVersion, schemaVersion: toolContractSchemaVersion },
+    data: {
+      tool,
+      ghostvueVersion,
+      schemaVersion: toolContractSchemaVersion,
+      ...(suggestions.length === 0 ? {} : { suggestions }),
+    },
   }
 }
 

@@ -194,7 +194,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
 const stamp = { version: '0.0.0', assetBundleId: 'sha256:abc' }
 
 describe('runMcpStdioSmoke', () => {
-  it('requires exactly the five GhostVue tools', async () => {
+  it('requires exactly the six GhostVue tools', async () => {
     const script = await fakeServer({
       tools: MCP_TOOL_NAMES.slice(1),
       callResult: {},
@@ -206,7 +206,7 @@ describe('runMcpStdioSmoke', () => {
         cwd: tmpdir(),
         assetBundleId: stamp.assetBundleId,
       }),
-    ).rejects.toThrow(/Expected tools get_component, get_examples/)
+    ).rejects.toThrow(/Expected tools get_component, get_doc, get_examples/)
   })
 
   it('rejects structured content that breaks the declared outputSchema', async () => {

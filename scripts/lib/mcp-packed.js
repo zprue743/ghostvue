@@ -27,6 +27,7 @@ export const MCP_INSTALL_SIZE_BUDGET_BYTES = 18 * 1024 * 1024
 /** Tools `ghostvue-mcp` must register, sorted (GHO-17 plan §5). */
 export const MCP_TOOL_NAMES = Object.freeze([
   'get_component',
+  'get_doc',
   'get_examples',
   'get_tokens',
   'list_components',
@@ -185,9 +186,9 @@ async function callEveryTool(call) {
     exampleId ? { id: exampleId } : { includeSource: false, limit: 1 },
   )
   const docs = await call('search_docs', { query: 'button', limit: 1 })
-  if (!Array.isArray(docs.hits) || docs.hits.length === 0) {
-    throw new Error('search_docs returned no hits for "button"')
-  }
+  const [hit] = /** @type {{ link: string }[]} */ (docs.hits ?? [])
+  if (!hit) throw new Error('search_docs returned no hits for "button"')
+  await call('get_doc', { link: hit.link })
   const tokens = await call('get_tokens', {})
   const catalog = /** @type {{ tokenCount?: number } | undefined} */ (
     tokens.catalog

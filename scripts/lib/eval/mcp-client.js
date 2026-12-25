@@ -216,8 +216,9 @@ export async function createDocsOnlyToolEnvironment(repositoryRoot) {
 
 /**
  * Docs+MCP environment: spawns the real `@ghostvue/mcp` stdio binary and
- * exposes its five tools (`list_components`, `get_component`, `get_examples`,
- * `search_docs`, `get_tokens`), recording the server's pinned `ghostvue` stamp.
+ * exposes its six tools (`list_components`, `get_component`, `get_examples`,
+ * `search_docs`, `get_doc`, `get_tokens`), recording the server's pinned
+ * `ghostvue` stamp.
  *
  * @param {{
  *   repositoryRoot: string

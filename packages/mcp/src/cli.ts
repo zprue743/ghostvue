@@ -9,6 +9,7 @@ import {
   writeOutput,
 } from './commands.js'
 import { createComponentTools } from './components.js'
+import { getDocTool } from './get-doc.js'
 import { getExamplesTool } from './get-examples.js'
 import { getTokensTool } from './get-tokens.js'
 import {
@@ -39,6 +40,7 @@ export const builtInTools: readonly GhostvueTool[] = [
   ...createComponentTools(packageStampSources().assetsDirectory),
   getTokensTool,
   searchDocsTool,
+  getDocTool,
   getExamplesTool,
 ]
 

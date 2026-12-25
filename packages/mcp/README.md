@@ -12,6 +12,7 @@ GhostVue version you install.
 | `get_component`   | One full component manifest: props, events, slots, `v-model`, import paths |
 | `get_examples`    | A component's examples, and the `.vue` source of one by id                 |
 | `search_docs`     | Ranked hits with snippets from the ghostvue.dev pages                      |
+| `get_doc`         | One of those pages, or one section of it, as Markdown                      |
 | `get_tokens`      | Design tokens from `@ghostvue/themes`, by name or prefix                   |
 
 ## Usage
@@ -54,6 +55,7 @@ npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
 npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode"
+npx ghostvue-mcp get-doc /components/select#forms-and-reset
 ```
 
 Options are the tool's inputs in kebab case; `ghostvue-mcp <command> --help`

@@ -3,12 +3,12 @@
 GhostVue exposes a **local, read-only** [Model Context Protocol](https://modelcontextprotocol.io/) server so agents can discover components, manifests, executable examples, docs, and design tokens without the Vue runtime.
 
 `@ghostvue/mcp` is [available on npm](https://www.npmjs.com/package/@ghostvue/mcp).
-It serves all five v1 tools over stdio from its bundled offline assets.
+It serves six tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
 The [2.0.0 tool contract](../plans/mcp-compact-protocol.md) makes compact
-answers the default. `get_examples` follows it today; the other tools still give
-their complete answer.
+answers the default. `get_examples`, `search_docs` and `get_doc` follow it today;
+the other tools still give their complete answer.
 For the order an agent should call the tools in, from a feature request to
 working example source, see the
 [discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.
@@ -19,13 +19,14 @@ working example source, see the
 
 <!-- Source: defineTool calls in packages/mcp/src and packages/mcp/src/contract.ts. Run pnpm docs:api:write after they change. -->
 
-| Tool              | Title             | Inputs                                                                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------- | ----------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_component`   | Get component     | `name`, `package`                                                        | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.                                                                                                            |
-| `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.                                                                                                                                                                                                                                        |
-| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`                       | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                                                                                                                               |
-| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                                                                                                                                     |
-| `search_docs`     | Search docs       | `query`, `limit`, `section`                                              | Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. A component name, such as `DataTable` or `data table`, also matches the page of that component. Use `section` to search one top-level sidebar section, e.g. Components. |
+| Tool              | Title             | Inputs                                                                   | Description                                                                                                                                                                                                                                                                                                        |
+| ----------------- | ----------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `get_component`   | Get component     | `name`, `package`                                                        | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits. |
+| `get_doc`         | Get doc           | `link`, `cursor`                                                         | Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.                                                                                                                                                                             |
+| `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.                                                                                                                             |
+| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`                       | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                    |
+| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                          |
+| `search_docs`     | Search docs       | `query`, `detail`, `audience`, `limit`, `section`                        | Search the GhostVue docs by whole words and get the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page.                                                                                                                              |
 
 Every tool also accepts `expectedGhostvueVersion`. Every successful payload carries tool contract `schemaVersion` `2.0.0` (`toolContractSchemaVersion`).
 
@@ -212,8 +213,8 @@ and limits, plus `detail`. A compact answer leaves out fields without content,
 so `nextCursor` is absent on the last page. Check only the major version of
 `schemaVersion`, and ignore fields you do not know.
 
-`pnpm mcp:packed` measures the answers for every public component and example
-against [`response-limits.json`](https://github.com/zprue743/ghostvue/blob/master/packages/mcp/test/contract/response-limits.json).
+`pnpm mcp:packed` measures the answers for every public component, example and
+docs page against [`response-limits.json`](https://github.com/zprue743/ghostvue/blob/master/packages/mcp/test/contract/response-limits.json).
 An answer above its limit fails the build.
 
 ## Command-line lookups
@@ -227,6 +228,7 @@ npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
 npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode" --limit 3
+npx ghostvue-mcp get-doc /components/select#forms-and-reset
 npx ghostvue-mcp get-tokens --prefix action.primary
 npx ghostvue-mcp list-components --query date --status beta --status stable
 ```
@@ -238,8 +240,8 @@ There is one command per tool, with the same inputs and the same result:
 - Each option is a tool input in kebab case and always takes a value:
   `includeSource: true` is `--include-source true`. Repeat an option to pass
   several values, as with `--status` above.
-- `get-component` and `search-docs` each have one required input, which can be
-  given without its option name. Quote a value that contains spaces.
+- `get-component`, `search-docs` and `get-doc` each have one required input,
+  which can be given without its option name. Quote a value that contains spaces.
 - `ghostvue-mcp <command> --help` lists the options.
 
 stdout gets only the tool's structured content, as JSON. Errors go to stderr:
@@ -379,11 +381,13 @@ are not bundled either: page text that links to one names the
 `get_component` call for that component instead, and links to other pages
 outside the corpus point at `https://ghostvue.dev`.
 
-| Input     | Default | Meaning                                                                                                                    |
-| --------- | ------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `query`   | —       | Required. Words separated by whitespace; words shorter than 2 characters are ignored. Blank: `INVALID_INPUT`.              |
-| `limit`   | `10`    | 1–25 hits.                                                                                                                 |
-| `section` | —       | Top-level sidebar label, matched exactly: `Docs`, `Components`, `Theming`, or `Contribute`. Other labels: `INVALID_INPUT`. |
+| Input      | Default    | Meaning                                                                                                                                                         |
+| ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `query`    | —          | Required. Words separated by whitespace; words shorter than 2 characters are ignored. Blank: `INVALID_INPUT`.                                                   |
+| `detail`   | `compact`  | `full` searches every page unless `audience` says otherwise, as in contract `1.0.0`.                                                                            |
+| `audience` | `consumer` | `consumer`: everything except `Contribute`. `contributor`: only `Contribute`, which holds specifications, decision records and contributor guides. `all`: both. |
+| `limit`    | `10`       | 1–25 hits.                                                                                                                                                      |
+| `section`  | —          | Top-level sidebar label, matched exactly: `Docs`, `Components`, `Theming`, or `Contribute`. Other labels: `INVALID_INPUT`. `Contribute` needs no `audience`.    |
 
 Ranking is a small BM25 over each page's title (weight 3), description
 (weight 2), and body. Matching is on whole, lowercased words: `v-model` and
@@ -391,13 +395,15 @@ Ranking is a small BM25 over each page's title (weight 3), description
 A component name counts as one more title word of that component's page,
 however it is written: `DataTable`, `GhostDataTable`, `data-table`, and
 `data table` all lead to the Data table page.
-Pages with score 0 are dropped. Equal scores sort by sidebar section order,
+A specification describes a component as it was planned, so the search leaves
+specifications out unless you ask for them. Pages with score 0 are dropped. Equal scores sort by sidebar section order,
 then link path. A `section` filter narrows the list without changing scores.
 
 ```json
 {
   "schemaVersion": "2.0.0",
   "ghostvue": { "…": "…" },
+  "detail": "compact",
   "hits": [
     {
       "title": "Button",
@@ -413,7 +419,41 @@ then link path. A `section` filter narrows the list without changing scores.
 `score` is rounded to 3 decimals. `snippet` is plain text of at most 280
 characters around the first match in the body, with `…` where text was cut. A
 page that matches only in its title or description shows the description or
-the start of the body. A query with no usable words returns no hits.
+the start of the body. A query with no usable words returns no hits. Read a hit
+with `get_doc`.
+
+## `get_doc`
+
+Reads one page of the same corpus as Markdown, or one section of it.
+
+| Input    | Default | Meaning                                                                                                        |
+| -------- | ------- | -------------------------------------------------------------------------------------------------------------- |
+| `link`   | —       | Required. A `link` from `search_docs`, with an optional `#anchor`. A `https://ghostvue.dev` address works too. |
+| `cursor` | —       | `nextCursor` from the previous part of the same `link`.                                                        |
+
+An answer is at most 8,192 bytes. A longer page continues with `cursor`: it is
+cut between blocks, list items or table rows, and never inside a code block. The
+first part lists the page's sections in `headings`, without the deepest levels
+when the list itself is long. Pass one of those anchors to read only that
+section, with everything below it.
+
+```json
+{
+  "schemaVersion": "2.0.0",
+  "ghostvue": { "…": "…" },
+  "link": "/components/button",
+  "title": "Button",
+  "section": "Components",
+  "headings": ["## Usage {#usage}", "### Keyboard {#keyboard}"],
+  "content": "# Button\n\n…",
+  "nextCursor": "…"
+}
+```
+
+A docs example that `get_examples` serves is not repeated. The content names its
+id instead. `get_doc` has no `detail`, because contract `1.0.0` did not have the
+tool. An unknown page or anchor is `NOT_FOUND`, with close links in
+[`suggestions`](#errors).
 
 ## `get_examples`
 
@@ -476,6 +516,9 @@ content block is the JSON error envelope from
 }
 ```
 
+`data.suggestions` lists up to five close values to send instead. `get_doc`
+fills it, and it is absent when nothing is close.
+
 `code` is one of `INVALID_INPUT`, `NOT_FOUND`, `VERSION_MISMATCH`,
 `MANIFEST_INVALID`, or `INTERNAL`. Error results carry no `structuredContent`,
 because MCP clients validate `structuredContent` against the tool's success
@@ -504,7 +547,7 @@ run) checks what a consumer would install:
    `dist/assets/`. Sizes are apparent bytes as `du -sb` reports them. The
    measurement goes to the CI job summary.
 3. The installed `ghostvue-mcp` starts over stdio with network proxies
-   pointed at a closed port, lists exactly the five tools, and answers one
+   pointed at a closed port, lists exactly the six tools, and answers one
    call to each. Every answer must match the tool's `outputSchema` and carry
    the bundle's `assetBundleId` and the `manifestSchemaId`
    `https://ghostvue.dev/schemas/v1/manifest.schema.json`.

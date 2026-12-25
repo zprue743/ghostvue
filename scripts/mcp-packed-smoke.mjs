@@ -13,7 +13,7 @@
  *    excluding the bundled `dist/assets/`, at 18 MiB (plan §7). The report
  *    goes to stdout and, in GitHub Actions, the job summary.
  * 3. Starts the installed `ghostvue-mcp` bin over stdio with every proxy
- *    variable pointed at a closed local port, lists the five tools, and calls
+ *    variable pointed at a closed local port, lists the six tools, and calls
  *    each one once (plan §9), checking that every `ghostvue.manifestSchemaId`
  *    stamp is the hosted schema URL (GHO-217). Then repeats each call as a
  *    one-shot command and requires the same payload.
@@ -39,7 +39,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { checkContractMatrix, checkResponseLimits } from './lib/mcp-contract.js'
+import {
+  COMPACT_TOOLS,
+  checkContractMatrix,
+  checkResponseLimits,
+} from './lib/mcp-contract.js'
 import {
   apparentSize,
   evaluateInstallSize,
@@ -216,6 +220,13 @@ try {
     JSON.parse(
       await readFile(join(packageDirectory, 'test', 'contract', name), 'utf8'),
     )
+  /** @type {{ pages: { link: string }[] }} */
+  const docsPages = JSON.parse(
+    await readFile(
+      join(packageDirectory, 'dist', 'assets', 'docs', 'pages.json'),
+      'utf8',
+    ),
+  )
   const session = await openMcpSession(launch)
   try {
     /** @type {import('./lib/mcp-contract.d.ts').CallMcpTool} */
@@ -228,6 +239,7 @@ try {
     const limits = await checkResponseLimits(
       call,
       await contractFile('response-limits.json'),
+      docsPages.pages.map((page) => page.link),
     )
     for (const [name, answer] of Object.entries(limits.measured)) {
       console.log(
@@ -236,7 +248,7 @@ try {
     }
     const matrix = await checkContractMatrix(call, {
       outputSchemas: await contractFile('output-schemas-1.0.0.json'),
-      tools: ['get_examples'],
+      tools: COMPACT_TOOLS,
     })
     const contractProblems = [...limits.problems, ...matrix.problems]
     if (contractProblems.length) {

@@ -36,11 +36,16 @@ export interface ContractMatrixReport {
   passed: string[]
 }
 
+/** Tools that answer compactly by default and take `detail`. */
+export const COMPACT_TOOLS: readonly string[]
+
 export function jsonBytes(value: unknown): number
 
 export function checkResponseLimits(
   call: CallMcpTool,
   limits: McpResponseLimits,
+  /** Every bundled docs page, which no tool lists. */
+  docsLinks: readonly string[],
 ): Promise<ResponseLimitReport>
 
 export function checkContractMatrix(

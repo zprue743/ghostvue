@@ -25,11 +25,11 @@ prints it).
 [Model Context Protocol](https://modelcontextprotocol.io/) server. It installs
 one executable, `ghostvue-mcp`, which speaks MCP over stdio, needs Node 22 or
 later, and makes no network requests: every answer comes from data bundled in
-the package. It exposes five read-only tools: `list_components` and
+the package. It exposes six read-only tools: `list_components` and
 `get_component` for component manifests (props, models, events, slots, styling
 hooks, and accessibility), `get_examples` for the `.vue` source of the docs
-examples, `search_docs` for the published docs pages, and `get_tokens` for
-design tokens. The [generated tool list](./mcp-server.md#what-ships-in-v1) in
+examples, `search_docs` to find a docs page, `get_doc` to read it, and
+`get_tokens` for design tokens. The [generated tool list](./mcp-server.md#what-ships-in-v1) in
 the MCP server reference is the authoritative list, built from the server
 source by `pnpm docs:api`.
 
@@ -296,8 +296,8 @@ need, so ask for it only to compare them all.
 
 The agent then writes the section from the example and the contract, and
 runs the [ESLint plugin](#eslint-plugin) to catch any name it got wrong. Use
-`search_docs` for guides, such as theming or SSR, and `get_tokens` when a
-change needs design tokens.
+`search_docs` to find a guide, such as theming or SSR, `get_doc` with the link
+of the best hit to read it, and `get_tokens` when a change needs design tokens.
 
 ## `llms.txt` and `llms-full.txt`
 
@@ -312,8 +312,9 @@ of the docs site:
 Use them with agents that can neither attach an MCP server nor run
 [commands](#without-an-mcp-host): add the `llms-full.txt` URL as
 a docs source, or attach the file to the conversation. `search_docs` searches
-the same pages (minus internal planning documents), so an agent gets the same
-answers either way. The
+the same pages (minus internal planning documents) and `get_doc` returns them
+in parts, so an agent gets the same answers either way. By default the search
+leaves out specifications and contributor guides. The
 files describe the docs as published, which may be ahead of the version you
 have installed; the MCP server and manifests are pinned to your version.
 
@@ -400,7 +401,7 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
 - Before using a GhostVue component, read its contract with the `ghostvue`
   MCP server: `list_components` to find it, `get_component` for props, slots,
   `v-model` bindings, events, styling hooks, and accessibility notes. Use
-  `search_docs` for guides and `get_tokens` for design tokens. Without the MCP
+  `search_docs` and `get_doc` for guides and `get_tokens` for design tokens. Without the MCP
   server, run the same lookups as commands, such as
   `pnpm exec ghostvue-mcp get-component GhostButton` (`--help` lists them). Do
   not read files inside `node_modules/@ghostvue/mcp`.

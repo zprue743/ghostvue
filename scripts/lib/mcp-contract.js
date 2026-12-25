@@ -8,6 +8,9 @@
  */
 import Ajv from 'ajv'
 
+/** Tools that answer compactly by default and take `detail`. */
+export const COMPACT_TOOLS = Object.freeze(['get_examples', 'search_docs'])
+
 /** Largest page `list_components` returns. */
 const LIST_LIMIT = 500
 
@@ -17,13 +20,15 @@ export function jsonBytes(value) {
 }
 
 /**
- * Measures answers for every public component and example, not a sample.
+ * Measures answers for every public component, example and docs page, not a
+ * sample.
  *
  * @param {import('./mcp-contract.d.ts').CallMcpTool} call
  * @param {import('./mcp-contract.d.ts').McpResponseLimits} limits
+ * @param {readonly string[]} docsLinks Every bundled docs page, which no tool lists.
  * @returns {Promise<import('./mcp-contract.d.ts').ResponseLimitReport>}
  */
-export async function checkResponseLimits(call, limits) {
+export async function checkResponseLimits(call, limits, docsLinks) {
   /** @type {string[]} */
   const problems = []
   /** @type {Record<string, { largest: number, count: number, request: string }>} */
@@ -115,7 +120,14 @@ export async function checkResponseLimits(call, limits) {
     )
   }
 
-  for (const component of await componentNames(call)) {
+  const components = await componentNames(call)
+  for (const component of components) {
+    for (const audience of ['consumer', 'contributor']) {
+      await measure('search_docs default page', 'search_docs', {
+        query: component,
+        audience,
+      })
+    }
     const args = { component }
     let listed = await measure(
       'get_examples by component',
@@ -137,6 +149,20 @@ export async function checkResponseLimits(call, limits) {
     )
   }
 
+  // Every page to its end.
+  for (const link of docsLinks) {
+    /** @type {string | undefined} */
+    let cursor
+    do {
+      const part = await measure('get_doc', 'get_doc', {
+        link,
+        ...(cursor === undefined ? {} : { cursor }),
+      })
+      cursor = part.nextCursor
+    } while (cursor !== undefined)
+  }
+
+  await measure('error', 'get_doc', { link: `/${'x'.repeat(5000)}` })
   await measure('error', 'get_examples', { id: 'unknown/example' })
   await measure('error', 'get_examples', { component: 'a/b', limit: 0 })
 
@@ -179,6 +205,10 @@ const CONTRACT_1_CALLS = Object.freeze({
     { id: 'button/basic' },
     { component: 'select' },
     { component: 'select', includeSource: false },
+  ],
+  search_docs: [
+    { query: 'button' },
+    { query: 'focus trap', section: 'Components', limit: 25 },
   ],
 })
 

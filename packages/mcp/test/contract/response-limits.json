@@ -5,6 +5,8 @@
     "get_examples by component": 4096,
     "get_examples source allowance": 1024,
     "get_examples catalog page": 12288,
+    "search_docs default page": 5120,
+    "get_doc": 8192,
     "error": 1024
   }
 }
