@@ -291,9 +291,9 @@ export interface GhostGanttProps {
   today?: CalendarDate | undefined
   /**
    * `Intl` locale for date text. Explicit so SSR and hydration format identically.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * Timeline and arrow direction. When omitted, read from the root's computed
    * `direction` in the browser.
@@ -302,9 +302,9 @@ export interface GhostGanttProps {
   /**
    * Teleport target for the Edit dates dialog and its date pickers, so they
    * can render inside a theme scope.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /** Overrides for labels, descriptions, and announcements. */
   messages?: Partial<GanttMessages> | undefined
 }

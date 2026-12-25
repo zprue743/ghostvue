@@ -91,6 +91,9 @@ The components on this page also set `[aria-expanded]`, `[aria-checked]`; you ca
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 See the [generated component references](/reference/) for props, emits, slots,
 exposed members, styling hooks, and executable examples.
 
