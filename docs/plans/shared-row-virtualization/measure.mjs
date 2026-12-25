@@ -529,6 +529,205 @@ async function ganttScenario(page, base) {
   }
 }
 
+// ---- Row-set changes and resizing (proposed shared contract) -------------
+
+async function rowSetScenario(page, base) {
+  const config = {
+    viewport: '[data-viewport]',
+    rows: '[data-row-id]',
+    idAttr: 'data-row-id',
+  }
+  const open = async (view, query = '') => {
+    await page.goto(`${base}/index.html?view=${view}${query}`)
+    await page.waitForSelector('html[data-ready]')
+  }
+  // The change itself comes from the application, not from the reader, so it
+  // is a call on the fixture. Focus and keys are real input.
+  const call = (method, ...args) =>
+    page.evaluate(
+      ([name, values]) => window.prototypeFixture[name](...values),
+      [method, args],
+    )
+  const cell = (row) =>
+    page.locator(`[data-row-id="${row}"] [data-col-id="owner"]`)
+  const rec = recorder(page, config)
+  const focusRow50 = async (query) => {
+    await open('grid', query)
+    await call('placeRow', 'row-41', -12)
+    await cell('row-50').click()
+  }
+  let s
+
+  await focusRow50()
+  await call('removeRows', ['row-10', 'row-11', 'row-12'])
+  s = await rec.step(
+    'Row 41 clipped by 12px, focus in row 50; remove rows 10 to 12',
+  )
+  check(
+    'Removal above: row 41 keeps -12px and row 50 keeps focus',
+    s.anchor?.id === 'row-41' &&
+      s.anchor.offset === -12 &&
+      s.focused === 'row-50 gridcell "owner"',
+    s,
+  )
+
+  await call('removeRows', ['row-41'])
+  s = await rec.step('Remove row 41, the anchor')
+  check(
+    'Anchor removed: row 42 keeps the offset it had (20px), row 40 fills the gap',
+    s.anchor?.id === 'row-40' &&
+      s.anchor.offset === -12 &&
+      s.visible[1] === 'row-42',
+    s.anchor,
+  )
+
+  await call('removeRows', ['row-50', 'row-51'])
+  s = await rec.step('Remove rows 50 (active, focused) and 51')
+  check(
+    'Active removed: focus moves to row 52, the next survivor',
+    s.focused === 'row-52 gridcell "owner"',
+    s.focused,
+  )
+  await page.keyboard.press('ArrowDown')
+  s = await rec.step('ArrowDown')
+  check(
+    'Active removed: the next key starts from the recovered row',
+    s.focused === 'row-53 gridcell "owner"',
+    s.focused,
+  )
+
+  await focusRow50()
+  await page.evaluate(() => {
+    document.querySelector('[data-viewport]').scrollTop = 300 * 32
+  })
+  await rec.step('Reload, focus row 50, scroll row 301 to the top')
+  await call('removeRows', ['row-50'])
+  s = await rec.step('Remove row 50 while it is focused but not visible')
+  check(
+    'Active removed off screen: row 51 has focus and row 301 stays in place',
+    s.focused === 'row-51 gridcell "owner"' &&
+      s.anchor?.id === 'row-301' &&
+      s.anchor.offset === 0,
+    s,
+  )
+
+  await focusRow50()
+  await page.getByRole('button', { name: 'After the grid' }).focus()
+  await call('removeRows', ['row-50'])
+  s = await rec.step(
+    'Reload, activate row 50, focus the button after the grid, remove row 50',
+  )
+  check(
+    'Active removed without focus: focus stays outside',
+    s.focused === 'button "After the grid"',
+    s.focused,
+  )
+  await page.keyboard.press('Shift+Tab')
+  s = await rec.step('Shift+Tab')
+  check(
+    'Active removed without focus: Tab enters on row 51',
+    s.focused === 'row-51 gridcell "owner"',
+    s.focused,
+  )
+
+  await focusRow50()
+  await call('filterByOwner', 'Bo')
+  s = await rec.step('Reload, focus row 50 (Bo), filter to owner Bo')
+  check(
+    'Filter: the first visible survivor (row 42) keeps its 20px and row 50 keeps focus',
+    s.visible.includes('row-42') &&
+      s.focused === 'row-50 gridcell "owner"' &&
+      s.ariaRowCount === 251,
+    s,
+  )
+  check(
+    'Filter: the focused row is still visible',
+    s.visible.includes('row-50'),
+    s.visible,
+  )
+  await call('filterByOwner', 'nobody')
+  s = await rec.step('Filter to an owner without rows')
+  check(
+    'Filter to nothing: the empty grid has focus and a row count of 1',
+    s.focused === 'grid "Estimates"' && s.ariaRowCount === 1,
+    s,
+  )
+
+  await focusRow50()
+  await call('resizeViewport', 480)
+  s = await rec.step('Reload, focus row 50, make the viewport 480px tall')
+  check(
+    'Taller viewport: row 41 keeps -12px, more rows mount, focus stays',
+    s.anchor?.id === 'row-41' &&
+      s.anchor.offset === -12 &&
+      s.visible.length === 16 &&
+      s.focused === 'row-50 gridcell "owner"',
+    s,
+  )
+  await call('resizeViewport', 160)
+  s = await rec.step('Make it 160px tall')
+  check(
+    'Shorter viewport: row 50 is out of view, mounted and focused',
+    s.anchor?.id === 'row-41' &&
+      !s.visible.includes('row-50') &&
+      s.focused === 'row-50 gridcell "owner"',
+    s,
+  )
+
+  // Rows of 32px, overscan 5 on both sides, one clipped row, one pinned row.
+  const over = rec.steps.filter(
+    (step) =>
+      step.mountedRowCount > Math.ceil(step.viewport.height / 32) + 1 + 10 + 1,
+  )
+  check(
+    'Bounds: mounted rows never exceed visible + 2 x overscan + 1 pinned',
+    over.length === 0,
+    over.map((step) => step.step),
+  )
+
+  await open('gantt')
+  await call('placeRow', 'build', -30)
+  await page
+    .locator('[data-row-id="task-152"]')
+    .click({ position: { x: 20, y: 10 } })
+  await call('placeRow', 'build', -30)
+  await rec.step('Gantt: Build clipped by 30px, focus on task 152')
+  await call('resizeTitles', 360)
+  s = await rec.step('Double the width of the Task column')
+  check(
+    'New width: Build is still the first visible row and task 152 keeps focus',
+    s.anchor?.id === 'build' && s.focused === 'task-152 row',
+    s,
+  )
+  await call('resizeTitles', 120)
+  s = await rec.step('Narrow the Task column to 120px')
+  check(
+    'New width: Build stays first when rows grow',
+    s.anchor?.id === 'build' && s.focused === 'task-152 row',
+    s,
+  )
+
+  // Controls: the same changes with one rule left out.
+  await focusRow50('&anchor=off')
+  await call('removeRows', ['row-10', 'row-11', 'row-12'])
+  s = await rec.step('Control (anchor off): remove rows 10 to 12')
+  check(
+    'Control: without the ID anchor the reader loses row 41',
+    s.anchor?.id === 'row-44',
+    s.anchor,
+  )
+  await focusRow50('&recover=off')
+  await call('removeRows', ['row-50'])
+  s = await rec.step('Control (recovery off): remove row 50')
+  check(
+    'Control: without recovery focus falls to the page and no Tab stop is left',
+    s.focused === 'body' &&
+      (await page.locator('[data-viewport] [tabindex="0"]').count()) === 0,
+    s.focused,
+  )
+  return rec.steps
+}
+
 // ---- Native DataTable (shipped GhostDataTableViewport) --------------------
 
 async function dataTableScenario(page, base) {
@@ -722,9 +921,11 @@ try {
   })
   const grid = await gridScenario(page, servers.fixtureUrl)
   const gantt = await ganttScenario(page, servers.fixtureUrl)
+  const rowSet = await rowSetScenario(page, servers.fixtureUrl)
   const dataTable = await dataTableScenario(page, servers.playgroundUrl)
   for (const [view, steps] of [
     ['Grid', grid.steps],
+    ['Row-set changes', rowSet],
     ['DataTable ledger', dataTable.ledger],
     ['DataTable audit log', dataTable.audit],
   ]) {
@@ -748,6 +949,7 @@ try {
     },
     grid,
     gantt,
+    rowSet,
     dataTable,
     checks,
   }
@@ -774,6 +976,7 @@ try {
     out.push(
       `- ${String(step.step)}: ${JSON.stringify(step.alignment)} heights ${JSON.stringify(step.rowHeights)}`,
     )
+  out.push('\n## Row-set changes and resizing\n', table(rowSet))
   out.push('\n## DataTable virtual-ledger\n', table(dataTable.ledger))
   out.push('\n## DataTable virtual-audit-log\n', table(dataTable.audit))
   out.push('\nViewports and row heights:')

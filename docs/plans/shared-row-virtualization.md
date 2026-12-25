@@ -6,6 +6,10 @@ It recommends; it does not ship a shared virtualizer. Nothing under
 changes with it. A production change would follow a separate, approved
 specification.
 
+Section 8 was added on 2026-12-25. It proposes one contract for every long list
+that windows its rows, and extends the prototype with removal, filtering and
+resizing. It is proposed, not adopted.
+
 **Related:** [DataTable virtualization](/specs/data-table-virtualization)
 (shipped in [PR 864](https://github.com/zprue743/ghostvue/pull/864)),
 [DataGrid: deferred virtualized rows](/specs/data-grid#grid-keyboard-deferred-virtualized-rows),
@@ -51,8 +55,9 @@ and key presses:
   Gantt prototypes (`index.html?view=grid` or `?view=gantt`). They import the
   shipped `packages/vue/src/virtual-window.ts` directly, unchanged, so every
   window, size, reveal and anchoring number below comes from the DataTable's
-  own math. `?anchor=off` disables the ID anchor (control runs) and
-  `?window=off` mounts every row (DOM baselines).
+  own math. `?anchor=off` disables the ID anchor and `?recover=off` disables
+  active-row recovery (control runs). `?window=off` mounts every row (DOM
+  baselines).
 - `apps/playground` serves the shipped `GhostDataTableViewport` examples
   `data-table/virtual-ledger` and `data-table/virtual-audit-log`.
 
@@ -60,17 +65,19 @@ Every value is read from the DOM after two animation frames, never from
 component state. The script writes
 `docs/plans/shared-row-virtualization/traces.json` (all fields of every
 step), prints the tables quoted in section 4, and exits with status 1 if any
-of its 39 expected outcomes fails. Repeated runs produced identical tables.
+of its 57 expected outcomes fails. Repeated runs produced identical tables.
 `traces.json` also records, per step, the exposed `aria-rowcount`, the
 largest mounted `aria-rowindex` and the focused row's index.
 
-**Environment of the recorded run:** headless Chromium 158.0.8127.88
+**Environment of the recorded run:** headless Chromium 159.0.8154.112
 (Playwright 1.63 install; the script first tries the workspace's
 `@playwright/test` and falls back to any resolvable `playwright` package),
 page 1280×800 CSS px, device scale factor 1, prototype text in DejaVu Sans
 14px/20px. Gantt row heights depend on font metrics, so another font can
 change the variable heights and the offsets derived from them; the expected
-outcomes are stated relative to the measured values and still apply.
+outcomes are stated relative to the measured values and still apply. The run
+on 2026-12-25 reproduced the 2026-12-17 Grid, Gantt and DataTable traces,
+recorded with Chromium 158, without a difference.
 
 ### Field definitions
 
@@ -100,7 +107,7 @@ real cell, and ArrowUp, ArrowDown, ArrowLeft, ArrowRight and Ctrl+End. Each
 key computes its target from the row model by index, reveals it with the
 minimum scroll, renders, and focuses with `preventScroll`. The pinned row is
 the **active** row (section 5.2). Editing, Page Up and Page Down, Home and End
-and recovery are not implemented.
+are not implemented. Recovery was added for section 8.
 
 **Gantt prototype.** As in the shipped GhostGantt, the task list and the
 timeline are cells of the same row on one scroll surface, so a bar is aligned
@@ -312,8 +319,8 @@ not part of this recommendation.
    through a manual scroll (4.1 step 5), and Tab from outside re-entered on
    the remembered cell, which was mounted only because it was pinned (step 9).
    The cost is at most one extra mounted row (21 rows instead of 20).
-3. **Whether recovery's "next surviving row" may be unmounted.** Deferred:
-   the prototype implements no removal. The proposed answer is yes. Recovery
+3. **Whether recovery's "next surviving row" may be unmounted.** Answered in
+   section 8 (trace step 6): yes. Recovery
    already resolves IDs against the pre-update order in the row model, so it
    does not depend on mounting; the grid would then mount and reveal the
    result through the same reveal path before moving focus, as in question 1.
@@ -388,3 +395,135 @@ set `scrollTop`, which fires the same scroll event as wheel or scrollbar
 input, because a headless wheel gesture does not scroll an exact distance. The
 runs are headless Chromium only, without assistive technology. Hierarchy
 collapse and DataTable insertion were not traced.
+
+## 8. Shared contract for long lists (proposed) {#shared-contract}
+
+This section covers every GhostVue list, tree or grid that keeps only part of
+its items in the DOM. "Host" means the component that does it. A host's own
+specification may narrow a rule. It may not drop one without saying so.
+
+### 8.1 Words {#contract-words}
+
+- **Item:** one row, node or option, known by a key.
+- **Active item:** the one that arrow keys start from. It is the only Tab stop
+  of a grid, tree or listbox, or the target of `aria-activedescendant`.
+- **Place:** the first visible item that still exists, and the distance from its
+  top edge to the top of the viewport. The distance is negative when the item is
+  clipped.
+
+### 8.2 Rules {#contract-rules}
+
+1. **Keys.** Every item has a stable, unique key from the consumer. The index is
+   never a key. Focus, active state, selection, measured sizes and place are
+   stored by key.
+2. **Bounds.** A host mounts the visible items, `overscan` items on each side,
+   and at most one more: the pinned item. (The DataTable also mounts the
+   neighbours of a focused row, because native Tab needs them.) `overscan` is a whole number
+   of at least 1, and 5 by default. The number of mounted items does not depend on the number of items.
+3. **Pinned item.** The active item is always mounted. In a list with one Tab
+   stop this holds even when focus is elsewhere, because Tab could not enter
+   otherwise. The DataTable has a stop in each row and pins the row that holds
+   focus.
+4. **Scroll to an item.** The host finds the item by key in the data, not in the
+   DOM. Keyboard movement scrolls the least distance that shows all of it, mounts
+   it and then moves focus, all from one key press. An item taller than the
+   viewport aligns its top. An unknown key does nothing.
+5. **Data changes above the viewport.** After an insertion, a removal or a
+   reorder that the reader did not ask for, the place is unchanged to within
+   1 px. If the first visible item is gone, the next visible survivor keeps its
+   own distance. If no visible item survives, the next survivor in the old order
+   goes to the top, or else the last one before it.
+6. **A new question.** Sorting, filtering, searching or changing page is a new
+   question from the reader. A host either keeps the place as in rule 5 or goes
+   to the start, and its specification says which. The DataTable goes to the
+   start. Rule 7 applies in both cases.
+7. **Active item removed.** The host recovers from the order before the change:
+   the next survivor, or else the previous one, or else the empty list itself. A
+   host with its own approved order, such as the tree's step to a parent, keeps
+   it.
+   - Focus moves to the recovered item only when the removed one had focus.
+   - The viewport moves only when the removed item was visible.
+   - The recovered item may be one that was not mounted.
+   - Leaving the window is not removal. It changes no state and emits nothing.
+8. **Resizing.** A new height changes how many items are mounted and keeps the
+   place. A new width makes every measured size stale, including those of
+   unmounted items, and keeps the place after measuring again. If the first
+   item becomes shorter than its clipped part, 1 px of it stays visible.
+9. **Counts for assistive technology.** Mounted items carry their position in the
+   full list: `aria-rowindex` with `aria-rowcount` on a grid, table or treegrid,
+   and `aria-posinset` with `aria-setsize` in a tree or listbox. Both follow the
+   current data in the same update. Spacers are hidden from assistive
+   technology.
+
+Selection of an unmounted item stays in the model, and copying or submitting it
+works from the model.
+
+### 8.3 Verified in the prototype {#contract-trace}
+
+Rows 41 to 51 are visible at the start of each grid run, with row 41 clipped by
+12 px and focus in row 50. The changes come from the application; focus and keys
+are real input.
+
+| Step | Change                                                  | Place after              | Focus after             | Rule |
+| ---- | ------------------------------------------------------- | ------------------------ | ----------------------- | ---- |
+| 1    | Remove rows 10 to 12                                    | row 41, -12 px           | row 50                  | 5    |
+| 2    | Remove row 41, the first visible row                    | row 42 stays at 20 px    | row 50                  | 5    |
+| 3, 4 | Remove rows 50 and 51, then Down                        | unchanged by the removal | row 52, then row 53     | 7    |
+| 5, 6 | Scroll to row 301, then remove row 50                   | row 301, 0 px            | row 51, not visible     | 3, 7 |
+| 7, 8 | Focus a button outside, remove row 50, then Shift+Tab   | row 41, -12 px           | the button, then row 51 | 7    |
+| 9    | Filter to every fourth row, which removes row 41        | row 42 stays at 20 px    | row 50, still visible   | 5, 7 |
+| 10   | Filter to nothing                                       | none                     | the empty grid          | 7    |
+| 11   | Viewport from 320 to 480 px                             | row 41, -12 px           | row 50                  | 8    |
+| 12   | Viewport to 160 px                                      | row 41, -12 px           | row 50, not visible     | 3, 8 |
+| 14   | Gantt: Task column from 180 to 360 px, rows get shorter | Build, -30 px            | task 152                | 8    |
+| 15   | Gantt: Task column to 120 px, rows get taller           | Build, -30 px            | task 152                | 8    |
+
+Insertion above the viewport was already traced in 4.1 steps 7 and 8 and 4.2
+steps 1 and 2. Between 13 and 26 rows were mounted while rows existed.
+
+**Two deliberately broken runs** show what the rules prevent:
+
+- **Without the anchor** (step 16) the scroll offset stays the same number.
+  After removing rows 10 to 12 the reader sees row 44 where row 41 was.
+- **Without recovery** (step 17) removing row 50 drops focus to the page, and the
+  grid has no Tab stop left. A keyboard user cannot get back in.
+
+Not verified here: reordering, an item taller than the viewport, touch scrolling,
+other browser engines and screen readers. The adopting change supplies them.
+
+### 8.4 What an adopting change must supply {#contract-evidence}
+
+Each host runs the same cases against its real component, in Chromium, Firefox
+and WebKit, and reads every value from the DOM.
+
+| Invariant                                                                         | Violating example                                      |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Mounted items ≤ visible + 2 × `overscan` + 1, at 100 and at 10,000 items.         | Every item that ever had focus stays mounted.          |
+| The place moves by at most 1 px after prepend, removal, reorder and resize.       | `scrollTop` is kept as a number.                       |
+| Exactly one item is a Tab stop, and it is in the DOM, after every case.           | The active item unmounts while focus is outside.       |
+| After the active item is removed, `document.activeElement` is the recovered item. | Focus falls to `body`.                                 |
+| Focus outside the host never moves into it.                                       | A background refresh takes focus from a comment field. |
+| One key press reaches an unmounted target.                                        | The first press only scrolls.                          |
+| The largest mounted position ≤ the count, and the count equals the current data.  | A filter leaves the old `aria-rowcount`.               |
+| `aria-activedescendant`, where used, always names an element in the DOM.          | A combobox points to an option that was scrolled away. |
+
+Shared parts: a unit test for the place calculation with a clipped, an unclipped
+and a removed anchor belongs next to `virtual-window.ts`. The browser cases
+belong in one helper under `tests/` that takes a host's selectors, so that the
+second host reuses the cases instead of copying them. The first adopting change
+adds both. Manual checks with NVDA and VoiceOver are recorded per host.
+
+### 8.5 Compatibility {#contract-compatibility}
+
+- The DataTable already follows rules 1 to 4 and 9 and chooses "go to the start"
+  under rule 6. It keeps the raw scroll offset when data refreshes, which differs
+  from rule 5. That stays until its own specification changes. It is a listed
+  exception, not a defect to fix on the way.
+- No host starts to window its items because of this section. Each needs an
+  approved opt-in in its own specification, since windowing breaks the browser's
+  find-in-page and printing for the items that are not mounted.
+- `virtual-window.ts` stays internal. The place calculation is the only addition
+  that this contract asks of it, and it arrives with the first host.
+
+**Declined:** a public virtualizer component or composable, windowed columns, and
+pinning more than one item.

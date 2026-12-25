@@ -259,32 +259,77 @@ export function createRowWindow(options) {
   }
 
   /*
-   * Insertion with an ID anchor (approved exploration decision 1): remember
-   * the first visible row by ID and its pixel offset from the viewport top,
-   * which is negative when its top edge is clipped, then restore both after
-   * the row set changes. The shipped `getAnchorAdjustment` only covers size
-   * changes at stable indices, so this is the one calculation the prototype
-   * adds.
+   * The row that holds the reader's place across a row-set change, and its
+   * pixel offset from the viewport top (negative when its top is clipped).
+   * It is the first visible row that survives. When no visible row survives,
+   * the next survivor in the old order goes to the top, or else the last
+   * survivor before it.
+   */
+  function findAnchor(survives) {
+    const window = current ?? compute()
+    const offsetAt = (index) => sizeIndex.offsetOf(index) - viewport.scrollTop
+    for (let i = window.visibleStart; i < rows.length; i += 1) {
+      if (!survives(rows[i].id)) continue
+      return {
+        id: rows[i].id,
+        offset: i < window.visibleEnd ? offsetAt(i) : 0,
+      }
+    }
+    for (let i = window.visibleStart - 1; i >= 0; i -= 1) {
+      if (survives(rows[i].id)) return { id: rows[i].id, offset: 0 }
+    }
+    return undefined
+  }
+
+  /*
+   * Row-set change with an ID anchor (approved exploration decision 1). The
+   * shipped `getAnchorAdjustment` only covers size changes at stable indices,
+   * so this is the one calculation the prototype adds.
    */
   function replaceRows(nextRows) {
-    const window = current ?? compute()
-    const anchorRow = rows[window.visibleStart]
-    const anchorOffset =
-      anchorRow === undefined
-        ? 0
-        : sizeIndex.offsetOf(window.visibleStart) - viewport.scrollTop
+    const nextIds = new Set(nextRows.map((row) => row.id))
+    const anchor = findAnchor((id) => nextIds.has(id))
     rows = nextRows
     rebuild()
     paint()
-    const nextIndex =
-      anchorRow === undefined ? undefined : indexById.get(anchorRow.id)
-    if (options.anchorOnInsert && nextIndex !== undefined) {
-      viewport.scrollTop = sizeIndex.offsetOf(nextIndex) - anchorOffset
+    if (options.anchorOnInsert && anchor) {
+      viewport.scrollTop =
+        sizeIndex.offsetOf(indexById.get(anchor.id)) - anchor.offset
     }
     render()
-    return {
-      anchorId: anchorRow?.id,
-      anchorOffset,
+    return { anchorId: anchor?.id, anchorOffset: anchor?.offset ?? 0 }
+  }
+
+  /*
+   * A new inline size makes every cached height stale, including the rows
+   * that are not mounted, so the cache is dropped and the place is restored by
+   * ID. A row that became shorter than its clipped part would leave the
+   * viewport, so 1px of it stays visible.
+   */
+  function resized() {
+    const anchor = findAnchor(() => true)
+    sizes.clear()
+    rebuild()
+    paint()
+    if (!options.anchorOnInsert || !anchor) {
+      render()
+      return
+    }
+    placeRow(anchor.id, anchor.offset)
+    const index = indexById.get(anchor.id)
+    const size = sizeIndex.offsetOf(index + 1) - sizeIndex.offsetOf(index)
+    if (anchor.offset <= -size) placeRow(anchor.id, 1 - size)
+  }
+
+  /** Puts a row's top edge `offset` px from the viewport top (negative clips it). */
+  function placeRow(id, offset) {
+    for (let pass = 0; pass < 6; pass += 1) {
+      const index = indexById.get(id)
+      if (index === undefined) return
+      const target = sizeIndex.offsetOf(index) - offset
+      if (Math.abs(viewport.scrollTop - target) < 0.5 && pass > 0) break
+      viewport.scrollTop = target
+      render()
     }
   }
 
@@ -316,16 +361,7 @@ export function createRowWindow(options) {
     render,
     reveal,
     replaceRows,
-    /** Puts a row's top edge `offset` px from the viewport top (negative clips it). */
-    placeRow(id, offset) {
-      for (let pass = 0; pass < 6; pass += 1) {
-        const index = indexById.get(id)
-        if (index === undefined) return
-        const target = sizeIndex.offsetOf(index) - offset
-        if (Math.abs(viewport.scrollTop - target) < 0.5 && pass > 0) break
-        viewport.scrollTop = target
-        render()
-      }
-    },
+    resized,
+    placeRow,
   }
 }
