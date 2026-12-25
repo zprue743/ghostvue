@@ -816,6 +816,103 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('forced colors: series, axis text and the opened value use the forced text color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The page is pinned to the light theme while the contrast theme is dark.
+    // The browser does not replace colors set on SVG parts, and the palette's
+    // own forced mapping does not reach colors an app sets, so the examples'
+    // shared stylesheet sets them to CanvasText under forced colors.
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/weekly-closures',
+      'light',
+    )
+    const grid = preview.getByRole('grid', { name: CHART })
+    await expect(preview.locator('[data-part="drawing"]')).not.toHaveAttribute(
+      'viewBox',
+      '0 0 640 320',
+    )
+    // The app's own series colors, as the guide invites.
+    await preview.locator('.line-chart-demo').evaluate((element) => {
+      ;['#1d4ed8', '#b45309', '#047857', '#7e22ce'].forEach((color, index) => {
+        element.style.setProperty(
+          `--line-chart-demo-series-${String(index)}`,
+          color,
+        )
+      })
+    })
+    const chart = preview.locator('[data-ghost-line-chart]')
+    const forcedText = await chart.evaluate(
+      (element) => getComputedStyle(element).color,
+    )
+    // Light text on the dark contrast theme's Canvas, not the light theme's.
+    expect(forcedText).toBe('rgb(255, 255, 255)')
+
+    const colorOf = (part: Locator, property: 'color' | 'fill' | 'stroke') =>
+      part.evaluate(
+        (element, name) => getComputedStyle(element).getPropertyValue(name),
+        property,
+      )
+    const series1 = preview.locator(
+      '[data-part="series"][data-series-index="1"]',
+    )
+    for (const [label, part, property] of [
+      ['line', series1.locator('[data-part="line"]').first(), 'stroke'],
+      ['marker', series1.locator('[data-part="marker"]').first(), 'fill'],
+      [
+        'direct label',
+        preview.locator('[data-part="direct-label"][data-series-index="1"]'),
+        'fill',
+      ],
+      ['tick', preview.locator('[data-part="tick"]').first(), 'fill'],
+      [
+        'axis title',
+        preview.locator('[data-part="axis-title"]').first(),
+        'fill',
+      ],
+    ] as const) {
+      await expect(part, label).toBeAttached()
+      expect(await colorOf(part, property), label).toBe(forcedText)
+    }
+
+    // Marker shape and dash still tell the series apart.
+    const cues = await preview
+      .locator('[data-part="series"]')
+      .evaluateAll((groups) =>
+        groups.map(
+          (group) =>
+            `${group.getAttribute('data-marker') ?? ''}/${group.getAttribute('data-dash') ?? ''}`,
+        ),
+      )
+    expect(cues.length).toBeGreaterThan(1)
+    expect(new Set(cues).size).toBe(cues.length)
+
+    // The opened value's ring is a box-shadow, which forced colors drops; the
+    // stylesheet draws an outline in the forced text color instead.
+    await focusCell(page, grid, ['ArrowRight', 'ArrowRight', 'ArrowRight'])
+    await expect(cell(grid, W4)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(cell(grid, W4)).toHaveAttribute('data-opened', '')
+    await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, W4)).not.toBeFocused()
+    const opened = await cell(grid, W4).evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        outlineColor: style.outlineColor,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: Number.parseFloat(style.outlineWidth),
+      }
+    })
+    expect(opened.outlineStyle).toBe('solid')
+    expect(opened.outlineWidth).toBeGreaterThanOrEqual(2)
+    expect(opened.outlineColor).toBe(forcedText)
+  })
+
   test('axe: dashboard with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,

@@ -183,9 +183,26 @@ const trends = [
   box-shadow: 0 0 0 2px currentColor;
 }
 /* Forced colors removes box-shadows and replaces backgrounds, which would
- * leave the focused cell with no indicator; draw it as a system-color
- * outline instead. */
+ * leave the opened and the focused cell with no indicator; draw them as
+ * system-color outlines instead. The focus outline comes second so it wins
+ * on a focused opened cell.
+ *
+ * The browser does not replace colors set on SVG parts, so a series color
+ * the app sets, a fallback hex color or a muted tick fill would stay on the
+ * forced background with too little contrast. Every series and the axis
+ * text use the forced text color; marker shape and dash tell series apart. */
 @media (forced-colors: active) {
+  .line-chart-demo [data-series-index] {
+    color: CanvasText;
+  }
+  .line-chart-demo [data-part='tick'],
+  .line-chart-demo [data-part='axis-title'] {
+    fill: CanvasText;
+  }
+  .line-chart-demo [data-part='cell'][data-opened] {
+    box-shadow: none;
+    outline: 2px solid CanvasText;
+  }
   .line-chart-demo [data-part='cell'][data-focus-visible] {
     box-shadow: none;
     outline: 2px solid Highlight;

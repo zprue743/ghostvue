@@ -1436,9 +1436,17 @@ approval of any implementation.
   recipe.
 - **The non-color cues already carry the hard cases.** Lines and markers use
   `currentColor`, and every series has a marker shape and dash pattern
-  ([L9](#line-chart-decisions)). Under `forced-colors: active` every series
-  resolves to the same system color whether or not a stylesheet colors it, so
-  the markers and dashes carry the distinction there. In print, strokes and
+  ([L9](#line-chart-decisions)). Under `forced-colors: active` an unstyled
+  series follows the forced text color, and so does a series colored with
+  the palettes' tokens, which map to system colors there. The browser does
+  not replace a color a stylesheet sets on the SVG parts, so a stylesheet
+  that colors series or axis text another way sets them to `CanvasText`
+  under forced colors, as the examples do. Every series then resolves to the
+  same system color, so the markers and dashes carry the distinction there.
+  (Corrected 2026-12-24, pending maintainer approval: this said every series
+  resolves to the same system color whether or not a stylesheet colors it.
+  A Chromium check with `forcedColors: 'active'` showed that series and tick
+  colors set by a stylesheet are kept.) In print, strokes and
   markers are foreground and print without background graphics. Only the focus
   band of a missing value is a fill, and it shows only on focus. `data-dir` and
   the chart's own mirroring handle RTL, and the chart reads its [geometry
