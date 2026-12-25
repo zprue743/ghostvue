@@ -54,6 +54,11 @@ unresolvedQuestions: []
 > lengths are fixed pixels, so axis labels overlap at 200% text size and the
 > readout can cover the legend.
 
+> **Additions (proposed 2026-12-25, not implemented):** grouped and percent
+> layouts, value labels, reference lines and bands, a legend that hides series,
+> linked charts and image export. See
+> [0.9.0 additions](#bar-chart-additions).
+
 ## Purpose and user problems
 
 A reporting page answers two questions that a line chart answers badly: what a
@@ -741,3 +746,171 @@ option described above, including patterned fills by default (B5). This is
 design approval of the public API only. It releases the
 [implementation gate](#bar-chart-implementation-gate) and is not merge approval
 of any implementation.
+
+## 0.9.0 additions (proposed) {#bar-chart-additions}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
+> approved, the [non-goals](#non-goals) and decisions above stand as written.
+
+The bar chart's part of the same audit. What it shares with the line chart is
+specified [there](/specs/line-chart#line-chart-additions) and only the differences
+are here.
+
+| Capability                         | Answer                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Grouped bars, 100% stacks          | **Add** [`layout`](#bar-chart-additions-layout).                                                                                      |
+| Values on the bars                 | **Add** [`valueLabels`](#bar-chart-additions-labels).                                                                                 |
+| Reference lines and bands          | **Add** [`referenceLines` and `referenceBands`](#bar-chart-additions-reference) on the value axis.                                    |
+| Legend that shows and hides series | **Add,** as in the line chart. Totals add up the shown series only.                                                                   |
+| Linked charts                      | **Add,** as in the line chart. In `horizontal` the guide is a row.                                                                    |
+| Image export                       | **Add,** the same two functions.                                                                                                      |
+| Eight series                       | **No new colors.** Patterns repeat from the seventh series, so with solid colors taken away only six are distinct. The warning stays. |
+| Zoom and pan, larger data          | **As in the line chart:** a recipe, and a warning above 8 series × 60 points.                                                         |
+| Marked points                      | **Not added.** A line through the middle of a bar would be hidden by it. Use the point's `description`.                               |
+| Irregular dates                    | **Not added.** A bar has a width, so an uneven axis would make bars overlap. Add the missing periods as points without values.        |
+| Logarithmic scale, two value axes  | **Not added.** Bars start at zero ([B3](#bar-chart-decisions)). For two units, see the [combo chart](/specs/combo-chart).             |
+
+### API {#bar-chart-additions-api}
+
+| Prop                                                                      | Type                                                               | Default                              | Notes                                                                    |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------ |
+| `layout`                                                                  | `'stacked' \| 'grouped' \| 'percent'`                              | `'stacked'`                          | One bar per point, a bar for each series, or one full bar of shares.     |
+| `totals`                                                                  | `boolean`                                                          | `true`, but `false` with `'grouped'` | As today. Grouped bars do not show a sum, so the text starts without it. |
+| `valueLabels`                                                             | `boolean`                                                          | `false`                              | Prints values at the ends of bars, when all of them fit.                 |
+| `referenceLines`                                                          | `readonly BarChartReferenceLine[]`                                 | `[]`                                 | The line chart's type.                                                   |
+| `referenceBands`                                                          | `readonly BarChartReferenceBand[]`                                 | `[]`                                 | The line chart's type.                                                   |
+| `interactiveLegend`, `hiddenSeries`, `defaultHiddenSeries`, `linkedPoint` | [as in the line chart](/specs/line-chart#line-chart-additions-api) |                                      | With their events `update:hiddenSeries` and `inspect`.                   |
+
+```ts
+export type BarChartLayout = 'stacked' | 'grouped' | 'percent'
+
+export interface BarChartReadoutRow<TSeries> {
+  // … existing members …
+  /** 0 to 1 in the `percent` layout. `undefined` otherwise, or without a share. */
+  readonly share: number | undefined
+}
+
+export interface BarChartMessages {
+  // … existing members …
+  /** Value text in the `percent` layout. "6 (33%)" */
+  valueWithShare: (valueText: string, shareText: string) => string
+  /** Value text in `percent` when the point has no shares. "0, no share" */
+  valueWithoutShare: (valueText: string) => string
+  // referenceLineSummary, referenceBandSummary, hiddenSummary and allHidden,
+  // as in the line chart
+}
+```
+
+`cellName` keeps its signature. In the `percent` layout its `valueText` is
+"6 (33%)", and so are the readout and table texts.
+
+### Grouped and percent layouts {#bar-chart-additions-layout}
+
+**Grouped.**
+
+- Bars stand side by side in `series` order: from the start in `vertical`, from
+  the top in `horizontal`. Each shown series has a slot at each point, also when
+  its value is missing, so a series keeps its place.
+- The [thickness rule](#rendering-and-customization) applies to the slot: together
+  the bars take up to three quarters of the space, each at most the maximum size
+  and at least 1 pixel.
+- A zero draws its `zero-mark` in its own slot. A missing value draws a dashed
+  `incomplete-mark` on the baseline of its slot, and its cell covers that slot.
+- The value axis covers single values, not sums.
+- **The keys do not change with the layout.** In a column chart Right is still the
+  next point and Down the next series, although that bar is now beside and not
+  below. One rule for every column chart, and the same one as in the line chart,
+  is easier to learn than one for each layout.
+- A pointer takes the series of the slot under it, and a press activates when it
+  is also inside that cell's box. The touch rules stay.
+
+**Percent.**
+
+- Shares follow the [shared rule](/specs/pie-chart#shares): of the measured
+  values at the point, and none when the sum is 0 or a value is negative.
+- The value axis is fixed from 0 to 1 and its ticks read 0% to 100%.
+  `valueDomain` is ignored with a development warning. `formatValue` still formats
+  the values and the total.
+- Every bar with shares has the same length, so the total in the name, readout and
+  table is what tells 3 of 4 from 300 of 400. Turning `totals` off is possible and
+  the guide advises against it.
+- A missing value adds the dashed mark at the end of the full bar and "incomplete"
+  to the total, because the shares may be of too small a whole.
+- A point without shares draws no bar. All zeros draw the `zero-mark`. A negative
+  value draws the dashed mark on the baseline and logs a development warning. All
+  cells there are boxes on the baseline and state the values.
+
+Changing `layout` keeps the Tab stop, focus and cell elements. The root has the
+value in `data-bar-layout`.
+
+### Value labels {#bar-chart-additions-labels}
+
+- **Where.** Just past the end of a bar, away from the baseline, in the text color:
+  above a positive column and below a negative one. Never on a bar, where a pattern
+  would run through the digits.
+- **What.** The value of each bar with one series or in `grouped`. The total of each
+  bar in `stacked`, as shown in the readout, so an incomplete one says so. When the
+  values at a point have different signs, the total stands past the positive end.
+  Nothing in `percent`.
+- **All or none.** If one label would touch another label or a bar, or leave the
+  plot, none is drawn. A chart with some labels would look like one with some data
+  missing. The automatic domain leaves room for the labels; a given `valueDomain`
+  is not changed.
+- A missing value has no label. A clipped bar has its label at the plot edge only
+  if it fits there; otherwise the rule above applies.
+- They are part of the hidden drawing. The names, readout and table state the
+  values with or without them.
+
+Part: `value-label`, with `data-series-index` when it belongs to a series.
+
+### Reference lines and bands {#bar-chart-additions-reference}
+
+As in the line chart, with these differences:
+
+- They lie on the value axis: horizontal in `vertical`, and vertical in
+  `horizontal`.
+- **Lines are drawn over the bars** and bands behind them. A target that a bar
+  hides would be missing exactly when it is reached.
+- **Labels stand outside the bars.** `vertical` reserves
+  `--ghost-bar-chart-reference-label-size` (72 pixels) at the end side, where labels
+  that are too close move apart as direct labels do. `horizontal` reserves a line of
+  text above the plotting region, and one more for each label that would touch
+  another. The space is reserved only when there is something to label.
+- In `percent`, `value`, `from` and `to` are shares from 0 to 1 and are shown as
+  percents.
+
+### Size {#bar-chart-additions-size}
+
+The entry `@ghostvue/vue:GhostBarChart` is 14,300 bytes. These additions are
+estimated at 2.5 to 3.5 kB, part of it shared with the line chart. Approval sets the
+review threshold at 18,000 bytes. As there, each feature is its own change and is
+measured. The DOM budget of the [performance](#performance) fixture stays, because it
+uses none of them.
+
+### Decisions {#bar-chart-additions-decisions}
+
+| Id  | Decision                                                            | Alternative not taken                                                                           |
+| --- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| B10 | `layout` with three values.                                         | Separate `grouped` and `percent` booleans, which can contradict each other.                     |
+| B11 | The same keys in every layout.                                      | Right for the next bar in `grouped`, so that the keys follow the screen and change with a prop. |
+| B12 | No totals by default in `grouped`.                                  | Totals everywhere, which adds a number that the picture does not show to every name.            |
+| B13 | Percent bars keep the values and the total in the text.             | Percents only, which hides that a 100% bar stands for two records.                              |
+| B14 | Value labels outside the bars, all or none, totals only for stacks. | A number on each segment, which is unreadable on patterns and thin segments.                    |
+
+### Test plan {#bar-chart-additions-tests}
+
+| Invariant                                                          | A violation                                            | Evidence                                                                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Charts without the new props do not change.                        | Different markup or default totals.                    | Every existing test passes unedited; baselines do not change.                                                          |
+| Grouped lengths equal the values, and every series keeps its slot. | Bars that close up around a missing value.             | Unit test of slots for zero, missing, negative and hidden series, in both orientations and directions.                 |
+| Shares, values and total agree.                                    | "0%" for a missing value; a bar for an all-zero point. | Unit table for zero total, one missing, one negative, rounding near 0% and 100%; Vue test of names, readout and table. |
+| No label on a bar, a neighbor or outside the plot.                 | Half of the labels at 375 pixels.                      | Browser test of label boxes with positive, negative, incomplete and long values at both widths and at 200% text size.  |
+| A target is visible when a bar passes it.                          | A line behind a full bar.                              | Browser test of paint order and label boxes in both orientations, and in forced colors.                                |
+| The keys are the same in every layout.                             | Down does nothing in `grouped`.                        | Browser test of every key in all layouts and orientations; layout change while focused.                                |
+| A hidden series leaves totals, shares and scale.                   | "Total 18" with Critical hidden.                       | Vue test in all three layouts, with all series hidden, and back.                                                       |
+
+The line chart's tests for the legend, linked charts and image export run for the
+bar chart too, in both orientations. The rest of its
+[list](/specs/line-chart#line-chart-additions-tests) applies: server rendering, types,
+text size, axe, keyboard evidence and the manual checks.
