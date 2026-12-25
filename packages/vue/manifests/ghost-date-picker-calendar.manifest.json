@@ -34,6 +34,6 @@
   "spec": {
     "path": "docs/components/date-picker-spec.md",
     "status": "approved",
-    "evidence": "Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec."
+    "evidence": "Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only."
   }
 }

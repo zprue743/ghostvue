@@ -812,8 +812,10 @@ table, the detail rows and the dialog, not a workload API.
 - **Selection.** With local data, select-all covers every filtered row across
   pages. In server mode it covers the visible rows only, and ids on other pages
   stay selected. `enableQuerySelection` adds an opt-in for every server match
-  ([Select every matching row](#select-all-matching)). Local selection drops ids only when the source `data` no
-  longer contains the row, never because a filter hides it.
+  ([Select every matching row](#select-all-matching)). Local selection drops ids
+  only when the source `data` no longer contains the row, never because a filter
+  hides it. That covers a new array and rows removed from a reactive one in
+  place, so emptying the array before a reload clears the selection.
 - **Expansion.** Detail rows render as a second `<tr>` after the data row.
   `allowMultipleExpanded: false` keeps one row open.
 - **Loading and disabled.** `loading` sets `aria-busy` on the table.

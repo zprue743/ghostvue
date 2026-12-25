@@ -9,9 +9,13 @@ on:
     # Weekly full run exercises Node 24 compatibility and full scaffold verify.
     - cron: '17 5 * * 1'
 
+# A new commit on a pull request replaces its running checks. On master a
+# running check finishes and only the newest waiting one is kept: cancelling
+# there meant no run completed while merges kept arriving. The event name keeps
+# a push from replacing the weekly run, which also belongs to master.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -735,6 +739,11 @@ jobs:
       - name: Verify keyboard evidence executed and passed
         if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.e2e_scope != 'docs'
         run: node scripts/check-keyboard-evidence.mjs --report .artifacts/playwright/results.json
+      # Only a full run measures every unit the timing table covers.
+      - name: Report Chromium shard balance and timing drift
+        if: needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.e2e_scope != 'docs'
+        continue-on-error: true
+        run: node scripts/e2e-shard-plan.mjs --drift=.artifacts/playwright/results.json --shards=3 >> "$GITHUB_STEP_SUMMARY"
       # Measured durations for refreshing scripts/e2e-shard-timings.json with
       # `node scripts/e2e-shard-plan.mjs --write-timings=<results.json>` (GHO-254).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

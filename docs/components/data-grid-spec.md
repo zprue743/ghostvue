@@ -71,10 +71,10 @@ unresolvedQuestions: []
 > [Column hooks amendment](#grid-column-hooks-amendment).
 
 > **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743, not
-> implemented yet): typing on a cell starts its editor, and a cell can hold
-> buttons, selects and other controls without adding `Tab` stops. Both are
-> opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743):
+> typing on a cell starts its editor (implemented), and a cell can hold buttons,
+> selects and other controls without adding `Tab` stops (not implemented yet).
+> Both are opt-in. See the [Cell entry amendment](#grid-cell-entry-amendment).
 
 ## Purpose and user problems
 
@@ -124,9 +124,10 @@ It defines:
 - Parsing, validation, saving, optimistic updates, and pending-save UI. The
   grid proposes text; the application decides. A pending indicator, if any, is
   rendered by the application through the `cell` render hook.
-- Multi-line, rich, select, date, or other custom editors; type-to-edit;
-  clear-on-`Delete`; clipboard paste into cells; undo. `0.3.0` has exactly one
-  editor: a native single-line text input.
+- Multi-line, rich, select, date, or other custom editors; clipboard paste into
+  cells; undo. `0.3.0` has exactly one editor: a native single-line text input.
+  Type-to-edit and clear-on-`Delete` came later as an
+  [opt-in](#grid-type-to-edit).
 - Header cells as focus targets and controls inside column headers. In
   `0.3.0`, column headers are plain labels outside the navigation sequence. A
   sorting control sits outside the grid in normal page `Tab` order. In-grid
@@ -251,6 +252,8 @@ export interface UseGhostDataGridOptions<TData> {
   getRowId: DataTableGetRowId<TData>
   /** @default [] */
   cellErrors?: MaybeRefOrGetter<readonly DataGridCellError[] | undefined>
+  /** See "Type to edit and clear". @default false */
+  editOnType?: MaybeRefOrGetter<boolean | undefined>
   onEditRequest?: (request: DataGridEditRequest) => void
 }
 
@@ -287,6 +290,7 @@ specification.
 | `columns`    | `readonly DataGridColumnDef<TData>[]`  | required | Reading order. Column IDs must be unique.                                   |
 | `getRowId`   | `(row: TData, index: number) => RowId` | required | Same contract as DataTable's `getRowId`. Row IDs must be unique.            |
 | `cellErrors` | `readonly DataGridCellError[]`         | `[]`     | App-controlled messages; the grid never adds or clears entries.             |
+| `editOnType` | `boolean`                              | `false`  | Typing on an editable cell opens it ([contract](#grid-type-to-edit)).       |
 
 - **Accessible name.** `aria-label` and `aria-labelledby` are ordinary
   fallthrough attributes, not props. All fallthrough attributes, including
@@ -722,7 +726,7 @@ selects, sorts, or changes the page.
 | `Ctrl+End`              | Last data cell of the whole grid in reading order (last row, last cell). The same chord on every platform, including macOS.                                                                                                                                    |
 | `Page Down`             | Same column, forward by `max(1, count − 1)` rows, where `count` is the number of fully visible data rows ([Page size](#grid-keyboard-page-size)). Clamped to the last row.                                                                                     |
 | `Page Up`               | Same column, back by the same step. Clamped to the first row.                                                                                                                                                                                                  |
-| `Enter` / `F2`          | On an editable cell, open its labeled editor and move focus into it ([Edit mode](#grid-keyboard-edit-mode)). On a read-only cell, including a read-only row header, nothing opens and focus stays on the cell. These are the only keyboard paths into editing. |
+| `Enter` / `F2`          | On an editable cell, open its labeled editor and move focus into it ([Edit mode](#grid-keyboard-edit-mode)). On a read-only cell, including a read-only row header, nothing opens and focus stays on the cell. Typing: see [`editOnType`](#grid-type-to-edit). |
 
 Every movement key reveals its target as needed, so a cell reached by
 `Page Down`, `Ctrl+End`, or an arrow key in a scrolled viewport is scrolled into
@@ -760,9 +764,9 @@ In navigation mode the grid leaves `Space`, printable characters, `Delete`,
 `preventDefault()` for them, so their browser defaults (for example `Space`
 scrolling the page) still apply, and an `Escape` in navigation mode still
 reaches an enclosing dialog. They never change the active cell, open an
-editor, or change the cell's value; there is no type-to-edit or
-clear-on-`Delete` in `0.3.0`. Other keys not listed in the table are also left
-to the browser.
+editor, or change the cell's value. Other keys not listed in the table are also
+left to the browser. With [`editOnType`](#grid-type-to-edit), printable
+characters, `Delete` and `Backspace` open the editor on an editable cell.
 
 ### Pointer activation {#grid-keyboard-pointer-activation}
 
@@ -1267,7 +1271,8 @@ this list records where.
 3. **G3: Unlisted keys.** `Space`, printable characters, `Delete`,
    `Backspace`, and `Shift`+arrows stay unhandled in navigation mode; `Enter`
    and `F2` are the keyboard paths into editing
-   ([Unhandled keys](#grid-keyboard-unhandled-keys)).
+   ([Unhandled keys](#grid-keyboard-unhandled-keys)). An app can opt in to more
+   with [`editOnType`](#grid-type-to-edit).
 4. **G4: In-cell controls.** Display content and the single-line editor only;
    embedded widgets are deferred ([Non-goals](#non-goals)).
 5. **G5: Header controls.** Plain column headers; any sorting control sits
@@ -2263,11 +2268,12 @@ The build PR adds:
 
 > [!NOTE]
 > **Approved 2026-12-25** by @zprue743 in [PR
-> #1111](https://github.com/zprue743/ghostvue/pull/1111), not implemented yet.
-> Each part ships as its own change. Until then
-> [G3 and G4](#grid-keyboard-decisions) and the
-> [non-goals](#non-goals) describe the grid. The approval covers the
-> two additions below, not the [ideas left on hold](#grid-cell-entry-on-hold).
+> #1111](https://github.com/zprue743/ghostvue/pull/1111). Each part ships as its
+> own change. [Type to edit](#grid-type-to-edit) is implemented. Until
+> [controls inside cells](#grid-cell-controls) ship,
+> [G4](#grid-keyboard-decisions) and the [non-goals](#non-goals) describe them.
+> The approval covers the two additions below, not the
+> [ideas left on hold](#grid-cell-entry-on-hold).
 
 ### What was considered {#grid-cell-entry-considered}
 

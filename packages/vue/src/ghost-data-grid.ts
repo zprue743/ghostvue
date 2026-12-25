@@ -126,6 +126,12 @@ export interface UseGhostDataGridOptions<TData> {
   getRowId: DataTableGetRowId<TData>
   /** @default [] */
   cellErrors?: MaybeRefOrGetter<readonly DataGridCellError[] | undefined>
+  /**
+   * Whether typing on an editable cell opens its editor.
+   * See {@link GhostDataGridProps.editOnType}.
+   * @default false
+   */
+  editOnType?: MaybeRefOrGetter<boolean | undefined>
   onEditRequest?: (request: DataGridEditRequest) => void
 }
 
@@ -168,6 +174,14 @@ export interface GhostDataGridProps<TData> {
    * @default []
    */
   cellErrors?: readonly DataGridCellError[]
+  /**
+   * Opens the editor of the active editable cell when the user types. A
+   * printable key replaces the text, and `Delete` or `Backspace` starts from
+   * empty text. Only `Enter` or `Tab` then proposes the edit. Skip
+   * `defaultPrevented` events in single-letter shortcuts of your own.
+   * @default false
+   */
+  editOnType?: boolean
 }
 
 /** Events emitted by {@link GhostDataGrid}. */
