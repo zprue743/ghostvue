@@ -104,7 +104,7 @@ describe('search_docs', () => {
     const result = await callTool({ query: 'keyboard' })
 
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
       hits: [
         {

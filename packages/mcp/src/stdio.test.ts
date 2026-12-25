@@ -130,7 +130,7 @@ describe('ghostvue-mcp over stdio', () => {
     ).resolves.toMatchObject({
       result: {
         structuredContent: {
-          schemaVersion: '1.0.0',
+          schemaVersion: '2.0.0',
           ghostvue: {
             version,
             assetBundleId: `sha256:${'0'.repeat(64)}`,

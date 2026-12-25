@@ -1,5 +1,10 @@
 /** @vitest-environment node */
 
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
@@ -30,7 +35,34 @@ const buttonBasic = {
   title: 'Basic',
   description: 'Unstyled button.',
   layer: 'headless',
-  sourcePath: 'examples/button/basic.vue',
+}
+
+const basicSource = '<template>\n  <p>button/basic</p>\n</template>\n'
+
+const temporaryDirectories: string[] = []
+
+/** The tool over a catalog with these examples and no source files. */
+async function catalogTool(
+  examples: readonly { id: string; description: string }[],
+): Promise<GhostvueTool> {
+  const directory = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-catalog-'))
+  temporaryDirectories.push(directory)
+  await mkdir(join(directory, 'examples'))
+  await writeFile(
+    join(directory, 'examples/catalog.json'),
+    JSON.stringify({
+      examples: examples.map(({ id, description }) => ({
+        id,
+        title: id,
+        description,
+        layer: 'headless',
+        sourcePath: `examples/${id}.vue`,
+      })),
+    }),
+  )
+  return createGetExamplesTool({
+    assetsDirectory: pathToFileURL(`${directory}/`),
+  })
 }
 
 const clients: Client[] = []
@@ -39,6 +71,11 @@ let logged: string[] = []
 afterEach(async () => {
   logged = []
   await Promise.all(clients.splice(0).map((client) => client.close()))
+  await Promise.all(
+    temporaryDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
+  )
 })
 
 /**
@@ -71,7 +108,7 @@ async function callTool(
 
 interface ExamplesPage {
   examples: { id: string; source?: string }[]
-  nextCursor: string | null
+  nextCursor?: string | null
 }
 
 function pageOf(result: CallToolResult): ExamplesPage {
@@ -91,15 +128,16 @@ function envelopeOf(result: CallToolResult): ToolErrorEnvelope {
 }
 
 describe('get_examples', () => {
-  it('advertises the §5.3 inputs and defaults', () => {
+  it('advertises its inputs and defaults', () => {
     const { inputSchema, outputSchema, annotations } = fixtureTool.descriptor
 
     expect(inputSchema.properties).toMatchObject({
       id: { type: 'string' },
       component: { type: 'string' },
       layer: { enum: ['headless', 'themed'] },
-      includeSource: { type: 'boolean', default: true },
-      limit: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+      detail: { enum: ['compact', 'full'], default: 'compact' },
+      includeSource: { type: 'boolean' },
+      limit: { type: 'integer', minimum: 1, maximum: 100 },
       cursor: { type: 'string' },
       expectedGhostvueVersion: { type: 'string' },
     })
@@ -108,26 +146,21 @@ describe('get_examples', () => {
       expect.arrayContaining([
         'schemaVersion',
         'ghostvue',
+        'detail',
         'examples',
-        'nextCursor',
       ]),
     )
     expect(annotations).toMatchObject({ readOnlyHint: true })
   })
 
-  it('returns one example by id with its source', async () => {
+  it('returns one example by id with its exact source', async () => {
     const result = await callTool({ id: 'button/basic' })
 
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
-      examples: [
-        {
-          ...buttonBasic,
-          source: '<template>\n  <p>button/basic</p>\n</template>\n',
-        },
-      ],
-      nextCursor: null,
+      detail: 'compact',
+      examples: [{ ...buttonBasic, source: basicSource }],
     })
     expect(result.content).toEqual([
       { type: 'text', text: '1 of 1 example button/basic with source.' },
@@ -153,7 +186,7 @@ describe('get_examples', () => {
     for (const example of pageOf(result).examples) {
       expect(example).not.toHaveProperty('source')
     }
-    expect(pageOf(result).nextCursor).toBeNull()
+    expect(pageOf(result)).not.toHaveProperty('nextCursor')
   })
 
   it('accepts a call with no arguments object at all', async () => {
@@ -162,10 +195,34 @@ describe('get_examples', () => {
     expect(idsOf(result)).toHaveLength(5)
   })
 
-  it('returns every example under a component with source, in catalog order', async () => {
-    const result = await callTool({ component: 'button' })
+  it.each(['button', 'ghost-button', 'GhostButton', 'Ghost button'])(
+    'lists the examples of %s in catalog order without source',
+    async (component) => {
+      const result = await callTool({ component })
 
-    // `button-group/basic` shares the text prefix but not the directory.
+      // `button-group/basic` shares the text prefix but not the directory.
+      expect(pageOf(result).examples).toEqual([
+        buttonBasic,
+        {
+          id: 'button/icon-only',
+          title: 'Icon only',
+          description: 'Button with an accessible name and no visible text.',
+          layer: 'headless',
+        },
+        {
+          id: 'button/themed',
+          title: 'Themed',
+          description: 'Default theme button.',
+          layer: 'themed',
+        },
+      ])
+      expect(JSON.stringify(result)).not.toContain('<template>')
+    },
+  )
+
+  it('returns the source of every example of a component when asked to', async () => {
+    const result = await callTool({ component: 'button', includeSource: true })
+
     expect(idsOf(result)).toEqual([
       'button/basic',
       'button/icon-only',
@@ -176,6 +233,123 @@ describe('get_examples', () => {
         `<template>\n  <p>${example.id}</p>\n</template>\n`,
       )
     }
+  })
+
+  it('keeps the first sentence of a description', async () => {
+    const tool = await catalogTool([
+      {
+        id: 'tree/basic',
+        description: 'Tree of files, e.g. A project. It also loads on demand.',
+      },
+    ])
+
+    expect(
+      pageOf(await callTool({ component: 'tree' }, { tool })).examples,
+    ).toMatchObject([{ description: 'Tree of files, e.g. A project.' }])
+    expect(
+      pageOf(
+        await callTool(
+          { component: 'tree', detail: 'full', includeSource: false },
+          { tool },
+        ),
+      ).examples,
+    ).toMatchObject([
+      {
+        description: 'Tree of files, e.g. A project. It also loads on demand.',
+      },
+    ])
+  })
+
+  it('pages a long component list by size and loses no example', async () => {
+    const ids = Array.from(
+      { length: 30 },
+      (_, n) => `tree/example-${String(n)}`,
+    )
+    const tool = await catalogTool(
+      ids.map((id) => ({ id, description: 'x'.repeat(200) })),
+    )
+    const listed: unknown[] = []
+    let cursor: string | null | undefined
+    let pages = 0
+    do {
+      const result = await callTool(
+        { component: 'GhostTree', ...(cursor ? { cursor } : {}) },
+        { tool },
+      )
+      expect(
+        Buffer.byteLength(JSON.stringify(result.structuredContent)),
+      ).toBeLessThanOrEqual(4096)
+      listed.push(...idsOf(result))
+      cursor = pageOf(result).nextCursor
+      pages += 1
+    } while (cursor)
+
+    expect(listed).toEqual(ids)
+    expect(pages).toBeLessThan(5)
+    // A limit is an explicit wish for that many rows.
+    expect(
+      idsOf(await callTool({ component: 'tree', limit: 30 }, { tool })),
+    ).toEqual(ids)
+  })
+
+  it('returns an example that is larger than a page on its own', async () => {
+    const tool = await catalogTool([
+      { id: 'tree/long', description: 'x'.repeat(5000) },
+      { id: 'tree/short', description: 'Short.' },
+    ])
+
+    expect(idsOf(await callTool({ component: 'tree' }, { tool }))).toEqual([
+      'tree/long',
+    ])
+  })
+
+  describe('detail: "full", the 1.0.0 answer', () => {
+    const full = { ...buttonBasic, sourcePath: 'examples/button/basic.vue' }
+
+    it('returns the 1.0.0 payload for one id', async () => {
+      const result = await callTool({ id: 'button/basic', detail: 'full' })
+
+      expect(result.structuredContent).toEqual({
+        schemaVersion: '2.0.0',
+        ghostvue: stamp,
+        detail: 'full',
+        examples: [{ ...full, source: basicSource }],
+        nextCursor: null,
+      })
+    })
+
+    it('returns source for a component unless includeSource is false', async () => {
+      const withSource = await callTool({ component: 'button', detail: 'full' })
+      const without = await callTool({
+        component: 'button',
+        detail: 'full',
+        includeSource: false,
+      })
+
+      expect(pageOf(withSource).examples[0]).toEqual({
+        ...full,
+        source: basicSource,
+      })
+      expect(pageOf(without).examples[0]).toEqual(full)
+    })
+
+    it('never pages by size', async () => {
+      const tool = await catalogTool(
+        Array.from({ length: 30 }, (_, n) => ({
+          id: `tree/example-${String(n)}`,
+          description: 'x'.repeat(200),
+        })),
+      )
+
+      expect(
+        pageOf(
+          await callTool(
+            { component: 'tree', detail: 'full', includeSource: false },
+            { tool },
+          ),
+        ),
+      ).toMatchObject({ examples: { length: 30 }, nextCursor: null })
+    })
   })
 
   it('filters by layer', async () => {
@@ -192,13 +366,13 @@ describe('get_examples', () => {
   })
 
   it('returns an empty page for a component with no examples', async () => {
-    const result = await callTool({ component: 'ghost-button' })
+    const result = await callTool({ component: 'GhostUnknown' })
 
     expect(pageOf(result)).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
+      detail: 'compact',
       examples: [],
-      nextCursor: null,
     })
   })
 
@@ -218,7 +392,7 @@ describe('get_examples', () => {
     expect(idsOf(second)).toEqual(['button/themed', 'button-group/basic'])
     expect(idsOf(third)).toEqual(['dialog/basic'])
     expect(pageOf(first).nextCursor).toEqual(expect.any(String))
-    expect(pageOf(third).nextCursor).toBeNull()
+    expect(pageOf(third)).not.toHaveProperty('nextCursor')
     expect(first.content).toEqual([
       {
         type: 'text',
@@ -228,16 +402,18 @@ describe('get_examples', () => {
   })
 
   it('pages a component query and keeps source on later pages', async () => {
-    const first = await callTool({ component: 'button', limit: 2 })
+    const source = { includeSource: true, limit: 2 }
+    const first = await callTool({ component: 'button', ...source })
+    // Another spelling of the same component is the same query.
     const second = await callTool({
-      component: 'button',
-      limit: 2,
+      component: 'GhostButton',
+      ...source,
       cursor: pageOf(first).nextCursor,
     })
 
     expect(idsOf(second)).toEqual(['button/themed'])
     expect(pageOf(second).examples[0]).toHaveProperty('source')
-    expect(pageOf(second).nextCursor).toBeNull()
+    expect(pageOf(second)).not.toHaveProperty('nextCursor')
   })
 
   it('rejects a cursor replayed with other filters or against another bundle', async () => {
@@ -299,8 +475,9 @@ describe('get_examples', () => {
   it.each([
     [{ id: 'button/basic', component: 'button' }, /either id or component/],
     [{ id: '' }, /id:/],
-    [{ component: 'button/' }, /component: Must be a kebab-case/],
-    [{ component: 'Button' }, /component:/],
+    [{ component: 'button/' }, /component: Must be a component name/],
+    [{ component: '' }, /component:/],
+    [{ detail: 'styling' }, /detail:/],
     [{ layer: 'styled' }, /layer:/],
     [{ includeSource: 'yes' }, /includeSource:/],
     [{ limit: 0 }, /limit:/],

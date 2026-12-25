@@ -6,8 +6,9 @@ GhostVue exposes a **local, read-only** [Model Context Protocol](https://modelco
 It serves all five v1 tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
-An [approved 2.0.0 contract](../plans/mcp-compact-protocol.md) with compact
-default answers is planned for 0.9.0; it is not implemented yet.
+The [2.0.0 tool contract](../plans/mcp-compact-protocol.md) makes compact
+answers the default. `get_examples` follows it today; the other tools still give
+their complete answer.
 For the order an agent should call the tools in, from a feature request to
 working example source, see the
 [discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.
@@ -18,15 +19,15 @@ working example source, see the
 
 <!-- Source: defineTool calls in packages/mcp/src and packages/mcp/src/contract.ts. Run pnpm docs:api:write after they change. -->
 
-| Tool              | Title             | Inputs                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------- | ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_component`   | Get component     | `name`, `package`                                              | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.                                                                                                            |
-| `get_examples`    | Get examples      | `id`, `component`, `layer`, `includeSource`, `limit`, `cursor` | Read GhostVue executable examples (examples/registry.ts). Pass `id` (e.g. button/basic) for one example or `component` (e.g. button) for every example under `component/`, with .vue source unless includeSource is false. With neither, list catalog metadata only (no source), paged with cursor/nextCursor.                                                                                                                |
-| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`             | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                                                                                                                               |
-| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                                                                                                                                     |
-| `search_docs`     | Search docs       | `query`, `limit`, `section`                                    | Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. A component name, such as `DataTable` or `data table`, also matches the page of that component. Use `section` to search one top-level sidebar section, e.g. Components. |
+| Tool              | Title             | Inputs                                                                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ----------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_component`   | Get component     | `name`, `package`                                                        | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.                                                                                                            |
+| `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.                                                                                                                                                                                                                                        |
+| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`                       | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                                                                                                                               |
+| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                                                                                                                                     |
+| `search_docs`     | Search docs       | `query`, `limit`, `section`                                              | Full-text search over the GhostVue docs site pages listed in its sidebar (the llms-full.txt corpus). Ranks pages by BM25 over title, description, and body, matching whole words only (no fuzzy matching), and returns each hit with a short snippet. A component name, such as `DataTable` or `data table`, also matches the page of that component. Use `section` to search one top-level sidebar section, e.g. Components. |
 
-Every tool also accepts `expectedGhostvueVersion`. Every successful payload carries tool contract `schemaVersion` `1.0.0` (`toolContractSchemaVersion`).
+Every tool also accepts `expectedGhostvueVersion`. Every successful payload carries tool contract `schemaVersion` `2.0.0` (`toolContractSchemaVersion`).
 
 <!-- @generated docs-api:mcp-tools end -->
 
@@ -200,7 +201,20 @@ asset bundle in `dist/assets/`. A production install is about 16 MiB of
 size is the MCP SDK's HTTP stack, which a stdio server installs but never
 loads.
 
-Tool responses use MCP **structured content** (`structuredContent`) with a declared `outputSchema` per tool; each payload includes top-level `schemaVersion` (`1.0.0` for the GhostVue MCP tool contract) and a `ghostvue` stamp (`version`, `assetBundleId`, `manifestSchemaId`). Every tool accepts an optional `expectedGhostvueVersion`; when it differs from the server version, the call fails with `VERSION_MISMATCH` before doing any work. Details: [GHO-17 plan §5](../plans/gho-17-mcp-first-release.md).
+Tool responses use MCP **structured content** (`structuredContent`) with a declared `outputSchema` per tool; each payload includes top-level `schemaVersion` (`2.0.0` for the GhostVue MCP tool contract) and a `ghostvue` stamp (`version`, `assetBundleId`, `manifestSchemaId`). Every tool accepts an optional `expectedGhostvueVersion`; when it differs from the server version, the call fails with `VERSION_MISMATCH` before doing any work. Details: [GHO-17 plan §5](../plans/gho-17-mcp-first-release.md).
+
+### Compact answers {#compact-answers}
+
+A tool with a `detail` input answers `"compact"` by default and repeats the
+value in its result. `detail: "full"` returns the complete answer of contract
+`1.0.0`, for programs written before `2.0.0`: the same fields, names, defaults
+and limits, plus `detail`. A compact answer leaves out fields without content,
+so `nextCursor` is absent on the last page. Check only the major version of
+`schemaVersion`, and ignore fields you do not know.
+
+`pnpm mcp:packed` measures the answers for every public component and example
+against [`response-limits.json`](https://github.com/zprue743/ghostvue/blob/master/packages/mcp/test/contract/response-limits.json).
+An answer above its limit fails the build.
 
 ## Command-line lookups
 
@@ -210,7 +224,7 @@ tool once from the command line. This needs `@ghostvue/mcp` 0.8.0 or later:
 ```bash
 npm install --save-dev @ghostvue/mcp@0.8.0
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
-npx ghostvue-mcp get-examples --component select --include-source false
+npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode" --limit 3
 npx ghostvue-mcp get-tokens --prefix action.primary
@@ -222,7 +236,7 @@ There is one command per tool, with the same inputs and the same result:
 - The command is the tool name with hyphens: `get-component` runs
   `get_component`.
 - Each option is a tool input in kebab case and always takes a value:
-  `includeSource: false` is `--include-source false`. Repeat an option to pass
+  `includeSource: true` is `--include-source true`. Repeat an option to pass
   several values, as with `--status` above.
 - `get-component` and `search-docs` each have one required input, which can be
   given without its option name. Quote a value that contains spaces.
@@ -323,7 +337,7 @@ catalog header only: `catalog` holds `schemaVersion`, `theme`, `modes`,
 
 ```json
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "ghostvue": {
     "version": "…",
     "assetBundleId": "sha256:…",
@@ -382,7 +396,7 @@ then link path. A `section` filter narrows the list without changing scores.
 
 ```json
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "ghostvue": { "…": "…" },
   "hits": [
     {
@@ -407,42 +421,40 @@ Reads the bundled example catalog (`examples/registry.ts` metadata) and the
 bundled `.vue` sources. Example files are returned as text and never run
 ([plan §5.3](../plans/gho-17-mcp-first-release.md#53-get_examples)).
 
-| Input           | Default | Meaning                                                                               |
-| --------------- | ------- | ------------------------------------------------------------------------------------- |
-| `id`            | —       | One example, e.g. `button/basic`. Unknown id: `NOT_FOUND`.                            |
-| `component`     | —       | Every example whose id starts with `component/`, e.g. `button`. No match: empty page. |
-| `layer`         | both    | `headless` or `themed`.                                                               |
-| `includeSource` | `true`  | `false` drops `source`.                                                               |
-| `limit`         | `50`    | 1–100 examples per page.                                                              |
-| `cursor`        | —       | `nextCursor` from the previous page. A cursor from other filters is `INVALID_INPUT`.  |
+| Input           | Default   | Meaning                                                                                                                      |
+| --------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `id`            | —         | One example with its source, e.g. `button/basic`. Unknown id: `NOT_FOUND`.                                                   |
+| `component`     | —         | The examples of one component. `GhostSelect`, `ghost-select` and `select` are the same. No match: empty page.                |
+| `detail`        | `compact` | `full` is the [complete `1.0.0` answer](#compact-answers): source for `component` too, `sourcePath`, and whole descriptions. |
+| `layer`         | both      | `headless` or `themed`.                                                                                                      |
+| `includeSource` | by query  | `true` for `id`, `false` for `component`. The value you pass wins.                                                           |
+| `limit`         | `50`      | 1–100 examples per page. Without it, a compact `component` page also ends at 4,096 bytes.                                    |
+| `cursor`        | —         | `nextCursor` from the previous page. A cursor from other filters is `INVALID_INPUT`.                                         |
 
-To read one example, pass its `id`, which `list_components` rows give in
-`exampleIds`. When no id clearly fits, call with `component` and
-`includeSource: false` to compare titles and descriptions, then fetch one by
-`id`. `component` alone returns the source of every example for it, which is
-often several times more than an agent needs.
+Reading an example takes two calls: `component` lists ids, titles and
+descriptions, then `id` returns the one that fits, with its exact `.vue` file.
+When `list_components` already gave a fitting id in `exampleIds`, skip the
+first call. Data Table has more examples than fit in one page, so follow
+`nextCursor` when it is present.
 
-`id` and `component` are mutually exclusive. `component` is the `examples/`
-directory name (`button`), not the manifest family (`ghost-button`); a
-manifest's `examples` array lists the exact ids. With neither, the result is a
-metadata-only catalog page with no `source`, whatever `includeSource` says.
+`id` and `component` are mutually exclusive. With neither, the result is a page
+of the whole catalog, which never has source, whatever `includeSource` says.
 `id` combined with a `layer` the example does not have is `NOT_FOUND`.
 
 ```json
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "ghostvue": { "version": "…", "assetBundleId": "sha256:…", "…": "…" },
+  "detail": "compact",
   "examples": [
     {
       "id": "button/basic",
       "title": "…",
       "description": "…",
       "layer": "headless",
-      "sourcePath": "examples/button/basic.vue",
       "source": "<script setup lang=\"ts\">…</template>\n"
     }
-  ],
-  "nextCursor": null
+  ]
 }
 ```
 
@@ -459,7 +471,7 @@ content block is the JSON error envelope from
   "data": {
     "tool": "list_components",
     "ghostvueVersion": "0.2.0",
-    "schemaVersion": "1.0.0"
+    "schemaVersion": "2.0.0"
   }
 }
 ```

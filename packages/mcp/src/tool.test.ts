@@ -119,7 +119,7 @@ describe('defineTool', () => {
 
     expect(result).toEqual({
       structuredContent: {
-        schemaVersion: '1.0.0',
+        schemaVersion: '2.0.0',
         ghostvue: stamp,
         greeting: 'Hello, Ada',
         limit: 2,
@@ -154,7 +154,7 @@ describe('defineTool', () => {
       data: {
         tool: 'lookup',
         ghostvueVersion: '0.1.0',
-        schemaVersion: '1.0.0',
+        schemaVersion: '2.0.0',
       },
     })
   })
@@ -231,7 +231,7 @@ describe('defineTool', () => {
 
     expect(result.content).toEqual([])
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
     })
   })

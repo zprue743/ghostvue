@@ -98,7 +98,7 @@ describe('get_tokens', () => {
 
     expect(result.isError).toBeUndefined()
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
       catalog: fixtureHeader,
     })
@@ -115,7 +115,7 @@ describe('get_tokens', () => {
     const result = await callTool({ name: 'action.primary.bg' })
 
     expect(result.structuredContent).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       ghostvue: stamp,
       catalog: fixtureHeader,
       tokens: [

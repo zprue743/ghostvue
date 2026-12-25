@@ -281,19 +281,18 @@ example. Here is that path for one feature request:
    The result is one example with its `.vue` source.
 
 When no id clearly fits the request, list the titles and descriptions first,
-without source, then fetch the one that fits by its id:
+then fetch the one that fits by its id:
 
 ```json
 {
   "name": "get_examples",
-  "arguments": { "component": "collapsible", "includeSource": false }
+  "arguments": { "component": "GhostCollapsible" }
 }
 ```
 
-`component` is the `examples/` directory name, `collapsible`, not the manifest
-family `ghost-collapsible`. Without `"includeSource": false`, the same call
-returns the source of every example for the component. That fills the agent's
-context with code it does not need, so ask for it only to compare them all.
+The list has no source. `"includeSource": true` adds the source of every
+example for the component, which fills the agent's context with code it does not
+need, so ask for it only to compare them all.
 
 The agent then writes the section from the example and the contract, and
 runs the [ESLint plugin](#eslint-plugin) to catch any name it got wrong. Use
@@ -407,8 +406,8 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
   not read files inside `node_modules/@ghostvue/mcp`.
 - For working usage, pick one id from the component's `exampleIds` and call
   `get_examples` with that `id`. If no id clearly fits, call it with
-  `component` and `includeSource: false` to read the descriptions first. Do
-  not fetch the source of every example.
+  `component` to read the descriptions first. Do not fetch the source of every
+  example.
 - On the first lookup, pass the installed `@ghostvue/vue` version as
   `expectedGhostvueVersion`. If it fails with `VERSION_MISMATCH`, say that the
   MCP server version needs to match the app instead of guessing.

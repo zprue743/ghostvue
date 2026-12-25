@@ -3,8 +3,15 @@ import { readFile } from 'node:fs/promises'
 
 import * as z from 'zod'
 
+import { firstSentence, jsonBytes } from './compact.js'
+import {
+  detailInputSchema,
+  detailOutputSchema,
+  toolContractSchemaVersion,
+} from './contract.js'
 import { GhostvueToolError } from './errors.js'
 import { packageStampSources } from './identity.js'
+import { nameKey } from './names.js'
 import { defineTool, type GhostvueTool } from './tool.js'
 
 /**
@@ -23,6 +30,12 @@ const exampleSourcesDirectory = 'examples/sources/'
 /** Default and maximum page size (GHO-17 plan §5.3). */
 const defaultLimit = 50
 const maxLimit = 100
+
+/**
+ * Size limit of a compact component list (compact contract §7). A component
+ * with many examples continues on the next page instead of exceeding it.
+ */
+const componentPageBytes = 4096
 
 const exampleLayerSchema = z.enum(['headless', 'themed'])
 
@@ -59,13 +72,9 @@ const exampleEntrySchema = z.strictObject({
   layer: exampleLayerSchema,
   sourcePath: z
     .string()
-    .describe('Repository path of the example, examples/<id>.vue.'),
-  source: z
-    .string()
     .optional()
-    .describe(
-      'Full .vue single-file component source. Omitted when includeSource is false and on catalog pages listed without id or component.',
-    ),
+    .describe('Repository path, examples/<id>.vue. Only with detail "full".'),
+  source: z.string().optional().describe('The exact .vue file.'),
 })
 
 /**
@@ -178,19 +187,41 @@ export interface GetExamplesToolOptions {
 }
 
 /**
- * Builds the `get_examples` tool (GHO-17 plan §5.3, decision M2) over the
- * example catalog and sources in `assetsDirectory`.
+ * How many of `entries` a compact component page holds: as many as stay
+ * within {@link componentPageBytes}, and at least one.
+ */
+function countThatFit(
+  entries: readonly unknown[],
+  emptyPageBytes: number,
+): number {
+  let bytes = emptyPageBytes
+  let count = 0
+  for (const entry of entries) {
+    // Plus one for the comma between two entries.
+    bytes += jsonBytes(entry) + 1
+    if (count > 0 && bytes > componentPageBytes) break
+    count += 1
+  }
+  return count
+}
+
+/**
+ * Builds the `get_examples` tool (compact contract §5, GHO-17 plan §5.3) over
+ * the example catalog and sources in `assetsDirectory`.
  *
  * Query modes:
- * - `id`: the one example with that id, or `NOT_FOUND`.
- * - `component`: every example whose id starts with `component/`, in catalog
- *   order. No match is an empty page, not an error.
+ * - `id`: the one example with that id and its exact source, or `NOT_FOUND`.
+ * - `component`: metadata of every example of the component, in catalog order.
+ *   `GhostSelect`, `ghost-select`, and `select` are the same component. No
+ *   match is an empty page, not an error.
  * - neither: a metadata-only catalog page; `source` is never included, so a
  *   client cannot pull every `.vue` file in one call.
  *
- * `id` and `component` are mutually exclusive. `layer` filters every mode.
- * Results are paged with `limit` and `cursor` / `nextCursor`. Example SFCs
- * are read as text and never executed.
+ * `includeSource` overrides the default for `id` and `component`.
+ * `detail: "full"` is the `1.0.0` answer, which has source for both and adds
+ * `sourcePath`. `id` and `component` are mutually exclusive. `layer` filters
+ * every mode. Results are paged with `limit` and `cursor` / `nextCursor`.
+ * Example SFCs are read as text and never executed.
  */
 export function createGetExamplesTool(
   options: GetExamplesToolOptions,
@@ -198,11 +229,11 @@ export function createGetExamplesTool(
   const { assetsDirectory } = options
   const loadCatalog = catalogLoader(assetsDirectory)
 
-  async function readSource(example: CatalogExample): Promise<string> {
+  async function readSource(id: string): Promise<string> {
     // The id passed the bundled-id pattern, so this URL stays inside the
     // sources directory.
     return readFile(
-      new URL(`${exampleSourcesDirectory}${example.id}.vue`, assetsDirectory),
+      new URL(`${exampleSourcesDirectory}${id}.vue`, assetsDirectory),
       'utf8',
     )
   }
@@ -211,64 +242,69 @@ export function createGetExamplesTool(
     name: 'get_examples',
     title: 'Get examples',
     description:
-      'Read GhostVue executable examples (examples/registry.ts). Pass `id` (e.g. button/basic) for one example or `component` (e.g. button) for every example under `component/`, with .vue source unless includeSource is false. With neither, list catalog metadata only (no source), paged with cursor/nextCursor.',
+      'Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.',
     input: {
       id: z
         .string()
         .min(1)
         .optional()
-        .describe('Single example id, e.g. button/basic.'),
+        .describe('One example with its source, e.g. button/basic.'),
       component: z
         .string()
-        // A bare kebab segment: the server appends `/`, so `button/` or a
-        // full id would otherwise silently match nothing.
+        // The bare name only: `button/` or a full id would otherwise silently
+        // match nothing.
         .regex(
-          /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-          'Must be a kebab-case example directory, e.g. button',
+          /^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/,
+          'Must be a component name, e.g. GhostButton or button',
         )
         .optional()
-        .describe(
-          'Kebab-case example family, e.g. button for every id starting button/. This is the examples/ directory name, not the manifest family (ghost-button).',
-        ),
+        .describe('Component to list, e.g. GhostButton or button.'),
+      detail: detailInputSchema,
       layer: exampleLayerSchema
         .optional()
-        .describe('Only examples of this registry layer. Default: both.'),
+        .describe('Only this layer. Default: both.'),
       includeSource: z
         .boolean()
-        .default(true)
+        .optional()
         .describe(
-          'When false, omit source. Ignored without id or component: catalog pages never include source.',
+          'Default: true for id, false for component. The catalog never has source.',
         ),
       limit: z
         .number()
         .int()
         .min(1)
         .max(maxLimit)
-        .default(defaultLimit)
+        .optional()
         .describe(
-          `Maximum examples per page (1–${String(maxLimit)}). Default ${String(defaultLimit)}.`,
+          `Examples per page. Default ${String(defaultLimit)}, or about 4 KB for a component.`,
         ),
       cursor: z
         .string()
         .min(1)
         .optional()
-        .describe('Opaque nextCursor from a previous response.'),
+        .describe('nextCursor of the previous page.'),
     },
     output: {
+      detail: detailOutputSchema,
       examples: z.array(exampleEntrySchema),
       nextCursor: z
         .string()
         .nullable()
-        .describe('Pass as cursor for the next page; null on the last page.'),
+        .optional()
+        .describe('Pass as cursor for the next page; absent on the last.'),
     },
     handler: async (input, context) => {
-      const { id, component, layer } = input
+      const { id, component, detail, layer } = input
       if (id !== undefined && component !== undefined) {
         throw new GhostvueToolError(
           'INVALID_INPUT',
           'Invalid arguments: pass either id or component, not both.',
         )
       }
+
+      const compact = detail === 'compact'
+      const componentKey =
+        component === undefined ? undefined : nameKey(component)
 
       const catalog = await loadCatalog()
       let matches: readonly CatalogExample[]
@@ -289,54 +325,82 @@ export function createGetExamplesTool(
         }
         matches = [example]
       } else {
-        const start = component === undefined ? undefined : `${component}/`
         matches = catalog.filter(
           (entry) =>
-            (start === undefined || entry.id.startsWith(start)) &&
+            (componentKey === undefined ||
+              nameKey(entry.id.slice(0, entry.id.indexOf('/'))) ===
+                componentKey) &&
             (layer === undefined || entry.layer === layer),
         )
       }
 
       const key = cursorKey(
-        [id ?? null, component ?? null, layer ?? null],
+        [id ?? null, componentKey ?? null, layer ?? null],
         context.stamp.assetBundleId,
       )
       const offset =
         input.cursor === undefined
           ? 0
           : decodeCursor(input.cursor, key, matches.length)
-      const page = matches.slice(offset, offset + input.limit)
-      const end = offset + page.length
-
       // M2: source is fetched by id or component only; catalog pages stay
       // small whatever includeSource says.
       const withSource =
-        input.includeSource && (id !== undefined || component !== undefined)
+        (id !== undefined || component !== undefined) &&
+        (input.includeSource ?? (id !== undefined || !compact))
+
+      const rows = matches
+        .slice(offset, offset + (input.limit ?? defaultLimit))
+        .map((example) => ({
+          id: example.id,
+          title: example.title,
+          description: compact
+            ? firstSentence(example.description)
+            : example.description,
+          layer: example.layer,
+          ...(compact ? {} : { sourcePath: example.sourcePath }),
+        }))
+      const pageLength =
+        compact &&
+        component !== undefined &&
+        !withSource &&
+        input.limit === undefined
+          ? countThatFit(
+              rows,
+              jsonBytes({
+                schemaVersion: toolContractSchemaVersion,
+                ghostvue: context.stamp,
+                detail,
+                examples: [],
+                nextCursor: encodeCursor(matches.length, key),
+              }),
+            )
+          : rows.length
+      const end = offset + pageLength
+      const nextCursor = end < matches.length ? encodeCursor(end, key) : null
+
       // At most `maxLimit` small text files per call; reading them fresh
       // keeps memory flat instead of caching every source for the process.
       const examples = await Promise.all(
-        page.map(async (example) => ({
-          id: example.id,
-          title: example.title,
-          description: example.description,
-          layer: example.layer,
-          sourcePath: example.sourcePath,
-          ...(withSource ? { source: await readSource(example) } : {}),
-        })),
+        rows
+          .slice(0, pageLength)
+          .map(async (row) =>
+            withSource ? { ...row, source: await readSource(row.id) } : row,
+          ),
       )
 
       const scope =
         id !== undefined
           ? `example ${id}`
           : component !== undefined
-            ? `examples under ${component}/`
+            ? `examples for ${component}`
             : 'catalog examples (metadata only)'
       return {
         structuredContent: {
+          detail,
           examples,
-          nextCursor: end < matches.length ? encodeCursor(end, key) : null,
+          ...(compact && nextCursor === null ? {} : { nextCursor }),
         },
-        summary: `${String(page.length)} of ${String(matches.length)} ${scope}${withSource ? ' with source' : ''}.`,
+        summary: `${String(pageLength)} of ${String(matches.length)} ${scope}${withSource ? ' with source' : ''}.`,
       }
     },
   })

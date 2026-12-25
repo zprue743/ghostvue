@@ -33,16 +33,35 @@ export interface McpCallResult {
   structuredContent: Record<string, unknown>
 }
 
-export function runMcpStdioSmoke(options: {
+/** How to start a stdio server. */
+export interface McpLaunch {
   command: string
   args?: readonly string[]
   cwd: string
   env?: NodeJS.ProcessEnv
-  assetBundleId: string
-  /** When set, every tool's `ghostvue.manifestSchemaId` stamp must equal it. */
-  manifestSchemaId?: string
+  /** Longest wait for one answer. Default 30 seconds. */
   timeoutMs?: number
-}): Promise<{ tools: string[]; calls: string[]; results: McpCallResult[] }>
+}
+
+/** An initialized connection to a stdio server. */
+export interface McpSession {
+  /** Resolves to the JSON-RPC `result`; a JSON-RPC error rejects. */
+  request(
+    method: string,
+    params?: Record<string, unknown>,
+  ): Promise<Record<string, unknown>>
+  close(): Promise<void>
+}
+
+export function openMcpSession(options: McpLaunch): Promise<McpSession>
+
+export function runMcpStdioSmoke(
+  options: McpLaunch & {
+    assetBundleId: string
+    /** When set, every tool's `ghostvue.manifestSchemaId` stamp must equal it. */
+    manifestSchemaId?: string
+  },
+): Promise<{ tools: string[]; calls: string[]; results: McpCallResult[] }>
 
 export function runMcpCommandSmoke(options: {
   command: string

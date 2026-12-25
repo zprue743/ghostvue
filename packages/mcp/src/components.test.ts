@@ -151,7 +151,7 @@ const relatedSchema = z.strictObject({
 })
 
 const listPayloadSchema = z.object({
-  schemaVersion: z.literal('1.0.0'),
+  schemaVersion: z.literal('2.0.0'),
   ghostvue: ghostvueStampSchema,
   items: z.array(
     z.strictObject({
@@ -177,7 +177,7 @@ const manifestPayloadSchema = z.looseObject({
 })
 
 const getPayloadSchema = z.object({
-  schemaVersion: z.literal('1.0.0'),
+  schemaVersion: z.literal('2.0.0'),
   family: z.string(),
   package: z.string(),
   relatedManifest: relatedSchema.optional(),
@@ -520,7 +520,7 @@ describe('get_component', () => {
     // The owner stays visible: package and manifest are @ghostvue/vue, while
     // exportPackage and importPaths say where the themed export comes from.
     expect(payload).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '2.0.0',
       family: 'ghost-select-value',
       package: '@ghostvue/vue',
       manifest: headless,
@@ -567,7 +567,7 @@ describe('get_component', () => {
       data: {
         tool: 'get_component',
         ghostvueVersion: '0.1.0',
-        schemaVersion: '1.0.0',
+        schemaVersion: '2.0.0',
       },
     })
   })

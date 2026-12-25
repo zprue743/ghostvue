@@ -6,6 +6,7 @@ import * as z from 'zod'
 
 import { GhostvueToolError } from './errors.js'
 import { manifestSchemaFile } from './identity.js'
+import { nameKey } from './names.js'
 import { defineTool, type GhostvueTool } from './tool.js'
 
 /**
@@ -323,14 +324,6 @@ function createCatalogLoader(
     )
     return pending
   }
-}
-
-/** Lowercased name without separators or the `Ghost` prefix, for comparing. */
-function nameKey(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]/gu, '')
-    .replace(/^ghost/u, '')
 }
 
 /** Names a `get_component` call for `pkg` can answer. */

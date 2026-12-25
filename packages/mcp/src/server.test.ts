@@ -86,7 +86,7 @@ describe('createGhostvueServer', () => {
       client.callTool({ name: 'find', arguments: { id: 'button' } }),
     ).resolves.toEqual({
       structuredContent: {
-        schemaVersion: '1.0.0',
+        schemaVersion: '2.0.0',
         ghostvue: stamp,
         id: 'button',
       },
@@ -114,7 +114,7 @@ describe('createGhostvueServer', () => {
           data: {
             tool: 'find',
             ghostvueVersion: '0.1.0',
-            schemaVersion: '1.0.0',
+            schemaVersion: '2.0.0',
           },
         }),
       },

@@ -203,25 +203,22 @@ async function callEveryTool(call) {
  * @typedef {{ name: string, args: Record<string, unknown>, structuredContent: Record<string, unknown> }} McpCallResult
  */
 
+/** @param {Record<string, unknown>} response */
+function resultOf(response) {
+  if (response.error) {
+    throw new Error(`JSON-RPC error: ${JSON.stringify(response.error)}`)
+  }
+  return /** @type {Record<string, unknown>} */ (response.result)
+}
+
 /**
- * Start an MCP stdio server, list its tools, and call each one, as an MCP
- * host would. Every tool result must be a success whose `structuredContent`
- * matches the tool's declared `outputSchema` and carries the expected
- * `assetBundleId`, and, when `manifestSchemaId` is given, a stamp that names
- * that manifest schema `$id` (the hosted URL clients resolve, ADR 0006).
+ * Start an MCP stdio server and complete the handshake, as an MCP host would.
+ * Close the session when done; the server exits when its stdin closes.
  *
- * @param {{
- *   command: string
- *   args?: readonly string[]
- *   cwd: string
- *   env?: NodeJS.ProcessEnv
- *   assetBundleId: string
- *   manifestSchemaId?: string
- *   timeoutMs?: number
- * }} options
- * @returns {Promise<{ tools: string[], calls: string[], results: McpCallResult[] }>}
+ * @param {import('./mcp-packed.d.ts').McpLaunch} options
+ * @returns {Promise<import('./mcp-packed.d.ts').McpSession>}
  */
-export async function runMcpStdioSmoke(options) {
+export async function openMcpSession(options) {
   const timeoutMs = options.timeoutMs ?? 30_000
   const child = spawn(options.command, [...(options.args ?? [])], {
     cwd: options.cwd,
@@ -290,12 +287,16 @@ export async function runMcpStdioSmoke(options) {
       )
     })
   }
-  /** @param {Record<string, unknown>} response */
-  const resultOf = (response) => {
-    if (response.error) {
-      throw new Error(`JSON-RPC error: ${JSON.stringify(response.error)}`)
-    }
-    return /** @type {Record<string, unknown>} */ (response.result)
+  const close = async () => {
+    child.stdin.end()
+    // The server exits when stdin closes; kill only if it hangs.
+    const exited = new Promise((resolve) => {
+      if (child.exitCode !== null) resolve(undefined)
+      else child.once('exit', resolve)
+    })
+    const timer = setTimeout(() => child.kill('SIGKILL'), 5_000)
+    await exited
+    clearTimeout(timer)
   }
 
   try {
@@ -313,8 +314,39 @@ export async function runMcpStdioSmoke(options) {
     child.stdin.write(
       `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`,
     )
+  } catch (error) {
+    await close()
+    throw error
+  }
+  return {
+    request: async (method, params) => resultOf(await request(method, params)),
+    close,
+  }
+}
 
-    const listed = resultOf(await request('tools/list'))
+/**
+ * Start an MCP stdio server, list its tools, and call each one, as an MCP
+ * host would. Every tool result must be a success whose `structuredContent`
+ * matches the tool's declared `outputSchema` and carries the expected
+ * `assetBundleId`, and, when `manifestSchemaId` is given, a stamp that names
+ * that manifest schema `$id` (the hosted URL clients resolve, ADR 0006).
+ *
+ * @param {{
+ *   command: string
+ *   args?: readonly string[]
+ *   cwd: string
+ *   env?: NodeJS.ProcessEnv
+ *   assetBundleId: string
+ *   manifestSchemaId?: string
+ *   timeoutMs?: number
+ * }} options
+ * @returns {Promise<{ tools: string[], calls: string[], results: McpCallResult[] }>}
+ */
+export async function runMcpStdioSmoke(options) {
+  const session = await openMcpSession(options)
+  const { request } = session
+  try {
+    const listed = await request('tools/list')
     const tools = /** @type {{ name: string, outputSchema?: object }[]} */ (
       listed.tools
     )
@@ -342,9 +374,7 @@ export async function runMcpStdioSmoke(options) {
     const results = []
 
     await callEveryTool(async (name, args) => {
-      const result = resultOf(
-        await request('tools/call', { name, arguments: args }),
-      )
+      const result = await request('tools/call', { name, arguments: args })
       if (result.isError) {
         throw new Error(`${name} failed: ${JSON.stringify(result.content)}`)
       }
@@ -380,15 +410,7 @@ export async function runMcpStdioSmoke(options) {
 
     return { tools: names, calls: results.map(({ name }) => name), results }
   } finally {
-    child.stdin.end()
-    // The server exits when stdin closes; kill only if it hangs.
-    const exited = new Promise((resolve) => {
-      if (child.exitCode !== null) resolve(undefined)
-      else child.once('exit', resolve)
-    })
-    const timer = setTimeout(() => child.kill('SIGKILL'), 5_000)
-    await exited
-    clearTimeout(timer)
+    await session.close()
   }
 }
 

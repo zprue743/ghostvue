@@ -17,6 +17,9 @@
  *    each one once (plan §9), checking that every `ghostvue.manifestSchemaId`
  *    stamp is the hosted schema URL (GHO-217). Then repeats each call as a
  *    one-shot command and requires the same payload.
+ * 4. Measures the answers for every public component and example against
+ *    `packages/mcp/test/contract/response-limits.json`, and runs the
+ *    compatibility matrix (docs/plans/mcp-compact-protocol.md §7 and §8).
  *
  * Nothing is published; the package stays `"private": true`.
  */
@@ -36,9 +39,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { checkContractMatrix, checkResponseLimits } from './lib/mcp-contract.js'
 import {
   apparentSize,
   evaluateInstallSize,
+  openMcpSession,
   publishedContentProblems,
   renderInstallSizeReport,
   runMcpCommandSmoke,
@@ -205,6 +210,46 @@ try {
     results: smoke.results,
   })
   console.log(`One-shot commands match the server: ${commands.join(', ')}.`)
+
+  // 4. Response limits and compatibility.
+  const contractFile = async (/** @type {string} */ name) =>
+    JSON.parse(
+      await readFile(join(packageDirectory, 'test', 'contract', name), 'utf8'),
+    )
+  const session = await openMcpSession(launch)
+  try {
+    /** @type {import('./lib/mcp-contract.d.ts').CallMcpTool} */
+    const call = async (name, args) =>
+      /** @type {import('./lib/mcp-contract.d.ts').McpToolResult} */ (
+        /** @type {unknown} */ (
+          await session.request('tools/call', { name, arguments: args })
+        )
+      )
+    const limits = await checkResponseLimits(
+      call,
+      await contractFile('response-limits.json'),
+    )
+    for (const [name, answer] of Object.entries(limits.measured)) {
+      console.log(
+        `${name}: largest ${String(answer.largest)} bytes of ${String(answer.count)} answers, ${answer.request}`,
+      )
+    }
+    const matrix = await checkContractMatrix(call, {
+      outputSchemas: await contractFile('output-schemas-1.0.0.json'),
+      tools: ['get_examples'],
+    })
+    const contractProblems = [...limits.problems, ...matrix.problems]
+    if (contractProblems.length) {
+      throw new Error(
+        `@ghostvue/mcp tool contract:\n- ${contractProblems.join('\n- ')}`,
+      )
+    }
+    console.log(
+      `Response limits and ${String(matrix.passed.length)} compatibility cases passed.`,
+    )
+  } finally {
+    await session.close()
+  }
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
   process.exitCode = 1
