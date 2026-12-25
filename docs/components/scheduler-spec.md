@@ -3453,8 +3453,9 @@ The scheduler still creates nothing. It turns a gesture into two instants.
   the timeline carries the same behavioral styles and `touchmove` listener as an
   editable event, and a swipe still scrolls.
 - **The span** runs from the last snap target at or before the earlier point to the
-  first one at or after the later point, inside `range`. It is at least one step long
-  and can be drawn upwards. In a day with a clock change it is elapsed time, like
+  first one at or after the later point, inside `range`. For drawing, `range.start` and
+  `range.end` are targets too. So there always is a span, and it is at least one step long
+  unless it touches an end of a range that is not on a step. It can be drawn upwards. In a day with a clock change it is elapsed time, like
   everything on this axis.
 - **Preview.** A part `draft-interval` on the axis with the times as text from
   `SchedulerFormat.interval`. It is `aria-hidden`, like the axis. Auto-scroll and page
@@ -3539,6 +3540,7 @@ Each line is a test the build must bring.
 | The edge and the Duration field send equal requests                                              | They differ by the hour the clocks skip                                                                                         | Browser: traces 1 and 2, and the fall change                                                                           |
 | An unedited start or duration is exact and follows outside changes                               | A 90-second event becomes 1 minute long when it is moved, or a longer Workshop moves back to 9:00 AM after a colleague moved it | Unit: events with seconds, of 30 seconds and of 40 days; an outside change with each half edited                       |
 | An end is always after its start and inside `range` when dragged                                 | Dragging the end above the start turns the event over                                                                           | Unit: snapping at the start, at `range.end` and off the grid                                                           |
+| A drawn span lies inside `range` and is never empty                                              | A range from 9:02 to 9:10 with 15-minute steps has no span                                                                      | Unit: ranges off the step and shorter than one, and the last step before `range.end`                                   |
 | Drawing calls once or not at all, and leaves nothing                                             | A band stays after `Escape`, or the editor opens under it                                                                       | Browser: mouse, touch, upwards, each cancellation, a swipe, a click, and `Enter` and each exposed method while drawing |
 | A press on an event never draws, and one beside it never moves                                   | Both start                                                                                                                      | Browser: presses 1 pixel inside and outside a block, and on shading                                                    |
 | Everything that can be drawn can be done by keyboard in the example                              | The example has no New appointment button                                                                                       | Browser: the example's form by keyboard in both views                                                                  |
