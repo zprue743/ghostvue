@@ -109,9 +109,12 @@
     font-size: var(--ghost-control-size-sm-font);
     font-weight: var(--ghost-type-weight-medium);
     line-height: var(--ghost-type-line-snug);
-    transition:
-      background-color var(--ghost-action-duration),
-      color var(--ghost-action-duration);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color var(--ghost-action-duration),
+        color var(--ghost-action-duration);
+    }
   }
 
   @media (hover: hover) {

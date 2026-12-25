@@ -88,11 +88,23 @@
     grid-area: 1 / 1;
     block-size: var(--ghost-action-icon-size);
     inline-size: var(--ghost-action-icon-size);
-    transition:
-      background-color var(--ghost-action-duration)
-        var(--ghost-motion-easing-standard),
-      border-color var(--ghost-action-duration)
-        var(--ghost-motion-easing-standard);
+  }
+
+  /*
+   * Not nested in the rule above: older engines drop declarations nested under
+   * a pseudo-element.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(
+      .ghost-theme .ghost-radio-group-item,
+      .ghost-themed-scope .ghost-radio-group-item
+    )::before {
+      transition:
+        background-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard),
+        border-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard);
+    }
   }
 
   :where(
