@@ -114,6 +114,19 @@ Compact, comfortable, and spacious density attributes work the same way.
 </aside>
 ```
 
+A token that differs between light and dark is declared once per theme host
+and once on nested `data-ghost-mode` elements, with both values:
+
+```css
+--ghost-surface-bg: var(--_ghost-light, #ffffff) var(--_ghost-dark, #0d1219);
+```
+
+Two private switches, set wherever a mode is set and inherited from there,
+decide which value the token computes to. The compiler writes the two `var()`
+calls without a space between them, so `getComputedStyle` returns the active
+value alone. Read token values from the computed style or the JSON catalog,
+not from the text of a sheet, and never set the switches yourself.
+
 Override a semantic custom property on the same subtree:
 
 ```css

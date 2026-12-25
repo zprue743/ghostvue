@@ -3,6 +3,7 @@
 import { CalendarDate } from '@internationalized/date'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import {
   buildDependencyLines,
   buildGanttHierarchy,
@@ -32,12 +33,6 @@ import type {
   GanttSchedule,
   GanttTask,
 } from './ghost-gantt'
-
-/* Node re-reads TZ when it is assigned; a missing value must be deleted, not set to "undefined". */
-function setTimeZone(zone: unknown): void {
-  if (typeof zone === 'string') Reflect.set(process.env, 'TZ', zone)
-  else Reflect.deleteProperty(process.env, 'TZ')
-}
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
 const span = (start: number, finish: number): GanttSpan => ({
@@ -111,7 +106,7 @@ const format = createGanttDateFormatter('en-US')
 describe('dates', () => {
   const originalTz: unknown = Reflect.get(process.env, 'TZ')
   afterEach(() => {
-    setTimeZone(originalTz)
+    setHostTimeZone(originalTz)
   })
 
   it('counts inclusive days, with a one-day span distinct from a milestone', () => {
@@ -133,7 +128,7 @@ describe('dates', () => {
   it.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
     'keeps offsets and text stable across DST in %s',
     (tz) => {
-      setTimeZone(tz)
+      setHostTimeZone(tz)
       // US DST starts on 2027-03-14; the span crosses it.
       const range: GanttRange = {
         start: new CalendarDate(2027, 3, 10),

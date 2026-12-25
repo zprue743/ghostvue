@@ -81,6 +81,11 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > region. The headless API does not change. See the
 > [Status tone amendment](#toast-status-tone-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** success and warning
+> types, timed action toasts, stack placement, a portal target, swipe to dismiss
+> and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
+> Everything above that section describes what ships today.
+
 ## Purpose and user problems
 
 `GhostToast` gives applications transient, non-blocking global feedback:
@@ -103,7 +108,7 @@ SSR and multi-provider trees stay isolated.
 - Rich two-way chat, inbox, or notification center UX (history, grouping, read
   state, pagination).
 - Swipe-to-dismiss gestures in v1 (pointer dismiss uses an explicit close
-  control).
+  control). An opt-in is [proposed](#toast-swipe).
 - Replacing page-level `aria-live` regions owned by other widgets (for example
   `GhostFileUpload` batch announcers).
 - A parallel styling-hooks vocabulary beyond ADR 0004 (`data-part`, class,
@@ -978,3 +983,277 @@ option first, with the alternative considered.
   record. Observable consequence: noisier console for apps that deliberately
   restyle an error, and a behavior rule attached to a visual prop, which the
   InlineAlert precedent avoids.
+
+## Timing, placement and dismissal (proposed) {#toast-behavior-amendment}
+
+> **Proposed 2026-12-25, not approved and not implemented.** Each part can be
+> approved or declined by itself.
+
+| Part                                     | What an app can do that it cannot do today                        | New public API                                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Status types](#toast-status-types)      | Show a green or amber toast from `toast()` without writing a slot | `'success'` and `'warning'` in `GhostToastType`                                 |
+| [Timed actions](#toast-timed-actions)    | Show an Undo that goes away                                       | None. `duration` is no longer ignored on action toasts                          |
+| [Placement and target](#toast-placement) | Pick a corner, and mount toasts inside a nested theme             | `placement` on the themed viewport, `portalTo` on both                          |
+| [Swipe to dismiss](#toast-swipe)         | Dismiss by swiping on a touch screen                              | `swipeToDismiss` on the provider, the `'swipe'` pause reason, two styling hooks |
+| [Exit motion](#toast-exit)               | See a toast leave instead of vanish                               | `data-state` on the toast root                                                  |
+
+Five more ideas from the same request need no API. They are listed with the pattern
+to use in [Not added](#toast-not-added).
+
+### Status types {#toast-status-types}
+
+```ts
+toast({ type: 'success', title: 'Changes saved' })
+```
+
+- `GhostToastType` becomes `'default' | 'success' | 'warning' | 'error'`. The root
+  gets `data-type="success"` or `"warning"`, as it gets `"error"` today.
+- The themed toast picks its tone from the type: `success`, `warning`, `danger` for
+  `'error'`, and `neutral` otherwise. The `tone` prop still wins.
+- The new types change nothing else. Such a toast times out like a default one and
+  is announced politely. Only `'error'` persists by itself, and only
+  `urgency: 'urgent'` interrupts.
+- The words still carry the meaning. Neither type adds an icon, a role or hidden
+  text.
+- Every tone and variant looks the same in each scope the theme styles:
+  `data-themed`, `.ghost-theme` and `.ghost-themed-scope`. Today the solid `accent`
+  and `danger` gradients work only with `data-themed`, which the build fixes.
+
+This replaces two points of the
+[Status tone amendment](#toast-status-tone-amendment), approved one day earlier:
+that `GhostToastType` stays as it is, and that no record picks `success` or
+`warning` by itself. That amendment left out a themed `toneFor` prop because it
+could be added later. A type does the same job without a function, and reaches
+headless apps as well. The slot pattern documented there keeps working.
+
+### Timed actions {#toast-timed-actions}
+
+```ts
+toast({
+  title: 'Message archived',
+  action: { label: 'Undo', onClick: restore },
+  duration: 10_000,
+})
+```
+
+- A toast with an action persists by default, as today. It times out only if a
+  `duration` is passed to `toast()` or `update()` together with the action, or after
+  it. `null` and `0` still persist, and an invalid value warns and persists.
+- **An action never inherits a time.** The provider's `duration` and a `duration`
+  given to `useGhostToast()` do not apply to it. A call that sets an
+  action without a `duration` makes the toast persist, whatever was set before. So
+  adding Retry to a toast that was about to leave keeps it on screen. Clearing the
+  action with `action: undefined` brings back the last `duration` the toast was
+  given, or else the provider's, as today.
+- `type: 'error'` always persists, with or without an action. A `duration` on it is
+  still ignored with `GHOST007`. Action toasts no longer log that warning.
+- Hover, focus and a hidden page pause the countdown as they do for other toasts.
+- A user can miss a toast that leaves by itself. The docs ask for at least the
+  default 8 seconds, and for another way to do the same thing, such as a Trash folder
+  beside Undo.
+
+This replaces the approved rule that an action toast always persists: step 1 of
+[duration resolution](#imperative-options-ghosttoastoptions), the `duration` and
+`action` rows there, the provider's `duration` row, and the sentence on action toasts
+under [Assistive technology expectations](#assistive-technology-expectations). It
+relaxes an accessibility guarantee, but only for an app that asks for it on that
+toast.
+
+### Placement and target {#toast-placement}
+
+Themed `GhostToastViewport`:
+
+| Prop        | Type                                                                              | Default        |
+| ----------- | --------------------------------------------------------------------------------- | -------------- |
+| `placement` | `'top-start' \| 'top' \| 'top-end' \| 'bottom-start' \| 'bottom' \| 'bottom-end'` | `'bottom-end'` |
+
+- `start` and `end` follow the text direction. `top` and `bottom` are centered. The
+  region gets `data-placement`, omitted for the default.
+- The stack order never changes: oldest first, new toasts at the end, in every
+  corner. Reading, Tab and visual order stay the same.
+- At the top, a toast enters from above instead of from below.
+- A new `placement` moves the stack at once. Toasts keep their elements, focus and
+  remaining time, and nothing is announced.
+- With `:portal="false"` the layout around the viewport places it, as today, and
+  `placement` has no effect.
+
+Headless and themed `GhostToastViewport`:
+
+| Prop       | Type                | Default  |
+| ---------- | ------------------- | -------- |
+| `portalTo` | `GhostPortalTarget` | `'body'` |
+
+- `portalTo` moves the visible region, for example into a nested
+  `data-ghost-theme` element so that toasts take its colors. With `:portal="false"`
+  it has no effect. A selector that matches nothing leaves the region inline and
+  warns with `GHOST123`, as in other parts.
+- **The two announcers stay in `<body>`** while `portal` is on, because they have no
+  look to inherit. A change of target can therefore not announce a message twice, and
+  messages are heard even if the target's part of the page is inert. With
+  `:portal="false"` they render in place, as today.
+- When the target changes, the toasts move with their elements and remaining time.
+  If focus was in a toast, it is on the same control after the move, and closing the
+  toast still returns focus to where it was before the user entered the region. If
+  the app removes the target element, the region goes with it, as for every portaled
+  part. Timers keep running, and a new `portalTo` shows the toasts that are left.
+- **Modals.** A modal makes the rest of the page inert. Toasts inside a target stay
+  usable only if the modal mounts in the same target, or if the target is a child of
+  `<body>` that carries `data-ghost-live`. Otherwise they are visible but inert
+  until the modal closes. The docs say so next to the prop.
+
+### Swipe to dismiss {#toast-swipe}
+
+`GhostToastProvider` gains `swipeToDismiss?: boolean`, default `false`.
+
+- **Gesture.** With touch or a pen, a mostly horizontal movement of 8 pixels starts a
+  swipe, to either side. Releasing at least 48 pixels from the start dismisses the
+  toast through the same path as Close: it leaves once and `onDismiss` runs once.
+- **Cancel.** Releasing closer than that, a second finger or a canceled pointer
+  returns the toast to its place. Escape does what it does without a swipe.
+- **Buttons.** A swipe may start on a button. It then does not press it. A tap
+  still does. A movement whose `pointerdown` was `defaultPrevented`, or that starts
+  in a form field, never becomes a swipe.
+- **Scrolling.** While the prop is on, the headless root sets
+  `touch-action: pan-y pinch-zoom`. Otherwise the browser takes the movement for
+  scrolling and cancels it. Vertical scrolling and pinch zoom keep working over a
+  toast. The mouse is excluded, so text can be selected.
+- **Timing.** The countdown pauses during the swipe, with the new pause reason
+  `'swipe'`, and goes on with the time that was left if the swipe is canceled.
+- **Styling.** During a swipe the root has `data-swiping` and
+  `--ghost-toast-swipe-x`, a signed pixel length. The theme moves the toast by it.
+  After a cancel the theme slides it back, or moves it at once under reduced motion. A headless app that turns the prop on styles the movement itself.
+- **Never the only way.** Close and Escape do the same. The docs tell apps that
+  render their own content to keep a dismiss button.
+
+It is off by default because it changes how touch works on content that apps already
+render. Turning it on by default later would be a separate decision.
+
+### Exit motion {#toast-exit}
+
+The state changes first and the picture follows, as for
+[other surfaces](/specs/presence#lifecycle-stages-and-timing-guarantees). This
+replaces "enter-only" in decision T7.
+
+1. **Dismissal is complete at once.** The record leaves `toasts`, `onDismiss` runs
+   once, focus returns if it was inside, and the next waiting toast is shown,
+   announced and timed. `limit` does not count a leaving toast.
+2. **The viewport keeps the element until its own motion ends,** with
+   `data-state="closed"` and `inert`. An open toast has
+   `data-state="open"`. A leaving toast cannot be pressed, focused, swiped or read,
+   and it does not pause anything. It keeps its last record, and the props that the `toast` slot gave
+   to its root. A tone read from a map there survives the cleanup in `onDismiss`.
+   Content inside the toast that reads app state itself stays live.
+3. **Its place closes afterwards.** A leaving toast keeps its place in the stack.
+   When it is removed, the others take up the space at once, as today. They do not
+   slide.
+4. **An id can be used again at once.** `toast()` with the id of a leaving toast
+   removes the old element and shows a new toast at the end of the stack, with its own
+   announcement and full time. The two are never on screen together.
+5. **Theme motion.** The toast fades and moves back by `--ghost-motion-translate`,
+   toward the edge it came from, over `--ghost-motion-exit-duration`. A swiped toast
+   fades where it was released. Under reduced motion toasts have no entry animation,
+   and they get no exit either: they are removed in the same frame.
+6. **Where it applies.** To the default content, and to a `toast` slot that renders
+   one root element with `data-ghost-toast`. That includes the themed `GhostToast` and
+   an app component around either one. Any other `toast` slot leaves at once and logs
+   nothing. A `default` slot renders its own list from `toasts`, so its items also
+   leave at once. Unmounting the viewport or the provider removes everything without
+   an exit.
+
+Focus return needs care in the build. `GhostToast` does it today while it unmounts,
+which would now be too late.
+
+### Not added {#toast-not-added}
+
+| Idea                             | Use instead                                                                                                                                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `toast.success()` and similar    | `toast({ type: 'success', title })`. A second spelling would have to be kept in step with the first                                                                                                                                                    |
+| `toast.promise()`, loading state | One id: create with `duration: null`, then `update()` it when the work settles. An update to a toast that is gone does nothing, and a generated id is never reused, so late results cannot reach another toast                                         |
+| Icon and metadata on a record    | Your own toast component in the `toast` slot, with the extra data passed as a prop from a map keyed by id: `<AppToast :toast="toast" :icon="icons.get(toast.id)" />`. Passed as a prop, it stays during the exit after `onDismiss` has cleaned the map |
+| Countdown bar                    | The `toast` slot. A record has `duration`, `remainingMs` and `pauseReasons`, which is enough for a CSS animation                                                                                                                                       |
+| Collapsed stack that expands     | `limit`. `:limit="1"` shows one toast at a time and keeps the others waiting with their full time. A collapsed stack covers messages and actions that a keyboard user must first uncover                                                               |
+
+The build adds the first three rows to the docs, and an example for the countdown:
+
+```vue
+<!-- A new key for each pause, resume or new duration. The delay sets how far it is. -->
+<div
+  v-if="toast.duration !== null && toast.remainingMs !== null"
+  :key="`${toast.duration}:${toast.remainingMs}`"
+  class="countdown"
+  aria-hidden="true"
+  :style="{
+    animationDuration: `${toast.duration}ms`,
+    animationDelay: `${toast.remainingMs - toast.duration}ms`,
+    animationPlayState: toast.pauseReasons.length ? 'paused' : 'running',
+  }"
+/>
+```
+
+```ts
+const id = toast({ title: 'Uploading report', duration: null })
+try {
+  await upload()
+  update(id, {
+    type: 'success',
+    title: 'Report uploaded',
+    duration: 8000,
+    announceUpdate: true,
+  })
+} catch {
+  update(id, {
+    type: 'error',
+    title: 'Upload failed',
+    announceUpdate: true,
+  })
+}
+```
+
+### Tests {#toast-behavior-tests}
+
+Unit tests use fake timers. Browser tests use a controlled clock, a real viewport and
+a 10-second exit that the test ends itself, so none of them sleeps.
+
+| Must hold                                        | Broken if                                                                              | Test                                                                                                                                                                                               |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only `'error'` persists by its type              | A success toast stays, or an error leaves                                              | Each type with no `duration`, a positive one, `null` and an invalid one                                                                                                                            |
+| Status colors reach the default content          | A `'success'` toast is neutral without a slot                                          | Every type, tone and variant in each styled scope and both modes. An explicit `tone` wins. Contrast as in the status tone cases                                                                    |
+| An action never inherits a time                  | `useGhostToast({ duration: 5000 })` makes an existing Retry toast vanish               | An action with provider, instance and call durations, an action added to a toast that is counting down, and an action cleared again                                                                |
+| A timed action waits for the user                | It leaves while Undo has focus                                                         | Tab to Undo, advance past the duration, press Enter: the action ran once                                                                                                                           |
+| Moving the region repeats nothing                | A new `portalTo` announces again, restarts a timer, or drops focus on `<body>`         | Change and remove the target with a focused toast and a running one. Count announcer writes and nodes. Then press Close: focus is on the control used before entering the region                   |
+| Placement keeps the order                        | A top stack is reversed with CSS, so Tab moves against what is seen                    | All six values in LTR and RTL. Compare box positions with Tab order                                                                                                                                |
+| A swipe is deliberate                            | Scrolling the page, tapping Undo or a short drag dismisses                             | Touch paths below and above 48 pixels, vertical, from a button, with a second finger, and canceled, in a browser with touch and real `touch-action`. The remaining time is the same after a cancel |
+| One dismissal, one event                         | A toast that times out while it is swiped, or is closed twice, calls `onDismiss` twice | Timeout, Close, Escape, swipe, `dismiss()` and `dismissAll()` with three visible toasts                                                                                                            |
+| A leaving toast is only a picture                | Its Undo can still be pressed, or its hover pauses the neighbor                        | Click and Tab at a leaving toast. The promoted toast's time runs from its promotion                                                                                                                |
+| Its removal changes nothing else                 | Focus moves when the exit ends, although the user has moved on                         | Close a focused toast, Tab away, then end the exit                                                                                                                                                 |
+| A leaving toast keeps its look                   | A green toast turns neutral when `onDismiss` deletes its map entry                     | The documented tone pattern and an app component with a prop from a map, each dismissed. Themed root, headless root and wrapped root each run an exit                                              |
+| The countdown example is right                   | After a pause the elapsed time counts twice                                            | Pause at 3 of 8 seconds and resume. The bar's width matches `remainingMs` each time                                                                                                                |
+| A new toast is safe from the old one with its id | The old exit removes the new toast, or two elements share a key                        | Dismiss and re-create an id mid-exit, then end every animation. One toast stays, announced once                                                                                                    |
+| Reduced motion has no exit                       | A toast lingers, or a swipe slides back                                                | Dismiss, swipe and cancel with reduced motion emulated                                                                                                                                             |
+
+axe runs with a toast open, leaving and gone, and with a dialog open. NVDA and
+VoiceOver checks of the announcements stay manual and are not done yet.
+
+### Compatibility {#toast-behavior-compatibility}
+
+- Minor Changesets for both packages.
+- Code that switches over every `GhostToastType` or `GhostToastPauseReason` sees new
+  members.
+- An action toast that passes a `duration` today persists and logs `GHOST007`. It
+  will time out. The Changeset names this.
+- Themed toasts stay in the document for about 120 ms after dismissal. A test that
+  expects them to be gone at once must wait, and content inside a `toast` slot that reads a map cleaned in `onDismiss` renders once
+  more without its entry. `toasts`, `onDismiss` and the
+  announcements keep their timing.
+- `aria-label`, roles, the queue, `limit`, Escape, focus return and server rendering
+  do not change.
+
+### Decisions for review {#toast-behavior-decisions}
+
+| ID  | Proposed                                              | Alternative                                                                                                                         |
+| --- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| T8  | `success` and `warning` are types                     | A themed `tone` option on `toast()`. Headless and themed `useGhostToast` would then differ                                          |
+| T9  | A `duration` works on actions, never on errors        | Also on errors. An app that sets one duration for everything would lose its error messages, which today persist                     |
+| T10 | `placement` and `portalTo`, announcers stay in `body` | Leave corners to CSS. Possible today, but the entry direction and RTL are then the app's work, and a nested theme stays unreachable |
+| T11 | Swipe is opt-in, touch and pen only                   | On by default, or leave it out. Close already covers dismissal                                                                      |
+| T12 | Themed toasts fade out, the rest of the stack jumps   | Also slide the rest into place. That needs measured positions and more code in every bundle                                         |

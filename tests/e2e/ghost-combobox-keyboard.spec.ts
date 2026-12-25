@@ -81,7 +81,7 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
   )
 
   playgroundTest(
-    'Control+Home and Control+End move the caret, not the highlight @cross-browser',
+    'Home and End with Control or Shift edit the text, not the highlight @cross-browser',
     async ({ page, playgroundUrl }) => {
       await gotoPlayground(page, playgroundUrl)
       const input = page.getByTestId('combobox-departure-input')
@@ -89,6 +89,15 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
       const caret = () =>
         input.evaluate((element) =>
           element instanceof HTMLInputElement ? element.selectionStart : null,
+        )
+      const selectedText = () =>
+        input.evaluate((element) =>
+          element instanceof HTMLInputElement
+            ? element.value.slice(
+                element.selectionStart ?? 0,
+                element.selectionEnd ?? 0,
+              )
+            : null,
         )
       await input.scrollIntoViewIfNeeded()
       await input.click()
@@ -104,6 +113,15 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
       await expect(input).toHaveAttribute('aria-activedescendant', appleId)
       await page.keyboard.press('Control+End')
       await expect.poll(caret).toBe(5)
+      await expect(input).toHaveAttribute('aria-activedescendant', appleId)
+
+      const typed = await input.inputValue()
+      await page.keyboard.press('Shift+Home')
+      await expect.poll(selectedText).toBe(typed)
+      await expect(input).toHaveAttribute('aria-activedescendant', appleId)
+      await page.keyboard.press('Control+Home')
+      await page.keyboard.press('Shift+End')
+      await expect.poll(selectedText).toBe(typed)
       await expect(input).toHaveAttribute('aria-activedescendant', appleId)
     },
   )

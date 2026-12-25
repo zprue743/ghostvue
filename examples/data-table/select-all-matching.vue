@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
+import { onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 import {
   GhostBadge,
   GhostButton,
@@ -149,6 +149,8 @@ const data = shallowRef<Invoice[]>([])
 const rowCount = ref(0)
 const loading = ref(true)
 const status = ref<'unpaid' | 'disputed'>('unpaid')
+/** The status that the rows and the total on screen were loaded for. */
+const loadedStatus = ref<'unpaid' | 'disputed'>('unpaid')
 const selection = ref<DataTableSelection>({ mode: 'ids', ids: [] })
 const saving = ref(false)
 const notice = ref('')
@@ -170,7 +172,11 @@ async function onStateChange({
   const page = await fetchPage(query)
   if (!request.isLatest(requestId)) return
   data.value = page.rows
+  // Set with the rows: the table offers "select all matching" once both answer
+  // the committed filter.
   rowCount.value = page.total
+  loadedStatus.value =
+    statusFilter(query.columnFilters) === 'disputed' ? 'disputed' : 'unpaid'
   loading.value = false
 }
 
@@ -194,12 +200,25 @@ function countLabel(selected: number, kind: DataTableSelectionCountKind) {
   return `${count.format(selected)} selected`
 }
 
-const statusLabel = computed(() =>
-  status.value === 'unpaid' ? 'unpaid' : 'disputed',
-)
+/** Drops what was sent and keeps anything the operator selected since. */
+function clearSent(sent: DataTableSelection): void {
+  const now = selection.value
+  if (sent.mode === 'ids' && now.mode === 'ids') {
+    const done = new Set(sent.ids)
+    const ids = now.ids.filter((id) => !done.has(id))
+    if (ids.length > 0) {
+      selection.value = { mode: 'ids', ids }
+      return
+    }
+  } else if (JSON.stringify(now) !== JSON.stringify(sent)) {
+    return
+  }
+  table.value?.resetRowSelection()
+}
 
 async function markSent(current: DataTableSelection): Promise<void> {
-  if (saving.value) return
+  // While a page loads, the rows and total on screen can be out of date.
+  if (saving.value || loading.value) return
   saving.value = true
   notice.value = ''
   actionError.value = ''
@@ -223,7 +242,7 @@ async function markSent(current: DataTableSelection): Promise<void> {
     return
   }
   notice.value = `${count.format(result.count)} ${result.count === 1 ? 'invoice' : 'invoices'} marked sent`
-  table.value?.resetRowSelection()
+  clearSent(current)
   table.value?.retry()
 }
 </script>
@@ -298,7 +317,11 @@ async function markSent(current: DataTableSelection): Promise<void> {
           <span data-testid="selected-count">{{
             countLabel(selectedCount, selectedCountKind)
           }}</span>
-          <GhostButton size="sm" :loading="saving" @click="markSent(current)">
+          <GhostButton
+            size="sm"
+            :loading="saving || loading"
+            @click="markSent(current)"
+          >
             Mark sent
           </GhostButton>
           <!--
@@ -311,6 +334,7 @@ async function markSent(current: DataTableSelection): Promise<void> {
             size="sm"
             tone="neutral"
             variant="outline"
+            :loading="loading"
             data-testid="selection-scope"
             @click="
               current.mode === 'ids' && canSelectAllMatching
@@ -320,7 +344,7 @@ async function markSent(current: DataTableSelection): Promise<void> {
           >
             {{
               current.mode === 'ids' && canSelectAllMatching
-                ? `Select all ${count.format(rowCount)} ${statusLabel} invoices`
+                ? `Select all ${count.format(rowCount)} ${loadedStatus} invoices`
                 : 'Clear selection'
             }}
           </GhostButton>
@@ -346,7 +370,7 @@ async function markSent(current: DataTableSelection): Promise<void> {
           }"
         >
           <span role="status" data-testid="bulk-status">
-            {{ count.format(total) }} {{ statusLabel }}
+            {{ count.format(total) }} {{ loadedStatus }}
             {{ total === 1 ? 'invoice' : 'invoices' }}
             <template v-if="notice">· {{ notice }}</template>
           </span>

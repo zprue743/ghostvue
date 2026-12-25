@@ -18,6 +18,7 @@ import type {
   GhostComboboxValue,
   UseGhostComboboxOptions,
 } from './ghost-combobox'
+import { useRemovedOptionLabels } from './removed-option-labels'
 import { sortByDocumentOrder } from './sort-by-document-order'
 import { trackReactiveReads } from './track-reactive-reads'
 import { useControllableState } from './use-controllable-state'
@@ -153,12 +154,14 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   const optionRegistry = shallowReactive(
     new Map<string, GhostComboboxOptionRecord>(),
   )
-  // Survives unregistration so the selected label outlives a filtered option.
-  const optionLabels = shallowReactive(new Map<string, string>())
   // Registered values whose option is disabled; a subset of the record keys.
   const disabledValues = new Set<string>()
   const registryVersion = shallowRef(0)
   const labelVersion = shallowRef(0)
+  // The selected label outlives a filtered option.
+  const removedLabels = useRemovedOptionLabels(registryVersion, () =>
+    selectedArray().concat(toValue(options.defaultValue) ?? []),
+  )
   const activeOptionValue = shallowRef<string | undefined>(undefined)
   const announceMessage = shallowRef('')
   const announcedLoading = shallowRef(false)
@@ -168,11 +171,6 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   function bumpRegistry(): void {
     registryVersion.value += 1
     queueAnnouncement()
-  }
-
-  function setLabel(value: string, textValue: string): void {
-    optionLabels.set(value, textValue)
-    labelVersion.value += 1
   }
 
   /** Writes a record and keeps `disabledValues` in step with it. */
@@ -263,7 +261,6 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     optionId: string,
     getElement: () => HTMLElement | null,
   ): void {
-    setLabel(value, textValue)
     writeRecord({
       value,
       textValue,
@@ -271,6 +268,8 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
       optionId,
       getElement,
     })
+    removedLabels.delete(value)
+    labelVersion.value += 1
     bumpRegistry()
   }
 
@@ -292,8 +291,8 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     if (!record || record.textValue === textValue) {
       return
     }
-    setLabel(value, textValue)
     writeRecord({ ...record, textValue })
+    labelVersion.value += 1
     bumpRegistry()
   }
 
@@ -301,7 +300,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
    * Removes an option from the live registry (navigation, result count,
    * `aria-activedescendant`) without touching the selection. Consumer-owned
    * filtering, async result replacement, and virtualization unmount options
-   * routinely; the selected value(s) and the cached label in `optionLabels`
+   * routinely; the selected value(s) and their label in `removedLabels`
    * must survive so form data and the displayed label never change without a
    * user action or an `update:modelValue` event. Only explicit user clearing,
    * native form reset, or the parent's controlled value change the selection.
@@ -320,8 +319,11 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
         }
       })
     }
-    disabledValues.delete(value)
-    if (optionRegistry.delete(value)) {
+    const record = toRaw(optionRegistry).get(value)
+    if (record) {
+      removedLabels.set(value, record.textValue)
+      disabledValues.delete(value)
+      optionRegistry.delete(value)
       bumpRegistry()
     }
   }
@@ -435,7 +437,7 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   })
 
   function getOptionText(value: string): string | undefined {
-    return optionRegistry.get(value)?.textValue ?? optionLabels.get(value)
+    return optionRegistry.get(value)?.textValue ?? removedLabels.get(value)
   }
 
   function getOptionId(value: string): string | undefined {

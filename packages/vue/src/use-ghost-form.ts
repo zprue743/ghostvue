@@ -112,6 +112,58 @@ function hasTrackedPathChanged(next: unknown, prev: unknown): boolean {
   return !Object.is(nextRaw, prevRaw)
 }
 
+/**
+ * Snapshots the values at `paths` and returns whether a path still holds what
+ * it held then. An array item that moved, or whose slot went to another item,
+ * counts as changed even when the two items hold equal values. Items the
+ * consumer replaced with copies have no identity to follow, so those compare by
+ * the value at the path.
+ */
+function snapshotPaths(
+  read: () => unknown,
+  paths: Iterable<readonly string[]>,
+): (path: string) => boolean {
+  const root = read()
+  const before = new Map<string, unknown>()
+  for (const segments of paths) {
+    for (let end = segments.length; end > 0; end -= 1) {
+      const prefix = segments.slice(0, end)
+      const key = prefix.join('.')
+      if (before.has(key)) break
+      before.set(key, readTrackedPathValue(root, prefix))
+    }
+  }
+
+  return (path) => {
+    const segments = path.split('.')
+    const current = read()
+    for (let end = 1; end < segments.length; end += 1) {
+      const prefix = segments.slice(0, end)
+      const list = before.get(prefix.join('.'))
+      if (!(list instanceof TrackedArraySnapshot)) continue
+      const now = readPathValue(current, prefix)
+      if (!Array.isArray(now)) return false
+      const index = Number(segments[end])
+      const item: unknown = now[index]
+      if (
+        !Object.is(item, list.items[index]) &&
+        (index >= now.length ||
+          now.includes(list.items[index]) ||
+          list.items.includes(item))
+      ) {
+        return false
+      }
+    }
+    return (
+      !before.has(path) ||
+      !hasTrackedPathChanged(
+        readTrackedPathValue(current, segments),
+        before.get(path),
+      )
+    )
+  }
+}
+
 function isDiscoverableContainer(value: unknown): value is object {
   if (typeof value !== 'object' || value === null) {
     return false
@@ -437,6 +489,9 @@ export function useGhostForm<
   const submitCount = computed(() => submitCountState.value)
 
   const revealedPaths = new Set<string>()
+  // Server errors reported while a validation that began before them is still
+  // running, by path ('' for the form). Its result must not erase them.
+  const lateErrors = new Map<string, readonly string[]>()
   const touchedPaths = shallowRef<ReadonlySet<string>>(new Set())
   const dirtyPaths = shallowRef<ReadonlySet<string>>(new Set())
 
@@ -652,6 +707,7 @@ export function useGhostForm<
     partitioned?: PartitionedIssues
   }> {
     const runId = ++validationEpoch
+    lateErrors.clear()
     let rawResult:
       | StandardSchemaV1.Result<TOutput>
       | Promise<StandardSchemaV1.Result<TOutput>>
@@ -694,6 +750,10 @@ export function useGhostForm<
       ensurePathTracked(path, false)
     }
     applyPartitionedResult(partitioned, revealAll || hasSubmitted.value)
+    for (const [path, messages] of [...lateErrors]) {
+      if (path) setFieldErrors(path, messages)
+      else setFormErrors(messages)
+    }
 
     return {
       aborted: false,
@@ -750,6 +810,13 @@ export function useGhostForm<
       return { status: 'ignored' }
     }
 
+    // Taken before validation: `output` comes from these values, and an edit
+    // during an async check does not always restart it.
+    const isUnchanged = snapshotPaths(
+      () => toValue(options.values),
+      [...pathTrackers.values()].map((tracker) => tracker.segments),
+    )
+
     const currentSubmitId = ++submitEpoch
     isSubmittingState.value = true
     hasSubmittedState.value = true
@@ -760,6 +827,7 @@ export function useGhostForm<
     markControlsAttempted()
 
     const runId = ++validationEpoch
+    lateErrors.clear()
     let rawResult:
       | StandardSchemaV1.Result<TOutput>
       | Promise<StandardSchemaV1.Result<TOutput>>
@@ -891,16 +959,19 @@ export function useGhostForm<
         trackWork(promise)
       },
       setFieldErrors(path, messages): void {
-        if (!isCurrentSubmit(currentSubmitId)) {
+        // The response judged the submitted value, not what replaced it.
+        if (!isCurrentSubmit(currentSubmitId) || !isUnchanged(path)) {
           return
         }
         setFieldErrors(path, messages)
+        if (path && isValidatingState.value) lateErrors.set(path, messages)
       },
       setFormErrors(messages): void {
         if (!isCurrentSubmit(currentSubmitId)) {
           return
         }
         setFormErrors(messages)
+        if (isValidatingState.value) lateErrors.set('', messages)
       },
       reset(): void {
         if (!isCurrentSubmit(currentSubmitId)) {
@@ -984,6 +1055,7 @@ export function useGhostForm<
       return
     }
     const key = path
+    lateErrors.delete(key)
     if (!Object.hasOwn(committedFieldErrors.value, key)) {
       return
     }
@@ -1002,6 +1074,7 @@ export function useGhostForm<
       return
     }
     ensurePathTracked(key, false)
+    lateErrors.delete(key)
 
     if (messages.length === 0) {
       committedFieldErrors.value = omitRecordKey(
@@ -1034,6 +1107,7 @@ export function useGhostForm<
   }
 
   function setFormErrors(messages: readonly string[]): void {
+    lateErrors.delete('')
     const nextMessages = [...messages]
     committedFormErrors.value = nextMessages
     committedFormIssues.value = nextMessages.map((message) => ({ message }))

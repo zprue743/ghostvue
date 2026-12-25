@@ -1559,6 +1559,8 @@ describe('GhostCombobox highlight', () => {
     ['Home', { ctrlKey: true }],
     ['End', { ctrlKey: true }],
     ['Home', { altKey: true }],
+    ['Home', { shiftKey: true }],
+    ['End', { shiftKey: true }],
     ['ArrowDown', { metaKey: true }],
     ['ArrowUp', { metaKey: true }],
     ['ArrowDown', { ctrlKey: true }],

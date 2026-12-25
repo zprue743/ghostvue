@@ -130,7 +130,9 @@ and is disabled with the control. A readonly control still submits.
 
 Native constraint validation applies to the spinbutton only: `required`
 blocks submission while the visible text is empty. `min` and `max` clamp on
-commit and never produce a range validation error.
+commit and never produce a range validation error. The spinbutton carries the
+same `form` as the hidden input, so validation, `Enter`, and reset act on the
+form that receives the value.
 
 Themed `@ghostvue/themes` `GhostNumberInput` adds:
 
@@ -274,6 +276,7 @@ On the spinbutton (enabled, not readonly):
 - `Home` / `End`: jump to `min` / `max` when defined
 - `PageUp` / `PageDown`: increment / decrement by `step * 10`, clamped
 - `Home` / `End` without `min` / `max`: native caret movement
+- `Shift+Home` / `Shift+End`: native text selection, never a jump
 - `Enter`: commit the typed draft (parse, clamp, reformat). The key is not
   prevented, so an owning form still gets the browser's implicit submission
   after the commit.

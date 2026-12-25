@@ -71,6 +71,11 @@ test.describe('GhostDataTable server router example @component:GhostDataTable', 
     await page.clock.runFor(LATENCY_MS)
     const alert = page.getByRole('alert')
     await expect(alert).toContainText('Invoices failed to load')
+    // The rows on screen are still page 2, so nothing claims to be page 3.
+    await expect(status).toHaveText('Showing the last invoices that loaded')
+    expect(await table.locator('tbody tr').allTextContents()).toEqual(
+      hydratedRows,
+    )
     await expectNoAxeViolations(page)
 
     const urlBeforeRetry = page.url()
