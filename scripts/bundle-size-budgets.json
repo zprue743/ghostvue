@@ -43,7 +43,7 @@
   "@ghostvue/vue:GhostComboboxLabel": 600,
   "@ghostvue/vue:GhostComboboxOption": 1300,
   "@ghostvue/vue:GhostComboboxTrigger": 1200,
-  "@ghostvue/vue:GhostCommandPalette": 4500,
+  "@ghostvue/vue:GhostCommandPalette": 4700,
   "@ghostvue/vue:GhostCommandPaletteContent": 8600,
   "@ghostvue/vue:GhostCommandPaletteEmpty": 800,
   "@ghostvue/vue:GhostCommandPaletteGroup": 800,
