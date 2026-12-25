@@ -527,6 +527,19 @@ function clickUntilGone(selector: string): ExampleStep {
   }
 }
 
+/** Types `value` into the first match and presses Enter in it. */
+function enter(selector: string, value: string): ExampleStep {
+  return async () => {
+    const input = find(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    )
+  }
+}
+
 /** Clicks the checkbox inside the label whose text starts with `text`. */
 function toggle(text: string): ExampleStep {
   return () => {
@@ -551,6 +564,15 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     choose('[data-board-part="column-field"] [role="combobox"]', 'done'),
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
+  ],
+  /*
+   * An editable text shows its field only during an edit, its buttons only
+   * when an edit waits for them, and its message only for a refused draft.
+   */
+  'editable/form-field': [click('[data-part="trigger"]')],
+  'editable/page-title': [
+    click('[data-part="trigger"]'),
+    enter('.ghost-editable [data-part="input"]', ''),
   ],
   /*
    * Charting an empty response stands in for a source that returned nothing,

@@ -1,0 +1,316 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostEditable",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Shows a short text that turns into a text field in place, for example a page title or the name of a saved view. Enter or leaving the field saves, Escape restores, and the draft never mixes with the value. Can wait for Save and Cancel buttons instead, and works in native forms.",
+  "summary": "Text that turns into a text field in place.",
+  "props": [
+    {
+      "name": "commitOn",
+      "type": "GhostEditableCommitOn",
+      "default": "blur",
+      "required": false,
+      "description": "Whether leaving the field commits, or only Enter and the Save button.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultEditing",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial edit mode when `editing` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "description": "Initial uncontrolled value and form reset baseline. Captured at setup.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables the edit button. The value is not submitted.",
+      "deprecated": false
+    },
+    {
+      "name": "editing",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled edit mode.",
+      "deprecated": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "required": false,
+      "description": "Id of an external form.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Error state of the app, for example after a refused save.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "What the value is, for example \"Project title\". Names the text field.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostEditableMessages>",
+      "required": false,
+      "description": "Text overrides.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "Controlled committed value.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Submits the committed value under this form field name.",
+      "deprecated": false
+    },
+    {
+      "name": "placeholder",
+      "type": "string",
+      "required": false,
+      "description": "Shown when the value is empty, in both modes.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Shows plain text without an edit button. The value is submitted.",
+      "deprecated": false
+    },
+    {
+      "name": "validate",
+      "type": "((draft: string) => string | undefined)",
+      "required": false,
+      "description": "Runs on commit. A returned message blocks the commit and is shown.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "editing",
+      "event": "update:editing",
+      "type": "boolean",
+      "description": "v-model binding for `editing`."
+    },
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [
+    {
+      "name": "cancel",
+      "payloadType": "GhostEditableCancelDetail",
+      "description": "An edit ended without a commit and the draft differed from the value. `reason` is 'user', 'changed' or 'closed'."
+    }
+  ],
+  "slots": [
+    {
+      "name": "display",
+      "props": [
+        {
+          "name": "value",
+          "type": "string",
+          "description": "The committed value."
+        }
+      ],
+      "description": "Replaces the text inside the edit button. Keep the value in it as text, because that text names the button, and add nothing interactive."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "cancel",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Ends the edit without a commit."
+    },
+    {
+      "name": "commit",
+      "kind": "method",
+      "type": "() => boolean",
+      "description": "Commits the draft. Returns `false` when validation blocks it."
+    },
+    {
+      "name": "edit",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Opens the field."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLButtonElement | HTMLInputElement | null",
+      "description": "Root element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the edit button or the field."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The span around everything. Holds focus when an edit ends because the control became disabled or read-only."
+      },
+      {
+        "name": "trigger",
+        "description": "The edit button. Absent in edit mode and when read-only."
+      },
+      {
+        "name": "display",
+        "description": "The visible text: the value, the display slot, or the placeholder."
+      },
+      {
+        "name": "input",
+        "description": "The text field. Present in edit mode."
+      },
+      {
+        "name": "save",
+        "description": "Save button. Present in edit mode with commitOn=\"action\"."
+      },
+      {
+        "name": "cancel",
+        "description": "Cancel button. Present in edit mode with commitOn=\"action\"."
+      },
+      {
+        "name": "error",
+        "description": "The message that validate returned."
+      }
+    ],
+    "states": [
+      {
+        "name": "display",
+        "description": "The value is shown."
+      },
+      {
+        "name": "editing",
+        "description": "The field is open."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-empty",
+        "values": [],
+        "description": "The value is empty or only spaces."
+      },
+      {
+        "name": "data-invalid",
+        "values": [],
+        "description": "The invalid prop is set, or validate blocked a commit."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "The disabled prop is set."
+      },
+      {
+        "name": "data-readonly",
+        "values": [],
+        "description": "The readonly prop is set."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+    "keyboard": {
+      "Tab": "Reaches the edit button or the field, then the Save and Cancel buttons. With commitOn=\"blur\", leaving the field commits.",
+      "Shift+Tab": "Moves backwards. Leaving the field commits, as with Tab.",
+      "Enter": "Opens the field from the edit button. In the field it commits and never submits a form. Activates Save and Cancel.",
+      "Space": "Opens the field from the edit button. Activates Save and Cancel.",
+      "Escape": "Cancels the edit from the field, Save or Cancel, and leaves a surrounding dialog or popover open."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-editable.spec.ts",
+              "title": "GhostEditable @component:GhostEditable › Tab saves on the way out, or reaches Save and Cancel @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-editable.spec.ts",
+              "title": "GhostEditable @component:GhostEditable › Tab saves on the way out, or reaches Save and Cancel @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-editable.spec.ts",
+              "title": "GhostEditable @component:GhostEditable › Enter and Space open the field, and Enter commits once @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-editable.spec.ts",
+              "title": "GhostEditable @component:GhostEditable › Enter and Space open the field, and Enter commits once @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-editable.spec.ts",
+              "title": "GhostEditable @component:GhostEditable › Escape restores the text and ends only the edit @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "editable/headless"
+  ],
+  "spec": {
+    "path": "docs/components/editable-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
