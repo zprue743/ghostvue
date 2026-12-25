@@ -80,6 +80,7 @@ import {
   viteOptInMountProblems,
 } from './lib/consumer-packed.js'
 import { execPackageManagerSync } from './lib/package-manager.js'
+import { buildWorkspaceForSmoke } from './lib/smoke-build.js'
 import { ensureWorkspaceBuilt } from './lib/workspace-build-lock.js'
 import { packGhostvueTarballs } from './themes-define-packed-smoke.mjs'
 import { publishableWorkspacePackages } from './workspace-packages.mjs'
@@ -723,11 +724,9 @@ async function main(argv) {
           builtArtifactMarkers.every((relative) =>
             existsSync(join(root, relative)),
           ),
-        build: () =>
-          execPackageManagerSync('pnpm', ['build'], {
-            cwd: root,
-            stdio: 'pipe',
-          }),
+        build: () => {
+          buildWorkspaceForSmoke(root)
+        },
       })
     }
 

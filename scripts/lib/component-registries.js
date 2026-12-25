@@ -3,9 +3,16 @@
  * from packages/vue/registry/*.registry.json, plus the ESLint plugin's
  * component index from packages/{vue,themes}/manifests.
  */
-import { createHash } from 'node:crypto'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
-import { join, posix } from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
+import {
+  mkdir,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
+import { dirname, join, posix } from 'node:path'
 
 import { format, resolveConfig } from 'prettier'
 import ts from 'typescript'
@@ -839,6 +846,32 @@ export function findSidebarLabelCasingViolations(families) {
 }
 
 /**
+ * Give a generated file new content, leaving it alone when it already has it.
+ *
+ * Package builds run `registries:write` in parallel while other packages, and
+ * in CI other tests, compile the same files. Writing in place empties the file
+ * first, so a compile could read half a module. Renaming a finished copy over
+ * it means a reader gets either the old content or the new.
+ *
+ * @param {string} path
+ * @param {string} content
+ * @returns {Promise<boolean>} Whether the content changed.
+ */
+async function replaceFile(path, content) {
+  const current = await readFile(path, 'utf8').catch(() => null)
+  if (current === content) return false
+  await mkdir(dirname(path), { recursive: true })
+  const temporary = `${path}.${randomUUID()}.tmp`
+  try {
+    await writeFile(temporary, content)
+    await rename(temporary, path)
+  } finally {
+    await rm(temporary, { force: true })
+  }
+  return true
+}
+
+/**
  * Flags family registries whose slug is missing from `familyOrder` in
  * `primitives.registry.json`. The examples catalog walks only `familyOrder`,
  * while the package barrels append unlisted families, so an unlisted family
@@ -974,12 +1007,13 @@ export async function syncRepositoryRegistries({ repositoryRoot, write }) {
   }
 
   if (write) {
+    const written = []
     for (const [relativePath, content] of outputs) {
-      const absolutePath = join(repositoryRoot, relativePath)
-      await mkdir(join(absolutePath, '..'), { recursive: true })
-      await writeFile(absolutePath, content)
+      if (await replaceFile(join(repositoryRoot, relativePath), content)) {
+        written.push(relativePath)
+      }
     }
-    return { violations, written: [...outputs.keys()], checked: [] }
+    return { violations, written, checked: [] }
   }
 
   // Check mode only: a label typo or an unlisted family should fail
@@ -1179,6 +1213,6 @@ export async function syncRoadmapTables({
           'docs/roadmap.md generated regions are stale. Run: pnpm registries:write',
         ]
   }
-  await writeFile(roadmapPath, formatted)
+  await replaceFile(roadmapPath, formatted)
   return []
 }
