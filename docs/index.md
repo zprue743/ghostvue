@@ -24,7 +24,8 @@ requires it. Configuration describes intent—not the library's nested DOM.
 ## Retheme without rewrites
 
 `defineTheme` compiles a brand colour into independently tuned light and dark
-OKLCH ramps and verifies WCAG 2 AA contrast at build time. Theme styles live in
+OKLCH ramps and checks its text and background token pairs against WCAG 2 AA at
+build time. Theme styles live in
 `@layer ghostvue-theme` behind `:where()` selectors, so your application CSS
 always wins, and `@ghostvue/vue` has no dependency on `@ghostvue/themes`. See
 [Flagships and defineTheme](/themes/define-theme).
