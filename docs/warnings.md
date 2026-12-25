@@ -977,6 +977,22 @@ GhostBarChart draws no bar for point "{point}" in the percent layout: series "{s
 
 Related: [./components/bar-chart.md#layouts](./components/bar-chart.md#layouts)
 
+## GHOST158
+
+**Warning:** GhostBarChart reference line or band dropped
+
+GhostBarChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.
+
+Related: [./components/bar-chart.md#reference-lines](./components/bar-chart.md#reference-lines)
+
+## GHOST159
+
+**Warning:** GhostBarChart reference line outside the range
+
+GhostBarChart reference line "{label}" at {value} is outside the fixed range [{low}, {high}], so it is not drawn; the summary and the table caption still state it. In the percent layout, values are shares from 0 to 1. Only the first such line is reported.
+
+Related: [./components/bar-chart.md#reference-lines](./components/bar-chart.md#reference-lines)
+
 <!-- Reserved range GHOST160–GHOST160: Shared hover triggers -->
 
 ## GHOST160

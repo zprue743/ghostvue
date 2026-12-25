@@ -524,18 +524,16 @@ export function shareText(
   const percents = Math.round(share * 100)
   if (percents === 0 && share > 0) return `<${format(0.01)}`
   if (percents === 100 && share < 1) return `>${format(0.99)}`
-  return format(share)
+  return format(percents / 100)
 }
+
+/** "Reference lines: Capacity at 8, Minimum at 2." */
+export const listText = (kind: string, entries: readonly string[]) =>
+  `${kind}${entries.length > 1 ? 's' : ''}: ${entries.join(', ')}.`
 
 /** English defaults that read the same in both charts. */
 export const sharedChartMessages: Readonly<
-  Omit<
-    LineChartMessages,
-    | 'summary'
-    | 'referenceLineSummary'
-    | 'referenceBandSummary'
-    | 'referencePointSummary'
-  >
+  Omit<LineChartMessages, 'summary' | 'referencePointSummary'>
 > = {
   noData: 'No data',
   cellName: (observation, valueText) =>
@@ -548,6 +546,19 @@ export const sharedChartMessages: Readonly<
   showTable: 'Show exact values',
   hideTable: 'Hide exact values',
   tableCaption: (label) => `${label}, exact values`,
+  referenceLineSummary: (lines) =>
+    listText(
+      'Reference line',
+      lines.map(({ line, valueText }) => `${line.label} at ${valueText}`),
+    ),
+  referenceBandSummary: (bands) =>
+    listText(
+      'Reference band',
+      bands.map(
+        ({ band, fromText, toText }) =>
+          `${band.label} from ${fromText} to ${toText}`,
+      ),
+    ),
   pointColumn: 'Point',
   tableButtonContext: (observation) =>
     `, ${observation.series.label}, ${observation.point.label}`,

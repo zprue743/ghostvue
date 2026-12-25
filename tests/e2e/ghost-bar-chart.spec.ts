@@ -20,6 +20,7 @@ import {
 const STATUS = 'Findings by status'
 const HOURS = 'Hours by kind of work, last month'
 const AGE = 'Open findings by severity and age'
+const ACCOUNTS = 'Net change in accounts by month'
 const REQUESTS = 'Support requests by channel'
 
 const OPEN_1 = 'Open, Scan 1, Dec 1: 9, total 14'
@@ -29,7 +30,7 @@ const ACCEPTED_3 = 'Accepted, Scan 3, Dec 8: No data, total 12, incomplete'
 async function openExample(
   page: Page,
   playgroundUrl: string,
-  id: `bar-chart/${'findings-by-status' | 'layouts' | 'severity-rows' | 'show-and-hide'}`,
+  id: `bar-chart/${'findings-by-status' | 'layouts' | 'severity-rows' | 'show-and-hide' | 'targets'}`,
   chart: string,
 ): Promise<{ preview: Locator; root: Locator; grid: Locator }> {
   const preview = await waitForExamplePreview(page, playgroundUrl, id)
@@ -69,6 +70,71 @@ async function center(target: Locator): Promise<{ x: number; y: number }> {
   const box = await target.boundingBox()
   if (!box) throw new Error('Target is not rendered')
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
+interface Box {
+  left: number
+  right: number
+  top: number
+  bottom: number
+}
+/** Drawn boxes of a part, in page pixels. */
+const boxes = (root: Locator, part: string): Promise<Box[]> =>
+  root.locator(`[data-part="${part}"]`).evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect()
+      return { left, right, top, bottom }
+    }),
+  )
+const overlaps = (a: Box, b: Box) =>
+  a.left < b.right - 0.5 &&
+  b.left < a.right - 0.5 &&
+  a.top < b.bottom - 0.5 &&
+  b.top < a.bottom - 0.5
+
+/** Every value label is clear of the bars, the other labels and the edges. */
+async function expectLabelsClear(root: Locator) {
+  const labels = await boxes(root, 'value-label')
+  const bars = await boxes(root, 'bar')
+  const [plot] = await boxes(root, 'plot')
+  if (!plot) throw new Error('No plot')
+  for (const [i, label] of labels.entries()) {
+    expect(bars.filter((other) => overlaps(label, other))).toEqual([])
+    expect(
+      labels.filter((other, j) => i !== j && overlaps(label, other)),
+    ).toEqual([])
+    expect(label.left).toBeGreaterThanOrEqual(plot.left - 1)
+    expect(label.right).toBeLessThanOrEqual(plot.right + 1)
+    expect(label.top).toBeGreaterThanOrEqual(plot.top - 1)
+    expect(label.bottom).toBeLessThanOrEqual(plot.bottom + 1)
+  }
+  return labels.length
+}
+
+/** The colors in a box of the page, most frequent first. */
+async function colorsIn(
+  page: Page,
+  clip: { x: number; y: number; width: number; height: number },
+): Promise<string[]> {
+  const png = (await page.screenshot({ clip })).toString('base64')
+  return page.evaluate(async (data) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${data}`
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = image.width
+    canvas.height = image.height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No canvas')
+    context.drawImage(image, 0, 0)
+    const pixels = context.getImageData(0, 0, image.width, image.height).data
+    const counts = new Map<string, number>()
+    for (let i = 0; i < pixels.length; i += 4) {
+      const color = pixels.slice(i, i + 3).join()
+      counts.set(color, (counts.get(color) ?? 0) + 1)
+    }
+    return [...counts].sort((a, b) => b[1] - a[1]).map(([color]) => color)
+  }, png)
 }
 
 async function tap(cdp: CDPSession, point: { x: number; y: number }) {
@@ -755,6 +821,123 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
         .getByRole('combobox', { name: 'Layout' })
         .selectOption('Percent')
       await expectNoAxeViolations(page)
+      await page.getByRole('combobox', { name: 'Draw as' }).selectOption('Rows')
+      await expectNoAxeViolations(page)
+    }
+  })
+
+  test('value labels are clear of bars and edges, or there are none', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/targets',
+      ACCOUNTS,
+    )
+    const drawAs = preview.getByRole('combobox', { name: 'Draw as' })
+    for (const width of [1280, 375]) {
+      await page.setViewportSize({ width, height: 720 })
+      for (const orientation of ['Columns', 'Rows']) {
+        await drawAs.selectOption(orientation)
+        await expect(root.locator('[data-part="value-label"]')).toHaveCount(6)
+        expect(await expectLabelsClear(root)).toBe(6)
+      }
+    }
+    // Text at 200%: columns this narrow have no room, and the cells still say it.
+    await drawAs.selectOption('Columns')
+    await page.addStyleTag({
+      content: '[data-part="value-label"] { font-size: 32px }',
+    })
+    await page.setViewportSize({ width: 360, height: 720 })
+    await expect(root.locator('[data-part="value-label"]')).toHaveCount(0)
+    await expect(cell(grid, 'Net change, March: -6')).toBeAttached()
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await expect(root.locator('[data-part="value-label"]')).toHaveCount(6)
+    await expectLabelsClear(root)
+  })
+
+  test('playground: labels of incomplete, negative and long values', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const section = page.getByRole('region', { name: 'GhostBarChart' })
+    const root = section.locator('[data-ghost-bar-chart]').first()
+    await section.getByLabel('Value labels, target and range').check()
+    const layout = section.getByLabel('Bar layout')
+    // Totals of columns with values on both sides stand past the positive end.
+    await expect(root.locator('[data-part="value-label"]')).toHaveText([
+      '3',
+      '2',
+      '3',
+      '-5',
+      '-6',
+    ])
+    await expectLabelsClear(root)
+    for (const orientation of ['horizontal', 'vertical']) {
+      await section.getByLabel('Orientation').selectOption(orientation)
+      for (const option of ['stacked', 'grouped']) {
+        await layout.selectOption(option)
+        await expect(root).toHaveAttribute('data-bar-layout', option)
+        await expectLabelsClear(root)
+      }
+    }
+  })
+
+  test('a target stays visible on a bar that passes it, unstyled and in forced colors', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const section = page.getByRole('region', { name: 'GhostBarChart' })
+    const root = section.locator('[data-ghost-bar-chart]').first()
+    await section.getByLabel('Value labels, target and range').check()
+    for (const forcedColors of ['none', 'active'] as const) {
+      await page.emulateMedia({ forcedColors })
+      for (const orientation of ['vertical', 'horizontal']) {
+        await section.getByLabel('Orientation').selectOption(orientation)
+        await expect(root).toHaveAttribute('data-orientation', orientation)
+        // New is solid, and its 9 in week 3 passes the target of 5.
+        const solid = bar(root, 0, 2)
+        await solid.scrollIntoViewIfNeeded()
+        await page.mouse.move(0, 0)
+        const barBox = await solid.boundingBox()
+        const line = await root
+          .locator('[data-part="reference-line"]')
+          .boundingBox()
+        if (!barBox || !line) throw new Error('Not drawn')
+        const columns = orientation === 'vertical'
+        // Inside the bar on both sides of the line.
+        const colors = await colorsIn(
+          page,
+          columns
+            ? { x: barBox.x + 4, y: line.y - 4, width: 30, height: 8 }
+            : { x: line.x - 4, y: barBox.y + 4, width: 8, height: 24 },
+        )
+        const label = `${orientation}, forced colors ${forcedColors}`
+        // The casing: a color that the bar around it does not have.
+        const canvas = await page.evaluate(() => {
+          const probe = document.createElement('div')
+          probe.style.color = 'Canvas'
+          document.body.append(probe)
+          const color = getComputedStyle(probe).color
+          probe.remove()
+          return color.replace(/[^\d,]/g, '')
+        })
+        expect(colors[0], label).not.toBe(canvas)
+        expect(colors, label).toContain(canvas)
+      }
+    }
+  })
+
+  test('axe: values, a target and a range, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'bar-chart/targets', { mode })
       await page.getByRole('combobox', { name: 'Draw as' }).selectOption('Rows')
       await expectNoAxeViolations(page)
     }

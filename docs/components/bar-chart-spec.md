@@ -872,6 +872,8 @@ value in `data-bar-layout`.
 
 ### Value labels {#bar-chart-additions-labels}
 
+**Implemented** in 0.9.0.
+
 - **Where.** Just past the end of a bar, away from the baseline, in the text color:
   above a positive column and below a negative one. Never on a bar, where a pattern
   would run through the digits.
@@ -890,10 +892,15 @@ value in `data-bar-layout`.
   if it fits there; otherwise the rule above applies.
 - They are part of the hidden drawing. The names, readout and table state the
   values with or without them.
+- A reference line can run through a label. So each label has an outline in the system
+  color `Canvas`, which a theme sets to its surface color, as for the casing
+  [below](#bar-chart-additions-reference).
 
 Part: `value-label`, with `data-series-index` when it belongs to a series.
 
 ### Reference lines and bands {#bar-chart-additions-reference}
+
+**Implemented** in 0.9.0.
 
 As in the line chart, with these differences:
 

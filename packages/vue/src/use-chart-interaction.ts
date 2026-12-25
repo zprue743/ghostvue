@@ -17,6 +17,7 @@ import {
   PRESS_SLOP,
   applyMove,
   asMeasured,
+  isValidDomain,
   moveForKey,
   observationAt,
   repairTabStop,
@@ -38,9 +39,12 @@ import type {
   LineChartPoint,
   LineChartPointKey,
   LineChartPointRef,
+  LineChartReferenceBand,
+  LineChartReferenceLine,
   LineChartSeries,
   LineChartSize,
 } from './ghost-line-chart'
+import { keepReferenceBands, keepReferenceLines } from './line-chart-model'
 import { useTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'
@@ -1075,6 +1079,68 @@ export function warnAboutChartData(options: {
           return
         }
       }
+    },
+    { immediate: true },
+  )
+}
+
+/**
+ * Reports reference lines and bands that are dropped, and the first line that a
+ * fixed domain leaves out. Same rules as `warnAboutChartData` for where to call it.
+ */
+export function warnAboutReferences(options: {
+  readonly codes: Readonly<Record<'line' | 'band' | 'outside', GhostCode>>
+  readonly lines: () => readonly LineChartReferenceLine[]
+  readonly bands: () => readonly LineChartReferenceBand[]
+  /** The fixed domain in use, if any. */
+  readonly domain: () => readonly [number, number] | undefined
+}): void {
+  const { codes } = options
+  watch(
+    options.lines,
+    (lines) => {
+      lines.forEach((line, position) => {
+        if (keepReferenceLines([line]).length > 0) return
+        logGhostCode(codes.line, {
+          prop: 'referenceLines',
+          position: String(position),
+          problem: Number.isFinite(line.value)
+            ? 'an empty label'
+            : `a value that is not a finite number (${String(line.value)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    options.bands,
+    (bands) => {
+      bands.forEach((band, position) => {
+        if (keepReferenceBands([band]).length > 0) return
+        logGhostCode(codes.band, {
+          prop: 'referenceBands',
+          position: String(position),
+          problem: isValidDomain([band.from, band.to])
+            ? 'an empty label'
+            : `ends that are not two finite numbers in order (from ${String(band.from)} to ${String(band.to)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    [() => keepReferenceLines(options.lines()), options.domain],
+    ([lines, domain]) => {
+      if (!domain) return
+      const [low, high] = domain
+      const outside = lines.find(({ value }) => value < low || value > high)
+      if (!outside) return
+      logGhostCode(codes.outside, {
+        label: outside.label,
+        value: String(outside.value),
+        low: String(low),
+        high: String(high),
+      })
     },
     { immediate: true },
   )

@@ -246,7 +246,8 @@ function backToChart(): void {
 /* Text keeps the page's text color, so your own series colors need only the
  * contrast of a shape (3:1). In the readout a small square shows them. */
 .bar-chart-demo [data-part='legend-item'] > span,
-.bar-chart-demo [data-part='readout-row'] {
+.bar-chart-demo [data-part='readout-row'],
+.bar-chart-demo [data-part='value-label'] {
   color: var(--ghost-surface-fg, CanvasText);
 }
 .bar-chart-demo [data-part='readout-row']::before {
@@ -262,6 +263,16 @@ function backToChart(): void {
 .bar-chart-demo [data-part='axis-title'] {
   fill: var(--ghost-text-muted, GrayText);
   font-size: 0.75rem;
+}
+
+.bar-chart-demo
+  :is([data-part='reference-label'], [data-part='reference-band-label']) {
+  font-size: 0.75rem;
+}
+/* What sets a line off from the bars, and a value from a line through it. */
+.bar-chart-demo
+  :is([data-part='reference-line-casing'], [data-part='value-label']) {
+  stroke: var(--ghost-surface-bg, Canvas);
 }
 
 /* The focused cell's own box is the focus indicator. A second ring in the
@@ -293,6 +304,10 @@ function backToChart(): void {
   }
   .bar-chart-demo :is([data-part='tick'], [data-part='axis-title']) {
     fill: CanvasText;
+  }
+  .bar-chart-demo
+    :is([data-part='reference-line-casing'], [data-part='value-label']) {
+    stroke: Canvas;
   }
   /* Every square would be the same color. */
   .bar-chart-demo [data-part='readout-row']::before {

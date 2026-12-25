@@ -41,11 +41,11 @@ const BAR_SHARE = 0.75
 /** Segments at least this long keep a gap to their neighbor. */
 const GAP_MIN_LENGTH = 3
 const SEGMENT_GAP = 1
-const ZERO_MARK_SIZE = 3
+export const ZERO_MARK_SIZE = 3
 /** Distance of the incomplete mark's center from the end of the bar. */
 export const INCOMPLETE_MARK_OFFSET = 3
 /** Room for half of the last value label past the end of a horizontal axis. */
-const HORIZONTAL_END_INSET = 12
+export const HORIZONTAL_END_INSET = 12
 
 const TICK_PIXELS: Readonly<Record<BarChartOrientation, number>> = {
   vertical: 40,
@@ -115,6 +115,8 @@ export interface BarChartGeometry {
   readonly tickSpacing: number
   readonly barMaxSize: number
   readonly readoutBandHeight: number
+  /** Room for the labels of reference lines beside a column chart. */
+  readonly referenceLabelSize: number
   /** Tick label size over `LABEL_SIZE`, at least 1. Scales what labels need. */
   readonly textScale: number
 }
@@ -129,6 +131,7 @@ function defaultGeometry(textScale: number): BarChartGeometry {
     tickSpacing: 56 * textScale,
     barMaxSize: 48,
     readoutBandHeight: 40 * textScale,
+    referenceLabelSize: 72 * textScale,
     textScale,
   }
 }
@@ -153,6 +156,7 @@ export const GEOMETRY_PROPERTIES: Readonly<
   tickSpacing: '--ghost-bar-chart-tick-spacing',
   barMaxSize: '--ghost-bar-chart-bar-max-size',
   readoutBandHeight: '--ghost-bar-chart-readout-band-height',
+  referenceLabelSize: '--ghost-bar-chart-reference-label-size',
 }
 
 /** Reads the geometry properties; see `readLengths`. */
@@ -287,7 +291,11 @@ export function isBarDomain(
 /** The axis of the `percent` layout. Its ticks are fractions, whatever the values are. */
 export const SHARE_DOMAIN: readonly [number, number] = [0, 1]
 
-/** Value domain and ticks over the stacks; see `computeScale`. */
+/**
+ * Value domain and ticks over the stacks; see `computeScale`. An automatic domain
+ * also covers `extra` values, which make ticks fractional only when no bar has
+ * length and they alone set the size of the scale.
+ */
 export function computeValueScale(
   stacks: readonly BarChartStack[],
   values: ChartIndex['values'],
@@ -295,6 +303,7 @@ export function computeValueScale(
   length: number,
   orientation: BarChartOrientation,
   textScale = 1,
+  extra: readonly number[] = [],
 ): ChartScale {
   let min = 0
   let max = 0
@@ -302,11 +311,13 @@ export function computeValueScale(
     min = Math.min(min, stack.low)
     max = Math.max(max, stack.high)
   }
+  const noLength = min === max
   return computeScale(
     {
-      min,
-      max,
+      min: Math.min(min, ...extra),
+      max: Math.max(max, ...extra),
       integers:
+        (!noLength || extra.every(Number.isInteger)) &&
         fixedDomain !== SHARE_DOMAIN &&
         values.every((row) =>
           row.every((value) => value === undefined || Number.isInteger(value)),
@@ -585,7 +596,8 @@ export function missingCell(
   }
 }
 
-function barSpan(
+/** The drawn box of a bar, from `valueStart`. */
+export function barSpan(
   frame: BarChartFrame,
   pointIndex: number,
   seriesIndex: number,

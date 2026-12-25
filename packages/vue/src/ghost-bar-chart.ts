@@ -8,6 +8,10 @@ import type {
   LineChartPoint,
   LineChartPointKey,
   LineChartPointRef,
+  LineChartReferenceBand,
+  LineChartReferenceBandText,
+  LineChartReferenceLine,
+  LineChartReferenceLineText,
   LineChartSeriesKey,
   LineChartSize,
   LineChartValue,
@@ -33,6 +37,21 @@ export type BarChartValue = LineChartValue
 
 /** Identifies one slot: a series at a point. */
 export type BarChartPointRef = LineChartPointRef
+
+/**
+ * A line across the bars at one value, such as a target. It is not data: it is
+ * named in the summary and the table caption only.
+ */
+export type BarChartReferenceLine = LineChartReferenceLine
+
+/** One reference line and its formatted value. */
+export type BarChartReferenceLineText = LineChartReferenceLineText
+
+/** A band between two values, such as a normal range. Not data either. */
+export type BarChartReferenceBand = LineChartReferenceBand
+
+/** One reference band and its formatted ends. */
+export type BarChartReferenceBandText = LineChartReferenceBandText
 
 /** Plot and arrow-key direction. */
 export type BarChartDirection = LineChartDirection
@@ -180,6 +199,13 @@ export interface BarChartMessages {
   hideTable: string
   /** Table caption. "Findings by status, exact values" */
   tableCaption: (label: string) => string
+  /**
+   * Text for the reference lines, in the summary and the table caption.
+   * "Reference line: Target at 10."
+   */
+  referenceLineSummary: (lines: readonly BarChartReferenceLineText[]) => string
+  /** The same for the reference bands. "Reference band: Normal from 2 to 6." */
+  referenceBandSummary: (bands: readonly BarChartReferenceBandText[]) => string
   /** First column header when `pointLabel` is not set. "Point" */
   pointColumn: string
   /** Visually hidden text after a table button's value. ", High, Scan 4" */
@@ -243,6 +269,27 @@ export interface GhostBarChartProps<
    * default, except in the `grouped` layout.
    */
   totals?: boolean | undefined
+  /**
+   * Prints the value past the end of each bar, or the total of a stack. All
+   * of them are left out when one would touch a bar or another label, or leave
+   * the plot. No effect in the `percent` layout. The names, the readout and
+   * the table state the values either way.
+   * @default false
+   */
+  valueLabels?: boolean
+  /**
+   * Lines across the bars, such as a target. Drawn over the bars, and named in
+   * the summary and the table caption. The automatic range covers them. Shares
+   * from 0 to 1 in the `percent` layout.
+   * @default []
+   */
+  referenceLines?: readonly BarChartReferenceLine[]
+  /**
+   * Bands between two values, such as a normal range. Drawn behind the bars and
+   * named in the same places. A fixed range cuts a band to the part inside it.
+   * @default []
+   */
+  referenceBands?: readonly BarChartReferenceBand[]
   /**
    * Text for cells, readout, table, totals and value ticks. `observation` is
    * `undefined` for totals and ticks. Defaults to `Intl.NumberFormat(locale)`.

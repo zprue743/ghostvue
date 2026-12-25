@@ -12,6 +12,8 @@ import {
   type BarChartPoint,
   type BarChartPointRef,
   type BarChartReadoutSlotProps,
+  type BarChartReferenceBand,
+  type BarChartReferenceLine,
   type BarChartSeries,
   type LineChartSeries,
 } from '../src'
@@ -86,6 +88,9 @@ const messages: Partial<BarChartMessages> = {
     `${observation.series.label} ${valueText} ${total?.text ?? ''}`,
 }
 
+const targets: BarChartReferenceLine[] = [{ value: 10, label: 'Target' }]
+const ranges: BarChartReferenceBand[] = [{ from: 2, to: 6, label: 'Usual' }]
+
 // One dataset fits both charts.
 const lineSeries: LineChartSeries[] = [
   { key: 'a', label: 'A', values: [], marker: 'circle' },
@@ -149,6 +154,9 @@ markUsed(readoutText, badRef, badSeries)
     :linked-point="linkedKey"
     interactive-legend
     :layout="layout"
+    :reference-lines="targets"
+    :reference-bands="ranges"
+    value-labels
     :totals="undefined"
     @inspect="linkedKey = $event?.pointKey"
   />
