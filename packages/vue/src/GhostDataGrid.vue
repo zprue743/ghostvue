@@ -13,7 +13,10 @@ import type {
 } from './ghost-data-grid'
 import type { DataTableRow } from './ghost-data-table'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import { useDataGridController } from './use-ghost-data-grid'
+import {
+  getDataGridColumnHooks,
+  useDataGridController,
+} from './use-ghost-data-grid'
 import { mergeGhostTablePartAttrs } from './use-ghost-table'
 import { useGhostId } from './use-ghost-id'
 
@@ -148,6 +151,7 @@ defineExpose<GhostDataGridExposed>({
           scope="col"
           class="ghost-table-header-cell"
           data-part="columnheader"
+          v-bind="getDataGridColumnHooks(column)"
         >
           {{ column.header }}
         </th>

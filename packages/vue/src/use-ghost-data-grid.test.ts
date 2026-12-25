@@ -13,7 +13,8 @@ import { useGhostDataGrid } from './use-ghost-data-grid'
  * Custom markup over `useGhostDataGrid` (docs/components/data-grid-spec.md,
  * "Rejected draft text amendment"): an input that receives
  * `getEditorProps()` opens from an entry's `draftText` under the same rules
- * as `GhostDataGrid`, and the bag never carries a `value` to bind.
+ * as `GhostDataGrid`, and the bag never carries a `value` to bind. The cell
+ * bag also carries the column hooks ("Column hooks amendment").
  */
 
 interface Task {
@@ -179,5 +180,36 @@ describe('useGhostDataGrid: reopening from draftText', () => {
     expect(editor().value).toBe('3')
     await press(editor(), 'Enter')
     expect(requests).toHaveLength(1)
+  })
+})
+
+describe('useGhostDataGrid: column hooks', () => {
+  it('returns data-column-id and data-align from getCellProps()', () => {
+    const bags: Record<string, unknown>[] = []
+    mounted = mount(
+      defineComponent({
+        setup() {
+          const grid = useGhostDataGrid<Task>({
+            data: TASKS,
+            columns: [
+              { id: 'task', header: 'Task', rowHeader: true },
+              { id: 'estimate', header: 'Estimate', align: 'end' },
+            ],
+            getRowId: (task) => task.id,
+          })
+          bags.push(
+            grid.getCellProps({ rowId: 'build', columnId: 'task' }),
+            grid.getCellProps({ rowId: 'build', columnId: 'estimate' }),
+          )
+          return () => null
+        },
+      }),
+    )
+    expect(
+      bags.map((bag) => [bag['data-column-id'], bag['data-align']]),
+    ).toEqual([
+      ['task', undefined],
+      ['estimate', 'end'],
+    ])
   })
 })

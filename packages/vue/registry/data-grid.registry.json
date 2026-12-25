@@ -12,7 +12,7 @@
   "vueBarrel": [
     "export { default as GhostDataGrid } from './GhostDataGrid.vue'",
     "export { useGhostDataGrid } from './use-ghost-data-grid'",
-    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
+    "export type {\n  DataGridCellContext,\n  DataGridCellError,\n  DataGridCellKey,\n  DataGridColumnAlign,\n  DataGridColumnDef,\n  DataGridEditorInputMode,\n  DataGridEditorLabelContext,\n  DataGridEditRequest,\n  GhostDataGridEmits,\n  GhostDataGridExposed,\n  GhostDataGridProps,\n  GhostDataGridSlots,\n  UseGhostDataGridOptions,\n  UseGhostDataGridReturn,\n} from './ghost-data-grid'"
   ],
   "examples": [
     {
@@ -38,6 +38,12 @@
       "title": "Lock some rows",
       "description": "editable as a per-row callback keeps done tasks reachable but read-only, and a cell render hook shows \"3 days\" while toDraftText opens the editor with the raw number.",
       "layer": "headless"
+    },
+    {
+      "id": "data-grid/column-layout",
+      "title": "Align and size columns",
+      "description": "The Amount column sets align: 'end', and CSS on [data-column-id] gives Vendor and Amount a width, so both rules follow their column when the order changes. A long rejection wraps inside the Amount cell and moves no column.",
+      "layer": "themed"
     },
     {
       "id": "data-grid/rtl",

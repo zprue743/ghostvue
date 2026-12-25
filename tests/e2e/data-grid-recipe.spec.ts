@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test'
 
+import type { DataGridCellError } from '@ghostvue/vue'
+
+import { waitForExamplePreview } from '../support'
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 
@@ -13,6 +16,11 @@ import { expect, playgroundTest as test } from '../support/playground'
  * grid with the same columns and no rows ("Next sprint") shows the focused
  * empty grid. Tests reach the focused cell, the open editor and the invalid
  * cell through the keyboard.
+ *
+ * The column hooks evidence (#grid-column-hooks-evidence) runs on the
+ * `data-grid/column-layout` example, and on a page of its own
+ * (apps/playground/data-grid-columns.html) where a test can put any error on
+ * any cell.
  */
 
 type Density = 'compact' | 'comfortable' | 'spacious'
@@ -271,7 +279,7 @@ test.describe('Data grid recipe @component:GhostDataGrid', () => {
     for (const density of ['compact', 'comfortable', 'spacious'] as const) {
       const { grid } = await openRecipe(page, playgroundUrl, { density })
       // Distance from the cell's edge to its value text, before and after
-      // the rejection (the error widens the column, so absolute x moves).
+      // the rejection.
       const inset = () =>
         estimate(grid, 'Build').evaluate((element) => {
           const text = [...element.childNodes].find(
@@ -444,6 +452,262 @@ test.describe('Data grid recipe @component:GhostDataGrid', () => {
   })
 })
 
+type Direction = 'ltr' | 'rtl'
+
+/** The hook apps/playground/src/DataGridColumns.vue puts on the window. */
+interface ColumnsFixture {
+  __dataGridColumns: { setErrors: (errors: DataGridCellError[]) => void }
+}
+
+/** The `data-grid/column-layout` example, with the page in `dir`. */
+async function openColumnLayout(
+  page: Page,
+  playgroundUrl: string,
+  { dir = 'ltr', mode = 'light' }: { dir?: Direction; mode?: Mode } = {},
+): Promise<{ preview: Locator; grid: Locator }> {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'data-grid/column-layout',
+    { mode },
+  )
+  await page.evaluate(async (value) => {
+    document.documentElement.dir = value
+    await document.fonts.ready
+  }, dir)
+  const grid = preview.getByRole('grid', { name: 'Event budget' })
+  await expect(grid).toBeVisible()
+  return { preview, grid }
+}
+
+function amount(grid: Locator, item: string): Locator {
+  return row(grid, item).locator('[data-column-id="amount"]')
+}
+
+/** The end edge of the element's first text, in the page's direction. */
+async function textEndEdge(target: Locator): Promise<number> {
+  return target.evaluate((element) => {
+    const text = [...element.childNodes].find(
+      (node) =>
+        node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim(),
+    )
+    if (!text) throw new Error('No text')
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const box = range.getBoundingClientRect()
+    return getComputedStyle(element).direction === 'rtl' ? box.left : box.right
+  })
+}
+
+async function columnBoxes(
+  grid: Locator,
+): Promise<{ left: number; width: number }[]> {
+  return grid.locator('[data-part="columnheader"]').evaluateAll((cells) =>
+    cells.map((cell) => {
+      const { left, width } = cell.getBoundingClientRect()
+      return { left, width }
+    }),
+  )
+}
+
+/** Whether the error's box and its text stay inside the cell. */
+async function errorInsideCell(cell: Locator): Promise<boolean> {
+  return cell.evaluate((element) => {
+    const error = element.querySelector('[data-part="cell-error"]')
+    if (!error) throw new Error('No error')
+    const range = document.createRange()
+    range.selectNodeContents(error)
+    const box = element.getBoundingClientRect()
+    return [error.getBoundingClientRect(), range.getBoundingClientRect()].every(
+      (inner) =>
+        inner.width > 0 &&
+        inner.left >= box.left &&
+        inner.right <= box.right &&
+        inner.bottom <= box.bottom,
+    )
+  })
+}
+
+test.describe('Data grid column hooks @component:GhostDataGrid', () => {
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`an end-aligned column shares one edge across its header, values and editor in ${dir} @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { grid } = await openColumnLayout(page, playgroundUrl, { dir })
+      const edge = await textEndEdge(
+        grid.getByRole('columnheader', { name: 'Amount' }),
+      )
+      const catering = amount(grid, 'Catering')
+      for (const item of ['Venue deposit', 'Catering', 'Name badges']) {
+        expect(
+          Math.abs((await textEndEdge(amount(grid, item))) - edge),
+          item,
+        ).toBeLessThanOrEqual(1)
+      }
+      // The end edge is really the far one: the right in LTR, the left in RTL.
+      const box = await catering.boundingBox()
+      if (!box) throw new Error('No cell box')
+      const center = box.x + box.width / 2
+      expect(dir === 'ltr' ? edge > center : edge < center).toBe(true)
+
+      // The error stays start-aligned prose under the end-aligned value.
+      await expect(
+        amount(grid, 'Venue deposit').locator('[data-part="cell-error"]'),
+      ).toHaveCSS('text-align', 'start')
+
+      await catering.focus()
+      await page.keyboard.press('Enter')
+      const editor = grid.getByRole('textbox', { name: 'Amount, Catering' })
+      await expect(editor).toBeFocused()
+      await expect(editor).toHaveValue('1850')
+      await expect(editor).toHaveCSS('text-align', 'end')
+      const input = await editor.boundingBox()
+      if (!input) throw new Error('No editor box')
+      const editorEdge = dir === 'ltr' ? input.x + input.width : input.x
+      expect(Math.abs(editorEdge - edge)).toBeLessThanOrEqual(1)
+
+      // Alignment never changes where a key goes: arrows follow the physical
+      // neighbor.
+      await page.keyboard.press('Escape')
+      await expect(catering).toBeFocused()
+      const vendor = row(grid, 'Catering').locator('[data-column-id="vendor"]')
+      await page.keyboard.press(dir === 'ltr' ? 'ArrowLeft' : 'ArrowRight')
+      await expect(vendor).toBeFocused()
+      await page.keyboard.press(dir === 'ltr' ? 'ArrowRight' : 'ArrowLeft')
+      await expect(catering).toBeFocused()
+    })
+  }
+
+  test('rejecting and accepting an edit in the example moves no column', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 })
+      const { grid } = await openColumnLayout(page, playgroundUrl)
+      const before = await columnBoxes(grid)
+      const venue = amount(grid, 'Venue deposit')
+      expect(await errorInsideCell(venue)).toBe(true)
+
+      // The entry's draft reopens; the stored value clears the error.
+      await venue.focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('4200')
+      await page.keyboard.press('Enter')
+      await expect(venue).not.toHaveAttribute('data-invalid')
+      expect(await columnBoxes(grid), String(width)).toEqual(before)
+
+      const badges = amount(grid, 'Name badges')
+      await badges.focus()
+      await page.keyboard.press('Enter')
+      await page.keyboard.type('9000')
+      await page.keyboard.press('Enter')
+      await expect(badges).toHaveAttribute('data-invalid', 'true')
+      expect(await errorInsideCell(badges)).toBe(true)
+      expect(await columnBoxes(grid), String(width)).toEqual(before)
+    }
+  })
+
+  for (const layout of ['auto', 'fixed'] as const) {
+    test(`a long cell error stays in its cell and moves no column in ${layout} layout @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const messages = {
+        sentence:
+          'Not saved: amounts over $5,000 need approval from finance, so ask the budget owner before you enter the final number.',
+        token: 'x'.repeat(80),
+      }
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        await page.goto(
+          `${playgroundUrl}/data-grid-columns.html?layout=${layout}`,
+        )
+        const grid = page.getByRole('grid', { name: 'Event budget' })
+        await expect(grid).toHaveCSS('table-layout', layout)
+        await page.evaluate(() => document.fonts.ready)
+        const before = await columnBoxes(grid)
+
+        for (const [name, message] of Object.entries(messages)) {
+          for (const columnId of ['item', 'vendor', 'amount']) {
+            const label = `${name} on ${columnId} at ${String(width)}px`
+            const setErrors = (errors: { columnId: string }[]) =>
+              page.evaluate(
+                ([entries, text]) => {
+                  ;(
+                    window as unknown as ColumnsFixture
+                  ).__dataGridColumns.setErrors(
+                    entries.map((entry) => ({
+                      ...entry,
+                      rowId: 'venue',
+                      message: text,
+                    })),
+                  )
+                },
+                [errors, message] as const,
+              )
+            await setErrors([{ columnId }])
+            const cell = grid.locator(
+              `[data-part="cell"][data-invalid][data-column-id="${columnId}"]`,
+            )
+            await expect(cell).toContainText(message)
+            expect(await errorInsideCell(cell), label).toBe(true)
+            // In the first column the invalid border lies half on the
+            // table's edge, which takes at most 1px from the columns.
+            const tolerance = columnId === 'item' ? 1 : 0.01
+            const during = await columnBoxes(grid)
+            for (const [index, box] of before.entries()) {
+              for (const side of ['left', 'width'] as const) {
+                expect(
+                  Math.abs((during[index]?.[side] ?? NaN) - box[side]),
+                  `${label}: ${side} of column ${String(index)}`,
+                ).toBeLessThanOrEqual(tolerance)
+              }
+            }
+            await setErrors([])
+            await expect(cell).toHaveCount(0)
+            expect(await columnBoxes(grid), label).toEqual(before)
+          }
+        }
+      }
+    })
+  }
+
+  test('a single-class consumer rule overrides the alignment', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid } = await openColumnLayout(page, playgroundUrl)
+    await page.addStyleTag({
+      content: '.ghost-table-cell { text-align: center; }',
+    })
+    const catering = amount(grid, 'Catering')
+    await expect(catering).toHaveCSS('text-align', 'center')
+    await catering.focus()
+    await page.keyboard.press('Enter')
+    await expect(grid.getByRole('textbox')).toHaveCSS('text-align', 'center')
+  })
+
+  test('axe passes with an error shown and the editor closed and open', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      const { grid } = await openColumnLayout(page, playgroundUrl, { mode })
+      await expect(amount(grid, 'Venue deposit')).toHaveAttribute(
+        'data-invalid',
+        'true',
+      )
+      await expectNoAxeViolations(page)
+      await amount(grid, 'Catering').focus()
+      await page.keyboard.press('Enter')
+      await expect(grid.getByRole('textbox')).toBeFocused()
+      await expectNoAxeViolations(page)
+    }
+  })
+})
+
 const densities = ['compact', 'comfortable', 'spacious'] as const
 const widths = [1280, 390] as const
 const modes = ['light', 'dark'] as const
@@ -517,6 +781,30 @@ test.describe('Data grid recipe visual references', { tag: '@visual' }, () => {
       await expect(fixture(page)).toHaveScreenshot(
         `data-grid-recipe-rtl-${String(width)}.png`,
       )
+    })
+  }
+
+  // LTR at 1280px is the example's own baseline (examples-visual.spec.ts).
+  for (const { dir, width } of [
+    { dir: 'ltr', width: 390 },
+    { dir: 'rtl', width: 1280 },
+    { dir: 'rtl', width: 390 },
+  ] as const) {
+    test(`the column-layout example in ${dir} at ${String(width)}px matches snapshots in light and dark`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      for (const mode of modes) {
+        const { preview } = await openColumnLayout(page, playgroundUrl, {
+          dir,
+          mode,
+        })
+        await expect(preview).toHaveScreenshot(
+          `data-grid-column-layout-${dir}-${String(width)}-${mode}.png`,
+        )
+      }
     })
   }
 

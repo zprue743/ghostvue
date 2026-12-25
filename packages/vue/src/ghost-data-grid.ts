@@ -48,12 +48,24 @@ export interface DataGridColumnDef<TData> {
   editorLabel?: (context: DataGridEditorLabelContext<TData>) => string
   /** `inputmode` for the editor; affects the touch keyboard only. @default 'text' */
   editorInputMode?: DataGridEditorInputMode
+  /**
+   * Inline alignment of this column's header and body cells. Reflected as
+   * `data-align` on those cells; the grid itself applies no style, and the
+   * data grid recipe turns it into `text-align`. `start` and `end` follow the
+   * grid's direction, so `end` is the right edge in LTR and the left edge in
+   * RTL. Changes appearance only, never reading order or semantics.
+   * @default undefined (no `data-align`; cells keep the inherited alignment)
+   */
+  align?: DataGridColumnAlign | undefined
   /** Opaque consumer metadata; the grid never reads it. */
   meta?: Record<string, unknown>
 }
 
 /** Touch keyboard hint for a column's editor. */
 export type DataGridEditorInputMode = 'text' | 'numeric' | 'decimal'
+
+/** Inline alignment of a column's header and body cells, in logical terms. */
+export type DataGridColumnAlign = 'start' | 'end'
 
 export interface DataGridCellContext<TData> {
   row: TData

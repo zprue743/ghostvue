@@ -72,6 +72,22 @@ export interface DataGridController<
 
 type ElementRef = (value: unknown) => void
 
+/**
+ * The column's styling hooks for its header and body cells. The ID goes out
+ * raw, so a selector written against `column.id` matches. An `align` value
+ * outside the type (an untyped caller's `'right'`) renders no hook, so
+ * `data-align` only ever holds a documented value.
+ */
+export function getDataGridColumnHooks<TData>(
+  column: DataGridColumnDef<TData> | undefined,
+): Record<string, string | undefined> {
+  const align = column?.align
+  return {
+    'data-column-id': column?.id,
+    'data-align': align === 'start' || align === 'end' ? align : undefined,
+  }
+}
+
 const sameCell = (a: DataGridCellKey | null, b: DataGridCellKey | null) =>
   a !== null && b !== null && a.rowId === b.rowId && a.columnId === b.columnId
 
@@ -726,6 +742,7 @@ export function useDataGridController<TData>(
       'aria-readonly': editable ? undefined : 'true',
       'aria-describedby': error ? getCellErrorId(key) : undefined,
       'data-part': 'cell',
+      ...getDataGridColumnHooks(column),
       'data-active': active ? 'true' : undefined,
       'data-editing': editing ? 'true' : undefined,
       'data-readonly': editable ? undefined : 'true',

@@ -141,6 +141,69 @@ To show "3 days" but edit the raw number, render the display text with `cell`
 and keep `toDraftText: (value) => String(value)` for the editor. Set
 `editorInputMode: 'numeric'` for a number keypad on touch devices.
 
+## Align and size columns {#column-layout}
+
+<GhostExample id="data-grid/column-layout" />
+
+### Alignment {#column-align}
+
+Set `align: 'end'` on a numeric column. The grid reflects it as `data-align`
+on the column's header and body cells, and the [theme recipe](#theme-recipe)
+turns it into `text-align`: the header, the values and the editor share one
+edge, and an error sentence stays start-aligned so it reads as prose. `start`
+and `end` follow the page's direction. Alignment is appearance only; it never
+changes reading order or which cell an arrow key reaches.
+
+`text-align` moves text and other inline content, including text inside a
+plain block that `cell` returns. It does not move the items of a flex or grid
+container, or a box with its own width, so align those yourself, for example
+with `justify-content: flex-end`.
+
+`align` adds no number styling. For digits that line up, target the column:
+
+```css
+.budget-grid [data-column-id='amount'] {
+  font-variant-numeric: tabular-nums;
+}
+```
+
+### Column width {#column-width}
+
+Every header and body cell carries `data-column-id` with the column's `id`, so
+a rule follows its column when the order changes. Set a width on the header
+cell, here with a `budget-grid` class on the grid:
+
+```css
+.budget-grid [data-part='columnheader'][data-column-id='amount'] {
+  inline-size: 8rem;
+}
+```
+
+- **Automatic layout** is the default, and the width is a preference. The
+  browser can widen the column for content that cannot wrap, narrow it when the
+  grid is short of room, or stretch it when every column has a width. Leave
+  one column without a width to take the spare space.
+- **Fixed layout** makes widths exact, whatever the content. The browser uses
+  it only when the table has an inline size. The table recipe sets one;
+  without that recipe, set it yourself in the same rule:
+
+  ```css
+  .budget-grid {
+    inline-size: 100%;
+    table-layout: fixed;
+  }
+  ```
+
+Use `rem` or `ch`, so columns grow with the text size and values are not cut
+off at 200% text zoom. In a wide grid, a width on a numeric column also keeps
+its values near their row headers for people who magnify the page.
+
+Quote the ID in the selector, and prefer simple IDs such as `unit-price` for
+columns that CSS targets. An ID with a quote, a backslash or a newline needs
+CSS escaping; build selectors from user data only with `CSS.escape`. In a
+`<style scoped>` block, reach the cells through a wrapper with `:deep()`, as
+the example does.
+
 ## Right-to-left {#rtl}
 
 <GhostExample id="data-grid/rtl" />
@@ -276,10 +339,16 @@ you add the import. Outside a theme scope it does nothing. Every rule is in the
   inherits the grid's small type size; iOS Safari zooms the page when an
   input under 16 CSS pixels takes focus, so raise the grid's `font-size` if
   that matters to your app.
+- **Alignment.** A column's [`align`](#column-align) sets the text alignment of
+  its header, values and editor. The error sentence stays start-aligned.
 - **Invalid.** A cell with a `cellErrors` entry gets a danger border on its
   inline-start edge without moving its content, and the error sits on its own
   line in the danger text color. The sentence is the primary cue, so the
-  state does not rely on color alone.
+  state does not rely on color alone. It wraps in the width the column already
+  has, and an unbroken URL or ID breaks inside the cell, so an error makes its
+  row taller and leaves the columns in place (the border of an error in the
+  first column takes 1 CSS pixel from them). Give a narrow column a
+  [width](#column-width) if its errors wrap to too many lines.
 - **Read-only.** Read-only cells keep the same text color as editable cells;
   editable cells show a text cursor on hover.
 - **Empty.** The empty state is muted and centered.
@@ -309,12 +378,15 @@ you add the import. Outside a theme scope it does nothing. Every rule is in the
 | `data-editing="true"`      | The cell whose editor is open.                                       |
 | `data-readonly="true"`     | Read-only cells.                                                     |
 | `data-invalid="true"`      | Cells with a `cellErrors` entry.                                     |
+| `data-column-id`           | Header and body cells: the column's `id`, exactly as given.          |
+| `data-align`               | Header and body cells of a column with `align`: `start` or `end`.    |
 
 ### Without `@ghostvue/themes` {#consumer-css}
 
 Apps that do not use `@ghostvue/themes` style the grid from these hooks. Give
-cells a visible focus style, keep the editor from growing the row, and put
-errors on their own line, for example:
+cells a visible focus style, keep the editor from growing the row, put errors
+on their own line without widening the column, and turn `data-align` into
+`text-align`, for example:
 
 ```css
 .estimate-editor :deep([data-part='cell']) {
@@ -332,11 +404,24 @@ errors on their own line, for example:
   inline-size: 0;
   min-inline-size: 100%;
   padding: 0;
+  text-align: inherit;
 }
 
 .estimate-editor :deep([data-part='cell-error']) {
   display: block;
   font-size: 0.875em;
+  inline-size: 0;
+  min-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.estimate-editor :deep([data-align='start']) {
+  text-align: start;
+}
+
+.estimate-editor :deep([data-align='end']) {
+  text-align: end;
 }
 ```
 
@@ -350,20 +435,22 @@ above.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component       | Hook                       | Description                                                                           |
-| --------------- | -------------------------- | ------------------------------------------------------------------------------------- |
-| `GhostDataGrid` | `data-part="grid"`         | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here. |
-| `GhostDataGrid` | `data-part="row"`          | Header and body rows.                                                                 |
-| `GhostDataGrid` | `data-part="columnheader"` | Column header cells. They hold no focusable controls.                                 |
-| `GhostDataGrid` | `data-part="cell"`         | Body cells, including the row header column (role rowheader).                         |
-| `GhostDataGrid` | `data-part="editor"`       | The labeled text input rendered inside a cell while it is edited.                     |
-| `GhostDataGrid` | `data-part="cell-error"`   | Visible cellErrors message inside the cell, referenced by aria-describedby.           |
-| `GhostDataGrid` | `data-part="empty"`        | The cell holding the empty slot when there are no rows or columns.                    |
-| `GhostDataGrid` | `data-part="status"`       | Visually hidden polite status element after the grid that announces new cell errors.  |
-| `GhostDataGrid` | `data-active`: `true`      | On the remembered active cell (the Tab stop).                                         |
-| `GhostDataGrid` | `data-editing`: `true`     | On the cell whose editor is open.                                                     |
-| `GhostDataGrid` | `data-readonly`: `true`    | On read-only cells, together with aria-readonly="true".                               |
-| `GhostDataGrid` | `data-invalid`: `true`     | On cells with a cellErrors entry.                                                     |
+| Component       | Hook                         | Description                                                                           |
+| --------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
+| `GhostDataGrid` | `data-part="grid"`           | The &lt;table role="grid"&gt;. Consumer class, style, and other attributes land here. |
+| `GhostDataGrid` | `data-part="row"`            | Header and body rows.                                                                 |
+| `GhostDataGrid` | `data-part="columnheader"`   | Column header cells. They hold no focusable controls.                                 |
+| `GhostDataGrid` | `data-part="cell"`           | Body cells, including the row header column (role rowheader).                         |
+| `GhostDataGrid` | `data-part="editor"`         | The labeled text input rendered inside a cell while it is edited.                     |
+| `GhostDataGrid` | `data-part="cell-error"`     | Visible cellErrors message inside the cell, referenced by aria-describedby.           |
+| `GhostDataGrid` | `data-part="empty"`          | The cell holding the empty slot when there are no rows or columns.                    |
+| `GhostDataGrid` | `data-part="status"`         | Visually hidden polite status element after the grid that announces new cell errors.  |
+| `GhostDataGrid` | `data-active`: `true`        | On the remembered active cell (the Tab stop).                                         |
+| `GhostDataGrid` | `data-editing`: `true`       | On the cell whose editor is open.                                                     |
+| `GhostDataGrid` | `data-readonly`: `true`      | On read-only cells, together with aria-readonly="true".                               |
+| `GhostDataGrid` | `data-invalid`: `true`       | On cells with a cellErrors entry.                                                     |
+| `GhostDataGrid` | `data-column-id` (presence)  | On header and body cells: the column's id, exactly as given.                          |
+| `GhostDataGrid` | `data-align`: `start`, `end` | On header and body cells of a column that sets align.                                 |
 
 The components on this page also set `[aria-readonly]`; you can select on them too.
 
@@ -377,6 +464,25 @@ render every row and column in the returned order, mount one editor input only
 for the editing cell, and render the status message in a polite status element
 outside the grid. `GhostDataGrid` is the supported path; custom markup that
 drops a bag or reorders cells is unsupported.
+
+There is no bag for header cells. `getCellProps(cell)` returns the
+[column hooks](#column-layout) for body cells, and your own header cells add
+them. The recipe aligns a header only when it carries `data-align` (and the
+`ghost-table-*` classes of the elements around it):
+
+```vue-html
+<th
+  v-for="column in columns"
+  :key="column.id"
+  role="columnheader"
+  scope="col"
+  data-part="columnheader"
+  :data-column-id="column.id"
+  :data-align="column.align"
+>
+  {{ column.header }}
+</th>
+```
 
 The bag from `getEditorProps()` carries no `value`: the grid fills the input
 once when it mounts, from the entry's `draftText` or the current value, so a
@@ -430,6 +536,7 @@ re-render never overwrites typed text. Do not bind a `value` of your own.
 | `toDraftText`                | Text the editor starts from, unless the cell's entry has `draftText`, and always the baseline for "changed". Defaults to the value as text. |
 | `editorLabel`                | Function returning the editor name. Defaults to the header and row header, such as "Estimate, Build".                                       |
 | `editorInputMode`            | `inputmode` for the editor, such as `numeric`.                                                                                              |
+| `align`                      | `start` or `end`: the text alignment of the column's cells and header. See [alignment](#column-align).                                      |
 | `meta`                       | Your own data, passed through untouched.                                                                                                    |
 
 ### Edit request {#edit-request}

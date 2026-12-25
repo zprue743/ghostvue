@@ -205,6 +205,47 @@ describe('@ghostvue/themes recipes/data-grid.css', () => {
     }
   })
 
+  it('aligns a column’s header and body cells, the editor and the error text logically', () => {
+    const textAlign = (selector: RegExp) =>
+      rules
+        .filter((rule) => selector.test(rule.prelude))
+        .flatMap((rule) => rule.declarations)
+        .filter((line) => line.startsWith('text-align:'))
+    for (const edge of ['start', 'end']) {
+      const rule = rules.find((candidate) =>
+        candidate.prelude.includes(`[data-align='${edge}']`),
+      )
+      expect(rule?.declarations).toEqual([`text-align: ${edge}`])
+      // Both rows' cells, each through its own section.
+      for (const part of [
+        '.ghost-table-head',
+        '.ghost-table-body',
+        "[data-part='columnheader']",
+        "[data-part='cell']",
+      ]) {
+        expect(rule?.prelude).toContain(part)
+      }
+    }
+    expect(textAlign(/\[data-part='editor'\]/)).toEqual(['text-align: inherit'])
+    expect(textAlign(/\[data-part='cell-error'\]/)).toEqual([
+      'text-align: start',
+    ])
+    expect(css).not.toMatch(/text-align:\s*(?:left|right)/)
+  })
+
+  it('keeps the error sentence out of its column’s width', () => {
+    const error = rules.find((rule) =>
+      rule.prelude.includes("[data-part='cell-error']"),
+    )
+    expect(error?.declarations).toEqual(
+      expect.arrayContaining([
+        'inline-size: 0',
+        'min-inline-size: 100%',
+        'overflow-wrap: anywhere',
+      ]),
+    )
+  })
+
   it('does not animate and does not reuse the input recipe for the editor', () => {
     for (const line of rules.flatMap((rule) => rule.declarations)) {
       expect(line, line).not.toMatch(/^(?:transition|animation)/)
