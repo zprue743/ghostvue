@@ -44,7 +44,11 @@
     "states": [
       {
         "name": "open",
-        "description": "Always set while the child menu is rendered; it unmounts when the child menu closes."
+        "description": "Set while the child menu is open."
+      },
+      {
+        "name": "closed",
+        "description": "Set while the menu plays its own CSS exit motion after closing. The menu is then inert and ignores the pointer. Without exit motion it unmounts at once."
       }
     ],
     "cssProperties": [

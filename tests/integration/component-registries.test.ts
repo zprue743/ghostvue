@@ -1,7 +1,17 @@
 /** @vitest-environment node */
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access -- generator is plain JS */
 
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -144,6 +154,64 @@ describe('component registries', () => {
       expect(check.violations).toEqual([
         'packages/vue/registry/tag.registry.json slug "tag" is missing from familyOrder in packages/vue/registry/primitives.registry.json, so its examples are left out of the examples catalog. Add it to familyOrder.',
       ])
+    } finally {
+      await rm(tempRoot, { recursive: true, force: true })
+    }
+  })
+
+  // Several package builds run `registries:write` at once while others compile
+  // the same files.
+  it('never leaves a generated file incomplete for a build that is reading it', async () => {
+    const tempRoot = await mkdtemp(join(tmpdir(), 'ghostvue-registries-'))
+    try {
+      const registryDir = join(tempRoot, 'packages/vue/registry')
+      await mkdir(registryDir, { recursive: true })
+      const writePrimitives = (vueBarrel: string[]) =>
+        writeFile(
+          join(registryDir, 'primitives.registry.json'),
+          JSON.stringify({
+            schemaVersion: '1.0.0',
+            slug: 'primitives',
+            familyOrder: [],
+            vueBarrel,
+          }),
+        )
+      const sync = async () =>
+        (await syncRepositoryRegistries({
+          repositoryRoot: tempRoot,
+          write: true,
+        })) as { written: string[] }
+      const barrel = 'packages/vue/src/.registries/public-api.generated.ts'
+      const barrelPath = join(tempRoot, barrel)
+
+      await writePrimitives(["export { one } from './one'"])
+      const first = await sync()
+      expect(first.written).toContain(barrel)
+
+      // Nothing changed: no file is opened for writing at all.
+      const longAgo = new Date('2020-01-01T00:00:00Z')
+      for (const path of first.written) {
+        await utimes(join(tempRoot, path), longAgo, longAgo)
+      }
+      expect((await sync()).written).toEqual([])
+      for (const path of first.written) {
+        expect((await stat(join(tempRoot, path))).mtime, path).toEqual(longAgo)
+      }
+
+      // Changed: a reader that already opened the file still gets all of the
+      // old content, because the new content arrives as a separate file.
+      const before = await readFile(barrelPath, 'utf8')
+      const reader = await open(barrelPath)
+      try {
+        await writePrimitives(["export { two } from './two'"])
+        expect((await sync()).written).toContain(barrel)
+        expect(await reader.readFile('utf8')).toBe(before)
+      } finally {
+        await reader.close()
+      }
+      expect(await readFile(barrelPath, 'utf8')).toContain('{ two }')
+      const files = await readdir(tempRoot, { recursive: true })
+      expect(files.filter((file) => file.endsWith('.tmp'))).toEqual([])
     } finally {
       await rm(tempRoot, { recursive: true, force: true })
     }

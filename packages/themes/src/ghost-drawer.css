@@ -205,11 +205,12 @@
       .ghost-themed-scope .ghost-drawer-content[data-state='open'],
       .ghost-drawer-content[data-themed][data-state='open']
     ) {
+      /* The gentle spring never overshoots, so no gap opens at the edge. */
       transition:
         opacity var(--ghost-motion-enter-duration)
           var(--ghost-motion-enter-easing),
-        translate var(--ghost-motion-enter-duration)
-          var(--ghost-motion-enter-easing);
+        translate var(--ghost-motion-spring-gentle-duration)
+          var(--ghost-motion-spring-gentle);
     }
 
     @starting-style {

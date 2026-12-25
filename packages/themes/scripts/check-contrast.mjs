@@ -2,21 +2,35 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { compileThemeTokens } from './lib/compile-tokens.js'
-import { evaluateContrast, formatContrastReport } from './lib/contrast.js'
+import {
+  evaluateContrast,
+  evaluateSoftContrast,
+  formatContrastReport,
+} from './lib/contrast.js'
 import { defineTheme, FLAGSHIP_THEME_INPUTS } from './lib/define-theme.js'
 
 const tokensDir = resolve(dirname(fileURLToPath(import.meta.url)), '../tokens')
+// Brand colors at the light end of what passes the token pairs. Soft text on
+// its own tint has the least room there.
+const brandSeeds = ['#0f766e', '#767676']
 const catalogs = [
   { name: 'default', tokens: (await compileThemeTokens(tokensDir)).tokens },
   ...FLAGSHIP_THEME_INPUTS.map((input) => ({
     name: input.name,
     tokens: defineTheme(input).tokens,
   })),
+  ...brandSeeds.map((primary) => ({
+    name: `brand ${primary}`,
+    tokens: defineTheme({ name: 'brand', primary }).tokens,
+  })),
 ]
 
 let failed = false
 for (const catalog of catalogs) {
-  const results = evaluateContrast(catalog.tokens)
+  const results = [
+    ...evaluateContrast(catalog.tokens),
+    ...evaluateSoftContrast(catalog.tokens),
+  ]
   const failures = results.filter((result) => !result.passesWcagAa)
   console.log(`\n# ${catalog.name}`)
   console.log(formatContrastReport(results))
@@ -35,6 +49,6 @@ if (failed) {
   process.exitCode = 1
 } else {
   console.log(
-    '\nAll required pairs on default, calm, vibrant, and mono meet WCAG 2 AA. APCA Lc is advisory and does not fail the build.',
+    `\nAll required pairs on ${catalogs.map(({ name }) => name).join(', ')} meet WCAG 2 AA. APCA Lc is advisory and does not fail the build.`,
   )
 }

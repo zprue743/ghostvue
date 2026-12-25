@@ -46,11 +46,11 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed 2026-12-25, not implemented):** the painted box
-> [shrinks while pressed and springs back](#rendering-and-customization) as the
-> check lands, and the mixed bar grows from its center. Until it ships, the
-> whole input shrinks by 2% while pressed, without a transition, and the mixed
-> bar appears at once.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1092) by @zprue743,
+> implemented): the painted box [shrinks while pressed and springs
+> back](#rendering-and-customization) as the check lands, and the mixed bar
+> grows from its center.
 
 ## Purpose and user problems
 

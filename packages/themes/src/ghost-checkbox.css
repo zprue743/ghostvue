@@ -45,17 +45,24 @@
     display: grid;
     grid-area: 1 / 1;
     block-size: var(--_ghost-checkbox-box);
-    /* Unchecked has no glyph. This only gives the check a color to fade from,
-       so it arrives with the fill and not before it. */
+    /* Unchecked has no mark. These only give the mixed bar a width to grow from
+       and the check a color to fade from, so it arrives with the fill. */
+    background-size: 0 var(--ghost-action-spinner-width);
     color: transparent;
     inline-size: var(--_ghost-checkbox-box);
     place-items: center;
+    /* Release: the box springs back as the check lands. Only the painted box
+       scales, so the hit target and its neighbors stay still. */
     transition:
       background-color var(--ghost-action-duration)
         var(--ghost-motion-easing-standard),
+      background-size var(--ghost-motion-spring-snappy-duration)
+        var(--ghost-motion-spring-snappy),
       border-color var(--ghost-action-duration)
         var(--ghost-motion-easing-standard),
-      color var(--ghost-action-duration) var(--ghost-motion-easing-standard);
+      color var(--ghost-action-duration) var(--ghost-motion-easing-standard),
+      scale var(--ghost-motion-spring-bouncy-duration)
+        var(--ghost-motion-spring-bouncy);
   }
 
   :where(
@@ -142,8 +149,12 @@
       .ghost-checkbox:is(:active, [data-visual-state='active']):not(:disabled),
     .ghost-themed-scope
       .ghost-checkbox:is(:active, [data-visual-state='active']):not(:disabled)
-  ) {
-    scale: var(--ghost-motion-press-scale);
+  )::before {
+    /* The shared scale is tuned for surfaces; a box this small needs five
+       times the change to be seen. */
+    scale: max(0, 1 - (1 - var(--ghost-motion-scale)) * 5);
+    transition-duration: var(--ghost-action-duration);
+    transition-timing-function: var(--ghost-motion-easing-standard);
   }
 
   /* ::before stays outside :where(); LightningCSS drops :where(.x::before). */
@@ -197,18 +208,14 @@
     --_ghost-checkbox-tone-border: var(--ghost-action-disabled-border);
 
     cursor: not-allowed;
-    scale: 1;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :where(.ghost-theme .ghost-checkbox, .ghost-themed-scope .ghost-checkbox) {
-      scale: 1;
-    }
-
     :where(
       .ghost-theme .ghost-checkbox,
       .ghost-themed-scope .ghost-checkbox
     )::before {
+      scale: 1;
       transition: none;
     }
   }
