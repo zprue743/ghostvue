@@ -20,6 +20,7 @@ import type {
   GhostSchedulerProps,
   GhostSchedulerSlots,
   SchedulerEvent,
+  SchedulerEventAttrs,
   SchedulerEventId,
   SchedulerExposed,
   SchedulerView,
@@ -103,6 +104,8 @@ const props = withDefaults(
   >(),
   {
     view: 'timeline',
+    countsAsOverlap: undefined,
+    eventAttrs: undefined,
     requestReschedule: undefined,
     selectedEvents: undefined,
     selectionMode: 'single',
@@ -127,11 +130,40 @@ const baseId = useGhostId('ghost-scheduler')
 const root = useTemplateRef<HTMLElement>('root')
 const surface = useTemplateRef<HTMLElement>('surface')
 
+/* Runs a development warning once per key for this scheduler. */
+const warned = new Set<string>()
+function warnOnce(key: string, report: () => void): void {
+  if (warned.has(key)) return
+  warned.add(key)
+  report()
+}
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : 'not an Error'
+
 const scheduler = useSchedulerController<TEvent>({
   events: () => props.events,
   timeZone: () => props.timeZone,
   range: () => props.range,
   view: () => props.view,
+  countsAsOverlap: () => props.countsAsOverlap,
+  onOverlapProblem:
+    process.env.NODE_ENV === 'production'
+      ? undefined
+      : (problem) => {
+          if ('error' in problem) {
+            logGhostCode('GHOST107', { error: errorText(problem.error) })
+            return
+          }
+          warnOnce('overlap-answer', () => {
+            const { answer } = problem
+            logGhostCode('GHOST108', {
+              answer:
+                answer instanceof Promise
+                  ? 'a promise'
+                  : `a value of type ${typeof answer}`,
+            })
+          })
+        },
   requestReschedule: () => props.requestReschedule,
   selectedEvents: () => props.selectedEvents,
   selectionMode: () => props.selectionMode,
@@ -271,6 +303,47 @@ function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
     '--ghost-scheduler-lanes': String(entry.lanes),
     ...scheduler.dragStyle(entry),
   }
+}
+
+/*
+ * The names an application cannot set through `eventAttrs`: anything but
+ * `class` and `data-*`, and the scheduler's own `data-*` names, on any part
+ * (spec "Protected attributes").
+ */
+const PROTECTED_DATA =
+  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|repeated|direction|view|day)$)/
+
+/*
+ * `eventAttrs` for an event's root element. It gets the record as supplied,
+ * so a drag preview, a pending request or a rejection does not change it.
+ */
+function consumerAttrs(entry: SchedulerEntry<TEvent>): Record<string, unknown> {
+  const accepted: Record<string, unknown> = {}
+  let supplied: SchedulerEventAttrs | undefined
+  try {
+    supplied = props.eventAttrs?.(entry.event)
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      warnOnce('attrs-threw', () => {
+        logGhostCode('GHOST110', { id: entry.id, error: errorText(error) })
+      })
+    }
+  }
+  for (const [name, value] of Object.entries(supplied ?? {})) {
+    // HTML stores attribute names in ASCII lower case.
+    const stored = name.toLowerCase()
+    if (name === 'class') accepted[name] = value
+    else if (!stored.startsWith('data-') || PROTECTED_DATA.test(stored)) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(`attrs:${stored}`, () => {
+          logGhostCode('GHOST109', { name })
+        })
+      }
+    } else if (value === true) accepted[stored] = ''
+    else if (typeof value === 'string' || typeof value === 'number')
+      accepted[stored] = String(value)
+  }
+  return accepted
 }
 
 /*
@@ -555,12 +628,6 @@ function onOccurrenceKeydown(event: KeyboardEvent): void {
 // ---- Development diagnostics ----------------------------------------------------------
 
 if (process.env.NODE_ENV !== 'production') {
-  const warned = new Set<string>()
-  const warnOnce = (key: string, report: () => void) => {
-    if (warned.has(key)) return
-    warned.add(key)
-    report()
-  }
   onMounted(() => {
     if (!attrs['aria-label'] && !attrs['aria-labelledby']) {
       warnOnce('name', () => {
@@ -741,6 +808,7 @@ defineExpose<SchedulerExposed>({
         <div
           v-for="entry in layout.entries"
           :key="entry.id"
+          v-bind="consumerAttrs(entry)"
           role="row"
           data-part="row"
           :data-event-id="entry.id"
@@ -876,6 +944,7 @@ defineExpose<SchedulerExposed>({
             <li
               v-for="entry in day.entries"
               :key="entry.id"
+              v-bind="consumerAttrs(entry)"
               tabindex="-1"
               data-part="item"
               :data-event-id="entry.id"
