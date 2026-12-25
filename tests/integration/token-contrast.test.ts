@@ -14,7 +14,9 @@ import {
 import {
   contrastPairs,
   evaluateContrast,
+  evaluateSoftContrast,
   extractGradientStopColors,
+  SOFT_TEXT_TONE_SHARE,
 } from '../../packages/themes/scripts/lib/contrast.js'
 import {
   applyContrastAdjustments,
@@ -361,6 +363,63 @@ describe('semantic contrast gate', () => {
         wcagContrastRatio(sliderTrack, surfaceBg),
         `${catalog.name} Slider track vs surface.bg`,
       ).toBeGreaterThanOrEqual(3)
+    }
+  })
+})
+
+describe('composed soft Button and Badge contrast', () => {
+  const brand = (primary: string) =>
+    defineTheme({ name: 'brand', primary }).tokens
+
+  it('meets WCAG 2 AA in every state on the shipped palettes and two brand colors', async () => {
+    const catalogs = [
+      (await compileThemeTokens(tokensDir)).tokens,
+      ...FLAGSHIP_THEME_INPUTS.map((input) => defineTheme(input).tokens),
+      brand('#0f766e'),
+      brand('#767676'),
+    ]
+
+    for (const tokens of catalogs) {
+      const results = evaluateSoftContrast(tokens)
+      // Three tones, five states, two modes.
+      expect(results).toHaveLength(30)
+      expect(results.filter((result) => !result.passesWcagAa)).toEqual([])
+    }
+  })
+
+  it('names the state and colors that failed while every token pair passed', () => {
+    const tokens = brand('#0f766e')
+    expect(evaluateContrast(tokens).every((row) => row.passesWcagAa)).toBe(true)
+
+    // The tone on its own as the text color, as the recipes had it.
+    const failures = evaluateSoftContrast(tokens, 1).filter(
+      (result) =>
+        !result.passesWcagAa &&
+        result.mode === 'light' &&
+        result.fg === 'soft primary text',
+    )
+    expect(failures.map((result) => result.bg)).toEqual([
+      'soft primary fill (hover)',
+      'soft primary fill (selected)',
+      'soft primary fill (pressed)',
+      'soft primary fill (dragged)',
+    ])
+    expect(failures[0]?.fgValue).toBe('#0f766e')
+    expect(failures[0]?.wcag).toBeCloseTo(4.17, 1)
+  })
+
+  it('checks the share of the tone that both recipes use', () => {
+    for (const recipe of ['button', 'badge']) {
+      const css = readFileSync(
+        resolve(process.cwd(), `packages/themes/src/ghost-${recipe}.css`),
+        'utf8',
+      )
+      const share = new RegExp(
+        `--_ghost-${recipe}-color: color-mix\\(\\s*in oklab,\\s*` +
+          `var\\(--_ghost-${recipe}-tone-color\\) (\\d+)%,\\s*` +
+          'var\\(--ghost-surface-fg\\)',
+      ).exec(css)?.[1]
+      expect(Number(share) / 100).toBe(SOFT_TEXT_TONE_SHARE)
     }
   })
 })

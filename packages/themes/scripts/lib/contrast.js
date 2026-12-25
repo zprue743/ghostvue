@@ -1,4 +1,4 @@
-import { formatHex, parse, wcagContrast } from 'culori'
+import { converter, formatHex, parse, wcagContrast } from 'culori'
 
 import { apcaContrast } from './apca.js'
 
@@ -241,9 +241,100 @@ export function evaluateContrast(tokens, pairs = contrastPairs(tokens)) {
   return results
 }
 
+const toOklab = converter('oklab')
+const toRgb = converter('rgb')
+
+/** `color-mix(in oklab, first share, second)`, clipped to sRGB as painted. */
+function mixOklab(first, share, second) {
+  const a = toOklab(first)
+  const b = toOklab(second)
+  const blend = (channel) => a[channel] * share + b[channel] * (1 - share)
+  const mixed = { mode: 'oklab', l: blend('l'), a: blend('a'), b: blend('b') }
+  return formatHex(toRgb(mixed))
+}
+
+/** `color` at `opacity` over `backdrop`, as the browser composites a layer. */
+function layerOver(color, opacity, backdrop) {
+  const top = toRgb(color)
+  const below = toRgb(backdrop)
+  const blend = (channel) =>
+    top[channel] * opacity + below[channel] * (1 - opacity)
+  return formatHex({
+    mode: 'rgb',
+    r: blend('r'),
+    g: blend('g'),
+    b: blend('b'),
+  })
+}
+
+/**
+ * Share of the action tone in soft Button and Badge text. The rest is
+ * `surface.fg`. The two recipes repeat it, and token-contrast.test.ts keeps
+ * them in step.
+ */
+export const SOFT_TEXT_TONE_SHARE = 0.75
+
+const SOFT_TONES = ['primary', 'neutral', 'danger']
+/** A soft Badge has only the rest state. */
+const SOFT_STATES = [
+  { state: 'rest', layer: null },
+  { state: 'hover', layer: 'state.layer.hover' },
+  { state: 'selected', layer: 'state.layer.selected' },
+  { state: 'pressed', layer: 'state.layer.press' },
+  { state: 'dragged', layer: 'state.layer.dragged' },
+]
+
+/**
+ * Contrast of soft Button and Badge text on the fill the recipe composes: a
+ * tint of the tone, then a state layer painted in the text color. No token
+ * holds these colors, so `evaluateContrast` cannot see them. `defineTheme`
+ * does not run this check.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ * @param {number} [toneShare] Share of the tone in the text.
+ */
+export function evaluateSoftContrast(tokens, toneShare = SOFT_TEXT_TONE_SHARE) {
+  const byName = new Map(tokens.map((token) => [token.name, token]))
+  const read = (name, mode) => {
+    const token = byName.get(name)
+    if (!token) throw new Error(`Soft contrast needs the ${name} token.`)
+    return token.value[mode]
+  }
+
+  return SOFT_TONES.flatMap((tone) =>
+    TOKEN_MODES.flatMap((mode) => {
+      const toneColor = read(`action.${tone}.bg`, mode)
+      const fill = mixOklab(
+        toneColor,
+        Number(read('state.mix.soft', mode)),
+        read('surface.bg', mode),
+      )
+      const fgValue = mixOklab(toneColor, toneShare, read('surface.fg', mode))
+      return SOFT_STATES.map(({ state, layer }) => {
+        const bgValue = layer
+          ? layerOver(fgValue, Number(read(layer, mode)), fill)
+          : fill
+        const wcag = wcagContrast(fgValue, bgValue)
+        return {
+          fg: `soft ${tone} text`,
+          bg: `soft ${tone} fill (${state})`,
+          reason: 'composed soft Button and Badge',
+          minimum: WCAG_AA_NORMAL_TEXT,
+          mode,
+          fgValue,
+          bgValue,
+          wcag,
+          apca: apcaContrast(fgValue, bgValue),
+          passesWcagAa: wcag >= WCAG_AA_NORMAL_TEXT,
+        }
+      })
+    }),
+  )
+}
+
 export function formatContrastReport(results) {
   const header =
-    `Checked ${String(results.length)} semantic contrast pairs ` +
+    `Checked ${String(results.length)} contrast pairs ` +
     `(WCAG 2 AA ${String(WCAG_AA_NORMAL_TEXT)}:1 required, ` +
     `${String(WCAG_AA_GRAPHICS)}:1 for chart graphics; APCA Lc advisory).`
   const rows = results.map((row) => {

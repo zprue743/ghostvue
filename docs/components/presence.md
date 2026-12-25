@@ -55,12 +55,19 @@ holds focusable links, wrap it in an HTML element and animate the wrapper.
 ## Built-in overlays
 
 `GhostDialog`, `GhostDrawer`, `GhostPopover`, `GhostHoverCard`,
-`GhostCommandPalette`, and `GhostDatePicker` animate out with no extra props.
+`GhostCommandPalette`, `GhostDatePicker`, `GhostDropdownMenu`,
+`GhostContextMenu`, `GhostMenubar`, and `GhostSubmenu` animate out with no extra
+props.
 The `@ghostvue/themes` recipes fade them out, faster than they enter (see
 [Motion](../themes/motion.md#overlay-entry-and-exit)). Without a theme, write
 exit CSS against `[data-state='closed']` on the part classes, for example
 `.ghost-dialog-content[data-state='closed']`. With no exit CSS the surface
 unmounts in the same frame, exactly as before.
+
+A menu that a neighbor replaces, such as the next menu in a menubar or a sibling
+submenu, goes at once instead of fading behind it. While a menu fades,
+`[role='menu']` still matches it, so select `[data-state='open']` when you need
+the open one, for example in a test.
 
 ## Portals and multi-root slots
 
