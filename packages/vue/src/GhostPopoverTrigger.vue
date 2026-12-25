@@ -19,6 +19,7 @@ import {
   type GhostPopoverTriggerElement,
   type GhostPopoverTriggerExposed,
 } from './ghost-popover'
+import { invokeAttrHandler } from './invoke-attr-handler'
 import { createRegistrationOwner } from './registration-owner'
 
 defineOptions({
@@ -89,9 +90,9 @@ watch(
 )
 
 onUnmounted(() => {
-  context.setTriggerElement(null)
   // A replacement trigger may already have registered.
   if (owner.release('trigger')) {
+    context.setTriggerElement(null)
     context.setTriggerId(null)
     context.setTriggerRegistered(false)
   }
@@ -144,18 +145,6 @@ const triggerAttrs = computed(() => {
 
   return base
 })
-
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
 
 function handleClick(event: MouseEvent): void {
   if (disabled) {

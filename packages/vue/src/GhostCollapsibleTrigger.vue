@@ -19,6 +19,7 @@ import {
   type GhostCollapsibleTriggerExposed,
 } from './ghost-collapsible'
 import type { GhostAsAttributes } from './ghost-host-attributes'
+import { invokeAttrHandler } from './invoke-attr-handler'
 import { createRegistrationOwner } from './registration-owner'
 
 defineOptions({
@@ -139,18 +140,6 @@ const triggerAttrs = computed(() => {
 
   return base
 })
-
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
 
 function handleClick(event: MouseEvent): void {
   if (isInteractionDisabled.value) {

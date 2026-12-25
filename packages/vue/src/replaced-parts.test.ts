@@ -1,6 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, ref } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import GhostAccordion from './GhostAccordion.vue'
 import GhostAccordionContent from './GhostAccordionContent.vue'
@@ -13,10 +13,12 @@ import GhostDialog from './GhostDialog.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
 import GhostDialogDescription from './GhostDialogDescription.vue'
 import GhostDialogTitle from './GhostDialogTitle.vue'
+import GhostDialogTrigger from './GhostDialogTrigger.vue'
 import GhostDrawer from './GhostDrawer.vue'
 import GhostDrawerContent from './GhostDrawerContent.vue'
 import GhostDrawerDescription from './GhostDrawerDescription.vue'
 import GhostDrawerTitle from './GhostDrawerTitle.vue'
+import GhostDrawerTrigger from './GhostDrawerTrigger.vue'
 import GhostHoverCard from './GhostHoverCard.vue'
 import GhostHoverCardContent from './GhostHoverCardContent.vue'
 import GhostHoverCardTrigger from './GhostHoverCardTrigger.vue'
@@ -48,10 +50,12 @@ async function mountParts(template: string) {
         GhostDialogContent,
         GhostDialogDescription,
         GhostDialogTitle,
+        GhostDialogTrigger,
         GhostDrawer,
         GhostDrawerContent,
         GhostDrawerDescription,
         GhostDrawerTitle,
+        GhostDrawerTrigger,
         GhostHoverCard,
         GhostHoverCardContent,
         GhostHoverCardTrigger,
@@ -197,5 +201,63 @@ describe.each(cases)('$tag replaced while open', (testCase) => {
     await show('new')
     await show('none')
     expect(getPart('content').hasAttribute(attribute)).toBe(false)
+  })
+})
+
+describe.each([
+  { root: 'GhostPopover', attributes: '' },
+  { root: 'GhostHoverCard', attributes: ':open-delay="0"' },
+  { root: 'GhostDialog', attributes: '' },
+  { root: 'GhostDialog', attributes: ':modal="false"' },
+  { root: 'GhostDrawer', attributes: '' },
+])('$root $attributes closed after its trigger was replaced', (testCase) => {
+  const { root, attributes } = testCase
+  const title = /Dialog|Drawer/.test(root)
+    ? `<${root}Title>Title</${root}Title>`
+    : ''
+  const content = `<${root}Content>${title}<button id="inside">In</button></${root}Content>`
+
+  /** Opens from the old trigger, replaces it, and presses Escape inside. */
+  async function closeAfterReplacing(trigger: string): Promise<void> {
+    const show = await mountParts(
+      `<${root} ${attributes}>${trigger}${content}</${root}>`,
+    )
+    const first = getPart('trigger')
+    first.focus()
+    if (root === 'GhostHoverCard') {
+      await vi.waitFor(() => getPart('content'))
+    } else {
+      first.click()
+    }
+    await flushPromises()
+    getPart('content').querySelector('button')?.focus()
+    expect(document.activeElement?.id).toBe('inside')
+
+    await show('new')
+    expect(getPart('trigger')).not.toBe(first)
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+    await flushPromises()
+    expect(getPart('trigger').getAttribute('aria-expanded')).toBe('false')
+  }
+
+  it('returns focus to the new trigger when its key changed', async () => {
+    await closeAfterReplacing(
+      `<${root}Trigger :key="step">Open</${root}Trigger>`,
+    )
+    expect(document.activeElement).toBe(getPart('trigger'))
+  })
+
+  it('returns focus to a new trigger placed before the old one', async () => {
+    await closeAfterReplacing(
+      `<${root}Trigger v-if="step === 'new'">New</${root}Trigger>` +
+        `<${root}Trigger v-if="step === 'old'">Old</${root}Trigger>`,
+    )
+    expect(document.activeElement).toBe(getPart('trigger'))
   })
 })
