@@ -564,6 +564,24 @@ describe('hover card shared by several triggers', () => {
       expect(shown()).toBe('b')
     })
 
+    it('returns focus from the card to its trigger on Escape, and stays closed', async () => {
+      const { updates } = mountCards()
+      await openByPointer('b')
+      inside('last').focus()
+      leave(cell('b'))
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      )
+      expect(document.activeElement).toBe(cell('b'))
+      await wait(OPEN_DELAY * 2)
+      expect(updates).toEqual([true, false])
+      expect(document.activeElement).toBe(cell('b'))
+      // The next hover works as usual.
+      enter(cell('a'))
+      await wait(OPEN_DELAY)
+      expect(shown()).toBe('a')
+    })
+
     it('treats a press on any trigger as inside, and elsewhere as outside', async () => {
       const { updates } = mountCards()
       await openByPointer('a')

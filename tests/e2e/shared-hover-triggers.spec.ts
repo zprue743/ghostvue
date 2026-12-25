@@ -227,6 +227,23 @@ playgroundTest.describe(
     )
 
     playgroundTest(
+      'Escape in the card returns focus to the active trigger and the card stays closed',
+      async ({ page, playgroundUrl }) => {
+        await gotoFixture(page, playgroundUrl)
+        await link(page, 'two').focus()
+        await expect(page.getByTestId('strip-value')).toHaveText('two')
+        await page.keyboard.press('Tab')
+        await expect(link(page, 'Details')).toBeFocused()
+
+        await page.keyboard.press('Escape')
+        await expect(link(page, 'two')).toBeFocused()
+        await page.waitForTimeout(PAST_DELAYS)
+        await expect(page.getByTestId('strip-card')).toHaveCount(0)
+        await expect(page.getByTestId('strip-events')).toHaveText('open close')
+      },
+    )
+
+    playgroundTest(
       'Tab passes a strip faster than both delays without entering another card',
       async ({ page, playgroundUrl }) => {
         await gotoFixture(page, playgroundUrl)

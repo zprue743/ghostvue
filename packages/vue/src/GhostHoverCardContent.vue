@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  nextTick,
   onUnmounted,
   useAttrs,
   useTemplateRef,
@@ -243,10 +244,39 @@ useBranchDismissableLayer(contentElement, {
       ? context.sharedTriggers.elements()
       : context.triggerElement.value,
   disableEscape: () => !context.closeOnEscape.value,
-  onDismiss: () => {
+  onDismiss: (reason) => {
+    // The press itself decides where focus goes.
+    returnsFocus = reason !== 'outside-pointer'
     context.hideImmediate()
+    void nextTick(() => {
+      returnsFocus = true
+    })
   },
 })
+
+// Focus inside a card that closes would drop to the body with it, so it goes
+// back to the trigger first. `sync`, while the card is still in the DOM.
+let returnsFocus = true
+watch(
+  () => context.isOpen.value,
+  (open) => {
+    const trigger = context.triggerElement.value
+    if (
+      !open &&
+      returnsFocus &&
+      trigger &&
+      isFocusable(trigger) &&
+      resolveHoverCardHtmlElement(hostRef.value)?.contains(
+        document.activeElement,
+      )
+    ) {
+      trigger.focus({ preventScroll: true })
+      // Focus on a trigger starts its `openDelay`. This cancels it.
+      context.hideImmediate()
+    }
+  },
+  { flush: 'sync' },
+)
 
 const hasExplicitLabel = computed(
   () =>
@@ -327,6 +357,7 @@ function handleFocusIn(event: FocusEvent): void {
   if (event.defaultPrevented) {
     return
   }
+  hasFocusInside = true
   context.notifyContentFocusIn()
 }
 
@@ -341,8 +372,27 @@ function handleFocusOut(event: FocusEvent): void {
   ) {
     return
   }
+  hasFocusInside = false
   context.notifyContentFocusOut(event.relatedTarget)
 }
+
+// Removing the focused element, such as a button that a click replaces, sends
+// `focusout` in Chromium only. Elsewhere the card would never close by itself.
+let hasFocusInside = false
+watch(contentElement, (element, _previous, onCleanup) => {
+  hasFocusInside = false
+  if (!element) return
+  const observer = new MutationObserver(() => {
+    if (hasFocusInside && !element.contains(document.activeElement)) {
+      hasFocusInside = false
+      context.notifyContentFocusOut(null)
+    }
+  })
+  observer.observe(element, { childList: true, subtree: true })
+  onCleanup(() => {
+    observer.disconnect()
+  })
+})
 
 const contentStyle = computed(() => [
   {

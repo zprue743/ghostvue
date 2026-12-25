@@ -440,6 +440,8 @@ export function useDialogTriggerPart(
       ) {
         element.value.focus({ preventScroll: true })
       }
+      // With several triggers, the last one to register holds this until then.
+      context.setTriggerElement(element.value)
       context.toggle()
     })
 

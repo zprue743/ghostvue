@@ -514,6 +514,30 @@ describe('GhostNavigationShell focus across a layout switch', () => {
     wrapper.unmount()
   })
 
+  it('returns focus to the trigger that was pressed when there are two', async () => {
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostNavigationShell, null, () => [
+            h(GhostNavigationShellTrigger, { id: 'top' }, () => 'Menu'),
+            h(GhostNavigationShellTrigger, { id: 'bottom' }, () => 'Menu'),
+            h(GhostNavigationShellPanel, { 'aria-label': 'Main' }, () => 'x'),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    await flush()
+    for (const id of ['top', 'bottom', 'top']) {
+      await wrapper.get(`#${id}`).trigger('click')
+      await flush()
+      expect(document.activeElement?.id).not.toBe(id)
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await flush()
+      expect(document.activeElement?.id).toBe(id)
+    }
+    wrapper.unmount()
+  })
+
   it('leaves focus elsewhere in the page alone', async () => {
     const { wrapper } = mountShell()
     await flush()

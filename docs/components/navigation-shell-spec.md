@@ -354,6 +354,7 @@ in any list of links, so writing direction does not change the keyboard.
 - **Opening** moves focus into the drawer: to `[data-autofocus]` when the app
   sets it, otherwise to the close button, which is first.
 - **Closing** returns focus to the trigger, including after a link is followed.
+  With several triggers, that is the one that was pressed.
   An app that moves focus to the new page after its route resolves does so later
   and wins.
 - **When the layout changes** and the switch removes the element that has focus,
