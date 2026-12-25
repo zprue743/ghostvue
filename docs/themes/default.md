@@ -712,6 +712,41 @@ styles therefore win even when imported before the theme:
 }
 ```
 
+### Tailwind CSS {#tailwind-css}
+
+Tailwind CSS v4 puts its own rules in cascade layers, and between layers the
+one declared later wins. Declare the order yourself, before any stylesheet
+loads. In a Vite app, add this to the `<head>` of `index.html`:
+
+```html
+<style>
+  @layer theme, base, ghostvue-theme, components, utilities;
+</style>
+```
+
+Utility classes on a themed component then win, and components without any keep
+their themed look. `ghostvue-theme` has to come after `base`, or Tailwind's
+reset removes the padding, borders, and corners of themed components. It has to
+come before `utilities`, or the theme overrides your classes.
+
+Do not rely on the same line in your CSS file. It works in development, but a
+production build can put `@ghostvue/themes` in a stylesheet that loads before
+yours, and the first `@layer` line the browser reads sets the order. If a
+Content Security Policy blocks inline styles, save the line as
+`public/layers.css` and link it before every other stylesheet.
+
+Solid buttons paint their fill as a gradient, which covers a background color.
+Add `bg-none` when you change it:
+
+```vue
+<GhostButton class="bg-none bg-emerald-600 px-8 rounded-full">
+  Publish
+</GhostButton>
+```
+
+Tailwind CSS v3 output is unlayered, so its utilities already win, but so does
+its reset: set `corePlugins: { preflight: false }` in the Tailwind config.
+
 ## Styling themed components from your app
 
 Themed components accept `class`, `style`, and other attributes like any Vue
