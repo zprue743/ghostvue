@@ -55,6 +55,11 @@ unresolvedQuestions: []
 > under the pointer. See day snapping and edge auto-scroll under the gesture
 > rules. Until it ships, only the chart's own scroll is followed.
 
+> **Additions (proposed 2026-12-25, not implemented):** week, month and quarter
+> scales, the other dependency types with lag, non-working days, progress and
+> baseline, `portalTo` and an uncontrolled selection. See
+> [0.9.0 additions](#gantt-additions).
+
 ## Purpose and user problems
 
 A planner needs to see which tasks overlap, what blocks a milestone, and what
@@ -1821,3 +1826,340 @@ unless noted. Page-count and PDF assertions are Chromium only.
   adds print rules and a row window, while other pagination stays the app's.
 - The implementation is a separate change made against this amendment once
   it is approved.
+
+## 0.9.0 additions (proposed) {#gantt-additions}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
+> approved, the [non-goals](#non-goals), types, props and decisions above stand
+> as written.
+
+A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
+chart with full project planning tools. This section answers each gap. The
+chart still draws the schedule the application supplies and asks for changes. It
+does not become a scheduling engine.
+
+### Answers {#gantt-additions-answers}
+
+| Capability                                       | Answer                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme the date editor inside a nested scope      | **Fix.** Add [`portalTo`](#gantt-additions-small), as the board and scheduler have.                                                                                                                                                                                                            |
+| Start with a selection, without a controlled ref | **Fix.** Add [`defaultSelected`](#gantt-additions-small), which the [shared conventions](../standards/public-api.md#convention-models) list as a gap.                                                                                                                                          |
+| Zoom levels                                      | **Add** [`timeScale`](#gantt-additions-scale): day, week, month and quarter. No hours, because every date here is a calendar date; timed work belongs to [`GhostScheduler`](/specs/scheduler). No year scale: the quarter scale already names the years.                                       |
+| All four dependency types, lead and lag          | **Add** [the types and `lagDays`](#gantt-additions-dependencies), as text and connectors.                                                                                                                                                                                                      |
+| Non-working days                                 | **Add** [`isNonWorkingDay`](#gantt-additions-non-working): shading and working-day counts.                                                                                                                                                                                                     |
+| Progress and baseline                            | **Add** [`progress` and `baseline`](#gantt-additions-plan) on a task.                                                                                                                                                                                                                          |
+| Critical path and slack                          | **Not now.** It is a scheduling calculation with its own calendar rules, and the application or its server usually has the answer already. [`taskAttrs`](#gantt-additions-small) lets the application show the result. A calculation could later be a function without Vue, outside the chart. |
+| Schedule cascades and parent roll-ups            | **Not now,** for the same reason. Today the application changes other tasks when it accepts a request, and describes that with `announce()`. A preview before saving is application UI.                                                                                                        |
+| Resource allocations and conflicts               | **Not now.** Capacity rules differ for each application. It can mark overloaded tasks with `taskAttrs` and name the resource in the `task` slot.                                                                                                                                               |
+| Creating dependency links on the chart           | **Not now.** It needs a second request kind, link handles on bars that are already narrow, and a dialog as the keyboard path. The application's own form can add a link today by changing `dependencies`.                                                                                      |
+| Custom columns, resizable split                  | **Not now.** Extra cells change the grid's column semantics, the narrow layout and the [print geometry](#gantt-print-block) together. The `task` slot can show an owner or status, and `--ghost-gantt-task-width` sets the width of the Task column.                                           |
+| Undo and redo                                    | **Recipe.** The application accepts each change, so only it knows what to undo. The guide shows a history of accepted schedules, kept by task ID, with the application's own buttons, shortcut and `announce()`.                                                                               |
+| Virtualized rows                                 | **Not now.** About 500 rows are supported. The [row virtualization exploration](/plans/shared-row-virtualization) has a working prototype to start from when an application needs more.                                                                                                        |
+| Dragging an unscheduled task onto the timeline   | **Not now.** **Edit dates** already does it with a keyboard, pointer or touch and requests `schedule`. An empty row has no bar to press, so a drag would need a new target and touch rules.                                                                                                    |
+
+### API {#gantt-additions-api}
+
+```ts
+export type GanttTimeScale = 'day' | 'week' | 'month' | 'quarter'
+
+export type GanttDependencyType =
+  'finish-to-start' | 'start-to-start' | 'finish-to-finish' | 'start-to-finish'
+
+export interface GanttDependency {
+  // … existing members …
+  /**
+   * Whole calendar days added to the link. Positive is lag, negative is lead.
+   * With 0, a finish-to-start successor starts the day after the finish, and the
+   * two dates of any other type are the same day.
+   * Text only: the chart never checks or moves a date by it.
+   * @default 0
+   */
+  readonly lagDays?: number
+}
+
+export interface GanttTask {
+  // … existing members …
+  /** Completion from 0 to 100. Omit when it is not known. */
+  readonly progress?: number
+  /** Dates to compare with, such as the approved plan. Display only. */
+  readonly baseline?: GanttScheduledDates
+}
+
+/** Attributes for a task's row. The rules are those of `SchedulerEventAttrs`. */
+export interface GanttTaskAttrs {
+  readonly class?:
+    string | readonly string[] | Readonly<Record<string, boolean>> | undefined
+  readonly [name: `data-${string}`]:
+    string | number | boolean | null | undefined
+}
+
+export interface GanttTaskDetailsContext {
+  readonly task: GanttTask
+  /** The dates now shown: the preview during a drag, else the task's own. */
+  readonly schedule: GanttSchedule
+  /** Working days in a span. `undefined` without `isNonWorkingDay`, or without a span. */
+  readonly workingDays: number | undefined
+  /** `task.progress` after the checks below. */
+  readonly progress: number | undefined
+  /** `task.baseline`, or `undefined` when its finish is before its start. */
+  readonly baseline: GanttScheduledDates | undefined
+  readonly format: GanttDateFormatter
+}
+
+export interface GanttMessages {
+  // … existing members …
+  /** "3 working days. 40% complete. Baseline June 1 to June 3, 3 days." */
+  taskDetails: (context: GanttTaskDetailsContext) => string
+  /** Lower header label in the quarter scale. "Q2" */
+  quarter: (quarter: 1 | 2 | 3 | 4) => string
+}
+```
+
+`GanttDependencyTextContext` does not change. Its `dependency` already carries the
+type and `lagDays`.
+
+| Prop              | Type                                               | Default     | Contract                                                                                                    |
+| ----------------- | -------------------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------------------- |
+| `portalTo`        | `GhostPortalTarget`                                | `'body'`    | Teleport target of the editor, its overlay and its date pickers.                                            |
+| `defaultSelected` | `readonly GanttTaskId[]`                           | `undefined` | Turns selection on without `selected`, and sets the first selection.                                        |
+| `timeScale`       | `GanttTimeScale`                                   | `'day'`     | What the timeline header counts. The application renders the control that changes it.                       |
+| `isNonWorkingDay` | `(date: CalendarDate) => boolean`                  | `undefined` | Whether a date is not worked. Pure and synchronous, with the same answers on the server and in the browser. |
+| `taskAttrs`       | `(task: GanttTask) => GanttTaskAttrs \| undefined` | `undefined` | A `class` and `data-*` attributes for each row.                                                             |
+
+No event, slot or exposed method is added. Every date change is still a
+`GanttEditRequest`.
+
+### Small additions {#gantt-additions-small}
+
+- **`portalTo`.** The name, type and default of the board and the scheduler. It
+  reaches the overlay, the dialog and the editor's date pickers, so none of them
+  opens behind the dialog or outside the theme. On approval, the sentence in
+  **Scope** of the [recipe contract](#gantt-recipe-contract) that says the editor is
+  not themed under a nested scope is replaced by "or when `portalTo` names an
+  element inside a theme scope".
+- **`defaultSelected`.** With `selected` bound it has no effect. With
+  `defaultSelected`, also an empty array, rows have a selection state that the chart
+  keeps, the [keys](#gantt-keyboard) work and `update:selected` is still emitted.
+  With neither prop, rows have no selection state, as today. This
+  narrows [D6](#gantt-decisions): the application still decides when a deletion is
+  confirmed, because the chart never prunes an ID by itself.
+- **`taskAttrs`.** For status, critical tasks or resources that the application
+  computes. The rules are those of the scheduler's
+  [event attributes](/specs/scheduler#scheduler-overlap-attrs): only `class` and
+  `data-*`, the chart's own names win, and a development warning names a dropped
+  one. The chart's names are the state attributes in
+  [Rendering](#rendering-and-customization), `data-part`, and every name that starts
+  with `data-ghost-` or `data-gantt-`. Color is not enough: the
+  application also writes the fact in the `task` slot, which names the row.
+
+### Time scale {#gantt-additions-scale}
+
+The scale changes the header, the grid lines and which bars can be dragged. Dates,
+requests, text and **Edit dates** stay in days.
+
+| `timeScale` | Upper labels | Lower labels                                         | Dragging | Width of a day in the recipe |
+| ----------- | ------------ | ---------------------------------------------------- | -------- | ---------------------------- |
+| `day`       | Month, year  | Day of the month                                     | Yes      | As today, by density         |
+| `week`      | Month, year  | Day of the month of the first shown day in each week | Yes      | `0.75rem`                    |
+| `month`     | Year         | Month, short                                         | No       | `0.25rem`                    |
+| `quarter`   | Year         | `messages.quarter`                                   | No       | `0.125rem`                   |
+
+- **Weeks** start on the first day of the week in `locale`, as in `GhostCalendar`.
+  A label that would start before `range` starts with it.
+- **Width.** The root has the scale in `data-time-scale`. The recipe picks its
+  default for `--ghost-gantt-day-width` by it. A width that the application sets
+  still wins at every scale, so an application that sets one sets it for each scale.
+- **Header hooks.** The two label rows keep the attributes that existing stylesheets
+  use, `data-gantt-month` for the upper and `data-gantt-day` for the lower, at every
+  scale. Each label is still placed by an offset and a length in days.
+- **Grid lines.** In `day` the recipe repeats one line for each day, as today. In
+  the other scales the units have different lengths, so the chart renders one `unit-line` for each lower label, behind the bars like the today line. Rows still have no element for each unit.
+- **The place in time is kept.** When `timeScale` changes and the start of the bar in
+  the remembered row was in view, it stays where it was on screen, measured from the start edge of the visible timeline beside the task list. Otherwise the date in the middle of the visible timeline stays in the
+  middle. Both stop at the scroll limits. Focus, selection, expansion, an open
+  editor and its draft do not change. Nothing is announced, because the
+  application's own control did that.
+- **No dragging by month or quarter.** A day is only 2 to 4 pixels wide there, so a drop could not reliably hit a chosen date. Bars have no gesture targets there and **Edit dates** is the path.
+- **Any change of `timeScale` during a drag cancels it** without a request or an
+  announcement, as `Escape` does, because the drag measured the day width when it began.
+- **Short bars.** At the quarter scale one day is 2 pixels wide. The recipe draws a
+  bar at least `0.25rem` wide from its true start. The Dates cell has the exact
+  dates.
+
+### Dependency types and lag {#gantt-additions-dependencies}
+
+| Type               | From the predecessor's | To the successor's | Incoming text                             | Outgoing text                               |
+| ------------------ | ---------------------- | ------------------ | ----------------------------------------- | ------------------------------------------- |
+| `finish-to-start`  | Finish                 | Start              | "After Build finishes (finish-to-start)"  | "Before Launch starts (finish-to-start)"    |
+| `start-to-start`   | Start                  | Start              | "After Build starts (start-to-start)"     | "Before Launch starts (start-to-start)"     |
+| `finish-to-finish` | Finish                 | Finish             | "After Build finishes (finish-to-finish)" | "Before Launch finishes (finish-to-finish)" |
+| `start-to-finish`  | Start                  | Finish             | "After Build starts (start-to-finish)"    | "Before Launch finishes (start-to-finish)"  |
+
+- **Lag in text.** Inside the brackets, after the type: "After Build finishes
+  (finish-to-start, 2 days lag)" and "(finish-to-start, 1 day lead)". The notes for
+  hidden, unscheduled and [missing tasks](#gantt-dangling) follow as today.
+- **Lag is not drawn or checked.** A connector joins the two named edges wherever
+  they are, also when the dates break the rule. The chart reports no conflict, as
+  today. Whether lag counts working days is up to the application, which then says so
+  through the two message functions.
+- **Connectors** get `data-type`. The shape is the one the recipe draws today; only
+  its two ends change. A milestone has one date for both edges.
+- **Invalid links.** `lagDays` that is not a whole number counts as 0. A `type` that
+  is none of the four draws no connector and no text. Development builds warn once for
+  each. Today an unknown type is described as finish-to-start, which would now
+  be wrong.
+- **Existing links** have `type: 'finish-to-start'` and no `lagDays`. Their text and
+  geometry do not change.
+
+### Non-working days {#gantt-additions-non-working}
+
+- **One question for each date** covers a weekend that is not Saturday and Sunday,
+  holidays, and a Saturday that is worked. The application answers from its own
+  calendar:
+
+  ```ts
+  const holidays = new Set(['2027-06-07'])
+  const workedSaturdays = new Set(['2027-06-12'])
+
+  function isNonWorkingDay(date: CalendarDate): boolean {
+    const key = date.toString()
+    if (workedSaturdays.has(key)) return false
+    return holidays.has(key) || isWeekend(date, 'en-US')
+  }
+  ```
+
+- **Shading.** In the `day` and `week` scales, one `non-working` element for each run
+  of such days in `range`, behind the bars and as tall as the rows. The recipe draws
+  a hatch, so that it does not depend on color. The two wider scales draw none.
+- **Count.** A span's details say "3 working days". The Dates cell keeps the calendar
+  duration, "June 4 to June 8, 5 days".
+- **Nothing is refused.** Dragging still snaps to calendar days, the editor accepts
+  every date and a request may start on a holiday. The application rejects or moves
+  it, as the [scheduler comparison](/specs/scheduler#scheduler-gantt-comparison)
+  shows.
+- **Cost.** The chart asks at most once for each distinct date until the function, `range`, `tasks` or reactive state that the function reads changes. So holidays that load later appear when they arrive. A new function on every parent render asks again
+  each time, so the guide defines it once. If it throws, the day counts as worked,
+  and development builds log the first error.
+
+### Progress and baseline {#gantt-additions-plan}
+
+- **Progress** is a part `progress` inside the bar of a span, from its start edge,
+  under the `bar` slot. Its share of the **whole** task is drawn: when `range` cuts
+  off the first half of a task that is 40% complete, the visible part has no fill. It
+  takes no pointer events, so the bar moves and resizes as before. A milestone or
+  an unscheduled task shows progress only in its details.
+- **Values.** Below 0 counts as 0 and above 100 as 100. A value that is not a finite
+  number is left out. Development builds warn once for each task.
+- **Baseline** is a part `baseline` in the timeline cell, placed and clipped like a
+  bar, with `data-kind`. The recipe draws it as a thin line below the bar, or as a small
+  outlined marker for a milestone. It stays in place while the bar is dragged, and is also drawn for a
+  task that has no dates now. It is never a target. A span whose finish is before its
+  start is left out with a development warning.
+- **Details.** One element, `details`, in the Dates cell holds
+  `messages.taskDetails`. The default joins what exists: the working days, the progress as a whole percent, and the baseline ("Baseline June 9." for a milestone). It rounds progress down, so 99.6 is not read as complete. With none of them the
+  element is not rendered. It is first in the row's **description**, so the
+  row's name stays its title and dates. The recipe hides it visually but not from
+  assistive technology, because the fixed row height has no room for it. An application with taller rows can show the part with its own CSS. One that wants only the percent on screen writes it in the `bar` slot, and one that
+  wants the difference from the baseline writes it with `taskDetails`.
+- A change to progress or baseline is not a schedule change: it answers no request,
+  cancels no drag, resets no draft and is not announced.
+
+### Accessibility and environment {#gantt-additions-accessibility}
+
+- No key, role or Tab stop is added. All new drawings are `aria-hidden`, and what
+  they state is in the row's name or description, except the shading itself. The
+  working-day count carries its meaning for a task.
+- In forced colors, the recipe draws the progress, baseline and shading with borders
+  or patterns in system colors.
+- The server renders all of it from props. The only new measurement is the scroll
+  position when `timeScale` changes.
+- In `dir="rtl"`, progress fills from the right and all offsets run from the inline
+  start, as for bars today.
+- The [print block](#gantt-print-amendment) prints the new parts like bars. The print
+  preview recipe keeps the day scale unless the application changes it together with
+  the width of a day.
+
+### Trace {#gantt-additions-trace}
+
+The [worked fixture](#gantt-fixture) with the `isNonWorkingDay` above. June 5 and 6,
+2027, are a weekend and June 7 is the holiday. Design has `progress: 40` and Build a
+`baseline` of June 3–4. `review-launch` has `lagDays: 1`: Review finishes on June 7, so without lag Launch would be on June 8.
+
+1. Design's row is described as "3 working days. 40% complete. Before Build starts (finish-to-start)". Launch's description has "After Review finishes (finish-to-start, 1 day lag)".
+2. Build's row (June 4–6) is named "Build June 4 to June 6, 3 days" and described as
+   "1 working day. Baseline June 3 to June 4, 2 days. After Design finishes (finish-to-start) Before Review starts (finish-to-start)".
+3. The user drags Build's finish edge to June 8. The Dates cell shows "June 4 to June
+   8, 5 days" and the details "2 working days", for June 4 and 8. The baseline does not move.
+   Release requests
+   `{ taskId: 'build', intent: 'change-finish', proposed: { kind: 'span', start: 2027-06-04, finish: 2027-06-08 } }`.
+4. For this step `range` is the whole year 2027, a day is 32 pixels wide and 800
+   pixels of the timeline are visible. Focus is on Build's row and its bar is 300 pixels
+   from the visible start edge: June 4 is day 154 from January 1, so it is at 4,928 and the
+   scroll offset is 4,628. The application changes `timeScale` to `month`, 4 pixels for
+   each day. June 4 is now at 616, the scroll offset becomes 316 and the bar is still 300 pixels from the
+   edge. It cannot be dragged. `Enter` opens **Edit dates** with its current dates.
+
+### Guardrails {#gantt-additions-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                       | A violation                                                    | Evidence                                                                                                            |
+| --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Without the new props and fields, markup and text do not change | An empty details element in each row                           | Unit: snapshot of the existing fixtures, before and after                                                           |
+| The editor, overlay and date pickers render in `portalTo`       | The calendar opens in `body` without a theme                   | Unit for the target; browser: computed style in a nested theme scope                                                |
+| Selection exists only with `selected` or `defaultSelected`      | `Space` selects in a chart with neither                        | Unit for the three cases, and that a removed task's ID stays                                                        |
+| A scale change keeps the date in place and focus on the row     | The timeline jumps to the start of `range`                     | Browser: all four scales, LTR and RTL, with a bar in view and without                                               |
+| Headers and bars agree at every scale                           | February 29 moves later labels by a day                        | Unit: offsets over a leap day, a year's end and a range that starts in the middle of a week                         |
+| Month and quarter bars never start a drag                       | A press moves a task by ten days                               | Browser: mouse and touch; each scale change during a drag, day to week too, requests nothing                        |
+| Text and connector name the same two edges                      | A finish-to-finish link drawn to the start                     | Unit: four types, lag, lead and none, with milestones and hidden, missing and invalid links                         |
+| Shading and working-day counts come from the same answers       | A worked Saturday is hatched, or a holiday loaded later is not | Unit: a Friday and Saturday weekend, a holiday, a worked Saturday, and a reactive holiday list that is filled later |
+| Progress is the share of the whole task                         | A clipped bar looks further along than it is                   | Unit: 0, 40, 100, −5, 140 and `NaN`, clipped at each end                                                            |
+| Baseline, progress and shading never take a press               | The baseline blocks the finish edge                            | Browser: drag from a point over each                                                                                |
+| `taskAttrs` cannot fake a state                                 | `data-selected` from the application marks a row               | Unit: dropped names, and a callback that throws                                                                     |
+| Every new state is told apart without color                     | Non-working days are only a tint                               | Visual: light, dark and forced colors. Axe in each scale                                                            |
+
+Manual screen reader checks of the longer row description are planned with the
+others for this component. None is recorded.
+
+### Compatibility and size {#gantt-additions-compatibility}
+
+- All props and fields are optional. As the
+  [room for later work](#compatibility-and-release-impact) said it would,
+  `GanttDependencyType` grows from one member to four. A `switch` that must cover every
+  member then no longer compiles. The Changeset says so.
+- An application that replaces `dependencyBefore` or `dependencyAfter` keeps its own
+  text, which may say "finishes" for each type. The guide tells it to read `dependency.type` before it supplies other types.
+- `progress` and `baseline` are read from the task record. A record that already has a
+  field with one of these names starts to show it, for example a `progress` of 0.4 as
+  "0% complete", and a type that extends `GanttTask` with another type for it no
+  longer compiles. The Changeset names both.
+- **Size.** `GhostGantt` measures 42.05 kB of its 44.50 kB budget today. These additions are estimated at 2 to 3 kB
+  gzip, and about 0.6 kB in the recipe. Each is its own change and is measured. The
+  package total must go up by the same amount, because it has almost no room.
+- **Build order.** `portalTo` and `defaultSelected`, then `timeScale`, then the
+  dependency types, `taskAttrs`, and the non-working days with progress and baseline,
+  which share the details text. None depends on another except in that last pair.
+- **On approval, these change above.** The [non-goals](#non-goals) "Other dependency
+  types", "Working calendars" (durations and snapping stay in calendar days) and "Zoom
+  levels" are narrowed to what is left out here. [Connectors](#gantt-dependencies)
+  join the edges that the type names. Each "only when `selected` is bound" gets "or
+  `defaultSelected` is supplied", and "never stores a copy" of `selected` holds only while it is
+  bound. The [row description](#gantt-semantics) starts with the details. The
+  [type test](#test-plan) for a single dependency type covers four.
+
+### Decisions for review {#gantt-additions-decisions}
+
+1. **D9: The chart still calculates no schedule.** Critical path, cascades, roll-ups
+   and resource conflicts stay out. Alternative: a planning engine in the chart,
+   which would need one calendar, one lag rule and one conflict policy for all
+   applications.
+2. **D10: Four scales, chosen by the application, and dragging in two of them.**
+   Alternative: dragging at every scale with coarser snapping, so that a drop at the
+   month scale moves a task by whole weeks. That changes what one gesture means.
+3. **D11: Lag is text.** Alternative: draw a gap for it, which suggests that the chart
+   checked the dates.
+4. **D12: One function for non-working days** and not a calendar object with weekends,
+   holidays and exceptions. `GhostCalendar` asks for unavailable dates in the same way.
+5. **D13: Details go into the row's description** and not its name, which people hear
+   on every arrow key.
