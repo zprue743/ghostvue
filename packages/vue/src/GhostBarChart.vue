@@ -51,6 +51,7 @@ import type {
   GhostBarChartProps,
   GhostBarChartSlots,
 } from './ghost-bar-chart'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
@@ -97,6 +98,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('barChart', () => props.messages)
+
 const emit = defineEmits<GhostBarChartEmits<TSeries, TPoint>>()
 
 defineSlots<GhostBarChartSlots<TSeries, TPoint>>()
@@ -111,7 +114,7 @@ const gridRef = useTemplateRef<HTMLElement>('grid')
 const readoutRef = useTemplateRef<HTMLElement>('readout')
 const emptyRef = useTemplateRef<HTMLElement>('empty')
 
-const text = computed(() => resolveBarChartMessages(props.messages))
+const text = computed(() => resolveBarChartMessages(configMessages.value))
 const vertical = computed(() => props.orientation === 'vertical')
 
 // ---- Data ------------------------------------------------------------------------------

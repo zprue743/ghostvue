@@ -7,6 +7,7 @@ import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
 
 import { asMeasured, percent, slotKey, type ChartIndex } from './chart-model'
 import { logGhostCode } from './dev-codes'
+import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostLineChartEmits,
   GhostLineChartProps,
@@ -99,6 +100,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('lineChart', () => props.messages)
+
 const emit = defineEmits<GhostLineChartEmits<TSeries, TPoint>>()
 
 defineSlots<GhostLineChartSlots<TSeries, TPoint>>()
@@ -114,7 +117,7 @@ const emptyRef = useTemplateRef<HTMLElement>('empty')
 const rootRef = useTemplateRef<HTMLElement>('root')
 const bandRef = useTemplateRef<HTMLElement>('band')
 
-const text = computed(() => resolveLineChartMessages(props.messages))
+const text = computed(() => resolveLineChartMessages(configMessages.value))
 
 // ---- Data ------------------------------------------------------------------------------
 

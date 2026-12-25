@@ -17,6 +17,7 @@ import {
   type GhostComboboxValue,
 } from './ghost-combobox'
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import { useGhostCombobox } from './use-ghost-combobox'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
 
@@ -77,6 +78,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('combobox', () => props.messages)
+
 const emit = defineEmits<{
   'update:modelValue': [value: GhostComboboxModelValue<Multiple>]
   'update:search': [value: string]
@@ -104,7 +107,7 @@ const combobox = useGhostCombobox({
   name: () => props.name,
   form: () => props.form,
   placeholder: () => props.placeholder,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   onValueChange: (value) => {
     // Sound narrowing: choosing an option writes an array with `multiple` and a
     // string or `undefined` without it, and a form reset writes the shape of the
