@@ -201,6 +201,10 @@ root that renders nothing or does not change cannot carry it. Parts below read
 it from there. This is why it sits on `GhostRadioGroup`, on
 `GhostSelectTrigger` and on `GhostTabsList`.
 
+When the parts it changes are siblings under a root that cannot carry it, each
+of them takes its own `size`, with the same default. They do not read it from
+each other, so an application that wants another size sets it on each.
+
 `block` is for controls that take their content width, such as buttons and
 select triggers. A control that already fills its container, such as
 `GhostTextarea`, does not need it.
