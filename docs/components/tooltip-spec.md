@@ -50,7 +50,7 @@ unresolvedQuestions: []
 
 **Status:** Approved for minimal `GhostTooltip` (GHO-79).
 
-> **Amendment (approved 2026-12-24, not yet implemented):** several triggers
+> **Amendment (approved 2026-12-24, implemented):** several triggers
 > may share one tooltip, which moves to the active one. See the
 > [Shared tooltip amendment](#shared-tooltip-amendment).
 

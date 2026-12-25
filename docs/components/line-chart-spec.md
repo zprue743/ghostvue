@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Amendment (approved 2026-12-23, not yet implemented):** an
+> **Amendment (approved 2026-12-23, implemented):** an
 > optional `referenceLines` prop draws horizontal lines at y values, such as
 > a limit, behind the series. They are not focusable, stay out of the legend
 > and point navigation, and are named once in the summary and the table
@@ -124,7 +124,7 @@ was charted.
   name but is not announced.
 - **Dual y axes, logarithmic scales, annotations, and thresholds.**
   Horizontal reference lines at a y value are supported through
-  `referenceLines` (approved, not yet implemented; see the
+  `referenceLines` (see the
   [Reference lines amendment](#line-chart-reference-lines-amendment)).
   Vertical reference lines, shaded bands or ranges, per-point annotations, and
   threshold behavior (recoloring or flagging values above or below a line)
@@ -353,7 +353,7 @@ types without casts. `messages` members receive the base types.
 | `xLabel`          | `string`                                                                                 | —                             | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                         |
 | `yLabel`          | `string`                                                                                 | —                             | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                             |
 | `yDomain`         | `readonly [number, number]`                                                              | automatic                     | Fixed y range. Automatic: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale ([L11](#line-chart-decisions)). |
-| `formatValue`     | `(value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string` | `Intl.NumberFormat(locale)`   | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks.                                                                                   |
+| `formatValue`     | `(value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string` | `Intl.NumberFormat(locale)`   | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks and reference lines.                                                               |
 | `locale`          | `string`                                                                                 | `'en-US'`                     | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                  |
 | `dir`             | `'ltr' \| 'rtl'`                                                                         | `undefined`                   | Plot and arrow direction ([RTL](#line-chart-rtl)). When omitted, read from the root's computed `direction` in the browser.                                            |
 | `activatable`     | `boolean \| ((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean)`   | `false`                       | Which measured values can be activated. Missing observations never are.                                                                                               |
@@ -743,12 +743,13 @@ have no listeners.
   ([Focus behavior](#line-chart-focus)).
 - **Styling hooks.** `data-part` values: `root`, `legend`, `legend-item`,
   `legend-sample`, `summary`, `plot`, `drawing` (the `<svg>`), `axis-x`,
-  `axis-y`, `axis-title`, `tick`, `gridline`, `baseline`, `series`, `line`,
-  `marker`, `guide`, `direct-label`, `grid`, `row`, `cell`, `readout-band`, `readout`,
+  `axis-y`, `axis-title`, `tick`, `gridline`, `baseline`, `reference-line`,
+  `reference-label`, `series`, `line`, `marker`, `guide`, `direct-label`, `grid`, `row`, `cell`, `readout-band`, `readout`,
   `readout-heading`, `readout-row`, `status`, `table-toggle`, `table`,
-  `table-button`, `empty`. State attributes: `data-layout="wide|narrow"` and
+  `caption-reference-lines`, `table-button`, `empty`. State attributes: `data-layout="wide|narrow"` and
   `data-dir` on the root; `data-series-index`, `data-marker`, `data-dash` on
-  `series`, `legend-item`, `readout-row` and `direct-label`; `data-missing`,
+  `series`, `legend-item`, `readout-row` and `direct-label`;
+  `data-reference-index` on `reference-line` and `reference-label`; `data-missing`,
   `data-activatable`, `data-opened`, `data-inspected`, `data-focus-visible`
   on `cell`; `data-activatable`, `data-isolated`, `data-clipped` on `marker`;
   `data-press-activates` on `grid`; `data-side` on `readout`; `data-open` on
@@ -1443,8 +1444,10 @@ approval of any implementation.
   that colors series or axis text another way sets them to `CanvasText`
   under forced colors, as the examples do. Every series then resolves to the
   same system color, so the markers and dashes carry the distinction there.
-  (Corrected 2026-12-24, pending maintainer approval: this said every series
-  resolves to the same system color whether or not a stylesheet colors it.
+  (Corrected 2026-12-24 in
+  [PR #1026](https://github.com/zprue743/ghostvue/pull/1026), approved that day
+  on behalf of @zprue743 under the maintainer's delegation for 0.8.0: this
+  said every series resolves to the same system color whether or not a stylesheet colors it.
   A Chromium check with `forcedColors: 'active'` showed that series and tick
   colors set by a stylesheet are kept.) In print, strokes and
   markers are foreground and print without background graphics. Only the focus
@@ -1516,9 +1519,9 @@ series colors after release would change every themed chart that imports it.
 > **Approved by @zprue743 on 2026-12-23.** The amendment text merged in
 > [PR #951](https://github.com/zprue743/ghostvue/pull/951), after an independent
 > review, is accepted as written, including the proposed answers to the review
-> questions. **Not yet implemented**: until it ships, the chart has no
-> `referenceLines` prop. This is design approval only: it assigns no
-> implementation release and is not merge approval of any implementation.
+> questions. **Implemented**: `referenceLines` ships in `@ghostvue/vue` with a
+> minor Changeset. This is design approval only: it assigns no implementation
+> release and is not merge approval of any implementation.
 >
 > The amendment adds a small `referenceLines` prop of `{ value, label }`
 > entries for horizontal lines on the y axis only. They are drawn behind the
