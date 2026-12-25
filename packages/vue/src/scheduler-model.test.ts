@@ -31,6 +31,7 @@ import {
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  startsOutsideRange,
   usesTwentyFourHourClock,
   wallClockInstants,
 } from './scheduler-model'
@@ -920,6 +921,34 @@ describe('scheduler model', () => {
       )
     })
 
+    it('names the start of a draft outside the range, with its date', () => {
+      const note = (start: ZonedDateTime, f: ReturnType<typeof format>) =>
+        defaultSchedulerMessages.draftOutsideRange(
+          { start, end: start.add({ hours: 1 }) },
+          f,
+        )
+      const overnight = {
+        start: june8('18:00'),
+        end: chicago('2027-06-09T06:00', '-05:00'),
+      }
+      const late = chicago('2027-06-09T22:15', '-05:00')
+      expect(note(late, format(overnight))).toBe(
+        'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.',
+      )
+      expect(note(chicago('2027-11-07T01:30', '-06:00'), format())).toBe(
+        'Starts Sunday, November 7 at 1:30 AM (UTC-6, second), outside the times shown.',
+      )
+      const british = createSchedulerFormat({
+        locale: 'en-GB',
+        timeZone: CHICAGO,
+        messages: resolveSchedulerMessages(undefined, 'en-GB'),
+        range: overnight,
+      })
+      expect(note(late, british)).toMatch(
+        /^Starts Wednesday,? 9 June at 22:15, outside the times shown\.$/,
+      )
+    })
+
     it.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
       'computes identical layout and text with TZ=%s',
       (tz) => {
@@ -1158,6 +1187,32 @@ describe('scheduler model', () => {
         )
       },
     )
+  })
+
+  describe('starts outside the range', () => {
+    const overnight = {
+      start: june8('18:00'),
+      end: chicago('2027-06-09T06:00', '-05:00'),
+    }
+
+    it('is outside before the start and from the exclusive end', () => {
+      const layout = layoutSchedule([], overnight, CHICAGO)
+      const outside = (value: ZonedDateTime) =>
+        startsOutsideRange(layout, ms(value))
+      expect(outside(june8('17:59'))).toBe(true)
+      expect(outside(june8('18:00'))).toBe(false)
+      expect(outside(chicago('2027-06-09T05:59', '-05:00'))).toBe(false)
+      expect(outside(chicago('2027-06-09T06:00', '-05:00'))).toBe(true)
+      // The same instants written in UTC give the same answers.
+      expect(outside(zoned('2027-06-08T23:00+00:00[UTC]'))).toBe(false)
+      expect(outside(zoned('2027-06-09T11:00+00:00[UTC]'))).toBe(true)
+    })
+
+    it('is never outside an invalid range', () => {
+      const inverted = { start: overnight.end, end: overnight.start }
+      const layout = layoutSchedule([], inverted, CHICAGO)
+      expect(startsOutsideRange(layout, ms(june8('12:00')))).toBe(false)
+    })
   })
 
   describe('requests, outcomes, recovery and selection', () => {

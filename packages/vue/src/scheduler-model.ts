@@ -496,6 +496,10 @@ export const defaultSchedulerMessages: SchedulerMessages = {
     return `Ends ${format.time(proposed.end)}${endDate}. ${duration}.`
   },
   draftOverlaps: (titles) => `Overlaps ${joinTitles(titles)}.`,
+  draftOutsideRange: (proposed, format) =>
+    `Starts ${format.date(proposed.start)} at ${format.time(
+      proposed.start,
+    )}, outside the times shown.`,
   save: 'Save',
   cancel: 'Cancel',
   close: 'Close',
@@ -1009,6 +1013,21 @@ export function overlapsWith<TEvent extends SchedulerEvent>(
     }
   }
   return titles
+}
+
+/**
+ * Whether a proposed start is outside the visible range (spec "When the note
+ * appears"): before it, or at or after its exclusive end. The proposed end
+ * does not count, so a clipped proposal whose start is outside is outside.
+ * `false` for an invalid range, which shows no times to be outside of.
+ */
+export function startsOutsideRange(
+  layout: SchedulerLayout<SchedulerEvent>,
+  startMs: number,
+): boolean {
+  return (
+    layout.validRange && (startMs < layout.startMs || startMs >= layout.endMs)
+  )
 }
 
 /** An aria-hidden axis mark at an instant (spec "Axis"). */

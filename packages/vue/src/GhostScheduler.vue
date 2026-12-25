@@ -149,6 +149,8 @@ const scheduler = useSchedulerController<TEvent>({
     const state = fieldElement('date')?.dataset['schedulerDateState']
     return state === 'unreadable' || state === 'unconfirmed'
   },
+  calendarOpen: () =>
+    fieldElement('date')?.dataset['schedulerDateOpen'] !== undefined,
 })
 
 const text = scheduler.messages
@@ -311,6 +313,9 @@ const editorCurrentId = computed(() => `${baseId.value}-editor-current`)
 const editorZoneId = computed(() => `${baseId.value}-editor-zone`)
 const endsAtId = computed(() => `${baseId.value}-ends-at`)
 const draftOverlapsId = computed(() => `${baseId.value}-draft-overlaps`)
+const draftOutsideRangeId = computed(
+  () => `${baseId.value}-draft-outside-range`,
+)
 const rejectionId = computed(() => `${baseId.value}-rejection`)
 const occurrenceLabelId = computed(() => `${baseId.value}-occurrence-label`)
 
@@ -328,6 +333,8 @@ const saveDescribedBy = computed(() => {
   const ids: string[] = []
   if (endsAtText.value !== undefined) ids.push(endsAtId.value)
   if (draftOverlapsText.value !== undefined) ids.push(draftOverlapsId.value)
+  if (scheduler.draftNote.value !== undefined)
+    ids.push(draftOutsideRangeId.value)
   if (scheduler.editor.value?.error !== undefined) ids.push(rejectionId.value)
   return ids.length > 0 ? ids.join(' ') : undefined
 })
@@ -503,6 +510,23 @@ function onEditorSubmit(event: Event): void {
   event.preventDefault()
   if (pendingOpen.value) return
   void requestSave()
+}
+
+/*
+ * A press on Save or Cancel leaves focus in the field. Losing it on the press
+ * would commit the draft, and a note that appears above the buttons moves
+ * them out from under the pointer, so the release would miss and the click
+ * be lost. The click commits the field instead, by moving focus to Save
+ * before the form submits. `detail` is 0 for the click a browser dispatches
+ * on Save for `Enter` in a field, which keeps focus where it is.
+ */
+function onActionMousedown(event: MouseEvent): void {
+  event.preventDefault()
+}
+function onSaveClick(event: MouseEvent): void {
+  if (event.detail > 0 && event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus()
+  }
 }
 
 /*
@@ -1092,6 +1116,15 @@ defineExpose<SchedulerExposed>({
             <template #message>{{ draftOverlapsText }}</template>
           </GhostInlineAlert>
           <GhostInlineAlert
+            v-if="scheduler.draftNote.value !== undefined"
+            :id="draftOutsideRangeId"
+            announce="off"
+            data-tone="warning"
+            data-scheduler-part="draft-outside-range"
+          >
+            <template #message>{{ scheduler.draftNote.value }}</template>
+          </GhostInlineAlert>
+          <GhostInlineAlert
             v-if="scheduler.editor.value.error !== undefined"
             :id="rejectionId"
             announce="off"
@@ -1105,12 +1138,15 @@ defineExpose<SchedulerExposed>({
             :loading="pendingOpen"
             :aria-describedby="saveDescribedBy"
             data-scheduler-part="save"
+            @mousedown="onActionMousedown"
+            @click="onSaveClick"
             >{{ pendingOpen ? text.pending : text.save }}</GhostButton
           >
           <GhostButton
             type="button"
             data-scheduler-part="cancel"
             data-tone="neutral"
+            @mousedown="onActionMousedown"
             @click="scheduler.dismissEditor()"
             >{{ pendingOpen ? text.close : text.cancel }}</GhostButton
           >

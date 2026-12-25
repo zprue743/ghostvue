@@ -233,6 +233,14 @@ export interface SchedulerMessages {
   endsAt: (proposed: SchedulerInterval, format: SchedulerFormat) => string
   /** Overlap note for the draft. "Overlaps Design review." Never blocks. */
   draftOverlaps: (titles: readonly string[]) => string
+  /**
+   * Note under the fields while the draft starts outside `range`. Never
+   * blocks. "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."
+   */
+  draftOutsideRange: (
+    proposed: SchedulerInterval,
+    format: SchedulerFormat,
+  ) => string
   /** Button. "Save" */
   save: string
   /** Button. "Cancel" */

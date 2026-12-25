@@ -9,6 +9,7 @@ import {
   type SchedulerEventId,
   type SchedulerEventSlotProps,
   type SchedulerExposed,
+  type SchedulerFormat,
   type SchedulerInterval,
   type SchedulerMessages,
   type SchedulerOutcome,
@@ -67,11 +68,23 @@ const messages: Partial<SchedulerMessages> = {
   duration: (hours, minutes) => `${String(hours)} h ${String(minutes)} min`,
 }
 
+/* draftOutsideRange is a member, and overriding it stays optional. */
+const outside: SchedulerMessages['draftOutsideRange'] = (
+  proposed: SchedulerInterval,
+  format: SchedulerFormat,
+): string => format.time(proposed.start)
+const withNote: Partial<SchedulerMessages> = {
+  ...messages,
+  draftOutsideRange: outside,
+}
+// @ts-expect-error A complete message object needs the member.
+const incomplete: Pick<SchedulerMessages, 'draftOutsideRange'> = {}
+
 function onEvent(props: SchedulerEventSlotProps<Appointment>): string {
   return `${props.event.room} ${String(props.pending)} ${props.rescheduleError ?? ''}`
 }
 
-markUsed(reason, missingMessage, badSnap, onEvent, () => {
+markUsed(reason, missingMessage, badSnap, withNote, incomplete, onEvent, () => {
   const focused: boolean | undefined = scheduler.value?.focusEvent('workshop')
   const opened: boolean | undefined =
     scheduler.value?.openReschedule('workshop')

@@ -21,6 +21,7 @@ import {
 type ExampleId =
   | 'scheduler/team-calendar'
   | 'scheduler/clock-change-week'
+  | 'scheduler/overnight-shift'
   | 'scheduler/read-only-day'
 
 async function openExample(
@@ -43,6 +44,8 @@ const saveButton = (page: Page) =>
   editor(page).locator('[data-scheduler-part="save"]')
 const cancelButton = (page: Page) =>
   editor(page).locator('[data-scheduler-part="cancel"]')
+const outsideNote = (page: Page) =>
+  editor(page).locator('[data-scheduler-part="draft-outside-range"]')
 const editorStatus = (page: Page) =>
   editor(page).locator('[data-part="status"]')
 const rootStatus = (scope: Locator) =>
@@ -296,6 +299,151 @@ test.describe('GhostScheduler @component:GhostScheduler', () => {
     ).toContainText(late)
     await page.keyboard.press('Escape')
     await expect(row(grid, 'workshop')).toBeFocused()
+  })
+
+  test('overnight range: a draft outside the times shown is noted, never blocked', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/overnight-shift',
+    )
+    const grid = preview.getByRole('grid', { name: 'Overnight shift' })
+    await expect(grid).toBeVisible()
+    await row(grid, 'batch').focus()
+    await page.keyboard.press('Shift+Tab')
+    await expect(row(grid, 'batch')).not.toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(row(grid, 'batch')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toHaveAccessibleName('Reschedule Batch run')
+    await expect(dateField(page)).toBeFocused()
+    await expect(dateField(page)).toHaveValue('2027-06-09')
+    await expect(outsideNote(page)).toHaveCount(0)
+
+    // Only the time changes, so the draft keeps the next morning's date.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(timeField(page)).toBeFocused()
+    await replaceText(page, '10:15 PM')
+    await expect(outsideNote(page)).toHaveCount(0)
+    await page.keyboard.press('Tab')
+    await expect(saveButton(page)).toBeFocused()
+    const late =
+      'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.'
+    await expect(outsideNote(page)).toBeVisible()
+    await expect(outsideNote(page)).toContainText(late)
+    await expect(outsideNote(page)).toHaveAttribute('data-tone', 'warning')
+    await expect(saveButton(page)).toHaveAccessibleDescription(
+      `Ends 11:15 PM. 1 hour. ${late}`,
+    )
+    await expect(editorStatus(page)).toHaveText(late)
+    await expect(dateField(page)).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(timeField(page)).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(saveButton(page)).toHaveText('Save')
+    await expectNoAxeViolations(page, { include: '[role="dialog"]' })
+
+    // Fixing the date clears the note and its status text.
+    await page.keyboard.press('Shift+Tab')
+    await expect(timeField(page)).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Shift+Tab')
+    await expect(dateField(page)).toBeFocused()
+    await replaceText(page, '2027-06-08')
+    await page.keyboard.press('Tab')
+    await expect(outsideNote(page)).toHaveCount(0)
+    await expect(editorStatus(page)).toHaveText('')
+    await page.keyboard.press('Tab')
+    await expect(timeField(page)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(saveButton(page)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(saveButton(page)).toHaveText('Rescheduling…')
+    await expect(editor(page)).toHaveCount(0)
+    await expect(row(grid, 'batch')).toBeFocused()
+    await expect(row(grid, 'batch')).toContainText('10:15 PM')
+    await expect(rootStatus(preview)).toHaveText(
+      /^Batch run moved to .*10:15 PM/,
+    )
+
+    // Enter in the field commits and saves in one keystroke; nothing blocks
+    // it, and the pending editor shows and announces the note.
+    await page.keyboard.press('Enter')
+    await expect(dateField(page)).toHaveValue('2027-06-08')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await expect(timeField(page)).toBeFocused()
+    await replaceText(page, '5:00 PM')
+    await page.keyboard.press('Enter')
+    const early = 'Starts Tuesday, June 8 at 5:00 PM, outside the times shown.'
+    await expect(saveButton(page)).toHaveText('Rescheduling…')
+    await expect(outsideNote(page)).toContainText(early)
+    await expect(editorStatus(page)).toHaveText(early)
+    await expect(editor(page)).toHaveCount(0)
+    await expect(rootStatus(preview)).toHaveText(
+      'Batch run moved. It is no longer shown.',
+    )
+    await expect(row(grid, 'handover')).toBeFocused()
+  })
+
+  test('a mouse press on Save or Cancel straight from Start time is not lost to the note that the field shows', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/overnight-shift',
+    )
+    await row(preview, 'batch').focus()
+    await page.keyboard.press('Enter')
+    await timeField(page).focus()
+    await replaceText(page, '10:15 PM')
+    // A held press: anything the press renders is laid out before release.
+    const press = async (button: Locator) => {
+      const box = await button.boundingBox()
+      if (!box) throw new Error('The button has no box')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => requestAnimationFrame(resolve))
+          }),
+      )
+      await page.mouse.up()
+    }
+    await press(cancelButton(page))
+    await expect(editor(page)).toHaveCount(0)
+    await expect(row(preview, 'batch')).toBeFocused()
+
+    await page.keyboard.press('Enter')
+    await timeField(page).focus()
+    await replaceText(page, '10:15 PM')
+    await press(saveButton(page))
+    await expect(saveButton(page)).toHaveText('Rescheduling…')
+    await expect(saveButton(page)).toBeFocused()
+    await expect(outsideNote(page)).toContainText(
+      'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.',
+    )
+    await expect(editor(page)).toHaveCount(0)
+    await expect(rootStatus(preview)).toHaveText(
+      'Batch run moved. It is no longer shown.',
+    )
+
+    // Text typed in the Date field is committed by the click too.
+    await openExample(page, playgroundUrl, 'scheduler/overnight-shift')
+    await row(preview, 'batch').focus()
+    await page.keyboard.press('Enter')
+    await expect(dateField(page)).toBeFocused()
+    await replaceText(page, '2027-06-10')
+    await press(saveButton(page))
+    await expect(saveButton(page)).toHaveText('Rescheduling…')
+    await expect(outsideNote(page)).toContainText(
+      'Starts Thursday, June 10 at 1:15 AM, outside the times shown.',
+    )
   })
 
   test('Space and the Select toggle select by ID in the playground reference; arrows never change selection', async ({
