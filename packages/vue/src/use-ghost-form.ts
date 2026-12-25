@@ -538,7 +538,7 @@ export function useGhostForm<
     mountedCount: number
     stop: WatchStopHandle
     baseline: unknown
-    /** The value the app's errors are about; another one answers them. */
+    /** The value last compared with; another one answers the app's errors. */
     judged: unknown
   }
 
@@ -551,14 +551,22 @@ export function useGhostForm<
     }
   }
 
-  function onPathValueChanged(path: string, isJudged: boolean): void {
+  /** Lets an edit answer the app's errors on its path and on those above it. */
+  function answerAppErrors(path: string, tracker: PathTracker): void {
+    const value = readTrackedPathValue(
+      toValue(options.values),
+      tracker.segments,
+    )
+    if (!hasTrackedPathChanged(value, tracker.judged)) return
+    tracker.judged = value
+    for (const [key, error] of appErrors.value) {
+      if (path === key || path.startsWith(`${key}.`)) error.isAnswered = true
+    }
+  }
+
+  function onPathValueChanged(path: string): void {
     if (isResetting() || isUnmounted) {
       return
-    }
-    if (!isJudged) {
-      for (const [key, error] of appErrors.value) {
-        if (path === key || path.startsWith(`${key}.`)) error.isAnswered = true
-      }
     }
     if (!dirtyPaths.value.has(path)) {
       const next = new Set(dirtyPaths.value)
@@ -604,9 +612,8 @@ export function useGhostForm<
         if (!hasTrackedPathChanged(next, prev)) {
           return
         }
-        const isJudged = !hasTrackedPathChanged(next, tracker.judged)
-        tracker.judged = next
-        onPathValueChanged(path, isJudged)
+        answerAppErrors(path, tracker)
+        onPathValueChanged(path)
       },
     )
     const tracker: PathTracker = {
@@ -669,6 +676,9 @@ export function useGhostForm<
 
   /** Replaces every error at `key` ('' for the form) with the app's own. */
   function setAppError(key: string, messages: readonly string[]): void {
+    // An edit made just before this answers earlier errors, not this one. Its
+    // watcher has yet to run.
+    for (const [path, tracker] of pathTrackers) answerAppErrors(path, tracker)
     schemaErrors.value = partitionIssues(
       schemaErrors.value.allIssues.filter(
         (issue) => (resolveIssuePath(issue) ?? '') !== key,
@@ -682,15 +692,6 @@ export function useGhostForm<
         issues: messages.map((message) => ({ message, ...path })),
         isAnswered: false,
       })
-      // The watcher of an edit made just before this has yet to run.
-      for (const [tracked, tracker] of pathTrackers) {
-        if (tracked === key || tracked.startsWith(`${key}.`)) {
-          tracker.judged = readTrackedPathValue(
-            toValue(options.values),
-            tracker.segments,
-          )
-        }
-      }
     }
     appErrors.value = next
   }

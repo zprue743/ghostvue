@@ -1191,6 +1191,20 @@ describe('useGhostForm', () => {
       wrapper.unmount()
     })
 
+    it('is answered by an edit made before an error above it is set', async () => {
+      const { form, wrapper, values } = mountAccount()
+      await form.submit()
+      form.setFieldErrors('guests.0.name', ['Unknown guest.'])
+      const [guest] = values.guests
+      if (guest) guest.name = 'Edsger'
+      form.setFieldErrors('guests', ['A guest is already registered.'])
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({
+        guests: ['A guest is already registered.'],
+      })
+      wrapper.unmount()
+    })
+
     it('is answered by a change below its path', async () => {
       const { form, wrapper, values } = mountAccount()
       await form.submit()
