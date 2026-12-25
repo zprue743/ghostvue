@@ -354,6 +354,12 @@ describe('segments and cells', () => {
     ).toBe(false)
   })
 
+  it('marks a small value outside a very wide fixed domain', () => {
+    const { segments } = chart([[-1, 5]], { domain: [0, 1e12] })
+    expect(segments[0]?.[0]).toMatchObject({ length: 0, clipped: true })
+    expect(segments[1]?.[0]?.clipped).toBe(false)
+  })
+
   it('draws segments and marks', () => {
     const { frame, segments, stacks } = chart(findings)
     const medium = segments[0]?.[2]

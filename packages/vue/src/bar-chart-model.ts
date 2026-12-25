@@ -448,8 +448,10 @@ export function layoutSegments(
   stacks: readonly BarChartStack[],
 ): BarChartSegments {
   const [low, high] = frame.domain
-  // Stack ends are rounded, so one can sit a hair past the value it stands for.
-  const tolerance = (high - low) * 1e-9
+  // A rounded stack end can sit a hair past the domain end it stands for. The
+  // rounding is relative to that end, not to the width of the domain.
+  const highest = high + Math.abs(high) * 1e-11
+  const lowest = low - Math.abs(low) * 1e-11
   const cellThickness = Math.max(CELL_BOX, frame.thickness)
   return stacks.map((stack, pointIndex) => {
     const spans = stack.segments.map((segment) => {
@@ -487,8 +489,8 @@ export function layoutSegments(
         drawnLength: length - gap,
         clipped:
           segment.from !== segment.to &&
-          (Math.max(segment.from, segment.to) > high + tolerance ||
-            Math.min(segment.from, segment.to) < low - tolerance),
+          (Math.max(segment.from, segment.to) > highest ||
+            Math.min(segment.from, segment.to) < lowest),
         cell: {
           valueStart: Math.max(
             0,
