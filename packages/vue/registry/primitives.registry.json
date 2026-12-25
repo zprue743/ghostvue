@@ -80,7 +80,8 @@
     "tag",
     "color-swatch",
     "rating",
-    "editable"
+    "editable",
+    "transfer"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -426,7 +427,8 @@
     "ghost-tag.css",
     "ghost-color-swatch.css",
     "ghost-rating.css",
-    "ghost-editable.css"
+    "ghost-editable.css",
+    "ghost-transfer.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

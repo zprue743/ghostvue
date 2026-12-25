@@ -1,0 +1,329 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostTransfer",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Assigns items by moving them between two visible lists, such as available and granted permissions. Marks, filters and focus survive a move, a screen reader hears its result, and the target values work with v-model and native forms. Name it with aria-label or aria-labelledby.",
+  "summary": "Two lists that assign items by moving them.",
+  "props": [
+    {
+      "name": "defaultValue",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Initial uncontrolled values and form reset baseline. Copied at setup.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables lists, filters and buttons. Nothing is submitted.",
+      "deprecated": false
+    },
+    {
+      "name": "filter",
+      "type": "((item: TItem, query: string) => boolean)",
+      "required": false,
+      "description": "Matching rule. Defaults to labels that contain the query, ignoring case.",
+      "deprecated": false
+    },
+    {
+      "name": "filterable",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Shows a filter field above each list.",
+      "deprecated": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "required": false,
+      "description": "Id of an external form.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Marks the target list as invalid.",
+      "deprecated": false
+    },
+    {
+      "name": "items",
+      "type": "readonly TItem[]",
+      "required": true,
+      "description": "Every item of both lists, in the order they are shown.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostTransferMessages>",
+      "required": false,
+      "description": "Text overrides.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Controlled values in the target list.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Submits one entry per target value under this form field name.",
+      "deprecated": false
+    },
+    {
+      "name": "sourceLabel",
+      "type": "string",
+      "required": true,
+      "description": "Visible heading and accessible name of the source list.",
+      "deprecated": false
+    },
+    {
+      "name": "targetLabel",
+      "type": "string",
+      "required": true,
+      "description": "Visible heading and accessible name of the target list.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "readonly string[]",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "item",
+      "props": [],
+      "description": "Content of an option. Must not contain links, buttons or other controls."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the source list, or the target list when the source is empty."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The group around both lists."
+      },
+      {
+        "name": "source",
+        "description": "The available items: heading, count, filter and list."
+      },
+      {
+        "name": "target",
+        "description": "The assigned items, built like source."
+      },
+      {
+        "name": "heading",
+        "description": "Visible name of a list."
+      },
+      {
+        "name": "count",
+        "description": "How many items of a list are marked."
+      },
+      {
+        "name": "filter",
+        "description": "The filter field. Absent without filterable."
+      },
+      {
+        "name": "list",
+        "description": "Box around a GhostListbox and its empty text."
+      },
+      {
+        "name": "item",
+        "description": "Content of one option."
+      },
+      {
+        "name": "empty",
+        "description": "Text of a list that shows no items."
+      },
+      {
+        "name": "actions",
+        "description": "Box around the two move buttons."
+      },
+      {
+        "name": "add",
+        "description": "GhostButton that moves marked items into the target list."
+      },
+      {
+        "name": "remove",
+        "description": "GhostButton that moves marked items out of the target list."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "The transfer is disabled, by its prop or by a fieldset around it."
+      },
+      {
+        "name": "data-invalid",
+        "values": [],
+        "description": "The invalid prop is set."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+    "keyboard": {
+      "Tab": "Next stop: source list, Add, Remove, target list. With filterable, each filter comes before its list.",
+      "Shift+Tab": "Previous stop.",
+      "ArrowDown": "In a list, focuses the next item.",
+      "ArrowUp": "In a list, focuses the previous item.",
+      "Home": "In a list, focuses the first item.",
+      "End": "In a list, focuses the last item.",
+      "Space": "In a list, marks or unmarks the focused item. On a button, moves the marked items.",
+      "Shift+ArrowDown": "In a list, focuses the next item and toggles its mark. Shift+ArrowUp does the same upwards.",
+      "Control+A": "In a list, marks every visible item, or unmarks them. Meta+A on macOS.",
+      "Enter": "In a list, moves the marked items, or the focused item when none is marked. On a button, moves the marked items. In a filter it does nothing and never submits a form.",
+      "Escape": "Clears a filter that has text."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › Tab stops once per list, button and filter @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › Tab stops once per list, button and filter @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › the move buttons work with the keyboard and keep focus @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Shift+ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Control+A": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › marks move both ways with Enter, and the form submits the result @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › the move buttons work with the keyboard and keep focus @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › a filter limits what moves, and Escape clears it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-transfer.spec.ts",
+              "title": "GhostTransfer @component:GhostTransfer › a filter limits what moves, and Escape clears it @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "transfer/headless"
+  ],
+  "spec": {
+    "path": "docs/components/transfer-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

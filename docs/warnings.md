@@ -979,3 +979,11 @@ GhostRating shows no score for the value {value}, because a person can only choo
 
 Related: [./components/rating.md#show-an-average](./components/rating.md#show-an-average)
 
+## GHOST194
+
+**Warning:** Repeated GhostTransfer item value
+
+GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.
+
+Related: [./components/transfer.md#items](./components/transfer.md#items)
+

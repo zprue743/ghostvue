@@ -864,6 +864,13 @@ export const ghostCodes = {
       'GhostRating shows no score for the value {value}, because a person can only choose whole steps from 1 to {max}. To show an average such as 3.5, set readonly, and use a second GhostRating to collect a new score. Pass null when there is no score yet.',
     relatedDocs: './components/rating.md#show-an-average',
   },
+  GHOST194: {
+    level: 'warn',
+    title: 'Repeated GhostTransfer item value',
+    message:
+      'GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.',
+    relatedDocs: './components/transfer.md#items',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

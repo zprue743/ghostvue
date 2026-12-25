@@ -574,6 +574,11 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="trigger"]'),
     enter('.ghost-editable [data-part="input"]', ''),
   ],
+  /* Taking the only report out leaves an empty list with its text. */
+  'transfer/form': [
+    click('[data-part="target"] [role="option"]'),
+    click('[data-part="remove"]'),
+  ],
   /*
    * Charting an empty response stands in for a source that returned nothing,
    * so the line chart shows its empty state.
