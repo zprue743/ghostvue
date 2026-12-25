@@ -38,15 +38,15 @@ export function useMenuFloating(
           ? active
           : null
       },
-      onFit(element, height) {
-        // Measured without the cap, which would hide how tall the items are.
-        // Lifting it resets the scroll position, so put that back.
-        const { scrollTop } = element
+      onMeasure(element) {
         element.dataset['overflow'] = 'none'
+      },
+      onFit(element, height) {
         if (element.offsetHeight > height) {
           element.dataset['overflow'] = 'vertical'
         }
-        if (scrollTop > 0) element.scrollTop = scrollTop
+      },
+      onFitted(element) {
         level().clips.value = getComputedStyle(element).overflowY !== 'visible'
       },
       onCleanup(element) {

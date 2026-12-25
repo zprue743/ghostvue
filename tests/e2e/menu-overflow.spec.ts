@@ -222,6 +222,40 @@ test.describe('long menus and combobox lists', () => {
     })
   }
 
+  for (const kind of ['dropdown', 'combobox'] as const) {
+    test(`${kind} moves back to the side where all of it fits`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      // Capped above its trigger, then given room for the whole of it there.
+      // At its capped height it would also fit below.
+      await openPage(page, playgroundUrl, `kind=${kind}&top=1200&count=14`)
+      const { content, trigger } = parts(page)
+      await page.setViewportSize({ width: 1000, height: 300 })
+      const place = (y: number) =>
+        page.evaluate((offset) => {
+          window.scrollTo(0, 1200 - offset)
+        }, y)
+      await place(210)
+      await openMenu(page, kind)
+      await expect
+        .poll(async () => (await box(content)).bottom)
+        .toBeLessThanOrEqual((await box(trigger)).y + 0.5)
+
+      await page.setViewportSize({ width: 1000, height: 1000 })
+      await place(700)
+      await expect(async () => {
+        const list = await box(content)
+        expect(list.bottom).toBeLessThanOrEqual((await box(trigger)).y + 0.5)
+        expect(
+          await content.evaluate(
+            (node) => node.scrollHeight - node.clientHeight,
+          ),
+        ).toBe(0)
+      }).toPass({ timeout: 3000 })
+    })
+  }
+
   test('a press on a half-clipped item activates that item', async ({
     page,
     playgroundUrl,

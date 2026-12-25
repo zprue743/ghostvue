@@ -36,7 +36,7 @@
   "@ghostvue/vue:GhostCollapsibleContent": 1800,
   "@ghostvue/vue:GhostCollapsibleTrigger": 1400,
   "@ghostvue/vue:GhostCombobox": 4900,
-  "@ghostvue/vue:GhostComboboxContent": 12200,
+  "@ghostvue/vue:GhostComboboxContent": 12500,
   "@ghostvue/vue:GhostComboboxEmpty": 500,
   "@ghostvue/vue:GhostComboboxGroup": 600,
   "@ghostvue/vue:GhostComboboxInput": 1900,

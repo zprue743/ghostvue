@@ -105,7 +105,8 @@ export function useFloating(
 }
 
 export interface AdditionalFloatingMiddleware {
-  create(isCurrent: () => boolean): Middleware
+  /** Called before each measurement of `floating`. */
+  create(isCurrent: () => boolean, floating: HTMLElement): Middleware
   cleanup(element: HTMLElement): void
 }
 
@@ -171,7 +172,10 @@ export function useFloatingWithMiddleware(
           )
           if (additional) {
             middleware.push(
-              additional.create(() => !cancelled && callId === latestCallId),
+              additional.create(
+                () => !cancelled && callId === latestCallId,
+                floatingEl,
+              ),
             )
           }
           const result = await computePosition(anchorEl, floatingEl, {
