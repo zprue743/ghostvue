@@ -973,3 +973,27 @@ GhostMeter cannot use its input: {problems}. Without a usable value, min and max
 
 Related: [./components/meter.md#missing-values](./components/meter.md#missing-values)
 
+## GHOST212
+
+**Warning:** GhostAvatarGroup without an accessible name
+
+GhostAvatarGroup has no accessible name, so its list of people is announced without what they belong to. Pass aria-labelledby with the id of a visible heading, or aria-label.
+
+Related: [./components/avatar-group.md#accessibility](./components/avatar-group.md#accessibility)
+
+## GHOST213
+
+**Warning:** GhostAvatarGroup max cannot be used
+
+GhostAvatarGroup max is {max}, which is not a count, so every avatar is shown. Pass 0 or a positive number, or omit max to show everyone.
+
+Related: [./components/avatar-group.md#project-members](./components/avatar-group.md#project-members)
+
+## GHOST214
+
+**Warning:** Duplicate GhostAvatarGroup item id
+
+GhostAvatarGroup has more than one item with the id "{id}". Give every person a unique, stable id; with duplicates, an avatar can show the wrong person after the list changes.
+
+Related: [./components/avatar-group.md#project-members](./components/avatar-group.md#project-members)
+

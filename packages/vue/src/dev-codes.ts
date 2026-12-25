@@ -858,6 +858,27 @@ export const ghostCodes = {
       'GhostMeter cannot use its input: {problems}. Without a usable value, min and max it renders an empty track that assistive technology skips; a threshold is ignored. When a measurement can be missing, render your own text instead of the meter.',
     relatedDocs: './components/meter.md#missing-values',
   },
+  GHOST212: {
+    level: 'warn',
+    title: 'GhostAvatarGroup without an accessible name',
+    message:
+      'GhostAvatarGroup has no accessible name, so its list of people is announced without what they belong to. Pass aria-labelledby with the id of a visible heading, or aria-label.',
+    relatedDocs: './components/avatar-group.md#accessibility',
+  },
+  GHOST213: {
+    level: 'warn',
+    title: 'GhostAvatarGroup max cannot be used',
+    message:
+      'GhostAvatarGroup max is {max}, which is not a count, so every avatar is shown. Pass 0 or a positive number, or omit max to show everyone.',
+    relatedDocs: './components/avatar-group.md#project-members',
+  },
+  GHOST214: {
+    level: 'warn',
+    title: 'Duplicate GhostAvatarGroup item id',
+    message:
+      'GhostAvatarGroup has more than one item with the id "{id}". Give every person a unique, stable id; with duplicates, an avatar can show the wrong person after the list changes.',
+    relatedDocs: './components/avatar-group.md#project-members',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

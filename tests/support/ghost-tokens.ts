@@ -30,6 +30,10 @@ export const RUNTIME_GHOST_VARS = new Set([
   '--ghost-combobox-available-height',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
+  // App-owned overlap share and ring color of GhostAvatarGroup, read with
+  // fallbacks.
+  '--ghost-avatar-group-overlap',
+  '--ghost-avatar-group-ring',
   // Set inline by GhostGantt: day offsets, spans, row counts and connector
   // geometry, plus the app-owned scale and Task column width the Gantt
   // recipe reads with a fallback and never declares.

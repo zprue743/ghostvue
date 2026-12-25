@@ -4,6 +4,7 @@
   "familyOrder": [
     "badge",
     "avatar",
+    "avatar-group",
     "breadcrumb",
     "button",
     "checkbox",
@@ -393,6 +394,7 @@
     "ghost-tooltip.css",
     "ghost-hover-card.css",
     "ghost-avatar.css",
+    "ghost-avatar-group.css",
     "ghost-accordion.css",
     "ghost-empty-state.css",
     "ghost-number-input.css",

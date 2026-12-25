@@ -259,6 +259,9 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST210–GHOST229: Layout and feedback components
       | 'GHOST210'
       | 'GHOST211'
+      | 'GHOST212'
+      | 'GHOST213'
+      | 'GHOST214'
     >()
   })
 
