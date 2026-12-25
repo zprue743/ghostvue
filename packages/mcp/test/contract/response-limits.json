@@ -7,6 +7,8 @@
     "get_examples catalog page": 12288,
     "search_docs default page": 5120,
     "get_doc": 8192,
+    "get_tokens header": 3072,
+    "get_tokens by prefix": 20480,
     "error": 1024
   }
 }

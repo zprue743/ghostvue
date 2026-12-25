@@ -9,7 +9,11 @@
 import Ajv from 'ajv'
 
 /** Tools that answer compactly by default and take `detail`. */
-export const COMPACT_TOOLS = Object.freeze(['get_examples', 'search_docs'])
+export const COMPACT_TOOLS = Object.freeze([
+  'get_examples',
+  'get_tokens',
+  'search_docs',
+])
 
 /** Largest page `list_components` returns. */
 const LIST_LIMIT = 500
@@ -149,6 +153,11 @@ export async function checkResponseLimits(call, limits, docsLinks) {
     )
   }
 
+  const { prefixes } = await measure('get_tokens header', 'get_tokens', {})
+  for (const prefix of Object.keys(prefixes)) {
+    await measure('get_tokens by prefix', 'get_tokens', { prefix })
+  }
+
   // Every page to its end.
   for (const link of docsLinks) {
     /** @type {string | undefined} */
@@ -205,6 +214,13 @@ const CONTRACT_1_CALLS = Object.freeze({
     { id: 'button/basic' },
     { component: 'select' },
     { component: 'select', includeSource: false },
+  ],
+  get_tokens: [
+    {},
+    { name: 'action.primary.bg' },
+    { prefix: 'color', tier: 'primitive', limit: 5 },
+    { prefix: 'action', includeValues: false },
+    { prefix: 'unknown.prefix' },
   ],
   search_docs: [
     { query: 'button' },

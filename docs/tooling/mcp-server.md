@@ -7,8 +7,8 @@ It serves six tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
 The [2.0.0 tool contract](../plans/mcp-compact-protocol.md) makes compact
-answers the default. `get_examples`, `search_docs` and `get_doc` follow it today;
-the other tools still give their complete answer.
+answers the default. `list_components` and `get_component` still give their complete
+answer.
 For the order an agent should call the tools in, from a feature request to
 working example source, see the
 [discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.
@@ -24,7 +24,7 @@ working example source, see the
 | `get_component`   | Get component     | `name`, `package`                                                        | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits. |
 | `get_doc`         | Get doc           | `link`, `cursor`                                                         | Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.                                                                                                                                                                             |
 | `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.                                                                                                                             |
-| `get_tokens`      | Get design tokens | `name`, `prefix`, `tier`, `includeValues`, `limit`                       | Read the resolved GhostVue design-token catalog (@ghostvue/themes tokens.json). Pass `name` for one exact token or `prefix` for every token under `prefix.`; omit both for the catalog header (modes, densities, attributes, token count) only.                                                                    |
+| `get_tokens`      | Get design tokens | `name`, `detail`, `prefix`, `tier`, `includeValues`, `limit`             | Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes to choose from.                                                                                                                                                                                  |
 | `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                          |
 | `search_docs`     | Search docs       | `query`, `detail`, `audience`, `limit`, `section`                        | Search the GhostVue docs by whole words and get the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page.                                                                                                                              |
 
@@ -325,17 +325,20 @@ Reads the bundled token catalog, a byte-for-byte copy of the
 `@ghostvue/themes` `./tokens.json` export
 ([plan §5.5](../plans/gho-17-mcp-first-release.md#55-get_tokens)).
 
-| Input           | Default | Meaning                                                                       |
-| --------------- | ------- | ----------------------------------------------------------------------------- |
-| `name`          | —       | One token by exact name, e.g. `action.primary.bg`. Unknown name: `NOT_FOUND`. |
-| `prefix`        | —       | Every token whose name starts with `prefix.`, in catalog order.               |
-| `tier`          | all     | `primitive` or `semantic`.                                                    |
-| `includeValues` | `true`  | `false` drops `value`, leaving names, types, tiers, and CSS variables.        |
-| `limit`         | `100`   | 1–2000; caps a `prefix` query.                                                |
+| Input           | Default   | Meaning                                                                                          |
+| --------------- | --------- | ------------------------------------------------------------------------------------------------ |
+| `name`          | —         | One token by exact name, e.g. `action.primary.bg`. Unknown name: `NOT_FOUND`.                    |
+| `prefix`        | —         | Every token whose name starts with `prefix.`, in catalog order.                                  |
+| `detail`        | `compact` | `full` is the [complete `1.0.0` answer](#compact-answers), without `prefixes` and `suggestions`. |
+| `tier`          | all       | `primitive` or `semantic`.                                                                       |
+| `includeValues` | `true`    | `false` drops `value`, leaving names, types, tiers, and CSS variables.                           |
+| `limit`         | `100`     | 1–2000; caps a `prefix` query.                                                                   |
 
-`name` and `prefix` are mutually exclusive. With neither, the result is the
-catalog header only: `catalog` holds `schemaVersion`, `theme`, `modes`,
-`densities`, `attributes`, and `tokenCount`, and there is no `tokens` array.
+`name` and `prefix` are mutually exclusive. With neither, the result has no
+`tokens`. It shows what to ask for: `prefixes` has every prefix of one and two
+segments with its number of tokens, such as `"action": 56` and
+`"action.primary": 7`. `catalog` holds `schemaVersion`, `theme`, `modes`,
+`densities`, `attributes`, and `tokenCount` in every answer.
 
 ```json
 {
@@ -367,7 +370,8 @@ catalog header only: `catalog` holds `schemaVersion`, `theme`, `modes`,
 `matchCount` appears on `prefix` queries and counts matches before `limit`, so
 a client can tell when a page was cut short. `cssVar` is omitted for tokens the
 themes build emits no custom property for (primitives, which are inlined into
-semantic tokens). `name` combined with a `tier` the token does not have is
+semantic tokens). A prefix without tokens has `matchCount` 0, and `suggestions`
+lists up to five close prefixes when there are any. `name` combined with a `tier` the token does not have is
 `NOT_FOUND`.
 
 ## `search_docs`
