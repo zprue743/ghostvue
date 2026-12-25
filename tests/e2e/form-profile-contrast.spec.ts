@@ -117,9 +117,12 @@ test.describe('Themed profile form contrast', () => {
   }) => {
     await openInvalidForm(page, playgroundUrl)
     await waitForAnimationsToSettle(page, 'body')
-    await setMode(page, 'dark')
-    // Hold every fade part way, as a slow runner can.
+    // Hold every fade part way, as a slow runner can. The switch and the hold
+    // share one call, so no fade can finish in between.
     await page.evaluate(() => {
+      for (const host of document.querySelectorAll('[data-ghost-mode]')) {
+        host.setAttribute('data-ghost-mode', 'dark')
+      }
       for (const animation of document.getAnimations()) {
         const { duration } = animation.effect?.getComputedTiming() ?? {}
         animation.pause()
