@@ -1066,9 +1066,28 @@ export function useGanttController(options: GanttControllerOptions) {
           left: after.xOf(shown) - x,
           behavior: 'instant',
         })
+        finishBarTransitions(after.container)
       })
     },
   )
+
+  /*
+   * Bars may animate a date change, but at a new scale every bar has a new
+   * place, and one that slides there leaves the place the scroll just kept.
+   */
+  function finishBarTransitions(container: HTMLElement): void {
+    if (typeof container.getAnimations !== 'function') return
+    for (const animation of container.getAnimations({ subtree: true })) {
+      // Duck typed: the chart can be in a frame with its own constructors.
+      const effect = animation.effect as KeyframeEffect | null
+      if (
+        'transitionProperty' in animation &&
+        effect?.target?.parentElement?.matches('[data-part="timeline"]')
+      ) {
+        animation.finish()
+      }
+    }
+  }
 
   /*
    * Bound on every editable bar so touch input over it is not treated as

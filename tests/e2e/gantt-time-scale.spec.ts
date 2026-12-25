@@ -38,7 +38,7 @@ async function openRoadmap(
   dir: 'ltr' | 'rtl' = 'ltr',
   host: GhostExampleHost = {},
 ) {
-  // Bars animate to their new place otherwise.
+  // The scroll and the drag tests read positions between two actions.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const preview = await waitForExamplePreview(
     page,
@@ -155,6 +155,37 @@ for (const dir of ['ltr', 'rtl'] as const) {
       }
       expect(kept).toBeGreaterThan(3)
       await expect(preview.locator('[data-part="status"]')).toHaveText('')
+    })
+
+    test('bars do not slide to their new place when the scale changes', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { preview, chart } = await openRoadmap(page, playgroundUrl, dir)
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      // Slow enough that a bar that slides is still far from its place.
+      await page.addStyleTag({
+        content:
+          '[data-part="bar"], [data-part="milestone"] { transition-duration: 20s !important; }',
+      })
+      await expect(row(chart, 'Beta').locator('[data-part="bar"]')).toHaveCSS(
+        'transition-duration',
+        '20s',
+      )
+      await row(chart, 'Beta').focus()
+      let place = await readPlace(chart, 'Beta')
+      let kept = 0
+      for (const scale of TOUR) {
+        const before = place
+        await setScale(preview, chart, scale)
+        place = await readPlace(chart, 'Beta')
+        const inView =
+          before.bar >= before.visibleFrom - 1 && before.bar <= before.visibleTo
+        if (!inView || place.atLimit) continue
+        expect(Math.abs(place.bar - before.bar), scale).toBeLessThan(2)
+        kept += 1
+      }
+      expect(kept).toBeGreaterThan(3)
     })
 
     test('keeps the date in the middle when no focused bar is in view', async ({
