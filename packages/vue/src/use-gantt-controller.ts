@@ -9,6 +9,7 @@ import {
 import {
   buildDependencyLines,
   buildGanttHierarchy,
+  canDragAtScale,
   createGanttDateFormatter,
   deriveEditIntent,
   effectiveSchedule,
@@ -47,6 +48,7 @@ import type {
   GanttTaskError,
   GanttTaskId,
   GanttTaskSlotProps,
+  GanttTimeScale,
 } from './ghost-gantt'
 import {
   startPointerDragSession,
@@ -82,6 +84,7 @@ export interface GanttControllerOptions {
   tasks: () => readonly GanttTask[]
   dependencies: () => readonly GanttDependency[]
   range: () => GanttRange
+  timeScale: () => GanttTimeScale
   expanded: () => readonly GanttTaskId[] | undefined
   defaultExpanded: () => readonly GanttTaskId[] | 'all'
   selected: () => readonly GanttTaskId[] | undefined
@@ -381,9 +384,13 @@ export function useGanttController(options: GanttControllerOptions) {
   const getBar = (task: GanttTask): GanttBarLayout | undefined =>
     layoutBar(drawnSchedule(task), options.range())
 
+  /* A day is only a few pixels wide in the other scales (D10). */
+  const canDrag = (task: GanttTask) =>
+    Boolean(task.editable) && canDragAtScale(options.timeScale())
+
   /* Targets follow the authoritative dates, so a preview never adds one. */
   const getGestureTargets = (task: GanttTask): GanttGestureTargets =>
-    task.editable
+    canDrag(task)
       ? gestureTargets(getSchedule(task), options.range())
       : NO_TARGETS
 
@@ -987,6 +994,82 @@ export function useGanttController(options: GanttControllerOptions) {
     })
   }
 
+  // ---- Time scale ---------------------------------------------------------------------------
+
+  /* Where a day of a range is drawn, from the treegrid's left edge. */
+  function measureTimeline(range: GanttRange) {
+    const container = treegridElement
+    const header = container?.querySelector(
+      ':scope > [data-part="header"] > [data-part="timeline"]',
+    )
+    const days = rangeDays(range)
+    if (!container || !header || days === 0) return undefined
+    const box = header.getBoundingClientRect()
+    const dayWidth = box.width / days
+    if (!(dayWidth > 0)) return undefined
+    const rtl = readDirection() === 'rtl'
+    const from = container.getBoundingClientRect().left
+    const start = (rtl ? box.right : box.left) - from
+    const step = rtl ? -dayWidth : dayWidth
+    const zone = measureTimelineZone(container, rtl ? 'rtl' : 'ltr')
+    return {
+      container,
+      xOf: (day: number) => start + day * step,
+      dayAt: (x: number) => (x - start) / step,
+      /* The visible part of the timeline, beside the task list. */
+      left: Math.max(zone.left, box.left) - from,
+      right: Math.min(zone.right, box.right) - from,
+    }
+  }
+
+  /*
+   * Keeps the place in time when the scale changes (spec "Time scale"): the
+   * start of the remembered row's bar when it is in view, else the date in
+   * the middle of the visible timeline. Measured before the update renders and
+   * applied right after, so nothing is painted in between. The range before the
+   * update is a copy, because an application often changes both at once.
+   */
+  watch(
+    () => ({ scale: options.timeScale(), range: { ...options.range() } }),
+    (current, { scale, range }) => {
+      if (current.scale === scale) return
+      // The drag measured the old day width when it began.
+      cancelGesture()
+      const before = measureTimeline(range)
+      if (!before) return
+      const task =
+        activeId.value !== null && visibleIndex.value.has(activeId.value)
+          ? hierarchy.value.byId.get(activeId.value)
+          : undefined
+      const bar = task && layoutBar(getSchedule(task), range)
+      let day =
+        bar?.kind === 'milestone'
+          ? bar.offset + 0.5
+          : bar?.clippedStart
+            ? undefined
+            : bar?.offset
+      if (
+        day === undefined ||
+        before.xOf(day) < before.left ||
+        before.xOf(day) > before.right
+      ) {
+        day = before.dayAt((before.left + before.right) / 2)
+      }
+      const x = before.xOf(day)
+      const shown = day - current.range.start.compare(range.start)
+      void nextTick(() => {
+        const after = measureTimeline(current.range)
+        // Relative and instant: the same sign in both directions, and no
+        // consumer `scroll-behavior` animates it.
+        if (!after || typeof after.container.scrollBy !== 'function') return
+        after.container.scrollBy({
+          left: after.xOf(shown) - x,
+          behavior: 'instant',
+        })
+      })
+    },
+  )
+
   /*
    * Bound on every editable bar so touch input over it is not treated as
    * passive scrolling by the browser; it blocks scrolling only while a
@@ -1274,6 +1357,7 @@ export function useGanttController(options: GanttControllerOptions) {
     getDependencyLines,
     getDependencyText,
     getBar,
+    canDrag,
     getGestureTargets,
     getGestureStyle,
     isPreviewing,

@@ -23,6 +23,7 @@ import type {
   GanttSchedule,
   GanttTask,
   GanttTaskError,
+  GanttTimeScale,
 } from './ghost-gantt'
 
 /*
@@ -111,6 +112,7 @@ interface Harness {
   /** Element focused when each request was emitted. */
   focusAtEmit: (Element | null)[]
   chart: Ref<GanttExposed | null>
+  timeScale: Ref<GanttTimeScale | undefined>
 }
 
 let mounted: VueWrapper | undefined
@@ -131,6 +133,7 @@ function mountGantt(
     selectionMode?: 'single' | 'multiple'
     messages?: Partial<GanttMessages>
     dir?: 'ltr' | 'rtl'
+    timeScale?: GanttTimeScale
     attrs?: Record<string, unknown>
     empty?: boolean
   } = {},
@@ -142,6 +145,7 @@ function mountGantt(
   const expanded = ref<readonly string[] | undefined>(options.expanded)
   const selected = ref<readonly string[] | undefined>(options.selected)
   const chart = ref<GanttExposed | null>(null)
+  const timeScale = ref(options.timeScale)
   const requests: GanttEditRequest[] = []
   const focusAtEmit: (Element | null)[] = []
   const Host = defineComponent({
@@ -168,6 +172,7 @@ function mountGantt(
               selectionMode: options.selectionMode ?? 'single',
               messages: options.messages,
               dir: options.dir,
+              ...(timeScale.value && { timeScale: timeScale.value }),
               onEditRequest: (request: GanttEditRequest) => {
                 requests.push(request)
                 focusAtEmit.push(document.activeElement)
@@ -191,6 +196,7 @@ function mountGantt(
     requests,
     focusAtEmit,
     chart,
+    timeScale,
   }
 }
 
@@ -1706,6 +1712,50 @@ describe('GhostGantt gestures', () => {
     expect(harness.requests).toEqual([])
   })
 
+  it.each(['month', 'quarter'] as const)(
+    'has no gesture targets in the %s scale, and Edit dates still works',
+    async (timeScale) => {
+      const harness = mountForGestures({ timeScale })
+      const bar = timelineElement('Design')
+      expect(
+        document.querySelector(
+          '[data-part="start-edge"], [data-part="finish-edge"]',
+        ),
+      ).toBeNull()
+      expect(bar.style.touchAction).toBe('')
+      const pointerId = await startDrag(bar, 3)
+      expect(bar.hasAttribute('data-state')).toBe(false)
+      await release(pointerId, 3)
+      expect(harness.requests).toEqual([])
+      await openEditor('Design')
+    },
+  )
+
+  it('drags in the week scale', async () => {
+    const harness = mountForGestures({ timeScale: 'week' })
+    const pointerId = await startDrag(timelineElement('Design'), 2)
+    await release(pointerId, 2)
+    expect(harness.requests).toEqual([
+      { taskId: 'design', intent: 'move', proposed: span(3, 5) },
+    ])
+  })
+
+  it.each(['week', 'month'] as const)(
+    'cancels a drag silently when the scale changes to %s',
+    async (timeScale) => {
+      const harness = mountForGestures({ timeScale: 'day' })
+      const pointerId = await startDrag(timelineElement('Design'), 2)
+      expect(datesText('Design')).toBe('June 3 to June 5, 3 days')
+      harness.timeScale.value = timeScale
+      await flushPromises()
+      expect(datesText('Design')).toBe('June 1 to June 3, 3 days')
+      await release(pointerId, 2)
+      expect(harness.requests).toEqual([])
+      expect(status()).toBe('')
+      expect(document.activeElement).toBe(row('Design'))
+    },
+  )
+
   it('opens no editor while a gesture is active', async () => {
     const harness = mountForGestures()
     const pointerId = await startDrag(timelineElement('Design'), 1)
@@ -1868,6 +1918,82 @@ describe('GhostGantt gestures', () => {
     }
     await release(pointerId, 2)
     expect(harness.requests).toEqual([])
+  })
+})
+
+describe('GhostGantt timeScale', () => {
+  const labels = (hook: 'data-gantt-month' | 'data-gantt-day') =>
+    [...document.querySelectorAll<HTMLElement>(`[${hook}]`)].map((element) => [
+      element.textContent.trim(),
+      element.style.getPropertyValue('--ghost-gantt-offset'),
+      element.style.getPropertyValue('--ghost-gantt-days'),
+    ])
+  const lines = () =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-gantt-layer] > [data-part="unit-line"]',
+      ),
+    ].map((element) => element.style.getPropertyValue('--ghost-gantt-offset'))
+  const scaleOf = () =>
+    document.querySelector<HTMLElement>('[data-ghost-gantt]')?.dataset[
+      'timeScale'
+    ]
+
+  it('counts days by default, without an element for each line', () => {
+    mountGantt()
+    expect(scaleOf()).toBe('day')
+    expect(labels('data-gantt-month')).toEqual([['June 2027', '0', '30']])
+    expect(labels('data-gantt-day')).toHaveLength(30)
+    expect(lines()).toEqual([])
+  })
+
+  it('counts weeks and draws a line for each', () => {
+    mountGantt({ timeScale: 'week' })
+    expect(scaleOf()).toBe('week')
+    expect(labels('data-gantt-month')).toEqual([['June 2027', '0', '30']])
+    expect(labels('data-gantt-day')).toEqual([
+      ['1', '0', '5'],
+      ['6', '5', '7'],
+      ['13', '12', '7'],
+      ['20', '19', '7'],
+      ['27', '26', '4'],
+    ])
+    expect(lines()).toEqual(['0', '5', '12', '19', '26'])
+  })
+
+  it('names quarters through messages and keeps dates, text and bars in days', () => {
+    const harness = mountGantt({ timeScale: 'quarter' })
+    expect(labels('data-gantt-month')).toEqual([['2027', '0', '30']])
+    expect(labels('data-gantt-day')).toEqual([['Q2', '0', '30']])
+    const bar = row('Build').querySelector<HTMLElement>('[data-part="bar"]')
+    expect(bar?.style.getPropertyValue('--ghost-gantt-offset')).toBe('3')
+    expect(bar?.style.getPropertyValue('--ghost-gantt-days')).toBe('3')
+    expect(row('Build').textContent).toContain('June 4 to June 6, 3 days')
+    harness.wrapper.unmount()
+    mountGantt({
+      timeScale: 'quarter',
+      messages: { quarter: (value) => `Quarter ${String(value)}` },
+    })
+    expect(labels('data-gantt-day')[0]?.[0]).toBe('Quarter 2')
+  })
+
+  it('keeps focus, selection, expansion and an open draft, and announces nothing', async () => {
+    const harness = mountGantt({ selected: ['design'] })
+    await openEditor('Build')
+    await typeDate('Finish', '2027-06-09')
+    harness.timeScale.value = 'month'
+    await flushPromises()
+    expect(field('Finish').value).toBe('2027-06-09')
+    expect(harness.selected.value).toEqual(['design'])
+    expect(titles()).toHaveLength(6)
+    button('Save').click()
+    await flushPromises()
+    expect(harness.requests).toHaveLength(1)
+    expect(document.activeElement).toBe(row('Build'))
+    harness.timeScale.value = 'week'
+    await flushPromises()
+    expect(document.activeElement).toBe(row('Build'))
+    expect(status()).toBe('')
   })
 })
 

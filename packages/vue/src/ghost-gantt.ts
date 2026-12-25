@@ -181,6 +181,8 @@ export interface GanttMessages {
   finishBeforeStart: string
   /** Dates cell text. Default: "June 1 to June 3, 3 days"; "Milestone, June 9"; "Not scheduled". */
   dates: (schedule: GanttSchedule, format: GanttDateFormatter) => string
+  /** Lower header label in the `quarter` time scale. Default: "Q2". */
+  quarter: (quarter: 1 | 2 | 3 | 4) => string
   /** Outgoing link text. Default: "Before Launch starts (finish-to-start)". */
   dependencyBefore: (context: GanttDependencyTextContext) => string
   /** Incoming link text. Default: "After Build finishes (finish-to-start)". */
@@ -228,6 +230,13 @@ export interface GanttExposed {
   /** Sends a polite message through the chart's status element. */
   announce: (message: string) => void
 }
+
+/**
+ * What the lower labels of the timeline header count. Dates, requests and
+ * **Edit dates** stay in days at every scale; bars can be dragged in `day` and
+ * `week`.
+ */
+export type GanttTimeScale = 'day' | 'week' | 'month' | 'quarter'
 
 /** Selection behavior when rows have a selection state. */
 export type GanttSelectionMode = 'single' | 'multiple'
@@ -287,6 +296,13 @@ export interface GhostGanttProps {
    * @default undefined
    */
   taskAttrs?: ((task: GanttTask) => GanttTaskAttrs | undefined) | undefined
+  /**
+   * What the timeline header counts. Bars can be dragged in `day` and `week`;
+   * in `month` and `quarter` a day is too narrow, and Edit dates is the path.
+   * The application renders the control that changes it.
+   * @default 'day'
+   */
+  timeScale?: GanttTimeScale
   /** Optional today marker. Never computed with `new Date()`. */
   today?: CalendarDate | undefined
   /**

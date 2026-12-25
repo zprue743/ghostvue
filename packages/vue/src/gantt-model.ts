@@ -1,4 +1,4 @@
-import type { CalendarDate } from '@internationalized/date'
+import { startOfWeek, type CalendarDate } from '@internationalized/date'
 
 import type {
   GanttDateFormatter,
@@ -12,6 +12,7 @@ import type {
   GanttScheduledDates,
   GanttTask,
   GanttTaskId,
+  GanttTimeScale,
 } from './ghost-gantt'
 
 /*
@@ -65,6 +66,93 @@ export function isValidRange(range: GanttRange): boolean {
 /** Day columns covered by `range`. */
 export function rangeDays(range: GanttRange): number {
   return isValidRange(range) ? spanDays(range.start, range.finish) : 0
+}
+
+/** One label of the timeline header, in whole day columns. */
+export interface GanttTimelineLabel {
+  /** First shown date. */
+  readonly date: CalendarDate
+  /** Day columns from `range.start` to `date`. */
+  readonly offset: number
+  /** Visible day columns. */
+  readonly days: number
+  readonly label: string
+}
+
+/** The day width is large enough to drop a bar on a chosen date. */
+export const canDragAtScale = (scale: GanttTimeScale) =>
+  scale === 'day' || scale === 'week'
+
+/*
+ * Consecutive units over the range. `next` gives the start of the unit after
+ * the one that holds a date; the first and last units are cut to the range.
+ */
+function timelineUnits(
+  range: GanttRange,
+  next: (date: CalendarDate) => CalendarDate,
+  labelOf: (date: CalendarDate) => string,
+): GanttTimelineLabel[] {
+  const units: GanttTimelineLabel[] = []
+  const end = range.finish.add({ days: 1 })
+  let date = range.start
+  while (date.compare(end) < 0) {
+    const following = earlier(next(date), end)
+    units.push({
+      date,
+      offset: date.compare(range.start),
+      days: following.compare(date),
+      label: labelOf(date),
+    })
+    date = following
+  }
+  return units
+}
+
+/**
+ * The two label rows of the timeline header (spec "Time scale"). Weeks start
+ * on the first day of the week in `locale`, as in GhostCalendar.
+ */
+export function timelineLabels(
+  range: GanttRange,
+  scale: GanttTimeScale,
+  locale: string,
+  quarterLabel: GanttMessages['quarter'],
+): { upper: GanttTimelineLabel[]; lower: GanttTimelineLabel[] } {
+  const formatted = (options: Intl.DateTimeFormatOptions) => {
+    const formatter = new Intl.DateTimeFormat(locale, {
+      ...options,
+      timeZone: 'UTC',
+    })
+    return (date: CalendarDate) => formatter.format(date.toDate('UTC'))
+  }
+  const nextMonths = (count: number) => (date: CalendarDate) =>
+    date.set({ day: 1 }).add({ months: count - ((date.month - 1) % count) })
+  const dayOfMonth = (date: CalendarDate) => String(date.day)
+
+  const wide = !canDragAtScale(scale)
+  return {
+    upper: wide
+      ? timelineUnits(range, nextMonths(12), formatted({ year: 'numeric' }))
+      : timelineUnits(
+          range,
+          nextMonths(1),
+          formatted({ month: 'long', year: 'numeric' }),
+        ),
+    lower:
+      scale === 'day'
+        ? timelineUnits(range, (date) => date.add({ days: 1 }), dayOfMonth)
+        : scale === 'week'
+          ? timelineUnits(
+              range,
+              (date) => startOfWeek(date, locale).add({ days: 7 }),
+              dayOfMonth,
+            )
+          : scale === 'month'
+            ? timelineUnits(range, nextMonths(1), formatted({ month: 'short' }))
+            : timelineUnits(range, nextMonths(3), (date) =>
+                quarterLabel(Math.ceil(date.month / 3) as 1 | 2 | 3 | 4),
+              ),
+  }
 }
 
 /** Where a bar or marker sits in the timeline, in whole day columns. */
@@ -706,6 +794,7 @@ export const defaultGanttMessages: GanttMessages = {
     const unit = days === 1 ? 'day' : 'days'
     return `${briefDates(schedule, format)}, ${String(days)} ${unit}`
   },
+  quarter: (quarter) => `Q${String(quarter)}`,
   dependencyBefore: (context) =>
     `Before ${endpointName(context)} starts${endpointNotes(context)}`,
   dependencyAfter: (context) =>
@@ -742,6 +831,7 @@ export function resolveGanttMessages(
     dateRequired: overrides.dateRequired ?? d.dateRequired,
     finishBeforeStart: overrides.finishBeforeStart ?? d.finishBeforeStart,
     dates: overrides.dates ?? d.dates,
+    quarter: overrides.quarter ?? d.quarter,
     dependencyBefore: overrides.dependencyBefore ?? d.dependencyBefore,
     dependencyAfter: overrides.dependencyAfter ?? d.dependencyAfter,
     changedDuringEdit: overrides.changedDuringEdit ?? d.changedDuringEdit,

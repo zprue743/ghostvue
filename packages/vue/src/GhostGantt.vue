@@ -12,7 +12,7 @@ import GhostDialogTitle from './GhostDialogTitle.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
-import { rangeDays } from './gantt-model'
+import { rangeDays, timelineLabels } from './gantt-model'
 import type {
   GanttExposed,
   GanttTask,
@@ -75,6 +75,7 @@ const props = withDefaults(
     selectionMode: 'single',
     taskErrors: () => [],
     taskAttrs: undefined,
+    timeScale: 'day',
     today: undefined,
     locale: 'en-US',
     dir: undefined,
@@ -95,6 +96,7 @@ const gantt = useGanttController({
   tasks: () => props.tasks,
   dependencies: () => props.dependencies,
   range: () => props.range,
+  timeScale: () => props.timeScale,
   expanded: () => props.expanded,
   defaultExpanded: () => props.defaultExpanded,
   selected: () => props.selected,
@@ -176,7 +178,7 @@ const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
 /* The chart's own `data-*` names, on any part, which `taskAttrs` cannot set. */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|gantt)-|(?:part|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
+  /^data-(?:(?:ghost|gantt)-|(?:part|time-scale|kind|level|expanded|selected|editable|state|invalid|clipped-start|clipped-finish|dangling)$)/
 
 /*
  * `taskAttrs` for a task's row. It gets the task as supplied, so a drag
@@ -205,42 +207,14 @@ function consumerAttrs(task: GanttTask): Record<string, unknown> {
 
 // ---- Timeline header ---------------------------------------------------------------
 
-const dayCount = computed(() => rangeDays(props.range))
-
-const dayLabels = computed(() => {
-  const labels: { key: string; offset: number; label: string }[] = []
-  for (let offset = 0; offset < dayCount.value; offset += 1) {
-    const date = props.range.start.add({ days: offset })
-    labels.push({ key: date.toString(), offset, label: String(date.day) })
-  }
-  return labels
-})
-
-const monthLabels = computed(() => {
-  const formatter = new Intl.DateTimeFormat(props.locale, {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
-  const months: { key: string; offset: number; days: number; label: string }[] =
-    []
-  for (const day of dayLabels.value) {
-    const date = props.range.start.add({ days: day.offset })
-    const last = months[months.length - 1]
-    const key = `${String(date.year)}-${String(date.month)}`
-    if (last?.key === key) {
-      last.days += 1
-    } else {
-      months.push({
-        key,
-        offset: day.offset,
-        days: 1,
-        label: formatter.format(date.toDate('UTC')),
-      })
-    }
-  }
-  return months
-})
+const timeline = computed(() =>
+  timelineLabels(
+    props.range,
+    props.timeScale,
+    props.locale,
+    text.value.quarter,
+  ),
+)
 
 const todayOffset = computed(() => {
   const today = props.today
@@ -265,12 +239,12 @@ const position = (offset: number, days?: number) =>
 // ---- Gestures -----------------------------------------------------------------------
 
 /*
- * Listeners of an editable bar or milestone. Read-only bars get none, so
+ * Listeners of a bar or milestone that can be dragged. Others get none, so
  * touch over them stays passive. The body's press is a move; an edge's
  * press stops before it reaches the body.
  */
 function gestureListeners(task: GanttTask): Record<string, unknown> {
-  if (!task.editable) return {}
+  if (!gantt.canDrag(task)) return {}
   return {
     pointerdown: (event: PointerEvent) => {
       gantt.onGesturePointerDown(task.id, 'move', event)
@@ -452,7 +426,13 @@ defineExpose<GanttExposed>({
 </script>
 
 <template>
-  <div v-bind="rootAttrs" class="ghost-gantt" data-part="root" data-ghost-gantt>
+  <div
+    v-bind="rootAttrs"
+    class="ghost-gantt"
+    data-part="root"
+    data-ghost-gantt
+    :data-time-scale="timeScale"
+  >
     <div :ref="gantt.treegridRef" v-bind="treegridAttrs">
       <div role="row" data-part="header">
         <div role="columnheader" data-part="title">{{ text.columnTask }}</div>
@@ -466,18 +446,18 @@ defineExpose<GanttExposed>({
           data-part="timeline"
         >
           <span
-            v-for="month in monthLabels"
-            :key="month.key"
+            v-for="unit in timeline.upper"
+            :key="unit.offset"
             data-gantt-month
-            :style="position(month.offset, month.days)"
-            >{{ month.label }}</span
+            :style="position(unit.offset, unit.days)"
+            >{{ unit.label }}</span
           >
           <span
-            v-for="day in dayLabels"
-            :key="day.key"
+            v-for="unit in timeline.lower"
+            :key="unit.offset"
             data-gantt-day
-            :style="position(day.offset, 1)"
-            >{{ day.label }}</span
+            :style="position(unit.offset, unit.days)"
+            >{{ unit.label }}</span
           >
         </div>
       </div>
@@ -660,6 +640,14 @@ defineExpose<GanttExposed>({
           '--ghost-gantt-rows': String(gantt.visibleRows.value.length),
         }"
       >
+        <template v-if="timeScale !== 'day'">
+          <span
+            v-for="unit in timeline.lower"
+            :key="unit.offset"
+            data-part="unit-line"
+            :style="position(unit.offset)"
+          />
+        </template>
         <span
           v-if="todayOffset !== undefined"
           data-part="today"

@@ -17,11 +17,13 @@ import {
   layoutBar,
   layoutConnectors,
   moveOffsetBounds,
+  rangeDays,
   recoveryTarget,
   resolveGanttMessages,
   sameSchedule,
   snapDayOffset,
   spanDays,
+  timelineLabels,
   uniqueDependencies,
   visibleGanttRows,
 } from './gantt-model'
@@ -32,6 +34,7 @@ import type {
   GanttRange,
   GanttSchedule,
   GanttTask,
+  GanttTimeScale,
 } from './ghost-gantt'
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
@@ -621,5 +624,114 @@ describe('messages', () => {
     expect(resolved.save).toBe('Enregistrer')
     expect(resolved.cancel).toBe('Cancel')
     expect(resolveGanttMessages(undefined)).toBe(defaultGanttMessages)
+  })
+})
+
+describe('timelineLabels', () => {
+  const date = (year: number, month: number, day: number) =>
+    new CalendarDate(year, month, day)
+  const quarter = (value: number) => `Q${String(value)}`
+  const labels = (
+    start: CalendarDate,
+    finish: CalendarDate,
+    scale: GanttTimeScale,
+    locale = 'en-US',
+  ) => {
+    const { upper, lower } = timelineLabels(
+      { start, finish },
+      scale,
+      locale,
+      quarter,
+    )
+    const short = (list: typeof upper) =>
+      list.map(({ label, offset, days }) => [label, offset, days])
+    return { upper: short(upper), lower: short(lower) }
+  }
+
+  it('counts days under months', () => {
+    expect(labels(date(2027, 6, 29), date(2027, 7, 2), 'day')).toEqual({
+      upper: [
+        ['June 2027', 0, 2],
+        ['July 2027', 2, 2],
+      ],
+      lower: [
+        ['29', 0, 1],
+        ['30', 1, 1],
+        ['1', 2, 1],
+        ['2', 3, 1],
+      ],
+    })
+  })
+
+  it('starts weeks on the first day of the week in the locale, and the first one with the range', () => {
+    // June 2, 2027 is a Wednesday.
+    const range = [date(2027, 6, 2), date(2027, 6, 21)] as const
+    expect(labels(...range, 'week').lower).toEqual([
+      ['2', 0, 4],
+      ['6', 4, 7],
+      ['13', 11, 7],
+      ['20', 18, 2],
+    ])
+    expect(labels(...range, 'week', 'en-GB').lower).toEqual([
+      ['2', 0, 5],
+      ['7', 5, 7],
+      ['14', 12, 7],
+      ['21', 19, 1],
+    ])
+    expect(labels(...range, 'week').upper).toEqual([['June 2027', 0, 20]])
+  })
+
+  it('counts months under years over a leap day and a year end', () => {
+    expect(labels(date(2027, 12, 20), date(2028, 3, 5), 'month')).toEqual({
+      upper: [
+        ['2027', 0, 12],
+        ['2028', 12, 65],
+      ],
+      lower: [
+        ['Dec', 0, 12],
+        ['Jan', 12, 31],
+        ['Feb', 43, 29],
+        ['Mar', 72, 5],
+      ],
+    })
+  })
+
+  it('counts quarters under years', () => {
+    expect(labels(date(2027, 11, 1), date(2028, 7, 1), 'quarter')).toEqual({
+      upper: [
+        ['2027', 0, 61],
+        ['2028', 61, 183],
+      ],
+      lower: [
+        ['Q4', 0, 61],
+        ['Q1', 61, 91],
+        ['Q2', 152, 91],
+        ['Q3', 243, 1],
+      ],
+    })
+  })
+
+  it.each(['day', 'week', 'month', 'quarter'] as const)(
+    'covers every day of the range once in the %s scale and agrees with the bars',
+    (scale) => {
+      const range = { start: date(2027, 11, 17), finish: date(2028, 5, 3) }
+      const { upper, lower } = timelineLabels(range, scale, 'en-US', quarter)
+      for (const row of [upper, lower]) {
+        let next = 0
+        for (const label of row) {
+          expect(label.offset).toBe(next)
+          expect(label.date.compare(range.start)).toBe(label.offset)
+          next += label.days
+        }
+        expect(next).toBe(rangeDays(range))
+      }
+    },
+  )
+
+  it('has no labels for an invalid range', () => {
+    expect(labels(date(2027, 6, 2), date(2027, 6, 1), 'week')).toEqual({
+      upper: [],
+      lower: [],
+    })
   })
 })
