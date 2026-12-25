@@ -34,55 +34,6 @@
     opacity: 1;
   }
 
-  /* Hover only changes color, so the control never shifts. */
-  :where(
-    .ghost-theme .ghost-combobox-input:hover:not(:disabled),
-    .ghost-themed-scope .ghost-combobox-input:hover:not(:disabled),
-    .ghost-combobox-input[data-themed]:hover:not(:disabled)
-  ) {
-    border-color: var(--ghost-border-strong);
-  }
-
-  :where(
-    .ghost-theme .ghost-combobox-input[aria-invalid='true'],
-    .ghost-themed-scope .ghost-combobox-input[aria-invalid='true'],
-    .ghost-combobox-input[data-themed][aria-invalid='true']
-  ) {
-    border-color: var(--ghost-border-danger);
-  }
-
-  :where(
-    .ghost-theme .ghost-combobox-input:is(:disabled, [aria-disabled='true']),
-    .ghost-themed-scope
-      .ghost-combobox-input:is(:disabled, [aria-disabled='true']),
-    .ghost-combobox-input[data-themed]:is(:disabled, [aria-disabled='true'])
-  ) {
-    background-color: var(--ghost-action-disabled-bg);
-    border-color: var(--ghost-action-disabled-border);
-    color: var(--ghost-action-disabled-fg);
-    cursor: not-allowed;
-  }
-
-  /*
-   * Keyboard focus and the open state share one token ring. Without the
-   * :focus-visible rule a focused, closed input (after Escape or a
-   * selection) fell back to the browser outline.
-   */
-  :where(
-    .ghost-theme .ghost-combobox-input:focus-visible,
-    .ghost-themed-scope .ghost-combobox-input:focus-visible,
-    .ghost-combobox-input[data-themed]:focus-visible,
-    .ghost-theme .ghost-combobox-input[data-state='open'],
-    .ghost-themed-scope .ghost-combobox-input[data-state='open'],
-    .ghost-combobox-input[data-themed][data-state='open']
-  ) {
-    border-color: var(--ghost-border-strong);
-    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
-      var(--ghost-focus-ring-contrast);
-    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-    outline-offset: var(--ghost-focus-ring-offset);
-  }
-
   :where(
     .ghost-theme .ghost-combobox-trigger,
     .ghost-themed-scope .ghost-combobox-trigger,
@@ -99,6 +50,74 @@
     min-block-size: var(--ghost-control-size-md-min);
     min-inline-size: var(--ghost-control-size-md-min);
     padding-inline: var(--ghost-space-inset-sm);
+  }
+
+  /* Hover only changes color, so the control never shifts. */
+  :where(
+    .ghost-theme
+      :is(.ghost-combobox-input, .ghost-combobox-trigger):hover:not(:disabled),
+    .ghost-themed-scope
+      :is(.ghost-combobox-input, .ghost-combobox-trigger):hover:not(:disabled),
+    :is(.ghost-combobox-input, .ghost-combobox-trigger)[data-themed]:hover:not(
+        :disabled
+      )
+  ) {
+    border-color: var(--ghost-border-strong);
+  }
+
+  :where(
+    .ghost-theme .ghost-combobox-input[aria-invalid='true'],
+    .ghost-themed-scope .ghost-combobox-input[aria-invalid='true'],
+    .ghost-combobox-input[data-themed][aria-invalid='true']
+  ) {
+    border-color: var(--ghost-border-danger);
+  }
+
+  :where(
+    .ghost-theme
+      :is(.ghost-combobox-input, .ghost-combobox-trigger):is(
+        :disabled,
+        [aria-disabled='true']
+      ),
+    .ghost-themed-scope
+      :is(.ghost-combobox-input, .ghost-combobox-trigger):is(
+        :disabled,
+        [aria-disabled='true']
+      ),
+    :is(.ghost-combobox-input, .ghost-combobox-trigger)[data-themed]:is(
+        :disabled,
+        [aria-disabled='true']
+      )
+  ) {
+    background-color: var(--ghost-action-disabled-bg);
+    border-color: var(--ghost-action-disabled-border);
+    color: var(--ghost-action-disabled-fg);
+    cursor: not-allowed;
+  }
+
+  /*
+   * Keyboard focus and the open state share one token ring. Without the
+   * :focus-visible rule a focused, closed input (after Escape or a
+   * selection) fell back to the browser outline.
+   */
+  :where(
+    .ghost-theme
+      :is(.ghost-combobox-input, .ghost-combobox-trigger):focus-visible,
+    .ghost-themed-scope
+      :is(.ghost-combobox-input, .ghost-combobox-trigger):focus-visible,
+    :is(
+        .ghost-combobox-input,
+        .ghost-combobox-trigger
+      )[data-themed]:focus-visible,
+    .ghost-theme .ghost-combobox-input[data-state='open'],
+    .ghost-themed-scope .ghost-combobox-input[data-state='open'],
+    .ghost-combobox-input[data-themed][data-state='open']
+  ) {
+    border-color: var(--ghost-border-strong);
+    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+      var(--ghost-focus-ring-contrast);
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
   }
 
   :where(
@@ -242,10 +261,20 @@
    */
   @media (forced-colors: active) {
     :where(
-      .ghost-theme .ghost-combobox-input:is(:disabled, [aria-disabled='true']),
+      .ghost-theme
+        :is(.ghost-combobox-input, .ghost-combobox-trigger):is(
+          :disabled,
+          [aria-disabled='true']
+        ),
       .ghost-themed-scope
-        .ghost-combobox-input:is(:disabled, [aria-disabled='true']),
-      .ghost-combobox-input[data-themed]:is(:disabled, [aria-disabled='true']),
+        :is(.ghost-combobox-input, .ghost-combobox-trigger):is(
+          :disabled,
+          [aria-disabled='true']
+        ),
+      :is(.ghost-combobox-input, .ghost-combobox-trigger)[data-themed]:is(
+          :disabled,
+          [aria-disabled='true']
+        ),
       .ghost-theme
         .ghost-combobox-content
         [data-part='option'][data-state='disabled'],

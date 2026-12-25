@@ -110,7 +110,8 @@ that instance without forcing every `.ghost-badge` on the page.
 action, so `accent` cannot stand in for success. In Vibrant it turns purple,
 and in Mono it is hard to tell from `neutral`.
 
-`accent`, `neutral`, and `danger` keep their action-tone colors. `success` and
+`accent`, `neutral`, and `danger` keep their action-tone colors; soft text mixes
+in some of the surface text color so it stays readable on its own tint. `success` and
 `warning` take their colors from the existing status tokens, with no new
 tokens and no per-component tokens:
 

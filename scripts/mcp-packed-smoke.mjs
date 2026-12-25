@@ -45,6 +45,7 @@ import {
   runMcpStdioSmoke,
 } from './lib/mcp-packed.js'
 import { execPackageManagerSync } from './lib/package-manager.js'
+import { buildWorkspaceForSmoke } from './lib/smoke-build.js'
 import { ensureWorkspaceBuilt } from './lib/workspace-build-lock.js'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -83,8 +84,9 @@ try {
     ensureWorkspaceBuilt({
       root,
       isBuilt: mcpBuilt,
-      build: () =>
-        execPackageManagerSync('pnpm', ['build'], { cwd: root, stdio: 'pipe' }),
+      build: () => {
+        buildWorkspaceForSmoke(root)
+      },
     })
   }
 

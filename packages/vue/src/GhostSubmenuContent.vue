@@ -19,6 +19,7 @@ import {
   useGhostMenuLevelCollection,
 } from './use-ghost-menu-collection'
 import { useMenuFloating } from './use-menu-floating'
+import { useMenuPresence } from './use-menu-presence'
 
 const props = withDefaults(
   defineProps<
@@ -41,13 +42,19 @@ const { level } = branch
 provide(menuLevelKey, level)
 
 const host = useTemplateRef<HTMLElement>('surface')
-const element = computed(() => (level.visible() ? host.value : null))
+const presence = useMenuPresence({
+  open: level.visible,
+  element: () => host.value,
+  positioned: () => floating.isPositioned.value,
+  replaced: () => level.parent?.activeChild() !== undefined,
+})
+const { presentElement, openElement: element } = presence
 watch(element, submenu.setSurface, { flush: 'sync' })
 
 const direction = computed(() => level.root.direction())
 const floating = useMenuFloating(
   branch.trigger,
-  element,
+  presentElement,
   {
     placement: () => (direction.value === 'rtl' ? 'left-start' : 'right-start'),
     flip: true,
@@ -83,6 +90,7 @@ const contentStyle = computed(() => ({
   left: `${String(floating.x.value)}px`,
   top: `${String(floating.y.value)}px`,
   visibility: floating.isPositioned.value ? undefined : ('hidden' as const),
+  ...presence.exitStyle.value,
 }))
 
 function handleKeydown(event: KeyboardEvent): void {
@@ -124,8 +132,12 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
 <template>
   <GhostPortal :to="props.portalTo" :disabled="!props.portal">
     <div
-      v-if="level.visible()"
-      v-bind="{ ...$attrs, ...consumerScopeAttrs() }"
+      v-if="presence.isPresent.value"
+      v-bind="{
+        ...$attrs,
+        ...consumerScopeAttrs(),
+        ...presence.exitAttrs.value,
+      }"
       :id="submenu.contentId()"
       ref="surface"
       role="menu"
@@ -135,7 +147,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       :style="contentStyle"
       data-ghost-menu-level
       data-part="sub-content"
-      data-state="open"
+      :data-state="presence.dataState.value"
       @keydown="handleKeydown"
       @pointerenter="onPointerEnter"
       @pointerleave="submenu.hoverOut"
