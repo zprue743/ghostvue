@@ -17,7 +17,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 the long menus amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034."
 manifests:
   - packages/vue/manifests/ghost-dropdown-menu.manifest.json
   - packages/vue/manifests/ghost-dropdown-menu-trigger.manifest.json
@@ -70,7 +70,7 @@ unresolvedQuestions:
 
 The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
-> **Amendment (proposed 2026-12-25):** menus longer than the room beside
+> **Amendment (approved 2026-12-24):** menus longer than the room beside
 > their trigger are specified in the [Long menus amendment](#long-menus-amendment).
 
 ## Purpose and user problems
@@ -431,11 +431,13 @@ decides each one:
   before the manifests declare `beta`, because beta removals need migration
   notes.
 
-## Long menus amendment (proposed) {#long-menus-amendment}
+## Long menus amendment (approved) {#long-menus-amendment}
 
 > [!IMPORTANT]
-> **Proposed on 2026-12-25.** This amendment waits for approval by @zprue743.
-> It covers `GhostDropdownMenuContent`, `GhostContextMenuContent`,
+> **Approved on 2026-12-24** on behalf of @zprue743, under the maintainer's
+> delegation of pull request decisions for 0.8.0, in
+> [PR #1034](https://github.com/zprue743/ghostvue/pull/1034). It covers
+> `GhostDropdownMenuContent`, `GhostContextMenuContent`,
 > `GhostMenubarContent` and `GhostSubmenuContent` in `@ghostvue/vue` and
 > `@ghostvue/themes`. It follows the select's
 > [List size and position amendment](/specs/select#list-size-and-position-amendment).

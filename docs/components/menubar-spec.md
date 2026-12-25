@@ -70,7 +70,7 @@ unresolvedQuestions:
 
 The approved [nested-menu contract](/specs/submenu) covers child menus and switching between top-level menus.
 
-> **Amendment (proposed 2026-12-25):** menus longer than the room on their
+> **Amendment (approved 2026-12-24):** menus longer than the room on their
 > side are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 

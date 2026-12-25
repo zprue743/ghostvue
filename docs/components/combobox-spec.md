@@ -15,7 +15,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034."
 manifests:
   - packages/vue/manifests/ghost-combobox.manifest.json
   - packages/vue/manifests/ghost-combobox-input.manifest.json
@@ -64,7 +64,7 @@ of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghos
 and the fix of its blocking defect in [PR #894](https://github.com/zprue743/ghostvue/pull/894);
 recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
-> **Amendment (proposed 2026-12-25):** the open list's height and scroll
+> **Amendment (approved 2026-12-24):** the open list's height and scroll
 > position are specified in the [List height amendment](#list-height-amendment).
 
 ## Purpose and user problems
@@ -608,10 +608,12 @@ semantics), so values containing commas are submitted without encoding
 ambiguity; a single empty mirror is rendered when nothing is selected, and it
 carries the required validation.
 
-## List height amendment (proposed) {#list-height-amendment}
+## List height amendment (approved) {#list-height-amendment}
 
 > [!IMPORTANT]
-> **Proposed on 2026-12-25.** This amendment waits for approval by @zprue743.
+> **Approved on 2026-12-24** on behalf of @zprue743, under the maintainer's
+> delegation of pull request decisions for 0.8.0, in
+> [PR #1034](https://github.com/zprue743/ghostvue/pull/1034).
 > It covers `GhostComboboxContent` in `@ghostvue/vue` and `@ghostvue/themes`. It
 > follows the select's
 > [List size and position amendment](/specs/select#list-size-and-position-amendment).

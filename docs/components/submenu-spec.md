@@ -51,7 +51,7 @@ unresolvedQuestions: []
 This specification records the shared interaction contract for
 [#413](https://github.com/zprue743/ghostvue/issues/413).
 
-> **Amendment (proposed 2026-12-25):** submenus longer than the window, and
+> **Amendment (approved 2026-12-24):** submenus longer than the window, and
 > submenus of a menu that scrolls, are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 
