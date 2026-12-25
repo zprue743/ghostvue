@@ -86,29 +86,30 @@ Exports from `@ghostvue/vue`: `GhostMeter`, `useGhostMeter`. Themed export from
       `${value} of 50 GB${level === 'critical' ? ', almost full' : ''}`
   "
 />
+<p>{{ used }} of 50 GB used<template v-if="used > 45">, almost full</template></p>
 ```
 
 ### Props and configuration
 
-| Prop        | Type                                                 | Default            | Contract                                                                                         |
-| ----------- | ---------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `value`     | `number`                                             | required           | The measurement. Clamped to `[min, max]`.                                                        |
-| `min`       | `number`                                             | `0`                | Lower end of the range.                                                                          |
-| `max`       | `number`                                             | `100`              | Upper end of the range. Must be above `min`.                                                     |
-| `low`       | `number`                                             | omitted (`min`)    | Values below it are in the low part. Clamped to `[min, max]`.                                    |
-| `high`      | `number`                                             | omitted (`max`)    | Values above it are in the high part. Clamped to `[low, max]`.                                   |
-| `optimum`   | `number`                                             | omitted (midpoint) | The best value. It only decides which part is the good one. Clamped to `[min, max]`.             |
-| `valueText` | `string \| ((context: GhostMeterContext) => string)` | rounded percentage | `aria-valuetext`. A string replaces the default. A function gets the resolved numbers and level. |
+| Prop        | Type                                                 | Default            | Contract                                                                                                 |
+| ----------- | ---------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `value`     | `number`                                             | required           | The measurement. The bar and `aria-valuenow` are clamped to `[min, max]`; the text gets the real number. |
+| `min`       | `number`                                             | `0`                | Lower end of the range.                                                                                  |
+| `max`       | `number`                                             | `100`              | Upper end of the range. Must be above `min`.                                                             |
+| `low`       | `number`                                             | omitted (`min`)    | Values below it are in the low part. Clamped to `[min, max]`.                                            |
+| `high`      | `number`                                             | omitted (`max`)    | Values above it are in the high part. Clamped to `[low, max]`.                                           |
+| `optimum`   | `number`                                             | omitted (midpoint) | The best value. It only decides which part is the good one. Clamped to `[min, max]`.                     |
+| `valueText` | `string \| ((context: GhostMeterContext) => string)` | rounded percentage | `aria-valuetext`. A string replaces the default. A function gets the resolved numbers and level.         |
 
 ```ts
 export type GhostMeterLevel = 'optimum' | 'suboptimum' | 'critical'
 
 export interface GhostMeterContext {
-  /** The clamped value. */
+  /** The value as given, so 52 of 50 can be said as such. */
   readonly value: number
   readonly min: number
   readonly max: number
-  /** Position in the range, from 0 to 100, not rounded. */
+  /** Position in the range, clamped to 0 to 100, not rounded. */
   readonly percent: number
   /** `null` when neither `low` nor `high` is set. */
   readonly level: GhostMeterLevel | null
@@ -142,8 +143,9 @@ None. `value` is one-way.
 
 ### Events, callbacks, slots, and exposed methods
 
-No events and no slots. Text beside the bar is the app's markup. The component
-exposes `element`. `useGhostMeter(options)` returns `rootProps`,
+No events and no slots. Text beside the bar is the app's markup. An app that
+needs the level for that text calls `useGhostMeter` with the same options. The
+component exposes `element`. `useGhostMeter(options)` returns `rootProps`,
 `indicatorProps` and `context`, so an app can render its own text or shape from
 the same level.
 
@@ -157,8 +159,9 @@ absent when `level` is `null`.
 **Input that cannot be measured** is a `value`, `min` or `max` that is not finite,
 or a `max` that is not above `min`. A meter must have a value, and showing `0`
 would be a wrong measurement. The component then renders an empty track with
-`data-state="unknown"`, without a role, ARIA attributes or a level, and warns in
-development. `context` is `null` in the composable. An app that expects a
+`data-state="unknown"`, without a role or a level and with
+`aria-hidden="true"`, because a name on an element without a role is not allowed. It
+warns in development. `context` is `null` in the composable. An app that expects a
 missing value shows its own text, such as "Not measured yet", instead of the
 meter.
 
@@ -197,9 +200,9 @@ The APG [Meter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/meter/).
 - It needs a name. A meter with neither `aria-label` nor `aria-labelledby` warns
   in development.
 - **The level is not announced on its own.** The component does not know the
-  word for it. An app that sets thresholds puts that word in `valueText` or in
-  visible text next to the bar, because color must not be the only signal. The
-  guide and every threshold example do this.
+  word for it. An app that sets thresholds puts that word in visible text next
+  to the bar and in `valueText`, because color must not be the only signal and
+  `valueText` cannot be seen. The guide and every threshold example do this.
 
 ### Keyboard interaction
 
@@ -249,21 +252,22 @@ be unknown. The recipes share tokens, not a component.
 
 ## Decisions {#meter-decisions}
 
-| Id  | Decision                                                | Alternative not taken                                                                                 |
-| --- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| M1  | `role="meter"` on a `div` with an indicator part.       | Native `<meter>`, which engines style through different private pseudo-elements, as for `<progress>`. |
-| M2  | Native names and rules for `low`, `high` and `optimum`. | A `thresholds` array or a `tone` prop, which would let the color and the numbers disagree.            |
-| M3  | Unusable numbers show an empty track without a role.    | Falling back to `0`, which reports a wrong measurement.                                               |
-| M4  | The app supplies the words for the level.               | Built-in words such as "critical", which are wrong for most measurements.                             |
+| Id  | Decision                                                | Alternative not taken                                                                                                      |
+| --- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| M1  | `role="meter"` on a `div` with an indicator part.       | Native `<meter>`, which engines style through different private pseudo-elements, as for `<progress>`.                      |
+| M2  | Native names and rules for `low`, `high` and `optimum`. | A `thresholds` array or a `tone` prop, which would let the color and the numbers disagree.                                 |
+| M3  | Unusable numbers show an empty track without a role.    | Falling back to `0`, which reports a wrong measurement.                                                                    |
+| M4  | The app supplies the words for the level.               | Built-in words such as "critical", which are wrong for most measurements.                                                  |
+| M5  | One value per meter.                                    | Segments that add up to a total, such as storage by file type. That is a stacked bar with a legend, and belongs to charts. |
 
 ## Test plan
 
-| Invariant                                                        | A violation                         | Evidence                                                                |
-| ---------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------- |
-| `aria-valuenow` is inside `[aria-valuemin, aria-valuemax]`.      | `120` of `100` announced as is.     | Unit test below, at and above both ends.                                |
-| The level matches the native rules, also exactly on a threshold. | `critical` at the value of `high`.  | Unit table that compares with the HTML rules, one row per boundary.     |
-| Unusable input never exposes a value.                            | `role="meter"` with `NaN` or `0`.   | Unit test for each case.                                                |
-| The level can be read without color.                             | A red bar whose text is only "94%". | Browser test of the capacity example's accessible value; forced colors. |
+| Invariant                                                              | A violation                         | Evidence                                                                              |
+| ---------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------- |
+| `aria-valuenow` stays in the range, and the text says the real number. | 52 of 50 announced as "50 of 50".   | Unit test below, at and above both ends.                                              |
+| The level matches the native rules, also exactly on a threshold.       | `critical` at the value of `high`.  | Unit table that compares with the HTML rules, one row per boundary.                   |
+| Unusable input never exposes a value.                                  | `role="meter"` with `NaN` or `0`.   | Unit test for each case.                                                              |
+| The level can be read without color.                                   | A red bar whose text is only "94%". | Browser test of the quota example's visible text and accessible value; forced colors. |
 
 Also: a negative range, `min` above `0` in the default percentage, RTL fill, SSR,
 the name warning, type tests for `valueText`, fill contrast and axe.
@@ -278,5 +282,5 @@ links to it.
 
 Additive. A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Unlike
 `GhostProgress`, there is no `label` prop, because the name belongs to the root
-element. The progress spec's sentence that a meter is deferred gets a link to this one when
-it ships. Ships as `experimental`.
+element. The progress spec's sentence that a meter is deferred gets a link to
+this one when it ships. Ships as `experimental`.

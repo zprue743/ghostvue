@@ -56,9 +56,8 @@ the count is off by one, and faces swap places when someone joins.
 
 ## Non-goals
 
-- **Avatar shapes and presence dots.** They belong to a single avatar and are
-  proposed in the [avatar contract](/specs/avatar). The group shows whatever its
-  avatars support.
+- **Avatar shapes and presence dots.** They belong to a single
+  [avatar](/specs/avatar), and this contract does not add them.
 - **Showing the hidden people.** The `overflow` slot can hold a popover or a
   link. The group does not open one itself.
 - **Choosing who comes first, or sorting.** The app's order is the order.
@@ -69,7 +68,8 @@ the count is off by one, and faces swap places when someone joins.
 
 Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 `GhostAvatarGroup`, generic over the item type. Types: `GhostAvatarGroupItem`,
-`GhostAvatarGroupProps`, `GhostAvatarGroupMessages`, `GhostAvatarGroupSlots`, `GhostAvatarGroupExposed`.
+`GhostAvatarGroupProps`, `GhostAvatarGroupMessages`, `GhostAvatarGroupSlots`,
+`GhostAvatarGroupExposed`.
 
 ```vue
 <GhostAvatarGroup aria-label="Project members" :items="members" :max="4" />
@@ -92,14 +92,15 @@ export interface GhostAvatarGroupItem {
 | ---------- | ----------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `items`    | `readonly TItem[]`                  | required                             | The people, in display order. Extra fields reach the slots.                                                                                         |
 | `max`      | `number`                            | omitted (all)                        | The most avatars to show. The count comes in addition. Rounded down; a negative or non-finite number counts as omitted, with a development warning. |
-| `total`    | `number`                            | `items.length`                       | The real size of the group when the app has loaded only some of it. Ignored when it is below `items.length`.                                        |
+| `total`    | `number`                            | `items.length`                       | The real size of the group when the app has loaded only some of it. Ignored when it is below `items.length` or not finite.                          |
 | `messages` | `Partial<GhostAvatarGroupMessages>` | ``{ overflow: (n) => `${n} more` }`` | `overflow` is what assistive technology reads for the count.                                                                                        |
 
 The list needs a name: a native `aria-label`, or `aria-labelledby` when a visible
 heading names it. Without one, development warns.
 
 The themed component adds `size` (`'sm' | 'md' | 'lg'`, default `'md'`), applied
-to every avatar and to the count.
+to the default avatars and to the count. An avatar in the `item` slot takes its own
+`size`.
 
 The numbers are always:
 
@@ -116,10 +117,10 @@ None.
 
 ### Events, callbacks, slots, and exposed methods
 
-| Slot       | Slot props                                                              | Default                                                                                                                                  |
-| ---------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `item`     | `{ item: TItem, index: number }`                                        | An avatar hidden from assistive technology, with the full name in visually hidden text. The slot replaces both, so it supplies the name. |
-| `overflow` | `{ hiddenItems: readonly TItem[], hiddenCount: number, label: string }` | `+{hiddenCount}` hidden from assistive technology, with `label` in visually hidden text.                                                 |
+| Slot       | Slot props                                                              | Default                                                                                                                                               |
+| ---------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `item`     | `{ item: TItem, index: number }`                                        | An avatar hidden from assistive technology, with the full name in visually hidden text. The slot replaces both, so it supplies the name.              |
+| `overflow` | `{ hiddenItems: readonly TItem[], hiddenCount: number, label: string }` | `+{hiddenCount}` hidden from assistive technology, with `label` in visually hidden text. The slot is also how to write the visible count another way. |
 
 `hiddenItems` can be shorter than `hiddenCount` when `total` is used. There are
 no events. The component exposes `element`.
@@ -127,8 +128,8 @@ no events. The component exposes `element`.
 ## State model
 
 A pure function of the props. Items are keyed by `id`, so inserting or removing
-a person keeps the image state of everyone else, and no avatar loads its image
-again. Duplicate ids warn in development.
+a person keeps the image state of everyone who stays among the shown, and their
+images do not load again. Duplicate ids warn in development.
 
 ### Loading, empty, disabled, read-only, and error states
 
@@ -199,8 +200,8 @@ The same markup on both sides. Images appear after mount, as on `GhostAvatar`.
 ### Mobile and touch
 
 Not a target by itself. Overlapping avatars leave little room to tap, so the
-guide advises one link or button for the whole group on touch screens, or no
-overlap.
+guide advises one link around the group, or a button beside it, on touch
+screens, or no overlap.
 
 ## Performance
 
@@ -222,12 +223,12 @@ avatars.
 
 ## Test plan
 
-| Invariant                                                         | A violation                                      | Evidence                                                     |
-| ----------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
-| Shown plus hidden equals the total.                               | Five people, four faces and no count.            | Unit table over `items.length`, `max` and `total`.           |
-| Inserting a person keeps every other avatar mounted and in order. | An image that loads again, or two faces swapped. | Unit test that compares elements before and after insertion. |
-| Every shown person is read by full name in every image state.     | "A L".                                           | Browser accessibility tree with loaded, failed and no image. |
-| Slot content is never inside `aria-hidden`.                       | A focusable link that cannot be read.            | Unit test and axe with links in both slots.                  |
+| Invariant                                                                       | A violation                                      | Evidence                                                     |
+| ------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------ |
+| Shown plus hidden equals the total.                                             | Five people, four faces and no count.            | Unit table over `items.length`, `max` and `total`.           |
+| Inserting a person keeps every avatar that is still shown mounted and in order. | An image that loads again, or two faces swapped. | Unit test that compares elements before and after insertion. |
+| Every shown person is read by full name in every image state.                   | "A L".                                           | Browser accessibility tree with loaded, failed and no image. |
+| Slot content is never inside `aria-hidden`.                                     | A focusable link that cannot be read.            | Unit test and axe with links in both slots.                  |
 
 Also: SSR and hydration, duplicate ids, `max` edge cases, item type inference in
 slots, RTL overlap, narrow widths and forced colors.

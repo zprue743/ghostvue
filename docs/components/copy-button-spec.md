@@ -86,12 +86,12 @@ Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 
 ### Props and configuration
 
-| Prop             | Type                               | Default   | Contract                                                                                                                                                              |
-| ---------------- | ---------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`           | `string \| (() => string)`         | required  | What to copy, written exactly as given. A function is called once per activation, synchronously. An empty string is written as an empty string.                       |
-| `disabled`       | `boolean`                          | `false`   | Native `disabled` on the button.                                                                                                                                      |
-| `copiedDuration` | `number`                           | `2000`    | Milliseconds until `copied` returns to `idle`. Same rules as `useGhostClipboard`: `0`, a negative or a non-finite number keeps `copied` until the next copy or reset. |
-| `messages`       | `Partial<GhostCopyButtonMessages>` | see below | The built-in texts.                                                                                                                                                   |
+| Prop             | Type                               | Default   | Contract                                                                                                                                                                             |
+| ---------------- | ---------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `text`           | `string \| (() => string)`         | required  | What to copy, written exactly as given. A function is called once per activation, synchronously. An empty string is written as an empty string.                                      |
+| `disabled`       | `boolean`                          | `false`   | Native `disabled` on the button.                                                                                                                                                     |
+| `copiedDuration` | `number`                           | `2000`    | Milliseconds until `copied` returns to `idle`. Same rules as `useGhostClipboard`: `0`, a negative or a non-finite number keeps `copied` until the next copy or until `text` changes. |
+| `messages`       | `Partial<GhostCopyButtonMessages>` | see below | The built-in texts.                                                                                                                                                                  |
 
 ```ts
 /** The clipboard texts `copied` and `failed`, plus the button's own. */
@@ -106,13 +106,13 @@ export interface GhostCopyButtonMessages extends GhostClipboardMessages {
 ```
 
 The themed `GhostCopyButton` also takes the themed `GhostButton`'s `variant`,
-`tone`, `size` and `iconOnly`, with the same defaults except `variant`, which is
-`'outline'`.
+`tone`, `size`, `block` and `iconOnly`, with the same defaults except `variant`,
+which is `'outline'`.
 
 `text` takes a function for values that are expensive to build, such as a table
-exported as text. It cannot be asynchronous: browsers, Safari first, reject a
-write that starts after the click has finished. An app that has to fetch the
-text first fetches it before the user presses the button.
+exported as text. It cannot be asynchronous: a write that starts after the click
+has finished can be rejected. An app that has to fetch the text first fetches it
+before the user presses the button.
 
 ### v-model contracts
 
@@ -133,12 +133,14 @@ the result. `copy()` resolves `false` and writes nothing while `disabled`.
 
 Attributes and listeners go to the `button`, not to the status element. A
 consumer `click` listener runs first, and `event.preventDefault()` in it stops
-the copy.
+the copy. A string `text` is read as last rendered, so an app that changes the value
+in its own `click` listener passes a function instead.
 
 ## State model
 
 `idle` → `copied` or `failed` when the latest write settles. `copied` returns to
-`idle` after `copiedDuration`. `failed` lasts until the next press. The button
+`idle` after `copiedDuration`. `failed` lasts until the next press or until
+`text` changes. The button
 stays enabled while a write is pending and after a failure, so pressing it again
 is the retry. A newer press supersedes an older one: the older write cannot
 change the state, announce, emit or clear newer feedback.
@@ -146,15 +148,17 @@ change the state, announce, emit or clear newer feedback.
 **When the text changes, the state goes back to `idle`.** A row that is reused
 for another record must not say "Copied" about a value nobody copied. When
 `text` is a string, a new value resets the state and retires a pending write,
-which then neither announces nor emits. When `text` is a function, the component
-cannot see a change, so an app that reuses the button for another record gives
+which then neither announces nor emits. When `text` is a function, the
+component cannot see a change (a new function is not one, because inline arrows
+change on every render), so an app that reuses the button for another record gives
 it a `key`.
 
 ### Loading, empty, disabled, read-only, and error states
 
-`disabled` as above. A function that throws counts as a failed copy with
-`text: ''`, and the error is rethrown to Vue's error handling so it is not
-hidden.
+`disabled` as above. When a `text` function throws, nothing is written,
+the state goes to `idle`, `copySettled` is not emitted, and the error is not
+swallowed: after a press it reaches Vue's error handling, and `copy()` rejects with
+it.
 
 ### Async behavior
 
@@ -194,12 +198,14 @@ leak through an attribute. It is in the `copySettled` payload.
   content of a button is part of its name. It is rendered from the start, is
   visually hidden with the inline styles of
   [`GhostVisuallyHidden`](/specs/visually-hidden), and takes no space in a flex
-  or grid parent.
+  or grid parent. `v-show` and `<Transition>` need one root, so on the headless
+  component they go on a wrapper element; the guide says so.
 - **The accessible name does not change with the state.** The default slot text
   stays `Copy`. An app that swaps the slot text to "Copied" makes a screen
   reader say it twice, so the guide says not to, and shows an icon swap instead.
-- An icon-only button needs `aria-label`. Without a name it logs the existing
-  button-name warning.
+- An icon-only button needs `aria-label`. With `iconOnly` the fallback text is not
+  rendered, so a missing name logs the existing button-name warning instead of
+  leaving every row with a button called "Copy".
 
 ### Keyboard interaction
 
@@ -221,7 +227,8 @@ and `data-part="status"`; `data-state="idle | copied | failed"` on the button.
 
 The themed button draws a copy mark, a check mark and a failure mark before the
 label in CSS, as on the code block, so the result is visible and does not depend
-on color. With `iconOnly` it shows only the mark. Content in the default slot
+on color. With `iconOnly` it shows only the mark and does not render
+`messages.copy`. Content in the default slot
 that contains its own `data-part="icon"` turns the built-in mark off. The width
 does not change with the state.
 
@@ -248,23 +255,24 @@ Themed: `GhostButton`.
 
 ## Decisions {#copy-button-decisions}
 
-| Id  | Decision                                                                 | Alternative not taken                                                                                |
-| --- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| C1  | Build it. The status element is easy to forget and has no warning.       | Keep the recipe only.                                                                                |
-| C2  | The status element is rendered beside the button, as a second root node. | Inside the button, which changes its name, or a wrapper element, which breaks flex and grid layouts. |
-| C3  | The name stays the same in every state.                                  | Swapping the label to "Copied", which is announced twice and moves the layout.                       |
-| C4  | `text` is synchronous.                                                   | Accepting a promise, which fails in Safari.                                                          |
-| C5  | A changed `text` resets the feedback.                                    | Leaving "Copied" on a reused row.                                                                    |
+| Id  | Decision                                                                 | Alternative not taken                                                                                        |
+| --- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| C1  | Build it. The status element is easy to forget and has no warning.       | Keep the recipe only.                                                                                        |
+| C2  | The status element is rendered beside the button, as a second root node. | Inside the button, which changes its name, or a wrapper element, which breaks flex and grid layouts.         |
+| C3  | The name stays the same in every state.                                  | Swapping the label to "Copied", which is announced twice and moves the layout.                               |
+| C4  | `text` is synchronous.                                                   | Accepting a promise, which needs a second way of writing (`ClipboardItem`) with its own browser differences. |
+| C5  | A changed `text` resets the feedback.                                    | Leaving "Copied" on a reused row.                                                                            |
 
 ## Test plan
 
-| Invariant                                                          | A violation                                                   | Evidence                                             |
-| ------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------------------------------------------- |
-| The clipboard holds exactly `text`.                                | Trimmed or re-encoded whitespace, line breaks or emoji.       | Browser test that reads the clipboard back.          |
-| Focus stays on the button, and one announcement is made per press. | Focus on the status, or a second press that is silent.        | Browser test with `Enter` and `Space`.               |
-| A rejected write shows `failed`, and the next press can succeed.   | A disabled or stuck button.                                   | Unit and browser tests with a rejecting clipboard.   |
-| An older write or timer cannot change newer feedback.              | The first press's timer clearing the second press's `copied`. | Unit test with out-of-order writes and fake timers.  |
-| A changed `text` never shows `copied`.                             | "Copied" on a reused row.                                     | Unit test, before and after a pending write settles. |
+| Invariant                                                          | A violation                                                   | Evidence                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------------- | ------------------------------------------------------ |
+| The clipboard holds exactly `text`.                                | Trimmed or re-encoded whitespace, line breaks or emoji.       | Browser test that reads the clipboard back.            |
+| Focus stays on the button, and one announcement is made per press. | Focus on the status, or a second press that is silent.        | Browser test with `Enter` and `Space`.                 |
+| A rejected write shows `failed`, and the next press can succeed.   | A disabled or stuck button.                                   | Unit and browser tests with a rejecting clipboard.     |
+| An older write or timer cannot change newer feedback.              | The first press's timer clearing the second press's `copied`. | Unit test with out-of-order writes and fake timers.    |
+| A changed `text` never shows `copied`.                             | "Copied" on a reused row.                                     | Unit test, before and after a pending write settles.   |
+| An icon-only button is never silently called "Copy".               | Fifty rows with the same name and no warning.                 | Themed unit test for the missing `aria-label` warning. |
 
 Also: SSR and hydration, attribute forwarding, `preventDefault`, a throwing
 function, type tests for `text`, axe in each state, themed contrast and forced

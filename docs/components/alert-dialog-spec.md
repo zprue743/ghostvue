@@ -56,7 +56,8 @@ component adds no second dialog implementation.** What it does not cover is the
 confirmation itself, which every app writes around it:
 
 - seven dialog parts for a title, a sentence and two buttons;
-- where focus starts, which today is whichever button comes first in the markup;
+- where focus starts, which is the first button in the markup unless the app
+  sets it;
 - the time while the action runs, in which a second press deletes twice and
   `Escape` hides a request that is still going;
 - a failure, which has to be shown, announced and retried without losing the
@@ -96,24 +97,24 @@ Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 
 ### Props and configuration
 
-| Prop              | Type                                       | Default     | Contract                                                                |
-| ----------------- | ------------------------------------------ | ----------- | ----------------------------------------------------------------------- |
-| `open`            | `boolean \| undefined`                     | `undefined` | Controlled open state.                                                  |
-| `defaultOpen`     | `boolean`                                  | `false`     | Initial state when uncontrolled.                                        |
-| `title`           | `string`                                   | required    | The question. Names the dialog.                                         |
-| `description`     | `string`                                   | required    | What will happen. Describes the dialog.                                 |
-| `confirmLabel`    | `string`                                   | required    | The confirm button. Required, so it names the action and is never "OK". |
-| `action`          | `() => unknown`                            | required    | Runs on confirm. See [Running the action](#alert-dialog-action).        |
-| `confirmDisabled` | `boolean`                                  | `false`     | Blocks confirming, for example until the user has typed a name.         |
-| `returnFocus`     | `(() => HTMLElement \| null) \| undefined` | `undefined` | Where focus goes on close. As on `GhostDialogContent`.                  |
-| `portalTo`        | `GhostPortalTarget`                        | `'body'`    | As on `GhostDialogContent`.                                             |
-| `messages`        | `Partial<GhostAlertDialogMessages>`        | see below   | The built-in texts.                                                     |
+| Prop              | Type                                       | Default     | Contract                                                                                                   |
+| ----------------- | ------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------- |
+| `open`            | `boolean \| undefined`                     | `undefined` | Controlled open state.                                                                                     |
+| `defaultOpen`     | `boolean`                                  | `false`     | Initial state when uncontrolled.                                                                           |
+| `title`           | `string`                                   | required    | The question. Names the dialog.                                                                            |
+| `description`     | `string`                                   | required    | What will happen. Describes the dialog.                                                                    |
+| `confirmLabel`    | `string`                                   | required    | The confirm button. Required, so it names the action and is never "OK".                                    |
+| `action`          | `() => unknown`                            | required    | Runs on confirm. See [Running the action](#alert-dialog-action).                                           |
+| `confirmDisabled` | `boolean`                                  | `false`     | Blocks confirming, for example until the user has typed a name.                                            |
+| `returnFocus`     | `(() => HTMLElement \| null) \| undefined` | `undefined` | Where focus goes on close, also after Cancel. Return `null` to use the opener. As on `GhostDialogContent`. |
+| `portalTo`        | `GhostPortalTarget`                        | `'body'`    | As on `GhostDialogContent`.                                                                                |
+| `messages`        | `Partial<GhostAlertDialogMessages>`        | see below   | The built-in texts.                                                                                        |
 
 ```ts
 export interface GhostAlertDialogMessages {
   /** The cancel button. "Cancel" */
   cancel: string
-  /** Announced when the action takes longer than a moment. "Working" */
+  /** Announced while the action runs. "Working" */
   pending: string
   /** Shown and announced when the action fails. "That did not work. Try again." */
   failed: string | ((error: unknown) => string)
@@ -149,17 +150,25 @@ again. `failed` is `open` with a message.
 
 ### Running the action {#alert-dialog-action}
 
-1. Confirm calls `action` once. Presses while it is pending do nothing.
+1. Confirm clears an earlier error and calls `action` once. Presses while it is
+   pending do nothing.
 2. When it returns anything but a promise, or the promise resolves, the dialog
    closes. The returned value is ignored.
 3. When it throws or rejects, the dialog stays open and shows `messages.failed`.
-   The confirm button works again. The error is passed to the function form of
-   `failed` and is not logged or rethrown, because it has been handled.
+   The confirm button works again. The error is passed once to the function form of
+   `failed`. It is not rethrown, and is logged in development. An app that reports
+   errors in production does so in `action`.
 4. The dialog closes one update after the action settles. A row that the action
    removed is gone by then, so focus is not sent to an element about to
    disappear.
+5. A controlled parent that keeps `open` true gets the dialog back in its open
+   state, not pending. What follows is up to that parent.
+6. When the action unmounts the dialog itself, for example because it sits in
+   the row that was deleted, focus follows the same rules and nothing is
+   emitted.
 
-**While pending**, Cancel and `Escape` do nothing. The action has started, and a
+**While pending**, Cancel, `Escape` and any other close control inside the dialog do
+nothing, and Cancel is `aria-disabled` like Confirm. The action has started, and a
 dialog that disappears would suggest it was stopped. The app can always close
 the dialog itself by setting `open` to `false`. If it does, the pending result is
 ignored: it cannot close, or show an error in, a later opening. A promise that
@@ -181,18 +190,18 @@ None.
 
 ## Accessibility contract
 
-The APG [Alert and Message Dialogs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
+The APG [Alert and Message Dialogs
+pattern](https://www.w3.org/WAI/ARIA/apg/patterns/alertdialog/).
 
 ### Semantics and relationships
 
 - `role="alertdialog"`, `aria-modal="true"`, named by the title and described by
   the description.
-- While pending, the confirm button keeps its name and gets
-  `aria-disabled="true"`. A polite status inside the dialog says
-  `messages.pending` when the action takes longer than 500 ms, so a fast action
-  is not announced.
+- While pending, both buttons keep their names and get `aria-disabled="true"`, and a
+  polite status inside the dialog says `messages.pending`.
 - The error is a `role="alert"` element inside the dialog, rendered empty from
-  the start so its text is announced when it arrives.
+  the start so its text is announced when it arrives. Clearing
+  it on retry makes a second failure with the same text announced again.
 
 ### Keyboard interaction
 
@@ -208,12 +217,15 @@ The APG [Alert and Message Dialogs pattern](https://www.w3.org/WAI/ARIA/apg/patt
 ### Focus behavior
 
 - **Opening** focuses Cancel, the button that changes nothing, wherever it is in
-  the markup. An element with `[data-autofocus]` in the default slot wins, for a
-  field the user has to fill in.
+  the markup. An element with `[data-autofocus]` in the default slot wins over
+  Cancel, for a field the user has to fill in.
 - **Pending and failure** leave focus on the confirm button, so the next press
   retries.
-- **Closing** follows the dialog's rules: `returnFocus`, then the element that had
-  focus before. An app whose action removes that element passes `returnFocus`.
+- **Closing** follows the dialog's rules: `returnFocus`, then the element that
+  had focus before. An app whose action removes that element passes
+  `returnFocus`, which returns `null` as long as the element is still there, so
+  Cancel goes back to it. When a dropdown menu item opened the dialog, focus
+  returns to the menu's button.
 
 ### Assistive technology expectations
 
@@ -262,6 +274,7 @@ No cost while closed beyond the dialog root.
 | D3  | Focus starts on Cancel.                                                             | The first button in the markup, or the confirm button.                                                      |
 | D4  | `Escape` cancels, a press outside does nothing, and neither works while pending.    | Closing while the request runs, which hides its result.                                                     |
 | D5  | `confirmLabel` is required and there is no "OK" default.                            | A default label, which leads to "Are you sure? OK".                                                         |
+| D6  | An action that never settles keeps the dialog open.                                 | A built-in timeout, which would claim a failure that may not be one.                                        |
 
 ## Test plan
 
@@ -269,14 +282,17 @@ No cost while closed beyond the dialog root.
 | ------------------------------------------------------------ | ----------------------------------------------------- | ---------------------------------------------------------------------- |
 | One confirmation calls `action` once.                        | A double click that deletes twice.                    | Browser double click and repeated `Enter` with a slow promise.         |
 | A failed action keeps the dialog open with focus on Confirm. | A closed dialog and an unhandled rejection.           | Browser test that fails once, then succeeds on the second press.       |
+| Nothing closes the dialog while pending, except the app.     | `Escape` hides a delete that is still running.        | Browser test with Cancel, `Escape` and a close control in the slot.    |
 | A result never affects a later opening.                      | A late rejection shown in a new dialog.               | Unit test: close while pending, reopen, then settle the first promise. |
 | Focus starts on Cancel in any slot layout.                   | `Enter` right after opening confirms.                 | Browser test with real focus.                                          |
 | Focus is on a live element after closing.                    | Focus on `<body>` after the opener's row was deleted. | Browser test with `returnFocus` and a removed row.                     |
+| Cancel after passing `returnFocus` goes back to the opener.  | Focus on a heading although the row is still there.   | Browser test of Cancel and of success with the same resolver.          |
 
-Also: controlled and uncontrolled state, a parent that ignores `update:open`,
-`cancel` and `update:open` order, synchronous actions, `confirmDisabled`,
-nesting in a dialog and a drawer, SSR, axe in each state, and RTL. Manual NVDA
-and VoiceOver checks before `stable`.
+Also: the dialog inside and outside the removed row, two equal failures in a
+row, opening from a dropdown menu item, controlled and uncontrolled state, a
+parent that ignores `update:open`, `cancel` and `update:open` order, synchronous
+actions, `confirmDisabled`, nesting in a dialog and a drawer, SSR, axe in each
+state, and RTL. Manual NVDA and VoiceOver checks before `stable`.
 
 ## Documentation plan
 
@@ -287,4 +303,7 @@ page's alert section links to it and says when to use which.
 ## Compatibility and release impact
 
 Additive. A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
-`GhostDialog` does not change. Ships as `experimental`.
+`GhostDialog` does not change. Two differences from the shared conventions, for
+maintainers to review before `stable`: `tone` defaults to `danger` and not `accent`,
+because most confirmations are for something destructive; and there is no `loading`
+prop, because the component knows when the action runs. Ships as `experimental`.

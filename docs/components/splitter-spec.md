@@ -65,7 +65,7 @@ and restore a saved width that no longer fits the window.
 - **Snap points** other than collapsing.
 - **A sidebar for a whole app.** Use the
   [navigation shell](/specs/navigation-shell).
-- **Table columns.** `GhostDataTable` resizes its own.
+- **Table columns.** Neither this component nor `GhostDataTable` resizes them.
 
 ## Public API
 
@@ -79,7 +79,7 @@ Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 <GhostSplitter
   v-model:size="size"
   min="200px"
-  :max="60"
+  secondary-min="300px"
   collapsible
   @resize-end="save"
 >
@@ -94,20 +94,19 @@ Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 `GhostSplitter`. The **primary** panel is the one whose size is stored. The other
 panel takes the rest.
 
-| Prop               | Type                         | Default        | Contract                                                                        |
-| ------------------ | ---------------------------- | -------------- | ------------------------------------------------------------------------------- |
-| `size`             | `number \| undefined`        | `undefined`    | Controlled size of the primary panel, in percent of the splitter.               |
-| `defaultSize`      | `number`                     | `50`           | Initial size when uncontrolled.                                                 |
-| `primary`          | `'start' \| 'end'`           | `'start'`      | Which panel `size`, `min`, `max` and `collapsed` are about.                     |
-| `orientation`      | `'horizontal' \| 'vertical'` | `'horizontal'` | `horizontal` puts the panels side by side, `vertical` puts one above the other. |
-| `min`              | `GhostSplitterLength`        | `10`           | Smallest size of the primary panel.                                             |
-| `max`              | `GhostSplitterLength`        | `90`           | Largest size of the primary panel.                                              |
-| `secondaryMin`     | `GhostSplitterLength`        | `0`            | Smallest size of the other panel. Wins over `max`.                              |
-| `step`             | `number`                     | `5`            | Percent per arrow key.                                                          |
-| `collapsible`      | `boolean`                    | `false`        | Whether the primary panel can collapse.                                         |
-| `collapsed`        | `boolean \| undefined`       | `undefined`    | Controlled collapsed state.                                                     |
-| `defaultCollapsed` | `boolean`                    | `false`        | Initial collapsed state when uncontrolled.                                      |
-| `disabled`         | `boolean`                    | `false`        | Fixes the size. The handle leaves the Tab order.                                |
+| Prop               | Type                         | Default        | Contract                                                                                   |
+| ------------------ | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `size`             | `number \| undefined`        | `undefined`    | Controlled size of the primary panel, in percent of the splitter.                          |
+| `defaultSize`      | `number`                     | `50`           | Initial size when uncontrolled.                                                            |
+| `primary`          | `'start' \| 'end'`           | `'start'`      | Which panel `size`, `min` and `collapsed` are about.                                       |
+| `orientation`      | `'horizontal' \| 'vertical'` | `'horizontal'` | `horizontal` puts the panels side by side, `vertical` puts one above the other.            |
+| `min`              | `GhostSplitterLength`        | `10`           | Smallest size of the primary panel.                                                        |
+| `secondaryMin`     | `GhostSplitterLength`        | `10`           | Smallest size of the other panel. This is what limits how large the primary panel can get. |
+| `step`             | `number`                     | `5`            | Percent per arrow key.                                                                     |
+| `collapsible`      | `boolean`                    | `false`        | Whether the primary panel can collapse.                                                    |
+| `collapsed`        | `boolean \| undefined`       | `undefined`    | Controlled collapsed state.                                                                |
+| `defaultCollapsed` | `boolean`                    | `false`        | Initial collapsed state when uncontrolled.                                                 |
+| `disabled`         | `boolean`                    | `false`        | Fixes the size. The handle leaves the Tab order.                                           |
 
 `GhostSplitterLength` is `number | \`${number}px\``. A number is a percent.
 
@@ -118,9 +117,11 @@ panel takes the rest.
 
 ### v-model contracts
 
-`v-model:size` updates while dragging. `v-model:collapsed` updates when the panel
-collapses or opens. They are separate: collapsing does not change `size`, which is
-the size the panel comes back to.
+`v-model:size` updates while dragging. A drag that ends with the panel collapsed
+sets it back to the size from before the drag, before `resizeEnd`.
+`v-model:collapsed` updates when the panel collapses or opens. They are
+separate: collapsing does not change `size`, which is the size the panel comes
+back to.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -164,7 +165,8 @@ A size from storage is checked as above.
 
 ## Accessibility contract
 
-The APG [Window Splitter pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
+The APG [Window Splitter
+pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
 
 ### Semantics and relationships
 
@@ -182,13 +184,13 @@ Panels have no role. An app adds a landmark or a group inside where it helps.
 
 ### Keyboard interaction
 
-| Key                        | Behavior                                                                                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------- |
-| `ArrowLeft` / `ArrowRight` | Side by side: moves the handle in that direction on screen by `step`, in both text directions. |
-| `ArrowUp` / `ArrowDown`    | Stacked: moves the handle up or down by `step`.                                                |
-| `Home` / `End`             | Primary panel to its smallest or largest size. Does not collapse it.                           |
-| `Enter`                    | With `collapsible`: collapses the primary panel, or brings it back.                            |
-| `Escape`                   | During a drag: returns to the size before it. Otherwise left alone.                            |
+| Key                        | Behavior                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `ArrowLeft` / `ArrowRight` | Side by side: moves the handle in that direction on screen by `step`, in both text directions.                       |
+| `ArrowUp` / `ArrowDown`    | Stacked: moves the handle up or down by `step`.                                                                      |
+| `Home` / `End`             | Primary panel to its smallest or largest size. Does not collapse it.                                                 |
+| `Enter`                    | With `collapsible`: collapses the primary panel, or brings it back.                                                  |
+| `Escape`                   | During a drag: returns to the size before it, and does not reach a dialog around the splitter. Otherwise left alone. |
 
 An arrow that would enlarge a collapsed panel opens it at its smallest size; the
 other arrow does nothing. Keys with `Ctrl`, `Alt` or `Meta` are left to the
@@ -228,15 +230,17 @@ saved size to be known there, for example from a cookie; the guide shows it.
 
 ### Mobile and touch
 
-- A drag starts on press with any pointer and captures it. `touch-action: none`
-  applies to the handle only, so panels still scroll.
+- A drag starts on press, with the primary mouse button or any touch or pen, and
+  captures the pointer. `touch-action: none` applies to the handle only, so
+  panels still scroll.
 - Lost capture, a second pointer or `pointercancel` cancels like `Escape`.
 - Dragging past half of the smallest size collapses a `collapsible` panel, and
   dragging back opens it in the same drag.
 - An iframe in a panel does not swallow the drag.
 - WCAG 2.2 SC 2.5.7 needs a way to resize without dragging that is not the
-  keyboard. The app provides it, with buttons or a menu that set `size`; the guide
-  has an example. The splitter does not add visible buttons.
+  keyboard. The app provides it, with buttons or a menu that set
+  `v-model:size`, so an app that must meet AA controls the size. The guide's first
+  example has the menu. The splitter does not add visible buttons.
 - On a narrow screen an app changes `orientation`, or shows one panel at a time.
   Panels keep their content mounted when `orientation` changes.
 
@@ -247,8 +251,10 @@ does not render the panels' content again.
 
 ## Composition
 
-Panels take any content, including a nested splitter, whose drags and keys never
-reach the outer one.
+It uses `useControllableState` for both models. It does not use the shared
+pointer drag session, which waits for a hold or for some movement; a separator
+moves from the first pixel. Panels take any content, including a nested
+splitter, whose drags and keys never reach the outer one.
 
 ## Decisions {#splitter-decisions}
 
@@ -259,16 +265,18 @@ reach the outer one.
 | S3  | The model keeps what the user chose; limits apply when drawing. | Clamping the model, which would lose a saved layout after one visit in a small window.                               |
 | S4  | No saving in the component.                                     | A `storageKey` prop, which cannot work on the server and would move the layout after the page loads.                 |
 | S5  | Collapsing is a separate state.                                 | Size 0, which forgets the size to come back to.                                                                      |
+| S6  | Two minimums and no maximum.                                    | A `max` as well, which says the same as `secondaryMin` and can contradict `min`.                                     |
 
 ## Test plan
 
-| Invariant                                      | A violation                                                    | Evidence                                                                              |
-| ---------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Neither panel overflows the splitter.          | A saved 80 percent with a 300 pixel minimum in a small window. | Browser geometry at several widths, with limits that cannot both be met.              |
-| Resizing the window does not change the model. | A layout that shrinks for good after one narrow visit.         | Browser test: shrink, grow, compare size and events.                                  |
-| Arrow keys follow the screen.                  | Right makes the handle go left in RTL.                         | Browser matrix of orientation, `primary` and text direction.                          |
-| A canceled drag leaves no trace.               | `Escape` keeps the new size or fires `resizeEnd`.              | Browser test with `Escape` and lost capture; an uncontrolled and a controlled parent. |
-| Focus never stays in a hidden panel.           | Typing into a collapsed editor.                                | Browser test for collapse by key, by drag and by the app.                             |
+| Invariant                                           | A violation                                                    | Evidence                                                                               |
+| --------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Neither panel overflows the splitter.               | A saved 80 percent with a 300 pixel minimum in a small window. | Browser geometry at several widths, with limits that cannot both be met.               |
+| Resizing the window does not change the model.      | A layout that shrinks for good after one narrow visit.         | Browser test: shrink, grow, compare size and events.                                   |
+| Arrow keys follow the screen.                       | Right makes the handle go left in RTL.                         | Browser matrix of orientation, `primary` and text direction.                           |
+| A canceled drag leaves no trace.                    | `Escape` keeps the new size or fires `resizeEnd`.              | Browser test with `Escape` and lost capture; an uncontrolled and a controlled parent.  |
+| A collapsed panel comes back to its last real size. | Dragging from 30 to the edge, then `Enter`, gives 10.          | Browser test: collapse by drag and by key, restore, and check the `resizeEnd` payload. |
+| Focus never stays in a hidden panel.                | Typing into a collapsed editor.                                | Browser test for collapse by key, by drag and by the app.                              |
 
 Also: collapse and restore, nested splitters, an iframe panel, invalid saved
 values, `disabled` during a drag, SSR, and axe. Manual NVDA and VoiceOver checks

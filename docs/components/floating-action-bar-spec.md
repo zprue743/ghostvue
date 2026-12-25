@@ -51,13 +51,13 @@ Archive, Move, Delete", at the bottom of the view while a long collection
 scrolls behind it.
 
 **For a table, `GhostDataTablePreset` already has a place for this.** Its
-`#bulkActions` slot appears with a selection and returns focus to the select-all
-checkbox when the selection is cleared. Put a [`GhostToolbar`](/specs/toolbar)
-in it. This component is for everything else that can be selected (card grids,
-file lists, trees, boards and headless tables) and for a bar that has to stay in
-view. There, apps get three things wrong: focus is lost when the bar disappears
-under it, the bar covers the row that has focus, and a screen reader user never
-learns that it appeared.
+`#bulkActions` slot, once enabled with `layout-slots`, appears with a selection
+and returns focus to the select-all checkbox when the selection is cleared. Put
+a [`GhostToolbar`](/specs/toolbar) in it. This component is for everything else
+that can be selected (card grids, file lists, trees, boards and headless tables)
+and for a bar that has to stay in view. There, apps get three things wrong:
+focus is lost when the bar disappears under it, the bar covers the row that has
+focus, and a screen reader user never learns that it appeared.
 
 ## Non-goals
 
@@ -117,7 +117,8 @@ selection.
 | `default` | The controls, inside the toolbar.                                              |
 | `summary` | Optional text before the toolbar, such as the count. It describes the toolbar. |
 
-No events. Exposed: `element`, and `focus(options?)`, which focuses the toolbar's
+No events. Attributes go to the bar, not to the status element. Exposed: `element`,
+which is `null` while closed, and `focus(options?)`, which focuses the toolbar's
 current stop and does nothing while the bar is closed.
 
 ## State model
@@ -171,10 +172,17 @@ the key may belong to a dialog around it.
   and focusable: `returnFocus()`, the element that had focus before it entered the
   bar, or the nearest focusable element before the bar in the document. If a
   control's own handler has already moved focus elsewhere, it stays there.
-- **Closing with focus elsewhere** moves nothing.
-- **The bar never fully covers the focused element.** While open, it reserves its own
-  height as bottom scroll padding on its nearest scroll container, and restores
-  the previous value when it closes or unmounts. This meets WCAG 2.2 SC 2.4.11.
+- **Focus in a menu or dialog opened from the bar counts as inside.** When that
+  overlay closes and returns focus to a button that went away with the bar, the same
+  order applies. This is the usual path: Delete, confirm, and the selection is gone.
+- **Closing with focus anywhere else** moves nothing.
+- **The bar never fully covers the focused element.** While open, it reserves
+  its own height as bottom scroll padding on its nearest scroll container, and
+  restores the previous value when it closes or unmounts. When the bar appears
+  or grows over the focused element, it scrolls that element into view. Together
+  this meets WCAG 2.2 SC 2.4.11 for focus that the browser moves. A collection
+  that moves focus without scrolling has to reveal its own items, as
+  `GhostBoard` does.
 
 ### Assistive technology expectations
 
@@ -221,12 +229,12 @@ One `ResizeObserver` while open, for the bar's height.
 
 ## Test plan
 
-| Invariant                                                   | A violation                                              | Evidence                                                                           |
-| ----------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Closing with focus inside leaves focus on a usable element. | Focus on `<body>` after "Clear selection".               | Browser test for each of the three targets, including removed rows after a delete. |
-| Opening does not move focus.                                | A lost place while selecting with `Space`.               | Browser test that selects several items by keyboard, then operates the bar.        |
-| The focused element is never fully covered.                 | Tabbing to a row under the bar.                          | Browser geometry check for every stop in a long list, in three engines.            |
-| The scroll container's own style is restored.               | A padding that stays after closing, or a lost app value. | Unit test with an existing inline value, and with two bars in one container.       |
+| Invariant                                                   | A violation                                              | Evidence                                                                                                   |
+| ----------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Closing with focus inside leaves focus on a usable element. | Focus on `<body>` after "Clear selection".               | Browser test for each of the three targets, after a delete confirmed in a dialog, and after a menu action. |
+| Opening does not move focus.                                | A lost place while selecting with `Space`.               | Browser test that selects several items by keyboard, then operates the bar.                                |
+| The focused element is never fully covered.                 | Selecting the bottom card puts the bar on top of it.     | Browser geometry in three engines: `Space` on the bottom visible item, then every Tab stop.                |
+| The scroll container's own style is restored.               | A padding that stays after closing, or a lost app value. | Unit test with an existing inline value, and with two bars in one container.                               |
 
 Also: exit motion with `inert`, the announcement once per opening, SSR, 320 pixel
 width, long labels, RTL, and axe open and closed.

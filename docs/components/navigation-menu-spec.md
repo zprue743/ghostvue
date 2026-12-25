@@ -99,15 +99,15 @@ Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 
 `GhostNavigationMenu`:
 
-| Prop              | Type                         | Default        | Contract                                                                                                                        |
-| ----------------- | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`      | `string \| undefined`        | `undefined`    | The `value` of the open item. `undefined` means none.                                                                           |
-| `defaultValue`    | `string \| undefined`        | `undefined`    | The item that is open at first when uncontrolled.                                                                               |
-| `orientation`     | `'horizontal' \| 'vertical'` | `'horizontal'` | `vertical` opens panels in place, below their trigger, by click only.                                                           |
-| `openOnHover`     | `boolean`                    | `true`         | Whether a mouse opens panels by hovering. No effect when `vertical`.                                                            |
-| `openDelay`       | `number`                     | `100`          | Milliseconds the pointer rests on a trigger before its panel opens, also when another panel is open.                            |
-| `closeDelay`      | `number`                     | `300`          | Milliseconds after the pointer has left the trigger and panel before it closes.                                                 |
-| `closeOnNavigate` | `boolean`                    | `true`         | Closes the open panel when the user follows a link in the menu, by the [navigation shell's link rule](/specs/navigation-shell). |
+| Prop              | Type                         | Default        | Contract                                                                                                                                           |
+| ----------------- | ---------------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`      | `string \| undefined`        | `undefined`    | The `value` of the open item. `undefined` means none.                                                                                              |
+| `defaultValue`    | `string \| undefined`        | `undefined`    | The item that is open at first when uncontrolled.                                                                                                  |
+| `orientation`     | `'horizontal' \| 'vertical'` | `'horizontal'` | `vertical` opens panels in place, below their trigger, by click only.                                                                              |
+| `openOnHover`     | `boolean`                    | `true`         | Whether a mouse opens panels by hovering. No effect when `vertical`.                                                                               |
+| `openDelay`       | `number`                     | `100`          | Milliseconds the pointer rests on a trigger before its panel opens, also when another panel is open.                                               |
+| `closeDelay`      | `number`                     | `300`          | Milliseconds after the pointer has left the trigger and panel before it closes.                                                                    |
+| `closeOnNavigate` | `boolean`                    | `true`         | Closes the open panel when the user follows a link in the menu or goes back or forward, by the [navigation shell's rule](/specs/navigation-shell). |
 
 | Part      | Prop       | Type      | Contract                                                  |
 | --------- | ---------- | --------- | --------------------------------------------------------- |
@@ -116,8 +116,10 @@ Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
 
 ### v-model contracts
 
-`v-model` holds the open item. As on `GhostAccordion`, a bound `undefined` is a
-controlled "none". Moving from one item to another emits once, with the new value.
+`v-model` holds the open item. Once it has held a value, `undefined` means none.
+A `v-model` that starts `undefined` is adopted on the first change, without the
+warning about switching modes. Moving from one item to another emits once, with
+the new value.
 
 ### Events, callbacks, slots, and exposed methods
 
@@ -129,12 +131,19 @@ controlled "none". Moving from one item to another emits once, with the new valu
 One item is open at a time, or none.
 
 - **Hover** opens after `openDelay`. **A click** toggles at once.
-- **A click just after hover opened the panel keeps it open**, and it then stays open
-  when the pointer leaves. Without this, a user who points and clicks closes what
-  they wanted to open. A second click closes it.
-- **Keyboard and click openings** ignore pointer leave. They close by the rules in
-  [Focus behavior](#navigation-menu-focus), by a press outside, or when another
-  item opens.
+- **The first click on a panel that hover opened keeps it open**, whenever it
+  comes, and it then stays open when the pointer leaves. Without this, a user
+  who points and clicks closes what they wanted to open. The next click closes
+  it, and hover does not open it again until the pointer has left the trigger.
+- **Hover never replaces a panel that contains focus**, and counts only after the
+  pointer has moved, so content that moves under a still pointer opens nothing.
+- **Keyboard and click openings** ignore pointer leave. They close by the rules
+  in [Focus behavior](#navigation-menu-focus), by a press outside the menu, or
+  when another item opens.
+- **In `vertical`, a press outside and leaving with focus do not close a
+  panel.** It is in the page's flow, and closing it on press would move the next
+  trigger away from under the finger. It closes by its trigger, `Escape`,
+  another item or navigation.
 - **An open item that is removed or disabled** closes, and the menu emits
   `undefined`.
 - **A `modelValue` that names no item** shows nothing open and emits nothing.
@@ -160,7 +169,8 @@ not in the server's HTML while closed.
 
 ## Accessibility contract
 
-The APG [Disclosure Navigation example](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/),
+The APG [Disclosure Navigation
+example](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/),
 not the menubar pattern.
 
 ### Semantics and relationships
@@ -186,8 +196,11 @@ suggest a menu.
 ### Focus behavior {#navigation-menu-focus}
 
 - Focus alone never opens a panel.
-- When focus moves out of an open item, its panel closes. Focus stays where the user
-  put it.
+- When `horizontal` and focus moves to an element outside an open item, its
+  panel closes. Focus stays where the user put it. Losing focus to nothing does
+  not count, such as a press on text, on a link in a browser that does not focus
+  links, or a switch to another window. A press on another trigger does not
+  count either: its click makes the switch, in one update.
 - When a panel that contains focus closes for any other reason, focus goes to its
   trigger. This includes following a link inside the app, so focus is not lost with
   the panel. An app that moves focus to the new page's heading does so after
@@ -205,13 +218,15 @@ suggest a menu.
 `data-part="root | list | item | trigger | content"`,
 `data-state="open | closed"` on item, trigger and content, and `data-orientation`.
 
-Panels are not in a portal: their place after the trigger is what makes `Tab` and
-reading order right. The headless parts set no position. The themed recipe places a
-panel under its trigger, or across the whole menu with `data-width="full"` on the
-content, keeps it inside the viewport, scrolls it when it is taller than the space
-below, and rotates a chevron. A header with `overflow: hidden` would cut panels off;
-the guide says so. Motion follows the presence and reduced-motion rules of other
-overlays, and moves toward the reading direction in RTL.
+Panels are not in a portal: their place after the trigger is what makes `Tab`
+and reading order right. The headless parts set no position. The themed content
+uses the same positioning as the popover, in place and without a portal, to put
+a panel under its trigger, or across the whole menu with `data-width="full"` on
+the content. It keeps it inside the viewport, scrolls it when it is taller than
+the space below, and rotates a chevron. A header with `overflow: hidden` would
+cut panels off; the guide says so. Motion follows the presence and
+reduced-motion rules of other overlays, and moves toward the reading direction
+in RTL.
 
 ## Environment behavior
 
@@ -231,7 +246,9 @@ Closed panels cost nothing. One set of document listeners while a panel is open.
 
 ## Composition
 
-Content takes any markup: groups with headings, cards, a featured link.
+It uses `useControllableState`, `useGhostPresence`, the dismissable layer for
+`Escape` and outside presses, and the navigation shell's link rule. Content
+takes any markup: groups with headings, cards, a featured link.
 
 ## Decisions {#navigation-menu-decisions}
 
@@ -245,13 +262,15 @@ Content takes any markup: groups with headings, cards, a featured link.
 
 ## Test plan
 
-| Invariant                              | A violation                                  | Evidence                                                              |
-| -------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- |
-| One panel at most is open.             | Two overlapping panels after moving quickly. | Browser test that crosses all triggers at several speeds.             |
-| The panel can be reached diagonally.   | It switches to the neighbor on the way.      | Browser pointer paths to each corner of the panel, in LTR and RTL.    |
-| Point and click leaves the panel open. | Hover opens it and the click closes it.      | Browser click at 0, `openDelay` and twice that after entering.        |
-| Everything works without hover.        | A panel that only a mouse can open.          | The same tasks by keyboard and by touch.                              |
-| Focus is never lost with a panel.      | Focus on `<body>` after following a link.    | Browser test with a client-side router, `Escape`, and a removed item. |
+| Invariant                              | A violation                                                                                 | Evidence                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| One panel at most is open.             | Two overlapping panels after moving quickly.                                                | Browser test that crosses all triggers at several speeds.                                    |
+| Switching items emits once.            | `undefined`, then the new item.                                                             | Unit and browser tests by mouse, touch and keyboard.                                         |
+| The panel can be reached diagonally.   | It switches to the neighbor on the way.                                                     | Browser pointer paths to each corner of the panel, in LTR and RTL.                           |
+| Point and click leaves the panel open. | Hover opens it and the click closes it.                                                     | Browser click at 0, `openDelay`, twice that and two seconds after entering.                  |
+| Every press reaches what was pressed.  | A tap on the next trigger in a drawer does nothing, or a link press closes the panel first. | Browser test with touch in `vertical`, and link presses in WebKit after opening by keyboard. |
+| Everything works without hover.        | A panel that only a mouse can open.                                                         | The same tasks by keyboard and by touch.                                                     |
+| Focus is never lost with a panel.      | Focus on `<body>` after following a link.                                                   | Browser test with a client-side router, `Escape`, and a removed item.                        |
 
 Also: controlled and uncontrolled state, disabled triggers, modified clicks and
 links in a new tab, leaving the window with the pointer, a menu in a dialog and in a
