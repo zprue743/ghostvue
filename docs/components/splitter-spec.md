@@ -1,0 +1,296 @@
+---
+schemaVersion: 1.0.0
+component: GhostSplitter
+components:
+  - GhostSplitter
+  - GhostSplitterPanel
+  - GhostSplitterHandle
+packages:
+  - '@ghostvue/vue'
+  - '@ghostvue/themes'
+specStatus: proposed
+manifests: []
+sections:
+  purpose:
+    applicable: true
+  nonGoals:
+    applicable: true
+  publicApi:
+    applicable: true
+  stateModel:
+    applicable: true
+  consumerData:
+    applicable: true
+  accessibility:
+    applicable: true
+  rendering:
+    applicable: true
+  environment:
+    applicable: true
+  performance:
+    applicable: true
+  composition:
+    applicable: true
+  testPlan:
+    applicable: true
+  documentationPlan:
+    applicable: true
+  compatibility:
+    applicable: true
+unresolvedQuestions: []
+---
+
+# GhostSplitter specification
+
+> [!IMPORTANT]
+> **Status:** Proposed for `0.9.0`. Not approved, and nothing is built.
+> [Decisions](#splitter-decisions) lists what approval would settle.
+
+## Purpose and user problems
+
+`GhostSplitter` puts two panels side by side, or one above the other, with a
+handle between them that changes how the space is shared: a file tree beside an
+editor, a list beside a detail view, a console below a preview.
+
+CSS `resize` cannot be used with a keyboard and only works from a corner. The app
+versions that replace it usually miss the keyboard, forget right-to-left layout,
+and restore a saved width that no longer fits the window.
+
+## Non-goals
+
+- **More than two panels in one splitter.** Nest a splitter in a panel.
+- **Saving the size.** The app saves it, so that it can also read it on the
+  server.
+- **Reordering, docking or detaching panels.**
+- **Snap points** other than collapsing.
+- **A sidebar for a whole app.** Use the
+  [navigation shell](/specs/navigation-shell).
+- **Table columns.** Neither this component nor `GhostDataTable` resizes them.
+
+## Public API
+
+Exports from `@ghostvue/vue` and, styled, from `@ghostvue/themes`:
+`GhostSplitter`, `GhostSplitterPanel`, `GhostSplitterHandle`. Types:
+`GhostSplitterProps`, `GhostSplitterPanelProps`, `GhostSplitterHandleProps`,
+`GhostSplitterLength`, `GhostSplitterResizeEndEvent`, `GhostSplitterEmits`,
+`GhostSplitterExposed`.
+
+```vue
+<GhostSplitter
+  v-model:size="size"
+  min="200px"
+  secondary-min="300px"
+  collapsible
+  @resize-end="save"
+>
+  <GhostSplitterPanel side="start"><FileTree /></GhostSplitterPanel>
+  <GhostSplitterHandle aria-label="File tree width" />
+  <GhostSplitterPanel side="end"><Editor /></GhostSplitterPanel>
+</GhostSplitter>
+```
+
+### Props and configuration
+
+`GhostSplitter`. The **primary** panel is the one whose size is stored. The other
+panel takes the rest.
+
+| Prop               | Type                         | Default        | Contract                                                                                   |
+| ------------------ | ---------------------------- | -------------- | ------------------------------------------------------------------------------------------ |
+| `size`             | `number \| undefined`        | `undefined`    | Controlled size of the primary panel, in percent of the splitter.                          |
+| `defaultSize`      | `number`                     | `50`           | Initial size when uncontrolled.                                                            |
+| `primary`          | `'start' \| 'end'`           | `'start'`      | Which panel `size`, `min` and `collapsed` are about.                                       |
+| `orientation`      | `'horizontal' \| 'vertical'` | `'horizontal'` | `horizontal` puts the panels side by side, `vertical` puts one above the other.            |
+| `min`              | `GhostSplitterLength`        | `10`           | Smallest size of the primary panel.                                                        |
+| `secondaryMin`     | `GhostSplitterLength`        | `10`           | Smallest size of the other panel. This is what limits how large the primary panel can get. |
+| `step`             | `number`                     | `5`            | Percent per arrow key.                                                                     |
+| `collapsible`      | `boolean`                    | `false`        | Whether the primary panel can collapse.                                                    |
+| `collapsed`        | `boolean \| undefined`       | `undefined`    | Controlled collapsed state.                                                                |
+| `defaultCollapsed` | `boolean`                    | `false`        | Initial collapsed state when uncontrolled.                                                 |
+| `disabled`         | `boolean`                    | `false`        | Fixes the size. The handle leaves the Tab order.                                           |
+
+`GhostSplitterLength` is `number | \`${number}px\``. A number is a percent.
+
+| Part                  | Prop                     | Contract                                              |
+| --------------------- | ------------------------ | ----------------------------------------------------- |
+| `GhostSplitterPanel`  | `side: 'start' \| 'end'` | Required. Which of the two panels this is.            |
+| `GhostSplitterHandle` | none                     | Needs a name, from `aria-label` or `aria-labelledby`. |
+
+### v-model contracts
+
+`v-model:size` updates while dragging. A drag that ends with the panel collapsed
+sets it back to the size from before the drag, before `resizeEnd`.
+`v-model:collapsed` updates when the panel collapses or opens. They are
+separate: collapsing does not change `size`, which is the size the panel comes
+back to.
+
+### Events, callbacks, slots, and exposed methods
+
+| Event       | Payload                                | Timing                                                                                                                 |
+| ----------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `resizeEnd` | `{ size: number, collapsed: boolean }` | Once after a completed drag or a key press that changed something. After the model updates. Use it to save the result. |
+
+`resizeEnd` does not fire for a canceled drag, for a change the app made, or when
+the window is resized. Each part has a default slot. The handle's slot is for
+decoration and must hold no controls. Exposed: `element`.
+
+## State model
+
+- **`size` is what the user chose.** The limits are applied when the panels are
+  drawn, not to the model. A size of 60 in a window where 60 percent would break
+  `secondaryMin` is drawn smaller, stays 60, and is right again in a wider window.
+  Mounting or resizing the window emits nothing.
+- **A drag or key starts from the drawn size**, so the handle never jumps or
+  appears stuck, and commits a value within the limits.
+- **Limits that cannot both be met** in a small container share the space in
+  proportion to `min` and `secondaryMin`, and nothing overflows.
+- **Invalid values.** A `size` that is not a finite number falls back to
+  `defaultSize`, then to `50`. A value outside 0 to 100 is clamped. Each is
+  reported in development, because saved data is where it comes from.
+- **Collapsing** needs `collapsible`. The panel stays mounted at size 0, hidden and
+  `inert`, so its scroll position and form values survive.
+- **A controlled parent** that ignores an update keeps the old layout.
+
+### Loading, empty, disabled, read-only, and error states
+
+`disabled` sets `aria-disabled` and stops a running drag as `Escape` would. A
+splitter that lacks a panel or a handle reports it in development.
+
+### Async behavior
+
+None.
+
+## Consumer data
+
+A size from storage is checked as above.
+
+## Accessibility contract
+
+The APG [Window Splitter
+pattern](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/).
+
+### Semantics and relationships
+
+The handle is a `<div role="separator" tabindex="0">` with:
+
+- its name from the app. A missing name is reported in development;
+- `aria-controls` pointing to the primary panel;
+- `aria-valuenow` with the drawn size as a whole percent, 0 when collapsed;
+- `aria-valuemin` and `aria-valuemax` with the limits that apply now, in percent.
+  `aria-valuemin` is 0 when `collapsible`;
+- `aria-orientation`, the direction of the line itself, so `vertical` in a
+  `horizontal` splitter.
+
+Panels have no role. An app adds a landmark or a group inside where it helps.
+
+### Keyboard interaction
+
+| Key                        | Behavior                                                                                                             |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `ArrowLeft` / `ArrowRight` | Side by side: moves the handle in that direction on screen by `step`, in both text directions.                       |
+| `ArrowUp` / `ArrowDown`    | Stacked: moves the handle up or down by `step`.                                                                      |
+| `Home` / `End`             | Primary panel to its smallest or largest size. Does not collapse it.                                                 |
+| `Enter`                    | With `collapsible`: collapses the primary panel, or brings it back.                                                  |
+| `Escape`                   | During a drag: returns to the size before it, and does not reach a dialog around the splitter. Otherwise left alone. |
+
+An arrow that would enlarge a collapsed panel opens it at its smallest size; the
+other arrow does nothing. Keys with `Ctrl`, `Alt` or `Meta` are left to the
+browser. Arrows across the handle's direction do nothing and still scroll.
+
+### Focus behavior
+
+Collapsing a panel that contains focus moves focus to the handle, whether the user
+or the app collapsed it. With `disabled`, there is no handle to focus, and focus
+goes to the nearest focusable element in the other panel.
+
+### Assistive technology expectations
+
+"File tree width, splitter, 30 percent", and the new value after each key.
+
+## Rendering and customization
+
+`data-part="root | panel | handle"`, `data-orientation` on all three,
+`data-side` and `data-primary` on panels, `data-state="expanded | collapsed"` on
+the root and the primary panel, `data-dragging` on the root and the handle, and
+`data-disabled`.
+
+The headless parts set the layout inline: a flex root and the primary panel's flex
+basis with CSS `min` and `max` limits. The root needs a definite height when
+stacked. The themed recipe draws a one pixel line with a pointer area of at least
+24 CSS pixels, 44 on coarse pointers, which overlaps the panels instead of taking
+their space. It shows hover, focus and dragging, also in forced colors. Panels
+change size without animation, because the user is moving them directly.
+
+## Environment behavior
+
+### SSR and hydration
+
+The server renders the right layout, because the limits are CSS. That needs the
+saved size to be known there, for example from a cookie; the guide shows it.
+`aria-valuenow` is the model's value until mount and the drawn size after that.
+
+### Mobile and touch
+
+- A drag starts on press, with the primary mouse button or any touch or pen, and
+  captures the pointer. `touch-action: none` applies to the handle only, so
+  panels still scroll.
+- Lost capture, a second pointer or `pointercancel` cancels like `Escape`.
+- Dragging past half of the smallest size collapses a `collapsible` panel, and
+  dragging back opens it in the same drag.
+- An iframe in a panel does not swallow the drag.
+- WCAG 2.2 SC 2.5.7 needs a way to resize without dragging that is not the
+  keyboard. The app provides it, with buttons or a menu that set
+  `v-model:size`, so an app that must meet AA controls the size. The guide's first
+  example has the menu. The splitter does not add visible buttons.
+- On a narrow screen an app changes `orientation`, or shows one panel at a time.
+  Panels keep their content mounted when `orientation` changes.
+
+## Performance
+
+One `ResizeObserver` on the root. A drag applies at most one size per frame, and
+does not render the panels' content again.
+
+## Composition
+
+It uses `useControllableState` for both models. It does not use the shared
+pointer drag session, which waits for a hold or for some movement; a separator
+moves from the first pixel. Panels take any content, including a nested
+splitter, whose drags and keys never reach the outer one.
+
+## Decisions {#splitter-decisions}
+
+| Id  | Decision                                                        | Alternative not taken                                                                                                |
+| --- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| S1  | Two panels and one size. Nest for more.                         | A list of panels with an array of sizes, where one drag can push several panels and saved arrays go stale.           |
+| S2  | Size in percent, limits in percent or pixels.                   | Sizes in pixels, which are wrong in the next window, or percent limits only, which cannot say "at least 200 pixels". |
+| S3  | The model keeps what the user chose; limits apply when drawing. | Clamping the model, which would lose a saved layout after one visit in a small window.                               |
+| S4  | No saving in the component.                                     | A `storageKey` prop, which cannot work on the server and would move the layout after the page loads.                 |
+| S5  | Collapsing is a separate state.                                 | Size 0, which forgets the size to come back to.                                                                      |
+| S6  | Two minimums and no maximum.                                    | A `max` as well, which says the same as `secondaryMin` and can contradict `min`.                                     |
+
+## Test plan
+
+| Invariant                                           | A violation                                                    | Evidence                                                                               |
+| --------------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Neither panel overflows the splitter.               | A saved 80 percent with a 300 pixel minimum in a small window. | Browser geometry at several widths, with limits that cannot both be met.               |
+| Resizing the window does not change the model.      | A layout that shrinks for good after one narrow visit.         | Browser test: shrink, grow, compare size and events.                                   |
+| Arrow keys follow the screen.                       | Right makes the handle go left in RTL.                         | Browser matrix of orientation, `primary` and text direction.                           |
+| A canceled drag leaves no trace.                    | `Escape` keeps the new size or fires `resizeEnd`.              | Browser test with `Escape` and lost capture; an uncontrolled and a controlled parent.  |
+| A collapsed panel comes back to its last real size. | Dragging from 30 to the edge, then `Enter`, gives 10.          | Browser test: collapse by drag and by key, restore, and check the `resizeEnd` payload. |
+| Focus never stays in a hidden panel.                | Typing into a collapsed editor.                                | Browser test for collapse by key, by drag and by the app.                              |
+
+Also: collapse and restore, nested splitters, an iframe panel, invalid saved
+values, `disabled` during a drag, SSR, and axe. Manual NVDA and VoiceOver checks
+before `stable`.
+
+## Documentation plan
+
+`docs/components/splitter.md` with a list and detail layout, nesting, saving in a
+cookie, a menu of preset sizes, and a narrow screen.
+
+## Compatibility and release impact
+
+Additive. A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Uses the
+models `size` and `collapsed` and no `modelValue`, because the component has no
+value in a form's sense. `size` is a percent here and not the shared `sm`, `md`
+and `lg` scale, and the themed parts take no size of that kind. Maintainers review
+both before `stable`. Ships as `experimental`.

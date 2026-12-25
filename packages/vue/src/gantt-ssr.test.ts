@@ -5,14 +5,9 @@ import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import GhostGantt from './GhostGantt.vue'
 import type { GanttTask, GanttTaskError } from './ghost-gantt'
-
-/* Node re-reads TZ when it is assigned; a missing value must be deleted, not set to "undefined". */
-function setTimeZone(zone: unknown): void {
-  if (typeof zone === 'string') Reflect.set(process.env, 'TZ', zone)
-  else Reflect.deleteProperty(process.env, 'TZ')
-}
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
 
@@ -75,7 +70,7 @@ const tabindexes = (html: string) =>
 describe('GhostGantt SSR', () => {
   const originalTz: unknown = Reflect.get(process.env, 'TZ')
   afterEach(() => {
-    setTimeZone(originalTz)
+    setHostTimeZone(originalTz)
   })
 
   it('renders the first row as the only Tab stop, with no editor or announcement', async () => {
@@ -93,11 +88,11 @@ describe('GhostGantt SSR', () => {
   })
 
   it('renders identical markup in every time zone', async () => {
-    setTimeZone('America/Los_Angeles')
+    setHostTimeZone('America/Los_Angeles')
     const losAngeles = await render(tasks)
-    setTimeZone('Pacific/Kiritimati')
+    setHostTimeZone('Pacific/Kiritimati')
     const kiritimati = await render(tasks)
-    setTimeZone('Pacific/Pago_Pago')
+    setHostTimeZone('Pacific/Pago_Pago')
     const pagoPago = await render(tasks)
     expect(kiritimati).toBe(losAngeles)
     expect(pagoPago).toBe(losAngeles)

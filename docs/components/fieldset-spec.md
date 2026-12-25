@@ -41,6 +41,11 @@ unresolvedQuestions: []
 
 # Fieldset for related form fields
 
+**Status:** The native recipe below is approved and shipped. The
+[component amendment](#fieldset-component-amendment) at the end is
+**proposed** and not approved. Until a maintainer approves it, nothing in it
+may be built, and the recipe stays the contract.
+
 ## Purpose and user problems
 
 Use a native `<fieldset>` with one visible `<legend>` as its first child.
@@ -316,3 +321,142 @@ the evidence above. Release inclusion is a separate decision.
 The native recipe resolves the package and accessibility decisions for this
 scope. Reconsider a public primitive if independent consumers repeatedly need
 the same message-association logic and an export would remove that duplication.
+
+## Proposed component amendment {#fieldset-component-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** This section adds a `GhostFieldset`
+> component. It replaces the "zero new exports" choice in
+> [Public API](#public-api) and takes precedence over the other sections where
+> they differ. The native recipe stays valid, documented and tested.
+
+### Why reconsider {#fieldset-why}
+
+The approved design said to reconsider a component once consumers repeat the
+same message wiring. Two things have changed since:
+
+- **The wiring repeats.** Every section with a hint or a group error joins IDs
+  by hand, drops the ones whose message is gone and sets `aria-invalid`. The
+  [billing address example](https://github.com/zprue743/ghostvue/blob/master/examples/field/billing-address.vue)
+  spends about 20 lines of script on it.
+- **`GhostForm` has group errors with nowhere to go.** A schema issue on an
+  object path, such as `path: ['billing']` for "Check the street and city
+  together.", is stored under the field path `billing`. No `GhostField` has
+  that name and the issue is not in `formErrors` either, so the submit is
+  blocked and no message appears. A fieldset is the element that message
+  describes.
+
+If neither matters to an app, the recipe is still enough.
+
+### API {#fieldset-api}
+
+One component, `GhostFieldset`, in `@ghostvue/vue`, with a themed wrapper of
+the same name in `@ghostvue/themes`. It renders a native `<fieldset>`; there
+is no `as` prop, because the native element supplies the disabled behavior.
+
+| Prop       | Type      | Default | Contract                                                                                                                                                         |
+| ---------- | --------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | `string`  | omitted | ID of the fieldset and base for its message IDs. Otherwise generated.                                                                                            |
+| `name`     | `string`  | omitted | Dot path of the group in an ancestor `GhostForm`, such as `billing`. Ignored without a form. It is not rendered as an attribute.                                 |
+| `disabled` | `boolean` | `false` | Native `disabled` on the fieldset.                                                                                                                               |
+| `invalid`  | `boolean` | omitted | Same three states as [`GhostField`](/specs/field#public-api): `true` marks the group invalid, `false` hides form errors for the group, omitted follows the form. |
+
+| Slot          | Slot props                                                                    | Contract                                                                                                             |
+| ------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `legend`      | none                                                                          | Content of the `<legend>`, always rendered as the first child. It may hold a heading.                                |
+| `description` | none                                                                          | Hint, rendered after the legend in a `<div>`.                                                                        |
+| `error`       | `{ message: string \| undefined, errors: readonly string[] }`                 | Group error, rendered after the hint in a `<div>`. Without the slot, the first form error for `name` is the content. |
+| `default`     | `{ invalid: boolean, error: string \| undefined, errors: readonly string[] }` | The fields.                                                                                                          |
+
+Named slots are used in place of parts such as `GhostFieldsetLegend`. The
+component then knows during one render which messages exist, so the legend is
+always first and the description list is complete in server markup.
+`GhostFieldDescription` and `GhostFieldError` are not reused here: they belong
+to a single control, and a fieldset that provided the field context would hand
+its ID to every unwrapped control inside it.
+
+Native attributes and listeners fall through to the fieldset. The component
+owns `disabled` and `aria-invalid`. There is no model and there are no events.
+A template ref exposes `element`. Exported types: `GhostFieldsetProps`,
+`GhostFieldsetSlotProps`, `GhostFieldsetErrorSlotProps` and
+`GhostFieldsetExposed`.
+
+```vue
+<GhostFieldset name="billing">
+  <template #legend>Billing address</template>
+  <template #description>Use the address on your invoice.</template>
+  <GhostField name="billing.street">…</GhostField>
+  <GhostField name="billing.city">…</GhostField>
+</GhostFieldset>
+```
+
+### Behavior {#fieldset-behavior}
+
+- **Description list.** `aria-describedby` holds the caller's IDs first, then
+  the hint, then the error, without duplicates or IDs of absent messages. It
+  is omitted when empty.
+- **Invalid.** `aria-invalid="true"` and `data-state="invalid"` are set while
+  the group is invalid. An `error` slot with content does not make the group
+  invalid by itself, matching `GhostFieldError`. Fields inside keep their own
+  validity.
+- **Error announcement.** A non-empty error has `role="alert"`, matching
+  `GhostFieldError`. The empty error element is not rendered.
+- **Forms.** With `name`, the group registers that path as a `GhostField`
+  does, and reports blur when focus leaves the whole fieldset. A popup that a
+  control inside opens, such as a date picker's calendar, counts as inside, by the
+  `aria-controls` rule `GhostField` already uses. A group error
+  appears after a failed submit, or on that blur with `validateOn="blur"`.
+  `validateOn="change"` does not reveal it before the first submit, because
+  the form watches an object path by identity and edits inside the object do
+  not count as a change of the group. After a submit, any edit revalidates it.
+- **Focus after a failed submit.** The group carries `aria-invalid`, so
+  [`focusInvalidOnSubmit`](/specs/form) already moves to its first enabled
+  tab stop when the group comes first in the document. This amendment does
+  not change that rule.
+- **Disabled.** Native rules apply, including the exception for controls in
+  the first legend. Some components need their own `disabled` as well, and the
+  guide lists them: widgets with no native form control, such as `GhostListbox`
+  and `GhostTree`; the pickers, whose empty `required` value would still block
+  `GhostForm`; and `GhostSlider`, whose thumb would stay a Tab stop.
+- **Name.** With no `legend` content and no `aria-label` or
+  `aria-labelledby`, development logs a warning with a new GHOST code.
+- **Choice groups.** `GhostRadioGroup` and `GhostCheckboxGroup` keep their own
+  fieldset. Do not wrap a single question in a second one.
+
+### Themed wrapper {#fieldset-themed}
+
+The themed wrapper adds no props. It removes the browser's border, padding and
+minimum inline size, stacks its content with the `GhostField` gap, and styles
+the legend, hint and error with existing text tokens. It draws no frame: put
+it in a `GhostCard` for one. Hooks: class `ghost-fieldset` and `data-part`
+`root`, `legend`, `description` and `error`.
+
+### Guardrails and evidence {#fieldset-guardrails}
+
+| Invariant                                                                                                                               | Violating example                                    | Evidence                         |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- | -------------------------------- |
+| The group is named by its legend alone                                                                                                  | The hint is announced as part of the name            | Browser, role and name           |
+| `aria-describedby` references only messages that are rendered                                                                           | The error clears and its ID stays in the list        | Vue test, axe with each state    |
+| An issue on the path `billing` is visible once, in the fieldset                                                                         | Submit is blocked and the page shows nothing         | Vue test with a cross-field rule |
+| Nested `GhostField` IDs, errors and descriptions are unaffected by the group                                                            | The city input takes the fieldset's ID               | Vue test, two nested fields      |
+| Every shipped form control is inert in a disabled group and excluded from the entries, with its own `disabled` where the guide lists it | A control is missing from the guide's list           | Browser matrix over the controls |
+| Opening a popup does not count as leaving the group                                                                                     | The group error appears while a date is being chosen | Browser, `validateOn="blur"`     |
+| Server and client markup match with a hint and an initial error                                                                         | The hint is linked only after hydration              | SSR and hydration test           |
+| The native recipe keeps working beside the component                                                                                    | The themed sheet restyles a plain `<fieldset>`       | Existing recipe tests, unchanged |
+
+The keyboard and assistive-technology evidence in the [test plan](#test-plan)
+is repeated with the component, on the same billing form. Type tests cover the
+slot props.
+
+### Documentation and release {#fieldset-release}
+
+The [Field guide](/components/field) leads with the component and keeps the
+native version below it. Additive: minor Changesets for `@ghostvue/vue` and
+`@ghostvue/themes`, new manifests, and `packages` in this file gains
+`@ghostvue/vue`. No migration is needed.
+
+### Decisions for approval {#fieldset-decisions}
+
+1. Ship a component beside the recipe, where the approved design shipped none.
+2. Named slots for the legend and messages, not parts.
+3. `name` connects group errors from `GhostForm`.
