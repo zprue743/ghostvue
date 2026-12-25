@@ -37,6 +37,12 @@
       "title": "From a schedule to its board card and back",
       "description": "Show on board takes a scheduled task to its linked card by stable ID, even when titles repeat or change. When the board filter hides the card, Show card anyway reveals it in its own column and position, labeled as outside the filter, until End reveal, another filter, or leaving the board. Back to schedule restores the schedule filter and focuses the same task wherever it now sits.",
       "layer": "themed"
+    },
+    {
+      "id": "board/limits",
+      "title": "Card limits, a move shortcut and moving several cards",
+      "description": "The app limits In progress to two cards and applies that one rule to every way of moving a card: Move to… and dragging warn first and are rejected with the reason, Alt+Shift with an arrow key moves the focused card, and a menu moves all selected cards or none.",
+      "layer": "themed"
     }
   ]
 }
