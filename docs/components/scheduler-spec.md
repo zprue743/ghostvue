@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > the dependent implementation work. Approval does not assign an
 > implementation release.
 
-> **Amendment (approved 2026-12-23, not yet implemented):** the
+> **Amendment (approved 2026-12-23, implemented):** the
 > Reschedule editor shows a non-blocking note under its fields when the draft
 > starts outside `range`, and Save still sends the request. One message
 > member is added. See the
@@ -376,6 +376,14 @@ export interface SchedulerMessages {
   endsAt: (proposed: SchedulerInterval, format: SchedulerFormat) => string
   /** Overlap note for the draft. "Overlaps Design review." Never blocks. */
   draftOverlaps: (titles: readonly string[]) => string
+  /**
+   * Note under the fields while the draft starts outside `range`. Never
+   * blocks. "Starts Wednesday, June 9 at 10:15 PM, outside the times shown."
+   */
+  draftOutsideRange: (
+    proposed: SchedulerInterval,
+    format: SchedulerFormat,
+  ) => string
   /** Buttons. "Save", "Cancel", and "Close" while a request is outstanding. */
   save: string
   cancel: string
@@ -1271,24 +1279,25 @@ those of `GhostDatePicker`, `GhostInput` and `GhostRadioGroup`.
 
 ### Assistive technology expectations
 
-| Event                                                     | Announcement (polite unless noted)                                                              |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Acceptance, event shown                                   | `moved`: "Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review."                      |
-| Acceptance, event not shown                               | `movedOutOfView`: "Workshop moved. It is no longer shown."                                      |
-| Rejection, at any time                                    | The reason, once.                                                                               |
-| Times changed by another cause during a drag              | `changedElsewhere` + `moveCanceled`: "Workshop changed to 10:00 AM to 11:00 AM. Move canceled." |
-| Times changed by another cause while editing              | `changedElsewhere`, plus `reviewDraft` when the draft was edited.                               |
-| Times changed while the event's own request is pending    | none                                                                                            |
-| Event no longer shown during a drag or edit               | `noLongerShown` + `moveCanceled`.                                                               |
-| Event no longer shown while focused, idle                 | `noLongerShown`.                                                                                |
-| Event not shown when its own outcome settles, editor open | `movedOutOfView`, or the reason + `noLongerShown`.                                              |
-| Event shown again when its own outcome settles            | `moved`, or the reason alone.                                                                   |
-| Event became read-only during a drag or edit              | `noLongerEditable`.                                                                             |
-| Save with an invalid field                                | Assertive, by the field error.                                                                  |
-| Typed time classified as skipped (blur or date commit)    | Assertive, by the Start time field error: `skippedTime`.                                        |
-| Typed time classified as repeated (blur or date commit)   | None of its own; the occurrence field appears with its label, and Save explains if needed.      |
-| Request made, Cancel, Close, `Escape`, drag interruption  | none, except Close or `Escape` on a pending editor whose event is not shown: `noLongerShown`    |
-| `announce(message)`                                       | The message.                                                                                    |
+| Event                                                                                                                       | Announcement (polite unless noted)                                                              |
+| --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Acceptance, event shown                                                                                                     | `moved`: "Workshop moved to 11:00 AM to 12:00 PM. Overlaps Design review."                      |
+| Acceptance, event not shown                                                                                                 | `movedOutOfView`: "Workshop moved. It is no longer shown."                                      |
+| Rejection, at any time                                                                                                      | The reason, once.                                                                               |
+| Times changed by another cause during a drag                                                                                | `changedElsewhere` + `moveCanceled`: "Workshop changed to 10:00 AM to 11:00 AM. Move canceled." |
+| Times changed by another cause while editing                                                                                | `changedElsewhere`, plus `reviewDraft` when the draft was edited.                               |
+| Times changed while the event's own request is pending                                                                      | none                                                                                            |
+| Event no longer shown during a drag or edit                                                                                 | `noLongerShown` + `moveCanceled`.                                                               |
+| Event no longer shown while focused, idle                                                                                   | `noLongerShown`.                                                                                |
+| Event not shown when its own outcome settles, editor open                                                                   | `movedOutOfView`, or the reason + `noLongerShown`.                                              |
+| Event shown again when its own outcome settles                                                                              | `moved`, or the reason alone.                                                                   |
+| Event became read-only during a drag or edit                                                                                | `noLongerEditable`.                                                                             |
+| Save with an invalid field                                                                                                  | Assertive, by the field error.                                                                  |
+| Typed time classified as skipped (blur or date commit)                                                                      | Assertive, by the Start time field error: `skippedTime`.                                        |
+| Typed time classified as repeated (blur or date commit)                                                                     | None of its own; the occurrence field appears with its label, and Save explains if needed.      |
+| Draft start classified outside the range (Start time blur, date commit, or the occurrence choice that first shows the note) | `draftOutsideRange`, polite, through the editor's status element.                               |
+| Request made, Cancel, Close, `Escape`, drag interruption                                                                    | none, except Close or `Escape` on a pending editor whose event is not shown: `noLongerShown`    |
+| `announce(message)`                                                                                                         | The message.                                                                                    |
 
 Focus on a timeline row reads its title, times, overlaps, selected state,
 and any pending text or rejection reason. The zone label and clock changes
@@ -1313,7 +1322,8 @@ are read as the grid's or region's description on entry.
   `GhostInlineAlert` and `GhostButton` render their own `data-part`, so the
   scheduler marks their roots with `data-scheduler-part`: `editor`,
   `date-field`, `time-field`, `occurrence-field`, `ends-at`,
-  `draft-overlaps`, `reschedule-error`, `save` and `cancel`.
+  `draft-overlaps`, `draft-outside-range`, `reschedule-error`, `save` and
+  `cancel`.
 - **Geometry variables.** `--ghost-scheduler-hour-size` sets the scale. Each
   event sets `--ghost-scheduler-offset` and `--ghost-scheduler-length` in
   elapsed minutes from `range.start` (clipped to the range), and
@@ -2226,15 +2236,15 @@ size:write` rule (measured gzip plus 10%, rounded up to the next 100 bytes).
 > recommended changes were all applied; the changes and this approval are
 > recorded in [PR #951](https://github.com/zprue743/ghostvue/pull/951). The
 > proposed answers to both [review
-> questions](#scheduler-out-of-range-note-questions) are accepted. **Not yet
-> implemented**: until it ships, the editor behaves as the sections above
-> describe. When the Reschedule editor's draft starts outside the visible
+> questions](#scheduler-out-of-range-note-questions) are accepted.
+> **Implemented**, with one correction found while building it: a click on
+> Save or Cancel commits the field at the click, not at the press (see
+> [Announcement](#scheduler-out-of-range-note-announcement)). When the Reschedule editor's draft starts outside the visible
 > `range`, the editor shows a note under the fields and Save still sends the
 > request. The note never blocks, clamps or corrects anything. It adds one
 > member to the exported `SchedulerMessages` type and no prop, event, slot or
 > exposed member, so the implementation carries a minor Changeset for
-> `@ghostvue/vue`. Design approval only; no implementation release is
-> assigned.
+> `@ghostvue/vue`.
 
 ### Problem {#scheduler-out-of-range-note-problem}
 
@@ -2442,8 +2452,11 @@ Cases this pins down:
   browser paints: on an acceptance the planner neither sees nor hears the
   note, only the outcome, and on a rejection the note is shown with the
   reason and only the reason is announced. A click on Save straight from
-  the field also sends the request without a pause; the note appears when
-  the field loses focus at the press. An application that must not accept
+  the field also sends the request without a pause; the click commits the
+  field, so the note appears with the request. The press itself leaves focus
+  in the field: a note that appeared at the press would move Save out from
+  under the pointer, and the release would miss it. A press on Cancel does
+  the same. An application that must not accept
   such a move unnoticed rejects it with a reason or extends `range`; the
   guide says so. An outcome announced later replaces the note in the status
   element. Which outcome message follows is unchanged: an accepted interval

@@ -1635,6 +1635,416 @@ describe('GhostScheduler', () => {
     })
   })
 
+  describe('draft outside the visible range', () => {
+    const june9 = (time: string) => chicago(`2027-06-09T${time}`, '-05:00')
+    const OVERNIGHT: SchedulerInterval = {
+      start: june8('18:00'),
+      end: june9('06:00'),
+    }
+    const appointment = (
+      id: string,
+      title: string,
+      start: ZonedDateTime,
+      end: ZonedDateTime,
+      editable = false,
+    ): Appointment => ({ id, title, start, end, editable })
+    const overnightFixture = (...extra: Appointment[]): Appointment[] => [
+      appointment('batch', 'Batch run', june9('01:15'), june9('02:15'), true),
+      appointment('handover', 'Handover', june9('05:30'), june9('06:00')),
+      ...extra,
+    ]
+    const mountOvernight = (options: HarnessOptions = {}) =>
+      mountScheduler({
+        range: OVERNIGHT,
+        events: overnightFixture(),
+        ...options,
+      })
+    const note = () => q('[data-scheduler-part="draft-outside-range"]')
+    const noteText = () =>
+      note()?.querySelector('[data-part="message"]')?.textContent.trim()
+    const describedParts = () =>
+      (saveButton()?.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) =>
+          document.getElementById(id)?.getAttribute('data-scheduler-part'),
+        )
+    const LATE =
+      'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.'
+
+    /** Types without leaving the field, as before `Enter`. */
+    async function typeTimeOnly(text: string): Promise<void> {
+      const input = must(timeInput())
+      input.focus()
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+    }
+
+    /** Every text the editor's status element takes, in order. */
+    function recordStatus(): string[] {
+      const seen: string[] = []
+      const status = must(q('[data-part="status"]', must(editor())))
+      const observer = new MutationObserver(() => {
+        const text = status.textContent.trim()
+        if (seen[seen.length - 1] !== text) seen.push(text)
+      })
+      observer.observe(status, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
+      return seen
+    }
+
+    it('shows on Start time blur, not while typing, and clears on a fix', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      expect(note()).toBeNull()
+      const seen = recordStatus()
+      await typeTimeOnly('10:15 PM')
+      expect(note()).toBeNull()
+      expect(seen).toEqual([])
+      await typeTime('10:15 PM')
+      expect(noteText()).toBe(LATE)
+      expect(note()?.dataset['tone']).toBe('warning')
+      expect(note()?.hasAttribute('role')).toBe(false)
+      expect(describedParts()).toEqual(['ends-at', 'draft-outside-range'])
+      expect(seen).toEqual([LATE])
+      for (const input of [must(dateInput()), must(timeInput())]) {
+        expect(input.getAttribute('aria-invalid')).not.toBe('true')
+        expect(input.getAttribute('aria-describedby') ?? '').not.toContain(
+          must(note()).id,
+        )
+      }
+      // Leaving the field again changes nothing and says nothing.
+      await typeTime('10:15 PM')
+      expect(seen).toEqual([LATE])
+      await typeDate('2027-06-08')
+      expect(note()).toBeNull()
+      expect(seen).toEqual([LATE, ''])
+      expect(describedParts()).toEqual(['ends-at'])
+    })
+
+    it.each([
+      ['2027-06-09', '5:30 AM', false],
+      ['2027-06-09', '6:00 AM', true],
+      ['2027-06-08', '5:30 PM', true],
+      ['2027-06-08', '6:00 PM', false],
+    ])('a start on %s at %s is outside: %s', async (date, time, outside) => {
+      mountOvernight()
+      await openEditor('batch')
+      await typeDate(date)
+      await typeTime(time)
+      expect(note() !== null).toBe(outside)
+    })
+
+    it('stays away from the authoritative start of a clipped event', async () => {
+      mountOvernight({
+        events: overnightFixture(
+          appointment('setup', 'Setup', june8('17:00'), june8('19:00'), true),
+        ),
+      })
+      await openEditor('setup')
+      expect(note()).toBeNull()
+      await typeTime('4:00 PM')
+      expect(noteText()).toBe(
+        'Starts Tuesday, June 8 at 4:00 PM, outside the times shown.',
+      )
+      await typeTime('5:00 PM')
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('')
+    })
+
+    it.each(['', '2:30 AM'])(
+      'clears when the draft stops naming one instant (%j)',
+      async (text) => {
+        mountOvernight()
+        await openEditor('batch')
+        // Clocks go forward from 2:00 AM to 3:00 AM on this date.
+        await typeDate('2027-03-14')
+        expect(note()).not.toBeNull()
+        await typeTime(text)
+        expect(note()).toBeNull()
+        expect(editorStatus()).toBe('')
+      },
+    )
+
+    it('sends the same request as without the note', async () => {
+      const requests: SchedulerRequest[] = []
+      for (const range of [
+        OVERNIGHT,
+        { start: june8('18:00'), end: june9('23:30') },
+      ]) {
+        const harness = mountOvernight({ range })
+        await openEditor('batch')
+        await typeTime('10:15 PM')
+        expect(note() !== null).toBe(range === OVERNIGHT)
+        await save()
+        expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+        requests.push(must(harness.deferred[0]).request)
+        harness.wrapper.unmount()
+        mounted.pop()
+      }
+      const plain = (request: SchedulerRequest | undefined) =>
+        JSON.stringify(must(request))
+      expect(plain(requests[0])).toBe(plain(requests[1]))
+    })
+
+    it('stands beside the overlap note for a clipped proposal, whose acceptance announces moved', async () => {
+      const harness = mountOvernight({
+        events: overnightFixture(
+          appointment('intake', 'Intake', june8('18:00'), june8('18:30')),
+        ),
+      })
+      await openEditor('batch')
+      await typeDate('2027-06-08')
+      await typeTime('5:30 PM')
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent,
+      ).toContain('Overlaps Intake.')
+      expect(describedParts()).toEqual([
+        'ends-at',
+        'draft-overlaps',
+        'draft-outside-range',
+      ])
+      await save()
+      const { request, resolve } = must(harness.deferred[0])
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'batch' ? { ...event, ...request.proposed } : event,
+      )
+      resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toMatch(/^Batch run moved to .*Overlaps Intake\.$/)
+    })
+
+    it('stands beside the overlap note for a draft wholly outside the range', async () => {
+      mountOvernight({
+        events: overnightFixture(
+          appointment('audit', 'Audit', june9('04:00'), june9('23:30')),
+        ),
+      })
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      expect(noteText()).toBe(LATE)
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent,
+      ).toContain('Overlaps Audit.')
+    })
+
+    it('stays while pending, through an optimistic update, and returns after a rejection', async () => {
+      const harness = mountOvernight({
+        // Keeps the event shown at its requested time.
+        range: { start: june8('18:00'), end: june9('06:00') },
+        events: overnightFixture(
+          appointment('setup', 'Setup', june8('18:00'), june8('20:00'), true),
+        ),
+      })
+      await openEditor('setup')
+      await typeTime('5:00 PM')
+      const early =
+        'Starts Tuesday, June 8 at 5:00 PM, outside the times shown.'
+      const seen = recordStatus()
+      await save()
+      expect(saveButton()?.textContent).toContain('Rescheduling…')
+      expect(noteText()).toBe(early)
+      const original = harness.events.value
+      const { request, resolve } = must(harness.deferred[0])
+      harness.events.value = original.map((event) =>
+        event.id === 'setup' ? { ...event, ...request.proposed } : event,
+      )
+      await settle()
+      expect(noteText()).toBe(early)
+      // Entering Pending and the optimistic update announce nothing.
+      expect(seen).toEqual([])
+      harness.events.value = original
+      resolve({ status: 'rejected', message: 'Booked.' })
+      await settle()
+      expect(noteText()).toBe(early)
+      expect(editorStatus()).toBe('Booked.')
+      expect(describedParts()).toEqual([
+        'ends-at',
+        'draft-outside-range',
+        'reschedule-error',
+      ])
+      // A later fix leaves the reason in the status element.
+      await typeTime('6:30 PM')
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('Booked.')
+    })
+
+    it('shows, without announcing, when a pending editor is reopened', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      await save()
+      must(cancelButton()).click()
+      await settle()
+      expect(editor()).toBeNull()
+      await openEditor('batch')
+      expect(noteText()).toBe(LATE)
+      expect(editorStatus()).toBe('')
+    })
+
+    it('announces with Enter in Start time while the request is outstanding', async () => {
+      const harness = mountOvernight()
+      await openEditor('batch')
+      await typeTimeOnly('10:15 PM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(noteText()).toBe(LATE)
+      expect(editorStatus()).toBe(LATE)
+    })
+
+    it('announces only the outcome when it settles in the same tick', async () => {
+      let outcome: SchedulerOutcome = { status: 'rejected', message: 'Booked.' }
+      const harness: Harness = mountOvernight({
+        requestReschedule: (request) => {
+          if (outcome.status === 'accepted') {
+            harness.events.value = harness.events.value.map((event) =>
+              event.id === request.eventId
+                ? { ...event, ...request.proposed }
+                : event,
+            )
+          }
+          return outcome
+        },
+      })
+      await openEditor('batch')
+      await typeTimeOnly('10:15 PM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(noteText()).toBe(LATE)
+      expect(editorStatus()).toBe('Booked.')
+      outcome = { status: 'accepted' }
+      await typeTimeOnly('10:30 PM')
+      await save()
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Batch run moved. It is no longer shown.')
+    })
+
+    it('announces the first occurrence choice only, and never leaves the earlier text', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      const seen = recordStatus()
+      // 1:15 AM is repeated that day too, so the draft names no instant yet.
+      await typeDate('2027-11-07')
+      expect(note()).toBeNull()
+      const radios = () => [
+        ...document.querySelectorAll<HTMLInputElement>(
+          '[data-scheduler-part="occurrence-field"] input[type="radio"]',
+        ),
+      ]
+      await typeTime('1:30 AM')
+      expect(note()).toBeNull()
+      must(radios()[0]).click()
+      await settle()
+      const first =
+        'Starts Sunday, November 7 at 1:30 AM (UTC-5, first), outside the times shown.'
+      expect(noteText()).toBe(first)
+      expect(seen).toEqual([first])
+      must(radios()[1]).click()
+      await settle()
+      expect(noteText()).toBe(
+        'Starts Sunday, November 7 at 1:30 AM (UTC-6, second), outside the times shown.',
+      )
+      expect(seen).toEqual([first, ''])
+    })
+
+    it('announces a changed text after a field commit', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      const seen = recordStatus()
+      await typeTime('10:15 PM')
+      await typeDate('2027-06-10')
+      expect(seen.filter((text) => text !== '')).toEqual([
+        LATE,
+        'Starts Thursday, June 10 at 10:15 PM, outside the times shown.',
+      ])
+    })
+
+    it('follows range, zone and event changes silently, and leaves other messages alone', async () => {
+      const harness = mountOvernight()
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      expect(editorStatus()).toBe(LATE)
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      expect(noteText()).toBe(
+        'Starts Wednesday, June 9 at 11:15 PM, outside the times shown.',
+      )
+      expect(editorStatus()).toBe('')
+      harness.range.value = { start: june8('18:00'), end: june9('23:30') }
+      await settle()
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('')
+      harness.scheduler().announce('Saved elsewhere.')
+      await settle()
+      harness.range.value = OVERNIGHT
+      await settle()
+      expect(note()).not.toBeNull()
+      expect(editorStatus()).toBe('Saved elsewhere.')
+      // The event moves to the draft's own start: Save would send nothing.
+      harness.range.value = { start: june8('18:00'), end: june9('06:00') }
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'batch'
+          ? { ...event, start: june9('02:15'), end: june9('03:15') }
+          : event,
+      )
+      await settle()
+      expect(note()).not.toBeNull()
+      expect(editorStatus()).toBe(
+        'Batch run changed to Wednesday, June 9 at 3:15 AM to Wednesday, June 9 at 4:15 AM. Review the new start and save again.',
+      )
+    })
+
+    it('announces a day chosen in the calendar once the editor is interactive again', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      const status = must(q('[data-part="status"]', must(editor())))
+      const inertAtWrite: boolean[] = []
+      new MutationObserver(() => {
+        if (status.textContent.trim() !== '') {
+          inertAtWrite.push(status.closest('[inert]') !== null)
+        }
+      }).observe(status, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
+      must(
+        q('[data-scheduler-part="date-field"] [data-part="trigger"]'),
+      ).click()
+      await settle()
+      expect(status.closest('[inert]')).not.toBeNull()
+      const day = must(
+        qa('[data-ghost-date-picker][role="dialog"] button').find(
+          (button) => button.textContent.trim() === '10',
+        ),
+      )
+      day.click()
+      await vi.waitFor(() => {
+        expect(editorStatus()).toBe(
+          'Starts Thursday, June 10 at 1:15 AM, outside the times shown.',
+        )
+      })
+      expect(q('[data-ghost-date-picker][role="dialog"]')).toBeNull()
+      expect(inertAtWrite).toEqual([false])
+    })
+
+    it('uses the draftOutsideRange override', async () => {
+      const draftOutsideRange = vi.fn(
+        (proposed: SchedulerInterval) =>
+          `Hors plage : ${proposed.start.toString()}`,
+      )
+      mountOvernight({ messages: { draftOutsideRange } })
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      expect(noteText()).toBe(
+        'Hors plage : 2027-06-09T22:15:00-05:00[America/Chicago]',
+      )
+    })
+  })
+
   describe('changes while editing', () => {
     it('rewrites an untouched draft on another change, so Save calls nothing', async () => {
       const harness = mountScheduler()
@@ -1734,7 +2144,10 @@ describe('GhostScheduler', () => {
       await settle()
       expect(editor()).not.toBeNull()
       expect(rootStatus()).toBe('')
-      expect(editorStatus()).toBe('')
+      // Only the note of the date commit; the move itself is not announced.
+      expect(editorStatus()).toBe(
+        'Starts Wednesday, June 9 at 9:00 AM, outside the times shown.',
+      )
       // The next row is removed meanwhile; recovery skips it.
       harness.events.value = harness.events.value.filter(
         (event) => event.id !== 'standup',
@@ -2038,6 +2451,7 @@ describe('GhostScheduler', () => {
           rescheduleButton: 'Replanifier',
           moved: (event) => `${event.title} déplacé.`,
           endsAt: () => 'Fin bientôt.',
+          draftOutsideRange: () => 'Début hors des heures affichées.',
           editorCurrent: () => 'Actuellement.',
           editorTitle: (event) => `Replanifier ${event.title}`,
         },
@@ -2054,6 +2468,12 @@ describe('GhostScheduler', () => {
       await openEditor('workshop')
       expect(timeInput()?.value).toBe('9 h 00')
       await typeDate('2027-06-09')
+      expect(
+        q(
+          '[data-scheduler-part="draft-outside-range"] [data-part="message"]',
+        )?.textContent.trim(),
+      ).toBe('Début hors des heures affichées.')
+      expect(editorStatus()).toBe('Début hors des heures affichées.')
       await save()
       expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
       expect(

@@ -48,6 +48,7 @@ import {
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  startsOutsideRange,
   usesTwentyFourHourClock,
   type SchedulerEntry,
   type SchedulerLayout,
@@ -199,6 +200,19 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
    * so only the component can tell.
    */
   uncommittedDate: () => boolean
+  /** Whether the open editor's calendar is open, which makes the editor inert. */
+  calendarOpen: () => boolean
+}
+
+/*
+ * Runs after the browser has painted the current DOM once. A live region that
+ * becomes exposed and gets its text in one frame is not announced, so text
+ * for it waits for the frame after.
+ */
+function afterNextPaint(callback: () => void): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(callback)
+  })
 }
 
 const activeDocument = () => (typeof document === 'undefined' ? null : document)
@@ -343,8 +357,16 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   const rootStatus = shallowRef('')
   const editorStatus = shallowRef('')
-  const queued: string[] = []
+  let queued: { readonly text: string; readonly note: boolean }[] = []
   let flushScheduled = false
+  /*
+   * The draft's out-of-range note as last written to the editor's status
+   * element, with the whole status text that held it, so a note that no
+   * longer applies can be removed without touching a later message.
+   */
+  let statusNote: { readonly note: string; readonly text: string } | null = null
+  /** Bumped to discard a note that still waits for the calendar to close. */
+  let noteSeq = 0
 
   function write(target: typeof rootStatus, message: string): void {
     if (target.value === message) {
@@ -366,17 +388,51 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
    * from some screen readers.
    */
   function announce(message: string): void {
-    if (message.length === 0 || isDisposed()) return
-    queued.push(message)
+    enqueue(message, false)
+  }
+
+  function enqueue(text: string, note: boolean): void {
+    if (text.length === 0 || isDisposed()) return
+    queued.push({ text, note })
     if (flushScheduled) return
     flushScheduled = true
     void nextTick(() => {
       flushScheduled = false
-      const combined = queued.join(' ')
-      queued.length = 0
-      if (isDisposed()) return
+      // A note that stopped applying before it was written is dropped.
+      const current = queued.filter(
+        (message) => !message.note || message.text === draftNote.value,
+      )
+      queued = []
+      if (isDisposed() || current.length === 0) return
+      const combined = current.map((message) => message.text).join(' ')
+      const written = current.find((message) => message.note)
+      if (written) statusNote = { note: written.text, text: combined }
       write(editor.value ? editorStatus : rootStatus, combined)
     })
+  }
+
+  /*
+   * The out-of-range note, sent once through the editor's status element
+   * (spec "Out-of-range draft note", "Announcement"). A date chosen in the
+   * calendar commits while the calendar still keeps the editor inert, so
+   * that note waits until the editor has been painted interactive again.
+   */
+  function announceNote(note: string): void {
+    dropUnsentNote()
+    if (!options.calendarOpen()) {
+      enqueue(note, true)
+      return
+    }
+    const seq = noteSeq
+    afterNextPaint(() => {
+      if (seq === noteSeq) enqueue(note, true)
+    })
+  }
+
+  /** An outcome or a closed editor makes a note that was not sent yet moot. */
+  function dropUnsentNote(): void {
+    noteSeq += 1
+    queued = queued.filter((message) => !message.note)
   }
 
   // ---- Elements --------------------------------------------------------------------
@@ -583,6 +639,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   }
 
   function closeEditor(target: FocusTarget | null): void {
+    dropUnsentNote()
     returnTarget = target
     editor.value = null
     editorStatus.value = ''
@@ -743,6 +800,24 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return state ? layout.value.entryById.get(state.eventId)?.event : undefined
   }
 
+  /*
+   * Applies a planner's commit and announces the out-of-range note it shows.
+   * A field commit also announces a changed text; an occurrence choice only
+   * the first appearance, because each arrow key in the group would otherwise
+   * talk over the radio's own reading. Every other change of the note comes
+   * from the application and is silent.
+   */
+  function commitDraft(
+    next: SchedulerEditorState,
+    source: 'field' | 'occurrence',
+  ): void {
+    const before = draftNote.value
+    editor.value = next
+    const after = draftNote.value
+    if (after === undefined || after === before) return
+    if (source === 'field' || before === undefined) announceNote(after)
+  }
+
   function setDraftDate(value: unknown): void {
     const state = editor.value
     const event = editorEvent()
@@ -754,14 +829,17 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       !('start' in value)
         ? (value as CalendarDate)
         : null
-    editor.value = classify(
-      {
-        ...state,
-        untouched: false,
-        date,
-        errors: { ...state.errors, date: undefined },
-      },
-      event,
+    commitDraft(
+      classify(
+        {
+          ...state,
+          untouched: false,
+          date,
+          errors: { ...state.errors, date: undefined },
+        },
+        event,
+      ),
+      'field',
     )
   }
 
@@ -778,19 +856,22 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     if (state?.phase !== 'editing' || !event) return
     // An emptied field clears the reading, its occurrence and its previews;
     // the required-time error itself waits for Save.
-    editor.value = classify(state, event)
+    commitDraft(classify(state, event), 'field')
   }
 
   function setOccurrence(value: unknown): void {
     const state = editor.value
     if (state?.phase !== 'editing') return
     if (value !== 'first' && value !== 'second') return
-    editor.value = {
-      ...state,
-      untouched: false,
-      occurrence: value,
-      errors: { ...state.errors, occurrence: undefined },
-    }
+    commitDraft(
+      {
+        ...state,
+        untouched: false,
+        occurrence: value,
+        errors: { ...state.errors, occurrence: undefined },
+      },
+      'occurrence',
+    )
   }
 
   /** Asks the component to focus a field after the next render. */
@@ -886,13 +967,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       instant,
       timeZone.value,
     )
-    editor.value = {
-      ...classified,
-      phase: 'pending',
-      requested: request.proposed.start,
-      error: undefined,
-      errors: {},
-    }
+    // `Enter` in Start time reaches Save without a blur, so this is also the
+    // commit that can show the note. The request is never held back for it.
+    commitDraft(
+      {
+        ...classified,
+        phase: 'pending',
+        requested: request.proposed.start,
+        error: undefined,
+        errors: {},
+      },
+      'field',
+    )
     issueRequest(entry.event, request, requestReschedule)
   }
 
@@ -970,6 +1056,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       current?.eventId === id && current.phase === 'pending' ? current : null
     const position = remembered.get(id)
     remembered.delete(id)
+    // Only the outcome is announced when it settles with the commit.
+    if (state) dropUnsentNote()
     const recovery = (): FocusTarget =>
       position
         ? recoveryTarget(position, layout.value, options.view())
@@ -1698,6 +1786,50 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     )
   })
 
+  /*
+   * The proposed interval while its start is outside `range` (spec "When the
+   * note appears"). While pending it reads the editor's own requested start:
+   * settlement removes the outstanding request before the next render, and an
+   * optimistic update can make the authoritative start equal to it.
+   */
+  const draftOutsideRange = computed<SchedulerInterval | undefined>(() => {
+    const state = editor.value
+    const event = editorRecord.value
+    if (!state || !event) return undefined
+    let proposed = draftProposal.value
+    if (state.phase === 'pending') {
+      proposed = state.requested
+        ? buildRequest(event, state.requested, timeZone.value).proposed
+        : undefined
+    } else if (proposed?.start.compare(event.start) === 0) {
+      // Save would request nothing.
+      return undefined
+    }
+    return proposed &&
+      startsOutsideRange(layout.value, instantMs(proposed.start))
+      ? proposed
+      : undefined
+  })
+
+  /** The note's text while it applies; the editor renders and announces it. */
+  const draftNote = computed(() => {
+    const proposed = draftOutsideRange.value
+    return proposed
+      ? messages.value.draftOutsideRange(proposed, format.value)
+      : undefined
+  })
+
+  /*
+   * The status element never keeps a note that no longer applies: a screen
+   * reader that reads through the dialog would find it. Emptying it is not
+   * announced, and a later message there is left alone.
+   */
+  watch(draftNote, (note) => {
+    if (statusNote === null || statusNote.note === note) return
+    if (editorStatus.value === statusNote.text) editorStatus.value = ''
+    statusNote = null
+  })
+
   /** The typed time named by the occurrence field, for its label. */
   const occurrenceTime = computed<Time | undefined>(() => {
     const typed = editor.value?.typed
@@ -1937,6 +2069,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     editorRecord,
     draftProposal,
     draftOverlapTitles,
+    draftNote,
     occurrenceTime,
     outstanding,
     lateErrors,

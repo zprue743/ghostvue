@@ -23,6 +23,12 @@
       "layer": "themed"
     },
     {
+      "id": "scheduler/overnight-shift",
+      "title": "Start outside the times shown",
+      "description": "A timeline that crosses midnight. Changing only Start time keeps the draft's date, so the editor notes when the new start is outside the times shown; Save still sends the request.",
+      "layer": "themed"
+    },
+    {
       "id": "scheduler/read-only-day",
       "title": "Read-only day with overlaps",
       "description": "One day on an elapsed-time axis. Overlapping events sit side by side and each row reads its times and what it overlaps; the app-supplied selected interval is described with the zone label.",

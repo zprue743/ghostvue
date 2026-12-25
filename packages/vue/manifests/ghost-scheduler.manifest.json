@@ -4,7 +4,7 @@
   "name": "GhostScheduler",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
+  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. The editor notes, without blocking, a draft that starts outside the visible range. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
   "summary": "Headless timeline and agenda for timed appointments, with Reschedule and dragging.",
   "props": [
     {
@@ -406,6 +406,7 @@
           "occurrence-field",
           "ends-at",
           "draft-overlaps",
+          "draft-outside-range",
           "reschedule-error",
           "save",
           "cancel"
@@ -462,6 +463,11 @@
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
@@ -473,6 +479,11 @@
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
               "package": "@ghostvue/vue"
             }
           ],
@@ -567,6 +578,11 @@
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
             }
           ],
           "F2": [
@@ -614,6 +630,7 @@
   },
   "examples": [
     "scheduler/team-calendar",
+    "scheduler/overnight-shift",
     "scheduler/read-only-day",
     "scheduler/clock-change-week"
   ],
