@@ -665,6 +665,38 @@ GhostScheduler requestReschedule for event "{id}" {problem}. The move is treated
 
 Related: [./components/scheduler.md](./components/scheduler.md)
 
+## GHOST107
+
+**Warning:** GhostScheduler countsAsOverlap threw
+
+GhostScheduler countsAsOverlap threw ({error}). A pair it throws for counts as overlapping. Later errors in the same layout are not logged.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST108
+
+**Warning:** GhostScheduler countsAsOverlap did not return a boolean
+
+GhostScheduler countsAsOverlap returned {answer}. Only false removes an overlap, so the pair counts as overlapping. Return true or false, and do not make the function async.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST109
+
+**Warning:** GhostScheduler eventAttrs name dropped
+
+GhostScheduler eventAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-resource; the scheduler keeps its own data-* names, and style, ARIA attributes and listeners are never taken.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
+## GHOST110
+
+**Warning:** GhostScheduler eventAttrs threw
+
+GhostScheduler eventAttrs threw for event "{id}" ({error}). The event renders without those attributes. Later errors are not logged.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
 <!-- Reserved range GHOST112–GHOST121: GhostLineChart -->
 
 ## GHOST112

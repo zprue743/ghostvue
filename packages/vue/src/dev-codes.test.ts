@@ -210,6 +210,10 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST104'
       | 'GHOST105'
       | 'GHOST106'
+      | 'GHOST107'
+      | 'GHOST108'
+      | 'GHOST109'
+      | 'GHOST110'
       // Reserved range GHOST112–GHOST121: GhostLineChart
       | 'GHOST112'
       | 'GHOST113'
