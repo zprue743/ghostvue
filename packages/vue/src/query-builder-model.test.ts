@@ -735,6 +735,30 @@ describe('field schema checks', () => {
     ).toEqual([])
   })
 
+  it('needs an option unless partialOptions is exactly true', () => {
+    for (const partialOptions of [undefined, false, 'yes']) {
+      const field = {
+        id: 'f',
+        label: 'F',
+        type: 'choice',
+        options: [],
+        partialOptions,
+      }
+      expect(codeFor([field], 'f')).toBe('field-misconfigured')
+    }
+  })
+
+  it('still needs valid options with partialOptions', () => {
+    const field = {
+      id: 'f',
+      label: 'F',
+      type: 'choice',
+      partialOptions: true,
+      options: [{ value: '', label: 'None' }],
+    }
+    expect(codeFor([field], 'f')).toBe('field-misconfigured')
+  })
+
   it('reports field-duplicate for every rule that uses a repeated field id', () => {
     const schema = [
       { id: 'f', label: 'First', type: 'text' },
@@ -776,5 +800,63 @@ describe('field schema checks', () => {
       'at index 1',
     ])
     expect(schema).toEqual(before)
+  })
+})
+
+describe('partialOptions', () => {
+  const schema = (
+    options: { value: string; label: string; retired?: true }[],
+  ) =>
+    defineQueryFields([
+      {
+        id: 'assignee',
+        label: 'Assignee',
+        type: 'choice',
+        partialOptions: true,
+        options,
+      },
+    ])
+  const person = (operator: string, value: unknown) =>
+    expression(rule('r', 'assignee', operator, value))
+
+  it('accepts any non-empty string while no option is loaded', () => {
+    const fields = schema([])
+    expect(analyzeQueryFields(fields).warnings).toEqual([])
+    for (const input of [
+      person('is', 'u-1'),
+      person('isNot', 'u-1'),
+      person('isAnyOf', ['u-1', 'u-2']),
+      person('isNoneOf', ['u-1']),
+      expression(rule('r', 'assignee', 'isMissing')),
+    ]) {
+      const result = validateQueryExpression(input, fields)
+      expect(result.status).toBe('valid')
+      if (result.status !== 'valid') continue
+      expect(result.expression).toEqual(input)
+    }
+  })
+
+  it('accepts unlisted values beside listed ones and still de-duplicates', () => {
+    const result = validateQueryExpression(
+      person('isAnyOf', ['u-9', 'u-1', 'u-9']),
+      schema([{ value: 'u-1', label: 'Ana' }]),
+    )
+    expect(result).toMatchObject({
+      status: 'valid',
+      expression: { root: { children: [{ value: ['u-9', 'u-1'] }] } },
+    })
+  })
+
+  it('still reports a retired option, an empty value and a wrong shape', () => {
+    const fields = schema([{ value: 'u-1', label: 'Ana', retired: true }])
+    const codes = (input: unknown) =>
+      issuesOf(input, fields).map(({ code }) => code)
+    expect(codes(person('is', 'u-1'))).toEqual(['option-retired'])
+    expect(codes(person('isAnyOf', ['u-2', 'u-1']))).toEqual(['option-retired'])
+    expect(codes(person('is', ''))).toEqual(['value-invalid'])
+    expect(codes(person('isAnyOf', ['u-2', '']))).toEqual(['value-invalid'])
+    expect(codes(person('isAnyOf', []))).toEqual(['value-required'])
+    expect(codes(person('is', ['u-2']))).toEqual(['value-invalid'])
+    expect(codes(person('is', 7))).toEqual(['value-invalid'])
   })
 })

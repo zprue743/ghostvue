@@ -91,6 +91,13 @@ export type GhostQueryField =
   | (GhostQueryFieldBase & {
       type: 'choice'
       options: readonly GhostQueryChoiceOption[]
+      /**
+       * `options` holds only the choices known so far, and may be empty. Any
+       * non-empty string is then a valid value, shown as stored until the app
+       * adds its option.
+       * @default false
+       */
+      partialOptions?: boolean
       operators?: GhostQueryOperatorList<GhostQueryChoiceOperator>
     })
   | (GhostQueryFieldBase & {
@@ -293,12 +300,17 @@ export type GhostQueryFieldById<
   Id extends string,
 > = Extract<Fields[number], { id: Id }>
 
-/** Literal option values of a choice field, from `defineQueryFields`; `never` for `options: []`. */
+/**
+ * Literal option values of a choice field, from `defineQueryFields`; `never`
+ * for `options: []`. With `partialOptions` it is `string`.
+ */
 export type GhostQueryOptionValueOf<F> = F extends {
   type: 'choice'
   options: infer Options extends readonly GhostQueryChoiceOption[]
 }
-  ? Options[number]['value']
+  ? F extends { partialOptions: true }
+    ? string
+    : Options[number]['value']
   : never
 
 /** Values an editor may propose for one field, for any of its operators. */

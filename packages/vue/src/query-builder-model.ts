@@ -146,6 +146,8 @@ export interface QueryFieldInfo {
   readonly operators: readonly string[]
   /** Choice option value → option, for choice fields. */
   readonly options: ReadonlyMap<string, { label: string; retired: boolean }>
+  /** `options` may lack valid values: the app adds them as it loads them. */
+  readonly partialOptions: boolean
   readonly min: number | string | undefined
   readonly max: number | string | undefined
   readonly validate: GhostQueryField['validate']
@@ -266,6 +268,7 @@ function readField(
       ? (value: unknown, operator: string): unknown =>
           Reflect.apply(rawValidate, entry, [value, operator]) as unknown
       : undefined
+  const partialOptions = read(entry, 'partialOptions') === true
   const problems: string[] = []
   const options = new Map<string, { label: string; retired: boolean }>()
   let operators: readonly string[] = []
@@ -276,7 +279,9 @@ function readField(
     problems.push('type must be choice, boolean, date, text or number')
   } else {
     operators = readOperators(entry, type, id, warnings, problems)
-    if (type === 'choice') readOptions(entry, retired, options, problems)
+    if (type === 'choice') {
+      readOptions(entry, retired || partialOptions, options, problems)
+    }
     if (type === 'number') {
       const step = read(entry, 'step')
       if (
@@ -334,6 +339,7 @@ function readField(
     type,
     operators,
     options,
+    partialOptions,
     min,
     max,
     validate:
@@ -395,7 +401,7 @@ function readOperators(
 
 function readOptions(
   entry: object,
-  retired: boolean,
+  mayBeEmpty: boolean,
   options: Map<string, { label: string; retired: boolean }>,
   problems: string[],
 ): void {
@@ -420,7 +426,7 @@ function readOptions(
       retired: isRecord(option) && read(option, 'retired') === true,
     })
   }
-  if (options.size === 0 && !retired && problems.length === 0) {
+  if (options.size === 0 && !mayBeEmpty && problems.length === 0) {
     problems.push(
       'a choice field that is not retired needs at least one option',
     )
@@ -1002,7 +1008,10 @@ function checkValue(
       const unique = [...new Set(selected)]
       for (const choice of unique) {
         const option = info.options.get(choice)
-        if (!option) return invalid(type)
+        if (!option) {
+          if (info.partialOptions && choice !== '') continue
+          return invalid(type)
+        }
         if (option.retired) {
           return {
             code: 'option-retired',
@@ -1412,7 +1421,8 @@ export function withQueryRule(
  * Whether a value can stay on a rule after its field changes to `info` with
  * `operator` (spec §Retired field and repair: the value `critical` is not a
  * priority option, so it is cleared). The value must have the operator's
- * shape, and choice values must be active options of the new field.
+ * shape, and choice values must be active options of the new field, also with
+ * `partialOptions`: a priority `high` is not a person called `high`.
  * Incomplete shapes (a half-entered range, an empty list) carry over.
  */
 export function queryValueFitsField(

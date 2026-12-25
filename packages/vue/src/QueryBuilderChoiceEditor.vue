@@ -20,7 +20,9 @@ import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
  * renders as an option while it is selected, so the trigger shows its label
  * next to the `option-retired` or `value-invalid` issue. In single mode it is
  * disabled, so it cannot be picked again; in multiple mode it stays enabled
- * so the user can deselect it, and it disappears once deselected.
+ * so the user can deselect it, and it disappears once deselected. With
+ * `partialOptions`, a value that is not in the schema is valid, so it is an
+ * ordinary option while it is selected.
  *
  * A value of the wrong shape for the operator (an array for `is`, after an
  * operator change) is kept in the draft and reports `value-invalid` on
@@ -41,6 +43,11 @@ const many = computed(
 const options = computed(() => {
   const field = editor.field.value
   return field?.type === 'choice' ? field.options : []
+})
+
+const partial = computed(() => {
+  const field = editor.field.value
+  return field?.type === 'choice' && field.partialOptions === true
 })
 
 const singleValue = computed(() => {
@@ -69,11 +76,14 @@ const unavailable = computed(() => {
       : [singleValue.value]
   return [...new Set(selected)]
     .filter((value) => !active.value.some((option) => option.value === value))
-    .map((value) => ({
-      value,
-      label:
-        options.value.find((option) => option.value === value)?.label ?? value,
-    }))
+    .map((value) => {
+      const option = options.value.find((entry) => entry.value === value)
+      return {
+        value,
+        label: option?.label ?? value,
+        disabled: !partial.value || option !== undefined,
+      }
+    })
 })
 
 const invalid = computed(
@@ -148,7 +158,7 @@ function onMany(value: string[]): void {
         v-for="option in unavailable"
         :key="`stored:${option.value}`"
         :value="option.value"
-        disabled
+        :disabled="option.disabled"
       >
         {{ option.label }}
       </GhostSelectOption>

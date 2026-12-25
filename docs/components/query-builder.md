@@ -94,6 +94,9 @@ empty text", "is not empty text") show no Value control.
   option stays selected with its issue. Retired options are never offered
   for new values; in a multiple select the stored option stays listed until
   the user deselects it.
+- **Options the app loads later.** With `partialOptions: true` a choice field
+  accepts ids that are not in its `options` yet. See
+  [Load choices as people search](#loaded-choices).
 - **Operator changes** keep the editor and its value. A value that does not
   fit the new operator (one date after switching to "is between") is kept and
   reported on Apply until the user replaces it.
@@ -365,6 +368,51 @@ fields.
   reports `value-pending` with your message.
 - The builder still validates every proposed value, so a custom editor cannot
   apply an incompatible value.
+
+### Load choices as people search {#loaded-choices}
+
+<GhostExample id="query-builder/people-filter" />
+
+A choice field normally lists every option, so an unknown value is an error.
+Set `partialOptions: true` when there are too many to load, such as people or
+projects. `options` then holds only the choices known so far, and may be empty:
+
+```ts
+const fields = computed(() =>
+  defineQueryFields([
+    {
+      id: 'assignee',
+      label: 'Assignee',
+      type: 'choice',
+      partialOptions: true,
+      options: knownPeople.value,
+      operators: ['isAnyOf', 'isNoneOf', 'isMissing'],
+    },
+  ]),
+)
+```
+
+The builder sends no requests. Your app searches, usually with a
+[GhostCombobox](/components/combobox) in the `value` slot, and does four things:
+
+- **Add each picked option to `options`.** Until then the Remove button and
+  read-only text show the stored id. Adding options never changes the draft or
+  the applied filter, and sends no event.
+- **Load the names after a restore.** The filter applies by id at once. Press
+  **Open saved filter** in the example: the results change first, and the two
+  names follow.
+- **Report text that is not a choice yet** with `setPending`, so Apply cannot
+  use the previous people without notice.
+- **Show slow and failed searches, and ignore late answers.** A search for "m"
+  can answer after the one for "mar". The example keeps an answer only while its
+  `requestId` is the latest.
+
+Any non-empty string is valid, so the builder cannot tell a deleted person from
+one that has not loaded. The server that runs the filter must check the ids. An
+option marked `retired` is still reported. Changing a condition to another field
+clears a value that the new field does not list, so a priority called `high`
+never becomes a person called `high`. In TypeScript the value is a `string`
+instead of a union of the listed values.
 
 ## Keyboard and focus {#keyboard}
 

@@ -336,6 +336,99 @@ describe('query builder value editors: choice', () => {
   })
 })
 
+describe('query builder value editors: choices the app loads later', () => {
+  const peopleFields = (...options: { value: string; label: string }[]) =>
+    defineQueryFields([
+      {
+        id: 'assignee',
+        label: 'Assignee',
+        type: 'choice',
+        partialOptions: true,
+        options,
+      },
+    ])
+
+  it('shows an unlisted value as stored, then its label once the option arrives', async () => {
+    const props = reactive({
+      fields: peopleFields(),
+      defaultExpression: expression(rule('r-1', 'assignee', 'is', 'u-1')),
+      applyDefault: true,
+    })
+    const { exposed, emitted } = mountBuilder(props)
+    await settle()
+    const condition = ruleNamed('Condition 1')
+    const value = trigger(condition, 'value')
+    const remove = within(condition, '[data-part="remove"]')
+    expect(value.textContent.trim()).toBe('u-1')
+    expect(value.getAttribute('aria-invalid')).not.toBe('true')
+    expect(remove.getAttribute('aria-label')).toBe(
+      'Remove condition 1: Assignee is u-1',
+    )
+    const { draft, applied } = exposed
+    value.focus()
+
+    props.fields = peopleFields({ value: 'u-1', label: 'Ana Ruiz' })
+    await settle()
+    // The same trigger keeps focus, so nothing remounted.
+    expect(document.activeElement).toBe(value)
+    expect(trigger(condition, 'value')).toBe(value)
+    expect(value.textContent.trim()).toBe('Ana Ruiz')
+    expect(remove.getAttribute('aria-label')).toBe(
+      'Remove condition 1: Assignee is Ana Ruiz',
+    )
+    expect(exposed.draft).toBe(draft)
+    expect(exposed.applied).toBe(applied)
+    expect(emitted).toHaveLength(0)
+  })
+
+  it('offers an unlisted value while it is selected, as a choice like any other', async () => {
+    const { exposed } = mountBuilder({
+      fields: peopleFields({ value: 'u-2', label: 'Ben' }),
+      defaultExpression: expression(rule('r-1', 'assignee', 'is', 'u-1')),
+    })
+    await settle()
+    const value = trigger(ruleNamed('Condition 1'), 'value')
+    const listbox = await open(value)
+    expect(optionTexts(listbox)).toEqual(['u-1', 'Ben'])
+    expect(
+      within(listbox, '[data-value="u-1"]').getAttribute('aria-disabled'),
+    ).not.toBe('true')
+    within(listbox, '[data-value="u-2"]').click()
+    await settle()
+    expect(draftValue(exposed)).toBe('u-2')
+    expect(optionTexts(await open(value))).toEqual(['Ben'])
+  })
+
+  it('labels each value of a list as its option arrives', async () => {
+    const props = reactive({
+      fields: peopleFields({ value: 'u-2', label: 'Ben' }),
+      defaultExpression: expression(
+        rule('r-1', 'assignee', 'isAnyOf', ['u-1', 'u-2']),
+      ),
+      readonly: false,
+    })
+    const { exposed } = mountBuilder(props)
+    await settle()
+    const remove = () =>
+      within(ruleNamed('Condition 1'), '[data-part="remove"]').getAttribute(
+        'aria-label',
+      )
+    expect(remove()).toBe('Remove condition 1: Assignee is any of u-1, Ben')
+    props.fields = peopleFields(
+      { value: 'u-1', label: 'Ana Ruiz' },
+      { value: 'u-2', label: 'Ben' },
+    )
+    await settle()
+    expect(remove()).toBe(
+      'Remove condition 1: Assignee is any of Ana Ruiz, Ben',
+    )
+    expect(exposed.apply().ok).toBe(true)
+    props.readonly = true
+    await settle()
+    expect(ruleNamed('Condition 1').textContent).toContain('Ana Ruiz, Ben')
+  })
+})
+
 describe('query builder value editors: yes/no', () => {
   it('has no selection until picked, and No stores false as an ordinary value', async () => {
     const { exposed, emitted } = mountBuilder()

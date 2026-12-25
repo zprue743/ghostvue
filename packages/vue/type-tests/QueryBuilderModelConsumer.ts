@@ -193,6 +193,62 @@ const presence: GhostQueryRule<typeof optionless> = {
 }
 markUsed(optionless, noValue, withValue, presence)
 
+// With `partialOptions`, `options` lists only the choices known so far. Any
+// string is a value, also while the list is empty.
+const peopleFields = defineQueryFields([
+  {
+    id: 'assignee',
+    label: 'Assignee',
+    type: 'choice',
+    partialOptions: true,
+    options: [],
+  },
+  {
+    id: 'project',
+    label: 'Project',
+    type: 'choice',
+    partialOptions: true,
+    options: [{ value: 'p-1', label: 'Website' }],
+    operators: ['isAnyOf'],
+  },
+] as const)
+const unlisted: GhostQueryRule<typeof peopleFields> = {
+  kind: 'rule',
+  id: 'a',
+  field: 'assignee',
+  operator: 'is',
+  value: 'u-7',
+}
+const unlistedMany: GhostQueryRule<typeof peopleFields> = {
+  kind: 'rule',
+  id: 'b',
+  field: 'project',
+  operator: 'isAnyOf',
+  value: ['p-1', 'p-9'],
+}
+const unlistedDraft: GhostQueryDraftValueFor<typeof peopleFields, 'assignee'> =
+  'u-7'
+const notText: GhostQueryRule<typeof peopleFields> = {
+  kind: 'rule',
+  id: 'c',
+  field: 'assignee',
+  operator: 'is',
+  // @ts-expect-error a value is still a string
+  value: 7,
+}
+markUsed(peopleFields, unlisted, unlistedMany, unlistedDraft, notText)
+
+defineQueryFields([
+  {
+    id: 'owner',
+    label: 'Owner',
+    type: 'choice',
+    // @ts-expect-error partialOptions is a flag
+    partialOptions: 'yes',
+    options: [],
+  },
+])
+
 // --- Draft values an editor may propose, keyed by field -----------------------
 
 const priorityList: GhostQueryDraftValueFor<Fields, 'priority'> = ['high']

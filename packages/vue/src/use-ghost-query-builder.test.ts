@@ -11,6 +11,7 @@ import {
   createSSRApp,
   defineComponent,
   h,
+  nextTick,
   reactive,
   ref,
   shallowRef,
@@ -1369,5 +1370,91 @@ describe('schema changes', () => {
     const added = builder.draft.value.root.children[1]?.id ?? ''
     builder.setField(added, 'n')
     expect(builder.draft.value.root.children[1]).toMatchObject({ field: null })
+  })
+})
+
+describe('partialOptions', () => {
+  const people = (...options: { value: string; label: string }[]) =>
+    defineQueryFields([
+      {
+        id: 'priority',
+        label: 'Priority',
+        type: 'choice',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'high', label: 'High' },
+        ],
+      },
+      {
+        id: 'assignee',
+        label: 'Assignee',
+        type: 'choice',
+        partialOptions: true,
+        options,
+      },
+    ])
+
+  it('applies and restores a value that no option lists yet', () => {
+    const onApply = vi.fn()
+    const builder = useGhostQueryBuilder({
+      fields: people(),
+      createId: idQueue('r1'),
+      onApply,
+    })
+    builder.addRule('root')
+    builder.setField('r1', 'assignee')
+    builder.setOperator('r1', 'isAnyOf')
+    builder.setValue('r1', ['u-1', 'u-2'])
+    expect(builder.apply().ok).toBe(true)
+
+    const saved = JSON.stringify(builder.applied.value)
+    const other = useGhostQueryBuilder({ fields: people() })
+    expect(other.restore(JSON.parse(saved), { apply: true })).toEqual({
+      ok: true,
+      issues: [],
+      applied: true,
+    })
+    expect(JSON.stringify(other.applied.value)).toBe(saved)
+  })
+
+  it('keeps the draft, the applied expression and the revision when options arrive', async () => {
+    const onApply = vi.fn()
+    const fields = shallowRef(people())
+    const builder = useGhostQueryBuilder({
+      fields,
+      createId: idQueue('r1'),
+      onApply,
+    })
+    builder.addRule('root')
+    builder.setField('r1', 'assignee')
+    builder.setValue('r1', 'u-1')
+    builder.apply()
+    const { draft, applied } = builder
+    const before = [draft.value, applied.value, builder.revision.value]
+
+    fields.value = people({ value: 'u-1', label: 'Ana' })
+    await nextTick()
+    expect([draft.value, applied.value, builder.revision.value]).toEqual(before)
+    expect(draft.value).toBe(before[0])
+    expect(builder.issues.value).toEqual([])
+    expect(builder.appliedIssues.value).toEqual([])
+    expect(onApply).toHaveBeenCalledTimes(1)
+  })
+
+  it('clears a value that the new field does not list when the field changes', () => {
+    const builder = useGhostQueryBuilder({
+      fields: people({ value: 'low', label: 'Lowell' }),
+      createId: idQueue('r1'),
+    })
+    builder.addRule('root')
+    builder.setField('r1', 'priority')
+    builder.setValue('r1', 'high')
+    builder.setField('r1', 'assignee')
+    expect(builder.draft.value.root.children[0]).toEqual({
+      kind: 'rule',
+      id: 'r1',
+      field: 'assignee',
+      operator: 'is',
+    })
   })
 })

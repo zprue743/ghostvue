@@ -36,6 +36,12 @@
       "layer": "themed"
     },
     {
+      "id": "query-builder/people-filter",
+      "title": "Search people the app loads",
+      "description": "The Assignee field sets partialOptions and starts with no loaded people. A themed GhostCombobox in the `value` slot searches a slow directory for several people, ignores a late answer, and shows a failed search. A saved filter applies by id at once, and its names appear when they have loaded.",
+      "layer": "themed"
+    },
+    {
       "id": "query-builder/text-filter",
       "title": "Filter by text fields",
       "description": "Build `Title contains \"crash\" AND (Assignee is missing OR Reporter equals \"ana\")` with the keyboard, apply it, and see the applied expression and revision. An empty text value blocks Apply and focus moves to it.",
