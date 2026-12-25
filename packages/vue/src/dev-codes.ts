@@ -956,6 +956,12 @@ export const ghostCodes = {
       'GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.',
     relatedDocs: './components/transfer.md#items',
   },
+  GHOST195: {
+    level: 'warn',
+    title: 'GhostMentionInput received its own value',
+    message:
+      'GhostMentionInput ignores {props}. The text belongs to GhostMention: put v-model or defaultValue there.',
+    relatedDocs: './components/mention.md#text',
   // Reserved range GHOST210–GHOST229: Layout and feedback components
   GHOST210: {
     level: 'warn',

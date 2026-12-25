@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "mention",
+  "docs": {
+    "title": "GhostMention",
+    "specStatus": "approved",
+    "link": "/components/mention",
+    "specLink": "/specs/mention",
+    "category": "forms",
+    "sidebarLabel": "Mention"
+  },
+  "vueBarrel": [
+    "export { default as GhostMention } from './GhostMention.vue'",
+    "export { default as GhostMentionInput } from './GhostMentionInput.vue'",
+    "export { default as GhostMentionContent } from './GhostMentionContent.vue'",
+    "export { default as GhostMentionOption } from './GhostMentionOption.vue'",
+    "export { default as GhostMentionEmpty } from './GhostMentionEmpty.vue'",
+    "export type {\n  GhostMentionContentExposed,\n  GhostMentionContentProps,\n  GhostMentionExposed,\n  GhostMentionField,\n  GhostMentionInputExposed,\n  GhostMentionInputProps,\n  GhostMentionMessages,\n  GhostMentionOptionExposed,\n  GhostMentionOptionProps,\n  GhostMentionOptionSlotProps,\n  GhostMentionProps,\n  GhostMentionSearch,\n  GhostMentionSelection,\n  GhostMentionSlotProps,\n  GhostMentionTrigger,\n} from './ghost-mention'"
+  ],
+  "themesBarrel": [
+    "export { GhostMentionInput } from './ghost-mention-input'",
+    "export { GhostMentionContent } from './ghost-mention-content'",
+    "export {\n  GhostMention,\n  GhostMentionEmpty,\n  GhostMentionOption,\n  type GhostMentionContentExposed,\n  type GhostMentionContentProps,\n  type GhostMentionExposed,\n  type GhostMentionField,\n  type GhostMentionInputExposed,\n  type GhostMentionInputProps,\n  type GhostMentionMessages,\n  type GhostMentionOptionExposed,\n  type GhostMentionOptionProps,\n  type GhostMentionOptionSlotProps,\n  type GhostMentionProps,\n  type GhostMentionSearch,\n  type GhostMentionSelection,\n  type GhostMentionSlotProps,\n  type GhostMentionTrigger,\n} from '@ghostvue/vue'"
+  ],
+  "examples": [
+    {
+      "id": "mention/comment-box",
+      "title": "Comment box",
+      "description": "People after @ in a labelled comment field.",
+      "layer": "themed"
+    },
+    {
+      "id": "mention/chat-composer",
+      "title": "Chat composer",
+      "description": "People after @ and commands after / in a message field that sends on Enter.",
+      "layer": "themed"
+    },
+    {
+      "id": "mention/remote-search",
+      "title": "Remote search",
+      "description": "A simulated search with a loading state that drops late results.",
+      "layer": "themed"
+    },
+    {
+      "id": "mention/resolve-ids",
+      "title": "Resolve people on submit",
+      "description": "Collects the ids of the people who are still named when the form is submitted.",
+      "layer": "themed"
+    },
+    {
+      "id": "mention/in-dialog",
+      "title": "Inside a dialog",
+      "description": "Escape closes the suggestions first, and the dialog on the next press.",
+      "layer": "themed"
+    },
+    {
+      "id": "mention/headless",
+      "title": "Headless mention",
+      "description": "Topics after # in a single-line field with your own CSS.",
+      "layer": "headless"
+    }
+  ]
+}

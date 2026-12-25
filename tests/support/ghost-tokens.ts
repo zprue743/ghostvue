@@ -25,9 +25,10 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostSelectContent while its list is open.
   '--ghost-select-available-height',
   '--ghost-select-trigger-width',
-  // Set inline by the menu, submenu and combobox contents while open.
+  // Set inline by the menu, submenu, combobox and mention contents while open.
   '--ghost-menu-available-height',
   '--ghost-combobox-available-height',
+  '--ghost-mention-available-height',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
   // App-owned overlap share and ring color of GhostAvatarGroup, read with

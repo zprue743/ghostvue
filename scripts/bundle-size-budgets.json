@@ -424,5 +424,12 @@
   "@ghostvue/vue:GhostTag": 1200,
   "@ghostvue/vue:GhostTagGroup": 1100,
   "@ghostvue/themes:GhostTag": 45900,
-  "@ghostvue/themes/recipes/tag.css": 1400
+  "@ghostvue/themes/recipes/tag.css": 1400,
+  "@ghostvue/vue:GhostMention": 3900,
+  "@ghostvue/vue:GhostMentionInput": 3200,
+  "@ghostvue/vue:GhostMentionContent": 11800,
+  "@ghostvue/vue:GhostMentionOption": 900,
+  "@ghostvue/vue:GhostMentionEmpty": 600,
+  "@ghostvue/themes:GhostMention": 47400,
+  "@ghostvue/themes/recipes/mention.css": 800
 }

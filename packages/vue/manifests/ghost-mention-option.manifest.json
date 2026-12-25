@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostMentionOption",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "One suggestion. A press chooses it and leaves focus in the field.",
+  "summary": "One suggestion in a mention list.",
+  "props": [
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Shown but not chosen.",
+      "deprecated": false
+    },
+    {
+      "name": "insertText",
+      "type": "string",
+      "required": false,
+      "description": "Exact replacement for the trigger text. Defaults to the trigger\nfollowed by `textValue`. An empty string removes the trigger text.",
+      "deprecated": false
+    },
+    {
+      "name": "textValue",
+      "type": "string",
+      "required": true,
+      "description": "The word for this suggestion: visible and inserted text by default.",
+      "deprecated": false
+    },
+    {
+      "name": "value",
+      "type": "string",
+      "required": true,
+      "description": "Identity, reported by `select`. Unique in the open list.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "highlighted",
+          "type": "boolean",
+          "description": "Whether `Enter` would choose this option."
+        }
+      ],
+      "description": "Visible content. Defaults to `textValue`. Must not contain controls."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered element, or null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "option",
+        "description": "The element with role=option."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-highlighted",
+        "values": [],
+        "description": "Present on the option that Enter would choose."
+      },
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present on an option that cannot be chosen."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "option",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-selected"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/mention-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

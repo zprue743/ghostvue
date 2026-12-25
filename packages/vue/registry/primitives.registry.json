@@ -93,7 +93,8 @@
     "reasoning",
     "citation",
     "tool-call",
-    "prompt-composer"
+    "prompt-composer",
+    "mention"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -451,7 +452,8 @@
     "ghost-reasoning.css",
     "ghost-citation.css",
     "ghost-tool-call.css",
-    "ghost-prompt-composer.css"
+    "ghost-prompt-composer.css",
+    "ghost-mention.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

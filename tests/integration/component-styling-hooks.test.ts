@@ -542,13 +542,21 @@ function clickUntilGone(selector: string): ExampleStep {
 /** Types `value` into the first match and presses Enter in it. */
 function enter(selector: string, value: string): ExampleStep {
   return async () => {
+    await write(selector, value)()
+    find(selector).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    )
+  }
+}
+
+/** Replaces the text of the field at `selector`. */
+function write(selector: string, value: string): ExampleStep {
+  return async () => {
     const input = find(selector) as HTMLInputElement
+    input.focus()
     input.value = value
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await flushPromises()
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
-    )
   }
 }
 
@@ -591,6 +599,10 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="trigger"]'),
     enter('.ghost-editable [data-part="input"]', ''),
   ],
+  /* The parts of a mention list exist only after its trigger is typed. */
+  'mention/headless': [write('.ghost-mention-input', '#')],
+  'mention/comment-box': [write('.ghost-mention-input', '@')],
+  'mention/chat-composer': [write('.ghost-mention-input', '@x')],
   /* Taking the only report out leaves an empty list with its text. */
   'transfer/form': [
     click('[data-part="target"] [role="option"]'),
