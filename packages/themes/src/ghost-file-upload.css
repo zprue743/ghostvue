@@ -6,8 +6,10 @@
  *
  * Parts are selected by their own class plus `data-state`. Items have no
  * wrapper: they are always direct `li` children of the list `ul`, so the list
- * styles them with a child combinator. Nothing targets the internal picker,
- * form mirror, or live region, and no rule reaches into nested parts.
+ * styles them with a child combinator. Nothing styles the internal picker,
+ * form mirror, or live region, and no rule reaches into nested parts. The
+ * picker is only read, to show a zone as disabled inside <fieldset disabled>:
+ * the browser disables the picker there, and `data-state` follows the prop.
  *
  * The trigger is one medium control tall and the remove button one small
  * control tall, matching GhostButton at those sizes. Both tokens floor to
@@ -79,7 +81,13 @@
     border-width: calc(var(--ghost-border-hairline-width) * 2);
   }
 
-  :where(.ghost-file-upload-dropzone[data-themed][data-state='disabled']) {
+  :where(
+    .ghost-file-upload-dropzone[data-themed][data-state='disabled'],
+    .ghost-file-upload:has(> [data-part='picker']:disabled)
+      .ghost-file-upload-dropzone[data-themed]:not([data-state])
+  ) {
+    --_ghost-file-upload-dropzone-bg: var(--ghost-surface-subtle-bg);
+
     cursor: not-allowed;
     opacity: var(--ghost-action-disabled-opacity);
   }
@@ -238,7 +246,11 @@
       border-color: Highlight;
     }
 
-    :where(.ghost-file-upload-dropzone[data-themed][data-state='disabled']) {
+    :where(
+      .ghost-file-upload-dropzone[data-themed][data-state='disabled'],
+      .ghost-file-upload:has(> [data-part='picker']:disabled)
+        .ghost-file-upload-dropzone[data-themed]:not([data-state])
+    ) {
       border-color: GrayText;
       color: GrayText;
       opacity: 1;

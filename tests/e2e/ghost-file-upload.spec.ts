@@ -580,6 +580,48 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     await expect(page.getByRole('listitem')).toHaveCount(3)
   })
 
+  test('a themed dropzone looks disabled in a disabled fieldset, except in its first legend', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const trigger = await openExample(page, playgroundUrl, 'file-upload/themed')
+    const zone = page.locator('[data-part="dropzone"]')
+    const look = () =>
+      zone.evaluate((element) => {
+        const { backgroundColor, cursor, opacity } = getComputedStyle(element)
+        return { backgroundColor, cursor, opacity }
+      })
+    const enabled = await look()
+    expect(enabled).toMatchObject({ cursor: 'pointer', opacity: '1' })
+
+    await page.locator('.ghost-file-upload').evaluate((root) => {
+      const fieldset = document.createElement('fieldset')
+      const legend = document.createElement('legend')
+      fieldset.disabled = true
+      root.replaceWith(fieldset)
+      fieldset.append(legend, root)
+    })
+    await expect(trigger).toBeDisabled()
+    await expect(zone).toHaveCSS('cursor', 'not-allowed')
+    expect(Number((await look()).opacity)).toBeLessThan(1)
+    // Like the `disabled` prop, no hover fill.
+    await zone.hover()
+    await expect(zone).toHaveCSS('background-color', enabled.backgroundColor)
+    await page.emulateMedia({ forcedColors: 'active' })
+    await expect(zone).toHaveCSS('opacity', '1')
+    await page.emulateMedia({ forcedColors: 'none' })
+
+    // Native rules keep controls in the first legend enabled.
+    await page.locator('fieldset').evaluate((fieldset) => {
+      const root = fieldset.querySelector('.ghost-file-upload')
+      if (root) fieldset.querySelector('legend')?.append(root)
+    })
+    await expect(trigger).toBeEnabled()
+    await expect(zone).toHaveCSS('cursor', 'pointer')
+    await expect(zone).toHaveCSS('opacity', '1')
+  })
+
   test('a page-sized drop-only zone keeps links and controls working and still takes drops', async ({
     page,
     playgroundUrl,
