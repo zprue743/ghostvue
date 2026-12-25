@@ -1,5 +1,12 @@
 # @ghostvue/eslint-plugin
 
+## 0.8.0
+
+### Patch Changes
+
+- 2903acf: Stop `ghostvue/no-unknown-props` from reporting `xml:lang`, a native attribute, on GhostVue components.
+- a333e23: The published package now includes its `CHANGELOG.md`, so release and migration notes can be read offline in `node_modules/@ghostvue/<package>/CHANGELOG.md`.
+
 ## 0.7.0
 
 ### Patch Changes

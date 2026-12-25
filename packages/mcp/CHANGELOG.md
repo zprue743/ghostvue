@@ -1,5 +1,23 @@
 # @ghostvue/mcp
 
+## 0.8.0
+
+### Minor Changes
+
+- dc28ee9: `ghostvue-mcp --help` (or `-h`) explains what the program is, how to connect it to an agent host and which tools it serves, and `ghostvue-mcp --version` prints the package version. Both exit without starting the server.
+
+  An argument the program does not know now prints a one-line error to stderr and exits 2. Before, every argument was ignored and the server started, so remove any extra entries from a host's `args`. With no arguments the server starts as before.
+
+- dc28ee9: `ghostvue-mcp` can look things up from the command line, for scripts and for agents whose host cannot attach an MCP server. Each tool is also a command that prints the tool's JSON and exits: `ghostvue-mcp get-component GhostSelect --package @ghostvue/themes`, `list-components`, `get-examples`, `search-docs` and `get-tokens`. Options are the tool's inputs in kebab case, and `ghostvue-mcp <command> --help` lists them. Errors go to stderr with a non-zero exit code.
+
+  Use the commands instead of reading files in the package's `dist/assets/`, whose layout is internal. With no arguments the server starts as before.
+
+### Patch Changes
+
+- 2903acf: Find components by the name you type. `search_docs` now leads with a component's own page when the query names it, whether you write `DataTable`, `GhostDataTable`, `data-table`, or `data table`; before, design records and specs often came first. When `get_component` doesn't know a name but a close one exists, the error names it: `button` and `Buton` both answer "Did you mean GhostButton?".
+- 49d861c: The setup examples in the README and the bundled docs now pin the `@ghostvue/mcp` version they ship with. They named 0.1.0 and 0.2.0, so copying one installed manifests that did not match your GhostVue packages.
+- a333e23: The published package now includes its `CHANGELOG.md`, so release and migration notes can be read offline in `node_modules/@ghostvue/<package>/CHANGELOG.md`.
+
 ## 0.7.0
 
 No changes in this release.
