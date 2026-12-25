@@ -63,6 +63,31 @@ playgroundTest.describe('GhostPopover Tab order', () => {
   )
 
   playgroundTest(
+    'content of a trigger that is not a Tab stop still sits right after it @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await gotoFixture(page, playgroundUrl)
+      const trigger = button(page, 'Roving popover')
+      const after = button(page, 'After roving popover')
+      const close = button(page, 'Close roving')
+
+      await button(page, 'Before roving popover').focus()
+      await page.keyboard.press('Tab')
+      await expect(after).toBeFocused()
+
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(close).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(after).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(close).toBeFocused()
+      await page.keyboard.press('Shift+Tab')
+      await expect(trigger).toBeFocused()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    },
+  )
+
+  playgroundTest(
     'Escape from the stop after the trigger closes the popover and returns focus to the trigger @cross-browser',
     async ({ page, playgroundUrl }) => {
       await gotoFixture(page, playgroundUrl)

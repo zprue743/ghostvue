@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import {
   GhostButton,
@@ -12,9 +12,11 @@ import {
   GhostCommandPaletteOverlay,
   GhostCommandPaletteTitle,
   GhostCommandPaletteTrigger,
+  GhostSwitch,
   useGhostCommandPaletteAsyncSearch,
   type GhostCommandPaletteCommandPayload,
   type GhostCommandPaletteSearchPayload,
+  type GhostComboboxMessages,
 } from '@ghostvue/themes'
 
 interface Page {
@@ -35,7 +37,19 @@ const catalog: Page[] = [
 const search = ref('')
 const results = ref<Page[]>(catalog)
 const loading = ref(false)
+const failed = ref(false)
+// Demo switch: while it is on, the fake server rejects every search.
+const failing = ref(false)
 const opened = ref('Nothing yet')
+
+// A local command. It does not depend on the results, so it can always run.
+const RETRY = 'retry-search'
+
+const messages = computed<GhostComboboxMessages>(() =>
+  failed.value
+    ? { results: () => 'Search failed. Try again is available.' }
+    : {},
+)
 
 const { begin, isLatest } = useGhostCommandPaletteAsyncSearch()
 
@@ -48,8 +62,12 @@ const { begin, isLatest } = useGhostCommandPaletteAsyncSearch()
 function fetchPages(query: string): Promise<Page[]> {
   const delay = Math.max(80, 400 - query.length * 120)
   const lowered = query.trim().toLowerCase()
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     setTimeout(() => {
+      if (failing.value) {
+        reject(new Error('Search is unavailable'))
+        return
+      }
       resolve(
         catalog.filter((page) => page.title.toLowerCase().includes(lowered)),
       )
@@ -57,21 +75,37 @@ function fetchPages(query: string): Promise<Page[]> {
   })
 }
 
-async function onSearch({
-  query,
-  requestId,
-}: GhostCommandPaletteSearchPayload): Promise<void> {
+let latest: GhostCommandPaletteSearchPayload = { query: '', requestId: 0 }
+
+async function onSearch(
+  payload: GhostCommandPaletteSearchPayload,
+): Promise<void> {
+  latest = payload
+  const { query, requestId } = payload
   begin(requestId)
   loading.value = true
-  const pages = await fetchPages(query)
+  failed.value = false
+  let pages: Page[] = []
+  let error = false
+  try {
+    pages = await fetchPages(query)
+  } catch {
+    error = true
+  }
   if (!isLatest(requestId)) {
     return
   }
   results.value = pages
+  failed.value = error
   loading.value = false
 }
 
 function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
+  if (id === RETRY) {
+    failing.value = false
+    void onSearch(latest)
+    return
+  }
   opened.value = catalog.find((page) => page.id === id)?.title ?? id
 }
 </script>
@@ -81,6 +115,8 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
     <GhostCommandPalette
       v-model:search="search"
       :loading="loading"
+      :messages="messages"
+      :close-on-select="!failed"
       @search="onSearch"
       @command="onCommand"
     >
@@ -97,14 +133,29 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
           from assistive technology to avoid a second announcement.
         -->
         <p class="palette-async__status" aria-hidden="true">
-          {{ loading ? 'Searching pages…' : 'Results update as you type' }}
+          {{
+            loading
+              ? 'Searching pages…'
+              : failed
+                ? 'Could not search pages'
+                : 'Results update as you type'
+          }}
         </p>
         <GhostCommandPaletteList>
+          <GhostCommandPaletteItem v-if="failed" :id="RETRY">
+            Try again
+          </GhostCommandPaletteItem>
+          <!--
+            Until the latest search answers, these pages belong to an older
+            query. Disabled items stay visible, but neither Enter nor a click
+            can open one.
+          -->
           <GhostCommandPaletteItem
             v-for="page in results"
             :id="page.id"
             :key="page.id"
             :text-value="page.title"
+            :disabled="loading"
           >
             <span class="palette-async__title">{{ page.title }}</span>
             <span class="palette-async__space">{{ page.space }}</span>
@@ -115,6 +166,10 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
         </GhostCommandPaletteList>
       </GhostCommandPaletteContent>
     </GhostCommandPalette>
+    <div class="palette-async__failure">
+      <GhostSwitch id="palette-async-failure" v-model="failing" />
+      <label for="palette-async-failure">Fail searches until I retry</label>
+    </div>
     <p class="palette-async__result">
       Opened: <output>{{ opened }}</output>
     </p>
@@ -126,6 +181,14 @@ function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
   display: grid;
   gap: var(--ghost-space-gap-sm);
   justify-items: start;
+}
+
+.palette-async__failure {
+  align-items: center;
+  color: var(--ghost-text-default);
+  display: flex;
+  font-size: var(--ghost-type-size-sm);
+  gap: var(--ghost-space-gap-sm);
 }
 
 .palette-async__result {

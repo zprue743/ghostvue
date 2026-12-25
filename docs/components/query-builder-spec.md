@@ -49,10 +49,11 @@ unresolvedQuestions: []
 > [implementation gate](#implementation-gate) lists the work that this
 > approval releases.
 
-> **Amendment (proposed 2026-12-25, not implemented):** choices the app loads
-> later, relative dates such as "the last 7 days", and rules on a record's list
-> of labels. Each is opt-in per field. See the
-> [Query value additions amendment](#query-values-amendment).
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743, not
+> implemented yet): choices the app loads later, relative dates such as "the
+> last 7 days", and rules on a record's list of labels. Each is opt-in per
+> field. See the [Query value additions amendment](#query-values-amendment).
 
 ## Purpose and user problems
 
@@ -1964,13 +1965,13 @@ function matchQueryExpression<
   and the consumer CSS stays documented as the path for apps that do not use
   `@ghostvue/themes`.
 
-## Query value additions amendment (proposed) {#query-values-amendment}
+## Query value additions amendment (approved) {#query-values-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-25, not approved.** Nothing here changes
-> `GhostQueryBuilder` or `matchQueryExpression` until zprue743 approves it and
-> each part ships as its own change. Until then the [non-goals](#non-goals) for
-> relative dates and loaded options stand. An approval covers the three
+> **Approved 2026-12-25** by @zprue743 in [PR
+> #1111](https://github.com/zprue743/ghostvue/pull/1111), not implemented yet.
+> Each part ships as its own change. Until then the [non-goals](#non-goals) for
+> relative dates and loaded options stand. The approval covers the three
 > contracts below, not the [ideas left on hold](#query-values-on-hold).
 
 ### What was considered {#query-values-considered}
@@ -2273,7 +2274,7 @@ types were not tried.
 
 ### Ideas left on hold {#query-values-on-hold}
 
-An approval of this amendment does not cover these. Each needs its own decision.
+The approval of this amendment does not cover these. Each needs its own decision.
 
 | Idea                                                                  | Why it waits                                                                                                                                                                                                                |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2308,10 +2309,12 @@ An approval of this amendment does not cover these. Each needs its own decision.
   is not.
 - An app that writes its own `messages.operator` or `messages.value` adds the
   new texts when it lists the operators.
-- On approval, the non-goals for relative dates and loaded options point here.
+- As each part ships, the non-goals for relative dates and loaded options point here.
   Fetching stays a non-goal.
 
 ### Decisions for maintainer review {#query-values-decisions}
+
+Resolved 2026-12-25: accepted as written.
 
 1. **QV1: new operators only when listed.** Not chosen: adding them to the
    defaults, because every server translator would have to handle them on the

@@ -311,6 +311,182 @@ missing the export, when a built collection does not validate, or when it is
 stale versus the checked-in manifests. `pnpm exports:check` runs publint and
 attw on the packed tarballs, which include `dist/manifest.json`.
 
+## Next: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
+
+**Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
+independently reviewed in
+[#1107](https://github.com/zprue743/ghostvue/pull/1107). Not adopted
+yet: the published schemas, the generator and the checked-in manifests are
+unchanged until the first build change merges the patches below.
+
+A manifest today does not say which components belong together, which slots
+get typed bindings, what element a component renders, or which stylesheet and
+provider it needs. Readers search for these one call at a time or guess. This
+section adds the missing records as optional fields.
+
+The proposed schemas are JSON Merge Patches
+([RFC 7396](https://www.rfc-editor.org/rfc/rfc7396)) next to the canonical
+files, so the published `v1` schemas stay as they are:
+
+- `schemas/component-manifest-1.3.0.proposed.json`
+- `schemas/component-manifest-collection-1.1.0.proposed.json`
+
+`tests/integration/component-manifest-proposal.test.ts` applies them and runs
+the fixtures. The change that adopts this section merges the patches into the
+canonical schemas and their hosted copies, moves the fixtures to the canonical
+test, deletes the two patch files and that test, and records the versions as
+an amendment to [ADR 0006](../adr/0006-component-manifest-schema.md).
+
+### New manifest fields {#proposed-fields}
+
+| Field                                                                  | Holds                                                                                                                                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `relations`                                                            | `family`, `root`, and `members` on the headless root. A themed manifest also names the component it `wraps`                                |
+| `typeParameters`                                                       | The type parameters of a generic component: name, constraint, and which prop infers it                                                     |
+| `slots[].receivesBindings`, `slots[].bindingType`, `slots[].enabledBy` | Whether the slot receives bindings, their public type, for example `BoardCardSlotProps<TCard>`, and the prop that must switch the slot on  |
+| `dynamicSlots`                                                         | Slots named by data: the name `pattern`, the prop path that supplies the names, and the bindings                                           |
+| `host`                                                                 | Whether the root is `native`, `polymorphic`, `dynamic` or `renderless`, its element, and the part that gets attributes                     |
+| `form`                                                                 | How the control submits, whether an outside form can own it, what an empty value submits, and what a reset does with and without `v-model` |
+| `setup`                                                                | Provider components, and when the component renders in a portal                                                                            |
+| `warnings`                                                             | The `GHOST…` development warnings the component can report                                                                                 |
+
+Example records are in `tests/fixtures/component-manifests/proposed/valid/`.
+
+**Family.** The family is the approved specification that lists the component,
+and `family` is that file's name without `-spec.md`. Each specification
+already names its components, each component is in exactly one, and
+`resolveManifestFamilies` already reads them. `members` are the other
+components of that specification that a package exports. A listed but internal
+component, such as `GhostSegmentedControlIndicator`, is not a member. In a few
+families they are siblings rather than parts, such as `GhostRadioCard` and
+`GhostCheckboxCard`. This is not the `family` field of MCP `1.0.0`, which is a
+manifest file name.
+
+**Wrapper inheritance.** `wraps` always names a `@ghostvue/vue` component. A
+wrapper cannot wrap a wrapper, so a cycle cannot be written. A reader takes
+the headless props, models, events, slots and exposed members, and replaces an
+entry when the wrapper has one with the same name. `host`, `form`, `setup`,
+`warnings`, `typeParameters` and `dynamicSlots` come from the headless
+manifest unless the wrapper records its own.
+
+Most wrappers have no manifest of their own. For them, and for components that
+`@ghostvue/themes` passes through, the headless manifest of the same name is
+the whole contract. A wrapper whose public props, defaults, events or slots
+differ from the headless component must therefore have a themed manifest. The
+themed `GhostSelectContent` breaks this rule today: its `placement` defaults
+to `bottom-start`, and no manifest says so.
+
+**Slots.** `receivesBindings: false` is the only way to say that a slot
+receives nothing. With `true`, `props` lists the bindings when the generator
+can expand the type, and `bindingType` names the type otherwise. Without the
+field, an empty `props` proves nothing, whatever the `schemaVersion`.
+
+A name in `slots` wins over a matching `dynamicSlots` pattern. The exception is
+a slot with `enabledBy`: until that prop lists the name, the name can be a
+column. `GhostDataTablePreset` does this with `layoutSlots`. `inheritedFrom`
+on a dynamic slot names the ancestor that supplies the names while the
+component's own prop is not set, as `GhostDataTable` does for
+`GhostDataTableTable`.
+
+**Host.** `element` is the root element of a native host, and the default one
+of a polymorphic host. A tool that sees `as` bound to an expression must treat
+the host as unknown. `dynamic` and `renderless` have no `element`, so a tool
+has nothing to assume. Without `host`, nothing is known.
+
+**Form.** `control: "none"` states that nothing is submitted, and then no
+other field is allowed. Otherwise `externalOwner`, `emptySubmission` and
+`reset` are required. `reset` has two values, because controls differ: with
+`v-model`, `GhostInput` asks for its default value and `GhostDatePicker` keeps
+the current one. `exceptions` holds a prop that changes the empty value, such
+as `multiple` on `GhostSelect`.
+
+**Setup.** Each provider entry is one role, and any one of its `names` fills
+it: `GhostSubmenu` needs one of four menu content components. `portal` is
+`never`, `opt-in`, `default` or `conditional`; the last is for a component such
+as `GhostNavigationShellPanel`, which uses a portal only when narrow.
+
+**Who writes them.** The generator writes `relations`, `typeParameters`,
+`dynamicSlots` and the slot fields from source and types. `host`, `form`,
+`setup` and `warnings` are written by hand, like `accessibility`, and kept when
+the file is regenerated. Tests compare them with the running component.
+
+### New collection fields {#proposed-collection}
+
+| Field                                          | Holds                                                                                                   |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `packages[].importPaths`, `packages[].exports` | The specifiers of a package and every component it exports, including those shared from `@ghostvue/vue` |
+| `composables`                                  | Each public composable with a one-line signature. `options` and `returns` add member details            |
+| `palettes`                                     | The palette stylesheets, the default one first                                                          |
+| `recipes`                                      | Each component stylesheet of `@ghostvue/themes`, whether `default.css` has it, and what to load first   |
+
+Stylesheets are in the themes collection because `@ghostvue/vue` must not know
+about `@ghostvue/themes`. An app that does not load `default.css` needs
+exactly one of `palettes`, before every other theme stylesheet. `recipes` is
+in load order, and `requires` lists the files one recipe needs, in order.
+`when` marks a condition: the link recipe needs the button recipe for
+`appearance="button"` only. `scope: "host"` means an ancestor must carry the
+`ghost-theme` class.
+
+### Versions and unknown data {#proposed-versions}
+
+- Both changes are additive. `1.3.0` and `1.1.0` keep the `v1` `$id`, and every
+  older document stays valid. No field is renamed, moved or removed.
+- **Absent means not recorded, never "none".** A producer writes the
+  explicit form when it knows there is none: `warnings: []`, `providers: []`,
+  `receivesBindings: false`, `control: "none"`.
+- **Readers** check the major version, ignore keys they do not know and treat
+  an unknown enum value as not recorded.
+- **Producers are strict.** An unknown key is still an error in the schema, so
+  a typing mistake cannot ship. There is no free extension key.
+- **Validate with the schema of the same or a later release.** A copy of the
+  `1.2.0` schema rejects a `1.3.0` document because of the new keys. That is
+  already so between today's versions. A reader that only consumes published
+  collections needs no validation.
+- **No migration.** A manifest moves to `1.3.0` with its first new field,
+  and `pnpm manifests` rejects a new field under a lower `schemaVersion`.
+  Fields can arrive in separate changes, because a missing one means not
+  recorded. Each task makes its own fields required in this repository; the
+  schema keeps them optional.
+
+### Rules and enforcement {#proposed-enforcement}
+
+The first group runs now against the proposed schemas, as part of `pnpm test`
+in the `verify-unit` job. The fixtures are in
+`tests/fixtures/component-manifests/`.
+
+| Rule                                                                            | Fixtures that must fail                                                 |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `1.0.0`, `1.1.0`, `1.2.0` and every checked-in manifest stay valid              | None. `compatible/` and `compatible-collection/` must pass both schemas |
+| A relationship has a root, unique members, and `wraps` on themed manifests only | `proposed/invalid/relations-*`                                          |
+| A slot name is fixed, and a dynamic slot has a placeholder, a source and a type | `proposed/invalid/slot-*`, `dynamic-slot-*`                             |
+| A host never claims an element it does not have                                 | `proposed/invalid/host-*`                                               |
+| Form, provider and warning records are complete and well formed                 | `proposed/invalid/form-*`, `setup-*`, `warning-*`                       |
+| Unknown keys are errors                                                         | `proposed/invalid/unknown-key.json`                                     |
+| Collection records use real specifiers, known scopes and complete signatures    | `proposed-collection/invalid/`                                          |
+
+A schema cannot compare two files or run a component. The tasks that add each
+field bring the second group. Each case is a fixture that is seen to fail:
+
+| Task                       | Check and CI job                                                                                     | Must fail when                                                                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Families and relationships | `pnpm manifests`, `verify-static`                                                                    | a member or wrapped component does not exist or is not exported; a component is in two families or none; `root` and `members` disagree; a new field has a `schemaVersion` below `1.3.0`; a wrapper with its own props or defaults has no themed manifest |
+| Slot bindings              | `pnpm manifests`, `verify-static`                                                                    | a typed slot has no binding data; a binding is removed from a component but not its manifest; an example destructures a binding the manifest lacks (Board, Stepper, DataTable)                                                                           |
+| Host                       | Mounted test, `verify-unit`                                                                          | the rendered root differs from `element`, or a native attribute lands on another part than recorded                                                                                                                                                      |
+| Form                       | Browser test, `browser`, one case for each component whose `control` is not `none`                   | submitted data for an empty value or an outside form, or a reset with and without `v-model`, differs from `form`                                                                                                                                         |
+| Warnings                   | `pnpm manifests`, `verify-static`                                                                    | a code is not in the public list; no module that the component imports, directly or through another module of the package, uses the code; the component's own file uses a code that is not recorded                                                      |
+| Stylesheets and setup      | `pnpm published-exports` for the collection, `verify-build`; mounted test for `setup`, `verify-unit` | the order puts calendar after date picker, drawer after navigation shell, table after data grid or field after scheduler; the link condition is lost; a stylesheet is not published; a component mounts without a provider recorded as required          |
+| Composables and exports    | `pnpm published-exports`, `verify-build`                                                             | a public composable or component is missing; a private helper is listed; a signature or member differs from the type declarations                                                                                                                        |
+| Native attribute lint rule | ESLint plugin tests, `verify-unit`                                                                   | a dynamic or bound `as` host is reported as a known element                                                                                                                                                                                              |
+
+### Left out {#proposed-left-out}
+
+- **A replacement for deprecated props.** No prop is deprecated today. The
+  existing `deprecated` text can name one.
+- **Moving verification evidence to another file.** That would break readers.
+  MCP leaves it out of compact answers instead.
+- **Stylesheet records in component manifests.** The collection has them once
+  per family instead of once per part.
+
 ## Gate
 
 A production component does not pass the

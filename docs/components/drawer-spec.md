@@ -63,10 +63,11 @@ Direction (Option A) approved by Zac in chat on the same date.
 **Predecessors:** [GhostDialog specification](/specs/dialog) (GHO-28) and
 [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md).
 
-> **Amendment (proposed 2026-12-25, not implemented):** the panel
-> [arrives on the gentle spring](#rendering-and-customization), which slows into
-> place without overshooting. Until it ships, it slides in over
-> `--ghost-motion-enter-duration` with the enter easing.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1092) by @zprue743,
+> implemented): the panel [arrives on the gentle
+> spring](#rendering-and-customization), which slows into place without
+> overshooting.
 
 ## Purpose and user problems
 
@@ -268,7 +269,9 @@ Follows the WAI-ARIA APG Dialog (Modal) and Alert Dialog patterns.
 
 - `GhostDrawerTrigger`: `type="button"` (when `as="button"`),
   `aria-haspopup="dialog"`, `aria-expanded`, `aria-controls="<contentId>"`,
-  `data-part="trigger"`, `data-state`, `data-side`.
+  `data-part="trigger"`, `data-state`, `data-side`. A consumer `tabindex` is
+  kept on every host, so a widget that manages focus itself can take the
+  trigger out of the Tab order.
 - `GhostDrawerOverlay`: `aria-hidden="true"`, `data-part="overlay"`,
   `data-state="open"`, `data-side`.
 - `GhostDrawerContent`: `role="dialog" | "alertdialog"`, `aria-modal="true"`

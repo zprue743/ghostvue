@@ -52,10 +52,10 @@ unresolvedQuestions: []
 
 **Status:** Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
-> **Amendment (proposed 2026-12-25, not implemented):** the surface
-> [arrives on the snappy spring](/specs/presence#rendering-and-customization)
-> from 96% scale. Until it ships, it scales from 98% over
-> `--ghost-motion-duration-fast` with the enter easing.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1092) by @zprue743,
+> implemented): the surface [arrives on the snappy
+> spring](/specs/presence#rendering-and-customization) from 96% scale.
 
 ## Purpose and user problems
 
@@ -198,7 +198,9 @@ Follows WAI-ARIA APG disclosure / non-modal dialog guidance:
 - `GhostPopoverTrigger` renders `type="button"` (when `as="button"`),
   `id` (from `useGhostId`, overridable by consumer `id`), `aria-haspopup="dialog"`,
   `aria-expanded="true" | "false"`, `aria-controls="<contentId>"`,
-  `data-part="trigger"`, and `data-state="open" | "closed"`.
+  `data-part="trigger"`, and `data-state="open" | "closed"`. A consumer
+  `tabindex` is kept on every host, so a widget that manages focus itself can
+  take the trigger out of the Tab order.
 - `GhostPopoverContent` renders `id` (matching `aria-controls`, overridable by
   consumer `id`), `role="dialog"`, `tabindex="-1"`, `data-part="content"`,
   `data-state="open"`, and `aria-labelledby="<triggerId>"` by default unless the
@@ -363,7 +365,9 @@ option and should not change keyboard behavior.
 
 `Tab` is measured from the trigger: the content takes the place immediately
 after its trigger in the Tab order, whether it is portaled or inline. `portal`
-changes where the content renders, not where `Tab` goes. With `portal=false`
+changes where the content renders, not where `Tab` goes. A trigger that is not a
+Tab stop itself, for example with `tabindex="-1"`, keeps its place: `Tab` from
+the last stop goes to the stop after the trigger's position. With `portal=false`
 this is the browser's own order and the component handles no key. With a
 portaled surface the component moves focus itself on the four edges above.
 

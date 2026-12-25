@@ -39,6 +39,23 @@ import {
     <button type="button">After portaled popover</button>
   </section>
 
+  <!-- A trigger inside a widget that manages focus itself, such as a grid. -->
+  <section aria-label="Roving popover">
+    <button type="button">Before roving popover</button>
+    <GhostPopover>
+      <GhostPopoverTrigger tabindex="-1">Roving popover</GhostPopoverTrigger>
+      <GhostPopoverContent
+        class="tab-order-surface"
+        data-testid="roving-content"
+        placement="right"
+        :offset="8"
+      >
+        <GhostPopoverClose>Close roving</GhostPopoverClose>
+      </GhostPopoverContent>
+    </GhostPopover>
+    <button type="button">After roving popover</button>
+  </section>
+
   <section aria-label="Inline popover">
     <button type="button">Before inline popover</button>
     <GhostPopover>

@@ -12,7 +12,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the short form amendment (label, description and error props; control and labelId slot props) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-field.manifest.json
   - packages/vue/manifests/ghost-field-label.manifest.json
@@ -59,7 +59,7 @@ unresolvedQuestions:
 The [`GhostForm` spec](/specs/form) owns the `name` prop and the form-state
 slot props below; this spec records them so the Field contract is complete.
 
-> **Amendment (proposed 2026-12-25, not implemented):** `label`, `description` and
+> **Amendment (approved 2026-12-25, not implemented yet):** `label`, `description` and
 > `error` props that render the parts, and slot props that connect the control
 > without `GhostFieldControl`. See [Short form](#field-short-form). Everything above
 > that section describes what ships today.
@@ -371,9 +371,10 @@ frontmatter: [control coverage](#control-coverage).
 
 - **Styling hooks:** Uses existing `data-part` / `data-state` only.
 
-## Short form (proposed) {#field-short-form}
+## Short form (approved) {#field-short-form}
 
-> **Proposed 2026-12-25, not approved and not implemented.** Where it differs from the
+> **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. Where it differs from the
 > text above, it replaces it once it ships. The parts stay supported and documented.
 
 A labelled input with a hint and an error takes six components today: the field, four
@@ -449,11 +450,8 @@ not available, so an app has to invent one. Now it can write:
   consumer still names it, with the field's own label ID.
 - Clicking the label does nothing for these controls, as today. For a question with
   options, a `<legend>` in the group stays the first choice.
-- **Fix, independent of this approval.** The radio group guide's field example and the
-  booking wizard show a group without a name, and the
-  [radio group specification](/specs/radio-group#field-integration) says that the label's
-  `for` is enough. Both examples can be corrected now with an explicit label `id` and
-  `aria-labelledby`.
+- **Until then,** give the label an explicit `id` and point `aria-labelledby` at it, as
+  the [radio group guide](/components/radio-group#field-integration) shows.
 
 ### Not added {#field-not-added}
 
@@ -487,7 +485,7 @@ stray `description` or `error` attribute behaves the same way. The field now con
 label, description and error parts, so its own size budget grows by about their size. An
 app that already uses the parts pays almost nothing.
 
-### Decisions for approval {#field-short-form-decisions}
+### Approved decisions {#field-short-form-decisions}
 
 1. Three props on `GhostField`, with the parts for everything else.
 2. The control is bound with `v-bind="control"`. Controls do not connect themselves.

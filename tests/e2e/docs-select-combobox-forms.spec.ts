@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { exampleSourceBlock, openExampleSource } from './docs-example-source'
 import { startStaticServer } from './static-server'
 import { AxeBuilder } from '../support'
+import { choiceFormEntries } from '../support/choice-form-entries'
 
 /*
  * The Select and Combobox guides read themed-first (#445): the ordinary
@@ -96,6 +97,49 @@ async function expectNoAxeViolations(page: Page, id: string, label: string) {
 }
 
 test.describe('docs Select and Combobox themed workflows', () => {
+  test('both guides link to the table of submitted values, which matches the tested behavior', async ({
+    page,
+  }) => {
+    const docs = await startStaticServer('apps/docs/.vitepress/dist')
+    try {
+      for (const slug of ['select', 'combobox'] as const) {
+        await openGuide(page, docs.url, slug)
+        await page
+          .locator('.vp-doc')
+          .getByRole('link', { name: 'what choice controls submit' })
+          .click()
+        await expect(page).toHaveURL(/\/form(\.html)?#native-form-entries$/)
+        await expect(page.locator('#native-form-entries')).toBeVisible()
+      }
+
+      const rows = await page
+        .locator('#native-form-entries ~ table')
+        .first()
+        .locator('tbody tr')
+        .evaluateAll((elements) =>
+          elements.map((row) =>
+            [...row.querySelectorAll('td')].map((cell) =>
+              cell.textContent.trim(),
+            ),
+          ),
+        )
+      const list = (values: string[]) =>
+        `[${values.map((value) => `'${value}'`).join(', ')}]`
+      expect(rows).toEqual(
+        choiceFormEntries.map((control) => [
+          control.label,
+          list(control.empty),
+          list(control.one),
+          control.two.length > 1 ? list(control.two) : '—',
+          control.requiredBlocks ? 'Blocks submit' : 'Not supported',
+          control.external ? 'Yes' : 'No',
+        ]),
+      )
+    } finally {
+      await docs.close()
+    }
+  })
+
   for (const guide of guides) {
     test(`${guide.slug} leads themed and keeps headless samples under Advanced`, async ({
       page,

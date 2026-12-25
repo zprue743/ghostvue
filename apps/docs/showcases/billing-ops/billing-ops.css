@@ -89,18 +89,6 @@
   gap: var(--ghost-space-gap-sm);
 }
 
-.billing-workspace__actions,
-.billing-shortcuts {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
-}
-
-.billing-workspace__actions {
-  column-gap: var(--ghost-space-gap-md);
-}
-
 .billing-shortcuts label {
   color: var(--ghost-text-muted);
   font-size: 0.875rem;
@@ -239,10 +227,6 @@
 .billing-workspace .ghost-data-table-preset > [data-part='header'],
 .billing-workspace .ghost-data-table-preset > [data-part='bulk-actions'],
 .billing-workspace .ghost-data-table-preset > [data-part='footer'] {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ghost-space-gap-sm);
   padding: var(--ghost-space-inset-sm) var(--billing-frame-inline);
 }
 

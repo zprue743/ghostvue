@@ -94,12 +94,16 @@ approved in chat on 2026-11-23; recorded in
 > from local `data` in place. See [Selection / expansion
 > pruning](#v-model-contracts). Until it ships, only a new array prunes.
 
-> **Amendment (proposed 2026-12-25, not implemented):** a column that mixes
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743, not
+> implemented yet): a column that mixes
 > numbers, text and other types gets one consistent order, as specified in the
 > [Mixed-type sort order amendment](#mixed-type-sort-amendment). Until it ships,
 > such a column can change order when `data` arrives in another order.
 
-> **Amendment (proposed 2026-12-25, not implemented):** virtualization in the
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743, not
+> implemented yet): virtualization in the
 > themed preset, a column layout helper and `Shift` range selection, all opt-in,
 > are specified in the [Table additions amendment](#table-additions-amendment),
 > which also lists the ideas left on hold.
@@ -3726,13 +3730,13 @@ considered.
     changes, examples, manifests, and Changesets belong to the
     implementation work, not this amendment.
 
-## Mixed-type sort order amendment (proposed) {#mixed-type-sort-amendment}
+## Mixed-type sort order amendment (approved) {#mixed-type-sort-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-25, not approved.** This section fixes a defect in the
-> default comparator. It changes nothing until zprue743 approves it and the fix
-> ships. It is recommended to ship before the
-> [additions below](#table-additions-amendment).
+> **Approved by @zprue743 on 2026-12-25, not implemented yet.** The text merged
+> in [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). This section
+> fixes a defect in the default comparator and changes nothing until the fix
+> ships. It ships before the [additions below](#table-additions-amendment).
 
 ### Today's behavior {#mixed-type-sort-today}
 
@@ -3790,19 +3794,20 @@ separate. The Changeset is a patch that names both cases and the `accessorFn`
 answer, and [Sort by several columns](/components/data-table#multi-sort) and the
 column documentation gain the rank table.
 
-## Table additions amendment (proposed) {#table-additions-amendment}
+## Table additions amendment (approved) {#table-additions-amendment}
 
 > [!NOTE]
-> **Proposed 2026-12-25, not approved.** Nothing here changes `GhostDataTable`
-> until zprue743 approves it and each part ships as its own change. An approval
-> covers the three contracts below, not the
+> **Approved by @zprue743 on 2026-12-25, not implemented yet.** The text merged
+> in [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). Each part ships
+> as its own change, and nothing here changes `GhostDataTable` until it does.
+> The approval covers the three contracts below, not the
 > [ideas left on hold](#table-additions-on-hold).
 
 ### What was considered {#table-additions-considered}
 
 Thirteen data table ideas were reviewed together, because approving them one by
 one would grow the table past what its users asked for. One is the
-[sort fix above](#mixed-type-sort-amendment). Three are recommended now:
+[sort fix above](#mixed-type-sort-amendment). Three were recommended and approved:
 
 1. [Row virtualization in the themed preset](#themed-virtual-preset), which is
    half there and looks broken today.
@@ -4223,7 +4228,7 @@ region never says two things.
 
 ### Ideas left on hold {#table-additions-on-hold}
 
-An approval of this amendment does not cover these. Each needs its own decision.
+The approval of this amendment does not cover these. Each needs its own decision.
 
 | Idea                               | Why it waits                                                                                                                                                                          |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4269,7 +4274,9 @@ An approval of this amendment does not cover these. Each needs its own decision.
   the themed table does not offer virtualization yet. The CSV plan's remark that
   columns cannot be reordered is updated.
 
-### Decisions for maintainer review {#table-additions-decisions}
+### Approved decisions {#table-additions-decisions}
+
+@zprue743 approved these on 2026-12-25.
 
 1. **TA1: sort fix.** Rank by type, then compare
    ([contract](#mixed-type-sort-contract)). Not chosen: comparing the whole

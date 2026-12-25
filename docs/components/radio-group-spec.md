@@ -232,8 +232,10 @@ covered by the `@cross-browser` e2e specs (Chromium, Firefox, WebKit):
 ### Field integration
 
 `GhostField` + `GhostFieldControl` spread bindings onto `GhostRadioGroup`. The
-group `id` is referenced by `GhostFieldLabel` (`for`). Description and error ids
-merge into `aria-describedby` on the group root. Per-option names use wrapping
+group `id` is referenced by `GhostFieldLabel` (`for`), but a `<fieldset>` is not a
+labelable element, so that does not name the group. Give the label an explicit `id`
+and point `aria-labelledby` on the group at it, or use a `<legend>`. Description and
+error ids merge into `aria-describedby` on the group root. Per-option names use wrapping
 labels or `for` pointing at each item's `id`.
 
 ## Composition

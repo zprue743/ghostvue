@@ -92,7 +92,8 @@ the input. A required field alone does not block submission: set `required` and
 **Labels** sets `multiple`. The value is a `string[]`; choosing an option with
 `Enter` or a click toggles it without closing the list or clearing the query,
 and the form submits one `labels` entry per selected value. With no labels, the
-form still submits one empty `labels` entry. The example shows the selection
+form still submits one empty `labels` entry, unlike an empty multiple select; see
+[what choice controls submit](./form.md#native-form-entries). The example shows the selection
 as badges outside the input, because in multiple mode the input holds only the
 query. Use [`GhostSelect` with `multiple`](./select.md#multiple-selection) when
 you do not need text filtering, or a multiple combobox when people filter by typing.

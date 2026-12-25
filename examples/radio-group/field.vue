@@ -16,12 +16,20 @@ const channel = ref('email')
 
 <template>
   <GhostField invalid required>
-    <GhostFieldLabel>Preferred alert channel</GhostFieldLabel>
+    <!-- A label's `for` cannot name a fieldset, so the group points back at it. -->
+    <GhostFieldLabel id="alert-channel-label"
+      >Preferred alert channel</GhostFieldLabel
+    >
     <GhostFieldDescription>
       On-call routing uses this preference first.
     </GhostFieldDescription>
     <GhostFieldControl v-slot="field">
-      <GhostRadioGroup v-bind="field" v-model="channel" name="alert-channel">
+      <GhostRadioGroup
+        v-bind="field"
+        v-model="channel"
+        aria-labelledby="alert-channel-label"
+        name="alert-channel"
+      >
         <label>
           <GhostRadioGroupItem value="email" />
           Email

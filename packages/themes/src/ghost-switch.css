@@ -105,8 +105,9 @@
       auto;
     position: absolute;
     right: var(--_ghost-switch-right, auto);
-    transition: translate var(--ghost-action-duration)
-      var(--ghost-motion-easing-standard);
+    /* The snappy spring overshoots by less than the inset. */
+    transition: translate var(--ghost-motion-spring-snappy-duration)
+      var(--ghost-motion-spring-snappy);
     translate: calc(
       var(--_ghost-switch-travel) * var(--_ghost-switch-off-end, 0)
     );

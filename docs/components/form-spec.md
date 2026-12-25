@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/vue'
 specStatus: approved
 approval:
-  evidence: 'Zac signed off on the GhostForm proposal (F1-F5 as proposed) at eda553c2c6b6a0a098db1c5aafff8a9893848719, recorded by zprue743 on PR #487 (2026-11-28), with follow-up spec revisions for submit-lock preservation and native-reset suppression.'
+  evidence: 'zprue743 signed off on the GhostForm proposal (F1-F5 as proposed) at eda553c2c6b6a0a098db1c5aafff8a9893848719, recorded by zprue743 on PR #487 (2026-11-28), with follow-up spec revisions for submit-lock preservation and native-reset suppression. zprue743 approved the amendment (errors that stay with their field and row, validateFields, optional schema) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-form.manifest.json
 sections:
@@ -44,13 +44,13 @@ unresolvedQuestions: []
 
 > [!IMPORTANT]
 > **Status:** Approved design ([#414](https://github.com/zprue743/ghostvue/issues/414)).
-> Zac signed off on F1–F5 as proposed at `eda553c2c6b6a0a098db1c5aafff8a9893848719`
+> zprue743 signed off on F1–F5 as proposed at `eda553c2c6b6a0a098db1c5aafff8a9893848719`
 > (recorded by `zprue743` on PR #487, 2026-11-28). This is a docs-only
 > specification PR; implementation
 > ([#420](https://github.com/zprue743/ghostvue/issues/420)) remains **blocked
 > until this revised specification PR merges** into `master`.
 
-> **Amendment (proposed 2026-12-25, not implemented):** errors that stay with
+> **Amendment (approved 2026-12-25, not implemented yet):** errors that stay with
 > their field and their row, one check for a whole step, and forms without a
 > schema. See [Errors, steps and forms without a schema](#form-behavior-amendment).
 > Everything above that section describes what ships today.
@@ -1456,7 +1456,7 @@ When `#420` implements the approved contract:
 
 ## Open architectural questions
 
-None blocking. Zac approved F1–F5 as proposed at
+None blocking. zprue743 approved F1–F5 as proposed at
 `eda553c2c6b6a0a098db1c5aafff8a9893848719` (recorded by `zprue743` on PR #487,
 2026-11-28); implementation ([#420](https://github.com/zprue743/ghostvue/issues/420))
 remains held until this revised specification PR merges into `master`. Recorded
@@ -1504,10 +1504,10 @@ decisions for `#420`:
      themed consumers can import `GhostForm` from `@ghostvue/themes` alongside
      `GhostField` and `GhostInput`.
 
-## Errors, steps and forms without a schema (proposed) {#form-behavior-amendment}
+## Errors, steps and forms without a schema (approved) {#form-behavior-amendment}
 
-> **Proposed 2026-12-25, not approved and not implemented.** Each part can be
-> approved or declined by itself. Where a part differs from the text above, it
+> **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. Where a part differs from the text above, it
 > replaces it once it ships.
 
 | Part                                             | What changes for a user                                             | New public API                                     |
@@ -1661,7 +1661,7 @@ async function next(): Promise<void> {
 | Request                                    | Why not now, and what to use                                                                                                                                                                                                                                                                                                         |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A delay for checks while typing            | It would also delay the simple rules, so a corrected field would stay red. Put the delay in the schema: return simple issues at once, then wait 300 ms and send the request only if no newer call has started. The form already ignores overtaken results. The guide gets this example. `revalidateOn="blur"` is the shorter choice. |
-| `disabled` on the form                     | A native `<fieldset :disabled>` inside the form already disables the controls in it and leaves them out of the entries. A few controls need their own prop as well; see the proposed [`GhostFieldset`](/specs/fieldset#fieldset-behavior).                                                                                           |
+| `disabled` on the form                     | A native `<fieldset :disabled>` inside the form already disables the controls in it and leaves them out of the entries. A few controls need their own prop as well; see [`GhostFieldset`](/specs/fieldset#fieldset-behavior).                                                                                                        |
 | `readonly` on the form                     | Checkbox, checkbox group, radio group, select, combobox, slider and file upload have no read-only state, so a form that claims to be read-only could still be edited. It needs those contracts first. During a save the form already blocks a second submit and keeps focus.                                                         |
 | `append`, `remove`, `move`, `swap` helpers | They would repeat one-line array methods. The missing part was the row state, which is fixed above.                                                                                                                                                                                                                                  |
 
@@ -1693,7 +1693,7 @@ on any edit clearing a server error calls `clearErrors()` in its own handler.
 225.4 of 226 kB, so the build has to raise both. The rows and server errors are the
 larger share. The other three parts are small.
 
-### Decisions for approval {#form-amendment-decisions}
+### Approved decisions {#form-amendment-decisions}
 
 1. Server errors stay until their field changes or the user asks for a new check.
 2. Row state follows the row object, instead of a field array helper.

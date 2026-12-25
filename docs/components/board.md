@@ -148,6 +148,34 @@ so it is listed in the **Unassigned work** row while it is in the sprint.
 back to **End of column**. If it leaves while the dialog is open, Backlog
 stays selected and Position asks for a new choice.
 
+## Limit a column and move cards faster {#limits}
+
+A card limit, a shortcut and moving several cards at once are your app's own
+rules and controls. The board already has what they need.
+
+<GhostExample id="board/limits" />
+
+**One rule for every path.** In progress takes two cards. `limitReason` answers
+whether cards fit, and everything asks it. The `columnHeading` slot shows
+"2 of 2 cards". `describeMove` warns while the user is still choosing or dragging,
+and `requestMove` rejects the move with the same reason, because the column can
+fill up while the dialog is open. A reorder adds no card, so a full column still
+allows it.
+
+**A shortcut.** Move **Fix login** with `Alt`+`Shift` and an arrow key. The board
+takes no keys of its own, so the page listens on a wrapper and reads
+`data-card-id` from the card that the key was pressed in. It then changes its own
+records. The board keeps focus on the same card by ID, also in another column.
+This move did not go through `requestMove`, so the page announces it with
+`announce()`. If you save before you change your records, ignore the shortcut while
+your own save for that card is running. Tell people about the keys, and keep
+**Move to…** on the card for everyone who does not use them.
+
+**Several cards.** The checkboxes in the `card` slot and the menu belong to the
+page. It moves all selected cards in one change, or none of them when they do not
+fit, and announces the result once. The cards stay selected, so the menu button
+stays enabled and keeps focus.
+
 ## Link a schedule to the board {#schedule-round-trip}
 
 A board card and a scheduled task are often the same piece of work seen from
@@ -566,6 +594,8 @@ Honor reduced motion in your CSS:
 ## Not in this release {#not-yet}
 
 - A keyboard drag mode. Move to… is the keyboard path.
-- Column management, swimlanes, multi-card moves, and per-column scrolling.
+- Column management, swimlanes, and per-column scrolling.
+- Built-in card limits, move shortcuts, and a request for several cards. Your app
+  can [add them around the board](#limits).
 - A themed `GhostBoard` component in `@ghostvue/themes`. Themed apps use the
   opt-in [recipe stylesheet](#theme-recipe) on the headless board instead.

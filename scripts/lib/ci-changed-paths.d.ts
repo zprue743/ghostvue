@@ -19,4 +19,12 @@ export function classifyChangedPaths(params: {
   files: string[]
   readAtBase?: (file: string) => string | null
   readAtHead?: (file: string) => string | null
-}): { skipHeavy: boolean; files: string[] }
+}): {
+  skipHeavy: boolean
+  runNuxt: boolean
+  runCrossBrowser: boolean
+  runNode24: boolean
+  runFullScaffold: boolean
+  e2eScope: 'docs' | 'full'
+  files: string[]
+}

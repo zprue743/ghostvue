@@ -31,6 +31,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         content: `.ghost-dialog-content[data-themed][data-state='open'] {
           --ghost-motion-duration-fast: 10s;
           --ghost-motion-fade-duration: 10s;
+          --ghost-motion-spring-snappy-duration: 10s;
         }`,
       })
 
