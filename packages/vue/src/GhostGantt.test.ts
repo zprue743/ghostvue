@@ -5,6 +5,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  reactive,
   ref,
   shallowReactive,
   shallowRef,
@@ -998,6 +999,20 @@ describe('GhostGantt acceptance and rejection', () => {
     harness.taskErrors.value = []
     await flushPromises()
     expect(status()).toBe('Design: June 1 to June 5. Review: June 7 to June 8.')
+  })
+
+  it('announces a rejection added to a reactive array in place', async () => {
+    const errors = reactive<GanttTaskError[]>([])
+    const harness = mountGantt({ taskErrors: errors })
+    await propose(harness, 'Build', '2027-06-08')
+    errors.push({ taskId: 'build', message: 'The freeze starts June 7.' })
+    await flushPromises()
+    expect(row('Build').hasAttribute('data-invalid')).toBe(true)
+    expect(status()).toBe('The freeze starts June 7.')
+    // The request is answered: a later app change is not its acceptance.
+    harness.tasks.value = withSchedule(TASKS, 'build', span(5, 7))
+    await flushPromises()
+    expect(status()).toBe('The freeze starts June 7.')
   })
 
   it('ignores a rejection for a removed task and errors for missing tasks', async () => {

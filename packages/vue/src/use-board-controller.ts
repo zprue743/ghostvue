@@ -868,6 +868,25 @@ export function useBoardController<TCard extends BoardCard>(
   let rects: Map<BoardCardId, { column: string; rect: DOMRect }> | null = null
 
   /*
+   * Which cards show a Move to… button. `indexBoard` does not read `movable`,
+   * so a focused button that goes away without a reorder (`movable` set in
+   * place, or `requestMove` unbound) is tracked here.
+   */
+  const moveButtons = computed(() =>
+    [...index.value.entryById.values()]
+      .map((entry) => isMovable(entry.card))
+      .join(),
+  )
+
+  /** A card's place on the board: its column's position and its own. */
+  function placeOf(idx: BoardIndex<TCard>, id: BoardCardId): string {
+    const entry = idx.entryById.get(id)
+    return entry
+      ? `${String(idx.columns.indexOf(entry.column))}/${String(entry.index)}`
+      : ''
+  }
+
+  /*
    * Before the DOM update: remember which card holds focus (spec "Focus
    * continuity"). A keyed move or a column change can detach or recreate
    * the focused element, so focus is put back by card ID afterwards. With
@@ -876,7 +895,7 @@ export function useBoardController<TCard extends BoardCard>(
    * is on screen.
    */
   watch(
-    index,
+    [index, moveButtons],
     () => {
       captured = null
       rects = null
@@ -923,8 +942,8 @@ export function useBoardController<TCard extends BoardCard>(
   )
 
   watch(
-    index,
-    (idx, previous) => {
+    [index, moveButtons],
+    ([idx], [previous]) => {
       const focus = captured
       const before = rects
       captured = null
@@ -932,13 +951,22 @@ export function useBoardController<TCard extends BoardCard>(
       if (before) animateMoves(before, idx)
       if (!focus) return
       if (idx.entryById.has(focus.id)) {
-        if (focus.kind === 'content' && focus.element.isConnected) {
-          focusAndReveal(focus.element)
-          return
-        }
         const card = cardElement(focus.id)
-        const target = focus.kind === 'card' ? card : (moveButton(card) ?? card)
-        if (target) focusAndReveal(target)
+        const target =
+          focus.kind === 'content' && focus.element.isConnected
+            ? focus.element
+            : focus.kind === 'card'
+              ? card
+              : (moveButton(card) ?? card)
+        // A refresh that neither moved the card nor dropped its focus must
+        // not scroll the board back to it from where the user is reading.
+        if (
+          target &&
+          (activeDocument()?.activeElement !== target ||
+            placeOf(idx, focus.id) !== placeOf(previous, focus.id))
+        ) {
+          focusAndReveal(target)
+        }
         return
       }
       // A card containing focus left: recover once, against the old order.
