@@ -149,7 +149,6 @@ onBeforeUnmount(() => {
   const el = element.value
   const listbox = context.contentElement.value
   if (
-    !context.multiple ||
     !context.isOpen.value ||
     !el ||
     !listbox ||
@@ -166,10 +165,11 @@ onBeforeUnmount(() => {
   if (index < 0) {
     return
   }
-  const isEnabled = (opt: HTMLElement) =>
-    opt.getAttribute('aria-disabled') !== 'true'
-  const after = allOptions.slice(index + 1).filter(isEnabled)
-  const before = allOptions.slice(0, index).reverse().filter(isEnabled)
+  const neighbors = [
+    ...allOptions.slice(index + 1),
+    ...allOptions.slice(0, index).reverse(),
+  ]
+  const removedValue = props.value
   void nextTick(() => {
     if (
       !context.isOpen.value ||
@@ -179,19 +179,20 @@ onBeforeUnmount(() => {
       return
     }
     const active = document.activeElement
-    if (active instanceof HTMLElement && listbox.contains(active)) {
+    if (listbox.contains(active) || active === context.triggerElement.value) {
       return
     }
-    const target =
-      after.find(
-        (opt) => opt.isConnected && listbox.contains(opt) && isEnabled(opt),
-      ) ??
-      before.find(
-        (opt) => opt.isConnected && listbox.contains(opt) && isEnabled(opt),
-      ) ??
-      listbox.querySelector<HTMLElement>(
+    const enabled = [
+      ...listbox.querySelectorAll<HTMLElement>(
         '[role="option"]:not([aria-disabled="true"])',
-      ) ??
+      ),
+    ]
+    const target =
+      // The same option under a new `key` or in another row, as after a
+      // refetch: moving on from it would change what Enter selects.
+      enabled.find((opt) => opt.dataset['value'] === removedValue) ??
+      neighbors.find((opt) => enabled.includes(opt)) ??
+      enabled[0] ??
       listbox
     target.focus({ preventScroll: true })
   })
@@ -226,10 +227,6 @@ const optionAttrs = computed(() => {
 })
 
 function handlePointerDown(event: PointerEvent): void {
-  if (context.isOptionDisabled(props.value)) {
-    event.preventDefault()
-    return
-  }
   event.preventDefault()
 }
 

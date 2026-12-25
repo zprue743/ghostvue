@@ -280,6 +280,10 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
       return
     }
     writeRecord({ ...record, disabled: optionDisabled })
+    // Enter must not stop at an option it cannot select.
+    if (optionDisabled && activeOptionValue.value === value) {
+      activeOptionValue.value = undefined
+    }
     bumpRegistry()
   }
 

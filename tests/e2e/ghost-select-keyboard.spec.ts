@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 
 import {
   expectNoAxeViolations,
+  gotoPlayground,
   playgroundTest,
   waitForExamplePreview,
 } from '../support'
@@ -141,6 +142,38 @@ playgroundTest.describe('GhostSelect keyboard', () => {
       await expect(listbox).toBeHidden()
       await expect(far).toBeFocused()
       await expect(far).toBeInViewport()
+    },
+  )
+
+  playgroundTest(
+    'keeps focus in the open list when the focused option is removed @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await gotoPlayground(page, playgroundUrl)
+      const trigger = page.getByTestId('select-order-trigger')
+      const content = page.getByTestId('select-order-content')
+      const option = (name: string) =>
+        content.getByRole('option', { name, exact: true })
+      await trigger.scrollIntoViewIfNeeded()
+
+      await trigger.focus()
+      await page.keyboard.press('Enter')
+      await expect(option('Apple')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(option('Banana')).toBeFocused()
+
+      // The list changes by itself, as after a refetch. `dispatchEvent` sends
+      // no pointer press, which would dismiss the list.
+      await page.getByTestId('select-order-filter').dispatchEvent('click')
+      await expect(option('Banana')).toHaveCount(0)
+      await expect(option('Cherry')).toBeFocused()
+
+      await page.getByTestId('select-order-restore').dispatchEvent('click')
+      await page.keyboard.press('ArrowUp')
+      await expect(option('Blueberry')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(content).toBeHidden()
+      await expect(trigger).toHaveText('Blueberry')
+      await expect(trigger).toBeFocused()
     },
   )
 })
