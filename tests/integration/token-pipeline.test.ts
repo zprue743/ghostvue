@@ -446,7 +446,7 @@ describe('token pipeline', () => {
       ":where(:where([data-ghost-theme='calm']):not([data-ghost-mode]):not(:where([data-ghost-mode] *)))"
     expect(compiled.css).toContain(`  ${systemHost} {\n    ${lightOn}\n  }`)
     expect(compiled.css).toContain(
-      `  @media screen and (prefers-color-scheme: dark) {\n    ${systemHost} {\n      ${darkOn.replace('\n', '\n  ')}\n    }\n  }`,
+      `  @media screen and (prefers-color-scheme: dark) {\n    ${systemHost} {\n      ${darkOn.replaceAll('\n', '\n  ')}\n    }\n  }`,
     )
   })
 
