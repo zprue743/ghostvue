@@ -270,8 +270,10 @@ check that a second full `master` run warns too. Then download the
 `playwright-results-json` artifact from two or three successful full `master`
 runs and run
 `node scripts/e2e-shard-plan.mjs --write-timings=<first.json>,<second.json>`.
-Leave out docs-scoped, failed, and cancelled runs. The warning step also prints
-a table refreshed from that one run, for when artifacts are out of reach.
+Leave out docs-scoped and cancelled runs, and runs whose `browser` job failed. A
+failure in another job doesn't change the timings. The warning step also prints
+a table refreshed from that one run. When artifacts are out of reach, average
+the tables from two or three runs.
 Only relative durations matter, so a local full Chromium run also works.
 
 ## Keyboard evidence

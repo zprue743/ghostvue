@@ -72,16 +72,6 @@ const reviewerOptions = computed(() =>
 )
 const labelOptions = computed(() => matching(labelChoices, labelQuery.value))
 
-// The combobox root accepts string | string[] | undefined for both modes.
-function onReviewer(value: string | string[] | undefined): void {
-  reviewer.value = typeof value === 'string' ? value : undefined
-  reviewerMissing.value = false
-}
-
-function onLabels(value: string | string[] | undefined): void {
-  labels.value = Array.isArray(value) ? value : []
-}
-
 interface SubmittedEntry {
   name: string
   values: string[]
@@ -148,11 +138,11 @@ function onReset(): void {
           <GhostFieldControl v-slot="field">
             <!-- `required` on the root enables native form validation. -->
             <GhostCombobox
+              v-model="reviewer"
               v-model:search="reviewerQuery"
-              :model-value="reviewer"
               name="reviewer"
               required
-              @update:model-value="onReviewer"
+              @update:model-value="reviewerMissing = false"
             >
               <GhostComboboxInput
                 v-bind="field"
@@ -186,12 +176,11 @@ function onReset(): void {
           </GhostFieldDescription>
           <GhostFieldControl v-slot="field">
             <GhostCombobox
+              v-model="labels"
               v-model:search="labelQuery"
-              :model-value="labels"
               :default-value="defaultLabels"
               name="labels"
               multiple
-              @update:model-value="onLabels"
             >
               <GhostComboboxInput
                 v-bind="field"

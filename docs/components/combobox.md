@@ -89,7 +89,8 @@ the input. A required field alone does not block submission: set `required` and
 
 ### Multiple selection
 
-**Labels** sets `multiple`. The value is a `string[]`; choosing an option with
+**Labels** sets `multiple`. The value is a `string[]`, and `v-model` binds to a
+`ref<string[]>`; without `multiple` it binds to a `ref<string | undefined>`. Choosing an option with
 `Enter` or a click toggles it without closing the list or clearing the query,
 and the form submits one `labels` entry per selected value. With no labels, the
 form still submits one empty `labels` entry, unlike an empty multiple select; see
@@ -108,7 +109,8 @@ border with `aria-invalid`, and the disabled action tokens. None of these
 states change the control's size. The list is capped to the viewport width and
 long option text wraps. A long list is also capped to the room on the side of the
 input it opened on, and the arrow keys, `Home` and `End` scroll it to the active
-option.
+option. Each selected option has a bar at its start edge, so it stays easy to
+find while another option is highlighted.
 
 While the list is open, `GhostComboboxContent` sets the height it has as a custom
 property that your own CSS can read, with or without a theme:
@@ -211,13 +213,13 @@ element for layout. In development, passing them logs
 | `loading`       | `boolean`               | `false` | Hides empty slot; sets listbox `aria-busy`.                                                                  |
 | `messages`      | `GhostComboboxMessages` | —       | Overridable live-region announcements (`loading`, `empty`, `results`) and the `required` validation message. |
 | `modelValue`    | `GhostComboboxValue`    | —       | Controlled selection; `undefined` clears.                                                                    |
-| `multiple`      | `boolean`               | `false` | Multi-select toggles membership in `string[]`.                                                               |
+| `multiple`      | `Multiple`              | —       | Selects several options. The model is then a `string[]`, else a `string`. Default `false`.                   |
 | `name`          | `string`                | —       | Submit input name.                                                                                           |
 | `open`          | `boolean`               | —       | Controlled listbox open state.                                                                               |
 | `placeholder`   | `string`                | —       | Input placeholder (wins over the input's own).                                                               |
 | `required`      | `boolean`               | `false` | Required when `name` is set.                                                                                 |
 | `search`        | `string`                | —       | Controlled query in the input.                                                                               |
-| `virtualized`   | `boolean`               | `false` | Set when only a window of options is rendered. The highlight then moves only among mounted options.          |
+| `virtualized`   | `boolean`               | `false` | No effect. For a long list, render the first matches only and let people type to narrow it.                  |
 
 | Event    | Payload                                 | Description                                                                                         |
 | -------- | --------------------------------------- | --------------------------------------------------------------------------------------------------- |

@@ -15,6 +15,8 @@ const props = withDefaults(defineProps<GhostConfigProviderProps>(), {
   locale: undefined,
   dir: undefined,
   portalTo: undefined,
+  messages: undefined,
+  resolveLink: undefined,
 })
 
 defineSlots<{
