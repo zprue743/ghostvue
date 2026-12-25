@@ -10,6 +10,7 @@
  * form mirror, or live region, and no rule reaches into nested parts. The
  * picker is only read, to show a zone as disabled inside <fieldset disabled>:
  * the browser disables the picker there, and `data-state` follows the prop.
+ * That rule skips an upload nested in another, whose own picker may be enabled.
  *
  * The trigger is one medium control tall and the remove button one small
  * control tall, matching GhostButton at those sizes. Both tokens floor to
@@ -84,7 +85,10 @@
   :where(
     .ghost-file-upload-dropzone[data-themed][data-state='disabled'],
     .ghost-file-upload:has(> [data-part='picker']:disabled)
-      .ghost-file-upload-dropzone[data-themed]:not([data-state])
+      .ghost-file-upload-dropzone[data-themed]:not(
+        [data-state],
+        .ghost-file-upload .ghost-file-upload *
+      )
   ) {
     --_ghost-file-upload-dropzone-bg: var(--ghost-surface-subtle-bg);
 
@@ -249,7 +253,10 @@
     :where(
       .ghost-file-upload-dropzone[data-themed][data-state='disabled'],
       .ghost-file-upload:has(> [data-part='picker']:disabled)
-        .ghost-file-upload-dropzone[data-themed]:not([data-state])
+        .ghost-file-upload-dropzone[data-themed]:not(
+          [data-state],
+          .ghost-file-upload .ghost-file-upload *
+        )
     ) {
       border-color: GrayText;
       color: GrayText;
