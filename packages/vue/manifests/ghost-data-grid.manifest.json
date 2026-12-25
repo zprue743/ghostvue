@@ -125,6 +125,19 @@
           "true"
         ],
         "description": "On cells with a cellErrors entry."
+      },
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On header and body cells: the column's id, exactly as given."
+      },
+      {
+        "name": "data-align",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On header and body cells of a column that sets align."
       }
     ]
   },
@@ -380,6 +393,7 @@
   },
   "examples": [
     "data-grid/basic",
+    "data-grid/column-layout",
     "data-grid/estimate-editor",
     "data-grid/locked-rows",
     "data-grid/rejected-edit",

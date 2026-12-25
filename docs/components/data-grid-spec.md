@@ -63,7 +63,7 @@ unresolvedQuestions: []
 > retyped. Without it, reopening still starts from the current value. See the
 > [Rejected draft text amendment](#grid-rejected-draft-amendment).
 
-> **Amendment (approved 2026-12-24, not yet implemented):** header and
+> **Amendment (approved 2026-12-24, implemented):** header and
 > body cells carry `data-column-id`, a column may set `align: 'start' | 'end'`
 > (reflected as `data-align` and styled by the recipe), column widths are set
 > with documented CSS on `[data-column-id]`, and the recipe keeps a long cell
@@ -1846,9 +1846,10 @@ The implementation PR adds:
 > **Approved by @zprue743 on 2026-12-24.** The amendment text merged in
 > [PR #990](https://github.com/zprue743/ghostvue/pull/990), after an independent
 > review, is accepted as written, including the proposed answers to the review
-> questions. **Not yet implemented**: until it ships, the grid renders neither
-> hook. This is design approval only: it assigns no implementation release and
-> is not merge approval of any implementation.
+> questions. **Implemented**: the column hooks and `align` ship in
+> `@ghostvue/vue`, and the alignment and error rules in `@ghostvue/themes`,
+> each with a minor Changeset. This is design approval only: it assigns no
+> implementation release and is not merge approval of any implementation.
 >
 > The amendment adds one styling hook, one optional column field with its
 > reflected hook, a documented way to size columns, and a recipe rule that

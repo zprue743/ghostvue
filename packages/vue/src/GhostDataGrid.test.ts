@@ -285,6 +285,137 @@ describe('GhostDataGrid semantics', () => {
   })
 })
 
+describe('GhostDataGrid column hooks', () => {
+  const headerCells = () => [
+    ...document.querySelectorAll('[data-part="columnheader"]'),
+  ]
+  const bodyRows = () => [...document.querySelectorAll('tbody tr')]
+  const hooks = (cells: Iterable<Element>) =>
+    [...cells].map((cell) => [
+      cell.getAttribute('data-column-id'),
+      cell.getAttribute('data-align'),
+    ])
+  /** The same hooks on the header row and on every body row. */
+  const expectHooks = (expected: [string, string | null][]) => {
+    expect(hooks(headerCells())).toEqual(expected)
+    expect(bodyRows()).toHaveLength(TASKS.length)
+    for (const row of bodyRows()) {
+      expect(hooks(row.children)).toEqual(expected)
+    }
+  }
+
+  it('puts the raw column ID on every header and body cell, and nowhere else', async () => {
+    mountGrid({
+      cellErrors: [
+        { rowId: 'build', columnId: 'estimate', message: 'Not saved.' },
+      ],
+    })
+    expectHooks([
+      ['task', null],
+      ['owner', null],
+      ['estimate', null],
+    ])
+    expect(query('[role="rowheader"]').getAttribute('data-column-id')).toBe(
+      'task',
+    )
+
+    await key(query('tbody tr:nth-child(2) td:last-child'), 'Enter')
+    expect(editorInput().hasAttribute('data-column-id')).toBe(false)
+    expect(
+      query('[data-part="cell-error"]').hasAttribute('data-column-id'),
+    ).toBe(false)
+    // Only the header and body cells: 3 columns by 1 + 3 rows.
+    expect(document.querySelectorAll('[data-column-id]')).toHaveLength(12)
+  })
+
+  it('leaves the empty cell without hooks', () => {
+    mountGrid({
+      data: [],
+      columns: [{ ...TASK_COLUMN, align: 'end' }],
+    })
+    expect(hooks(headerCells())).toEqual([['task', 'end']])
+    expect(hooks([query('[data-part="empty"]')])).toEqual([[null, null]])
+  })
+
+  it('round-trips an ID with spaces, quotes and markup characters', () => {
+    const id = ` unit "price" <b>'&amp;' `
+    mountGrid({ columns: [TASK_COLUMN, { ...OWNER_COLUMN, id }] })
+    expectHooks([
+      ['task', null],
+      [id, null],
+    ])
+  })
+
+  it('reflects start and end only', () => {
+    // An untyped caller: the type rejects these values.
+    const untyped = (align: unknown) =>
+      ({ ...OWNER_COLUMN, id: String(align), align }) as DataGridColumnDef<Task>
+    mountGrid({
+      columns: [
+        { ...TASK_COLUMN, align: 'start' },
+        { ...ESTIMATE_COLUMN, align: 'end' },
+        { ...OWNER_COLUMN, align: undefined },
+        untyped('right'),
+        untyped('center'),
+        untyped(''),
+        untyped(null),
+      ],
+    })
+    expectHooks([
+      ['task', 'start'],
+      ['estimate', 'end'],
+      ['owner', null],
+      ['right', null],
+      ['center', null],
+      ['', null],
+      ['null', null],
+    ])
+  })
+
+  it('moves and updates both hooks with their column', async () => {
+    const estimate = Object.freeze({
+      ...ESTIMATE_COLUMN,
+      align: 'end',
+    } as const)
+    const initial = Object.freeze([TASK_COLUMN, OWNER_COLUMN, estimate])
+    const { columns } = mountGrid({ columns: initial })
+    expectHooks([
+      ['task', null],
+      ['owner', null],
+      ['estimate', 'end'],
+    ])
+
+    columns.value = Object.freeze([estimate, TASK_COLUMN, OWNER_COLUMN])
+    await settle()
+    expectHooks([
+      ['estimate', 'end'],
+      ['task', null],
+      ['owner', null],
+    ])
+
+    const inserted = Object.freeze({
+      id: 'name-copy',
+      header: 'Name',
+      accessorKey: 'name',
+      align: 'start',
+    } as const)
+    columns.value = Object.freeze([
+      TASK_COLUMN,
+      inserted,
+      Object.freeze({ ...estimate, align: undefined }),
+      OWNER_COLUMN,
+    ])
+    await settle()
+    expectHooks([
+      ['task', null],
+      ['name-copy', 'start'],
+      ['estimate', null],
+      ['owner', null],
+    ])
+    expect(initial).toEqual([TASK_COLUMN, OWNER_COLUMN, estimate])
+  })
+})
+
 describe('GhostDataGrid navigation', () => {
   it('moves real focus with the arrow keys and stops at the boundaries', async () => {
     mountGrid()
@@ -872,6 +1003,43 @@ describe('GhostDataGrid reopening from draftText', () => {
 })
 
 describe('GhostDataGrid hydration', () => {
+  it('hydrates column hooks with a special-character ID without a mismatch', async () => {
+    const { createSSRApp } = await import('vue')
+    const { renderToString } = await import('vue/server-renderer')
+    const id = `unit "price" <b>'&amp;'`
+    const app = () =>
+      createSSRApp({
+        render: () =>
+          h(
+            GhostDataGrid<Task>,
+            {
+              'aria-label': 'Sprint tasks',
+              data: TASKS,
+              columns: [TASK_COLUMN, { ...ESTIMATE_COLUMN, id, align: 'end' }],
+              getRowId: (task: Task) => task.id,
+            },
+            { empty: () => 'No tasks.' },
+          ),
+      })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(app())
+    document.body.append(container)
+    const cells = () =>
+      [...container.querySelectorAll('[data-align="end"]')].map((cell) =>
+        cell.getAttribute('data-column-id'),
+      )
+    // The header cell and one cell per row, already in the server markup.
+    expect(cells()).toEqual([id, id, id, id])
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const instance = app()
+    instance.mount(container)
+    await nextTick()
+    expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+    expect(cells()).toEqual([id, id, id, id])
+    instance.unmount()
+  })
+
   it('hydrates an entry with draftText without warnings or an editor', async () => {
     const { createSSRApp } = await import('vue')
     const { renderToString } = await import('vue/server-renderer')

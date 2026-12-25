@@ -28,7 +28,11 @@ const columns: DataGridColumnDef<Task>[] = [
   },
 ]
 
-function render(data: Task[], cellErrors: DataGridCellError[] = []) {
+function render(
+  data: Task[],
+  cellErrors: DataGridCellError[] = [],
+  gridColumns: DataGridColumnDef<Task>[] = columns,
+) {
   return renderToString(
     createSSRApp(
       defineComponent({
@@ -38,7 +42,7 @@ function render(data: Task[], cellErrors: DataGridCellError[] = []) {
             {
               'aria-label': 'Sprint tasks',
               data,
-              columns,
+              columns: gridColumns,
               getRowId: (task: Task) => task.id,
               cellErrors,
             },
@@ -96,6 +100,34 @@ describe('GhostDataGrid SSR', () => {
       ),
     )
     expect(html).toContain('data-invalid="true"')
+  })
+
+  it('renders the column hooks with the ID escaped', async () => {
+    const html = await render(
+      [{ id: 'design', name: 'Design', estimate: 2 }],
+      [],
+      [
+        { id: 'task', header: 'Task', accessorKey: 'name', rowHeader: true },
+        {
+          id: `"><script>'&`,
+          header: 'Estimate',
+          accessorKey: 'estimate',
+          align: 'end',
+        },
+      ],
+    )
+    expect(html).not.toContain('<script>')
+    expect(
+      [...html.matchAll(/<t[hd]\s[^>]*>/g)].map(([tag]) => [
+        /data-column-id="([^"]*)"/.exec(tag)?.[1],
+        /data-align="([^"]*)"/.exec(tag)?.[1],
+      ]),
+    ).toEqual([
+      ['task', undefined],
+      ['&quot;&gt;&lt;script&gt;&#39;&amp;', 'end'],
+      ['task', undefined],
+      ['&quot;&gt;&lt;script&gt;&#39;&amp;', 'end'],
+    ])
   })
 
   it('renders an entry with draftText exactly like one without', async () => {
