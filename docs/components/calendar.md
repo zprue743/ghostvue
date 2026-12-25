@@ -92,6 +92,10 @@ day names, and the first day of the week (Sunday for `en-US`, Monday for
 `en-GB`). Set `week-starts-on` (0 = Sunday) when the layout must not depend on
 the locale. The example does this for each office.
 
+Dates are always Gregorian. In a locale with another calendar, such as `fa-IR`,
+the labels use its language with Gregorian months and days, so they match the
+grid. `th-TH` keeps its own year (2569 for 2026).
+
 The calendar does not translate your own copy. In a translated app, pass
 localized `aria-label` values to `GhostCalendarPrevButton` and
 `GhostCalendarNextButton`, and set `lang` on an element around the calendar so

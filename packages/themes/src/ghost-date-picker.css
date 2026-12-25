@@ -147,6 +147,25 @@
     .ghost-date-picker-content[data-themed]
   ) {
     --_ghost-date-picker-header-row: 1;
+    /*
+     * Seven day cells and the borders. A 320px phone has 10px more than seven
+     * 44px touch targets need, so on a narrow screen the space between days
+     * goes first, then the outer margin, then the padding. Wider screens keep
+     * the token values.
+     */
+    --_ghost-date-picker-days: calc(
+      7 * var(--ghost-control-size-sm-min) + 2 *
+        var(--ghost-border-hairline-width)
+    );
+    --_ghost-calendar-day-gap: clamp(
+      0px,
+      (
+          100vw - var(--_ghost-date-picker-days) - 2 *
+            (var(--ghost-space-inset-md) + var(--ghost-space-inset-sm))
+        ) /
+        6,
+      var(--ghost-space-gap-xs)
+    );
 
     background-color: var(--ghost-elevation-3-bg);
     border: var(--ghost-border-hairline-width) solid
@@ -166,9 +185,20 @@
       --_ghost-date-picker-available-height,
       calc(100dvh - 2 * var(--ghost-space-inset-md))
     );
-    max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-md));
+    max-inline-size: max(
+      100vw - 2 * var(--ghost-space-inset-md),
+      min(
+        100vw,
+        var(--_ghost-date-picker-days) + 2 * var(--ghost-space-inset-sm)
+      )
+    );
     overflow: auto;
     padding: var(--ghost-space-inset-sm);
+    padding-inline: clamp(
+      0px,
+      (100vw - var(--_ghost-date-picker-days)) / 2 - 5px,
+      var(--ghost-space-inset-sm)
+    );
     transform: none;
     z-index: 50;
   }

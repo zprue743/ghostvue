@@ -89,6 +89,8 @@
     display: grid;
     font-family: var(--ghost-type-family-sans);
     gap: var(--ghost-space-gap-xs);
+    /* A percentage, so a narrow host can make the weeks smaller than a month. */
+    grid-template-columns: 100%;
     inline-size: 100%;
   }
 
@@ -98,16 +100,28 @@
     .ghost-theme .ghost-calendar-week,
     .ghost-themed-scope .ghost-calendar-week
   ) {
+    --_ghost-calendar-gap: var(
+      --_ghost-calendar-day-gap,
+      var(--ghost-space-gap-xs)
+    );
+
     display: grid;
-    gap: var(--ghost-space-gap-xs);
+    gap: var(--_ghost-calendar-gap);
     /*
-     * Columns never drop below one cell. In a shrink-to-fit host (the date
-     * picker surface) every column is exactly one cell wide; in a wider host
-     * the columns share the spare width and each cell stays centered.
+     * In a shrink-to-fit host (the date picker surface) every column is
+     * exactly one cell wide; in a wider host the columns share the spare width
+     * and each cell stays centered. A host narrower than seven cells gets
+     * seven narrower columns, so no day is cut off.
      */
     grid-template-columns: repeat(
       7,
-      minmax(var(--ghost-control-size-sm-min), 1fr)
+      minmax(
+        min(
+          var(--ghost-control-size-sm-min),
+          (100% - 6 * var(--_ghost-calendar-gap)) / 7
+        ),
+        1fr
+      )
     );
   }
 
@@ -142,6 +156,7 @@
     justify-content: center;
     justify-self: center;
     max-inline-size: var(--ghost-control-size-sm-min);
+    min-block-size: var(--ghost-control-size-sm-min);
     padding: 0;
   }
 
