@@ -567,6 +567,36 @@ test.describe('Gantt print @component:GhostGantt', () => {
     await expect(chart.locator('.print-row-probe')).toHaveCSS('height', '40px')
   })
 
+  test('the preview keeps its Task column when the page widens the chart', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const chart = await openFixture(page, playgroundUrl)
+    await page.addStyleTag({
+      content: '[data-ghost-gantt] { --ghost-gantt-task-width: 20rem; }',
+    })
+    const title = (target: Locator) =>
+      target.locator('[data-part="header"] > [data-part="title"]')
+    await expect(title(chart)).toHaveCSS('width', '320px')
+    await openPreview(page)
+    await expect(
+      title(page.locator('.gantt-print-preview__sheet').first()),
+    ).toHaveCSS('width', '160px')
+    await page.emulateMedia({ media: 'print' })
+    const printed = printedPages(page).first().getByRole('treegrid')
+    await expect(title(printed)).toHaveCSS('width', '160px')
+    // The whole timeline is on the paper.
+    const overflow = await printed.evaluate((element) => {
+      const page = element.closest('.gantt-print-page')
+      if (!page) throw new Error('The chart is not on a printed page')
+      return (
+        element.getBoundingClientRect().right -
+        page.getBoundingClientRect().right
+      )
+    })
+    expect(overflow).toBeLessThanOrEqual(1)
+  })
+
   test('pages fit the row height an app sets on the chart @cross-browser', async ({
     page,
     playgroundUrl,
