@@ -420,7 +420,7 @@ test.describe('GhostTree @component:GhostTree', () => {
       const hide = (value: string) =>
         tree
           .locator(`[data-ghost-tree-value="${value}"]`)
-          .evaluate((element) => {
+          .evaluate((element: HTMLElement) => {
             element.hidden = true
           })
       await treeItem(page, 'main.ts').focus()
@@ -450,7 +450,7 @@ test.describe('GhostTree @component:GhostTree', () => {
       await page.keyboard.press('ArrowDown')
       const guides = treeItem(page, 'guides')
       await expect(guides).toBeFocused()
-      await guides.evaluate((element) => {
+      await guides.evaluate((element: HTMLElement) => {
         element.hidden = true
         element
           .closest('[role="tree"]')
