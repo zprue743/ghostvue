@@ -147,6 +147,8 @@ test.describe('GhostToast @component:GhostToast', () => {
     const dialog = page.getByRole('dialog', { name: 'Release notes' })
     await expect(dialog).toBeVisible()
     const publish = dialog.getByRole('button', { name: 'Publish' })
+    // The same button once publishing has failed.
+    const retryInDialog = dialog.getByRole('button', { name: 'Retry' })
     await publish.click()
 
     const region = page.getByRole('region', { name: 'Notifications' })
@@ -157,7 +159,7 @@ test.describe('GhostToast @component:GhostToast', () => {
       'Publish failed The server did not respond. Nothing was published.',
     )
     await expect(page.locator('[data-part="announcer-polite"]')).toHaveText('')
-    await expect(publish).toBeFocused()
+    await expect(retryInDialog).toBeFocused()
     await expectNoAxeViolations(page)
 
     // Error toasts persist; the user moves into the stack and presses Escape.
@@ -167,13 +169,17 @@ test.describe('GhostToast @component:GhostToast', () => {
     await page.keyboard.press('Escape')
     await expect(toasts(page)).toHaveCount(0)
     await expect(dialog).toBeVisible()
-    await expect(publish).toBeFocused()
+    await expect(retryInDialog).toBeFocused()
 
     // Pressing a toast button is not an outside press for the dialog.
+    await retryInDialog.click()
+    await expect(region).toContainText('Published')
+    await region.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(toasts(page)).toHaveCount(0)
     await publish.click()
     await region.getByRole('button', { name: 'Retry' }).click()
     await expect(dialog).toBeVisible()
-    await expect(region).toContainText('Published')
+    await expect(region).not.toContainText('Publish failed')
     await expect(page.locator('[data-part="announcer-polite"]')).toHaveText(
       'Published Release notes are live.',
     )

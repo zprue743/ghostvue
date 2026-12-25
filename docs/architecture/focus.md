@@ -71,6 +71,10 @@ example a calendar grid cell) is read at activation time. An omitted, `null`,
 or invalid target keeps the default order above, so a disabled or removed
 preferred target never drops focus to `<body>`.
 
+When nothing can take focus back (the opener was removed or disabled, or focus
+was on `<body>`), a trapped scope that is still active around the closing one
+recovers it, as described next.
+
 Nested trapped scopes stack. Only the **innermost currently trapped** scope
 handles `Tab` and `focusin` recovery. If focus leaves the container via a
 pointer click, script `.focus()`, or screen-reader navigation, `focusin` returns

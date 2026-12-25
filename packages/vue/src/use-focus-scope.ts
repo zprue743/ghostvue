@@ -181,6 +181,13 @@ export function getActiveFocusTrap(
   return { root: top.element, loop: top.getLoop() }
 }
 
+/** True when `target` can receive focus right now. Internal. */
+export function canTakeFocus(target: unknown): target is HTMLElement {
+  return (
+    target instanceof HTMLElement && target.isConnected && isFocusable(target)
+  )
+}
+
 /**
  * Focus entry, optional focus/Tab trap, and restoration for overlays.
  *
@@ -249,12 +256,7 @@ export function useFocusScope(
         // stays side-effect free and consumer getters may read the DOM.
         if (toValue(options?.autoFocus) ?? true) {
           const preferred = toValue(options?.initialFocus)
-          if (
-            preferred instanceof HTMLElement &&
-            preferred.isConnected &&
-            isElementInScope(element, preferred) &&
-            isFocusable(preferred)
-          ) {
+          if (canTakeFocus(preferred) && isElementInScope(element, preferred)) {
             preferred.focus({ preventScroll: true })
           } else {
             focusInitial(element)
@@ -270,16 +272,19 @@ export function useFocusScope(
           // post-close DOM (for example an opener that was removed or disabled
           // while the scope was active).
           const preferred = toValue(options?.returnFocus)
-          if (
-            preferred instanceof HTMLElement &&
-            preferred.isConnected &&
-            isFocusable(preferred)
-          ) {
+          if (canTakeFocus(preferred)) {
             preferred.focus({ preventScroll: true })
             return
           }
           if (previouslyFocused?.isConnected) {
             previouslyFocused.focus({ preventScroll: true })
+          }
+          // Neither could take focus, for example because the app disabled the
+          // opener. A trap around this scope then keeps focus off the page.
+          const active = document.activeElement
+          const outer = getTopTrappedScope()
+          if (outer && (active === document.body || element.contains(active))) {
+            recoverFocus(outer)
           }
         })
       },

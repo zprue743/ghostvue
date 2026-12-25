@@ -311,6 +311,11 @@ headless `toast/persist-error` example on the
 [GhostToast reference page](/reference/vue/ghost-toast) shows an urgent error
 above an open dialog.
 
+Tab stays inside an open modal, so a toast must not hold the only way to
+recover. Put the same action in the dialog too. In that example, **Publish**
+becomes **Retry** next to the unsent notes, and the toast is the only part that
+announces the failure.
+
 ## Urgency
 
 Ordinary toasts announce through a polite `role="status"` region, which waits

@@ -9,6 +9,12 @@ import GhostAccordionTrigger from './GhostAccordionTrigger.vue'
 import GhostCollapsible from './GhostCollapsible.vue'
 import GhostCollapsibleContent from './GhostCollapsibleContent.vue'
 import GhostCollapsibleTrigger from './GhostCollapsibleTrigger.vue'
+import GhostCommandPalette from './GhostCommandPalette.vue'
+import GhostCommandPaletteContent from './GhostCommandPaletteContent.vue'
+import GhostCommandPaletteTrigger from './GhostCommandPaletteTrigger.vue'
+import GhostContextMenu from './GhostContextMenu.vue'
+import GhostContextMenuContent from './GhostContextMenuContent.vue'
+import GhostContextMenuTrigger from './GhostContextMenuTrigger.vue'
 import GhostDialog from './GhostDialog.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
 import GhostDialogDescription from './GhostDialogDescription.vue'
@@ -19,12 +25,22 @@ import GhostDrawerContent from './GhostDrawerContent.vue'
 import GhostDrawerDescription from './GhostDrawerDescription.vue'
 import GhostDrawerTitle from './GhostDrawerTitle.vue'
 import GhostDrawerTrigger from './GhostDrawerTrigger.vue'
+import GhostDropdownMenu from './GhostDropdownMenu.vue'
+import GhostDropdownMenuContent from './GhostDropdownMenuContent.vue'
+import GhostDropdownMenuTrigger from './GhostDropdownMenuTrigger.vue'
 import GhostHoverCard from './GhostHoverCard.vue'
 import GhostHoverCardContent from './GhostHoverCardContent.vue'
 import GhostHoverCardTrigger from './GhostHoverCardTrigger.vue'
+import GhostMenubar from './GhostMenubar.vue'
+import GhostMenubarContent from './GhostMenubarContent.vue'
+import GhostMenubarMenu from './GhostMenubarMenu.vue'
+import GhostMenubarTrigger from './GhostMenubarTrigger.vue'
 import GhostPopover from './GhostPopover.vue'
 import GhostPopoverContent from './GhostPopoverContent.vue'
 import GhostPopoverTrigger from './GhostPopoverTrigger.vue'
+import GhostTooltip from './GhostTooltip.vue'
+import GhostTooltipContent from './GhostTooltipContent.vue'
+import GhostTooltipTrigger from './GhostTooltipTrigger.vue'
 
 // Templates rather than `h()`: compiled `v-if` blocks patch in document order,
 // so a replacement placed first is set up before the old part starts to unmount.
@@ -46,6 +62,12 @@ async function mountParts(template: string) {
         GhostCollapsible,
         GhostCollapsibleContent,
         GhostCollapsibleTrigger,
+        GhostCommandPalette,
+        GhostCommandPaletteContent,
+        GhostCommandPaletteTrigger,
+        GhostContextMenu,
+        GhostContextMenuContent,
+        GhostContextMenuTrigger,
         GhostDialog,
         GhostDialogContent,
         GhostDialogDescription,
@@ -56,12 +78,22 @@ async function mountParts(template: string) {
         GhostDrawerDescription,
         GhostDrawerTitle,
         GhostDrawerTrigger,
+        GhostDropdownMenu,
+        GhostDropdownMenuContent,
+        GhostDropdownMenuTrigger,
         GhostHoverCard,
         GhostHoverCardContent,
         GhostHoverCardTrigger,
+        GhostMenubar,
+        GhostMenubarContent,
+        GhostMenubarMenu,
+        GhostMenubarTrigger,
         GhostPopover,
         GhostPopoverContent,
         GhostPopoverTrigger,
+        GhostTooltip,
+        GhostTooltipContent,
+        GhostTooltipTrigger,
       },
       setup: () => ({ step }),
       template,
@@ -259,5 +291,98 @@ describe.each([
         `<${root}Trigger v-if="step === 'old'">Old</${root}Trigger>`,
     )
     expect(document.activeElement).toBe(getPart('trigger'))
+  })
+})
+
+describe.each([
+  {
+    content: 'GhostPopoverContent',
+    wrap: (parts: string) =>
+      `<GhostPopover default-open><GhostPopoverTrigger>Open</GhostPopoverTrigger>${parts}</GhostPopover>`,
+  },
+  {
+    content: 'GhostHoverCardContent',
+    wrap: (parts: string) =>
+      `<GhostHoverCard default-open><GhostHoverCardTrigger>Open</GhostHoverCardTrigger>${parts}</GhostHoverCard>`,
+  },
+  {
+    content: 'GhostTooltipContent',
+    wrap: (parts: string) =>
+      `<GhostTooltip default-open><GhostTooltipTrigger>Open</GhostTooltipTrigger>${parts}</GhostTooltip>`,
+  },
+  {
+    content: 'GhostDialogContent',
+    wrap: (parts: string) =>
+      `<GhostDialog default-open><GhostDialogTrigger>Open</GhostDialogTrigger>${parts}</GhostDialog>`,
+  },
+  {
+    content: 'GhostDrawerContent',
+    wrap: (parts: string) =>
+      `<GhostDrawer default-open><GhostDrawerTrigger>Open</GhostDrawerTrigger>${parts}</GhostDrawer>`,
+  },
+  {
+    content: 'GhostCommandPaletteContent',
+    wrap: (parts: string) =>
+      `<GhostCommandPalette default-open><GhostCommandPaletteTrigger>Open</GhostCommandPaletteTrigger>${parts}</GhostCommandPalette>`,
+  },
+  {
+    content: 'GhostCollapsibleContent',
+    wrap: (parts: string) =>
+      `<GhostCollapsible default-open><GhostCollapsibleTrigger>Open</GhostCollapsibleTrigger>${parts}</GhostCollapsible>`,
+  },
+  {
+    content: 'GhostAccordionContent',
+    wrap: (parts: string) =>
+      `<GhostAccordion type="single" default-value="one"><GhostAccordionItem value="one"><GhostAccordionTrigger>Open</GhostAccordionTrigger>${parts}</GhostAccordionItem></GhostAccordion>`,
+  },
+  {
+    content: 'GhostDropdownMenuContent',
+    wrap: (parts: string) =>
+      `<GhostDropdownMenu default-open><GhostDropdownMenuTrigger>Open</GhostDropdownMenuTrigger>${parts}</GhostDropdownMenu>`,
+  },
+  {
+    content: 'GhostContextMenuContent',
+    wrap: (parts: string) =>
+      `<GhostContextMenu default-open><GhostContextMenuTrigger>Area</GhostContextMenuTrigger>${parts}</GhostContextMenu>`,
+  },
+  {
+    content: 'GhostMenubarContent',
+    wrap: (parts: string) =>
+      `<GhostMenubar><GhostMenubarMenu default-open><GhostMenubarTrigger>Open</GhostMenubarTrigger>${parts}</GhostMenubarMenu></GhostMenubar>`,
+  },
+])('$content replaced while open', ({ content, wrap }) => {
+  // A tooltip describes its trigger; every other panel is controlled by it.
+  const attribute = content.startsWith('GhostTooltip')
+    ? 'aria-describedby'
+    : 'aria-controls'
+  const linkedId = () => getPart('trigger').getAttribute(attribute)
+
+  it('keeps the trigger linked when its key changes', async () => {
+    const show = await mountParts(
+      wrap(
+        `<${content} v-if="step !== 'none'" :key="step" id="mine" aria-label="Panel">Text</${content}>`,
+      ),
+    )
+    expect(linkedId()).toBe('mine')
+    await show('new')
+    expect(getPart('content').id).toBe('mine')
+    expect(linkedId()).toBe('mine')
+    // The replacement holds the link now, so removing it clears the id.
+    await show('none')
+    expect(linkedId()).not.toBe('mine')
+  })
+
+  it('keeps the trigger linked when the replacement comes first', async () => {
+    const show = await mountParts(
+      wrap(
+        `<${content} v-if="step === 'new'" id="new-panel" aria-label="Panel">New</${content}>` +
+          `<${content} v-if="step === 'old'" id="old-panel" aria-label="Panel">Old</${content}>`,
+      ),
+    )
+    expect(linkedId()).toBe('old-panel')
+    await show('new')
+    expect(linkedId()).toBe('new-panel')
+    await show('old')
+    expect(linkedId()).toBe('old-panel')
   })
 })

@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   nextTick,
-  onUnmounted,
   shallowRef,
   useAttrs,
   useTemplateRef,
@@ -27,6 +26,7 @@ import {
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
+import { useContentPartId } from './registration-owner'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { isLeavingTabSequence, useFocusScope } from './use-focus-scope'
@@ -97,28 +97,7 @@ const contentElement = computed(() =>
   context.isOpen.value ? presentElement.value : null,
 )
 
-const contentId = computed(() => {
-  const custom = attrs['id']
-  return typeof custom === 'string' && custom.length > 0
-    ? custom
-    : context.defaultContentId.value
-})
-
-watch(
-  [() => context.isOpen.value, contentId],
-  ([open, id]) => {
-    if (open && id !== context.defaultContentId.value) {
-      context.setContentId(id)
-    } else {
-      context.setContentId(null)
-    }
-  },
-  { immediate: true },
-)
-
-onUnmounted(() => {
-  context.setContentId(null)
-})
+const contentId = useContentPartId(context, () => context.isOpen.value)
 
 // Bound to the mounted surface so coordinates, `data-placement` and scroll
 // tracking persist through the exit instead of snapping to (0, 0).
