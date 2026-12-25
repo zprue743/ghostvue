@@ -234,6 +234,9 @@ event while its editor is open, an untouched draft follows the new time and
 an edited draft is kept with a note to review it, so Save never silently
 reverts someone else's change.
 
+A server can find the same overlaps before it saves, with
+[`@ghostvue/core/scheduler`](../tooling/core.md#scheduler).
+
 ## Overlaps and lanes {#overlaps}
 
 Two events overlap when each starts before the other ends; `end` is

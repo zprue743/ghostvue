@@ -2,6 +2,7 @@
   "@ghostvue/core/board": 610,
   "@ghostvue/core/diff": 1230,
   "@ghostvue/core/query": 6900,
+  "@ghostvue/core/scheduler": 6300,
   "@ghostvue/shared": 100,
   "@ghostvue/vue": 260600,
   "@ghostvue/vue/resolver": 1300,

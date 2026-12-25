@@ -16,6 +16,12 @@ import {
   validateQueryExpression,
   type GhostQueryIssue,
 } from '@ghostvue/core/query'
+import {
+  findScheduleOverlaps,
+  layoutSchedule,
+  parseZonedDateTime,
+  type SchedulerEvent,
+} from '@ghostvue/core/scheduler'
 
 interface Issue {
   title: string
@@ -58,5 +64,23 @@ export function canMove(
   return (
     board.entryById.has(cardId) &&
     isValidBoardPlacement(board, cardId, toColumnId, placement)
+  )
+}
+
+/** What a booking server does with a proposed time. */
+export function conflicts(
+  events: readonly SchedulerEvent[],
+  moved: SchedulerEvent,
+  start: string,
+  end: string,
+): readonly SchedulerEvent[] {
+  const proposed = {
+    start: parseZonedDateTime(start),
+    end: parseZonedDateTime(end),
+  }
+  return findScheduleOverlaps(
+    layoutSchedule(events, proposed, 'UTC'),
+    moved,
+    proposed,
   )
 }

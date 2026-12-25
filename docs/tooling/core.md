@@ -15,11 +15,12 @@ Vue, and keep both packages on the same version.
 Each part has its own entry point, so a server loads only what it imports.
 There is no `@ghostvue/core` root import.
 
-| Entry point            | What it does                                           | Component                                           |
-| ---------------------- | ------------------------------------------------------ | --------------------------------------------------- |
-| `@ghostvue/core/board` | Groups cards into columns and checks a move            | [GhostBoard](../components/board.md)                |
-| `@ghostvue/core/diff`  | Compares two texts line by line                        | [GhostDiff](../components/diff.md)                  |
-| `@ghostvue/core/query` | Checks a filter, and tells whether a record matches it | [GhostQueryBuilder](../components/query-builder.md) |
+| Entry point                | What it does                                                                | Component                                           |
+| -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- |
+| `@ghostvue/core/board`     | Groups cards into columns and checks a move                                 | [GhostBoard](../components/board.md)                |
+| `@ghostvue/core/diff`      | Compares two texts line by line                                             | [GhostDiff](../components/diff.md)                  |
+| `@ghostvue/core/query`     | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md) |
+| `@ghostvue/core/scheduler` | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)        |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.
@@ -138,3 +139,51 @@ export async function moveCard(
   duplicate ids and unknown columns in `problems`. Pass the cards that the
   person saw if the board shows a filtered list.
 - `boardPosition` gives the place of a card, for example "2 of 5".
+
+## Check a new event time {#scheduler}
+
+`GhostScheduler` proposes a time and your application books it. A server can
+use the same overlap rules before it saves. Times travel as text in JSON, so
+turn them into `ZonedDateTime` values first:
+
+```ts
+import {
+  findScheduleOverlaps,
+  layoutSchedule,
+  parseZonedDateTime,
+  type SchedulerOutcome,
+} from '@ghostvue/core/scheduler'
+
+const sameRoom = (a: Meeting, b: Meeting) => a.room === b.room
+
+export async function reschedule(
+  id: string,
+  body: { start: string; end: string },
+): Promise<SchedulerOutcome> {
+  const proposed = {
+    start: parseZonedDateTime(body.start),
+    end: parseZonedDateTime(body.end),
+  }
+  const meeting = await loadMeeting(id)
+  const day = layoutSchedule(await loadMeetings(proposed), proposed, 'UTC')
+  const [conflict] = findScheduleOverlaps(day, meeting, proposed, sameRoom)
+  if (conflict) {
+    return { status: 'rejected', message: `${conflict.title} is in that room.` }
+  }
+  await saveMeeting(id, proposed)
+  return { status: 'accepted' }
+}
+```
+
+- `toString()` writes a `ZonedDateTime` with its offset and zone, and
+  `parseZonedDateTime` reads it back. The offset tells the two passes through a
+  repeated hour apart, so `01:30-05:00` and `01:30-06:00` do not overlap on the
+  day the clocks go back.
+- `layoutSchedule` leaves out events outside its range, duplicates and events
+  that end before they start, and lists the last two in `problems`. The zone you
+  pass decides only which local day an event is listed under.
+- `classifyTypedTime` tells whether a local date and time happens once, twice or
+  not at all in a zone. Use it when a form or an import sends a time without an
+  offset.
+- `buildSchedulerRequest` moves an event to a new start and keeps its elapsed
+  length, also across a clock change.

@@ -1,32 +1,35 @@
 import {
-  CalendarDate,
+  startOfLocalDay,
+  type SchedulerClockChange,
+  type SchedulerEvent,
+  type SchedulerEventId,
+  type SchedulerInterval,
+  type SchedulerLayout,
+  type SchedulerOutcome,
+  type SchedulerOverlapPredicate,
+} from '@ghostvue/core/scheduler'
+import {
+  type CalendarDate,
   CalendarDateTime,
   Time,
   fromAbsolute,
   toCalendarDate,
   toCalendarDateTime,
+  toTime,
   toTimeZone,
   toZoned,
   type ZonedDateTime,
 } from '@internationalized/date'
 
-import type {
-  SchedulerClockChange,
-  SchedulerEvent,
-  SchedulerEventId,
-  SchedulerFormat,
-  SchedulerInterval,
-  SchedulerMessages,
-  SchedulerOutcome,
-  SchedulerOverlapPredicate,
-  SchedulerSkippedTime,
-} from './ghost-scheduler'
+import type { SchedulerFormat, SchedulerMessages } from './ghost-scheduler'
 
 /*
  * Framework-neutral GhostScheduler model (docs/components/scheduler-spec.md,
- * "Time model", "Consumer data"). Everything here is a pure function of its
- * inputs: no `new Date()`, no reading of the runtime's local zone, and no
- * measurement, so server and client compute identical layout and text.
+ * "Time model"): text, axis marks, dragging, recovery and selection. Layout,
+ * overlaps, typed times and requests are in `@ghostvue/core/scheduler`.
+ * Everything here is a pure function of its inputs: no `new Date()`, no reading
+ * of the runtime's local zone, and no measurement, so server and client compute
+ * identical text.
  *
  * Instants are handled as epoch milliseconds internally and converted to the
  * display zone with `@internationalized/date`, which reads zone rules through
@@ -34,9 +37,6 @@ import type {
  */
 
 const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-// Written out: bundlers keep a computed module constant that nothing uses.
-const DAY = 86_400_000
 
 /** Epoch milliseconds of an instant, independent of the value's zone. */
 export function instantMs(value: ZonedDateTime): number {
@@ -87,88 +87,6 @@ export function formatOffset(offset: number): string {
 
 function offsetAt(ms: number, timeZone: string): number {
   return zonedAt(ms, timeZone).offset
-}
-
-/*
- * Offsets are sampled once per elapsed hour; a difference between two
- * samples is narrowed to the first millisecond with the new offset. Real
- * zones never change offset twice within an hour, so hourly sampling finds
- * every change while keeping a 31-day range to about 750 conversions.
- */
-const SAMPLE_STEP = HOUR
-
-/** Clock changes with `start < at < end`, in instant order. */
-export function findClockChanges(
-  startMs: number,
-  endMs: number,
-  timeZone: string,
-): SchedulerClockChange[] {
-  const changes: SchedulerClockChange[] = []
-  if (!(endMs > startMs)) return changes
-  let previousMs = startMs
-  let previousOffset = offsetAt(startMs, timeZone)
-  while (previousMs < endMs) {
-    const nextMs = Math.min(previousMs + SAMPLE_STEP, endMs)
-    const nextOffset = offsetAt(nextMs, timeZone)
-    if (nextOffset !== previousOffset) {
-      // Binary search for the first instant with the new offset.
-      let low = previousMs
-      let high = nextMs
-      while (high - low > 1) {
-        const middle = Math.floor((low + high) / 2)
-        if (offsetAt(middle, timeZone) === previousOffset) low = middle
-        else high = middle
-      }
-      if (high < endMs) {
-        changes.push(describeChange(high, previousOffset, nextOffset, timeZone))
-      }
-    }
-    previousMs = nextMs
-    previousOffset = nextOffset
-  }
-  return changes
-}
-
-/** Wall reading of an instant under a fixed offset. */
-function readingAt(ms: number, offset: number): CalendarDateTime {
-  const wall = new Date(ms + offset)
-  return new CalendarDateTime(
-    wall.getUTCFullYear(),
-    wall.getUTCMonth() + 1,
-    wall.getUTCDate(),
-    wall.getUTCHours(),
-    wall.getUTCMinutes(),
-    wall.getUTCSeconds(),
-    wall.getUTCMilliseconds(),
-  )
-}
-
-function timeOf(value: CalendarDateTime): Time {
-  return new Time(value.hour, value.minute, value.second, value.millisecond)
-}
-
-function dateOf(value: CalendarDateTime): CalendarDate {
-  return new CalendarDate(value.year, value.month, value.day)
-}
-
-function describeChange(
-  atMs: number,
-  offsetBefore: number,
-  offsetAfter: number,
-  timeZone: string,
-): SchedulerClockChange {
-  const before = readingAt(atMs, offsetBefore)
-  const after = readingAt(atMs, offsetAfter)
-  return {
-    at: zonedAt(atMs, timeZone),
-    date: dateOf(after),
-    dateBefore: dateOf(before),
-    offsetBefore,
-    offsetAfter,
-    localBefore: timeOf(before),
-    localAfter: timeOf(after),
-    direction: offsetAfter > offsetBefore ? 'forward' : 'back',
-  }
 }
 
 /** A stretch of the range with one offset, `[startMs, endMs)`. */
@@ -236,111 +154,6 @@ export function repeatedOccurrence(
   const later = toZoned(wall, value.timeZone, 'later')
   if (earlier.compare(later) === 0) return undefined
   return value.compare(earlier) === 0 ? 'first' : 'second'
-}
-
-/** The first instant of a local date in the zone (after a skipped midnight, the change). */
-export function startOfLocalDay(date: CalendarDate, timeZone: string): number {
-  const midnight = new CalendarDateTime(date.year, date.month, date.day)
-  const earlier = toZoned(midnight, timeZone, 'earlier')
-  const later = toZoned(midnight, timeZone, 'later')
-  if (earlier.compare(later) === 0) return instantMs(earlier)
-  // Repeated midnight: the date starts at the first reading. Skipped
-  // midnight: 'earlier' reads on the previous date, so the date starts at
-  // the first instant after the gap.
-  return toCalendarDateTime(earlier).compare(midnight) === 0
-    ? instantMs(earlier)
-    : instantMs(later)
-}
-
-/** Whether a local date has at least one instant in the zone. */
-export function localDateOccurs(date: CalendarDate, timeZone: string): boolean {
-  const start = zonedAt(startOfLocalDay(date, timeZone), timeZone)
-  return toCalendarDate(start).compare(date) === 0
-}
-
-// ---- Typed times ----------------------------------------------------------------
-
-/** A typed date and time classified in the display zone (spec "Typed times"). */
-export type SchedulerTypedTime =
-  | { readonly kind: 'unique'; readonly instant: ZonedDateTime }
-  | {
-      readonly kind: 'repeated'
-      readonly first: ZonedDateTime
-      readonly second: ZonedDateTime
-    }
-  | { readonly kind: 'skipped'; readonly gap: SchedulerSkippedTime }
-
-/**
- * Converts with `'earlier'` and `'later'`, never `'compatible'`, which would
- * silently pick an instant. A skipped reading's gap comes from the forward
- * clock change that contains it, never from the shifted readings of the two
- * conversions.
- */
-export function classifyTypedTime(
-  date: CalendarDate,
-  time: Time,
-  timeZone: string,
-): SchedulerTypedTime {
-  const wall = new CalendarDateTime(
-    date.year,
-    date.month,
-    date.day,
-    time.hour,
-    time.minute,
-    time.second,
-    time.millisecond,
-  )
-  const earlier = toZoned(wall, timeZone, 'earlier')
-  const later = toZoned(wall, timeZone, 'later')
-  if (earlier.compare(later) === 0) return { kind: 'unique', instant: earlier }
-  if (
-    toCalendarDateTime(earlier).compare(wall) === 0 &&
-    toCalendarDateTime(later).compare(wall) === 0
-  ) {
-    return { kind: 'repeated', first: earlier, second: later }
-  }
-  // The change lies between the two conversions; widen by a day each side
-  // so a gap that starts on the previous date or ends on the next is found.
-  const changes = findClockChanges(
-    instantMs(earlier) - DAY,
-    instantMs(later) + DAY,
-    timeZone,
-  )
-  for (const change of changes) {
-    if (change.direction !== 'forward') continue
-    const gapStart = toDateTime(change.dateBefore, change.localBefore)
-    const gapEnd = toDateTime(change.date, change.localAfter)
-    if (wall.compare(gapStart) >= 0 && wall.compare(gapEnd) < 0) {
-      return {
-        kind: 'skipped',
-        gap: { date, typed: time, gapStart, gapEnd },
-      }
-    }
-  }
-  // Unreachable for real zone data; treat the reading as its earlier instant
-  // read back, which keeps the editor from proposing a time it cannot name.
-  /* v8 ignore next 2 */
-  return {
-    kind: 'skipped',
-    gap: {
-      date,
-      typed: time,
-      gapStart: toCalendarDateTime(earlier),
-      gapEnd: toCalendarDateTime(later),
-    },
-  }
-}
-
-function toDateTime(date: CalendarDate, time: Time): CalendarDateTime {
-  return new CalendarDateTime(
-    date.year,
-    date.month,
-    date.day,
-    time.hour,
-    time.minute,
-    time.second,
-    time.millisecond,
-  )
 }
 
 // ---- Default time text parser ----------------------------------------------------
@@ -520,10 +333,10 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   occurrenceRequired: (typed, format) =>
     `Choose which ${format.wallTime(typed)}.`,
   skippedTime: (gap, format) => {
-    const startDate = dateOf(gap.gapStart)
-    const endDate = dateOf(gap.gapEnd)
-    const start = format.wallTime(timeOf(gap.gapStart))
-    const end = format.wallTime(timeOf(gap.gapEnd))
+    const startDate = toCalendarDate(gap.gapStart)
+    const endDate = toCalendarDate(gap.gapEnd)
+    const start = format.wallTime(toTime(gap.gapStart))
+    const end = format.wallTime(toTime(gap.gapEnd))
     const zone = format.zoneName()
     if (startDate.compare(endDate) === 0) {
       return `${format.wallTime(gap.typed)} does not occur on ${format.calendarDate(
@@ -779,62 +592,9 @@ export function createSchedulerFormatters(
   }
 }
 
-// ---- Layout ----------------------------------------------------------------------------
-
-/** One shown event with its derived layout (spec "Consumer data"). */
-export interface SchedulerEntry<TEvent extends SchedulerEvent> {
-  readonly event: TEvent
-  readonly id: SchedulerEventId
-  /** Index in `events`, for SSR-stable element IDs. */
-  readonly ordinal: number
-  /** Position in display order. */
-  readonly index: number
-  readonly startMs: number
-  readonly endMs: number
-  /** Elapsed minutes from `range.start`, clipped to the range. */
-  readonly offset: number
-  readonly length: number
-  readonly clippedStart: boolean
-  readonly clippedEnd: boolean
-  readonly lane: number
-  readonly lanes: number
-  /** Titles of the other shown events that overlap, in display order. */
-  readonly overlaps: readonly string[]
-  /** Local date (display zone) the agenda lists the event under. */
-  readonly day: CalendarDate
-}
-
-export interface SchedulerLayoutProblems {
-  readonly duplicateIds: readonly SchedulerEventId[]
-  readonly invertedIds: readonly SchedulerEventId[]
-}
-
-export interface SchedulerAgendaDay<TEvent extends SchedulerEvent> {
-  readonly date: CalendarDate
-  /** `YYYY-MM-DD`, a stable key. */
-  readonly key: string
-  readonly entries: readonly SchedulerEntry<TEvent>[]
-}
-
-export interface SchedulerLayout<TEvent extends SchedulerEvent> {
-  readonly validRange: boolean
-  readonly startMs: number
-  readonly endMs: number
-  /** Elapsed minutes in the range. */
-  readonly rangeMinutes: number
-  /** Shown events in display order. */
-  readonly entries: readonly SchedulerEntry<TEvent>[]
-  readonly entryById: ReadonlyMap<SchedulerEventId, SchedulerEntry<TEvent>>
-  readonly days: readonly SchedulerAgendaDay<TEvent>[]
-  readonly clockChanges: readonly SchedulerClockChange[]
-  readonly problems: SchedulerLayoutProblems
-}
-
 /** An answer of `countsAsOverlap` that a caller has to fix. */
 export type SchedulerOverlapProblem =
   { readonly error: unknown } | { readonly answer: unknown }
-
-const everyPair = () => true
 
 /**
  * `countsAsOverlap` made safe to call (spec "Overlaps under the predicate"):
@@ -846,7 +606,7 @@ export function overlapRelation<TEvent extends SchedulerEvent>(
   predicate: SchedulerOverlapPredicate<TEvent> | undefined,
   report?: (problem: SchedulerOverlapProblem) => void,
 ): SchedulerOverlapPredicate<TEvent> {
-  if (!predicate) return everyPair
+  if (!predicate) return () => true
   let threw = false
   return (a, b) => {
     try {
@@ -859,189 +619,6 @@ export function overlapRelation<TEvent extends SchedulerEvent>(
     }
     return true
   }
-}
-
-/** Whether two intervals overlap; `end` is exclusive, so back-to-back events do not. */
-export function intervalsOverlap(
-  aStart: number,
-  aEnd: number,
-  bStart: number,
-  bEnd: number,
-): boolean {
-  return aStart < bEnd && bStart < aEnd
-}
-
-/**
- * Display order, overlap groups, lanes, overlap text and agenda days, in
- * O(n log n) plus one step per pair of events that share time. Recomputed
- * only when `events`, `range`, `timeZone` or the overlap relation change.
- * `counts` is asked once per pair that shares time, the earlier event in
- * display order first.
- */
-export function layoutSchedule<TEvent extends SchedulerEvent>(
-  events: readonly TEvent[],
-  range: SchedulerInterval,
-  timeZone: string,
-  counts: SchedulerOverlapPredicate<TEvent> = everyPair,
-): SchedulerLayout<TEvent> {
-  const startMs = instantMs(range.start)
-  const endMs = instantMs(range.end)
-  const validRange = endMs > startMs
-  const seen = new Set<SchedulerEventId>()
-  const duplicateIds: SchedulerEventId[] = []
-  const invertedIds: SchedulerEventId[] = []
-  const candidates: {
-    event: TEvent
-    ordinal: number
-    startMs: number
-    endMs: number
-  }[] = []
-
-  events.forEach((event, ordinal) => {
-    if (seen.has(event.id)) {
-      duplicateIds.push(event.id)
-      return
-    }
-    seen.add(event.id)
-    const eventStart = instantMs(event.start)
-    const eventEnd = instantMs(event.end)
-    if (!(eventEnd > eventStart)) {
-      invertedIds.push(event.id)
-      return
-    }
-    if (!validRange || !intervalsOverlap(eventStart, eventEnd, startMs, endMs))
-      return
-    candidates.push({ event, ordinal, startMs: eventStart, endMs: eventEnd })
-  })
-
-  candidates.sort(
-    (a, b) =>
-      a.startMs - b.startMs || a.endMs - b.endMs || a.ordinal - b.ordinal,
-  )
-
-  // An overlap group is every event connected through the relation. Each
-  // event takes the lowest lane that no earlier event it overlaps holds, and
-  // the group's lane count is its highest lane plus one. When every pair that
-  // shares time overlaps, that is the group's maximum concurrency.
-  const lanes: number[] = []
-  const neighbors: number[][] = candidates.map(() => [])
-  // An event is in the group of the event it points to; one that points to
-  // itself names its group.
-  const groups = candidates.map((_, index) => index)
-  const groupOf = (index: number): number => {
-    const next = groups[index] ?? index
-    return next === index ? index : (groups[index] = groupOf(next))
-  }
-  candidates.forEach((candidate, index) => {
-    // Only earlier events are neighbors yet; they all have their lanes.
-    const held = new Set(neighbors[index]?.map((other) => lanes[other]))
-    let lane = 0
-    while (held.has(lane)) lane += 1
-    lanes.push(lane)
-    // Starts only increase, so the first event past this one's end is the last.
-    for (let next = index + 1; next < candidates.length; next += 1) {
-      const other = candidates[next]
-      if (!other || other.startMs >= candidate.endMs) break
-      if (!counts(candidate.event, other.event)) continue
-      neighbors[index]?.push(next)
-      neighbors[next]?.push(index)
-      groups[groupOf(next)] = groupOf(index)
-    }
-  })
-  const laneCounts = new Map<number, number>()
-  lanes.forEach((lane, index) => {
-    const group = groupOf(index)
-    laneCounts.set(group, Math.max(laneCounts.get(group) ?? 1, lane + 1))
-  })
-
-  const entries: SchedulerEntry<TEvent>[] = candidates.map(
-    (candidate, index) => {
-      const shownStart = Math.max(candidate.startMs, startMs)
-      const shownEnd = Math.min(candidate.endMs, endMs)
-      return {
-        event: candidate.event,
-        id: candidate.event.id,
-        ordinal: candidate.ordinal,
-        index,
-        startMs: candidate.startMs,
-        endMs: candidate.endMs,
-        offset: (shownStart - startMs) / MINUTE,
-        length: (shownEnd - shownStart) / MINUTE,
-        clippedStart: candidate.startMs < startMs,
-        clippedEnd: candidate.endMs > endMs,
-        lane: lanes[index] ?? 0,
-        lanes: laneCounts.get(groupOf(index)) ?? 1,
-        overlaps: (neighbors[index] ?? []).flatMap(
-          (other) => candidates[other]?.event.title ?? [],
-        ),
-        day: toCalendarDate(zonedAt(shownStart, timeZone)),
-      }
-    },
-  )
-
-  const entryById = new Map<SchedulerEventId, SchedulerEntry<TEvent>>()
-  for (const entry of entries) entryById.set(entry.id, entry)
-
-  const days: SchedulerAgendaDay<TEvent>[] = []
-  if (validRange) {
-    const first = toCalendarDate(zonedAt(startMs, timeZone))
-    const last = toCalendarDate(zonedAt(endMs - 1, timeZone))
-    const byDay = new Map<string, SchedulerEntry<TEvent>[]>()
-    for (const entry of entries) {
-      const key = entry.day.toString()
-      const list = byDay.get(key)
-      if (list) list.push(entry)
-      else byDay.set(key, [entry])
-    }
-    // Counted, not "until past the last date": adding a day to 9999-12-31
-    // returns the same date, so waiting for a later one would never finish.
-    const dayCount = last.compare(first) + 1
-    for (let offset = 0; offset < dayCount; offset += 1) {
-      const date = first.add({ days: offset })
-      // A date skipped by a clock change (Pacific/Apia, 2011-12-30) has no
-      // instant of its own: its first instant reads as the next date.
-      if (!localDateOccurs(date, timeZone)) continue
-      const key = date.toString()
-      days.push({ date, key, entries: byDay.get(key) ?? [] })
-    }
-  }
-
-  return {
-    validRange,
-    startMs,
-    endMs,
-    rangeMinutes: validRange ? (endMs - startMs) / MINUTE : 0,
-    entries,
-    entryById,
-    days,
-    clockChanges: validRange ? findClockChanges(startMs, endMs, timeZone) : [],
-    problems: { duplicateIds, invertedIds },
-  }
-}
-
-/**
- * Titles of the other shown events that `moved` would overlap at a proposed
- * interval, in display order. The relation gets `moved` as supplied, with its
- * authoritative times (spec "Drafts and drag previews").
- */
-export function overlapsWith<TEvent extends SchedulerEvent>(
-  layout: SchedulerLayout<TEvent>,
-  moved: TEvent,
-  startMs: number,
-  endMs: number,
-  counts: SchedulerOverlapPredicate<TEvent> = everyPair,
-): string[] {
-  const titles: string[] = []
-  for (const entry of layout.entries) {
-    if (
-      entry.id !== moved.id &&
-      intervalsOverlap(startMs, endMs, entry.startMs, entry.endMs) &&
-      counts(moved, entry.event)
-    ) {
-      titles.push(entry.event.title)
-    }
-  }
-  return titles
 }
 
 /**
@@ -1210,32 +787,6 @@ export function snapDragStart(
 }
 
 // ---- Requests and outcomes ---------------------------------------------------------------
-
-/**
- * The request for moving an event to a new start: both intervals in the
- * display zone, `proposed.end` the new start plus the authoritative elapsed
- * duration in milliseconds (spec "Requests").
- */
-export function buildRequest(
-  event: SchedulerEvent,
-  proposedStart: ZonedDateTime,
-  timeZone: string,
-): {
-  eventId: SchedulerEventId
-  original: SchedulerInterval
-  proposed: SchedulerInterval
-} {
-  const duration = instantMs(event.end) - instantMs(event.start)
-  const start = inZone(proposedStart, timeZone)
-  return {
-    eventId: event.id,
-    original: {
-      start: inZone(event.start, timeZone),
-      end: inZone(event.end, timeZone),
-    },
-    proposed: { start, end: start.add({ milliseconds: duration }) },
-  }
-}
 
 export function isSchedulerOutcome(value: unknown): value is SchedulerOutcome {
   if (typeof value !== 'object' || value === null) return false

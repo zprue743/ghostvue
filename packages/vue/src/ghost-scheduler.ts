@@ -1,9 +1,14 @@
 import type {
-  CalendarDate,
-  CalendarDateTime,
-  Time,
-  ZonedDateTime,
-} from '@internationalized/date'
+  SchedulerClockChange,
+  SchedulerEvent,
+  SchedulerEventId,
+  SchedulerInterval,
+  SchedulerOutcome,
+  SchedulerOverlapPredicate,
+  SchedulerRequest,
+  SchedulerSkippedTime,
+} from '@ghostvue/core/scheduler'
+import type { CalendarDate, Time, ZonedDateTime } from '@internationalized/date'
 
 import type { GhostPortalTarget } from './ghost-portal'
 
@@ -11,72 +16,19 @@ import type { GhostPortalTarget } from './ghost-portal'
  * Public GhostScheduler contracts (docs/components/scheduler-spec.md, "Types
  * (exact contracts)"). Every time is a `ZonedDateTime` instant compared with
  * `compare()`, never by its fields, and shown in one app-selected display
- * zone. Typed times are `Time` values.
+ * zone. Typed times are `Time` values. The records, requests and clock changes
+ * live in `@ghostvue/core/scheduler`, so a server can use them.
  */
-
-/** Stable event identity. Never an array index or DOM position. */
-export type SchedulerEventId = string
-
-/**
- * A start and an end instant. `end` is exclusive and must be after `start`.
- * The values may carry any time zone; the scheduler compares them as
- * instants and converts them to the display zone only for layout and text.
- */
-export interface SchedulerInterval {
-  readonly start: ZonedDateTime
-  readonly end: ZonedDateTime
-}
-
-/**
- * The fields the scheduler reads from an event. Application records extend
- * this type; the scheduler passes the whole record to slots unchanged.
- */
-export interface SchedulerEvent extends SchedulerInterval {
-  /** Unique, stable ID. Identity for focus, selection, gestures and outcomes. */
-  readonly id: SchedulerEventId
-  /** Plain text. Event name, row name and announcement subject. */
-  readonly title: string
-  /** Whether Reschedule and dragging are offered. @default false */
-  readonly editable?: boolean
-}
-
-/**
- * The single request made for a confirmed, changed move. Both intervals are
- * expressed in the display time zone at the moment of the request, so each
- * `ZonedDateTime` names one instant and its offset unambiguously.
- * `proposed` always has the same elapsed duration as `original`.
- */
-export interface SchedulerRequest {
-  readonly eventId: SchedulerEventId
-  /** The event's authoritative times when the request was made. */
-  readonly original: SchedulerInterval
-  readonly proposed: SchedulerInterval
-}
-
-/** The application's answer to one request. */
-export type SchedulerOutcome =
-  | { readonly status: 'accepted' }
-  | {
-      readonly status: 'rejected'
-      /** Complete, localized sentence. Shown visibly and announced. */
-      readonly message: string
-    }
-
-/**
- * Whether two shown events whose times intersect count as overlapping.
- * Called only for pairs whose intervals intersect; return `false` to say
- * that the pair does not overlap, for example because the events belong to
- * different resources. Must be pure, synchronous and symmetric, and should
- * decide from fields other than the times.
- *
- * Timeline lanes follow the same answers. Two events that share time and do
- * not count as overlapping can get the same lane, so the timeline draws one
- * over the other until application CSS, keyed by `eventAttrs`, places them
- * apart.
- */
-export type SchedulerOverlapPredicate<
-  TEvent extends SchedulerEvent = SchedulerEvent,
-> = (a: TEvent, b: TEvent) => boolean
+export type {
+  SchedulerClockChange,
+  SchedulerEvent,
+  SchedulerEventId,
+  SchedulerInterval,
+  SchedulerOutcome,
+  SchedulerOverlapPredicate,
+  SchedulerRequest,
+  SchedulerSkippedTime,
+} from '@ghostvue/core/scheduler'
 
 /**
  * Attributes for an event's root element: the timeline row and the agenda
@@ -343,52 +295,6 @@ export interface SchedulerMessages {
   changedElsewhere: (event: SchedulerEvent, format: SchedulerFormat) => string
   /** "Review the new start and save again." */
   reviewDraft: string
-}
-
-/** A clock change inside the visible range, in the display zone. */
-export interface SchedulerClockChange {
-  /** The first instant with the new offset. */
-  readonly at: ZonedDateTime
-  /** The local date of `at` under the new offset. */
-  readonly date: CalendarDate
-  /**
-   * The local date of `localBefore`, which differs from `date` when the
-   * change happens at midnight: in `America/Santiago` on 2027-04-03 the
-   * clock goes from 12:00 AM on April 4 back to 11:00 PM on April 3.
-   */
-  readonly dateBefore: CalendarDate
-  /** Offset before the change in milliseconds, as `ZonedDateTime.offset`. */
-  readonly offsetBefore: number
-  /** Offset after the change in milliseconds, as `ZonedDateTime.offset`. */
-  readonly offsetAfter: number
-  /**
-   * The wall reading of `at` under the old offset: 2:00 AM for both Chicago
-   * changes. The clock-change text names this time.
-   */
-  readonly localBefore: Time
-  /**
-   * The wall reading of `at` under the new offset: 3:00 AM for the Chicago
-   * spring change, 1:00 AM for the fall change.
-   */
-  readonly localAfter: Time
-  readonly direction: 'forward' | 'back'
-}
-
-/** A typed local date and time that falls in a forward clock change. */
-export interface SchedulerSkippedTime {
-  readonly date: CalendarDate
-  readonly typed: Time
-  /**
-   * The gap's first reading with its date, from the clock change whose gap
-   * contains the typed date and time (`dateBefore` + `localBefore`).
-   * Readings from `gapStart` up to, not including, `gapEnd` do not occur:
-   * 2027-03-14 2:00 AM to 3:00 AM in Chicago; 2:00 AM to 2:30 AM in
-   * `Australia/Lord_Howe`; 2011-12-30 12:00 AM to 2011-12-31 12:00 AM in
-   * `Pacific/Apia`, where the whole date was skipped.
-   */
-  readonly gapStart: CalendarDateTime
-  /** The first reading after the gap (`date` + `localAfter`). */
-  readonly gapEnd: CalendarDateTime
 }
 
 /** Methods available from a template ref to {@link GhostScheduler}. */
