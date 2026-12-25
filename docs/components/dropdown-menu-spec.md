@@ -349,8 +349,9 @@ activate items, or close the menu. This lives in `useGhostMenuCollection` and
   absent on a radio item. Disabled items carry `data-disabled`; radio items carry
   `data-value`.
 - Themed CSS under `@layer ghostvue-theme` uses `--ghost-elevation-3-*`, radius,
-  spacing, interactive hover (`--ghost-elevation-2-bg`), focus ring tokens, and
-  `forced-colors` overrides.
+  spacing, focus ring tokens, and `forced-colors` overrides. A hovered item is
+  tinted with the text color at `--ghost-state-layer-hover`, as in Tabs, because
+  `--ghost-elevation-2-bg` and the panel are both white in light mode.
 
 ## Environment behavior
 

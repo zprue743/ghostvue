@@ -65,14 +65,30 @@
   }
 
   :where(
-    .ghost-theme .ghost-tree-item > .ghost-tree-trigger:hover,
-    .ghost-themed-scope .ghost-tree-item > .ghost-tree-trigger:hover,
-    .ghost-tree-trigger[data-themed]:hover,
-    .ghost-theme .ghost-tree-item:not(:has(> .ghost-tree-trigger)):hover,
-    .ghost-themed-scope .ghost-tree-item:not(:has(> .ghost-tree-trigger)):hover,
-    .ghost-tree-item[data-themed]:not(:has(> .ghost-tree-trigger)):hover
+    .ghost-theme
+      .ghost-tree-item
+      > .ghost-tree-trigger:hover:not([data-disabled]),
+    .ghost-themed-scope
+      .ghost-tree-item
+      > .ghost-tree-trigger:hover:not([data-disabled]),
+    .ghost-tree-trigger[data-themed]:hover:not([data-disabled]),
+    .ghost-theme
+      .ghost-tree-item:not(:has(> .ghost-tree-trigger)):hover:not(
+        [data-disabled]
+      ),
+    .ghost-themed-scope
+      .ghost-tree-item:not(:has(> .ghost-tree-trigger)):hover:not(
+        [data-disabled]
+      ),
+    .ghost-tree-item[data-themed]:not(:has(> .ghost-tree-trigger)):hover:not(
+        [data-disabled]
+      )
   ) {
-    background-color: var(--ghost-elevation-2-bg);
+    background-color: color-mix(
+      in oklab,
+      var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
+      transparent
+    );
   }
 
   :where(
