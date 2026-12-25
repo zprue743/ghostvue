@@ -19,6 +19,8 @@ import {
   type GhostCollapsibleTriggerExposed,
 } from './ghost-collapsible'
 import type { GhostAsAttributes } from './ghost-host-attributes'
+import { invokeAttrHandler } from './invoke-attr-handler'
+import { createRegistrationOwner } from './registration-owner'
 
 defineOptions({
   inheritAttrs: false,
@@ -71,6 +73,8 @@ const triggerId = computed(() => {
     : context.defaultTriggerId.value
 })
 
+const owner = createRegistrationOwner(context)
+owner.claim('trigger')
 context.setTriggerRegistered(true)
 
 watch(
@@ -82,8 +86,11 @@ watch(
 )
 
 onUnmounted(() => {
-  context.setTriggerId(null)
-  context.setTriggerRegistered(false)
+  // A replacement trigger may already have registered.
+  if (owner.release('trigger')) {
+    context.setTriggerId(null)
+    context.setTriggerRegistered(false)
+  }
 })
 
 const triggerAttrs = computed(() => {
@@ -133,18 +140,6 @@ const triggerAttrs = computed(() => {
 
   return base
 })
-
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
 
 function handleClick(event: MouseEvent): void {
   if (isInteractionDisabled.value) {

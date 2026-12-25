@@ -41,6 +41,8 @@ import {
   type GhostPortalRaiser,
   type GhostPortalTarget,
 } from './ghost-portal'
+import { invokeAttrHandler } from './invoke-attr-handler'
+import { createRegistrationOwner } from './registration-owner'
 import { useControllableState } from './use-controllable-state'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFocusScope } from './use-focus-scope'
@@ -306,18 +308,6 @@ export function createDialogPartExposed(
 }
 
 type ExtraAttrs = () => Record<string, unknown>
-
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
 
 /** Props shared by button-like parts (Trigger and Close). */
 interface DialogButtonPartProps {
@@ -630,6 +620,8 @@ export function useDialogLabelPart(
       : defaultId.value
   })
 
+  const owner = createRegistrationOwner(context)
+  owner.claim(kind)
   setRegistered(true)
 
   watch(
@@ -641,8 +633,11 @@ export function useDialogLabelPart(
   )
 
   onUnmounted(() => {
-    setId(null)
-    setRegistered(false)
+    // A replacement part may already have registered.
+    if (owner.release(kind)) {
+      setId(null)
+      setRegistered(false)
+    }
   })
 
   const labelAttrs = computed(() => {
@@ -862,7 +857,10 @@ export function useDialogContentPart(
     if (activationDeferred && isRestorableTarget(openerAtOpen)) {
       return openerAtOpen
     }
-    return null
+    // The opener is gone when the app replaced the trigger meanwhile.
+    return openerAtOpen?.isConnected === false
+      ? context.triggerElement.value
+      : null
   }
 
   watch(

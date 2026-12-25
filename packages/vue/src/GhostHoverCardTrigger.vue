@@ -21,6 +21,7 @@ import {
   type GhostHoverCardTriggerExposed,
 } from './ghost-hover-card'
 import { isNativeLinkHost, isRenderedLink } from './hover-trigger-host'
+import { invokeAttrHandler } from './invoke-attr-handler'
 import type { GhostSharedTrigger } from './shared-hover-triggers'
 import { useGhostId } from './use-ghost-id'
 
@@ -127,7 +128,7 @@ if (shared) {
 
   onUnmounted(() => {
     context.setTriggerElement(null)
-    context.setTriggerId(null)
+    // Also forgets the id, unless a replacement trigger has registered.
     context.setTriggerRegistered(false)
   })
 }
@@ -206,18 +207,6 @@ const triggerAttrs = computed(() => {
 
   return base
 })
-
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
 
 // Input of the last press on the trigger. Not reactive: only `focusin` reads it.
 let lastPressType = ''

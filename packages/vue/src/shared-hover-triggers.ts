@@ -500,8 +500,10 @@ export function useSharedHoverTriggers(
         plainId.value = id
       },
       setTriggerRegistered(registered) {
-        plainRegistered.value = registered
         plainCount += registered ? 1 : -1
+        // Counted, because a replacement registers before the old one leaves.
+        plainRegistered.value = plainCount > 0
+        if (plainCount === 0) plainId.value = null
         checkTriggerValues()
       },
     },

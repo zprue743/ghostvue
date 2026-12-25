@@ -243,6 +243,7 @@ const isPositioned = computed(
 )
 
 const focusTarget = shallowRef<HTMLElement | null>(null)
+let opener: Element | null = null
 watch(
   [() => context.isOpen.value, contentElement, isPositioned],
   ([open, el, positioned]) => {
@@ -251,6 +252,7 @@ watch(
       return
     }
     if (positioned && focusTarget.value !== el) {
+      opener = document.activeElement
       focusTarget.value = el
     }
   },
@@ -261,6 +263,9 @@ useFocusScope(focusTarget, {
   trapped: false,
   autoFocus: () => !context.openedAtMount.value,
   restoreFocus: shouldRestoreFocus,
+  // Reached with the opener gone when the app replaced the trigger meanwhile.
+  returnFocus: () =>
+    opener?.isConnected ? null : context.triggerElement.value,
 })
 
 const hasExplicitLabel = computed(

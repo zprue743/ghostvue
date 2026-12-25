@@ -222,6 +222,8 @@ Follows
   but stays focusable, so it stays in the sequence.
 - **Home / End:** focus the first / last direct trigger, with the same
   skipping rule.
+- Arrow, Home and End keys pressed with Alt, Control or Meta are left to the
+  browser and the system.
 - The root handles these keys only when the event target is one of its own
   direct triggers, so arrows inside panel content are untouched.
 - Every header trigger remains in the sequential tab order.
