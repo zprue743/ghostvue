@@ -137,7 +137,11 @@ export interface GhostContextMenuContentProps {
   shift?: boolean | GhostContextMenuShiftOptions
   strategy?: GhostContextMenuStrategy
   portal?: boolean
-  portalTo?: GhostPortalTarget
+  /**
+   * Teleport target when `portal` is `true`. When not set, the nearest
+   * `GhostConfigProvider` decides, then `'body'`.
+   */
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostContextMenuItem}. */

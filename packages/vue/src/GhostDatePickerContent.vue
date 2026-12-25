@@ -42,8 +42,11 @@ const props = withDefaults(
       strategy?: GhostPopoverStrategy
       /** Teleport through `GhostPortal` when `true`; render inline when `false`. */
       portal?: boolean
-      /** Teleport target when `portal` is `true`. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
       /** Accessible name of the built-in Close control. */
       closeLabel?: string
       /** Polite instruction announced after the first range activation. */
@@ -57,7 +60,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
     closeLabel: 'Close date picker',
     endDateInstruction: 'Choose an end date',
   },

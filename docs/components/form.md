@@ -42,8 +42,8 @@ Map server validation errors back to fields with `setFieldErrors`, or to a
 [`GhostInlineAlert`](./inline-alert.md) with `setFormErrors`. Both helpers come
 with the submit event and are also on the [template ref](#template-ref). The
 submit event's `setFieldErrors` does nothing once the user has changed that
-field, or moved or removed its list row, since submitting, so a slow response
-never marks the new value as wrong.
+field, or removed its list row, since submitting, so a slow response never marks
+the new value as wrong. If the row only moved, the error goes to its new place.
 
 An error you set on a field stays until a check runs after that field has changed,
 so correcting the name does not hide "This email is taken". An error on the form stays
@@ -63,6 +63,19 @@ A [date picker](/components/date-picker#use-with-ghostform) in a named field
 adds its own errors to that field, such as a rejected range or an uncommitted
 draft. They block submit and appear in `fieldErrors` and `issues`, but the
 picker owns them, so `clearErrors` and `setFieldErrors` leave them in place.
+
+### Lists
+
+Change a list with ordinary array methods, such as `push`, `splice` or a sort. Errors,
+touched state and focus belong to the row object, not to its position, so they
+follow a row that moves and go with a row that is removed.
+
+- Give each row a stable `:key`, such as an ID in the row. With the index as the key,
+  Vue keeps the elements in place and changes their content, so focus stays at the
+  position.
+- Keep the same row objects. If you replace the rows with copies, or the list holds
+  plain strings or numbers, the form cannot recognize a row, and its state stays at
+  the position.
 
 ## What choice controls submit {#native-form-entries}
 

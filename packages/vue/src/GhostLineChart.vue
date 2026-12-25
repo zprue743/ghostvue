@@ -3,10 +3,18 @@
   lang="ts"
   generic="TSeries extends LineChartSeries, TPoint extends LineChartPoint"
 >
-import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
+import {
+  computed,
+  onMounted,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type CSSProperties,
+} from 'vue'
 
 import { asMeasured, percent, slotKey, type ChartIndex } from './chart-model'
 import { logGhostCode } from './dev-codes'
+import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostLineChartEmits,
   GhostLineChartProps,
@@ -34,8 +42,11 @@ import {
   inspectAt,
   isOpenMarker,
   isValidDomain,
+  keepReferenceBands,
   keepReferenceLines,
   layoutReferenceLines,
+  layoutReferencePoints,
+  linePath,
   markerPath,
   observationAt,
   pathData,
@@ -57,6 +68,7 @@ import {
   useChartValuesTable,
   warnAboutChartData,
 } from './use-chart-interaction'
+import { useChartLegend } from './use-chart-legend'
 import { useGhostId } from './use-ghost-id'
 
 /*
@@ -84,9 +96,13 @@ const props = withDefaults(
     yLabel: undefined,
     yDomain: undefined,
     pointPosition: undefined,
+    curve: 'linear',
+    area: false,
     referenceLines: () => [],
+    referenceBands: () => [],
+    referencePoints: () => [],
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
     activatable: false,
     openedPoint: undefined,
@@ -95,9 +111,15 @@ const props = withDefaults(
     valuesTable: 'toggle',
     valuesTableOpen: undefined,
     initialSize: () => ({ width: 640, height: 320 }),
+    interactiveLegend: false,
+    hiddenSeries: undefined,
+    defaultHiddenSeries: () => [],
+    linkedPoint: undefined,
     messages: undefined,
   },
 )
+
+const configMessages = useConfigMessages('lineChart', () => props.messages)
 
 const emit = defineEmits<GhostLineChartEmits<TSeries, TPoint>>()
 
@@ -111,30 +133,64 @@ const plotRef = useTemplateRef<HTMLElement>('plot')
 const gridRef = useTemplateRef<HTMLElement>('grid')
 const readoutRef = useTemplateRef<HTMLElement>('readout')
 const emptyRef = useTemplateRef<HTMLElement>('empty')
+const toggleRef = useTemplateRef<HTMLElement>('toggle')
 const rootRef = useTemplateRef<HTMLElement>('root')
 const bandRef = useTemplateRef<HTMLElement>('band')
 
-const text = computed(() => resolveLineChartMessages(props.messages))
+const text = computed(() => resolveLineChartMessages(configMessages.value))
 
 // ---- Data ------------------------------------------------------------------------------
 
-const index = computed<ChartIndex<TSeries, TPoint>>(() =>
+const fullIndex = computed<ChartIndex<TSeries, TPoint>>(() =>
   indexLineChart<TSeries, TPoint>(props.series, props.points),
 )
 const isEmpty = computed(
-  () => index.value.series.length === 0 || index.value.points.length === 0,
+  () =>
+    fullIndex.value.series.length === 0 || fullIndex.value.points.length === 0,
+)
+const {
+  index,
+  hiddenSeries: hiddenEntries,
+  allHidden,
+  dimmed,
+  itemAttributes,
+  toolbarListeners,
+} = useChartLegend<TSeries, TPoint>({
+  all: fullIndex,
+  interactive: () => props.interactiveLegend,
+  hidden: () => props.hiddenSeries,
+  defaultHidden: props.defaultHiddenSeries,
+  onChange: (hidden) => {
+    emit('update:hiddenSeries', hidden)
+  },
+  dir: () => dir.value,
+})
+/* Shown in place of the grid, and announced when focus goes there. */
+const emptyText = computed(() =>
+  allHidden.value ? text.value.allHidden : text.value.empty,
 )
 
 /* Apart from the layout, so a resize does not call the application again. */
 const placement = computed(() =>
   props.pointPosition
-    ? pointRatios(index.value.points, props.pointPosition)
+    ? pointRatios(fullIndex.value.points, props.pointPosition)
     : {},
 )
 
 const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
 
 const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
+const referenceBands = computed(() => keepReferenceBands(props.referenceBands))
+const referencePoints = computed(() => {
+  const { points, pointPosition } = index.value
+  return props.referencePoints.flatMap((mark) => {
+    const pointIndex = pointPosition.get(mark.pointKey) ?? -1
+    const point = points[pointIndex]
+    return point && mark.label.trim() !== ''
+      ? [{ mark, label: mark.label, point, pointIndex }]
+      : []
+  })
+})
 
 // ---- Size, geometry and direction ------------------------------------------------------
 
@@ -170,12 +226,13 @@ const frame = computed(() => {
     0,
     height - withTitles.readoutBandHeight - withTitles.xAxisHeight,
   )
-  const scale = computeYScale(
-    index.value.values,
-    props.yDomain,
-    regionHeight,
-    referenceLines.value,
-  )
+  const scale = computeYScale(index.value.values, props.yDomain, regionHeight, [
+    ...referenceLines.value,
+    ...referenceBands.value.flatMap(({ from, to }) => [
+      { value: from },
+      { value: to },
+    ]),
+  ])
   const layout = createFrame({
     width,
     height,
@@ -216,7 +273,10 @@ interface CellModel {
 interface RowModel {
   readonly key: string
   readonly series: TSeries
+  /** Position in the full list, which decides the cues. */
   readonly seriesIndex: number
+  /** Position among the shown series, as in `index`. */
+  readonly rowIndex: number
   readonly marker: LineChartMarker
   readonly dash: LineChartDash
   readonly cells: readonly CellModel[]
@@ -228,13 +288,14 @@ const rows = computed<RowModel[]>(() => {
   const { region } = layout
   const centers = markers.value
   const messages = text.value
-  return idx.series.map((series, seriesIndex) => {
+  return idx.series.map((series, rowIndex) => {
+    const seriesIndex = fullIndex.value.seriesPosition.get(series.key) ?? 0
     const cues = seriesCues(series, seriesIndex)
     const cells = idx.points.map((point, pointIndex): CellModel => {
-      const observation = observationAt(idx, seriesIndex, pointIndex)
+      const observation = observationAt(idx, rowIndex, pointIndex)
       const measured = asMeasured(observation)
       const valueText = measured ? formatMeasured(measured) : messages.noData
-      const center = centers[seriesIndex]?.[pointIndex]
+      const center = centers[rowIndex]?.[pointIndex]
       const box = center
         ? {
             left: center.x - MARKER_BOX / 2,
@@ -266,6 +327,7 @@ const rows = computed<RowModel[]>(() => {
       key: series.key,
       series,
       seriesIndex,
+      rowIndex,
       marker: cues.marker,
       dash: cues.dash,
       cells,
@@ -278,25 +340,60 @@ const anyActivatable = computed(() =>
 )
 
 /* The drawing is aria-hidden, so this is the only text the lines have. */
-const referenceText = computed(() => {
+const referenceTexts = computed(() => {
+  const messages = text.value
   const lines = referenceLines.value.map((line) => ({
     line,
     valueText: formatNumber(line.value),
   }))
-  return lines.length > 0 && text.value.referenceLineSummary(lines)
+  const bands = referenceBands.value.map((band) => ({
+    band,
+    fromText: formatNumber(band.from),
+    toText: formatNumber(band.to),
+  }))
+  const marks = referencePoints.value
+  return [
+    lines.length > 0 && {
+      part: 'lines',
+      text: messages.referenceLineSummary(lines),
+    },
+    bands.length > 0 && {
+      part: 'bands',
+      text: messages.referenceBandSummary(bands),
+    },
+    marks.length > 0 && {
+      part: 'points',
+      text: messages.referencePointSummary(marks),
+    },
+  ].filter((entry) => entry !== false)
 })
 
 const summaryText = computed(() =>
   [
-    text.value.summary({
-      series: index.value.series,
-      points: index.value.points,
-    }),
-    anyActivatable.value && text.value.activateHint,
-    referenceText.value,
+    // With every series hidden, the text in place of the grid says so.
+    ...(allHidden.value
+      ? []
+      : [
+          text.value.summary({
+            series: index.value.series,
+            points: index.value.points,
+          }),
+          anyActivatable.value && text.value.activateHint,
+          ...referenceTexts.value.map((entry) => entry.text),
+        ]),
+    hiddenEntries.value.length > 0 &&
+      text.value.hiddenSummary(hiddenEntries.value),
   ]
     .filter(Boolean)
     .join(' '),
+)
+
+const legend = computed(() =>
+  fullIndex.value.series.map((series, seriesIndex) => ({
+    ...seriesCues(series, seriesIndex),
+    series,
+    seriesIndex,
+  })),
 )
 
 const openedKey = computed(() =>
@@ -306,6 +403,25 @@ const openedKey = computed(() =>
 )
 
 // ---- Drawing ---------------------------------------------------------------------------
+
+/* Widths of the drawn labels of the marked points, which decide their side and
+ * line. Empty on the server and in the first render. */
+const markWidths = shallowRef<readonly number[]>([])
+
+function measureMarks(): void {
+  const labels =
+    plotRef.value?.querySelectorAll<SVGTextElement>(
+      '[data-part="reference-point-label"]',
+    ) ?? []
+  const widths = Array.from(labels, (label) =>
+    // Not in a test DOM. Unlike a box on the page, free of any transform.
+    'getComputedTextLength' in label ? label.getComputedTextLength() : 0,
+  )
+  if (String(widths) !== String(markWidths.value)) markWidths.value = widths
+}
+
+onMounted(measureMarks)
+watch([referencePoints, size, geometry], measureMarks, { flush: 'post' })
 
 const drawing = computed(() => {
   const { layout, scale } = frame.value
@@ -333,25 +449,30 @@ const drawing = computed(() => {
   })
 
   const [low, high] = scale.domain
-  const baselineValue = low <= 0 && high >= 0 ? 0 : low
+  const hasZero = low <= 0 && high >= 0
+  const baselineY = px(layout.y(hasZero ? 0 : low).y)
 
   const series = rows.value.map((row) => {
-    const runs = seriesRuns(idx.values[row.seriesIndex] ?? [])
-    const lines = runs
-      .filter((run) => run.length > 1)
-      .map((run) =>
-        pathData(
-          ...run.flatMap((pointIndex, i) => {
-            const center = centers[row.seriesIndex]?.[pointIndex]
-            return center ? [i === 0 ? 'M' : 'L', center.x, center.y] : []
-          }),
-        ),
+    const runs = seriesRuns(idx.values[row.rowIndex] ?? [])
+    const lines: string[] = []
+    const areas: string[] = []
+    for (const run of runs) {
+      const ends = run.flatMap(
+        (pointIndex) => centers[row.rowIndex]?.[pointIndex] ?? [],
       )
+      const [first, second] = ends
+      if (!first || !second) continue
+      const line = linePath(ends, props.curve === 'step')
+      lines.push(line)
+      // The line already ends at the last point: down to zero, and back.
+      if (props.area && hasZero)
+        areas.push(`${line} ${pathData('V', baselineY, 'H', first.x, 'Z')}`)
+    }
     const isolated = new Set(
       runs.filter((run) => run.length === 1).map((run) => run[0]),
     )
     const points = row.cells.flatMap((cell, pointIndex) => {
-      const center = centers[row.seriesIndex]?.[pointIndex]
+      const center = centers[row.rowIndex]?.[pointIndex]
       if (!center) return []
       return [
         {
@@ -368,13 +489,14 @@ const drawing = computed(() => {
       dashArray: DASH_ARRAY[row.dash],
       open: isOpenMarker(row.marker),
       lines,
+      areas,
       points,
     }
   })
 
   const labelInputs = showDirectLabels.value
     ? rows.value.flatMap((row) => {
-        const rowCenters = centers[row.seriesIndex] ?? []
+        const rowCenters = centers[row.rowIndex] ?? []
         for (let p = rowCenters.length - 1; p >= 0; p--) {
           const center = rowCenters[p]
           if (center) return [{ ...row, x: center.x, y: center.y }]
@@ -382,6 +504,13 @@ const drawing = computed(() => {
         return []
       })
     : []
+  const references = layoutReferenceLines(
+    referenceLines.value,
+    scale,
+    layout,
+    referenceBands.value,
+  )
+
   const placed = placeDirectLabels(
     labelInputs,
     DIRECT_LABEL_LINE_HEIGHT,
@@ -404,7 +533,7 @@ const drawing = computed(() => {
     yTicks,
     xTickY: px(regionBottom + 16),
     xTicks,
-    baselineY: px(layout.y(baselineValue).y),
+    baselineY,
     yTitle: props.yLabel
       ? {
           x: px(rtl ? layout.width - 10 : 10),
@@ -419,7 +548,15 @@ const drawing = computed(() => {
         }
       : undefined,
     labelAnchor: rtl ? 'end' : 'start',
-    references: layoutReferenceLines(referenceLines.value, scale, layout),
+    references: references.filter(({ band }) => !band),
+    bands: references.flatMap(({ band, ...rest }) =>
+      band ? [{ ...rest, ...band }] : [],
+    ),
+    marks: layoutReferencePoints(
+      referencePoints.value,
+      markWidths.value,
+      layout,
+    ),
     referenceLabelX: px(
       rtl
         ? regionRight - REFERENCE_LABEL_GAP
@@ -478,6 +615,7 @@ const {
     grid: gridRef,
     readout: readoutRef,
     empty: emptyRef,
+    tableToggle: toggleRef,
   },
   layoutSize: () => frame.value.layout,
   inspectAt: (x, y) => inspectAt(frame.value.layout, markers.value, x, y),
@@ -491,9 +629,13 @@ const {
     }
   },
   isActivatable,
-  messages: () => text.value,
+  messages: () => ({ ...text.value, empty: emptyText.value }),
   onActivate: (activation) => {
     emit('activate', activation)
+  },
+  linkedPoint: () => props.linkedPoint,
+  onInspect: (ref) => {
+    emit('inspect', ref)
   },
   // The readout band sits directly above the grid, so a pointer can move onto it.
   keepsInspection: (target) =>
@@ -514,6 +656,7 @@ const readout = computed(() => {
     const cell = row.cells[slot.pointIndex]
     return {
       series: row.series,
+      seriesIndex: row.seriesIndex,
       value: cell?.observation.value,
       text: cell?.valueText ?? text.value.noData,
       marker: row.marker,
@@ -586,6 +729,16 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    [() => props.area, () => props.yDomain],
+    ([area, domain]) => {
+      if (!area || !isValidDomain(domain)) return
+      const [low, high] = domain
+      if (low > 0 || high < 0)
+        logGhostCode('GHOST120', { low: String(low), high: String(high) })
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.referenceLines,
     (lines) => {
       lines.forEach((line, position) => {
@@ -595,6 +748,39 @@ if (process.env.NODE_ENV !== 'production') {
           problem: Number.isFinite(line.value)
             ? 'an empty label'
             : `a value that is not a finite number (${String(line.value)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    () => props.referenceBands,
+    (bands) => {
+      bands.forEach((band, position) => {
+        if (keepReferenceBands([band]).length > 0) return
+        logGhostCode('GHOST121', {
+          prop: 'referenceBands',
+          position: String(position),
+          problem: isValidDomain([band.from, band.to])
+            ? 'an empty label'
+            : `ends that are not two finite numbers in order (from ${String(band.from)} to ${String(band.to)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    [() => props.referencePoints, index],
+    ([marks, { pointPosition }]) => {
+      marks.forEach((mark, position) => {
+        const known = pointPosition.has(mark.pointKey)
+        if (known && mark.label.trim() !== '') return
+        logGhostCode('GHOST121', {
+          prop: 'referencePoints',
+          position: String(position),
+          problem: known
+            ? 'an empty label'
+            : `the unknown point key "${mark.pointKey}"`,
         })
       })
     },
@@ -633,10 +819,18 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
     :data-dir="dir"
   >
     <template v-if="!isEmpty">
-      <ul data-part="legend" :aria-label="text.legendLabel">
-        <li
-          v-for="row in rows"
-          :key="row.key"
+      <component
+        :is="interactiveLegend ? 'div' : 'ul'"
+        :role="interactiveLegend ? 'toolbar' : undefined"
+        data-part="legend"
+        :aria-label="text.legendLabel"
+        v-on="interactiveLegend ? toolbarListeners : {}"
+      >
+        <component
+          :is="interactiveLegend ? 'button' : 'li'"
+          v-for="row in legend"
+          :key="row.series.key"
+          v-bind="itemAttributes(row.series)"
           data-part="legend-item"
           :data-series-index="row.seriesIndex"
           :data-marker="row.marker"
@@ -667,12 +861,15 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             />
           </svg>
           <span>{{ row.series.label }}</span>
-        </li>
-      </ul>
+        </component>
+      </component>
       <GhostVisuallyHidden :id="summaryId" as="div" data-part="summary">
         {{ summaryText }}
       </GhostVisuallyHidden>
-      <div ref="plot" data-part="plot" style="position: relative">
+      <div v-if="allHidden" ref="empty" data-part="all-hidden" tabindex="-1">
+        {{ emptyText }}
+      </div>
+      <div v-else ref="plot" data-part="plot" style="position: relative">
         <svg
           data-part="drawing"
           aria-hidden="true"
@@ -753,6 +950,53 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             :y2="drawing.baselineY"
             stroke="currentColor"
           />
+          <template v-for="band in drawing.bands" :key="band.index">
+            <g data-part="reference-band" :data-reference-index="band.index">
+              <rect
+                :x="drawing.region.left"
+                :y="band.y"
+                :width="drawing.region.width"
+                :height="band.height"
+                fill="currentColor"
+                fill-opacity="0.08"
+              />
+              <!-- They show the band where a faint fill does not. -->
+              <line
+                v-for="end in band.ends"
+                :key="end"
+                :x1="drawing.region.left"
+                :x2="drawing.regionRight"
+                :y1="end"
+                :y2="end"
+                stroke="currentColor"
+                stroke-width="1"
+              />
+            </g>
+            <text
+              data-part="reference-band-label"
+              :data-reference-index="band.index"
+              :x="drawing.referenceLabelX"
+              :y="px(band.labelY)"
+              :text-anchor="drawing.labelAnchor"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ band.label }}
+            </text>
+          </template>
+          <!-- Before every line, so no fill covers another series. -->
+          <template v-for="entry in drawing.series" :key="entry.key">
+            <path
+              v-for="(d, runIndex) in entry.areas"
+              :key="runIndex"
+              data-part="area"
+              :data-dimmed="dimmed(entry.key)"
+              :data-series-index="entry.seriesIndex"
+              :d="d"
+              fill="currentColor"
+              fill-opacity="0.15"
+            />
+          </template>
           <template
             v-for="reference in drawing.references"
             :key="reference.index"
@@ -780,10 +1024,35 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               {{ reference.label }}
             </text>
           </template>
+          <template v-for="(mark, markIndex) in drawing.marks" :key="markIndex">
+            <line
+              data-part="reference-point"
+              :data-reference-index="markIndex"
+              :x1="mark.x"
+              :x2="mark.x"
+              :y1="drawing.region.top"
+              :y2="drawing.regionBottom"
+              stroke="currentColor"
+              stroke-width="1"
+              stroke-dasharray="2 4"
+            />
+            <text
+              data-part="reference-point-label"
+              :data-reference-index="markIndex"
+              :x="px(mark.labelX)"
+              :y="px(mark.labelY)"
+              :text-anchor="mark.anchor"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ mark.label }}
+            </text>
+          </template>
           <g
             v-for="entry in drawing.series"
             :key="entry.key"
             data-part="series"
+            :data-dimmed="dimmed(entry.key)"
             :data-series-index="entry.seriesIndex"
             :data-marker="entry.marker"
             :data-dash="entry.dash"
@@ -827,6 +1096,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             v-for="directLabel in drawing.directLabels"
             :key="directLabel.key"
             data-part="direct-label"
+            :data-dimmed="dimmed(directLabel.key)"
             :data-series-index="directLabel.seriesIndex"
             :data-marker="directLabel.marker"
             :data-dash="directLabel.dash"
@@ -861,10 +1131,10 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             >
               <div data-part="readout-heading">{{ readout.point.label }}</div>
               <div
-                v-for="(row, seriesIndex) in readout.rows"
+                v-for="row in readout.rows"
                 :key="row.series.key"
                 data-part="readout-row"
-                :data-series-index="seriesIndex"
+                :data-series-index="row.seriesIndex"
                 :data-marker="row.marker"
                 :data-dash="row.dash"
               >
@@ -891,7 +1161,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             :key="row.key"
             role="row"
             data-part="row"
-            :aria-rowindex="row.seriesIndex + 1"
+            :aria-rowindex="row.rowIndex + 1"
             :aria-label="row.series.label"
             :data-series-index="row.seriesIndex"
           >
@@ -921,7 +1191,8 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
         </div>
       </div>
       <button
-        v-if="valuesTable === 'toggle'"
+        v-if="!allHidden && valuesTable === 'toggle'"
+        ref="toggle"
         type="button"
         data-part="table-toggle"
         :aria-expanded="tableOpen ? 'true' : 'false'"
@@ -931,13 +1202,16 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
       >
         {{ tableOpen ? text.hideTable : text.showTable }}
       </button>
-      <table v-if="tableShown" :id="tableId" data-part="table">
+      <table v-if="!allHidden && tableShown" :id="tableId" data-part="table">
         <caption>
           {{
-            text.tableCaption(label) + (referenceText ? ' ' : '')
-          }}<span v-if="referenceText" data-part="caption-reference-lines">{{
-            referenceText
-          }}</span>
+            text.tableCaption(label)
+          }}<template v-for="entry in referenceTexts" :key="entry.part"
+            >{{ ' '
+            }}<span :data-part="`caption-reference-${entry.part}`">{{
+              entry.text
+            }}</span></template
+          >
         </caption>
         <thead>
           <tr>
@@ -978,7 +1252,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
       </table>
     </template>
     <div v-else ref="empty" data-part="empty" tabindex="-1">
-      <slot name="empty">{{ text.empty }}</slot>
+      <slot name="empty">{{ emptyText }}</slot>
     </div>
     <GhostVisuallyHidden data-part="status" role="status">
       {{ statusMessage }}

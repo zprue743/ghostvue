@@ -98,10 +98,9 @@
     },
     {
       "name": "multiple",
-      "type": "boolean",
-      "default": false,
+      "type": "Multiple",
       "required": false,
-      "description": "Multi-select toggles membership in `string[]`.",
+      "description": "Selects several options. The model is then a `string[]`, else a `string`. Default `false`.",
       "deprecated": false
     },
     {
@@ -145,7 +144,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Set when only a window of options is rendered. The highlight then moves only among mounted options.",
+      "description": "No effect. For a long list, render the first matches only and let people type to narrow it.",
       "deprecated": false
     }
   ],

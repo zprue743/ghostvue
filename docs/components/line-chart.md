@@ -106,6 +106,45 @@ still go from one point to the next.
   away and in the values table, but a pointer can only pick the nearest one.
   For many readings in a short time, chart a daily or weekly value instead.
 
+## Area and step {#area-and-step}
+
+<GhostExample id="line-chart/area-and-step" />
+
+`area` fills between each line and zero. Use it when the amount matters as much
+as the trend, such as storage or open work:
+
+```vue
+<GhostLineChart label="Storage used" :points="days" :series="storage" area />
+```
+
+- **A gap stays empty** from top to bottom, and a single value between two gaps
+  has a marker and no fill.
+- **Areas overlap; they do not add up.** Each one starts at zero. To show parts
+  of a total, use stacked columns in [GhostBarChart](./bar-chart.md).
+- **Zero has to be on the scale**, because the fill says how far a value is from
+  it. The automatic y axis always includes zero. With a fixed `yDomain` that
+  leaves it out there is no fill, and development builds warn
+  ([GHOST120](../warnings.md#ghost120)).
+
+`curve="step"` holds each value until the next measured point and then jumps. Use
+it for numbers that change at once, such as a price, a quota or a plan size:
+
+```vue
+<GhostLineChart
+  label="Seats by month"
+  :points="months"
+  :series="plan"
+  curve="step"
+/>
+```
+
+A step ends at its last measured point. It is not held into a gap or past the
+end, because nothing was measured there. There are no smooth curves: they would
+draw values that nobody measured.
+
+Both change the drawing only and can be used together. The fill is the series
+color at 15% opacity; style it through `[data-part='area']`.
+
 ## Reference lines {#reference-lines}
 
 <GhostExample id="line-chart/limit-line" />
@@ -157,7 +196,124 @@ const messages: Partial<LineChartMessages> = {
 }
 ```
 
-Vertical lines, shaded bands and notes on single points are not supported.
+## Bands and marked points {#bands-and-marks}
+
+<GhostExample id="line-chart/bands-and-marks" />
+
+`referenceBands` draws a band between two y values, such as a normal range.
+`referencePoints` draws a vertical line at a point, such as an incident or a
+release:
+
+```vue
+<GhostLineChart
+  label="Response time, in milliseconds"
+  :points="points"
+  :series="series"
+  :reference-bands="[{ from: 100, to: 250, label: 'Normal' }]"
+  :reference-points="[{ pointKey: 'week-5', label: 'Outage' }]"
+/>
+```
+
+Both follow the rules of a [reference line](#reference-lines). They are drawn
+behind the series and are not data: they are not in the legend, the readout, the
+keyboard path or the table body. Their texts, "Reference band: Normal from 100 to
+250." and "Marked point: Outage at Week 5.", are stated once in the chart's
+summary and once in the table caption, after the reference lines.
+
+- **A mark says when, not why.** A person who steps through the values does not
+  hear it on the way. When it explains a value, put it in that point's
+  `description` too, which is read with every value of the point.
+- **The automatic y axis grows to include both ends of a band.** A fixed
+  `yDomain` cuts the band to the part inside it, without a line at the cut. A band
+  that is entirely outside is not drawn, but the texts still state it.
+- **A band is faint, and its two end lines are not.** They keep it visible in
+  forced colors and on a grayscale print.
+- **Labels of marks sit at the top of the plot**, after their line. A label that
+  would leave the plot changes side, and one that would touch an earlier label
+  moves down a line. Keep them short. They can still cross the label of a
+  reference line or band near the top.
+- An entry that cannot be used is dropped with a warning
+  ([GHOST121](../warnings.md#ghost121)): an empty label, a band whose ends are not
+  finite numbers in rising order, or a mark with an unknown point key.
+
+To translate the texts, override `messages.referenceBandSummary` and
+`messages.referencePointSummary`.
+
+## Hide and show series {#hide-series}
+
+With many series, or one far larger than the rest, let readers choose. Set
+`interactive-legend` and every legend item becomes a button that hides or shows
+its series.
+
+<GhostExample id="line-chart/show-and-hide" />
+
+```vue
+<script setup lang="ts">
+const hidden = ref<string[]>([])
+</script>
+
+<template>
+  <GhostLineChart
+    v-model:hidden-series="hidden"
+    label="Tickets answered by team"
+    :points="months"
+    :series="teams"
+    interactive-legend
+  />
+</template>
+```
+
+- **A hidden series leaves everything but the legend:** the drawing, the cells, the
+  readout, the table and the automatic y range. So the chart, the table and a screen
+  reader never disagree about what is shown. Set `yDomain` to keep the scale still.
+- **It keeps its identity.** The other series keep their `data-series-index`, marker
+  and dash, so nothing changes color.
+- **The legend is a toolbar** with one `Tab` stop before the plot. `ArrowLeft` and
+  `ArrowRight` move between the buttons, `Home` and `End` go to the ends, and `Enter`
+  or `Space` hides or shows. The summary of the chart ends with the hidden names.
+- **With every series hidden** the plot says "No series shown". Change the text with
+  `messages.allHidden`.
+
+`hiddenSeries` is a list of series keys. Bind it to save the choice or to change it
+from your own controls, also without `interactive-legend`. Keys that name no series
+are kept, so a series that is missing during a refresh comes back hidden. Without a
+binding, `defaultHiddenSeries` is the starting value.
+
+**Showing one series alone** has no hidden gesture such as a double click. The "Show
+only" menu of the example is a few lines in the app:
+
+```ts
+hidden.value = teams.map(({ key }) => key).filter((key) => key !== only)
+```
+
+The colors of a [`readout` slot](#readout) come from `seriesIndex` in each row, which
+is the position in the full list. While a legend button has the pointer or keyboard
+focus, what is drawn of the other series has `data-dimmed`, so your CSS can fade it.
+
+## Linked charts {#linked-charts}
+
+Two units need two scales. Draw two charts, one above the other, and link them: the
+point that a reader inspects in one is shown in both.
+
+<GhostExample id="line-chart/linked-charts" />
+
+```vue
+<GhostLineChart … :linked-point="week" @inspect="week = $event?.pointKey" />
+<GhostBarChart … :linked-point="week" @inspect="week = $event?.pointKey" />
+```
+
+`inspect` reports the value that the reader points at or moves to in this chart, and
+`undefined` when they stop. `linkedPoint` shows the guide and the readout for a point.
+It never moves focus, and `inspect` is never emitted for it, so charts cannot answer
+each other. Links work between line and bar charts with the same point keys. Set the
+key in the handler itself, not later.
+
+- The latest change wins, wherever it came from. When the key becomes `undefined`,
+  every linked readout hides.
+- One `Escape` closes them all.
+- A key that a chart does not have shows nothing there.
+- Screen readers hear only the chart they are in. The other one has its own cells
+  and table.
 
 ## Zero versus missing {#zero-and-missing}
 
@@ -171,7 +327,8 @@ reader user finds a gap where it is.
 ## Keyboard {#keyboard}
 
 The plot is one `Tab` stop. In `toggle` mode the "Show exact values" button is
-the next one; table buttons are never in the Tab order.
+the next one; table buttons are never in the Tab order. An
+[interactive legend](#hide-series) is one more stop, before the plot.
 
 | Key                        | Action                                                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -451,15 +608,18 @@ The examples do this:
 
 `data-part` values: `root`, `legend`, `legend-item`, `legend-sample`,
 `summary`, `plot`, `drawing`, `axis-x`, `axis-y`, `axis-title`, `tick`,
-`gridline`, `baseline`, `reference-line`, `reference-label`, `series`, `line`,
-`marker`, `guide`, `direct-label`,
+`gridline`, `baseline`, `reference-band`, `reference-band-label`, `area`,
+`reference-line`, `reference-label`, `reference-point`,
+`reference-point-label`, `series`, `line`, `marker`, `guide`, `direct-label`,
 `grid`, `row`, `cell`, `readout-band`, `readout`, `readout-heading`,
 `readout-row`, `status`, `table-toggle`, `table`, `caption-reference-lines`,
-`table-button` and `empty`. `reference-line` and `reference-label` carry
-`data-reference-index`, the line's position in `referenceLines` after dropped
-entries.
+`caption-reference-bands`, `caption-reference-points`, `table-button`,
+`all-hidden` and `empty`. The reference parts of the drawing carry `data-reference-index`, the
+entry's position in its own list after dropped entries.
 
 State attributes: `data-layout="wide|narrow"` and `data-dir` on the root;
+`data-hidden` on legend items; `data-dimmed` on `series`, `area` and
+`direct-label`;
 `data-missing`, `data-activatable`, `data-opened`, `data-inspected` and
 `data-focus-visible` on cells; `data-activatable`, `data-isolated` and
 `data-clipped` on markers; `data-press-activates` on the grid; `data-side` on
@@ -493,8 +653,8 @@ Select on these attributes instead of element structure. They are stable public 
 | Component        | Hook                                     | Description                                                                                                                                                                |
 | ---------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GhostLineChart` | `data-part="root"`                       | Outer element. Native attributes, class and style land here. Carries data-layout and data-dir.                                                                             |
-| `GhostLineChart` | `data-part="legend"`                     | The series legend, a &lt;ul&gt; named by messages.legendLabel. Rendered in every layout.                                                                                   |
-| `GhostLineChart` | `data-part="legend-item"`                | One legend entry: a decorative sample and the series label.                                                                                                                |
+| `GhostLineChart` | `data-part="legend"`                     | The series legend, named by messages.legendLabel: a &lt;ul&gt;, or a role="toolbar" with interactiveLegend. Rendered in every layout.                                      |
+| `GhostLineChart` | `data-part="legend-item"`                | One legend entry: a decorative sample and the series label. With interactiveLegend a &lt;button aria-pressed&gt;, pressed while the series is shown.                       |
 | `GhostLineChart` | `data-part="legend-sample"`              | aria-hidden SVG sample of the series marker and dash pattern.                                                                                                              |
 | `GhostLineChart` | `data-part="summary"`                    | Visually hidden summary before the grid, referenced by the grid's aria-describedby.                                                                                        |
 | `GhostLineChart` | `data-part="plot"`                       | Plot frame holding the drawing, the readout band and the grid layer. Give it a height in CSS (for example aspect-ratio with a minimum height); the chart measures it.      |
@@ -507,6 +667,11 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-part="baseline"`                   | Horizontal line at zero, or at the domain bottom when zero is outside a fixed yDomain.                                                                                     |
 | `GhostLineChart` | `data-part="reference-line"`             | Horizontal dashed line at a referenceLines value, behind the series. Carries data-reference-index. Not drawn when the value is outside a fixed yDomain.                    |
 | `GhostLineChart` | `data-part="reference-label"`            | The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index.                                        |
+| `GhostLineChart` | `data-part="reference-band"`             | Group of one referenceBands entry: a faint fill and a line at each end. A fixed yDomain cuts it to the part inside. Carries data-reference-index.                          |
+| `GhostLineChart` | `data-part="reference-band-label"`       | The band's label, placed as the label of a reference line at the band's upper end. Carries data-reference-index.                                                           |
+| `GhostLineChart` | `data-part="reference-point"`            | Vertical dotted line at a referencePoints entry, behind the series. Carries data-reference-index.                                                                          |
+| `GhostLineChart` | `data-part="reference-point-label"`      | The marked point's label, at the top of the plot beside its line. Carries data-reference-index.                                                                            |
+| `GhostLineChart` | `data-part="area"`                       | Fill between one line run and zero, before every series. Rendered only with area, and not when a fixed yDomain leaves zero out. Carries data-series-index.                 |
 | `GhostLineChart` | `data-part="series"`                     | Group of one series' line runs and markers.                                                                                                                                |
 | `GhostLineChart` | `data-part="line"`                       | One run of consecutive measured values. A missing observation ends a run, so gaps are visible.                                                                             |
 | `GhostLineChart` | `data-part="marker"`                     | Marker on a measured value, in the series' marker shape.                                                                                                                   |
@@ -523,14 +688,19 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-part="table-toggle"`               | Native disclosure button for the values table in toggle mode.                                                                                                              |
 | `GhostLineChart` | `data-part="table"`                      | The exact-values &lt;table&gt;: rows are points, columns are series.                                                                                                       |
 | `GhostLineChart` | `data-part="caption-reference-lines"`    | Reference line text (messages.referenceLineSummary) after the table caption. Rendered only with reference lines.                                                           |
+| `GhostLineChart` | `data-part="caption-reference-bands"`    | Reference band text (messages.referenceBandSummary) after the table caption. Rendered only with reference bands.                                                           |
+| `GhostLineChart` | `data-part="caption-reference-points"`   | Marked point text (messages.referencePointSummary) after the table caption. Rendered only with marked points.                                                              |
 | `GhostLineChart` | `data-part="table-button"`               | Native button (tabindex="-1") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext.                                     |
+| `GhostLineChart` | `data-part="all-hidden"`                 | Focusable (tabindex="-1") text in place of the plot and the table while every series is hidden. Holds messages.allHidden.                                                  |
 | `GhostLineChart` | `data-part="empty"`                      | Focusable (tabindex="-1") empty state when points or series are empty. Holds the empty slot.                                                                               |
 | `GhostLineChart` | `data-state="data-layout"`               | On root: wide, or narrow when the plot is narrower than narrowBelow.                                                                                                       |
 | `GhostLineChart` | `data-state="data-dir"`                  | On root: ltr or rtl, the plot and arrow direction.                                                                                                                         |
-| `GhostLineChart` | `data-state="data-series-index"`         | On series, legend-item, readout-row, direct-label and row: 0-based series position, for coloring series.                                                                   |
+| `GhostLineChart` | `data-state="data-series-index"`         | On series, area, legend-item, readout-row, direct-label and row: 0-based position in the full series list, also while others are hidden, for coloring series.              |
+| `GhostLineChart` | `data-state="data-hidden"`               | On legend-item: the series is hidden. Show it by more than a color.                                                                                                        |
+| `GhostLineChart` | `data-state="data-dimmed"`               | On series, area and direct-label: a legend button of another shown series has the pointer or visible focus. Fade it.                                                       |
 | `GhostLineChart` | `data-state="data-marker"`               | On series, legend-item, readout-row and direct-label: the series marker shape.                                                                                             |
 | `GhostLineChart` | `data-state="data-dash"`                 | On series, legend-item, readout-row and direct-label: the series dash pattern.                                                                                             |
-| `GhostLineChart` | `data-state="data-reference-index"`      | On reference-line and reference-label: 0-based position in referenceLines after dropped entries.                                                                           |
+| `GhostLineChart` | `data-state="data-reference-index"`      | On the reference parts of the drawing: 0-based position in referenceLines, referenceBands or referencePoints after dropped entries.                                        |
 | `GhostLineChart` | `data-state="data-missing"`              | On cell: the observation has no value.                                                                                                                                     |
 | `GhostLineChart` | `data-state="data-activatable"`          | On cell and marker: the value can be activated.                                                                                                                            |
 | `GhostLineChart` | `data-state="data-opened"`               | On cell and table-button: the observation is openedPoint (also aria-current="true").                                                                                       |
@@ -548,7 +718,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `--ghost-line-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                           |
 | `GhostLineChart` | `--ghost-line-chart-readout-x`           | Set on the readout: the guide line position as a percentage of the plot width.                                                                                             |
 
-The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`; you can select on them too.
+The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 
 <!-- @generated docs-api:styling/ghost-line-chart end -->
 
@@ -564,7 +734,8 @@ default geometry, and the first client render matches it, so markup hydrates
 without mismatches. After mount a `ResizeObserver` measures the plot and the
 measured layout replaces the initial one in the next frame; until then the
 server layout scales into the real box. Server markup is LTR unless you pass
-`dir`, and default text uses `locale` (`'en-US'`), never the runtime default.
+`dir` or a [config provider](./config-provider.md) sets it, and default text
+uses `locale` (`'en-US'`), never the runtime default.
 
 ## Performance {#performance}
 
@@ -594,35 +765,47 @@ budget in `pnpm size`.
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,
+and so does the direction until the chart mounts.
+
 <!-- @generated docs-api:vue/ghost-line-chart begin -->
 
 <!-- Source: packages/vue/manifests/ghost-line-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                                                                                       | Default                         | Description                                                                                                                                                                                                                                                                         |
-| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activatable`     | `((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing observations never are. Called during render: keep it synchronous and side-effect free.                                                                                                                                             |
-| `dir`             | `LineChartDirection`                                                                       | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                                                                                                                                             |
-| `directLabels`    | `'always' \| 'auto' \| 'never'`                                                            | `"auto"`                        | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                                                                                                                                           |
-| `formatValue`     | `((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks. Defaults to `Intl.NumberFormat(locale)`.                                                                                                                                                        |
-| `initialSize`     | `LineChartSize`                                                                            | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                                                                                                                                          |
-| `label`           | `string`                                                                                   | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                                                                                                                                         |
-| `locale`          | `string`                                                                                   | `"en-US"`                       | Locale of the default formatter. A fixed default keeps server and client text equal.                                                                                                                                                                                                |
-| `messages`        | `Partial<LineChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                                                                                                                                           |
-| `narrowBelow`     | `number`                                                                                   | `480`                           | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                                                                                                                               |
-| `openedPoint`     | `LineChartPointRef`                                                                        | —                               | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.                                                                                                                   |
-| `pointPosition`   | `((point: TPoint) => number)`                                                              | —                               | Where a point sits on the x axis, for points at irregular dates: `(point) => point.date.getTime()`. Any unit works. The numbers must be finite and grow from each point to the next; otherwise the points are evenly spaced, as they are without it. Ticks stay the points' labels. |
-| `points`          | `readonly TPoint[]`                                                                        | Required                        | Ordered x positions shared by every series.                                                                                                                                                                                                                                         |
-| `referenceLines`  | `readonly LineChartReferenceLine[]`                                                        | `"[]"`                          | Horizontal lines at y values, such as a limit, in array order. Drawn behind the series and named in the summary and the table caption only; they are not data. A line outside a fixed `yDomain` is not drawn.                                                                       |
-| `series`          | `readonly TSeries[]`                                                                       | Required                        | App-owned series. Order is legend, Up/Down, readout and table column order.                                                                                                                                                                                                         |
-| `valuesTable`     | `'toggle' \| 'visible'`                                                                    | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                                                                                                                                        |
-| `valuesTableOpen` | `boolean`                                                                                  | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.                                                                                                                                     |
-| `xLabel`          | `string`                                                                                   | —                               | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                                                                                                                                       |
-| `yDomain`         | `readonly [number, number]`                                                                | —                               | Fixed y range. Automatic when omitted: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale.                                                                                                                                 |
-| `yLabel`          | `string`                                                                                   | —                               | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                                                                                                                                           |
+| Prop                  | Type                                                                                       | Default                         | Description                                                                                                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activatable`         | `((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing observations never are. Called during render: keep it synchronous and side-effect free.                                                                                                                                             |
+| `area`                | `boolean`                                                                                  | `false`                         | Fills between each line and zero. Areas of several series overlap; they do not add up. Not drawn when a fixed `yDomain` leaves zero out.                                                                                                                                            |
+| `curve`               | `'linear' \| 'step'`                                                                       | `"linear"`                      | How a line goes from one measured point to the next. `step` holds each value until the next point and then jumps, as a price or a quota does.                                                                                                                                       |
+| `defaultHiddenSeries` | `readonly string[]`                                                                        | `"[]"`                          | Hidden series to start with when `hiddenSeries` is not bound.                                                                                                                                                                                                                       |
+| `dir`                 | `LineChartDirection`                                                                       | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                                                                                                                                             |
+| `directLabels`        | `'always' \| 'auto' \| 'never'`                                                            | `"auto"`                        | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                                                                                                                                           |
+| `formatValue`         | `((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks. Defaults to `Intl.NumberFormat(locale)`.                                                                                                                                                        |
+| `hiddenSeries`        | `readonly string[]`                                                                        | —                               | Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden series leaves everything but the legend. Unknown keys are kept and ignored.                                                                                                                                |
+| `initialSize`         | `LineChartSize`                                                                            | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                                                                                                                                          |
+| `interactiveLegend`   | `boolean`                                                                                  | `false`                         | Turns the legend into a toolbar with a toggle button for each series.                                                                                                                                                                                                               |
+| `label`               | `string`                                                                                   | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                                                                                                                                         |
+| `linkedPoint`         | `string`                                                                                   | —                               | The point inspected in another chart. Shows its guide and readout here, and moves no focus. Set it from the other chart's `inspect`.                                                                                                                                                |
+| `locale`              | `string`                                                                                   | —                               | Locale of the default formatter. A fixed default keeps server and client text equal. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                                                                                       |
+| `messages`            | `Partial<LineChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                                                                                                                                           |
+| `narrowBelow`         | `number`                                                                                   | `480`                           | CSS pixels. Below this plot width the root has `data-layout="narrow"` and `auto` hides direct labels.                                                                                                                                                                               |
+| `openedPoint`         | `LineChartPointRef`                                                                        | —                               | The observation whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.                                                                                                                   |
+| `pointPosition`       | `((point: TPoint) => number)`                                                              | —                               | Where a point sits on the x axis, for points at irregular dates: `(point) => point.date.getTime()`. Any unit works. The numbers must be finite and grow from each point to the next; otherwise the points are evenly spaced, as they are without it. Ticks stay the points' labels. |
+| `points`              | `readonly TPoint[]`                                                                        | Required                        | Ordered x positions shared by every series.                                                                                                                                                                                                                                         |
+| `referenceBands`      | `readonly LineChartReferenceBand[]`                                                        | `"[]"`                          | Horizontal bands between two y values, such as a normal range. Drawn behind the reference lines and named in the same places. A fixed `yDomain` cuts a band to the part inside it.                                                                                                  |
+| `referenceLines`      | `readonly LineChartReferenceLine[]`                                                        | `"[]"`                          | Horizontal lines at y values, such as a limit, in array order. Drawn behind the series and named in the summary and the table caption only; they are not data. A line outside a fixed `yDomain` is not drawn.                                                                       |
+| `referencePoints`     | `readonly LineChartReferencePoint[]`                                                       | `"[]"`                          | Vertical lines at points, such as an incident, by point key. Drawn behind the series and named in the summary and the table caption only.                                                                                                                                           |
+| `series`              | `readonly TSeries[]`                                                                       | Required                        | App-owned series. Order is legend, Up/Down, readout and table column order.                                                                                                                                                                                                         |
+| `valuesTable`         | `'toggle' \| 'visible'`                                                                    | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                                                                                                                                        |
+| `valuesTableOpen`     | `boolean`                                                                                  | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.                                                                                                                                     |
+| `xLabel`              | `string`                                                                                   | —                               | Visible x-axis title and the table's first column header (`messages.pointColumn` when unset).                                                                                                                                                                                       |
+| `yDomain`             | `readonly [number, number]`                                                                | —                               | Fixed y range. Automatic when omitted: from `min(0, smallest value)` to a rounded top tick above the largest value, so zero is always on the scale.                                                                                                                                 |
+| `yLabel`              | `string`                                                                                   | —                               | Visible y-axis title. Not part of cell names; put units in `formatValue`.                                                                                                                                                                                                           |
 
 | Event      | Payload                                | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activate` | `LineChartActivation<TSeries, TPoint>` | Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again. |
+| `inspect`  | `LineChartPointRef \| undefined`       | The user pointed at or moved focus to another observation in this chart, or stopped (undefined). When the pointer leaves a plot that has focus, that is the focused observation. Never emitted for linkedPoint, and not when a point that a newer link replaced loses focus or the pointer. Set another chart's linkedPoint from it, in the handler itself.                                                                                                                                 |
 
 | Slot      | Slot props                                                                                  | Description                                                                          |
 | --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -643,8 +826,7 @@ budget in `pnpm size`.
 ## Not in this release {#not-yet}
 
 Date ticks that the chart computes itself, zoom and selection, downsampling,
-curved lines, interactive legends, live value announcements, dual or
-logarithmic axes, vertical reference lines, shaded bands or ranges, per-point
-annotations, thresholds that recolor or flag values, and a themed
+smooth curves, stacked areas, live value announcements, dual or
+logarithmic axes, thresholds that recolor or flag values, and a themed
 `GhostLineChart` in `@ghostvue/themes`. See the specification's non-goals. For bars, use
 [GhostBarChart](./bar-chart.md).

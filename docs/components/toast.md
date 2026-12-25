@@ -445,6 +445,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 ## API
 
+Inside a [config provider](./config-provider.md), the viewport teleports to the
+provider's `portalTo` and carries its `dir`.
+
 <!-- @generated docs-api:vue/ghost-toast begin -->
 
 <!-- Source: packages/vue/manifests/ghost-toast.manifest.json. Run pnpm docs:api:write after it changes. -->

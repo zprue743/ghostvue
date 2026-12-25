@@ -13,8 +13,9 @@ const GhostSubmenuContentComponent = defineComponent({
   props: {
     portal: Boolean,
     portalTo: {
-      type: [String, Object, null] as PropType<GhostPortalTarget>,
-      default: 'body',
+      // Unset must reach the headless part, so a config provider can apply.
+      type: [String, Object, null] as PropType<GhostPortalTarget | undefined>,
+      default: undefined,
     },
   },
   setup(props, { attrs, slots }) {

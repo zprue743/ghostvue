@@ -64,7 +64,16 @@ export interface GhostComboboxOptionRecord {
   getElement: () => HTMLElement | null
 }
 
+/** Value accepted by `modelValue` / `defaultValue` for a {@link GhostCombobox}. */
 export type GhostComboboxValue = string | string[] | undefined
+
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostCombobox}: `string[]`
+ * with `multiple`, `string | undefined` without it. The conditional distributes,
+ * so `GhostComboboxModelValue<boolean>` is {@link GhostComboboxValue}.
+ */
+export type GhostComboboxModelValue<Multiple extends boolean = false> =
+  Multiple extends true ? string[] : string | undefined
 
 /** Native submit + `required` constraint validation (not `type=hidden`). */
 export interface GhostComboboxFormInputProps {

@@ -30,9 +30,8 @@
     {
       "name": "to",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Target CSS selector, DOM element, or null (disables teleportation) to teleport children into after mount.",
+      "description": "Target CSS selector, DOM element, or null (disables teleportation) to teleport children into after mount. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     }
   ],

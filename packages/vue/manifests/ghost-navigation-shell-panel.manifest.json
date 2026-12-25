@@ -30,9 +30,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Where the drawer is teleported. Unused by the rail.",
+      "description": "Where the drawer is teleported. Unused by the rail. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     }
   ],

@@ -155,9 +155,9 @@ export interface GhostCommandPaletteOverlayProps {
   portal?: boolean
   /**
    * Teleport target when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostCommandPaletteContent}. */
@@ -184,9 +184,9 @@ export interface GhostCommandPaletteContentProps {
   portal?: boolean
   /**
    * Teleport target when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Gates the first focus-scope activation of each opening (see
    * `GhostDialogContent`).

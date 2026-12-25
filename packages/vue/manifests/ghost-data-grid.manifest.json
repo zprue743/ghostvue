@@ -153,7 +153,7 @@
         "values": [
           "true"
         ],
-        "description": "On read-only cells, together with aria-readonly=\"true\"."
+        "description": "On read-only cells, together with aria-readonly=\"true\", and on controls cells, which have no aria-readonly."
       },
       {
         "name": "data-invalid",
@@ -181,8 +181,8 @@
     "role": "grid",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
     "keyboard": {
-      "Tab": "Into the grid: focuses the remembered active cell, or the first data cell in reading order on first entry, or the named empty grid. From a cell, leaves the grid. In the editor, proposes a changed draft once and leaves the grid.",
-      "Shift+Tab": "Same entry target as Tab; leaves the grid backward. In the editor, proposes a changed draft once and leaves backward.",
+      "Tab": "Into the grid: focuses the remembered active cell, or the first data cell in reading order on first entry, or the named empty grid. From a cell, leaves the grid. In the editor, proposes a changed draft once and leaves the grid. On a control in a controls cell, moves to the next control in the cell, or leaves the grid after the last one.",
+      "Shift+Tab": "Same entry target as Tab; leaves the grid backward. In the editor, proposes a changed draft once and leaves backward. On a control, moves to the previous one, or leaves the grid before the first one.",
       "ArrowRight": "Navigation: physical right-hand cell in the row (previous in reading order in RTL); stops at the edge. Editing: moves the caret.",
       "ArrowLeft": "Navigation: physical left-hand cell in the row (next in reading order in RTL); stops at the edge. Editing: moves the caret.",
       "ArrowDown": "Navigation: same column, next displayed row; stops on the last row. Editing: native caret behavior.",
@@ -193,9 +193,9 @@
       "Ctrl+End": "Last cell of the grid. Ctrl on every platform; Meta chords are left to the browser.",
       "PageDown": "Same column, forward by max(1, n − 1) rows, where n is the number of fully visible body rows at the keypress; clamped and revealed.",
       "PageUp": "Same column, back by the same step; clamped and revealed.",
-      "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once.",
-      "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell.",
-      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. In navigation, unhandled.",
+      "Enter": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. In the editor (not composing), closes it, returns focus to the cell, then proposes a changed draft once. On a controls cell, moves focus to its first control without pressing it, also while held down; on a control, belongs to the control.",
+      "F2": "On an editable cell, opens its editor with the draft selected; nothing on a read-only cell. On a controls cell, moves focus to its first control.",
+      "Escape": "In the editor (not composing), discards the draft and returns focus to the cell, default-prevented so an enclosing dialog stays open. On a control in a cell, returns focus to the cell, default-prevented, unless the control has a popup open, which closes first. In navigation, unhandled.",
       "a-z": "With editOnType, any printable character on an editable cell opens its editor with that character in place of the text and the caret after it. Without it, and on a read-only cell, unhandled.",
       "Delete": "With editOnType, on an editable cell, opens its editor with empty text; the value changes only when Enter or Tab proposes it. Otherwise unhandled.",
       "Backspace": "Same as Delete."
@@ -223,6 +223,16 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: untouched Tab on the reopened text proposes it again and leaves the grid",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Tab crosses the grid in one step whatever its cells hold @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Tab and Shift+Tab move through the controls of a cell, then leave the grid @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
@@ -234,6 +244,16 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Tab crosses the grid in one step whatever its cells hold @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Tab and Shift+Tab move through the controls of a cell, then leave the grid @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -377,6 +397,11 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Enter moves to the first control without pressing it, also while held @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "F2": [
@@ -393,6 +418,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Enter moves to the first control without pressing it, also while held @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -415,6 +445,16 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Escape closes an open list first, then returns to the cell @cross-browser",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/data-grid-controls.spec.ts",
+              "title": "Data grid controls in cells @component:GhostDataGrid › Escape in a dialog closes a popup, then leaves the cell, and the dialog stays open @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -468,6 +508,7 @@
   },
   "examples": [
     "data-grid/basic",
+    "data-grid/cell-controls",
     "data-grid/column-layout",
     "data-grid/estimate-editor",
     "data-grid/locked-rows",

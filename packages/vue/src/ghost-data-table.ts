@@ -67,7 +67,11 @@ export interface DataTableColumnDef<TData> {
    * @default 'last'
    */
   sortUndefined?: 'first' | 'last' | false
-  /** Local comparator; replaces the default value comparator for this column. */
+  /**
+   * Local comparator; replaces the default value comparator for this column.
+   * The default puts numbers and bigints first, then dates, text, booleans,
+   * and other values, and compares values only within one of these groups.
+   */
   sortFn?: (rowA: TData, rowB: TData, columnId: string) => number
   /** Local predicate; replaces the default column-filter matcher for this column. */
   filterFn?: (row: TData, columnId: string, filterValue: unknown) => boolean

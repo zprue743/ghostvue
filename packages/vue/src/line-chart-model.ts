@@ -15,6 +15,7 @@ import type {
   LineChartDirection,
   LineChartMarker,
   LineChartMessages,
+  LineChartReferenceBand,
   LineChartReferenceLine,
   LineChartSeries,
 } from './ghost-line-chart'
@@ -143,7 +144,7 @@ export function computeYScale(
   values: readonly (readonly (number | undefined)[])[],
   fixedDomain: readonly [number, number] | undefined,
   height: number,
-  referenceLines: readonly LineChartReferenceLine[] = [],
+  references: readonly { readonly value: number }[] = [],
 ): ChartScale {
   let min = Infinity
   let max = -Infinity
@@ -159,7 +160,7 @@ export function computeYScale(
   if (!isValidDomain(fixedDomain)) {
     // No values leave the infinities, which count as nothing but 0 as well.
     const onlyZeros = min >= 0 && max <= 0
-    for (const { value } of referenceLines) {
+    for (const { value } of references) {
       min = Math.min(min, value)
       max = Math.max(max, value)
       if (onlyZeros && !Number.isInteger(value)) integers = false
@@ -353,6 +354,21 @@ export function seriesRuns(row: readonly (number | undefined)[]): number[][] {
   return runs
 }
 
+/**
+ * SVG path of one run of marker centers. A step keeps the height of a value
+ * until the next one, and ends at the last: nothing is measured after it.
+ */
+export function linePath(
+  run: readonly { readonly x: number; readonly y: number }[],
+  step: boolean,
+): string {
+  return pathData(
+    ...run.flatMap(({ x, y }, i) =>
+      i === 0 ? ['M', x, y] : step ? ['H', x, 'V', y] : ['L', x, y],
+    ),
+  )
+}
+
 /** SVG path of a marker centered on (x, y). Filled shapes and open shapes alike use `d`. */
 export function markerPath(
   marker: LineChartMarker,
@@ -502,20 +518,36 @@ export function keepReferenceLines(
   )
 }
 
+/** Bands that can be used: finite ends in order and a label with text in it. */
+export function keepReferenceBands(
+  bands: readonly LineChartReferenceBand[],
+): LineChartReferenceBand[] {
+  return bands.filter(
+    ({ from, to, label }) => isValidDomain([from, to]) && label.trim() !== '',
+  )
+}
+
 /** Space between a reference line and its label, and the region edge and the label. */
 export const REFERENCE_LABEL_GAP = 4
 const HALF_LABEL = DIRECT_LABEL_LINE_HEIGHT / 2
 /** From a line to the center of the label beside it. */
 const LABEL_OFFSET = REFERENCE_LABEL_GAP + HALF_LABEL
 
-/** One drawn reference line, in frame pixels. */
+/** One drawn reference line or band, in frame pixels. */
 export interface LineChartReferenceLayout {
   /** Position among the kept entries; a line outside a fixed domain leaves a gap. */
   readonly index: number
   readonly label: string
+  /** The line, or the upper end of what is drawn of a band. */
   readonly y: number
   /** Center of the label. */
   labelY: number
+  /** Only for a band. */
+  readonly band?: {
+    readonly height: number
+    /** Ends to draw a line at. An end that a fixed domain cuts off has none. */
+    readonly ends: readonly number[]
+  }
 }
 
 /**
@@ -530,17 +562,39 @@ export interface LineChartReferenceLayout {
  * would leave the region bottom, it sits above after all and pushes the
  * labels before it up. Every label ends up below the one before it, so labels
  * keep the order of their lines, which `placeDirectLabels` does not promise.
+ *
+ * The label of a band is placed as the label of a line at its upper end, so
+ * the labels of both stay clear of each other. A fixed domain cuts a band to
+ * the part inside it. Lines come first in the result, then bands.
  */
 export function layoutReferenceLines(
   lines: readonly LineChartReferenceLine[],
   { fixed, domain: [low, high] }: ChartScale,
   { region, y }: Pick<LineChartFrame, 'region' | 'y'>,
+  bands: readonly LineChartReferenceBand[] = [],
 ): LineChartReferenceLayout[] {
-  const drawn = lines.flatMap(({ value, label }, index) =>
-    fixed && (value < low || value > high)
-      ? []
-      : [{ index, label, y: px(y(value).y), labelY: 0 }],
+  const drawn: LineChartReferenceLayout[] = lines.flatMap(
+    ({ value, label }, index) =>
+      fixed && (value < low || value > high)
+        ? []
+        : [{ index, label, y: px(y(value).y), labelY: 0 }],
   )
+  bands.forEach(({ from, to, label }, index) => {
+    if (fixed && (to <= low || from >= high)) return
+    // `y` clamps to the data area, which is where a fixed domain cuts.
+    const top = px(y(to).y)
+    const bottom = px(y(from).y)
+    const ends: number[] = []
+    if (!fixed || to <= high) ends.push(top)
+    if (!fixed || from >= low) ends.push(bottom)
+    drawn.push({
+      index,
+      label,
+      y: top,
+      labelY: 0,
+      band: { height: px(bottom - top), ends },
+    })
+  })
   const sorted = [...drawn].sort((a, b) => a.y - b.y)
   // The highest center that clears the region top and the label before it.
   let highest = region.top + HALF_LABEL
@@ -558,6 +612,60 @@ export function layoutReferenceLines(
     highest = line.labelY + DIRECT_LABEL_LINE_HEIGHT
   })
   return drawn
+}
+
+/** One drawn marked point, in frame pixels. */
+export interface LineChartMarkLayout {
+  readonly label: string
+  readonly x: number
+  readonly labelX: number
+  readonly labelY: number
+  /** Physical: `start` puts the label to the right of its line. */
+  readonly anchor: 'start' | 'end'
+}
+
+/**
+ * Lays out the marked points, in array order. A label starts at the top of the
+ * region on the side of its line toward the end, and changes side when it
+ * would leave the region there and not on the other side. When it would touch
+ * the label of an earlier mark it moves down, one line at a time. Labels
+ * without a width yet stay on the end side in the first line.
+ */
+export function layoutReferencePoints(
+  marks: readonly { readonly label: string; readonly pointIndex: number }[],
+  widths: readonly number[],
+  { region, dir, x }: Pick<LineChartFrame, 'region' | 'dir' | 'x'>,
+): LineChartMarkLayout[] {
+  const placed: { left: number; right: number; line: number }[] = []
+  return marks.map(({ label, pointIndex }, index) => {
+    const center = px(x(pointIndex))
+    const width = widths[index] ?? 0
+    const span = (onRight: boolean) => {
+      const left = center + (onRight ? 1 : -1) * REFERENCE_LABEL_GAP
+      return onRight
+        ? { left, right: left + width }
+        : { left: left - width, right: left }
+    }
+    const fits = ({ left, right }: { left: number; right: number }) =>
+      left >= region.left && right <= region.left + region.width
+    let onRight = dir !== 'rtl'
+    if (!fits(span(onRight)) && fits(span(!onRight))) onRight = !onRight
+    const { left, right } = span(onRight)
+    let line = 0
+    const touches = (other: (typeof placed)[number]) =>
+      other.line === line && left <= other.right && right >= other.left
+    if (width > 0) {
+      while (placed.some(touches)) line++
+      placed.push({ left, right, line })
+    }
+    return {
+      label,
+      x: center,
+      labelX: onRight ? left : right,
+      labelY: region.top + HALF_LABEL + line * DIRECT_LABEL_LINE_HEIGHT,
+      anchor: onRight ? 'start' : 'end',
+    }
+  })
 }
 
 // ---- Pointer resolution ----------------------------------------------------------------
@@ -645,15 +753,39 @@ export function resolvePress(
 
 // ---- Messages --------------------------------------------------------------------------
 
+/** "Reference lines: Capacity at 8, Minimum at 2." */
+const listText = (kind: string, entries: readonly string[]) =>
+  `${kind}${entries.length > 1 ? 's' : ''}: ${entries.join(', ')}.`
+
 export const defaultLineChartMessages: LineChartMessages =
   /* @__PURE__ */ extendSharedMessages<
-    Pick<LineChartMessages, 'summary' | 'referenceLineSummary'>
+    Pick<
+      LineChartMessages,
+      | 'summary'
+      | 'referenceLineSummary'
+      | 'referenceBandSummary'
+      | 'referencePointSummary'
+    >
   >({
     summary: ({ series, points }) => summaryText('Line chart', series, points),
     referenceLineSummary: (lines) =>
-      `Reference line${lines.length > 1 ? 's' : ''}: ${lines
-        .map(({ line, valueText }) => `${line.label} at ${valueText}`)
-        .join(', ')}.`,
+      listText(
+        'Reference line',
+        lines.map(({ line, valueText }) => `${line.label} at ${valueText}`),
+      ),
+    referenceBandSummary: (bands) =>
+      listText(
+        'Reference band',
+        bands.map(
+          ({ band, fromText, toText }) =>
+            `${band.label} from ${fromText} to ${toText}`,
+        ),
+      ),
+    referencePointSummary: (marks) =>
+      listText(
+        'Marked point',
+        marks.map(({ mark, point }) => `${mark.label} at ${point.label}`),
+      ),
   })
 
 /** Merges overrides over the English defaults; `undefined` members keep the default. */

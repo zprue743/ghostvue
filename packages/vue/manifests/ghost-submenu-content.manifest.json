@@ -22,9 +22,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Destination for a portaled child menu.",
+      "description": "Destination for a portaled child menu. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     }
   ],

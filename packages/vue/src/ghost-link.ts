@@ -11,10 +11,11 @@ export type GhostLinkElement = 'a' | Component
  */
 export interface GhostLinkProps extends /* @vue-ignore */ AnchorHTMLAttributes {
   /**
-   * Root tag or component (for example `RouterLink` / `NuxtLink`).
-   * @default 'a'
+   * Root tag or component (for example `RouterLink` / `NuxtLink`). When not
+   * set, the `resolveLink` of the nearest `GhostConfigProvider` decides, then
+   * `'a'`. `as="a"` always renders a native anchor.
    */
-  as?: GhostLinkElement
+  as?: GhostLinkElement | undefined
   /**
    * Prevents navigation and removes the link from sequential focus order.
    * @default false

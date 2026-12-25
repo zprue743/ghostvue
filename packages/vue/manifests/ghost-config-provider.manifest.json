@@ -1,0 +1,76 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostConfigProvider",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "Renderless provider of application defaults: locale, writing direction, and where overlays teleport, for the components below it that do not set their own.",
+  "summary": "Sets locale, direction and portal target once for an app.",
+  "props": [
+    {
+      "name": "dir",
+      "type": "'ltr' | 'rtl'",
+      "required": false,
+      "description": "Writing direction where computed CSS direction is not available: the server\nrender, the first client render, and a surface that teleports out of its\nplace. It does not replace `dir` on the application's own element.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "required": false,
+      "description": "BCP 47 tag for formatting and parsing dates and numbers.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "GhostConfigMessages",
+      "required": false,
+      "description": "Built-in strings by family. Nested providers merge member by member.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Where overlays teleport: a CSS selector, an element, or `null` to render\nthem inline.",
+      "deprecated": false
+    },
+    {
+      "name": "resolveLink",
+      "type": "GhostLinkResolver",
+      "required": false,
+      "description": "Renders plain `GhostLink`s through the application's router. A link with its\nown `as` keeps it.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "The part of the application that follows these defaults."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "config-provider/shared-locale",
+    "config-provider/nested-region"
+  ],
+  "spec": {
+    "path": "docs/components/config-provider-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, with the changes from an independent review applied, as merged in PR #1098: https://github.com/zprue743/ghostvue/pull/1098. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

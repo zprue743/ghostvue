@@ -13,7 +13,8 @@ export type LineChartPointKey = string
 
 /**
  * One position on the shared x axis, such as a reporting week. Points are in
- * `points` array order, evenly spaced unless `pointPosition` places them. Application records may extend this
+ * `points` array order, evenly spaced unless `pointPosition` places them.
+ * Application records may extend this
  * type; the chart passes the whole record to slots and payloads unchanged.
  */
 export interface LineChartPoint {
@@ -81,6 +82,46 @@ export interface LineChartReferenceLineText {
   readonly valueText: string
 }
 
+/**
+ * A band across the plot between two y values, such as a normal range. Like a
+ * reference line it is not data: it is drawn behind the series and named in
+ * the summary and the table caption only. Read by reference.
+ */
+export interface LineChartReferenceBand {
+  /** Lower end, in the units of the series values. Finite and below `to`. */
+  readonly from: number
+  /** Upper end. Finite. */
+  readonly to: number
+  /** Plain text, not empty. "Normal" */
+  readonly label: string
+}
+
+/** One reference band and its formatted ends. */
+export interface LineChartReferenceBandText {
+  readonly band: LineChartReferenceBand
+  /** `formatValue(band.from)`, called without an observation. */
+  readonly fromText: string
+  /** `formatValue(band.to)`, called without an observation. */
+  readonly toText: string
+}
+
+/**
+ * A vertical line at one point, such as an incident. Not data, as a reference
+ * line. Read by reference.
+ */
+export interface LineChartReferencePoint {
+  /** Key of the point in `points`. */
+  readonly pointKey: LineChartPointKey
+  /** Plain text, not empty. "Outage" */
+  readonly label: string
+}
+
+/** One reference point and the record it marks. */
+export interface LineChartReferencePointText {
+  readonly mark: LineChartReferencePoint
+  readonly point: LineChartPoint
+}
+
 /** Identifies one observation slot: a series at a point. */
 export interface LineChartPointRef {
   readonly seriesKey: LineChartSeriesKey
@@ -127,6 +168,8 @@ export interface LineChartReadoutRow<
   TSeries extends LineChartSeries = LineChartSeries,
 > {
   readonly series: TSeries
+  /** Position in the full `series` list, also while others are hidden. */
+  readonly seriesIndex: number
   readonly value: number | undefined
   /** `formatValue` output, or `messages.noData` for a missing observation. */
   readonly text: string
@@ -192,6 +235,19 @@ export interface LineChartMessages {
    * lines "Reference lines: Capacity at 8, Minimum at 2."
    */
   referenceLineSummary: (lines: readonly LineChartReferenceLineText[]) => string
+  /**
+   * Text for the reference bands, placed after the reference lines in the
+   * summary and the caption. "Reference band: Normal from 2 to 6."; with two
+   * bands "Reference bands: …, …."
+   */
+  referenceBandSummary: (bands: readonly LineChartReferenceBandText[]) => string
+  /**
+   * Text for the marked points, placed after the bands. "Marked point: Outage
+   * at Week 4."; with two marks "Marked points: …, …."
+   */
+  referencePointSummary: (
+    marks: readonly LineChartReferencePointText[],
+  ) => string
   /** First column header when `xLabel` is not set. "Point" */
   pointColumn: string
   /**
@@ -203,6 +259,10 @@ export interface LineChartMessages {
   legendLabel: string
   /** Default empty-state text. "No data to chart" */
   empty: string
+  /** Added to the summary while series are hidden. "Hidden: Design." */
+  hiddenSummary: (hidden: readonly LineChartSeries[]) => string
+  /** Shown in the plot when every series is hidden. "No series shown" */
+  allHidden: string
 }
 
 /** Options for {@link LineChartExposed.focusPoint}. */
@@ -270,12 +330,35 @@ export interface GhostLineChartProps<
    */
   pointPosition?: ((point: TPoint) => number) | undefined
   /**
+   * How a line goes from one measured point to the next. `step` holds each
+   * value until the next point and then jumps, as a price or a quota does.
+   */
+  curve?: 'linear' | 'step' | undefined
+  /**
+   * Fills between each line and zero. Areas of several series overlap; they
+   * do not add up. Not drawn when a fixed `yDomain` leaves zero out.
+   */
+  area?: boolean | undefined
+  /**
    * Horizontal lines at y values, such as a limit, in array order. Drawn
    * behind the series and named in the summary and the table caption only;
    * they are not data. A line outside a fixed `yDomain` is not drawn.
    * @default []
    */
   referenceLines?: readonly LineChartReferenceLine[]
+  /**
+   * Horizontal bands between two y values, such as a normal range. Drawn
+   * behind the reference lines and named in the same places. A fixed `yDomain`
+   * cuts a band to the part inside it.
+   * @default []
+   */
+  referenceBands?: readonly LineChartReferenceBand[]
+  /**
+   * Vertical lines at points, such as an incident, by point key. Drawn behind
+   * the series and named in the summary and the table caption only.
+   * @default []
+   */
+  referencePoints?: readonly LineChartReferencePoint[]
   /**
    * Text for cells, readout, table, y ticks and reference lines.
    * `observation` is `undefined` for ticks and reference lines. Defaults to
@@ -289,9 +372,9 @@ export interface GhostLineChartProps<
     | undefined
   /**
    * Locale of the default formatter. A fixed default keeps server and client text equal.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * Plot and arrow direction. When omitted, read from the root's computed
    * `direction` in the browser; server markup is LTR.
@@ -341,6 +424,26 @@ export interface GhostLineChartProps<
    * @default { width: 640, height: 320 }
    */
   initialSize?: LineChartSize
+  /**
+   * Turns the legend into a toolbar with a toggle button for each series.
+   * @default false
+   */
+  interactiveLegend?: boolean
+  /**
+   * Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden
+   * series leaves everything but the legend. Unknown keys are kept and ignored.
+   */
+  hiddenSeries?: readonly LineChartSeriesKey[] | undefined
+  /**
+   * Hidden series to start with when `hiddenSeries` is not bound.
+   * @default []
+   */
+  defaultHiddenSeries?: readonly LineChartSeriesKey[]
+  /**
+   * The point inspected in another chart. Shows its guide and readout here, and
+   * moves no focus. Set it from the other chart's `inspect`.
+   */
+  linkedPoint?: LineChartPointKey | undefined
   /** Overrides for labels and announcements, merged over the English defaults. */
   messages?: Partial<LineChartMessages> | undefined
 }
@@ -357,6 +460,13 @@ export interface GhostLineChartEmits<
   activate: [activation: LineChartActivation<TSeries, TPoint>]
   /** The disclosure button was pressed. The chart never opens or closes the table by itself. */
   'update:valuesTableOpen': [open: boolean]
+  /** A legend button was pressed. Always a new array. */
+  'update:hiddenSeries': [hidden: LineChartSeriesKey[]]
+  /**
+   * The user inspected another observation in this chart by pointer or focus, or
+   * stopped (`undefined`). Never emitted for `linkedPoint`.
+   */
+  inspect: [ref: LineChartPointRef | undefined]
 }
 
 /** Slots of {@link GhostLineChart}. */

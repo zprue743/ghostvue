@@ -72,9 +72,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Teleport target for the dialog and its select lists, so they can render\ninside a theme scope.",
+      "description": "Teleport target for the dialog and its select lists, so they can render\ninside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {

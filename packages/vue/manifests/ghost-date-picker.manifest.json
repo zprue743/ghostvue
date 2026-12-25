@@ -95,9 +95,8 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "Calendar and formatting locale.",
+      "description": "Calendar and formatting locale. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {

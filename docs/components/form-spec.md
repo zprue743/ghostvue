@@ -866,8 +866,9 @@ check (`result !== null && (typeof result === 'object' || typeof result === 'fun
    - Background `change`/`blur` validations (or `validate()`/`validateField()`)
      may advance `validationEpoch` without clearing `isSubmitting`.
    - The payload's `setFieldErrors(path, …)` is a no-op once the value at `path`
-     differs from the one submitted, or its array item moved or was removed: the
-     response judged the old value. Errors it does set
+     differs from the one submitted, or its list row was removed: the response
+     judged the old value. When the row only moved, the error
+     [follows it](#form-row-state). Errors it does set
      [stay until they are answered](#form-app-errors).
    - `isSubmitting` clears to `false` only when `currentSubmitId === submitEpoch`
      finishes (its validation fails/aborts/throws, or its `onSubmit` / `waitUntil`
@@ -1508,8 +1509,9 @@ decisions for `#420`:
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
 > [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Design approval only. Where a part differs from the text above, it
-> replaces it once it ships. [Server errors stay](#form-app-errors) is implemented; the
-> other parts are not yet.
+> replaces it once it ships. [Server errors stay](#form-app-errors) and
+> [Errors follow their row](#form-row-state) are implemented; the other parts are not
+> yet.
 
 | Part                                             | What changes for a user                                             | New public API                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |
@@ -1546,9 +1548,9 @@ payload, the template ref or the composable.
 ### Errors follow their row {#form-row-state}
 
 Consumers keep changing their own arrays with `push`, `splice` or a sort, and the
-form still has no array helpers. What changes is where the form keeps a row's state.
-Today it belongs to the index. If row 0 has an error and the rows swap, the error is
-shown on the other row until something runs a check, and "touched" stays on the
+form still has no array helpers. What changed is where the form keeps a row's state.
+Before `0.9.0` it belonged to the index. If row 0 had an error and the rows swapped, the
+error showed on the other row until something ran a check, and "touched" stayed on the
 wrong row for good.
 
 - **What moves.** Visible errors and issues, app errors, touched, dirty and revealed
@@ -1565,12 +1567,16 @@ wrong row for good.
 - **Late rejections.** The submit payload's `setFieldErrors('webhooks.0.url', …)` means
   the row that was at index 0 when the user submitted. If that row only moved, the
   error goes to its new place. If the row was removed or its value was edited, the
-  error is dropped, as today. This replaces "its array item moved" in
-  [Async behavior](#async-behavior).
+  error is dropped, as before.
 - **Nested lists** follow the same rules at each level.
 
 Rows need a stable `:key`, such as an ID in the row, so that inputs and focus move
 too. An index as the key keeps the elements in place and changes their content.
+
+Browsers drop the focus of an element that is moved in the page. When a row moves
+while something in the form has focus, the form gives the focus back, unless the
+element is gone or something else has taken it. That blur does not count as the user
+leaving the field.
 
 ### Check a step {#form-validate-fields}
 

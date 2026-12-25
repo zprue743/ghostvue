@@ -165,8 +165,9 @@ export interface GhostFormSubmitPayload<TOutput, TValues> {
   /**
    * Imperative server-error helper scoped to the active form submission. Does
    * nothing once the value at `path` differs from the one submitted, or its
-   * array item was moved or removed, so a late response never describes a value
-   * the user already replaced.
+   * list row was removed, so a late response never describes a value the user
+   * already replaced. `path` is the one at the time of the submit: when the row
+   * only moved since, the error goes to its new place.
    */
   readonly setFieldErrors: (
     path: GhostFormFieldPath<TValues> | (string & {}),
