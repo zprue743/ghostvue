@@ -1918,3 +1918,217 @@ describe('GhostGantt messages and diagnostics', () => {
     ])
   })
 })
+
+describe('GhostGantt portalTo', () => {
+  const parts = () => ({
+    overlay: must('[data-ghost-gantt-editor-overlay]'),
+    dialog: must('[data-ghost-gantt-editor]'),
+    calendar: must('[role="grid"]'),
+  })
+  const must = (selector: string) => {
+    const element = document.querySelector<HTMLElement>(selector)
+    if (!element) throw new Error(`No ${selector}`)
+    return element
+  }
+  async function openCalendar() {
+    await openEditor('Design')
+    must('[data-gantt-field="start"] button').click()
+    await flushPromises()
+  }
+
+  it('opens the editor, its overlay and its calendars in the target', async () => {
+    const target = document.createElement('section')
+    document.body.append(target)
+    mountGantt({ attrs: { portalTo: target } })
+    await openCalendar()
+    for (const [name, element] of Object.entries(parts())) {
+      expect(target.contains(element), name).toBe(true)
+    }
+    // The dialog behaves as before: Escape closes the calendar, then the
+    // editor, and focus returns to the row.
+    await press(document.activeElement as HTMLElement, 'Escape')
+    expect(dialog()).not.toBeNull()
+    await press(document.activeElement as HTMLElement, 'Escape')
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(row('Design'))
+  })
+
+  it('uses the body without a target', async () => {
+    mountGantt()
+    await openCalendar()
+    const { overlay, dialog: content } = parts()
+    expect(overlay.parentElement).toBe(document.body)
+    expect(content.parentElement).toBe(document.body)
+  })
+})
+
+describe('GhostGantt defaultSelected', () => {
+  function mountUncontrolled(
+    defaultSelected: readonly string[],
+    selectionMode: 'single' | 'multiple' = 'single',
+  ) {
+    const updates: string[][] = []
+    const harness = mountGantt({
+      selectionMode,
+      attrs: {
+        selected: undefined,
+        defaultSelected,
+        'onUpdate:selected': (next: string[]) => updates.push(next),
+      },
+    })
+    return { harness, updates }
+  }
+  const selectedTitles = () =>
+    rows()
+      .filter((element) => element.getAttribute('aria-selected') === 'true')
+      .map((element) =>
+        element.querySelector('[role="rowheader"]')?.textContent.trim(),
+      )
+
+  it('starts with the given rows and keeps the selection itself', async () => {
+    const { updates } = mountUncontrolled(['design'])
+    expect(selectedTitles()).toEqual(['Design'])
+    await focusRow('Build')
+    await press(row('Build'), ' ')
+    expect(selectedTitles()).toEqual(['Build'])
+    expect(row('Build').hasAttribute('data-selected')).toBe(true)
+    expect(updates).toEqual([['build']])
+    // Selecting the selected row again changes nothing.
+    await press(row('Build'), ' ')
+    expect(updates).toEqual([['build']])
+  })
+
+  it('turns selection on with an empty array', async () => {
+    const { updates } = mountUncontrolled([], 'multiple')
+    expect(treegrid()?.getAttribute('aria-multiselectable')).toBe('true')
+    expect(row('Design').getAttribute('aria-selected')).toBe('false')
+    await focusRow('Design')
+    await press(row('Design'), ' ')
+    await press(row('Design'), 'ArrowDown')
+    await press(row('Build'), ' ')
+    expect(selectedTitles()).toEqual(['Design', 'Build'])
+    expect(updates).toEqual([['design'], ['design', 'build']])
+  })
+
+  it('has no effect while selected is bound', async () => {
+    const harness = mountGantt({
+      selected: ['design'],
+      attrs: { defaultSelected: ['build'] },
+    })
+    expect(selectedTitles()).toEqual(['Design'])
+    harness.selected.value = ['review']
+    await flushPromises()
+    expect(selectedTitles()).toEqual(['Review'])
+  })
+
+  it('keeps the ID of a removed task', async () => {
+    const { harness, updates } = mountUncontrolled(['design'], 'multiple')
+    harness.tasks.value = TASKS.filter((task) => task.id !== 'design')
+    await flushPromises()
+    expect(updates).toEqual([])
+    await focusRow('Build')
+    await press(row('Build'), ' ')
+    expect(updates).toEqual([['design', 'build']])
+    harness.tasks.value = TASKS
+    await flushPromises()
+    expect(selectedTitles()).toEqual(['Design', 'Build'])
+  })
+})
+
+describe('GhostGantt taskAttrs', () => {
+  it('puts a class and data attributes on each row', async () => {
+    const critical = reactive(new Set(['build']))
+    mountGantt({
+      attrs: {
+        taskAttrs: (task: GanttTask) =>
+          critical.has(task.id)
+            ? {
+                class: ['critical', 'late'],
+                'data-slack': 0,
+                'data-risk': true,
+              }
+            : undefined,
+      },
+    })
+    expect(row('Build').className).toBe('critical late')
+    expect(row('Build').dataset).toMatchObject({ slack: '0', risk: '' })
+    expect(row('Design').hasAttribute('class')).toBe(false)
+    expect(row('Design').hasAttribute('data-slack')).toBe(false)
+    critical.add('design')
+    await nextTick()
+    expect(row('Design').dataset['slack']).toBe('0')
+  })
+
+  it('drops every protected name with one warning each and keeps its own values', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const markup = () => treegrid()?.outerHTML.replace(/v-\d+(-\d+)*/g, '')
+    mountGantt({ selected: ['design'] })
+    const expected = markup()
+    mounted?.unmount()
+    const onClick = vi.fn()
+    const attributes: Record<string, unknown> = {
+      id: 'mine',
+      role: 'button',
+      tabindex: 5,
+      style: 'color: red',
+      'aria-label': 'Mine',
+      onClick,
+      'data-part': 'mine',
+      'data-level': 9,
+      'data-kind': 'mine',
+      'data-expanded': true,
+      'data-selected': true,
+      'data-editable': true,
+      'data-invalid': true,
+      'data-state': 'previewing',
+      'data-clipped-start': true,
+      'data-clipped-finish': true,
+      'data-dangling': true,
+      'data-ghost-gantt': true,
+      'data-gantt-day': true,
+      'data-Selected': true,
+    }
+    mountGantt({
+      selected: ['design'],
+      attrs: { taskAttrs: () => attributes },
+    })
+    expect(markup()).toBe(expected)
+    row('Design').click()
+    expect(onClick).not.toHaveBeenCalled()
+    expect(
+      warn.mock.calls.map(
+        ([message]) =>
+          /GHOST077.*returned "([^"]+)"/.exec(String(message))?.[1],
+      ),
+    ).toEqual(Object.keys(attributes).slice(0, -1))
+  })
+
+  it('renders a row whose attributes throw without them, and logs one error', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountGantt({
+      attrs: {
+        taskAttrs: (task: GanttTask) => {
+          if (task.id !== 'docs') throw new Error('No status')
+          return { 'data-status': 'draft' }
+        },
+      },
+    })
+    expect(rows().map((element) => element.dataset['status'])).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      'draft',
+    ])
+    expect(warn.mock.calls.flat()).toEqual([
+      expect.stringMatching(/GHOST078.*task "release" \(No status\)/),
+    ])
+  })
+
+  it('leaves the row of an empty chart alone', () => {
+    const taskAttrs = vi.fn(() => ({ 'data-status': 'draft' }))
+    mountGantt({ tasks: [], empty: true, attrs: { taskAttrs } })
+    expect(taskAttrs).not.toHaveBeenCalled()
+  })
+})

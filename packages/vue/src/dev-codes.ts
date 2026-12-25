@@ -527,6 +527,20 @@ export const ghostCodes = {
     relatedDocs: './components/data-table.md',
   },
   // Reserved range GHOST077–GHOST086: GhostGantt
+  GHOST077: {
+    level: 'warn',
+    title: 'GhostGantt taskAttrs name dropped',
+    message:
+      'GhostGantt taskAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-status; the chart keeps its own data-* names, and style, ARIA attributes and listeners are never taken.',
+    relatedDocs: './components/gantt.md',
+  },
+  GHOST078: {
+    level: 'warn',
+    title: 'GhostGantt taskAttrs threw',
+    message:
+      'GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without those attributes. Later errors are not logged.',
+    relatedDocs: './components/gantt.md',
+  },
   // Reserved range GHOST087–GHOST096: GhostBoard
   // Reserved range GHOST097–GHOST111: GhostScheduler
   GHOST097: {
