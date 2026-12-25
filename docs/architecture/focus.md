@@ -139,8 +139,9 @@ exit motion finish.
    container that becomes `null` when the overlay closes, not when its element is
    removed. The next `Escape` or `Tab` then belongs to what is below.
 2. **Restore focus in the same update** that makes the exiting surface `inert`,
-   never a frame later. The browser moves focus out of an inert subtree to `<body>`
-   on its own soon after.
+   never a frame later. If nothing can take it, focus goes to `<body>` in that same
+   update, so an app that checks after `nextTick()` does not find it in a surface
+   that is only fading out.
 3. **Removing the element never moves focus.** The user may be somewhere else by
    then.
 4. **Reopening before the exit ends is a new activation.** The scope records the
