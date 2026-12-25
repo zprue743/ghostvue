@@ -1,16 +1,7 @@
+import type { GhostDiffLine } from '@ghostvue/core/diff'
 import type { VNode } from 'vue'
 
-/** One line of a {@link GhostDiff}, as passed to the `line` slot. */
-export interface GhostDiffLine {
-  /** Whether the line was added, removed, or is the same in both texts. */
-  change: 'added' | 'removed' | 'unchanged'
-  /** The line's text, without its line ending. */
-  text: string
-  /** 1-based line number in `before`; `null` for an added line. */
-  beforeLine: number | null
-  /** 1-based line number in `after`; `null` for a removed line. */
-  afterLine: number | null
-}
+export type { GhostDiffLine } from '@ghostvue/core/diff'
 
 /** Text overrides for {@link GhostDiff}, merged over the defaults. */
 export interface GhostDiffMessages {

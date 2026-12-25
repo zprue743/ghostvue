@@ -12,6 +12,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./diff": {
+      "types": "./dist/diff.d.ts",
+      "import": "./dist/diff.js"
+    },
     "./query": {
       "types": "./dist/query.d.ts",
       "import": "./dist/query.js"
@@ -35,6 +39,9 @@
   },
   "typesVersions": {
     "*": {
+      "diff": [
+        "./dist/diff.d.ts"
+      ],
       "query": [
         "./dist/query.d.ts"
       ]

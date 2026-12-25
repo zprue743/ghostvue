@@ -17,6 +17,7 @@ There is no `@ghostvue/core` root import.
 
 | Entry point            | What it does                                           | Component                                           |
 | ---------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| `@ghostvue/core/diff`  | Compares two texts line by line                        | [GhostDiff](../components/diff.md)                  |
 | `@ghostvue/core/query` | Checks a filter, and tells whether a record matches it | [GhostQueryBuilder](../components/query-builder.md) |
 
 The functions take plain data and return plain data. They keep no state and do
@@ -70,3 +71,28 @@ is. Pass `resolvePeriod` with
 The entry point also exports the functions that the builder uses to edit a
 draft, such as `updateQueryNode`. A script can use them to change a stored
 filter, for example to remove a condition on a deleted field.
+
+## Compare two texts {#diff}
+
+`computeLineDiff` gives the lines and counts that `GhostDiff` shows. Use it to
+list changed files with their counts, or to write a diff into an email or a log,
+without rendering a component:
+
+```ts
+import { computeLineDiff, toLineDiffRows } from '@ghostvue/core/diff'
+
+const diff = computeLineDiff(file.before, file.after)
+const summary = `${file.path} +${String(diff.added)} -${String(diff.removed)}`
+
+const signs = { added: '+', removed: '-', unchanged: ' ' }
+const text = toLineDiffRows(diff.lines).map((row) =>
+  row.kind === 'gap'
+    ? `(${String(row.count)} unchanged lines)`
+    : `${signs[row.line.change]} ${row.line.text}`,
+)
+```
+
+`toLineDiffRows` keeps three unchanged lines around each change, like the
+component. Pass another number, or `Infinity` for every line, as its second
+argument. [How lines are compared](../components/diff.md#comparison) applies here
+too: `lineEndingChanges` counts the lines that differ only in their line ending.

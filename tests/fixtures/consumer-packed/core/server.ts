@@ -1,4 +1,9 @@
 import {
+  computeLineDiff,
+  toLineDiffRows,
+  type GhostLineDiffRow,
+} from '@ghostvue/core/diff'
+import {
   defineQueryFields,
   matchQueryExpression,
   validateQueryExpression,
@@ -30,3 +35,8 @@ export function search(
 
 // @ts-expect-error `status` is not a field of this schema.
 export const unknownField: (typeof fields)[number]['id'] = 'status'
+
+/** What a review tool does with two versions of a file. */
+export function changedRows(before: string, after: string): GhostLineDiffRow[] {
+  return toLineDiffRows(computeLineDiff(before, after).lines)
+}
