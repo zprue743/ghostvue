@@ -13,6 +13,7 @@ import {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import {
   ghostSelectContextKey,
@@ -50,7 +51,11 @@ const props = withDefaults(
       shift?: boolean | GhostSelectShiftOptions
       strategy?: GhostSelectStrategy
       portal?: boolean
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -61,7 +66,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -346,6 +351,7 @@ function onListboxKeydown(event: KeyboardEvent): void {
   context.handleTypeahead(event)
 }
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   const open = isOpen.value
   const rest: Record<string, unknown> = {}
@@ -364,6 +370,7 @@ const contentAttrs = computed(() => {
 
   return {
     ...rest,
+    ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'presentation',
     // Library class first so consumer class bindings (string, array, object)

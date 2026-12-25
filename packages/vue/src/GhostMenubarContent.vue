@@ -24,6 +24,7 @@ import {
 } from './ghost-menubar'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import { isImeComposing } from './is-ime-composing'
 import { useContentPartId } from './registration-owner'
@@ -50,7 +51,11 @@ const props = withDefaults(
       shift?: boolean | GhostMenubarShiftOptions
       strategy?: GhostMenubarStrategy
       portal?: boolean
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -61,7 +66,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -173,6 +178,7 @@ function handleKeydown(event: KeyboardEvent): void {
   level.root.adjacent?.(event.key)
 }
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   return {
     // A menu needs a name; its trigger is the default unless the consumer
@@ -182,6 +188,7 @@ const contentAttrs = computed(() => {
         ? context.triggerId.value
         : undefined,
     ...attrs,
+    ...portalDirection(),
     // The template merges these two.
     class: undefined,
     style: undefined,

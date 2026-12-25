@@ -37,7 +37,11 @@ const GhostCalendarComponent = defineComponent({
       type: Object as PropType<CalendarDate | undefined>,
       default: undefined,
     },
-    locale: { type: String, default: 'en-US' },
+    // Unset must reach the headless root, so a config provider can apply.
+    locale: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     weekStartsOn: {
       type: Number as PropType<number | undefined>,
       default: undefined,

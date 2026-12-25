@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
+import { useConfigField } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostNumberInputExposed } from './ghost-number-input'
 import { useNativeFormReset } from './form-reset'
@@ -16,6 +17,10 @@ const props = withDefaults(
       min?: number | undefined
       max?: number | undefined
       step?: number
+      /**
+       * Locale for `Intl.NumberFormat`. When not set, the nearest
+       * `GhostConfigProvider` decides, then the runtime default.
+       */
       locale?: string | undefined
       formatOptions?: Intl.NumberFormatOptions | undefined
       disabled?: boolean
@@ -79,7 +84,7 @@ const {
   min: () => props.min,
   max: () => props.max,
   step: () => props.step,
-  locale: () => props.locale,
+  locale: useConfigField('locale', () => props.locale),
   formatOptions: () => props.formatOptions,
   disabled: () => props.disabled,
   readonly: () => props.readonly,

@@ -34,6 +34,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { useConfigField, usePortalDirection } from './ghost-config-provider'
 import { isFocusable } from './get-tabbable-elements'
 import type { GhostDialogContentRole, GhostDialogContext } from './ghost-dialog'
 import {
@@ -667,7 +668,7 @@ export interface DialogContentPartProps {
   closeOnEscape: boolean
   closeOnOutsideClick: boolean | undefined
   portal: boolean
-  portalTo: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Focus-entry hooks exposed by `GhostDialogContent` (GHO-209). Optional so
    * `GhostDrawerContent`, which does not expose them, keeps the defaults.
@@ -851,10 +852,11 @@ export function useDialogContentPart(
   // Register scroll lock and inert isolation before useFocusScope so background
   // inert is removed from the trigger before focus restores on close.
   useScrollLock(modalActive)
+  const portalTo = useConfigField('portalTo', () => props.portalTo)
   useInertOthers(
     [() => context.contentElement.value, () => context.overlayElement.value],
     modalActive,
-    { watch: [() => props.portal, () => props.portalTo] },
+    { watch: [() => props.portal, portalTo] },
   )
 
   useDismissableLayer(contentElement, {
@@ -1014,6 +1016,7 @@ export function useDialogContentPart(
     )
   }
 
+  const portalDirection = usePortalDirection(props)
   const contentAttrs = computed(() => {
     // Declared `inert` / `style` keys: written below while exiting.
     const result: Record<string, unknown> & {
@@ -1021,6 +1024,7 @@ export function useDialogContentPart(
       style?: unknown
     } = {
       ...attrs,
+      ...portalDirection(),
       // The template merges `class`, and only modality sets `aria-modal`.
       class: undefined,
       'aria-modal': context.isModal.value ? 'true' : undefined,

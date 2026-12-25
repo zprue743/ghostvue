@@ -18,6 +18,9 @@ export interface GhostSubmenuTriggerProps {
 export interface GhostSubmenuContentProps {
   /** Teleport the child menu out of the ancestor's DOM subtree. */
   portal?: boolean
-  /** Destination when portaling. Defaults to the document body. */
-  portalTo?: GhostPortalTarget
+  /**
+   * Teleport target when `portal` is `true`. When not set, the nearest
+   * `GhostConfigProvider` decides, then `'body'`.
+   */
+  portalTo?: GhostPortalTarget | undefined
 }
