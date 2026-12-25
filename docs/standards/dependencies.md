@@ -49,6 +49,13 @@ new runtime dependency.
 reset and utilities, because a copy would not catch a change to Tailwind's
 layers. No package imports it.
 
+`gpt-tokenizer` (MIT, no dependencies) is a root development dependency that
+counts tokens for the
+[lookup token baseline](../tooling/eval-harness.md#lookup-token-baseline). The
+encodings need their published vocabularies, so there is no small local
+substitute. Its version is recorded in the baseline, and an update needs a new
+measurement. No package imports it.
+
 ### `@ghostvue/eslint-plugin` (GHO-22)
 
 The ESLint plugin adds no runtime dependency and no new package to the

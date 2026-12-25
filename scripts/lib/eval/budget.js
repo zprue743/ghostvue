@@ -422,3 +422,56 @@ export class BudgetLedger {
     }
   }
 }
+
+/** What to do about an overrun. The CI test and `pnpm eval:lookups` print it. */
+export const LOOKUP_TOKEN_OVERRUN_HELP =
+  'Lookups cost more tokens than the baseline allows. Trim the MCP response. If the growth is intended, raise the baseline with `pnpm build && pnpm eval:lookups --write`, commit the file, and give the reason and the before and after counts in the pull request.'
+
+/**
+ * Compares measured lookup tokens with the committed baseline and describes
+ * every count that grew past the baseline's limit. The all-examples counts are
+ * recorded for comparison only: they grow with each new example, and the
+ * guides tell agents not to read them.
+ *
+ * @param {import('./lookup-tokens.d.ts').LookupTokenMeasurement} measured
+ * @param {import('./lookup-tokens.d.ts').LookupTokenBaseline} baseline
+ * @returns {string[]}
+ */
+export function findLookupTokenOverruns(measured, baseline) {
+  /** @type {[string, import('./lookup-tokens.d.ts').ChannelCounts, import('./lookup-tokens.d.ts').ChannelCounts | undefined][]} */
+  const pairs = [
+    ['tool schemas', measured.toolSchemas, baseline.toolSchemas],
+    ...Object.entries(measured.lookups).map(
+      /** @returns {[string, import('./lookup-tokens.d.ts').ChannelCounts, import('./lookup-tokens.d.ts').ChannelCounts | undefined]} */
+      ([id, counts]) => [
+        id,
+        counts.oneExample,
+        baseline.lookups[id]?.oneExample,
+      ],
+    ),
+  ]
+  const overruns = []
+  for (const [label, actual, recorded] of pairs) {
+    if (!recorded) {
+      overruns.push(`${label}: no recorded baseline`)
+      continue
+    }
+    for (const channel of /** @type {const} */ (['wire', 'visible'])) {
+      for (const encoding of /** @type {const} */ ([
+        'o200k_base',
+        'cl100k_base',
+      ])) {
+        const limit = Math.floor(
+          recorded[channel][encoding] * (1 + baseline.growthLimitPercent / 100),
+        )
+        const tokens = actual[channel][encoding]
+        if (tokens > limit) {
+          overruns.push(
+            `${label}: ${String(tokens)} ${channel} ${encoding} tokens, over the limit of ${String(limit)} (baseline ${String(recorded[channel][encoding])})`,
+          )
+        }
+      }
+    }
+  }
+  return overruns
+}
