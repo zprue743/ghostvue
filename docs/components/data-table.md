@@ -139,6 +139,8 @@ cell props until the name is enabled. The opt-in keeps a column id such as
   mounted button whose label switches between the opt-in and **Clear
   selection** so focus never moves; if the focused opt-in unmounts instead,
   focus moves to the first control in the bar.
+  For a bar that stays in view, or for a table without the preset, use
+  [`GhostFloatingActionBar`](./floating-action-bar.md).
 - `#footer="{ pagination, pageCount, rowCount, setPageIndex }"` can host a
   pager or query-wide row count. `pagination.pageIndex` is 1-based, so the
   first page is `1`. `setPageIndex` uses the root's normal pagination write
