@@ -634,6 +634,26 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     await expect(trigger).toBeEnabled()
     await expect(zone).toHaveCSS('cursor', 'pointer')
     await expect(zone).toHaveCSS('opacity', '1')
+
+    // A nested upload in a disabled fieldset looks disabled in either case.
+    await page
+      .locator('.ghost-file-upload .ghost-file-upload')
+      .evaluate((root) => {
+        const fieldset = document.createElement('fieldset')
+        fieldset.disabled = true
+        root.replaceWith(fieldset)
+        fieldset.append(root)
+      })
+    for (const outerDisabled of [true, false]) {
+      await page
+        .locator('.ghost-file-upload > input[data-part="picker"]')
+        .last()
+        .evaluate((picker, disabled) => {
+          ;(picker as HTMLInputElement).disabled = disabled
+        }, outerDisabled)
+      await expect(trigger).toBeDisabled()
+      await expect(zone).toHaveCSS('cursor', 'not-allowed')
+    }
   })
 
   test('a page-sized drop-only zone keeps links and controls working and still takes drops', async ({
