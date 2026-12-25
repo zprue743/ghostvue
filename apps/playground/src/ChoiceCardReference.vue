@@ -171,6 +171,8 @@ const fieldsetExtras = ref<string[]>(['ferry'])
 
 .choice-card-mode {
   background: var(--ghost-surface-bg);
+  /* The padding counts, or the scroll wrapper would cut off the shot. */
+  box-sizing: border-box;
   color: var(--ghost-surface-fg);
   inline-size: 1200px;
   margin-block-end: 1rem;
