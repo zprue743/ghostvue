@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostDialogContent",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "GhostDialogContent fixture.",
+  "summary": "GhostDialogContent fixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "dialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "relations": {
+    "family": "dialog",
+    "root": "GhostDialog",
+    "wraps": {
+      "name": "GhostDialogContent",
+      "package": "@ghostvue/themes"
+    }
+  }
+}

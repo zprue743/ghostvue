@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.1.0",
+  "scope": "package",
+  "packages": [
+    {
+      "name": "@ghostvue/vue",
+      "version": "0.9.0"
+    }
+  ],
+  "components": [],
+  "composables": [
+    {
+      "name": "useGhostDialog",
+      "package": "@ghostvue/vue",
+      "description": "Dialog state and part props for your own markup.",
+      "options": [
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "required": false,
+          "description": "Initial open state."
+        }
+      ]
+    }
+  ]
+}
