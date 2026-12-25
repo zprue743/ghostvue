@@ -22,11 +22,11 @@
     "export { useGhostCalendar } from './use-ghost-calendar'",
     "export { CalendarDate, parseDate } from './calendar-public-date'",
     "export type { DateValue } from '@internationalized/date'",
-    "export type {\n  GhostCalendarCellState,\n  GhostCalendarExposed,\n  GhostCalendarGridCellSlotProps,\n  GhostCalendarHeaderElement,\n  GhostCalendarHeadingElement,\n  GhostCalendarHeadingSlotProps,\n  GhostCalendarNavButtonElement,\n  GhostCalendarGridElement,\n  GhostCalendarCellElement,\n  GhostCalendarPartExposed,\n  GhostCalendarModelValue,\n  GhostCalendarProps,\n  GhostCalendarRangeValue,\n  GhostCalendarSelectionMode,\n  GhostCalendarSlotProps,\n  GhostCalendarValue,\n  UseGhostCalendarOptions,\n  UseGhostCalendarReturn,\n} from './ghost-calendar'"
+    "export type {\n  GhostCalendarCellState,\n  GhostCalendarExposed,\n  GhostCalendarGridCellSlotProps,\n  GhostCalendarHeaderElement,\n  GhostCalendarHeadingElement,\n  GhostCalendarHeadingSlotProps,\n  GhostCalendarNavButtonElement,\n  GhostCalendarGridElement,\n  GhostCalendarCellElement,\n  GhostCalendarPartExposed,\n  GhostCalendarModelValue,\n  GhostCalendarProps,\n  GhostCalendarRangeValue,\n  GhostCalendarSelection,\n  GhostCalendarSelectionMode,\n  GhostCalendarSlotProps,\n  GhostCalendarValue,\n  UseGhostCalendarOptions,\n  UseGhostCalendarReturn,\n} from './ghost-calendar'"
   ],
   "themesBarrel": [
     "export { CalendarDate, parseDate, type DateValue } from '@ghostvue/vue'",
-    "export {\n  GhostCalendar,\n  type GhostCalendarModelValue,\n  type GhostCalendarSlotProps,\n} from './ghost-calendar'",
+    "export {\n  GhostCalendar,\n  type GhostCalendarModelValue,\n  type GhostCalendarSelection,\n  type GhostCalendarSlotProps,\n} from './ghost-calendar'",
     "export { GhostCalendarHeader } from './ghost-calendar-header'",
     "export { GhostCalendarHeading } from './ghost-calendar-heading'",
     "export { GhostCalendarPrevButton } from './ghost-calendar-prev-button'",
@@ -95,6 +95,18 @@
       "id": "calendar/month-year",
       "title": "Month and year",
       "description": "Themed calendar with month and year selects in place of the heading, for a date many years back.",
+      "layer": "themed"
+    },
+    {
+      "id": "calendar/multiple",
+      "title": "Several dates",
+      "description": "Themed calendar that collects up to five workshop days across months.",
+      "layer": "themed"
+    },
+    {
+      "id": "calendar/two-months",
+      "title": "Two months",
+      "description": "One range across two themed calendars side by side, and one month where two do not fit.",
       "layer": "themed"
     }
   ]

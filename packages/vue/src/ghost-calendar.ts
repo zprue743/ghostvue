@@ -20,7 +20,7 @@ export interface GhostCalendarRangeValue {
 
 export type GhostCalendarValue = DateValue | GhostCalendarRangeValue | undefined
 
-export type GhostCalendarSelectionMode = 'single' | 'range'
+export type GhostCalendarSelectionMode = 'single' | 'range' | 'multiple'
 
 /**
  * Value emitted by `update:modelValue` for a {@link GhostCalendar}.
@@ -33,7 +33,18 @@ export type GhostCalendarModelValue<
   Mode extends GhostCalendarSelectionMode = 'single',
 > = Mode extends 'range'
   ? { start: CalendarDate; end: CalendarDate }
-  : CalendarDate
+  : Mode extends 'multiple'
+    ? CalendarDate[]
+    : CalendarDate
+
+/**
+ * Selection that the slot of a {@link GhostCalendar} and
+ * {@link useGhostCalendar} report. In `multiple` mode it is always an array, in
+ * date order and without duplicates; an empty one means no date is chosen.
+ */
+export type GhostCalendarSelection<
+  Mode extends GhostCalendarSelectionMode = 'single' | 'range',
+> = Mode extends 'multiple' ? readonly CalendarDate[] : GhostCalendarValue
 
 export type GhostCalendarHeaderElement = string | Component
 export type GhostCalendarHeadingElement = string | Component
@@ -50,10 +61,10 @@ export interface GhostCalendarProps {
    * `null` is an explicitly controlled empty selection: the calendar renders
    * nothing selected, ignores `defaultValue`, and only changes when the parent
    * applies an `update:modelValue` proposal. Slots and emitted payloads still
-   * report empty as `undefined`.
+   * report empty as `undefined`, or as `[]` in `multiple` mode.
    */
-  modelValue?: GhostCalendarValue | null
-  defaultValue?: GhostCalendarValue
+  modelValue?: GhostCalendarValue | readonly DateValue[] | null
+  defaultValue?: GhostCalendarValue | readonly DateValue[]
   selectionMode?: GhostCalendarSelectionMode
   minValue?: CalendarDate
   maxValue?: CalendarDate
@@ -70,8 +81,10 @@ export interface GhostCalendarProps {
   disabled?: boolean
 }
 
-export interface GhostCalendarSlotProps {
-  modelValue: GhostCalendarValue
+export interface GhostCalendarSlotProps<
+  Mode extends GhostCalendarSelectionMode = 'single' | 'range',
+> {
+  modelValue: GhostCalendarSelection<Mode>
   visibleMonth: CalendarDate
   selectionMode: GhostCalendarSelectionMode
 }
@@ -127,15 +140,19 @@ export interface GhostCalendarPartExposed {
   blur(): void
 }
 
-export interface UseGhostCalendarOptions {
+export interface UseGhostCalendarOptions<
+  Mode extends GhostCalendarSelectionMode = 'single' | 'range',
+> {
   /**
    * Controlled selection. `undefined` is uncontrolled; `null` is a controlled
    * empty selection. The returned `modelValue` and `onValueChange` payloads
-   * normalize empty to `undefined`.
+   * normalize empty to `undefined`, or to `[]` in `multiple` mode.
    */
-  modelValue?: MaybeRefOrGetter<GhostCalendarValue | null>
-  defaultValue?: MaybeRefOrGetter<GhostCalendarValue>
-  selectionMode?: MaybeRefOrGetter<GhostCalendarSelectionMode>
+  modelValue?: MaybeRefOrGetter<
+    GhostCalendarValue | readonly DateValue[] | null
+  >
+  defaultValue?: MaybeRefOrGetter<GhostCalendarValue | readonly DateValue[]>
+  selectionMode?: MaybeRefOrGetter<Mode>
   minValue?: MaybeRefOrGetter<CalendarDate | undefined>
   maxValue?: MaybeRefOrGetter<CalendarDate | undefined>
   isDateDisabled?: MaybeRefOrGetter<
@@ -147,7 +164,7 @@ export interface UseGhostCalendarOptions {
   defaultVisibleMonth?: MaybeRefOrGetter<CalendarDate | undefined>
   today?: MaybeRefOrGetter<CalendarDate | undefined>
   disabled?: MaybeRefOrGetter<boolean>
-  onValueChange?: (value: GhostCalendarValue) => void
+  onValueChange?: (value: GhostCalendarSelection<Mode>) => void
   /**
    * Called once for every accepted date activation, after the selection
    * proposal (`onValueChange`) and focus update. It fires even when the
@@ -160,8 +177,10 @@ export interface UseGhostCalendarOptions {
   onVisibleMonthChange?: (month: CalendarDate) => void
 }
 
-export interface UseGhostCalendarReturn {
-  modelValue: WritableComputedRef<GhostCalendarValue>
+export interface UseGhostCalendarReturn<
+  Mode extends GhostCalendarSelectionMode = 'single' | 'range',
+> {
+  modelValue: WritableComputedRef<GhostCalendarSelection<Mode>>
   visibleMonth: WritableComputedRef<CalendarDate>
   selectionMode: ComputedRef<GhostCalendarSelectionMode>
   locale: ComputedRef<string>
@@ -194,7 +213,7 @@ export interface UseGhostCalendarReturn {
   announceMonth: Ref<string>
 }
 
-export interface GhostCalendarContext extends UseGhostCalendarReturn {
+export interface GhostCalendarContext extends UseGhostCalendarReturn<GhostCalendarSelectionMode> {
   minValue: ComputedRef<CalendarDate | undefined>
   maxValue: ComputedRef<CalendarDate | undefined>
   /** The month the calendar opened on, which the year list starts from. */
@@ -237,7 +256,7 @@ export function resolveCalendarHtmlElement(host: unknown): HTMLElement | null {
 }
 
 export function isCalendarRangeValue(
-  value: GhostCalendarValue,
+  value: GhostCalendarValue | readonly DateValue[],
 ): value is GhostCalendarRangeValue {
   return (
     value !== undefined &&

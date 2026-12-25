@@ -32,7 +32,8 @@ const componentProps: NonNullable<Parameters<typeof GhostCalendar>[0]> = {
   onSelect: (date: CalendarDate) => {
     markUsed(date)
   },
-  'onUpdate:modelValue': (value: GhostCalendarValue) => {
+  // No mode is picked here, so the payload is every shape a calendar emits.
+  'onUpdate:modelValue': (value: GhostCalendarValue | CalendarDate[]) => {
     markUsed(value)
   },
 }
@@ -58,6 +59,13 @@ const api = useGhostCalendar(options)
 const current: GhostCalendarValue = api.modelValue.value
 // @ts-expect-error the returned model is not widened to null
 api.modelValue.value = null
+// Only a calendar for several dates reports an array, and it always does.
+const several = useGhostCalendar({ selectionMode: 'multiple' })
+const chosen: readonly CalendarDate[] = several.modelValue.value
+// @ts-expect-error a calendar without that mode never reports an array
+const none: readonly CalendarDate[] = useGhostCalendar({}).modelValue.value
+markUsed(chosen)
+markUsed(none)
 
 function useSlot(slot: GhostCalendarSlotProps) {
   const value: GhostCalendarValue = slot.modelValue

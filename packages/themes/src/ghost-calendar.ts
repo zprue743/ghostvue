@@ -10,8 +10,10 @@ import {
 import {
   GhostCalendar as GhostUnstyledCalendar,
   type CalendarDate,
+  type DateValue,
   type GhostCalendarExposed,
   type GhostCalendarModelValue,
+  type GhostCalendarSelection,
   type GhostCalendarSelectionMode,
   type GhostCalendarSlotProps,
   type GhostCalendarValue,
@@ -21,8 +23,8 @@ import {
 interface ThemedCalendarProps<
   Mode extends GhostCalendarSelectionMode = 'single',
 > {
-  modelValue?: GhostCalendarValue | null
-  defaultValue?: GhostCalendarValue
+  modelValue?: GhostCalendarValue | readonly DateValue[] | null
+  defaultValue?: GhostCalendarValue | readonly DateValue[]
   selectionMode?: Mode
   minValue?: CalendarDate | undefined
   maxValue?: CalendarDate | undefined
@@ -48,11 +50,11 @@ const propOptions = {
   // `null` is forwarded as a controlled empty selection; only `undefined`
   // leaves the headless root uncontrolled.
   modelValue: {
-    type: Object as PropType<GhostCalendarValue | null | undefined>,
+    type: [Object, Array] as PropType<ThemedCalendarProps['modelValue']>,
     default: undefined,
   },
   defaultValue: {
-    type: Object as PropType<GhostCalendarValue | undefined>,
+    type: [Object, Array] as PropType<ThemedCalendarProps['defaultValue']>,
     default: undefined,
   },
   selectionMode: {
@@ -95,13 +97,13 @@ const emits = ['update:modelValue', 'update:visibleMonth', 'select']
 
 /*
  * `h(GhostCalendar<'range'>, …)` picks the mode directly instead of inferring
- * it, so it must pass the prop that makes the calendar emit ranges. See the
+ * it, so it must pass the prop that makes the calendar emit that shape. See the
  * themed GhostSelect for why this sits on the exported `$props`.
  */
 type ExplicitCalendarArgProps<Mode extends GhostCalendarSelectionMode> = [
   Mode,
-] extends ['range']
-  ? { selectionMode: 'range' }
+] extends ['range' | 'multiple']
+  ? { selectionMode: Mode }
   : unknown
 
 // A generic setup signature, as on the themed GhostSlider, so the
@@ -195,8 +197,12 @@ export const GhostCalendar = Calendar as (new <
 ) => InstanceType<typeof Calendar<Mode>> &
   GhostCalendarExposed & {
     $props: ExplicitCalendarArgProps<Mode>
-    $slots: { default?: (props: GhostCalendarSlotProps) => unknown }
+    $slots: { default?: (props: GhostCalendarSlotProps<Mode>) => unknown }
   }) &
   Pick<typeof Calendar, 'props' | 'emits'>
 
-export type { GhostCalendarModelValue, GhostCalendarSlotProps }
+export type {
+  GhostCalendarModelValue,
+  GhostCalendarSelection,
+  GhostCalendarSlotProps,
+}

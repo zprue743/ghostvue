@@ -65,6 +65,8 @@ const gridAttrs = computed(() => ({
     (context.headingId.value || attrs['aria-labelledby']
       ? undefined
       : context.monthYearLabel.value),
+  'aria-multiselectable':
+    context.selectionMode.value === 'multiple' ? 'true' : undefined,
   'aria-disabled': context.disabled.value ? 'true' : undefined,
 }))
 

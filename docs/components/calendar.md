@@ -1,7 +1,7 @@
 # GhostCalendar
 
-`GhostCalendar` implements a locale-aware month grid for single-date or range
-selection, following the WAI-ARIA APG date-picker dialog grid keyboard model.
+`GhostCalendar` implements a locale-aware month grid for choosing one date, a range
+or several dates, following the WAI-ARIA APG date-picker dialog grid keyboard model.
 Import the compound parts from `@ghostvue/themes` for default surfaces. The
 themed parts add styling only: selection, keyboard navigation, and labels come
 from the headless parts in `@ghostvue/vue`. To style the grid yourself, see
@@ -77,13 +77,49 @@ keys still move focus across them. A range can still span a booked day, so
 the example checks the completed range for overlap before enabling **Request
 booking**. Use `max-value` to cap how far ahead people can book.
 
+### Two months side by side {#two-months}
+
+<GhostExample id="calendar/two-months" />
+
+Two calendars can share one range and one month. The second one shows the month
+after the first, and passes its own month changes back one month earlier. A range
+can start in one and end in the other, and arrow keys cross the month edge.
+
+Leave out one navigation button in each header and hide the days of adjacent
+months, so that no day is shown twice. Each grid is named by its heading and
+keeps its own Tab stop. Where two grids do not fit, do not render the second,
+and give the first header both buttons.
+
+## Several dates {#several-dates}
+
+<GhostExample id="calendar/multiple" />
+
+Set `selection-mode="multiple"` for days that form no interval, such as days off
+or workshop dates, and bind `v-model` to a `CalendarDate[]`. Activating a day
+adds it, and activating it again removes it.
+
+- The calendar emits a new array in date order, without duplicates, and never
+  changes yours. Removing the last date emits `[]`.
+- Dates stay chosen while other months are shown.
+- A date you supply that is unavailable or out of bounds is shown as chosen, but
+  cannot be toggled, and stays in the array until you remove it.
+- The calendar opens on the earliest chosen date inside `min-value` and
+  `max-value`. If all of them may be in the past, also pass
+  `default-visible-month`.
+- There is no limit prop. The example allows five days: it does not apply an
+  update with a sixth, and says why.
+
+`GhostDatePicker` does not have this mode, because its text fields hold one date
+or two.
+
 ## Value types
 
 The `v-model` type follows `selection-mode`: a single calendar emits a
-`CalendarDate`, and a range calendar emits `{ start, end }` with two
-`CalendarDate` values. A calendar never emits an empty value, so
+`CalendarDate`, a range calendar emits `{ start, end }` with two `CalendarDate`
+values, and a calendar for several dates emits a `CalendarDate[]`. A calendar
+for one date or a range never emits an empty value, so
 `shallowRef<CalendarDate | null>(null)` fits a single calendar that starts
-empty. If the mode is only known at runtime, bind a `GhostCalendarValue`. For a
+empty. If the mode is only known at runtime, the type is the union of these. For a
 handler of your own, `GhostCalendarModelValue<'range'>` names the emitted type.
 
 Use `shallowRef` and not `ref`: `ref` unwraps the date class and loses its type.
@@ -100,7 +136,8 @@ open. Disabled, unavailable, and outside-month dates emit nothing.
 
 Bind `:model-value="null"` to keep the calendar controlled while empty.
 `undefined` (or omitting the prop) still means uncontrolled. While the value is
-`null`, `defaultValue` is ignored, slots report `modelValue` as `undefined`,
+`null`, `defaultValue` is ignored, slots report `modelValue` as `undefined`
+(or `[]` for several dates),
 and `update:modelValue` proposals change nothing until the parent applies
 them. Resetting the bound value to `null` clears a pending range start, which
 is how **Clear dates** works in the studio example.
@@ -234,28 +271,28 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 
 <!-- Source: packages/vue/manifests/ghost-calendar.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                  | Type                                | Default    | Description                                                                                                                                                                                  |
-| --------------------- | ----------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue`        | `GhostCalendarValue`                | —          | Initial selection when `modelValue` is omitted.                                                                                                                                              |
-| `defaultVisibleMonth` | `CalendarDate`                      | —          | Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, else January 2024; `today` does not affect it.                                                |
-| `disabled`            | `boolean`                           | `false`    | Disables the whole calendar: every date and the month buttons are natively disabled and grid keys are ignored.                                                                               |
-| `isDateDisabled`      | `((date: CalendarDate) => boolean)` | —          | Marks extra dates unavailable. They stay focusable, carry `aria-disabled="true"`, and cannot be selected. Must be pure.                                                                      |
-| `locale`              | `string`                            | —          | BCP 47 locale for month, weekday, and full-date labels, and for the default week start. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                             |
-| `maxValue`            | `CalendarDate`                      | —          | Latest selectable date. Later dates are natively disabled and keyboard moves stop at it.                                                                                                     |
-| `minValue`            | `CalendarDate`                      | —          | Earliest selectable date. Earlier dates are natively disabled and keyboard moves stop at it.                                                                                                 |
-| `modelValue`          | `GhostCalendarValue \| null`        | —          | Controlled selection: a `CalendarDate` in `single` mode or `{ start, end }` in `range` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`. |
-| `selectionMode`       | `GhostCalendarSelectionMode`        | `"single"` | `single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations. Sets the type of the `update:modelValue` payload.                                       |
-| `today`               | `CalendarDate`                      | —          | Date treated as today for `data-today`, `aria-current="date"`, and initial focus. Omitted means no today marking, which keeps SSR deterministic.                                             |
-| `visibleMonth`        | `CalendarDate`                      | —          | Controlled displayed month (normalized to its first day). Omit for uncontrolled mode.                                                                                                        |
-| `weekStartsOn`        | `number`                            | —          | First day of the week (`0` = Sunday … `6` = Saturday). Omit to use the locale's week start.                                                                                                  |
+| Prop                  | Type                                                 | Default    | Description                                                                                                                                                                                                               |
+| --------------------- | ---------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue`        | `GhostCalendarValue \| readonly DateValue[]`         | —          | Initial selection when `modelValue` is omitted.                                                                                                                                                                           |
+| `defaultVisibleMonth` | `CalendarDate`                                       | —          | Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, else January 2024; `today` does not affect it.                                                                             |
+| `disabled`            | `boolean`                                            | `false`    | Disables the whole calendar: every date and the month buttons are natively disabled and grid keys are ignored.                                                                                                            |
+| `isDateDisabled`      | `((date: CalendarDate) => boolean)`                  | —          | Marks extra dates unavailable. They stay focusable, carry `aria-disabled="true"`, and cannot be selected. Must be pure.                                                                                                   |
+| `locale`              | `string`                                             | —          | BCP 47 locale for month, weekday, and full-date labels, and for the default week start. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                          |
+| `maxValue`            | `CalendarDate`                                       | —          | Latest selectable date. Later dates are natively disabled and keyboard moves stop at it.                                                                                                                                  |
+| `minValue`            | `CalendarDate`                                       | —          | Earliest selectable date. Earlier dates are natively disabled and keyboard moves stop at it.                                                                                                                              |
+| `modelValue`          | `GhostCalendarValue \| null \| readonly DateValue[]` | —          | Controlled selection: a `CalendarDate` in `single` mode, `{ start, end }` in `range` mode or an array in `multiple` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`. |
+| `selectionMode`       | `GhostCalendarSelectionMode`                         | `"single"` | `single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations; `multiple` adds and removes single dates in an array. Sets the type of the `update:modelValue` payload.              |
+| `today`               | `CalendarDate`                                       | —          | Date treated as today for `data-today`, `aria-current="date"`, and initial focus. Omitted means no today marking, which keeps SSR deterministic.                                                                          |
+| `visibleMonth`        | `CalendarDate`                                       | —          | Controlled displayed month (normalized to its first day). Omit for uncontrolled mode.                                                                                                                                     |
+| `weekStartsOn`        | `number`                                             | —          | First day of the week (`0` = Sunday … `6` = Saturday). Omit to use the locale's week start.                                                                                                                               |
 
 | Event    | Payload        | Description                                                                                                                                                                                                |
 | -------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `select` | `CalendarDate` | Fires once per accepted date activation, after `update:modelValue`, including repeat activation of the selected date and when a controlled parent ignores the proposal. Rejected activations emit nothing. |
 
-| Slot      | Slot props                                                                                                  | Description        |
-| --------- | ----------------------------------------------------------------------------------------------------------- | ------------------ |
-| `default` | `modelValue: GhostCalendarValue`, `selectionMode: GhostCalendarSelectionMode`, `visibleMonth: CalendarDate` | Container content. |
+| Slot      | Slot props                                                                                                            | Description        |
+| --------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `default` | `modelValue: GhostCalendarSelection<Mode>`, `selectionMode: GhostCalendarSelectionMode`, `visibleMonth: CalendarDate` | Container content. |
 
 <!-- @generated docs-api:vue/ghost-calendar end -->
 

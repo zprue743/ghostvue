@@ -72,15 +72,15 @@ of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghos
 and the fix of its blocking defects in [PR #893](https://github.com/zprue743/ghostvue/pull/893);
 recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
-> **Amendment (approved 2026-12-25, not implemented yet):** month and year choice,
+> **Amendment (approved 2026-12-25, implemented):** month and year choice,
 > several single dates, and `v-model` types that follow the mode. See the
 > [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
 
 ## Purpose and user problems
 
-`GhostCalendar` is a month-grid date surface for choosing one date or a range
-without an attached text field or popover. Applications need locale-aware week
+`GhostCalendar` is a month-grid date surface for choosing one date, a range or
+several dates without an attached text field or popover. Applications need locale-aware week
 layout, min/max and custom disabled dates, keyboard navigation that matches the
 WAI-ARIA APG **Date Picker Dialog** grid, and values that serialize predictably
 for forms and APIs. The compound headless API mirrors other GhostVue families so
@@ -542,12 +542,8 @@ Recorded in the frontmatter as non-blocking:
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
 > [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
-> **Implemented so far**: the [emitted ranges](#calendar-range-values), the
-> [name of the grid](#calendar-grid-name), the
-> [model types](#calendar-model-types) for single and range, and the
-> [month and year choice](#calendar-month-year).
-> The rest has design approval only. Where a part that ships differs from the
-> text above this section, this section replaces it.
+> **Implemented** in full. Where a part that ships differs from the text above
+> this section, this section replaces it.
 
 ### What changes
 

@@ -69,6 +69,9 @@ const onePathAsMany = h(GhostTree<'multiple'>, {
 const stay = h(GhostCalendar<'range'>, { selectionMode: 'range' })
 // @ts-expect-error `GhostCalendar<'range'>` needs `selectionMode`.
 const dayAsStay = h(GhostCalendar<'range'>, {})
+const daysOff = h(GhostCalendar<'multiple'>, { selectionMode: 'multiple' })
+// @ts-expect-error `GhostCalendar<'multiple'>` needs `selectionMode`.
+const dayAsDaysOff = h(GhostCalendar<'multiple'>, {})
 const pickedStay = h(GhostDatePicker<'range'>, { selectionMode: 'range' })
 // @ts-expect-error `GhostDatePicker<'range'>` needs `selectionMode`.
 const pickedDayAsStay = h(GhostDatePicker<'range'>, {})
@@ -112,6 +115,8 @@ markUsed(
   onePathAsMany,
   stay,
   dayAsStay,
+  daysOff,
+  dayAsDaysOff,
   pickedStay,
   pickedDayAsStay,
   onePath,

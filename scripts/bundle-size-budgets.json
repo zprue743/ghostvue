@@ -152,7 +152,7 @@
   "@ghostvue/vue:GhostRadioCard": 1800,
   "@ghostvue/vue:GhostRadioGroup": 2400,
   "@ghostvue/vue:GhostRadioGroupItem": 1200,
-  "@ghostvue/vue:GhostScheduler": 54000,
+  "@ghostvue/vue:GhostScheduler": 59500,
   "@ghostvue/vue:GhostScrollArea": 4400,
   "@ghostvue/vue:GhostScrollSpy": 4500,
   "@ghostvue/vue:GhostScrollSpyItem": 800,

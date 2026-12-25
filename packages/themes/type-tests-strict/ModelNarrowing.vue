@@ -74,8 +74,13 @@ themedTree.value?.focus()
 
 const day = shallowRef<CalendarDate>()
 const stay = shallowRef<{ start: CalendarDate; end: CalendarDate }>()
+const daysOff = shallowRef<CalendarDate[]>([])
+const readonlyDays = shallowRef<readonly CalendarDate[]>([])
 const anyDate = shallowRef<GhostCalendarValue>()
+const anyDates = shallowRef<GhostCalendarValue | CalendarDate[]>()
 const dateMode = ref<GhostCalendarSelectionMode>('single')
+const oneOrRange = ref<'single' | 'range'>('single')
+const showCount = (dates: readonly CalendarDate[]) => dates.length
 const themedCalendar = ref<InstanceType<typeof GhostCalendar> | null>(null)
 
 const due = shallowRef<CalendarDate | null>(null)
@@ -209,8 +214,30 @@ const anyPick = shallowRef<GhostDatePickerValue>(null)
   <GhostCalendar v-model="day" />
   <GhostHeadlessCalendar v-model="stay" selection-mode="range" />
   <GhostCalendar v-model="stay" selection-mode="range" />
-  <GhostHeadlessCalendar v-model="anyDate" :selection-mode="dateMode" />
-  <GhostCalendar v-model="anyDate" :selection-mode="dateMode" />
+  <GhostHeadlessCalendar v-model="daysOff" selection-mode="multiple" />
+  <GhostCalendar v-model="daysOff" selection-mode="multiple" />
+  <GhostHeadlessCalendar v-model="readonlyDays" selection-mode="multiple" />
+  <GhostCalendar v-model="readonlyDays" selection-mode="multiple" />
+  <GhostHeadlessCalendar v-model="anyDates" :selection-mode="dateMode" />
+  <GhostCalendar v-model="anyDates" :selection-mode="dateMode" />
+  <GhostHeadlessCalendar v-model="anyDate" :selection-mode="oneOrRange" />
+  <GhostCalendar v-model="anyDate" :selection-mode="oneOrRange" />
+
+  <!-- Calendar: the slot reports an array for several dates only. -->
+  <GhostHeadlessCalendar v-slot="{ modelValue }" selection-mode="multiple">
+    {{ showCount(modelValue) }}
+  </GhostHeadlessCalendar>
+  <GhostCalendar v-slot="{ modelValue }" selection-mode="multiple">
+    {{ showCount(modelValue) }}
+  </GhostCalendar>
+  <GhostHeadlessCalendar v-slot="{ modelValue }" selection-mode="range">
+    <!-- @vue-expect-error A range calendar never reports an array. -->
+    {{ showCount(modelValue) }}
+  </GhostHeadlessCalendar>
+  <GhostCalendar v-slot="{ modelValue }" selection-mode="range">
+    <!-- @vue-expect-error A range calendar never reports an array. -->
+    {{ showCount(modelValue) }}
+  </GhostCalendar>
 
   <!-- Calendar: the wide ref keeps compiling in every row. -->
   <GhostHeadlessCalendar v-model="anyDate" />
@@ -230,6 +257,14 @@ const anyPick = shallowRef<GhostDatePickerValue>(null)
   <GhostHeadlessCalendar v-model="day" selection-mode="range" />
   <!-- @vue-expect-error A range calendar emits a range. -->
   <GhostCalendar v-model="day" selection-mode="range" />
+  <!-- @vue-expect-error A calendar for several dates emits an array. -->
+  <GhostHeadlessCalendar v-model="day" selection-mode="multiple" />
+  <!-- @vue-expect-error A calendar for several dates emits an array. -->
+  <GhostCalendar v-model="day" selection-mode="multiple" />
+  <!-- @vue-expect-error A single calendar emits one date. -->
+  <GhostHeadlessCalendar v-model="daysOff" />
+  <!-- @vue-expect-error A single calendar emits one date. -->
+  <GhostCalendar v-model="daysOff" />
   <!-- @vue-expect-error A single calendar emits one date. -->
   <GhostHeadlessCalendar v-model="stay" />
   <!-- @vue-expect-error A single calendar emits one date. -->
@@ -253,8 +288,8 @@ const anyPick = shallowRef<GhostDatePickerValue>(null)
   </GhostDatePicker>
   <GhostHeadlessDatePicker v-model="travel" selection-mode="range" />
   <GhostDatePicker v-model="travel" selection-mode="range" />
-  <GhostHeadlessDatePicker v-model="anyPick" :selection-mode="dateMode" />
-  <GhostDatePicker v-model="anyPick" :selection-mode="dateMode" />
+  <GhostHeadlessDatePicker v-model="anyPick" :selection-mode="oneOrRange" />
+  <GhostDatePicker v-model="anyPick" :selection-mode="oneOrRange" />
   <GhostHeadlessDatePicker v-model="anyPick" />
   <GhostDatePicker v-model="anyPick" />
   <GhostHeadlessDatePicker v-model="anyPick" selection-mode="range" />

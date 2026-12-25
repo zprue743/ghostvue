@@ -50,7 +50,9 @@
     "calendar/availability",
     "calendar/office-locale",
     "calendar/deadlines",
-    "calendar/month-year"
+    "calendar/month-year",
+    "calendar/multiple",
+    "calendar/two-months"
   ],
   "spec": {
     "path": "docs/components/calendar-spec.md",

@@ -4,13 +4,14 @@ import type { GhostCalendarSelectionMode } from './ghost-calendar'
 /*
  * `h(GhostCalendar<'range'>, …)` picks `Mode` directly instead of inferring it
  * from `selectionMode`. Without that prop the calendar runs in single mode and
- * emits one date to a range handler, so that instantiation must pass it. Other
- * type arguments add no requirement. Mirrors the themed GhostCalendar.
+ * emits one date to a range or array handler, so that instantiation must pass
+ * it. Other type arguments add no requirement. Mirrors the themed
+ * GhostCalendar.
  */
 type ExplicitCalendarArgProps<Mode extends GhostCalendarSelectionMode> = [
   Mode,
-] extends ['range']
-  ? { selectionMode: 'range' }
+] extends ['range' | 'multiple']
+  ? { selectionMode: Mode }
   : unknown
 
 type Sfc<Mode extends GhostCalendarSelectionMode> =
@@ -22,9 +23,9 @@ type Tail<T extends unknown[]> = T extends [unknown?, ...infer Rest]
 
 /**
  * Headless calendar: the `GhostCalendar.vue` SFC itself, re-typed so that
- * `h(GhostCalendar<'range'>, …)` must also pass `selectionMode: 'range'`, the
- * prop that makes the calendar emit a range. Templates and `h(GhostCalendar,
- * …)` without a type argument are unchanged.
+ * `h(GhostCalendar<'range'>, …)` and `h(GhostCalendar<'multiple'>, …)` must
+ * also pass `selectionMode`, the prop that makes the calendar emit that shape.
+ * Templates and `h(GhostCalendar, …)` without a type argument are unchanged.
  */
 // Type-only re-export of the SFC, kept apart from `ghost-calendar.ts` because
 // the SFC imports that module. See `ghost-select-component.ts`.

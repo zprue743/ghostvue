@@ -1,5 +1,6 @@
 import {
   CalendarDate,
+  type DateValue,
   endOfWeek,
   isSameDay,
   isSameMonth,
@@ -29,6 +30,7 @@ import {
   calendarDurationMonths,
   calendarDurationYears,
   type GhostCalendarCellState,
+  type GhostCalendarSelection,
   type GhostCalendarSelectionMode,
   type GhostCalendarValue,
   type UseGhostCalendarOptions,
@@ -37,22 +39,52 @@ import {
 } from './ghost-calendar'
 import { useControllableState } from './use-controllable-state'
 
+type AnyMode = GhostCalendarSelectionMode
+type SuppliedValue = GhostCalendarValue | readonly DateValue[] | null
+
+/** Chosen dates in date order without duplicates. Other shapes are empty. */
+function toSortedDates(value: SuppliedValue): readonly CalendarDate[] {
+  return Array.isArray(value)
+    ? (value as readonly DateValue[])
+        .map(toCalendarDate)
+        .sort(compareCalendarDate)
+        .filter((date, index, dates) => {
+          const previous = dates[index - 1]
+          return !previous || !isSameDay(date, previous)
+        })
+    : []
+}
+
 /**
  * Selection used to seed the visible month and focus. A controlled `null`
  * means "empty", so it must not fall through to `defaultValue` the way an
  * omitted (`undefined`) model does.
  */
 function initialSelection(
-  options: UseGhostCalendarOptions,
+  options: UseGhostCalendarOptions<AnyMode>,
 ): GhostCalendarValue {
   const controlled = toValue(options.modelValue)
   if (controlled === null) {
     return undefined
   }
-  return controlled ?? toValue(options.defaultValue)
+  const value = controlled ?? toValue(options.defaultValue)
+  if (toValue(options.selectionMode) === 'multiple') {
+    // A date that cannot take focus would open a month without a Tab stop.
+    const min = toValue(options.minValue)
+    const max = toValue(options.maxValue)
+    return toSortedDates(value).find(
+      (date) =>
+        isSupportedCalendarDate(date) &&
+        !(min && compareCalendarDate(date, min) < 0) &&
+        !(max && compareCalendarDate(date, max) > 0),
+    )
+  }
+  return Array.isArray(value) ? undefined : (value as GhostCalendarValue)
 }
 
-function initialVisibleMonth(options: UseGhostCalendarOptions): CalendarDate {
+function initialVisibleMonth(
+  options: UseGhostCalendarOptions<AnyMode>,
+): CalendarDate {
   const explicit = toValue(options.visibleMonth)
   if (explicit) {
     return normalizeVisibleMonth(explicit)
@@ -72,7 +104,7 @@ function initialVisibleMonth(options: UseGhostCalendarOptions): CalendarDate {
 }
 
 function initialFocusedDate(
-  options: UseGhostCalendarOptions,
+  options: UseGhostCalendarOptions<AnyMode>,
   visibleMonth: CalendarDate,
 ): CalendarDate {
   const selection = initialSelection(options)
@@ -98,24 +130,42 @@ function isBetweenInclusive(
 }
 
 /** Calendar root state: selection, visible month, and keyboard focus. */
+export function useGhostCalendar<
+  Mode extends GhostCalendarSelectionMode = 'single' | 'range',
+>(options: UseGhostCalendarOptions<Mode>): UseGhostCalendarReturn<Mode>
 export function useGhostCalendar(
-  options: UseGhostCalendarOptions,
-): UseGhostCalendarReturn {
+  options: UseGhostCalendarOptions<AnyMode>,
+): UseGhostCalendarReturn<AnyMode> {
   const defaultMonth = initialVisibleMonth(options)
+  const selectionMode = computed<GhostCalendarSelectionMode>(
+    () => toValue(options.selectionMode) ?? 'single',
+  )
   // `null` must reach useControllableState unchanged: it is the only way a
   // parent can hold the calendar controlled while empty (`undefined` means
   // uncontrolled). Public readers below normalize it back to `undefined` so
   // existing slot, return, and emitted value types stay unchanged.
-  const selection = useControllableState<GhostCalendarValue | null>({
+  const selection = useControllableState<SuppliedValue>({
     prop: () => toValue(options.modelValue),
     defaultValue: () => toValue(options.defaultValue),
     onChange: (next) => {
-      options.onValueChange?.(next ?? undefined)
+      options.onValueChange?.(readSelection(next))
     },
   })
 
-  const modelValue = computed<GhostCalendarValue>({
-    get: () => selection.value ?? undefined,
+  /** An array in `multiple` mode, and never one in the other modes. */
+  function readSelection(
+    value: SuppliedValue,
+  ): GhostCalendarSelection<AnyMode> {
+    if (selectionMode.value === 'multiple') {
+      return toSortedDates(value)
+    }
+    return Array.isArray(value)
+      ? undefined
+      : ((value ?? undefined) as GhostCalendarValue)
+  }
+
+  const modelValue = computed<GhostCalendarSelection<AnyMode>>({
+    get: () => readSelection(selection.value),
     set(next) {
       // Controlled-empty `null` and `undefined` are the same empty selection;
       // writing one over the other is not a change worth proposing.
@@ -137,9 +187,6 @@ export function useGhostCalendar(
     },
   })
 
-  const selectionMode = computed<GhostCalendarSelectionMode>(
-    () => toValue(options.selectionMode) ?? 'single',
-  )
   const locale = computed(() => toValue(options.locale) ?? 'en-US')
   const weekStartsOn = computed(() => toValue(options.weekStartsOn))
   const today = computed(() => toValue(options.today))
@@ -257,6 +304,13 @@ export function useGhostCalendar(
 
   function getCellState(date: CalendarDate): GhostCalendarCellState {
     const value = modelValue.value
+    if (Array.isArray(value)) {
+      return (value as readonly CalendarDate[]).some((chosen) =>
+        isSameDay(chosen, date),
+      )
+        ? 'selected'
+        : 'none'
+    }
     if (selectionMode.value === 'single') {
       if (
         value instanceof CalendarDate &&
@@ -307,12 +361,20 @@ export function useGhostCalendar(
   }
 
   /** Selection proposal for an accepted activation of `date`. */
-  function nextSelection(date: CalendarDate): GhostCalendarValue {
+  function nextSelection(date: CalendarDate): GhostCalendarSelection<AnyMode> {
     if (selectionMode.value === 'single') {
       return date
     }
 
     const current = modelValue.value
+    if (Array.isArray(current)) {
+      const others = (current as readonly CalendarDate[]).filter(
+        (chosen) => !isSameDay(chosen, date),
+      )
+      return others.length < current.length
+        ? others
+        : toSortedDates([...others, date])
+    }
     if (!isCalendarRangeValue(current)) {
       return { start: date, end: date }
     }

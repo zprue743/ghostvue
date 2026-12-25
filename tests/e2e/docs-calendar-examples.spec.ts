@@ -244,6 +244,8 @@ test.describe('docs Calendar guide', () => {
         ['calendar/themed', 'themed'],
         ['calendar/month-year', 'themed'],
         [RANGE_ID, 'themed'],
+        ['calendar/two-months', 'themed'],
+        ['calendar/multiple', 'themed'],
         [LOCALE_ID, 'themed'],
         [CELL_ID, 'themed'],
         ...HEADLESS_IDS.map((id) => [id, 'headless']),

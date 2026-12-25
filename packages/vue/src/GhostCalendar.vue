@@ -3,13 +3,14 @@
   lang="ts"
   generic="Mode extends GhostCalendarSelectionMode = 'single'"
 >
-import type { CalendarDate } from '@internationalized/date'
+import type { CalendarDate, DateValue } from '@internationalized/date'
 import { computed, provide, shallowRef } from 'vue'
 
 import {
   ghostCalendarContextKey,
   type GhostCalendarExposed,
   type GhostCalendarModelValue,
+  type GhostCalendarSelection,
   type GhostCalendarSelectionMode,
   type GhostCalendarValue,
 } from './ghost-calendar'
@@ -24,11 +25,12 @@ const props = withDefaults(
      * Controlled selection. Omit for uncontrolled state; `null` is a
      * controlled empty selection that ignores `defaultValue`.
      */
-    modelValue?: GhostCalendarValue | null
-    defaultValue?: GhostCalendarValue
+    modelValue?: GhostCalendarValue | readonly DateValue[] | null
+    defaultValue?: GhostCalendarValue | readonly DateValue[]
     /**
      * `single` selects one date; `range` selects an inclusive `{ start, end }`
-     * range over two activations. Sets the type of the `update:modelValue`
+     * range over two activations; `multiple` adds and removes single dates in
+     * an array. Sets the type of the `update:modelValue`
      * payload.
      */
     // The SFC compiler reads the runtime type from the union, not from `Mode`.
@@ -78,7 +80,7 @@ const emit = defineEmits<{
 
 defineSlots<{
   default?(props: {
-    modelValue: GhostCalendarValue
+    modelValue: GhostCalendarSelection<Mode>
     visibleMonth: CalendarDate
     selectionMode: GhostCalendarSelectionMode
   }): unknown
@@ -95,7 +97,8 @@ const resolvedLocale = useConfigLocale(props)
 const calendar = useGhostCalendar({
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  selectionMode: () => props.selectionMode ?? 'single',
+  selectionMode: (): GhostCalendarSelectionMode =>
+    props.selectionMode ?? 'single',
   minValue: () => props.minValue,
   maxValue: () => props.maxValue,
   isDateDisabled: () => props.isDateDisabled,
@@ -176,7 +179,7 @@ provide(ghostCalendarContextKey, {
 
 <template>
   <slot
-    :model-value="calendar.modelValue.value"
+    :model-value="calendar.modelValue.value as GhostCalendarSelection<Mode>"
     :visible-month="calendar.visibleMonth.value"
     :selection-mode="calendar.selectionMode.value"
   />
