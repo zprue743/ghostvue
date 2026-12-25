@@ -302,7 +302,8 @@
   },
   "examples": [
     "tree/themed",
-    "tree/roadmap-milestones"
+    "tree/roadmap-milestones",
+    "tree/checkboxes"
   ],
   "spec": {
     "path": "docs/components/tree-spec.md",

@@ -59,7 +59,7 @@ and per @zprue743's instructions GHO-105 was marked `ready` in the
 [GHO-105](https://linear.app/ghost-vue/issue/GHO-105).
 **Predecessor:** [GhostCollapsible specification](/specs/collapsible) (GHO-86).
 
-> **Amendment (approved 2026-12-25, not implemented yet):** a moved row keeps focus,
+> **Amendment (approved 2026-12-25, recipes not written yet):** a moved row keeps focus,
 > `v-model` types follow the mode, and rows can be checkboxes. See the
 > [amendment](#tree-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
@@ -72,7 +72,7 @@ and per @zprue743's instructions GHO-105 was marked `ready` in the
 
 - Built-in row virtualization or windowed DOM recycling (deferred per `GHO-105` Option A).
 - Built-in async lazy-loading state machines or transport callbacks (consumers own async child fetching and render `GhostTreeGroup` children when available).
-- Cascading/tri-state parent-child selection (`propagateSelect` / `bubbleSelect`); nested selection is strictly independent in v1.
+- Cascading parent-child selection (`propagateSelect` / `bubbleSelect`). The tree [shows partly checked items](#tree-checkbox-rows), and the application computes them.
 - Implicit `Shift+Arrow` / `Shift+Click` contiguous range selection or `Ctrl/Cmd+A` shortcut interception in v1.
 - Drag-and-drop node reordering or inline node renaming (`contenteditable` / input editing).
 - Multi-column tabular trees (`role="treegrid"` belongs to DataTable `GHO-35`).
@@ -381,8 +381,8 @@ None. All design and behavioral contracts required by `GHO-105` are resolved abo
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
 > [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
-> **Implemented so far**: [moved items](#tree-moved-items) and the
-> [model types](#tree-model-types).
+> **Implemented so far**: [moved items](#tree-moved-items), the
+> [model types](#tree-model-types) and [checkbox rows](#tree-checkbox-rows).
 > The rest has design approval only. Where a part that ships differs from the
 > text above this section, this section replaces it.
 

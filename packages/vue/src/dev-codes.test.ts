@@ -308,6 +308,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST237'
       | 'GHOST257'
       | 'GHOST258'
+      // Reserved range GHOST260–GHOST260: GhostTree
+      | 'GHOST260'
     >()
   })
 

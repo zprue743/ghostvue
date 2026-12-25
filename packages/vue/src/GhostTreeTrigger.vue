@@ -106,6 +106,7 @@ function onTriggerClick(event: MouseEvent): void {
 
 const slotProps = computed<GhostTreeTriggerSlotProps>(() => ({
   selected: item.selected.value,
+  indeterminate: item.checked.value === 'mixed',
   expanded: item.expanded.value,
   disabled: isDisabled.value,
   expandable: item.expandable.value,
@@ -120,6 +121,8 @@ const triggerAttrs = computed(() => {
   let dataState: string | undefined
   if (item.expandable.value) {
     dataState = item.expanded.value ? 'open' : 'closed'
+  } else if (item.checked.value === 'mixed') {
+    dataState = 'indeterminate'
   } else if (item.selected.value) {
     dataState = 'checked'
   }
@@ -128,6 +131,8 @@ const triggerAttrs = computed(() => {
     class: 'ghost-tree-trigger',
     'data-part': 'trigger',
     'data-state': dataState,
+    // For the box. A disclosure trigger, such as a chevron, has none.
+    'data-checked': props.action === 'toggle' ? undefined : item.checked.value,
     'data-selected': item.selected.value ? '' : undefined,
     'data-disabled': isDisabled.value ? '' : undefined,
     'aria-disabled': isDisabled.value ? 'true' : undefined,
