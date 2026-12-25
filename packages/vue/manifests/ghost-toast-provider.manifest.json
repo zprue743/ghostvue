@@ -59,6 +59,6 @@
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",
-    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270."
+    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. The status tone amendment was approved on 2026-12-24 under the 0.8.0 pull request decisions that zprue743 delegated, with the proposed option for both review questions, recorded in PR #996: https://github.com/zprue743/ghostvue/pull/996."
   }
 }

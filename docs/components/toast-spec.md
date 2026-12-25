@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270.'
+  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. The status tone amendment was approved on 2026-12-24 under the 0.8.0 pull request decisions that zprue743 delegated, with the proposed option for both review questions, recorded in PR #996: https://github.com/zprue743/ghostvue/pull/996.'
 manifests:
   - packages/vue/manifests/ghost-toast-provider.manifest.json
   - packages/vue/manifests/ghost-toast-viewport.manifest.json
@@ -74,7 +74,7 @@ remain interactive during modal background inert),
 [`GhostInlineAlert` specification](/specs/inline-alert) (inline vs global
 feedback boundary), [accessibility standard](../standards/accessibility.md).
 
-> **Amendment (proposed 2026-12-24, awaiting maintainer review):** the themed
+> **Amendment (approved 2026-12-24, implemented for 0.8.0):** the themed
 > `GhostToast` `tone` gains `success` and `warning`, painted from the existing
 > `--ghost-status-*` tokens as on `GhostInlineAlert`. Tone stays visual only:
 > `type` still decides persistence and `urgency` still decides the live
@@ -454,10 +454,9 @@ Headless customization uses:
 Headless ships **no** enter/exit motion in v1. Themed `@ghostvue/themes`
 `GhostToast` (same release train as headless — see [Resolved decisions](#resolved-decisions))
 passes behavioral props through and adds `data-themed`, `data-variant`, and
-`data-tone` consistent with `GhostInlineAlert` / `GhostEmptyState`. The proposed
-[Status tone amendment](#toast-status-tone-amendment) would add `success` and
-`warning` to the themed `tone`; until it is approved, the shipped tones stay
-`accent`, `neutral`, and `danger`. Themed stack
+`data-tone` consistent with `GhostInlineAlert` / `GhostEmptyState`. The themed
+tones are `accent`, `neutral`, `danger`, `success`, and `warning`; the last two
+come from the [Status tone amendment](#toast-status-tone-amendment). Themed stack
 chrome adds **enter-only** animation via motion tokens, disabled under
 `prefers-reduced-motion`. In-place `update()` / duplicate `id` merges keep the
 toast root **key** stable so enter animation does not replay.
@@ -639,19 +638,17 @@ New exports only; no breaking changes. Changeset required when packages publish.
    key so animation does not replay. **Reason:** Motion stays in the styled layer.
    _Approved by Zac, Nov 22, 2026._
 
-## Status tone amendment (proposed) {#toast-status-tone-amendment}
+## Status tone amendment (approved) {#toast-status-tone-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-24, awaiting maintainer review.** Not implemented. In
-> short: the themed `GhostToast` `tone` accepts `success` and `warning`
-> beside `accent`, `neutral`, and `danger`, painted from the existing
+> **Approved on 2026-12-24** under the 0.8.0 pull request decisions that
+> the maintainer @zprue743 delegated, with the proposed option for both
+> [review questions](#toast-status-tone-questions). The approval covers the
+> text in [PR #996](https://github.com/zprue743/ghostvue/pull/996). In short:
+> the themed `GhostToast` `tone` accepts `success` and `warning` beside
+> `accent`, `neutral`, and `danger`, painted from the existing
 > `--ghost-status-*` tokens and following the `GhostInlineAlert` rule that
-> tone is visual only. This section records the contract for review; it
-> takes effect only when a maintainer approves the text. Until then, the
-> sections above stay the contract. After approval, a follow-up build adds
-> the recipe CSS, the widened type, the manifest and API table, a docs
-> example, and visual baselines, with a minor Changeset for
-> `@ghostvue/themes`. It changes nothing in `@ghostvue/vue`.
+> tone is visual only. It changes nothing in `@ghostvue/vue`.
 
 ### Problem {#toast-status-tone-problem}
 
@@ -761,8 +758,8 @@ function showSaved({ toast }: UseGhostToastReturn) {
   the enter animation does not replay (decision T7). A tone change is not
   announced.
 - A themed viewport option that maps a record to a tone, so the default
-  content can use status tones without a slot, is left as a
-  [review question](#toast-status-tone-question-route).
+  content can use status tones without a slot, was considered and left out;
+  see [Review questions](#toast-status-tone-question-route).
 
 ### Tone is visual only {#toast-status-tone-behavior}
 
@@ -904,7 +901,7 @@ values, and the `data-type` hook.
 
 ### Implementation acceptance cases {#toast-status-tone-acceptance}
 
-The follow-up build, after approval, adds:
+The build adds:
 
 1. **Wrapper (unit).** `tone="success"` and `tone="warning"` render the
    matching `data-tone` on a `type: 'default'` and on a `type: 'error'`
@@ -928,7 +925,8 @@ The follow-up build, after approval, adds:
    against the fill. `pnpm contrast` keeps passing.
 5. **Distinct tones in Mono.** In Mono, light and dark, `neutral`, `success`,
    `warning`, and `danger` surface toasts side by side resolve to different
-   text colors and fills.
+   fills. `success` and `warning` text differ from each other and from the
+   surface text color that `neutral` and `danger` share.
 6. **Forced colors (browser).** With forced colors emulated, both new tones
    in both variants render `Canvas` and `CanvasText` with no background image.
 7. **Defaults unchanged.** Existing tones, the `type` default, the
@@ -959,9 +957,12 @@ or adding one not listed here, requires compatibility review.
 
 ### Review questions {#toast-status-tone-questions}
 
+Both questions were settled as proposed on 2026-12-24. Each lists the approved
+option first, with the alternative considered.
+
 #### A tone for the default viewport content {#toast-status-tone-question-route}
 
-- **Proposed:** no new API. Status tones are chosen in the `toast` or
+- **Approved:** no new API. Status tones are chosen in the `toast` or
   `default` slot, keyed by toast id in app state.
 - **Alternative:** a themed `GhostToastViewport` prop such as
   `toneFor?: (record) => GhostToastTone | undefined`, so the default content
@@ -971,7 +972,7 @@ or adding one not listed here, requires compatibility review.
 
 #### Warn about contradictory tone and type {#toast-status-tone-question-warning}
 
-- **Proposed:** no warning. `tone="success"` on a `type: 'error'` record is
+- **Approved:** no warning. `tone="success"` on a `type: 'error'` record is
   allowed and persists; the docs advise against it.
 - **Alternative:** a development warning when `success` is set on an error
   record. Observable consequence: noisier console for apps that deliberately

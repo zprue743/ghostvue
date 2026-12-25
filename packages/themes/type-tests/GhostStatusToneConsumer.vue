@@ -2,13 +2,19 @@
 import {
   GhostInlineAlert,
   GhostProgress,
+  GhostToast,
   type GhostInlineAlertTone,
   type GhostProgressTone,
+  type GhostToastRecord,
+  type GhostToastTone,
 } from '../src/components'
 
 // Status tones join the action tones; a dynamic binding accepts either set.
 const alertTone: GhostInlineAlertTone = 'warning'
 const progressTone: GhostProgressTone = 'success'
+const toastTone: GhostToastTone = 'warning'
+
+defineProps<{ record: GhostToastRecord }>()
 </script>
 
 <template>
@@ -27,4 +33,9 @@ const progressTone: GhostProgressTone = 'success'
   <GhostProgress label="Syncing files, retrying" :tone="progressTone" />
   <!-- @vue-expect-error `tone` has no `info`. -->
   <GhostProgress label="Indexing" tone="info" :value="10" />
+
+  <GhostToast :toast="record" tone="success" />
+  <GhostToast :toast="record" :tone="toastTone" />
+  <!-- @vue-expect-error `tone` has no `info`; informational toasts use `neutral`. -->
+  <GhostToast :toast="record" tone="info" />
 </template>
