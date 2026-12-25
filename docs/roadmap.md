@@ -40,33 +40,27 @@ for the [data grid](./components/data-grid.md), let ordinary CSS size the
 headless [Slider](./components/slider.md), and fixed keyboard focus across
 menus, popovers, tabs, and toolbars.
 
+0.8.0 added four experimental components: a
+[navigation shell](./components/navigation-shell.md), a
+[diff view](./components/diff.md), a
+[bar chart](./components/bar-chart.md), and an [icon](./components/icon.md) for
+artwork your app supplies. It moved file upload, the Gantt chart, the line
+chart, the query builder, and scroll spy to beta, let one
+[hover card](./components/hover-card.md) or
+[tooltip](./components/tooltip.md) serve many triggers, added a themed recipe
+for the [Scheduler](./components/scheduler.md) and exact brand colors in
+`defineTheme`, and fixed values, focus, and shortcuts across form controls,
+menus, and overlays.
+
 ## In development
 
-0.8.0, and the rest of the work before 1.0, improves, polishes, and hardens
+0.9.0, and the rest of the work before 1.0, improves, polishes, and hardens
 the components and themes GhostVue already has. A few new components join when
 apps built on GhostVue need them.
 
-- **New components**, all experimental: a
-  [navigation shell](./components/navigation-shell.md), a
-  [diff view](./components/diff.md), a
-  [bar chart](./components/bar-chart.md), and an [icon](./components/icon.md)
-  that draws artwork your app supplies.
-- **Existing components**: one [hover card](./components/hover-card.md) or
-  [tooltip](./components/tooltip.md) for many triggers, long lists and menus
-  that stay inside the window, reference lines on the
-  [line chart](./components/line-chart.md), and data grid columns that can be
-  aligned and sized.
-- **Status**: file upload, the Gantt chart, the line chart, the query builder,
-  and scroll spy move from experimental to beta. The board and the Scheduler
-  stay experimental for now.
-- **Themes**: an opt-in themed recipe for the
-  [Scheduler](./components/scheduler.md), exact brand colors in `defineTheme`,
-  and four chart series colors.
-- **Docs**: a table of styling hooks on each component page, and headless
-  examples with enough CSS to show their state.
-- **Polish**: fixes for lost or changed values in form controls, overlays that
-  opened behind their dialog, and arrow keys that ignored the computed CSS
-  direction.
+The contents of 0.9.0 are not decided yet. The
+[product audit](https://github.com/zprue743/ghostvue/issues/1061) lists the
+candidates.
 
 ## Component implementation history
 
