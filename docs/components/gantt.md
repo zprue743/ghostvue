@@ -187,7 +187,10 @@ Localization stays collapsed, so its tasks print on no page.
 - **Sheets.** A sheet holds whole months while each day stays at least 6px
   wide next to the 37rem task list, so on Letter two 31-day months never share
   a sheet. Every sheet uses the same day width, so bars compare across
-  sheets. Below 1rem a day, the preview hides the day numbers.
+  sheets. The preview keeps the Task column at `10rem` whatever
+  `--ghost-gantt-task-width` your page sets; to print a wider one, change
+  `taskWidth` and the 37rem in `timelineWidth` together. Below 1rem a day,
+  the preview hides the day numbers.
 - **Pages.** Each page sets `--ghost-gantt-window-start` and
   `--ghost-gantt-window-rows` from the number of rows that fit under its
   caption and header. Rows print 3.25rem tall, or at the
@@ -307,6 +310,11 @@ you add the import. Outside a theme scope it does nothing.
   the chart or any ancestor to change the scale; the recipe only reads them,
   with a density default. Rows have a fixed height, so long error messages or
   dependency lists are clipped; raise the row height if yours need more lines.
+- **Task column.** Set `--ghost-gantt-task-width` to a CSS length, such as
+  `16rem`, on the chart or any ancestor when long titles wrap. The default is
+  `10rem`, or `8rem` in a narrow chart (below 40rem). A narrow chart also
+  uses your width, but never more than half its own width (or `8rem`, if that
+  is larger), so the timeline stays in view on a phone.
 - **States.** Selected rows, the bar being dragged, rejected edits, bars
   clipped by `range`, dependencies on missing tasks, milestones, parent rows,
   the today line, and focused rows each have a treatment that does not rely

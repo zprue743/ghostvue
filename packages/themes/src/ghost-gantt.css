@@ -15,8 +15,9 @@
  * already uses; the today marker and connectors are positioned against the
  * treegrid, so the private layer wrapper around them is never styled.
  *
- * Geometry: `--ghost-gantt-day-width` and `--ghost-gantt-row-height` belong to
- * the app. The recipe only reads them with a density-aware fallback and never
+ * Geometry: `--ghost-gantt-day-width`, `--ghost-gantt-row-height` and
+ * `--ghost-gantt-task-width` (the Task column) belong to the app. The recipe
+ * only reads them with a fallback, density-aware for the first two, and never
  * declares them, so a value set on the root or any ancestor wins. Row height
  * is fixed (connectors and the today line are laid out in whole rows), so the
  * fallback fits a Dates cell with its text, the Edit dates button, and one
@@ -57,7 +58,7 @@
      * touch minimum under pointer: coarse).
      */
     --_ghost-gantt-edge-reach: 2.25rem;
-    --_ghost-gantt-task: 10rem;
+    --_ghost-gantt-task: var(--ghost-gantt-task-width, 10rem);
     --_ghost-gantt-columns: var(--_ghost-gantt-task) 13rem 14rem;
     --_ghost-gantt-list: calc(var(--_ghost-gantt-task) + 27rem);
     --_ghost-gantt-line: var(--ghost-border-hairline-width) solid
@@ -754,11 +755,17 @@
     /*
      * Narrow layout: the Dates and Dependencies columns are visually
      * collapsed but stay in the accessibility tree, the Task column narrows
-     * and stays sticky, and the timeline scrolls inside the treegrid.
+     * and stays sticky, and the timeline scrolls inside the treegrid. The
+     * app's Task width is capped at half the chart (never below the 8rem
+     * default), so a width chosen for a wide page cannot cover the timeline
+     * on a phone.
      */
     @container ghost-gantt (inline-size < 40rem) {
       & > :where([data-part='treegrid']) {
-        --_ghost-gantt-task: 8rem;
+        --_ghost-gantt-task: min(
+          var(--ghost-gantt-task-width, 8rem),
+          max(8rem, 50cqi)
+        );
         --_ghost-gantt-columns: var(--_ghost-gantt-task);
         --_ghost-gantt-list: var(--_ghost-gantt-task);
       }
