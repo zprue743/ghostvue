@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCopyButton",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed copy button: the headless GhostCopyButton with the look and visual props of the themed GhostButton. A copy, check or cross mark before the label shows the state by shape; an element with data-part=icon in the slot turns it off. Importing it loads the default stylesheet and scopes styles to this instance.",
   "summary": "Styled copy button with a mark that shows the result.",
+  "relations": {
+    "family": "copy-button",
+    "root": "GhostCopyButton",
+    "wraps": {
+      "name": "GhostCopyButton",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "copiedDuration",
@@ -90,6 +98,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostCopyButtonSlotProps",
       "props": [
         {
           "name": "state",

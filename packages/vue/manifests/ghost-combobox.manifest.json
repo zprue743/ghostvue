@@ -19,6 +19,13 @@
       "GhostComboboxEmpty"
     ]
   },
+  "typeParameters": [
+    {
+      "name": "Multiple",
+      "constraint": "boolean",
+      "description": "Inferred from `multiple`."
+    }
+  ],
   "props": [
     {
       "name": "allowDeselect",
@@ -98,7 +105,7 @@
     },
     {
       "name": "multiple",
-      "type": "Multiple",
+      "type": "boolean",
       "required": false,
       "description": "Selects several options. The model is then a `string[]`, else a `string`. Default `false`.",
       "deprecated": false
