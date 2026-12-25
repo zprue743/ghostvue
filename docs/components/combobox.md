@@ -57,6 +57,10 @@ Filtering or replacing results never clears the selection. A selected value whos
 option is no longer rendered stays selected, keeps submitting with the form, and
 keeps its last known label; no `update:modelValue` is emitted.
 
+In single mode the input shows the selected option's label. When your code
+clears or replaces the value, or the user deselects the option, the input text
+follows and `update:search` is emitted. Text the user is still typing stays.
+
 ## Forms and reset
 
 <GhostExample id="combobox/review-request-form" />

@@ -232,7 +232,9 @@ The `search` event reports queries the consumer should act on: it fires when
 the user types and when [focus departure](#focus-departure) resets the query.
 Selecting an option in single mode writes the option's label into the query,
 and a form reset writes `defaultSearch`; both emit `update:search` only, with
-no `search` event and no new `requestId`.
+no `search` event and no new `requestId`. The same applies when a single
+selection is deselected, or cleared or replaced by the parent, while the query
+still holds its label: the query becomes the new label, or `''`.
 
 #### Form reset
 

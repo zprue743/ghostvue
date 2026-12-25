@@ -1,5 +1,6 @@
 import {
   computed,
+  nextTick,
   shallowReactive,
   shallowRef,
   toRaw,
@@ -304,6 +305,16 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
   function unregisterOption(value: string): void {
     if (activeOptionValue.value === value) {
       activeOptionValue.value = undefined
+      // The value may only be moving to another row in this update.
+      void nextTick(() => {
+        if (
+          isOpen.value &&
+          activeOptionValue.value === undefined &&
+          optionRegistry.has(value)
+        ) {
+          setActiveOptionByValue(value)
+        }
+      })
     }
     disabledValues.delete(value)
     if (optionRegistry.delete(value)) {
@@ -398,6 +409,26 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     searchValue.value = getOptionText(value) ?? searchValue.value
     close()
   }
+
+  /*
+   * After a selection the query holds the selected label. When the value then
+   * changes some other way (a deselect, or the parent clearing or replacing
+   * it), that label is stale text, so the query follows the new value. A query
+   * the user typed, or that a form reset just restored, is left alone.
+   */
+  let queryRestored = false
+  watch(selectedValue, (next, previous) => {
+    if (
+      multiple.value ||
+      queryRestored ||
+      typeof previous !== 'string' ||
+      searchValue.value !== getOptionText(previous)
+    ) {
+      return
+    }
+    searchValue.value =
+      typeof next === 'string' ? (getOptionText(next) ?? '') : ''
+  })
 
   function getOptionText(value: string): string | undefined {
     return optionRegistry.get(value)?.textValue ?? optionLabels.get(value)
@@ -532,6 +563,10 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
       toValue(options.defaultValue) ??
       (multiple.value ? ([] as string[]) : undefined)
     searchValue.value = toValue(options.defaultSearch) ?? ''
+    queryRestored = true
+    void nextTick(() => {
+      queryRestored = false
+    })
   }
 
   function syncFormValidity(): void {
