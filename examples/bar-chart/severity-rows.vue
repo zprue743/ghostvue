@@ -168,6 +168,33 @@ const byAge: BarChartSeries[] = [
   gap: 0.375rem;
 }
 
+/* With `interactive-legend` the items are toggle buttons. A hidden series is
+ * struck through, so the state does not rest on a color. */
+.bar-chart-demo button[data-part='legend-item'] {
+  background: none;
+  border: 1px solid var(--ghost-border-default, GrayText);
+  border-radius: var(--ghost-radius-sm, 0.25rem);
+  cursor: pointer;
+  font: inherit;
+  min-block-size: 1.75rem;
+  padding: 0.125rem 0.5rem;
+}
+.bar-chart-demo [data-part='legend-item'][data-hidden] > svg {
+  opacity: 0.4;
+}
+.bar-chart-demo [data-part='legend-item'][data-hidden] > span {
+  text-decoration: line-through;
+}
+@media (pointer: coarse) {
+  .bar-chart-demo button[data-part='legend-item'] {
+    min-block-size: 2.75rem;
+  }
+}
+/* The other series, while a legend button has the pointer or focus. */
+.bar-chart-demo [data-dimmed] {
+  opacity: 0.25;
+}
+
 /* Series colors by index; the fill pattern stays the redundant cue. */
 .bar-chart-demo :is([data-series-index='0'], [data-series-index='4']) {
   --bar-chart-demo-series: var(--bar-chart-demo-series-0);
@@ -357,7 +384,8 @@ const byAge: BarChartSeries[] = [
   text-align: start;
 }
 
-.bar-chart-demo [data-part='empty'] {
+.bar-chart-demo [data-part='empty'],
+.bar-chart-demo [data-part='all-hidden'] {
   padding: 2rem;
   text-align: center;
 }

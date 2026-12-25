@@ -12,7 +12,7 @@ import GhostDialogTitle from './GhostDialogTitle.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
-import { useConfigLocale } from './ghost-config-provider'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import { rangeDays } from './gantt-model'
 import type {
   GanttExposed,
@@ -84,6 +84,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('gantt', () => props.messages)
+
 const emit = defineEmits<GhostGanttEmits>()
 
 const slots = defineSlots<GhostGanttSlots>()
@@ -105,7 +107,7 @@ const gantt = useGanttController({
   taskErrors: () => props.taskErrors,
   locale: () => resolvedLocale.value,
   dir: () => props.dir,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   editorKey: () => baseId.value,
   onEditRequest: (request) => {
     emit('editRequest', request)

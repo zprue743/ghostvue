@@ -102,6 +102,24 @@ With two or more series, the total at each point is part of every cell name,
 the readout and the table. Set `:totals="false"` when a sum has no meaning, such
 as for averages.
 
+## Hide and show series {#hide-series}
+
+`interactive-legend` turns the legend into a toolbar of buttons that hide and show
+series, and `v-model:hidden-series` holds the hidden keys. It works
+[as in the line chart](./line-chart.md#hide-series).
+
+<GhostExample id="bar-chart/show-and-hide" />
+
+Totals add up the shown series only, so hiding a series changes them, and a total is
+incomplete only when a shown series has no value. With one shown series there is no
+total. Patterns stay with their series.
+
+## Linked charts {#linked-charts}
+
+`linkedPoint` and `inspect` show the same point in several charts, also in a bar chart
+next to a line chart. See [the example and the rules](./line-chart.md#linked-charts) in
+the line chart guide.
+
 ## Zero and missing values {#zero-and-missing}
 
 In a stack, a zero and a missing value both just make the bar shorter, so the
@@ -116,7 +134,9 @@ chart tells them apart:
 ## Keyboard {#keyboard}
 
 The plot is one `Tab` stop. In `toggle` mode the "Show exact values" button is
-the next one; table buttons are never in the Tab order.
+the next one; table buttons are never in the Tab order. An
+[interactive legend](#hide-series) is one more stop, before the plot, with
+`ArrowLeft`, `ArrowRight`, `Home`, `End`, `Enter` and `Space`.
 
 | Key                        | Columns (`vertical`)                                                                                   | Rows (`horizontal`)                  |
 | -------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ |
@@ -258,8 +278,8 @@ Select on these attributes instead of element structure. They are stable public 
 | Component       | Hook                                    | Description                                                                                                                                                                      |
 | --------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GhostBarChart` | `data-part="root"`                      | Outer element. Native attributes, class and style land here. Carries data-orientation and data-dir.                                                                              |
-| `GhostBarChart` | `data-part="legend"`                    | The series legend, a &lt;ul&gt; named by messages.legendLabel. Rendered with two or more series.                                                                                 |
-| `GhostBarChart` | `data-part="legend-item"`               | One legend entry: a decorative sample and the series label.                                                                                                                      |
+| `GhostBarChart` | `data-part="legend"`                    | The series legend, named by messages.legendLabel: a &lt;ul&gt;, or a role="toolbar" with interactiveLegend. Rendered with two or more series, hidden ones included.              |
+| `GhostBarChart` | `data-part="legend-item"`               | One legend entry: a decorative sample and the series label. With interactiveLegend a &lt;button aria-pressed&gt;, pressed while the series is shown.                             |
 | `GhostBarChart` | `data-part="legend-sample"`             | aria-hidden SVG sample of the series fill pattern.                                                                                                                               |
 | `GhostBarChart` | `data-part="summary"`                   | Visually hidden summary before the grid, referenced by the grid's aria-describedby.                                                                                              |
 | `GhostBarChart` | `data-part="plot"`                      | Plot frame holding the drawing, the readout band and the grid layer. Give it a height in CSS; the chart measures it.                                                             |
@@ -287,10 +307,13 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBarChart` | `data-part="table-toggle"`              | Native disclosure button for the values table in toggle mode.                                                                                                                    |
 | `GhostBarChart` | `data-part="table"`                     | The exact-values &lt;table&gt;: rows are points, columns are series, then the total.                                                                                             |
 | `GhostBarChart` | `data-part="table-button"`              | Native button (tabindex="-1") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext.                                           |
+| `GhostBarChart` | `data-part="all-hidden"`                | Focusable (tabindex="-1") text in place of the plot and the table while every series is hidden. Holds messages.allHidden.                                                        |
 | `GhostBarChart` | `data-part="empty"`                     | Focusable (tabindex="-1") empty state when points or series are empty. Holds the empty slot.                                                                                     |
 | `GhostBarChart` | `data-state="data-orientation"`         | On root: vertical or horizontal.                                                                                                                                                 |
 | `GhostBarChart` | `data-state="data-dir"`                 | On root: ltr or rtl, the plot and arrow direction.                                                                                                                               |
-| `GhostBarChart` | `data-state="data-series-index"`        | On series, legend-item and readout-row: 0-based series position, for coloring series.                                                                                            |
+| `GhostBarChart` | `data-state="data-series-index"`        | On series, legend-item and readout-row: 0-based position in the full series list, also while others are hidden, for coloring series.                                             |
+| `GhostBarChart` | `data-state="data-hidden"`              | On legend-item: the series is hidden. Show it by more than a color.                                                                                                              |
+| `GhostBarChart` | `data-state="data-dimmed"`              | On series: a legend button of another shown series has the pointer or visible focus. Fade it.                                                                                    |
 | `GhostBarChart` | `data-state="data-pattern"`             | On series, legend-item and readout-row: the series fill pattern.                                                                                                                 |
 | `GhostBarChart` | `data-state="data-point-index"`         | On bar and cell: 0-based point position, for coloring single bars of a solid series.                                                                                             |
 | `GhostBarChart` | `data-state="data-missing"`             | On cell: the series has no value at the point.                                                                                                                                   |
@@ -310,7 +333,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBarChart` | `--ghost-bar-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                                 |
 | `GhostBarChart` | `--ghost-bar-chart-readout-x`           | Set on the readout: the inspected column, or the end of the inspected row's bar, as a percentage of the plot width.                                                              |
 
-The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`; you can select on them too.
+The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 
 <!-- @generated docs-api:styling/ghost-bar-chart end -->
 
@@ -339,29 +362,34 @@ and so does the direction until the chart mounts.
 
 <!-- Source: packages/vue/manifests/ghost-bar-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                                                                                      | Default                         | Description                                                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `activatable`     | `((observation: BarChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing values never are. Called during render: keep it synchronous and side-effect free.                             |
-| `dir`             | `LineChartDirection`                                                                      | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                       |
-| `formatValue`     | `((value: number, observation?: BarChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table, totals and value ticks. `observation` is `undefined` for totals and ticks. Defaults to `Intl.NumberFormat(locale)`.           |
-| `initialSize`     | `LineChartSize`                                                                           | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                    |
-| `label`           | `string`                                                                                  | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                   |
-| `locale`          | `string`                                                                                  | —                               | Locale of the default formatter. A fixed default keeps server and client text equal. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`. |
-| `messages`        | `Partial<BarChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                     |
-| `openedPoint`     | `LineChartPointRef`                                                                       | —                               | The value whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.   |
-| `orientation`     | `BarChartOrientation`                                                                     | `"vertical"`                    | `vertical` draws columns; `horizontal` draws rows.                                                                                                            |
-| `pointLabel`      | `string`                                                                                  | —                               | Visible title of the point axis and the table's first column header (`messages.pointColumn` when unset).                                                      |
-| `points`          | `readonly TPoint[]`                                                                       | Required                        | Ordered columns (start to end) or rows (top to bottom), shared by every series.                                                                               |
-| `series`          | `readonly TSeries[]`                                                                      | Required                        | App-owned series. Order is stack, legend, readout and table column order: the first series is at the top of a column or the start of a row.                   |
-| `totals`          | `boolean`                                                                                 | `true`                          | Shows the total at each point in cell names, the readout and the table. No effect with one series. Turn it off when a sum has no meaning.                     |
-| `valueDomain`     | `readonly [number, number]`                                                               | —                               | Fixed value range, such as `[0, 100]`, or one range shared by two charts. Must include 0. Automatic when omitted.                                             |
-| `valueLabel`      | `string`                                                                                  | —                               | Visible title of the value axis. Not part of cell names; put units in `formatValue`.                                                                          |
-| `valuesTable`     | `'toggle' \| 'visible'`                                                                   | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                  |
-| `valuesTableOpen` | `boolean`                                                                                 | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.               |
+| Prop                  | Type                                                                                      | Default                         | Description                                                                                                                                                   |
+| --------------------- | ----------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `activatable`         | `((observation: BarChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing values never are. Called during render: keep it synchronous and side-effect free.                             |
+| `defaultHiddenSeries` | `readonly string[]`                                                                       | `"[]"`                          | Hidden series to start with when `hiddenSeries` is not bound.                                                                                                 |
+| `dir`                 | `LineChartDirection`                                                                      | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                       |
+| `formatValue`         | `((value: number, observation?: BarChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table, totals and value ticks. `observation` is `undefined` for totals and ticks. Defaults to `Intl.NumberFormat(locale)`.           |
+| `hiddenSeries`        | `readonly string[]`                                                                       | —                               | Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden series leaves everything but the legend. Unknown keys are kept and ignored.          |
+| `initialSize`         | `LineChartSize`                                                                           | `"{ width: 640, height: 320 }"` | Layout size for server rendering and the first client render, before the plot is measured.                                                                    |
+| `interactiveLegend`   | `boolean`                                                                                 | `false`                         | Turns the legend into a toolbar with a toggle button for each series.                                                                                         |
+| `label`               | `string`                                                                                  | Required                        | Accessible name of the grid and the base of the table caption. Use the visible chart title.                                                                   |
+| `linkedPoint`         | `string`                                                                                  | —                               | The point inspected in another chart. Shows its guide and readout here, and moves no focus. Set it from the other chart's `inspect`.                          |
+| `locale`              | `string`                                                                                  | —                               | Locale of the default formatter. A fixed default keeps server and client text equal. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`. |
+| `messages`            | `Partial<BarChartMessages>`                                                               | —                               | Overrides for labels and announcements, merged over the English defaults.                                                                                     |
+| `openedPoint`         | `LineChartPointRef`                                                                       | —                               | The value whose records the application is showing. Marks its cell and table button with `aria-current="true"` and `data-opened`. Unknown refs are ignored.   |
+| `orientation`         | `BarChartOrientation`                                                                     | `"vertical"`                    | `vertical` draws columns; `horizontal` draws rows.                                                                                                            |
+| `pointLabel`          | `string`                                                                                  | —                               | Visible title of the point axis and the table's first column header (`messages.pointColumn` when unset).                                                      |
+| `points`              | `readonly TPoint[]`                                                                       | Required                        | Ordered columns (start to end) or rows (top to bottom), shared by every series.                                                                               |
+| `series`              | `readonly TSeries[]`                                                                      | Required                        | App-owned series. Order is stack, legend, readout and table column order: the first series is at the top of a column or the start of a row.                   |
+| `totals`              | `boolean`                                                                                 | `true`                          | Shows the total at each point in cell names, the readout and the table. No effect with one series. Turn it off when a sum has no meaning.                     |
+| `valueDomain`         | `readonly [number, number]`                                                               | —                               | Fixed value range, such as `[0, 100]`, or one range shared by two charts. Must include 0. Automatic when omitted.                                             |
+| `valueLabel`          | `string`                                                                                  | —                               | Visible title of the value axis. Not part of cell names; put units in `formatValue`.                                                                          |
+| `valuesTable`         | `'toggle' \| 'visible'`                                                                   | `"toggle"`                      | `toggle` renders a disclosure button for the values table; `visible` always renders the table and no button.                                                  |
+| `valuesTableOpen`     | `boolean`                                                                                 | —                               | Open state of the values table in `toggle` mode (`v-model:valuesTableOpen`). Omit for uncontrolled, starting closed. Ignored in `visible` mode.               |
 
 | Event      | Payload                               | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activate` | `BarChartActivation<TSeries, TPoint>` | Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again. |
+| `inspect`  | `LineChartPointRef \| undefined`      | The user pointed at or moved focus to another observation in this chart, or stopped (undefined). When the pointer leaves a plot that has focus, that is the focused observation. Never emitted for linkedPoint, and not when a point that a newer link replaced loses focus or the pointer. Set another chart's linkedPoint from it, in the handler itself.                                                                                                                                 |
 
 | Slot      | Slot props | Description                                                                          |
 | --------- | ---------- | ------------------------------------------------------------------------------------ |
@@ -381,6 +409,5 @@ and so does the direction until the chart mounts.
 
 ## Not in this release {#not-yet}
 
-Side-by-side bars, 100% stacking, values printed on the bars, reference lines,
-interactive legends, and a themed `GhostBarChart` in `@ghostvue/themes`. See the
+Side-by-side bars, 100% stacking, values printed on the bars, reference lines, and a themed `GhostBarChart` in `@ghostvue/themes`. See the
 specification's [non-goals](/specs/bar-chart#non-goals).

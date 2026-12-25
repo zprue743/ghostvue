@@ -69,6 +69,26 @@ const aligned: DataGridColumnDef<Task>[] = [
 ]
 markUsed(aligned)
 
+// A `controls` column renders the app's own controls. The cell context hands
+// each one its `tabindex`.
+const withControls: DataGridColumnDef<Task>[] = [
+  {
+    id: 'actions',
+    header: 'Actions',
+    controls: true,
+    cell: ({ controlTabindex }) => {
+      const tabindex: 0 | -1 = controlTabindex
+      // @ts-expect-error controlTabindex is a number, not a string
+      const text: string = controlTabindex
+      markUsed(tabindex, text)
+      return null
+    },
+  },
+  // @ts-expect-error controls is a flag for the whole column, not per row
+  { id: 'status', header: 'Status', controls: (task: Task) => task.done },
+]
+markUsed(withControls)
+
 // @ts-expect-error cellErrors entries require a message
 const missingMessage: DataGridCellError = {
   rowId: 'build',
@@ -126,7 +146,8 @@ const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
 
 const key: DataGridCellKey = { rowId: 'build', columnId: 'estimate' }
 const moved: boolean = grid.focusCell(key)
-markUsed(moved)
+const controlTabindex: 0 | -1 = grid.getControlTabindex(key)
+markUsed(moved, controlTabindex)
 
 // @ts-expect-error focusCell needs a column ID
 grid.focusCell({ rowId: 'build' })

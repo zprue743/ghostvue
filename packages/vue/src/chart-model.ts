@@ -110,14 +110,15 @@ export function indexChart<
 ): ChartIndex<TSeries, TPoint> {
   const issues: ChartInputIssue[] = []
   // Issues only feed development warnings, so production bundles drop them.
-  const report = (issue: ChartInputIssue) => {
-    if (process.env.NODE_ENV !== 'production') issues.push(issue)
+  // Each is built in a function, or the property reads would stay behind.
+  const report = (issue: () => ChartInputIssue) => {
+    if (process.env.NODE_ENV !== 'production') issues.push(issue())
   }
   const points: TPoint[] = []
   const pointPosition = new Map<LineChartPointKey, number>()
   for (const point of pointsInput) {
     if (pointPosition.has(point.key)) {
-      report({ kind: 'duplicate-point', key: point.key })
+      report(() => ({ kind: 'duplicate-point', key: point.key }))
       continue
     }
     pointPosition.set(point.key, points.length)
@@ -129,7 +130,7 @@ export function indexChart<
   const values: (number | undefined)[][] = []
   for (const entry of seriesInput) {
     if (seriesPosition.has(entry.key)) {
-      report({ kind: 'duplicate-series', key: entry.key })
+      report(() => ({ kind: 'duplicate-series', key: entry.key }))
       continue
     }
     seriesPosition.set(entry.key, series.length)
@@ -138,29 +139,29 @@ export function indexChart<
     for (const measured of entry.values) {
       const position = pointPosition.get(measured.pointKey)
       if (position === undefined) {
-        report({
+        report(() => ({
           kind: 'unknown-point',
           seriesKey: entry.key,
           pointKey: measured.pointKey,
-        })
+        }))
         continue
       }
       // Also false for a value that is not a number, such as untyped text.
       if (!Number.isFinite(measured.value)) {
-        report({
+        report(() => ({
           kind: 'non-finite',
           seriesKey: entry.key,
           pointKey: measured.pointKey,
           value: measured.value,
-        })
+        }))
         continue
       }
       if (row[position] !== undefined) {
-        report({
+        report(() => ({
           kind: 'duplicate-value',
           seriesKey: entry.key,
           pointKey: measured.pointKey,
-        })
+        }))
         continue
       }
       // Adding 0 turns -0, as in a negated count of 0, into 0.
@@ -493,7 +494,13 @@ export function summaryText(
 
 /** English defaults that read the same in both charts. */
 export const sharedChartMessages: Readonly<
-  Omit<LineChartMessages, 'summary' | 'referenceLineSummary'>
+  Omit<
+    LineChartMessages,
+    | 'summary'
+    | 'referenceLineSummary'
+    | 'referenceBandSummary'
+    | 'referencePointSummary'
+  >
 > = {
   noData: 'No data',
   cellName: (observation, valueText) =>
@@ -511,6 +518,9 @@ export const sharedChartMessages: Readonly<
     `, ${observation.series.label}, ${observation.point.label}`,
   legendLabel: 'Series',
   empty: 'No data to chart',
+  hiddenSummary: (hidden) =>
+    `Hidden: ${hidden.map(({ label }) => label).join(', ')}.`,
+  allHidden: 'No series shown',
 }
 
 /**

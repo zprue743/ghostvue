@@ -1,7 +1,7 @@
 # GhostConfigProvider
 
-`GhostConfigProvider` states the locale, the writing direction and the portal
-target once for a part of the application. A component below it reads a value
+`GhostConfigProvider` states the locale, the writing direction, the portal
+target, translated strings and the router link once for a part of the application. A component below it reads a value
 only when its own prop is not set. The provider renders no element and has no
 styles, so import it from `@ghostvue/vue` even when the components come from
 `@ghostvue/themes`.
@@ -38,6 +38,80 @@ Everywhere else arrow keys follow the direction that is
 [drawn on screen](../architecture/focus.md#text-direction), so the provider
 cannot reverse them by mistake.
 
+## Translate built-in strings {#messages}
+
+Some components bring their own words, such as the message of an empty required
+select or the announcement after a copy. `messages` replaces them for a whole
+application:
+
+```vue
+<script setup lang="ts">
+import { GhostConfigProvider, type GhostConfigMessages } from '@ghostvue/vue'
+
+const messages: GhostConfigMessages = {
+  select: { required: 'Choose an option.' },
+  tagsInput: { removeLabel: (value) => `Remove label ${value}` },
+}
+</script>
+
+<template>
+  <GhostConfigProvider :messages="messages">
+    <RouterView />
+  </GhostConfigProvider>
+</template>
+```
+
+A key is the root component's name without `Ghost`: `barChart`, `board`,
+`codeBlock`, `combobox`, `commandPalette`, `diff`, `fileUpload`, `gantt`,
+`lineChart`, `queryBuilder`, `scheduler`, `select`, `slider` and `tagsInput`.
+The members are those of the component's own `messages` prop. The combobox and
+the command palette have separate keys, although their members are the same.
+
+Strings merge one by one. A nested provider or a component that sets one member
+keeps the others, and a member you leave out stays in English. Components that
+take their text in single props, such as `next-label` on pagination, have no key
+yet. The tag has none either, because its text is the whole name of one remove
+button.
+
+Pass a ref to change the language later. Keep the object outside the template:
+an object written in the template is new on every render, and so are the strings
+of every component below.
+
+## Links through your router {#links}
+
+Without help, every in-app link needs `:as="RouterLink"` and `to`. `resolveLink`
+does it for all of them: it receives the `href` of a `GhostLink` and returns the
+component to render with its props.
+
+```vue
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import { GhostConfigProvider, type GhostLinkResolver } from '@ghostvue/vue'
+import { GhostLink } from '@ghostvue/themes'
+
+const resolveLink: GhostLinkResolver = (href) =>
+  href.startsWith('/') && !href.startsWith('//')
+    ? { as: RouterLink, to: href }
+    : undefined
+</script>
+
+<template>
+  <GhostConfigProvider :resolve-link="resolveLink">
+    <GhostLink href="/settings">Settings</GhostLink>
+    <GhostLink href="https://vuejs.org" external>Vue</GhostLink>
+  </GhostConfigProvider>
+</template>
+```
+
+"Settings" now navigates without a page load. Return `undefined` for an address
+your router does not own; GhostVue does not inspect it.
+
+A link keeps its plain anchor, and the function is not called, when the link
+has its own `as`, `external`, `disabled`, `download`, or a `target` other than
+`_self`. Use `as="a"` to opt one link out. See the
+[link specification](/specs/link#provider-link-resolver) for the order in which
+props are merged.
+
 ## Which value wins {#precedence}
 
 Each field is resolved on its own, in this order:
@@ -49,13 +123,15 @@ Each field is resolved on its own, in this order:
 `undefined` always means "not set". `portal-to` accepts `null` as a value: it
 renders overlays inline.
 
-| Field      | Read by                                                                                                       | Default without a provider                                  |
-| ---------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `locale`   | Bar chart, Calendar, Date picker, Gantt, Line chart, Scheduler                                                | `'en-US'`                                                   |
-| `locale`   | Number input                                                                                                  | The runtime's locale                                        |
-| `dir`      | Bar chart, Line chart, Slider and Tree, until they mount                                                      | `'ltr'`                                                     |
-| `dir`      | Every overlay below, on the surface it teleports                                                              | No attribute: the surface takes the direction of its target |
-| `portalTo` | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves | `'body'`                                                    |
+| Field         | Read by                                                                                                       | Default without a provider                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `locale`      | Bar chart, Calendar, Date picker, Gantt, Line chart, Scheduler                                                | `'en-US'`                                                   |
+| `locale`      | Number input                                                                                                  | The runtime's locale                                        |
+| `dir`         | Bar chart, Line chart, Slider and Tree, until they mount                                                      | `'ltr'`                                                     |
+| `dir`         | Every overlay below, on the surface it teleports                                                              | No attribute: the surface takes the direction of its target |
+| `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves | `'body'`                                                    |
+| `messages`    | Every component with a `messages` prop, except the tag                                                        | English strings                                             |
+| `resolveLink` | `GhostLink` without `as`                                                                                      | A native anchor                                             |
 
 An overlay belongs to the provider around the component, not to the one around
 the place it mounts.
@@ -136,11 +212,13 @@ is `null` there and overlays render inline until mount.
 
 <!-- Source: packages/vue/manifests/ghost-config-provider.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                | Default | Description                                                                                                                                                                                                             |
-| ---------- | ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dir`      | `'ltr' \| 'rtl'`    | —       | Writing direction where computed CSS direction is not available: the server render, the first client render, and a surface that teleports out of its place. It does not replace `dir` on the application's own element. |
-| `locale`   | `string`            | —       | BCP 47 tag for formatting and parsing dates and numbers.                                                                                                                                                                |
-| `portalTo` | `GhostPortalTarget` | —       | Where overlays teleport: a CSS selector, an element, or `null` to render them inline.                                                                                                                                   |
+| Prop          | Type                  | Default | Description                                                                                                                                                                                                             |
+| ------------- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dir`         | `'ltr' \| 'rtl'`      | —       | Writing direction where computed CSS direction is not available: the server render, the first client render, and a surface that teleports out of its place. It does not replace `dir` on the application's own element. |
+| `locale`      | `string`              | —       | BCP 47 tag for formatting and parsing dates and numbers.                                                                                                                                                                |
+| `messages`    | `GhostConfigMessages` | —       | Built-in strings by family. Nested providers merge member by member.                                                                                                                                                    |
+| `portalTo`    | `GhostPortalTarget`   | —       | Where overlays teleport: a CSS selector, an element, or `null` to render them inline.                                                                                                                                   |
+| `resolveLink` | `GhostLinkResolver`   | —       | Renders plain `GhostLink`s through the application's router. A link with its own `as` keeps it.                                                                                                                         |
 
 | Slot      | Slot props | Description                                              |
 | --------- | ---------- | -------------------------------------------------------- |

@@ -23,8 +23,9 @@ export async function doubleTextSize(page: Page): Promise<void> {
 }
 
 /**
- * Lists what does not fit in a chart: axis labels and titles that overlap or
- * leave the plot, and a readout outside its band. Boxes may touch by a quarter
+ * Lists what does not fit in a chart: labels that overlap, axis labels and
+ * titles that leave the plot, and a readout outside its band. A reference label
+ * can be wider than a narrow plot, so only its overlaps count. Boxes may touch by a quarter
  * of the label size, which is line-box padding and not glyphs.
  */
 async function textProblems(root: Locator): Promise<string[]> {
@@ -34,7 +35,14 @@ async function textProblems(root: Locator): Promise<string[]> {
         `[data-part="${name}"]`,
       ),
     ]
-    const labels = [...part('tick'), ...part('axis-title')].map((label) => ({
+    const labels = [
+      ...part('tick'),
+      ...part('axis-title'),
+      ...part('reference-label'),
+      ...part('reference-band-label'),
+      ...part('reference-point-label'),
+    ].map((label) => ({
+      isReference: label.dataset['part']?.startsWith('reference'),
       text: label.textContent.trim(),
       box: label.getBoundingClientRect(),
     }))
@@ -49,8 +57,9 @@ async function textProblems(root: Locator): Promise<string[]> {
       box.top < area.top - room ||
       box.bottom > area.bottom + room
     const problems: string[] = []
-    labels.forEach(({ text, box }, i) => {
-      if (outside(box, plotBox, slack)) problems.push(`${text} leaves the plot`)
+    labels.forEach(({ text, box, isReference }, i) => {
+      if (!isReference && outside(box, plotBox, slack))
+        problems.push(`${text} leaves the plot`)
       for (const other of labels.slice(i + 1)) {
         if (
           Math.min(box.right, other.box.right) -

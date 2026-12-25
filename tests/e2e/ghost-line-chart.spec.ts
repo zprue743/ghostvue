@@ -19,6 +19,7 @@ import {
 
 const CHART = 'Weekly issue closures by team'
 const RELEASES = 'Open bugs at each release'
+const RESPONSE = 'Response time, in milliseconds'
 const W1 = 'Platform, Week 1, Jan 4 to Jan 10: 4'
 const W4 = 'Platform, Week 4, Jan 25 to Jan 31: 6'
 const W3_MISSING = 'Platform, Week 3, Jan 18 to Jan 24: No data'
@@ -35,6 +36,24 @@ async function openDashboard(
   const grid = preview.getByRole('grid', { name: CHART })
   await expect(grid).toBeVisible()
   // Wait for the measured layout so pointer targets are final.
+  await expect(preview.locator('[data-part="drawing"]')).not.toHaveAttribute(
+    'viewBox',
+    '0 0 640 320',
+  )
+  return { preview, grid }
+}
+
+/** The chart whose legend hides and shows four teams. */
+async function openTickets(
+  page: Page,
+  playgroundUrl: string,
+): Promise<{ preview: Locator; grid: Locator }> {
+  const preview = await waitForExamplePreview(
+    page,
+    playgroundUrl,
+    'line-chart/show-and-hide',
+  )
+  const grid = preview.getByRole('grid', { name: 'Tickets answered by team' })
   await expect(preview.locator('[data-part="drawing"]')).not.toHaveAttribute(
     'viewBox',
     '0 0 640 320',
@@ -609,6 +628,10 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
         'line-chart/read-only',
         'line-chart/small',
         'line-chart/irregular-dates',
+        'line-chart/area-and-step',
+        'line-chart/bands-and-marks',
+        'line-chart/show-and-hide',
+        'line-chart/linked-charts',
       ] as const) {
         const preview = await waitForExamplePreview(page, playgroundUrl, id)
         const charts = preview.locator('[data-ghost-line-chart]')
@@ -1134,6 +1157,176 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('area and step keys: every value is a stop, and the gap is one too', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/area-and-step',
+    )
+    const storage = preview.getByRole('grid', {
+      name: 'Storage used, in gigabytes',
+    })
+    const seats = preview.getByRole('grid', { name: 'Seats by month' })
+    const toggles = preview.locator('[data-part="table-toggle"]')
+    const press = async (
+      grid: Locator,
+      steps: readonly (readonly [string, string])[],
+    ) => {
+      for (const [key, name] of steps) {
+        await page.keyboard.press(key)
+        await expect(cell(grid, name), key).toBeFocused()
+      }
+    }
+
+    await toggles.first().focus()
+    await press(storage, [
+      ['Shift+Tab', 'Storage, Mar 1: 310'],
+      ['End', 'Storage, Mar 10: 402'],
+      ['Home', 'Storage, Mar 1: 310'],
+      ['ArrowRight', 'Storage, Mar 2: 318'],
+      ['ArrowRight', 'Storage, Mar 3: 331'],
+      ['ArrowRight', 'Storage, Mar 4: 329'],
+      ['ArrowRight', 'Storage, Mar 5: 342'],
+      ['ArrowRight', 'Storage, Mar 6: No data'],
+      ['ArrowRight', 'Storage, Mar 7: 368'],
+    ])
+    // The fill stops at the last value before the gap.
+    const areas = preview.locator('[data-part="area"]')
+    await expect(areas).toHaveCount(2)
+    const gap = await cell(storage, 'Storage, Mar 6: No data').boundingBox()
+    const before = await areas.first().boundingBox()
+    const after = await areas.last().boundingBox()
+    if (!gap || !before || !after) throw new Error('Plot not rendered')
+    const middle = gap.x + gap.width / 2
+    expect(before.x + before.width).toBeLessThan(middle - 10)
+    expect(after.x).toBeGreaterThan(middle + 10)
+
+    await page.keyboard.press('Tab')
+    await expect(toggles.first()).toBeFocused()
+    await press(seats, [
+      ['Tab', 'Included, Jan: 50'],
+      ['ArrowRight', 'Included, Feb: 50'],
+      ['ArrowRight', 'Included, Mar: 80'],
+      ['ArrowDown', 'In use, Mar: 44'],
+      ['End', 'In use, Jun: 88'],
+    ])
+  })
+
+  test('forced colors: an area takes the forced text color and stays faint', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/area-and-step',
+    )
+    expect(
+      await preview
+        .locator('[data-part="area"]')
+        .first()
+        .evaluate((element) => {
+          const { fill, fillOpacity } = getComputedStyle(element)
+          return { fill, fillOpacity }
+        }),
+    ).toEqual({ fill: 'rgb(255, 255, 255)', fillOpacity: '0.15' })
+  })
+
+  test('axe: area and step with the tables closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/area-and-step', { mode })
+      const show = page.getByRole('button', { name: 'Show exact values' })
+      await show.first().click()
+      await show.click()
+      await expectNoAxeViolations(page)
+    }
+  })
+
+  test('bands and marks: keys pass only the values, and the texts are stated twice', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/bands-and-marks',
+    )
+    const grid = preview.getByRole('grid', { name: RESPONSE })
+    const toggle = preview.locator('[data-part="table-toggle"]')
+    await toggle.focus()
+    for (const [key, name] of [
+      ['Shift+Tab', 'Response time, Week 1: 212'],
+      ['End', 'Response time, Week 12: 149'],
+      ['Home', 'Response time, Week 1: 212'],
+      ['ArrowRight', 'Response time, Week 2: 198'],
+      ['ArrowRight', 'Response time, Week 3: 224'],
+      ['ArrowRight', 'Response time, Week 4: 219'],
+      ['ArrowRight', 'Response time, Week 5, database outage: 463'],
+      ['ArrowDown', 'Response time, Week 5, database outage: 463'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(cell(grid, name), key).toBeFocused()
+    }
+    const texts =
+      'Reference band: Normal from 100 to 250. Marked points: Outage at Week 5, New cache at Week 6, Version 5 at Week 12.'
+    await expect(grid).toHaveAccessibleDescription(new RegExp(`${texts}$`))
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(preview.getByRole('caption')).toHaveText(
+      `${RESPONSE}, exact values ${texts}`,
+    )
+    await page.keyboard.press('Tab')
+    await expect(preview.locator(':focus')).toHaveCount(0)
+  })
+
+  test('forced colors: a band keeps its end lines and marks the forced text color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/bands-and-marks',
+    )
+    const strokes = (selector: string) =>
+      preview.locator(selector).evaluateAll((lines) =>
+        lines.map((line) => {
+          const { stroke, strokeOpacity } = getComputedStyle(line)
+          return `${stroke} ${strokeOpacity}`
+        }),
+      )
+    const forced = 'rgb(255, 255, 255) 1'
+    expect(await strokes('[data-part="reference-band"] line')).toEqual([
+      forced,
+      forced,
+    ])
+    expect(await strokes('[data-part="reference-point"]')).toEqual([
+      forced,
+      forced,
+      forced,
+    ])
+  })
+
+  test('axe: bands and marks with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/bands-and-marks', { mode })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      await expectNoAxeViolations(page)
+    }
+  })
+
   test('axe: irregular dates with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,
@@ -1142,6 +1335,248 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
       await axeScan(page, playgroundUrl, 'line-chart/irregular-dates', { mode })
       await page.getByRole('button', { name: 'Show exact values' }).click()
       await expectNoAxeViolations(page)
+    }
+  })
+
+  test('legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openTickets(page, playgroundUrl)
+    const toolbar = preview.getByRole('toolbar', { name: 'Series' })
+    const legend = (name: string) => toolbar.getByRole('button', { name })
+    await preview.getByRole('button', { name: 'Show only' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(legend('Support')).toBeFocused()
+    for (const [key, name] of [
+      ['ArrowRight', 'Platform'],
+      ['ArrowRight', 'Design'],
+      ['ArrowLeft', 'Platform'],
+      ['End', 'Billing'],
+      ['ArrowRight', 'Support'],
+      ['ArrowLeft', 'Billing'],
+      ['Home', 'Support'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(legend(name), key).toBeFocused()
+    }
+
+    await page.keyboard.press('Space')
+    await expect(legend('Support')).toHaveAttribute('aria-pressed', 'false')
+    await expect(legend('Support')).toBeFocused()
+    await expect(grid).toHaveAttribute('aria-rowcount', '3')
+    await expect(grid).toHaveAccessibleDescription(/Hidden: Support\.$/)
+    // The scale fits the smaller teams now.
+    await expect(preview.locator('[data-part="axis-y"]')).not.toContainText(
+      '200',
+    )
+    await page.keyboard.press('Tab')
+    await expect(cell(grid, 'Platform, January: 18')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(legend('Support')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(legend('Support')).toHaveAttribute('aria-pressed', 'true')
+    await expect(grid).toHaveAttribute('aria-rowcount', '4')
+    await expect(cell(grid, 'Support, January: 210')).toBeVisible()
+  })
+
+  test('legend in RTL: Left goes to the next button', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview } = await openTickets(page, playgroundUrl)
+    await preview.evaluate((element) => {
+      element.setAttribute('dir', 'rtl')
+    })
+    // The computed direction is read with the next measurement.
+    await page.setViewportSize({ width: 800, height: 800 })
+    await expect(preview.locator('[data-ghost-line-chart]')).toHaveAttribute(
+      'data-dir',
+      'rtl',
+    )
+    const legend = (name: string) =>
+      preview.getByRole('toolbar').getByRole('button', { name })
+    await legend('Support').focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect(legend('Platform')).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(legend('Support')).toBeFocused()
+  })
+
+  test('hiding the focused series, then all, never drops focus', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openTickets(page, playgroundUrl)
+    // A click from a script changes the model and leaves focus where it is.
+    const toggle = (name: string) =>
+      preview
+        .getByRole('toolbar')
+        .getByRole('button', { name })
+        .evaluate((button: HTMLElement) => {
+          button.click()
+        })
+    await focusCell(page, grid, ['ArrowDown', 'ArrowDown', 'ArrowRight'])
+    await expect(cell(grid, 'Design, February: 7')).toBeFocused()
+    await toggle('Design')
+    await expect(cell(grid, 'Billing, February: 16')).toBeFocused()
+    for (const name of ['Support', 'Platform', 'Billing']) await toggle(name)
+    const text = preview.locator('[data-part="all-hidden"]')
+    await expect(text).toHaveText('No series shown')
+    await expect(text).toBeFocused()
+    await expect(preview.getByRole('status')).toHaveText('No series shown')
+    await expect(grid).toHaveCount(0)
+    await expect(preview.locator('[data-part="table-toggle"]')).toHaveCount(0)
+    await toggle('Platform')
+    await expect(cell(grid, 'Platform, January: 18')).toBeFocused()
+  })
+
+  test('the Show only menu shows one team and keeps its color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openTickets(page, playgroundUrl)
+    const design = preview.locator(
+      '[data-part="series"][data-series-index="2"]',
+    )
+    const color = () =>
+      design.evaluate((element) => getComputedStyle(element).color)
+    const before = await color()
+    const trigger = preview.getByRole('button', { name: 'Show only' })
+    await trigger.focus()
+    await page.keyboard.press('Enter')
+    await expect(
+      page.getByRole('menuitemradio', { name: 'All teams' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('d')
+    await page.keyboard.press('Enter')
+    await expect(trigger).toBeFocused()
+    await expect(grid).toHaveAttribute('aria-rowcount', '1')
+    await expect(preview.locator('[data-part="series"]')).toHaveCount(1)
+    expect(await color()).toBe(before)
+
+    await trigger.click()
+    await page.getByRole('menuitemradio', { name: 'All teams' }).click()
+    await expect(grid).toHaveAttribute('aria-rowcount', '4')
+  })
+
+  test('a legend button fades the other lines, and a tap leaves none faded', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview } = await openTickets(page, playgroundUrl)
+    const dimmed = preview.locator('[data-part="series"][data-dimmed]')
+    const platform = preview
+      .getByRole('toolbar')
+      .getByRole('button', { name: 'Platform' })
+    await platform.hover()
+    await expect(dimmed).toHaveCount(3)
+    await expect(
+      preview.locator('[data-part="direct-label"][data-dimmed]'),
+    ).toHaveCount(3)
+    await page.mouse.move(0, 0)
+    await expect(dimmed).toHaveCount(0)
+    const cdp = await page.context().newCDPSession(page)
+    const at = await center(platform)
+    await touchscreen(cdp).tap(at.x, at.y)
+    await expect(platform).toHaveAttribute('aria-pressed', 'false')
+    await expect(dimmed).toHaveCount(0)
+  })
+
+  test('forced colors: a hidden series is struck through', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const { preview } = await openTickets(page, playgroundUrl)
+    const design = preview
+      .getByRole('toolbar')
+      .getByRole('button', { name: 'Design' })
+    const line = () =>
+      design
+        .locator('span')
+        .evaluate((element) => getComputedStyle(element).textDecorationLine)
+    expect(await line()).toBe('none')
+    await design.click()
+    await expect.poll(line).toBe('line-through')
+  })
+
+  test('linked charts: hover, keys and one Escape act on both', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/linked-charts',
+    )
+    const time = preview.getByRole('grid', { name: 'Response time' })
+    const requests = preview.getByRole('grid', { name: 'Requests' })
+    for (const drawing of await preview.locator('[data-part="drawing"]').all())
+      await expect(drawing).not.toHaveAttribute('viewBox', '0 0 640 320')
+    const headings = preview.locator('[data-part="readout-heading"]')
+    const rows = preview.locator('[data-part="readout-row"]')
+
+    // Hover in one chart shows the point in both.
+    const web5 = await center(cell(requests, 'Web, Week 5: 71k, total 110k'))
+    await page.mouse.move(web5.x, web5.y)
+    await expect(headings).toHaveText(['Week 5', 'Week 5'])
+    await expect(rows).toHaveText([
+      'Median 190 ms',
+      'Slowest 5% 520 ms',
+      'Web 71k',
+      'API 39k',
+    ])
+    await expect(time.locator('[data-inspected]')).toHaveCount(0)
+    await page.mouse.move(0, 0)
+    await expect(headings).toHaveCount(0)
+
+    // Keys do too, and focus stays in the chart that has it.
+    await focusCell(page, time, ['ArrowRight', 'ArrowDown'])
+    const slowest2 = cell(time, 'Slowest 5%, Week 2: 305 ms')
+    await expect(slowest2).toBeFocused()
+    await expect(headings).toHaveText(['Week 2', 'Week 2'])
+    await expect(requests.locator('[tabindex="0"]')).toHaveAttribute(
+      'aria-label',
+      'Web, Week 1: 42k, total 60k',
+    )
+
+    // The pointer in the other chart is the latest change.
+    await page.mouse.move(web5.x, web5.y)
+    await expect(headings).toHaveText(['Week 5', 'Week 5'])
+    await expect(slowest2).toBeFocused()
+
+    // Both inspect the same point now, and one Escape closes both.
+    const api2 = await center(cell(requests, 'API, Week 2: 19k, total 63k'))
+    await page.mouse.move(api2.x, api2.y)
+    await expect(headings).toHaveText(['Week 2', 'Week 2'])
+    await page.keyboard.press('Escape')
+    await expect(headings).toHaveCount(0)
+    await expect(slowest2).toBeFocused()
+
+    // Leaving the chart without focus ends the inspection in both.
+    await page.mouse.move(web5.x, web5.y)
+    await expect(headings).toHaveText(['Week 5', 'Week 5'])
+    await page.mouse.move(0, 0)
+    await expect(headings).toHaveCount(0)
+    await page.keyboard.press('ArrowRight')
+    await expect(headings).toHaveText(['Week 3', 'Week 3'])
+  })
+
+  test('axe: legend buttons and linked charts, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/show-and-hide', { mode })
+      const toolbar = page.getByRole('toolbar', { name: 'Series' })
+      await toolbar.getByRole('button', { name: 'Design' }).click()
+      await expectNoAxeViolations(page)
+      for (const name of ['Support', 'Platform', 'Billing'])
+        await toolbar.getByRole('button', { name }).click()
+      await expect(page.getByText('No series shown').first()).toBeVisible()
+      await expectNoAxeViolations(page)
+      await axeScan(page, playgroundUrl, 'line-chart/linked-charts', { mode })
     }
   })
 })
@@ -1204,6 +1639,78 @@ test.describe('GhostLineChart roles @cross-browser @component:GhostLineChart', (
       await page.mouse.move(middle + 4, box.y + box.height / 2)
       await expect(heading).toHaveText('Feb 22')
       await page.mouse.move(0, 0)
+    }
+  })
+
+  test('bands and marks: drawn at their values and points, and no label touches another', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 800 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/bands-and-marks',
+    )
+    const grid = preview.getByRole('grid', { name: RESPONSE })
+    const box = async (target: Locator) => {
+      const rect = await target.boundingBox()
+      if (!rect) throw new Error('Not rendered')
+      return rect
+    }
+    const marks = preview.locator('[data-part="reference-point"]')
+    const labels = preview.locator('[data-part="reference-point-label"]')
+    // The second size is a resize of the same page.
+    for (const width of [960, 375]) {
+      await page.setViewportSize({ width, height: 800 })
+      const targets = [
+        'Response time, Week 5, database outage: 463',
+        'Response time, Week 6: 341',
+        'Response time, Week 12: 149',
+      ]
+      for (const [i, name] of targets.entries()) {
+        await expect
+          .poll(
+            async () => {
+              const mark = await box(marks.nth(i))
+              const value = await center(cell(grid, name))
+              return Math.abs(mark.x + mark.width / 2 - value.x)
+            },
+            `${name} at ${String(width)}`,
+          )
+          .toBeLessThan(1)
+      }
+
+      // 100 and 250, measured from the values 158 and 463.
+      const low = (await center(cell(grid, 'Response time, Week 10: 158'))).y
+      const high = (await center(cell(grid, targets[0] ?? ''))).y
+      const yOf = (value: number) =>
+        low + ((high - low) * (value - 158)) / (463 - 158)
+      const band = await box(
+        preview.locator('[data-part="reference-band"] rect'),
+      )
+      expect(Math.abs(band.y - yOf(250))).toBeLessThan(1)
+      expect(Math.abs(band.y + band.height - yOf(100))).toBeLessThan(1)
+
+      const region = await box(grid)
+      const rects = [
+        await box(labels.nth(0)),
+        await box(labels.nth(1)),
+        await box(labels.nth(2)),
+      ]
+      rects.forEach((a, i) => {
+        expect(a.x).toBeGreaterThanOrEqual(region.x)
+        expect(a.x + a.width).toBeLessThanOrEqual(region.x + region.width)
+        for (const b of rects.slice(i + 1)) {
+          const apart =
+            a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            Math.abs(a.y - b.y) >= 14
+          expect(apart, `labels at ${String(width)}`).toBe(true)
+        }
+      })
+      // Week 12 is the last point, so its label is before the line.
+      await expect(labels.nth(2)).toHaveAttribute('text-anchor', 'end')
     }
   })
 
