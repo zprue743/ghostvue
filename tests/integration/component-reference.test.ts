@@ -328,4 +328,55 @@ describe('component reference generation', () => {
       await rm(root, { recursive: true, force: true })
     }
   })
+
+  // The MCP build and the llms.txt tests write the pages of one checkout from
+  // separate processes. A writer that empties the directory first makes the
+  // other one fail, or a reader miss a page.
+  it('keeps every page readable while several writers run', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ghost-reference-'))
+    try {
+      const manifests = join(root, 'packages/vue/manifests')
+      await mkdir(manifests, { recursive: true })
+      await mkdir(join(root, 'packages/themes/manifests'), { recursive: true })
+      const names = Array.from(
+        'abcdefghijklmnopqrstuvwxyz',
+        (letter) => `ghost-page-${letter}`,
+      )
+      for (const name of names) {
+        await writeFile(
+          join(manifests, `${name}.manifest.json`),
+          JSON.stringify({
+            ...manifest,
+            name: `GhostPage${name.slice(-1).toUpperCase()}`,
+          }),
+        )
+      }
+      await writeComponentReferences(root)
+
+      let writing = true
+      const writers = Promise.all(
+        Array.from({ length: 4 }, () => writeComponentReferences(root)),
+      ).finally(() => {
+        writing = false
+      })
+      const read = async () => {
+        while (writing) {
+          for (const name of names) {
+            const page = join(root, `docs/reference/vue/${name}.md`)
+            expect(await readFile(page, 'utf8')).toContain('GhostPage')
+          }
+        }
+      }
+      const results = await Promise.allSettled([writers, read()])
+      expect(results.map(({ status }) => status)).toEqual([
+        'fulfilled',
+        'fulfilled',
+      ])
+      expect(await readdir(join(root, 'docs/reference/vue'))).toEqual(
+        names.map((name) => `${name}.md`).sort(),
+      )
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
 })

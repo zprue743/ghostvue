@@ -1,8 +1,9 @@
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { resolveVerification } from './accessibility-verification.js'
 import { MANIFEST_PACKAGES, pascalToKebab } from './component-manifests.js'
+import { replaceFile } from './replace-file.js'
 
 // Escape prose as text: manifest descriptions can contain HTML, pipes and
 // Vue interpolation, none of which should become executable docs markup.
@@ -311,26 +312,35 @@ export async function listComponentReferences(repositoryRoot) {
   )
 }
 
-/** Rebuild the exclusively generated directory, removing obsolete pages too. */
+/**
+ * Bring the exclusively generated directory up to date, removing obsolete pages
+ * too. Several processes may do this at once, so a current page always stays
+ * readable and the directory is never emptied.
+ */
 export async function writeComponentReferences(repositoryRoot) {
   const output = join(repositoryRoot, 'docs/reference')
-  await rm(output, { recursive: true, force: true })
   const links = []
-  for (const spec of MANIFEST_PACKAGES) {
-    await mkdir(join(output, spec.directory), { recursive: true })
-  }
+  /** @type {Set<string>} */
+  const current = new Set()
   for (const { directory, slug, manifest } of await readReferenceManifests(
     repositoryRoot,
   )) {
-    await writeFile(
-      join(output, directory, `${slug}.md`),
-      manifestToMarkdown(manifest),
-    )
+    const page = join(output, directory, `${slug}.md`)
+    current.add(page)
+    await replaceFile(page, manifestToMarkdown(manifest))
     links.push(
       `- [${manifest.name} (${manifest.package})](./${directory}/${slug}.md) ${stabilityBadge(manifest.status)}`,
     )
   }
-  await writeFile(
+  for (const { directory } of MANIFEST_PACKAGES) {
+    await mkdir(join(output, directory), { recursive: true })
+    for (const file of await readdir(join(output, directory))) {
+      const page = join(output, directory, file)
+      if (file.endsWith('.md') && !current.has(page))
+        await rm(page, { force: true })
+    }
+  }
+  await replaceFile(
     join(output, 'index.md'),
     `# Component references\n\nGenerated from the same manifests checked by \`pnpm manifests\`. Native fallthrough attributes and undocumented hooks are not inferred. Badges show each manifest \`status\`; see the [component stability policy](/standards/component-stability).\n\n${links.join('\n')}\n`,
   )

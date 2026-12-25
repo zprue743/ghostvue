@@ -48,8 +48,8 @@ function lockHolderGone(lock) {
  * Run `build` at most once across concurrent callers in the same workspace.
  *
  * Packed smoke scripts run from parallel Vitest workers with `--ensure-built`.
- * Two simultaneous `pnpm build`s both regenerate `docs/reference/` (remove,
- * then rewrite), so one can delete files the other is writing. The lock makes
+ * Two simultaneous `pnpm build`s both empty and rewrite the `dist` folders, so
+ * one can delete files the other is writing. The lock makes
  * later callers wait, then re-check `isBuilt` so they reuse the first build.
  *
  * @param {{
