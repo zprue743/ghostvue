@@ -61,7 +61,7 @@ const messages: GhostConfigMessages = {
 </template>
 ```
 
-A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `citation`, `codeBlock`, `combobox`, `commandPalette`, `copyButton`, `diff`, `editable`, `fileUpload`, `gantt`, `lineChart`, `passwordInput`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `tagsInput`, `toolCall` and `transfer`.
+A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `citation`, `codeBlock`, `combobox`, `commandPalette`, `copyButton`, `diff`, `editable`, `fileUpload`, `formErrorSummary`, `gantt`, `lineChart`, `passwordInput`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `tagsInput`, `toolCall` and `transfer`.
 
 Strings merge one by one. A nested provider or a component that sets one member
 keeps the others, and a member you leave out stays in English. Components that

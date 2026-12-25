@@ -50,6 +50,14 @@ so correcting the name does not hide "This email is taken". An error on the form
 until the next submit or `validate()`. Both also go with `clearErrors` and a reset, and
 neither blocks a submit, because submitting asks the server again.
 
+## List every error
+
+On a form that is longer than one screen, put a
+[`GhostFormErrorSummary`](./form-error-summary.md) first. After a failed submit it
+takes focus in place of the first invalid control, and lists every error with a link
+to its field. For one or two fields, the focus on the first invalid control is
+enough.
+
 ## Nested paths and composite controls
 
 <GhostExample id="form/nested-webhooks" />
@@ -143,7 +151,8 @@ errors on the server, with deterministic hydration and matching
 - On failed submit (`focusInvalidOnSubmit="true"`), moves focus after DOM flush
   to the first enabled focusable `[aria-invalid="true"]` control (or the first
   enabled radio inside an invalid `GhostRadioGroup`), unless focus already sits
-  inside an active external modal trap.
+  inside an active external modal trap. A
+  [`GhostFormErrorSummary`](./form-error-summary.md) takes focus instead.
 - Sets `aria-busy="true"` during active submission while leaving background
   `blur`/`change` checks quiet.
 - Leaves form controls enabled during pending submits so keyboard focus is

@@ -23,6 +23,7 @@ import type { GhostCopyButtonMessages } from './ghost-copy-button'
 import type { GhostDiffMessages } from './ghost-diff'
 import type { GhostEditableMessages } from './ghost-editable'
 import type { GhostFileUploadMessages } from './ghost-file-upload'
+import type { GhostFormErrorSummaryMessages } from './ghost-form-error-summary'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
@@ -69,6 +70,7 @@ export interface GhostConfigMessages {
   diff?: Partial<GhostDiffMessages> | undefined
   editable?: Partial<GhostEditableMessages> | undefined
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
+  formErrorSummary?: Partial<GhostFormErrorSummaryMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
   passwordInput?: Partial<GhostPasswordInputMessages> | undefined

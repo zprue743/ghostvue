@@ -898,6 +898,20 @@ export const ghostCodes = {
       'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
     relatedDocs: './components/fieldset.md#name-the-group',
   },
+  GHOST173: {
+    level: 'warn',
+    title: 'GhostFormErrorSummary in a form context made by hand',
+    message:
+      'GhostFormErrorSummary renders nothing here, because the form context it found does not come from GhostForm or useGhostForm. Put it inside one of those.',
+    relatedDocs: './components/form-error-summary.md#basic-use',
+  },
+  GHOST174: {
+    level: 'warn',
+    title: 'GhostFormErrorSummary entry without a control to focus',
+    message:
+      'GhostFormErrorSummary found no enabled, visible control for "{path}" after its entry was pressed. Show the field in a select handler. If that takes longer than one update, call preventDefault() in it and focusItem("{path}") once the field is there.',
+    relatedDocs: './components/form-error-summary.md#fields-that-are-not-shown',
+  },
   // Reserved range GHOST180–GHOST189: AI chat components
   GHOST180: {
     level: 'warn',

@@ -3,6 +3,8 @@ import ts from 'typescript'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, type Component, type VNode } from 'vue'
 
+import { GhostForm } from '@ghostvue/vue'
+
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
 import { GhostPromptComposer } from './ghost-prompt-composer'
@@ -176,6 +178,25 @@ function insideDataTable(child: () => VNode): VNode {
   )
 }
 
+/** The summary renders nothing without an error. */
+function insideFormWithError(child: () => VNode): VNode {
+  return h(
+    GhostForm,
+    {
+      schema: {
+        '~standard': {
+          version: 1,
+          vendor: 'test',
+          validate: (value: unknown) => ({ value }),
+        },
+      },
+      values: {},
+      initialIssues: [{ message: 'The link has expired.' }],
+    },
+    child,
+  )
+}
+
 /**
  * Mount context for wrappers that need required props or a parent. A wrapper
  * not listed here mounts with no props; a required prop it lacks fails the
@@ -198,6 +219,7 @@ const mountContext: Record<
   GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
+  GhostFormErrorSummary: { wrap: insideFormWithError },
   GhostInput: { props: { 'aria-label': 'Name' } },
   GhostInputGroupText: {
     wrap: (child) => h(GhostInputGroup, null, { default: child }),

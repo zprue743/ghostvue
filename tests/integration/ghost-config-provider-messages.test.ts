@@ -205,6 +205,27 @@ const rows: Record<Family, Row> = {
     callable: true,
     fallback: 'Remove a.txt',
   },
+  formErrorSummary: {
+    render: (part, props) =>
+      h(
+        headless.GhostForm,
+        {
+          schema: {
+            '~standard': {
+              version: 1,
+              vendor: 'test',
+              validate: (value: unknown) => ({ value }),
+            },
+          },
+          values: {},
+          initialIssues: [{ message: 'Not saved.' }],
+        },
+        () => [h(part('GhostFormErrorSummary'), props)],
+      ),
+    member: 'title',
+    callable: true,
+    fallback: 'There is a problem',
+  },
   gantt: {
     render: (part, props) =>
       h(part('GhostGantt'), {
