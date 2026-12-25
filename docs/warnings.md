@@ -913,3 +913,13 @@ Related: [./components/button.md#icon-only-actions](./components/button.md#icon-
 
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
 
+<!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
+
+## GHOST190
+
+**Warning:** GhostTagGroup without an accessible name
+
+GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.
+
+Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
+

@@ -807,6 +807,14 @@ export const ghostCodes = {
   },
   // Reserved range GHOST162–GHOST166: GhostDataGrid
   // Reserved range GHOST170–GHOST179: Form and date components
+  // Reserved range GHOST190–GHOST209: Choice and editing components
+  GHOST190: {
+    level: 'warn',
+    title: 'GhostTagGroup without an accessible name',
+    message:
+      'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
+    relatedDocs: './components/tag.md#keyboard-and-screen-readers',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -886,6 +894,14 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     component: 'Form and date components',
     first: 'GHOST170',
     last: 'GHOST179',
+  },
+  // GhostTag, GhostColorSwatch, GhostRating, GhostEditable, GhostTransfer,
+  // GhostMention, GhostColorPicker and GhostTreeSelect (their specs in
+  // docs/components/). The gap leaves room for components developed at the same time.
+  {
+    component: 'Choice and editing components',
+    first: 'GHOST190',
+    last: 'GHOST209',
   },
 ]
 
