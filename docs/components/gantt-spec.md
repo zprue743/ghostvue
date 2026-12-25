@@ -50,12 +50,10 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): a gesture follows horizontal scrolling of the page and of
-> scrolling ancestors, so the bar stays under the pointer. See day snapping and
-> edge auto-scroll under the gesture rules. Until it ships, only the chart's own
-> scroll is followed.
+> **Amendment (approved 2026-12-25, implemented):** a gesture follows horizontal
+> scrolling of the page and of scrolling ancestors, so the bar stays under the
+> pointer. See day snapping and edge auto-scroll under the
+> [gesture rules](#gantt-gestures).
 
 > **Additions (approved 2026-12-25, not implemented):** week, month and quarter
 > scales, the other dependency types with lag, non-working days, progress and
@@ -523,9 +521,9 @@ The chart has three interaction states per instance. Only one can be active.
   listener prevents page and chart scrolling until release. A long press does
   not open the browser's callout or context menu on an editable bar.
 - **Day snapping.** The day width is measured once at activation from the
-  rendered timeline. The preview offset is `Math.round(horizontalDelta /
-dayWidth)` days, where `horizontalDelta` includes chart scroll since
-  activation, minus how far the treegrid itself has moved on screen since
+  rendered timeline. The preview offset is
+  `Math.round(horizontalDelta / dayWidth)` days, where `horizontalDelta`
+  includes chart scroll since activation, minus how far the treegrid itself has moved on screen since
   activation, and is negated in RTL. The treegrid moves on screen when the page
   or a scrolling ancestor scrolls. Scrolling the treegrid, the page or a
   scrolling ancestor by other means during an active gesture (a wheel, a

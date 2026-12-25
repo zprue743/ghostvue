@@ -47,8 +47,11 @@ describe('GhostCombobox theme CSS tokens', () => {
 
   it('styles input states without layout changes', async () => {
     const css = stripComments(await readFile(cssPath, 'utf8'))
-    // Keyboard focus gets the token ring, not the browser default outline.
-    expect(css).toMatch(/\.ghost-combobox-input:focus-visible/)
+    // Keyboard focus on the input or the trigger gets the token ring, not the
+    // browser default outline.
+    expect(css).toMatch(
+      /:is\(\.ghost-combobox-input, \.ghost-combobox-trigger\):focus-visible/,
+    )
     // ::placeholder follows :where(); a pseudo-element inside it never matches.
     expect(css).toMatch(/\)::placeholder \{/)
     expect(css).not.toMatch(/:where\([^)]*::placeholder/)
