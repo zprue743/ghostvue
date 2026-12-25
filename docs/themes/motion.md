@@ -95,7 +95,10 @@ Switch track, hover layer, and thumb, and the Checkbox box and check.
 The default theme fades in Dialog, Popover, HoverCard, Select, Combobox,
 DropdownMenu, ContextMenu, Menubar, and CommandPalette surfaces. With motion
 enabled, they also scale from 98% over the fast duration (120ms by default).
-Dialog slides 4px instead so controls such as date cells keep their full size.
+Dialog and DatePicker slide 4px instead so controls such as date cells keep
+their full size. The slide uses the snappy spring, so the surface settles into
+place after its fade. A dialog takes focus and input from the first frame, and
+closing it early starts the exit from wherever it is.
 Reduced motion keeps an opacity-only fade.
 
 Dialog, Drawer, Popover, HoverCard, CommandPalette, and DatePicker surfaces
