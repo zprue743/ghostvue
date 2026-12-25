@@ -1159,6 +1159,30 @@ GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby t
 
 Related: [./components/splitter.md#accessibility](./components/splitter.md#accessibility)
 
+## GHOST219
+
+**Warning:** GhostCarousel slide value repeated
+
+GhostCarousel received two slides with the value {value}. Give every slide a value of its own. Only the first one is shown.
+
+Related: [./components/carousel.md#basic-use](./components/carousel.md#basic-use)
+
+## GHOST220
+
+**Warning:** GhostCarousel autoplay too fast
+
+GhostCarousel received autoplay={autoplay}. Use at least 5000 milliseconds per slide, because few slides can be read in less, or false. A value that is not above 0 turns autoplay off.
+
+Related: [./components/carousel.md#autoplay](./components/carousel.md#autoplay)
+
+## GHOST221
+
+**Warning:** GhostCarousel has no name
+
+GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".
+
+Related: [./components/carousel.md#accessibility](./components/carousel.md#accessibility)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230

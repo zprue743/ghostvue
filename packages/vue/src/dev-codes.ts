@@ -1034,6 +1034,27 @@ export const ghostCodes = {
       'GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".',
     relatedDocs: './components/splitter.md#accessibility',
   },
+  GHOST219: {
+    level: 'warn',
+    title: 'GhostCarousel slide value repeated',
+    message:
+      'GhostCarousel received two slides with the value {value}. Give every slide a value of its own. Only the first one is shown.',
+    relatedDocs: './components/carousel.md#basic-use',
+  },
+  GHOST220: {
+    level: 'warn',
+    title: 'GhostCarousel autoplay too fast',
+    message:
+      'GhostCarousel received autoplay={autoplay}. Use at least 5000 milliseconds per slide, because few slides can be read in less, or false. A value that is not above 0 turns autoplay off.',
+    relatedDocs: './components/carousel.md#autoplay',
+  },
+  GHOST221: {
+    level: 'warn',
+    title: 'GhostCarousel has no name',
+    message:
+      'GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".',
+    relatedDocs: './components/carousel.md#accessibility',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
