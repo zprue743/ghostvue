@@ -126,6 +126,10 @@ const isDisabled = (control: HTMLElement) => control.matches(':disabled')
 const isRadio = (control: HTMLElement): control is HTMLInputElement =>
   control instanceof HTMLInputElement && control.type === 'radio'
 
+/* Radios are a group when they share a form and a name that is not empty. */
+const isSameGroup = (a: HTMLInputElement, b: HTMLInputElement) =>
+  a.name !== '' && a.name === b.name && a.form === b.form
+
 /* `Tab` reaches one radio of a group, the checked one if there is one. */
 const isTabStop = (control: HTMLElement, all: readonly HTMLElement[]) =>
   control.tabIndex >= 0 &&
@@ -134,7 +138,7 @@ const isTabStop = (control: HTMLElement, all: readonly HTMLElement[]) =>
     isRadio(control) &&
     !control.checked &&
     all.some(
-      (other) => isRadio(other) && other.checked && other.name === control.name,
+      (other) => isRadio(other) && other.checked && isSameGroup(other, control),
     )
   )
 
