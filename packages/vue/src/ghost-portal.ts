@@ -30,3 +30,15 @@ export interface GhostPortalProps {
 export const ghostPortalSettledKey: InjectionKey<{
   readonly value: boolean
 }> = Symbol('ghostPortalSettled')
+
+/**
+ * Filled in by the portal a dialog part renders. `raise` moves that portal to
+ * the end of its target, above every overlay that is open. Call it only while
+ * the portal's slot renders nothing. Internal.
+ */
+export interface GhostPortalRaiser {
+  raise?: () => void
+}
+
+export const ghostPortalRaiseKey: InjectionKey<GhostPortalRaiser | undefined> =
+  Symbol('ghostPortalRaise')

@@ -1657,6 +1657,54 @@ describe('GhostDialog stacking', () => {
     return queryHtml(`[data-testid="${name}"]`).hasAttribute('inert')
   }
 
+  it('puts a dialog above the one it was opened from, wherever it is declared', async () => {
+    const first = ref(false)
+    const second = ref(false)
+    mountAttached(
+      defineComponent({
+        setup: () => () => [
+          modal('first', {
+            open: first.value,
+            'onUpdate:open': (next: boolean) => (first.value = next),
+          }),
+          modal('second', {
+            open: second.value,
+            'onUpdate:open': (next: boolean) => (second.value = next),
+          }),
+        ],
+      }),
+    )
+
+    second.value = true
+    await flushPromises()
+    first.value = true
+    await flushPromises()
+    expect(stack()).toEqual([
+      'second-overlay',
+      'second',
+      'first-overlay',
+      'first',
+    ])
+    expect(document.activeElement?.textContent).toBe('first')
+    expect(isInert('first')).toBe(false)
+
+    // The other way around, on the second opening of each.
+    first.value = false
+    second.value = false
+    await flushPromises()
+    expect(stack()).toEqual([])
+    first.value = true
+    await flushPromises()
+    second.value = true
+    await flushPromises()
+    expect(stack()).toEqual([
+      'first-overlay',
+      'first',
+      'second-overlay',
+      'second',
+    ])
+  })
+
   it('keeps the backdrop under a dialog that the app opens in its mounted hook', async () => {
     mountAttached(
       defineComponent({
@@ -1679,6 +1727,36 @@ describe('GhostDialog stacking', () => {
       'inner-overlay',
       'inner',
     ])
+  })
+
+  it('does not swap a dialog and its backdrop when it reopens while one fades out', async () => {
+    const open = ref(true)
+    mountAttached(
+      defineComponent({
+        setup: () => () => modal('fading', { open: open.value }),
+      }),
+    )
+    await flushPromises()
+    const content = queryHtml('[data-testid="fading"]')
+    // Only the content has exit motion, so the backdrop leaves first.
+    content.getAnimations = () => [
+      {
+        effect: {
+          target: content,
+          getTiming: () => ({ duration: 1000, iterations: 1 }),
+        },
+        playState: 'running',
+        playbackRate: 1,
+        finished: new Promise(() => undefined),
+      } as unknown as Animation,
+    ]
+    open.value = false
+    await flushPromises()
+    expect(stack()).toEqual(['fading'])
+    open.value = true
+    await flushPromises()
+    expect(stack()).toEqual(['fading-overlay', 'fading'])
+    expect(queryHtml('[data-testid="fading"]')).toBe(content)
   })
 
   it.each([true, false])(

@@ -50,7 +50,7 @@ async function expectPainted(page: Page, names: string[]): Promise<void> {
           surfaces.map((surface) => getComputedStyle(surface).zIndex),
         )
         return {
-          names: surfaces.map((surface) => surface.dataset.testid),
+          names: surfaces.map((surface) => surface.getAttribute('data-testid')),
           layers: layers.size,
         }
       }),
@@ -81,6 +81,29 @@ test.describe('Dialog stacking @component:GhostDialog', () => {
     await press(page, status)
     await expect(page.getByRole('listbox')).toBeVisible()
     await expectPainted(page, ['edit-overlay', 'edit', 'status-list'])
+  })
+
+  test('a dialog opens above the one that opened it, though it is declared first', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openFixture(page, playgroundUrl, 'sibling')
+    await press(page, page.getByRole('button', { name: 'Open' }))
+    await press(page, page.getByRole('button', { name: 'Remove' }))
+    await press(page, page.getByRole('button', { name: 'Delete' }))
+    await expect(page.getByTestId('presses')).toHaveText('confirm')
+    await expectPainted(page, [
+      'edit-overlay',
+      'edit',
+      'confirm-overlay',
+      'confirm',
+    ])
+
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('confirm')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Remove' })).toBeFocused()
+    await press(page, page.getByRole('button', { name: 'Save' }))
+    await expect(page.getByTestId('presses')).toHaveText('confirm edit')
   })
 
   test('nested dialogs that are open on the first render can be used one after the other', async ({

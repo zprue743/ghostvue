@@ -206,6 +206,10 @@ Renders only when both `open` and `modal` are `true`.
   their own CSS exit motion runs (content also `inert` and both
   `pointer-events: none`), then unmount
   ([presence spec](/specs/presence#state-model)).
+- Each opening moves the overlay and content portals to the end of their target,
+  overlay first, so the dialog that opened last is on top wherever it is
+  declared. A dialog that reopens while a part is still fading out keeps its
+  place ([portal spec](/specs/portal)).
 - Modals that open in the same update never make each other unusable: the
   innermost, or the last of unrelated ones, stays interactive, and the ones
   below it are `inert` until it closes.
@@ -369,6 +373,10 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
   (`focusReady`, registered `initialFocus` target, trap continuity, nested
   dialogs, disabled and removed opener with `returnFocus`, close before
   readiness, ignored controlled close, and cleanup).
+  `tests/e2e/dialog-stacking.spec.ts` presses with the real mouse on a dialog
+  opened in the app's mounted hook, on a list inside it, on a dialog declared
+  before its opener, and on nested dialogs open on the first render, and checks
+  their order in `<body>`.
 - **Cross-browser (`@cross-browser`, Chromium, Firefox, WebKit):** focus trap
   and overlay-click restore, nested dialog Escape, root scroll lock with
   `html { overflow-y: scroll }`, and the modal primitives (portaled popover Tab

@@ -14,7 +14,11 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
-import { ghostPortalSettledKey, type GhostPortalTarget } from './ghost-portal'
+import {
+  ghostPortalRaiseKey,
+  ghostPortalSettledKey,
+  type GhostPortalTarget,
+} from './ghost-portal'
 
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
@@ -134,6 +138,21 @@ provide(
   computed(() => canMove.value && placedIn.value === destination.value),
 )
 
+// A new key makes a new Teleport, which reserves its place at the end of the
+// target. Only called while the slot is empty, so nothing is remounted.
+const place = shallowRef(0)
+const raiser = inject(ghostPortalRaiseKey, undefined)
+if (raiser) {
+  raiser.raise = () => {
+    if (destination.value) {
+      place.value += 1
+      instance?.update()
+    }
+  }
+}
+// The portals in the slot are not the caller's to raise.
+provide(ghostPortalRaiseKey, undefined)
+
 // A selector while disabled, the resolved element while enabled: never the
 // same value for both, so Teleport sees a target change on every enable and
 // appends to the end of the target. With an unchanged target it would reuse
@@ -145,7 +164,12 @@ const teleportTarget = computed(
 </script>
 
 <template>
-  <Teleport :to="teleportTarget" :disabled="!destination" :defer="defer">
+  <Teleport
+    :key="place"
+    :to="teleportTarget"
+    :disabled="!destination"
+    :defer="defer"
+  >
     <slot />
   </Teleport>
 </template>

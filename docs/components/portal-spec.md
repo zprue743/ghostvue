@@ -100,6 +100,10 @@ Target rules:
   `disabled` also moves it to the end. Portals that become free to move in the
   same update move in setup order, whatever else changes in that update: a
   backdrop stays under its dialog when the app opens it in its mounted hook.
+- A dialog keeps its portals while it is closed, so its root moves them to the
+  end of the target each time it opens, backdrop first. The last dialog or
+  drawer to open is on top, wherever it is declared. Internal: the portal gets
+  a new `<Teleport>` while its slot renders nothing.
 
 ## State model
 
@@ -121,7 +125,7 @@ During SSR and initial client hydration (`mounted === false`), teleportation is 
 
 ## Performance
 
-Constant-time wrapper around Vue `<Teleport>` with a few shallow refs and computeds, two watchers, one post-flush effect, and one injection.
+Constant-time wrapper around Vue `<Teleport>` with a few shallow refs and computeds, two watchers, one post-flush effect, and two injections.
 
 ## Composition
 

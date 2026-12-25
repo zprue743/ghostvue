@@ -79,7 +79,7 @@
   "@ghostvue/vue:GhostDialogClose": 1300,
   "@ghostvue/vue:GhostDialogContent": 8400,
   "@ghostvue/vue:GhostDialogDescription": 1000,
-  "@ghostvue/vue:GhostDialogOverlay": 3200,
+  "@ghostvue/vue:GhostDialogOverlay": 3700,
   "@ghostvue/vue:GhostDialogTitle": 1000,
   "@ghostvue/vue:GhostDialogTrigger": 1600,
   "@ghostvue/vue:GhostDrawer": 1300,
