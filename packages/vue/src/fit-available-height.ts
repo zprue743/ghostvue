@@ -1,4 +1,4 @@
-import { size } from '@floating-ui/dom'
+import { size, type ElementRects } from '@floating-ui/dom'
 
 import { isRevealedInContainer, revealInContainer } from './reveal-in-container'
 import type { AdditionalFloatingMiddleware } from './use-floating'
@@ -14,7 +14,11 @@ interface FitAvailableHeightOptions {
   /** Runs before the surface is measured at its full height. */
   onMeasure?: (surface: HTMLElement) => void
   /** Runs while the surface still has its measured height. */
-  onFit?: (surface: HTMLElement, availableHeight: number) => void
+  onFit?: (
+    surface: HTMLElement,
+    availableHeight: number,
+    rects: ElementRects,
+  ) => void
   /** Runs once the surface has its final height. */
   onFitted?: (surface: HTMLElement) => void
   onCleanup?: (surface: HTMLElement) => void
@@ -61,10 +65,10 @@ export function fitAvailableHeight(
       options.onMeasure?.(surface)
 
       return size({
-        apply({ availableHeight }) {
+        apply({ availableHeight, rects }) {
           if (!isCurrent()) return
           const height = Math.max(0, availableHeight)
-          options.onFit?.(surface, height)
+          options.onFit?.(surface, height, rects)
           surface.style.setProperty(options.property, `${String(height)}px`)
           for (const { element, top } of current.offsets) {
             element.scrollTop = top

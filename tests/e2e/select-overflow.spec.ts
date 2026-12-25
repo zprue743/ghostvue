@@ -133,6 +133,41 @@ test.describe('GhostSelect long lists', () => {
     await expectOptionInList(page, 'Option 40')
   })
 
+  test('the list moves back to the side where all of it fits', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openPage(page, playgroundUrl, 'top=1200&count=14&selected=2')
+    const { trigger, content, option } = parts(page)
+    // The page scrolls in the same event that grows the window. In two steps
+    // the list would first fit below, and flip from its full height.
+    const pageTop = (await trigger.boundingBox())?.y ?? 0
+    await page.evaluate((top) => {
+      window.addEventListener('resize', () => {
+        window.scrollTo(0, top - window.innerHeight * 0.7)
+      })
+    }, pageTop)
+    // Capped above its trigger, then given room for the whole of it there. At
+    // its capped height it would also fit below.
+    await page.setViewportSize({ width: 1000, height: 300 })
+    await expect
+      .poll(async () => (await trigger.boundingBox())?.y)
+      .toBeCloseTo(210, 0)
+    await trigger.click()
+    await expect(option('Option 2')).toBeFocused()
+    await expectListInWindow(page, 'above')
+
+    await page.setViewportSize({ width: 1000, height: 1000 })
+    await expect(async () => {
+      const { list, trigger: anchor } = await geometry(page)
+      expect(anchor.y).toBeCloseTo(700, 0)
+      expect(list.bottom).toBeLessThanOrEqual(anchor.y + 0.5)
+      expect(
+        await content.evaluate((node) => node.scrollHeight - node.clientHeight),
+      ).toBe(0)
+    }).toPass({ timeout: 3000 })
+  })
+
   test('a resize leaves a list the user scrolled away where it is', async ({
     page,
     playgroundUrl,
