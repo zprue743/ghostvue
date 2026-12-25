@@ -4,7 +4,7 @@
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
   "props": [
     {
@@ -87,6 +87,14 @@
       "type": "readonly TPoint[]",
       "required": true,
       "description": "Ordered x positions shared by every series.",
+      "deprecated": false
+    },
+    {
+      "name": "referenceLines",
+      "type": "readonly LineChartReferenceLine[]",
+      "default": "[]",
+      "required": false,
+      "description": "Horizontal lines at y values, such as a limit, in array order. Drawn\nbehind the series and named in the summary and the table caption only;\nthey are not data. A line outside a fixed `yDomain` is not drawn.",
       "deprecated": false
     },
     {
@@ -229,6 +237,14 @@
         "description": "Horizontal line at zero, or at the domain bottom when zero is outside a fixed yDomain."
       },
       {
+        "name": "reference-line",
+        "description": "Horizontal dashed line at a referenceLines value, behind the series. Carries data-reference-index. Not drawn when the value is outside a fixed yDomain."
+      },
+      {
+        "name": "reference-label",
+        "description": "The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index."
+      },
+      {
         "name": "series",
         "description": "Group of one series' line runs and markers."
       },
@@ -289,6 +305,10 @@
         "description": "The exact-values <table>: rows are points, columns are series."
       },
       {
+        "name": "caption-reference-lines",
+        "description": "Reference line text (messages.referenceLineSummary) after the table caption. Rendered only with reference lines."
+      },
+      {
         "name": "table-button",
         "description": "Native button (tabindex=\"-1\") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext."
       },
@@ -317,6 +337,10 @@
       {
         "name": "data-dash",
         "description": "On series, legend-item, readout-row and direct-label: the series dash pattern."
+      },
+      {
+        "name": "data-reference-index",
+        "description": "On reference-line and reference-label: 0-based position in referenceLines after dropped entries."
       },
       {
         "name": "data-missing",
@@ -424,12 +448,22 @@
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
             {
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
               "package": "@ghostvue/vue"
             }
           ],
@@ -443,6 +477,11 @@
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › playground: data changes while focused, RTL arrows, empty state and dialogs",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowLeft": [
@@ -455,12 +494,22 @@
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › playground: data changes while focused, RTL arrows, empty state and dialogs",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowDown": [
             {
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
               "package": "@ghostvue/vue"
             }
           ],
@@ -469,12 +518,22 @@
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
+              "package": "@ghostvue/vue"
             }
           ],
           "Home": [
             {
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
               "package": "@ghostvue/vue"
             }
           ],
@@ -483,12 +542,22 @@
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+Home": [
             {
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
               "package": "@ghostvue/vue"
             }
           ],
@@ -497,12 +566,22 @@
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › navigation keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
+              "package": "@ghostvue/vue"
             }
           ],
           "Enter": [
             {
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › Enter opens a value, says why a gap or a read-only value cannot open",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
               "package": "@ghostvue/vue"
             }
           ],
@@ -515,6 +594,11 @@
             {
               "spec": "tests/e2e/ghost-line-chart.spec.ts",
               "title": "GhostLineChart @component:GhostLineChart › playground: data changes while focused, RTL arrows, empty state and dialogs",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-line-chart.spec.ts",
+              "title": "GhostLineChart @component:GhostLineChart › reference line keys: the same stops as the chart without a limit, and the table adds none",
               "package": "@ghostvue/vue"
             }
           ]
@@ -532,6 +616,7 @@
   },
   "examples": [
     "line-chart/read-only",
+    "line-chart/limit-line",
     "line-chart/weekly-closures",
     "line-chart/small"
   ],

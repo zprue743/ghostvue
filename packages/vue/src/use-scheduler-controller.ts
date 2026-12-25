@@ -24,6 +24,7 @@ import type {
   SchedulerInterval,
   SchedulerMessages,
   SchedulerOutcome,
+  SchedulerOverlapPredicate,
   SchedulerRequest,
   SchedulerSelectionMode,
   SchedulerView,
@@ -42,6 +43,7 @@ import {
   isSchedulerOutcome,
   layoutSchedule,
   nextSelection,
+  overlapRelation,
   overlapsWith,
   recoveryTarget,
   rememberPosition,
@@ -52,6 +54,7 @@ import {
   usesTwentyFourHourClock,
   type SchedulerEntry,
   type SchedulerLayout,
+  type SchedulerOverlapProblem,
   type SchedulerRecovery,
   type SchedulerRememberedPosition,
   type SchedulerTypedTime,
@@ -178,6 +181,9 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   timeZone: () => string
   range: () => SchedulerInterval
   view: () => SchedulerView
+  countsAsOverlap: () => SchedulerOverlapPredicate<TEvent> | undefined
+  /** Reports an unusable `countsAsOverlap` in development. */
+  onOverlapProblem: ((problem: SchedulerOverlapProblem) => void) | undefined
   requestReschedule: () =>
     | ((
         request: SchedulerRequest,
@@ -303,9 +309,24 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     }),
   )
   const format = computed(() => formatters.value.format)
-  const layout = computed<SchedulerLayout<TEvent>>(() =>
-    layoutSchedule(options.events(), options.range(), timeZone.value),
-  )
+  // A draft and a drag preview ask the relation that the layout used, so an
+  // error is reported once for all three.
+  const schedule = computed(() => {
+    const counts = overlapRelation(
+      options.countsAsOverlap(),
+      options.onOverlapProblem,
+    )
+    return {
+      counts,
+      layout: layoutSchedule(
+        options.events(),
+        options.range(),
+        timeZone.value,
+        counts,
+      ),
+    }
+  })
+  const layout = computed<SchedulerLayout<TEvent>>(() => schedule.value.layout)
   const bound = computed(() => options.requestReschedule() !== undefined)
   const parseTime = (text: string) =>
     (options.parseTime() ?? defaultParseTime)(text)
@@ -1492,7 +1513,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       interval,
       startMs,
       endMs,
-      overlaps: overlapsWith(layout.value, entry.id, startMs, endMs),
+      overlaps: overlapsWith(
+        layout.value,
+        entry.event,
+        startMs,
+        endMs,
+        schedule.value.counts,
+      ),
     }
   })
 
@@ -1776,13 +1803,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   const draftOverlapTitles = computed<string[]>(() => {
     const proposal = draftProposal.value
-    const state = editor.value
-    if (!proposal || !state) return []
+    const event = editorRecord.value
+    if (!proposal || !event) return []
     return overlapsWith(
       layout.value,
-      state.eventId,
+      event,
       instantMs(proposal.start),
       instantMs(proposal.end),
+      schedule.value.counts,
     )
   })
 

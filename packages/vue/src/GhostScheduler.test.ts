@@ -17,6 +17,12 @@ import {
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
+import {
+  sameResource,
+  twoResourceEvents,
+  twoResourceRange,
+  type ResourceEvent,
+} from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
 import type {
   SchedulerEvent,
@@ -284,6 +290,32 @@ async function openEditor(id: string): Promise<void> {
   key(target, 'Enter')
   await settle()
 }
+
+/** The two-telescope fixture, with the given scheduler props. */
+function mountResources(
+  props: Record<string, unknown>,
+  options: HarnessOptions = {},
+): Harness {
+  return mountScheduler({
+    events: twoResourceEvents(),
+    range: twoResourceRange,
+    ...options,
+    attrs: props,
+  })
+}
+
+const resourceIds = ['n1', 's1', 'n2', 's2']
+const lanesOf = (id: string) => {
+  const style = must(row(id)).style
+  return [
+    style.getPropertyValue('--ghost-scheduler-lane'),
+    style.getPropertyValue('--ghost-scheduler-lanes'),
+  ].join(' / ')
+}
+const overlapsOf = (id: string) =>
+  q('[data-part="overlaps"]', must(row(id) ?? item(id)))?.textContent.trim()
+const overlappingIds = () =>
+  qa('[data-overlapping]').map((element) => element.dataset['eventId'])
 
 async function typeTime(text: string): Promise<void> {
   const input = timeInput()
@@ -2045,6 +2077,336 @@ describe('GhostScheduler', () => {
     })
   })
 
+  describe('overlap predicate', () => {
+    it('narrows the lanes, the Overlaps text and the slot to the pairs that count', () => {
+      const slot = vi.fn((props: { event: ResourceEvent }) => props.event.title)
+      mountResources(
+        { countsAsOverlap: sameResource },
+        { slots: { event: slot } },
+      )
+      expect(resourceIds.map(lanesOf)).toEqual([
+        '0 / 2',
+        '0 / 1',
+        '1 / 2',
+        '0 / 1',
+      ])
+      expect(resourceIds.map(overlapsOf)).toEqual([
+        'Overlaps North calibration',
+        '',
+        'Overlaps North deep field',
+        '',
+      ])
+      expect(overlappingIds()).toEqual(['n1', 'n2'])
+      // The row description starts with the same Overlaps cell.
+      const described = must(row('n1')).getAttribute('aria-describedby')
+      expect(q(`#${CSS.escape(must(described))}`)?.textContent.trim()).toBe(
+        'Overlaps North calibration',
+      )
+      expect(
+        slot.mock.calls.map(([props]) => [
+          props.event.id,
+          (props as unknown as { overlaps: string[] }).overlaps,
+        ]),
+      ).toEqual([
+        ['n1', ['North calibration']],
+        ['s1', []],
+        ['n2', ['North deep field']],
+        ['s2', []],
+      ])
+    })
+
+    it('narrows the agenda overlaps line', () => {
+      mountResources({ countsAsOverlap: sameResource }, { view: 'agenda' })
+      expect(resourceIds.map(overlapsOf)).toEqual([
+        'Overlaps North calibration',
+        undefined,
+        'Overlaps North deep field',
+        undefined,
+      ])
+      expect(overlappingIds()).toEqual(['n1', 'n2'])
+    })
+
+    it('names only the pairs that count in the draft note and the acceptance', async () => {
+      const harness = mountResources({ countsAsOverlap: sameResource })
+      await openEditor('s2')
+      await typeTime('10:00 AM')
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent.trim(),
+      ).toBe('Overlaps South comet watch.')
+      await save()
+      const { request, resolve } = must(harness.deferred[0])
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 's2' ? { ...event, ...request.proposed } : event,
+      )
+      resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toBe(
+        'South survey moved to 10:00 AM to 11:00 AM. Overlaps South comet watch.',
+      )
+      expect(document.activeElement).toBe(row('s2'))
+    })
+
+    it('has no draft note when no intersecting event counts', async () => {
+      mountResources({ countsAsOverlap: () => false })
+      await openEditor('s2')
+      await typeTime('10:00 AM')
+      expect(q('[data-scheduler-part="ends-at"]')).not.toBeNull()
+      expect(q('[data-scheduler-part="draft-overlaps"]')).toBeNull()
+    })
+
+    it('follows a replaced predicate without moving focus or announcing', async () => {
+      const props = shallowReactive<Record<string, unknown>>({})
+      mountResources(props)
+      const focused = must(row('s1'))
+      focused.focus()
+      expect(resourceIds.map(lanesOf)).toEqual([
+        '0 / 2',
+        '1 / 2',
+        '1 / 2',
+        '0 / 2',
+      ])
+      props['countsAsOverlap'] = sameResource
+      await settle()
+      expect(lanesOf('s1')).toBe('0 / 1')
+      expect(overlapsOf('s1')).toBe('')
+      expect(row('s1')).toBe(focused)
+      expect(document.activeElement).toBe(focused)
+      expect(rootStatus()).toBe('')
+    })
+
+    it('follows a reactive field the predicate and the attributes read', async () => {
+      const events = twoResourceEvents().map((event) => shallowReactive(event))
+      mountResources(
+        {
+          countsAsOverlap: sameResource,
+          eventAttrs: (event: ResourceEvent) => ({
+            'data-resource': event.resource,
+          }),
+        },
+        { events },
+      )
+      const focused = must(row('s1'))
+      focused.focus()
+      Object.assign(must(events[1]), { resource: 'north' })
+      await settle()
+      expect(resourceIds.map(lanesOf)).toEqual([
+        '0 / 2',
+        '1 / 2',
+        '1 / 2',
+        '0 / 1',
+      ])
+      expect(overlapsOf('n1')).toBe(
+        'Overlaps South comet watch and North calibration',
+      )
+      expect(focused.dataset['resource']).toBe('north')
+      expect(document.activeElement).toBe(focused)
+      expect(rootStatus()).toBe('')
+    })
+
+    it('counts every pair and warns when the predicate throws or answers no boolean', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const props = shallowReactive<Record<string, unknown>>({
+        countsAsOverlap: () => {
+          throw new Error('No resource')
+        },
+      })
+      mountResources(props)
+      expect(overlapsOf('s2')).toBe('Overlaps North calibration')
+      expect(warn.mock.calls.flat()).toEqual([
+        expect.stringMatching(/GHOST107.*threw \(No resource\)/),
+      ])
+      warn.mockClear()
+      props['countsAsOverlap'] = () => Promise.resolve(false)
+      await settle()
+      props['countsAsOverlap'] = () => undefined
+      await settle()
+      expect(overlapsOf('s2')).toBe('Overlaps North calibration')
+      expect(warn.mock.calls.flat()).toEqual([
+        expect.stringMatching(/GHOST108.*returned a promise/),
+      ])
+    })
+  })
+
+  describe('event attributes', () => {
+    it.each(['timeline', 'agenda'] as const)(
+      'renders class and data attributes on the event root only, in the %s',
+      async (view) => {
+        const classes: Record<string, unknown> = {
+          n1: 'north',
+          s1: ['south', 'watch'],
+          n2: { north: true, hidden: false },
+        }
+        mountResources(
+          {
+            eventAttrs: (event: ResourceEvent) =>
+              event.id === 's2'
+                ? undefined
+                : {
+                    class: classes[event.id],
+                    'data-resource': event.resource,
+                    'data-priority': 2,
+                    'data-shared': true,
+                    'data-hold': false,
+                    'data-owner': null,
+                    'data-note': undefined,
+                  },
+          },
+          { view },
+        )
+        const root = (id: string) => must(row(id) ?? item(id))
+        expect(resourceIds.map((id) => root(id).className)).toEqual([
+          'north',
+          'south watch',
+          'north',
+          '',
+        ])
+        expect(root('n1').dataset).toMatchObject({
+          resource: 'north',
+          priority: '2',
+          shared: '',
+          eventId: 'n1',
+        })
+        for (const name of ['data-hold', 'data-owner', 'data-note']) {
+          expect(root('n1').hasAttribute(name)).toBe(false)
+        }
+        expect(root('s2').hasAttribute('data-resource')).toBe(false)
+
+        if (view === 'timeline') await openEditor('n1')
+        expect(qa('[data-resource]')).toEqual(
+          ['n1', 's1', 'n2'].map((id) => root(id)),
+        )
+      },
+    )
+
+    it('renders nothing on the empty row', () => {
+      const eventAttrs = vi.fn(() => ({ 'data-resource': 'north' }))
+      mountResources({ eventAttrs }, { events: [] })
+      expect(eventAttrs).not.toHaveBeenCalled()
+      expect(q('[data-resource]')).toBeNull()
+    })
+
+    it('keeps the attributes through a pending request and a rejection', async () => {
+      const seen = new Set<unknown>()
+      const events = twoResourceEvents()
+      const harness = mountResources(
+        {
+          eventAttrs: (event: ResourceEvent) => {
+            if (event.id === 's2') seen.add(event)
+            return { class: 'telescope', 'data-resource': event.resource }
+          },
+        },
+        { events },
+      )
+      const marks = () => [
+        must(row('s2')).className,
+        must(row('s2')).dataset['resource'],
+      ]
+      await openEditor('s2')
+      await typeTime('10:00 AM')
+      await save()
+      expect(must(row('s2')).hasAttribute('data-pending')).toBe(true)
+      expect(marks()).toEqual(['telescope', 'south'])
+      cancelButton()?.click()
+      await settle()
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'The dome is closed then.',
+      })
+      await settle()
+      expect(must(row('s2')).hasAttribute('data-reschedule-error')).toBe(true)
+      expect(marks()).toEqual(['telescope', 'south'])
+      // It gets the record as supplied throughout.
+      expect([...seen]).toEqual([events[3]])
+
+      harness.events.value = events.map((event) => ({
+        ...event,
+        resource: 'north',
+      }))
+      await settle()
+      expect(marks()).toEqual(['telescope', 'north'])
+    })
+
+    it.each(['timeline', 'agenda'] as const)(
+      'drops every protected name with one warning each and keeps its own values, in the %s',
+      (view) => {
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const base = mountResources({}, { view })
+        // Without the IDs, which differ between two schedulers.
+        const markup = () =>
+          must(
+            q('[data-ghost-scheduler] > :is([role="grid"], [role="region"])'),
+          ).outerHTML.replace(/v-\d+(-\d+)*/g, '')
+        const expected = markup()
+        base.wrapper.unmount()
+        document.body.innerHTML = ''
+
+        const onClick = vi.fn()
+        const attributes: Record<string, unknown> = {
+          id: 'mine',
+          role: 'button',
+          tabindex: 5,
+          style: 'color: red',
+          title: 'Mine',
+          hidden: true,
+          inert: true,
+          draggable: true,
+          lang: 'fr',
+          dir: 'rtl',
+          'aria-label': 'Mine',
+          onClick,
+          'data-part': 'mine',
+          'data-scheduler-part': 'mine',
+          'data-event-id': 'mine',
+          'data-editable': false,
+          'data-selected': true,
+          'data-pending': true,
+          'data-reschedule-error': true,
+          'data-overlapping': true,
+          'data-clipped-start': true,
+          'data-clipped-end': true,
+          'data-state': 'previewing',
+          'data-repeated': true,
+          'data-direction': 'back',
+          'data-view': 'mine',
+          'data-day': 'mine',
+          'data-ghost-scheduler': true,
+          'data-scheduler-editor': 'mine',
+          'data-Pending': true,
+        }
+        mountResources({ eventAttrs: () => attributes }, { view })
+        expect(markup()).toBe(expected)
+        must(row('n1') ?? item('n1')).click()
+        expect(onClick).not.toHaveBeenCalled()
+        // data-Pending is data-pending, so it adds no second warning.
+        const names = Object.keys(attributes).slice(0, -1)
+        expect(
+          warn.mock.calls.map(
+            ([message]) =>
+              /GHOST109.*returned "([^"]+)"/.exec(String(message))?.[1],
+          ),
+        ).toEqual(names)
+      },
+    )
+
+    it('renders an event whose attributes throw without them, and logs one error', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mountResources({
+        eventAttrs: (event: ResourceEvent) => {
+          if (event.resource === 'south') throw new Error('No color')
+          return { 'data-resource': event.resource }
+        },
+      })
+      expect(qa('[data-part="row"]').map((r) => r.dataset['resource'])).toEqual(
+        ['north', undefined, 'north', undefined],
+      )
+      expect(warn.mock.calls.flat()).toEqual([
+        expect.stringMatching(/GHOST110.*event "s1" \(No color\)/),
+      ])
+    })
+  })
+
   describe('changes while editing', () => {
     it('rewrites an untouched draft on another change, so Save calls nothing', async () => {
       const harness = mountScheduler()
@@ -2593,6 +2955,44 @@ describe('GhostScheduler', () => {
         client.unmount()
       },
     )
+
+    it.each(['timeline', 'agenda'] as const)(
+      'hydrates the %s with an overlap predicate and event attributes',
+      async (view) => {
+        const Page = defineComponent({
+          setup: () => () =>
+            h(GhostScheduler<ResourceEvent>, {
+              'aria-label': 'Telescopes',
+              events: twoResourceEvents(),
+              range: twoResourceRange,
+              timeZone: CHICAGO,
+              view,
+              countsAsOverlap: sameResource,
+              requestReschedule: () => ({ status: 'accepted' as const }),
+              eventAttrs: (event: ResourceEvent) => ({
+                class: ['telescope', event.resource],
+                'data-resource': event.resource,
+                'data-shared': event.resource === 'both',
+                'data-booked': true,
+              }),
+            }),
+        })
+        const host = document.createElement('div')
+        document.body.append(host)
+        host.innerHTML = await renderToString(createSSRApp(Page))
+        const serverHtml = host.innerHTML
+        expect(serverHtml).toContain('data-resource="south"')
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const client = createSSRApp(Page)
+        client.mount(host)
+        await settle()
+        expect(warn).not.toHaveBeenCalled()
+        expect(host.innerHTML).toBe(serverHtml)
+        client.unmount()
+      },
+    )
   })
 })
 
@@ -2837,6 +3237,37 @@ describe('GhostScheduler direct dragging', () => {
     // The click that ends a drag does not reveal or refocus anything.
     body('workshop').click()
     expect(rootStatus()).toBe('')
+  })
+
+  it('follows the overlap predicate in the preview, keeps every lane and the event attributes', async () => {
+    const countsAsOverlap = vi.fn(sameResource)
+    const events = twoResourceEvents()
+    mountForDrag({
+      events,
+      range: twoResourceRange,
+      attrs: {
+        countsAsOverlap,
+        eventAttrs: (event: ResourceEvent) => ({
+          'data-resource': event.resource,
+        }),
+      },
+    })
+    const lanes = resourceIds.map(lanesOf)
+    countsAsOverlap.mockClear()
+    // South survey from 11:00 to 10:00 AM.
+    const pointerId = await startDrag('s2', -60)
+    expect(timeText('s2')).toBe('10:00 AM to 11:00 AM, 1 hour')
+    expect(overlapsCell('s2')).toBe('Overlaps South comet watch')
+    expect(resourceIds.map(lanesOf)).toEqual(lanes)
+    expect(body('s2').dataset['resource']).toBe('south')
+    // The moved record comes first, with its authoritative times.
+    for (const [moved] of countsAsOverlap.mock.calls) {
+      expect(moved).toBe(events[3])
+    }
+    expect(countsAsOverlap.mock.calls.map(([, other]) => other.id)).toEqual(
+      expect.arrayContaining(['n1', 's1', 'n2']),
+    )
+    await release(pointerId, -60)
   })
 
   it('makes the same request as the editor for the same start', async () => {

@@ -148,6 +148,15 @@ function valuesOf(list: readonly (number | undefined)[]) {
   font-weight: 600;
 }
 
+/* A reference line is not a series, so it takes a neutral text color. */
+.line-chart-demo [data-part='reference-line'],
+.line-chart-demo [data-part='reference-label'] {
+  color: var(--ghost-text-muted, GrayText);
+}
+.line-chart-demo [data-part='reference-label'] {
+  font-size: 0.75rem;
+}
+
 /* The focused cell's own box is the focus indicator: a ring around the
  * marker, or a column band for a missing value. */
 .line-chart-demo [data-part='cell'] {
@@ -179,10 +188,13 @@ function valuesOf(list: readonly (number | undefined)[]) {
  *
  * The browser does not replace colors set on SVG parts, so a series color
  * the app sets, a fallback hex color or a muted tick fill would stay on the
- * forced background with too little contrast. Every series and the axis
- * text use the forced text color; marker shape and dash tell series apart. */
+ * forced background with too little contrast. Every series, reference line
+ * and axis text uses the forced text color; marker shape and dash tell
+ * series apart. */
 @media (forced-colors: active) {
-  .line-chart-demo [data-series-index] {
+  .line-chart-demo [data-series-index],
+  .line-chart-demo [data-part='reference-line'],
+  .line-chart-demo [data-part='reference-label'] {
     color: CanvasText;
   }
   .line-chart-demo [data-part='tick'],
@@ -279,6 +291,10 @@ function valuesOf(list: readonly (number | undefined)[]) {
 .line-chart-demo [data-part='table'] caption {
   font-weight: 600;
   text-align: start;
+}
+.line-chart-demo [data-part='caption-reference-lines'] {
+  display: block;
+  font-weight: 400;
 }
 .line-chart-demo [data-part='table'] :is(th, td) {
   border-block-end: 1px solid var(--ghost-border-default, GrayText);

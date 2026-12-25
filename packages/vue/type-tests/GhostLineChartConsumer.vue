@@ -10,6 +10,8 @@ import {
   type LineChartPoint,
   type LineChartPointRef,
   type LineChartReadoutSlotProps,
+  type LineChartReferenceLine,
+  type LineChartReferenceLineText,
   type LineChartSeries,
 } from '../src'
 
@@ -79,6 +81,27 @@ const messages: Partial<LineChartMessages> = {
     `${observation.series.label} ${observation.point.label} ${valueText}`,
 }
 
+// Application records may extend the reference line type.
+interface Limit extends LineChartReferenceLine {
+  readonly policyId: string
+}
+const limits: readonly Limit[] = [
+  { value: 8, label: 'Capacity', policyId: 'P-1' },
+]
+
+const limitMessages: Partial<LineChartMessages> = {
+  referenceLineSummary: (lines: readonly LineChartReferenceLineText[]) =>
+    lines.map(({ line, valueText }) => `${line.label}: ${valueText}`).join(),
+}
+const writeLimits: LineChartMessages['referenceLineSummary'] = (lines) =>
+  String(lines[0]?.line.value)
+
+// @ts-expect-error A reference line needs a label.
+const unlabelled: LineChartReferenceLine = { value: 8 }
+
+// @ts-expect-error A reference value is a number.
+const textValue: LineChartReferenceLine = { value: '8', label: 'Capacity' }
+
 const ref1: LineChartPointRef = { seriesKey: 'platform', pointKey: '2027-W01' }
 
 // @ts-expect-error Keys are strings, never indexes.
@@ -92,6 +115,7 @@ const badSeries: LineChartSeries = {
 }
 
 markUsed(readoutText, ref1, badRef, badSeries)
+markUsed(writeLimits, unlabelled, textValue)
 </script>
 
 <template>
@@ -124,6 +148,8 @@ markUsed(readoutText, ref1, badRef, badSeries)
     :points="points"
     :series="series"
     :activatable="false"
+    :reference-lines="limits"
+    :messages="limitMessages"
     values-table="visible"
     direct-labels="never"
     :initial-size="{ width: 375, height: 280 }"
@@ -131,6 +157,14 @@ markUsed(readoutText, ref1, badRef, badSeries)
 
   <!-- @vue-expect-error series is required. -->
   <GhostLineChart label="Missing series" :points="points" />
+
+  <!-- @vue-expect-error a reference line needs a label. -->
+  <GhostLineChart
+    label="Bad limit"
+    :points="points"
+    :series="series"
+    :reference-lines="[{ value: 8 }]"
+  />
 
   <!-- @vue-expect-error valuesTable accepts only toggle or visible. -->
   <GhostLineChart

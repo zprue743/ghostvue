@@ -57,7 +57,7 @@ unresolvedQuestions:
 > keyed on `range` is specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
-> **Amendment (proposed 2026-12-18, awaiting maintainer review):** the
+> **Amendment (approved 2026-12-24, implemented for 0.7.0):** the
 > headless root stops setting display and size inline, so author CSS can size
 > and hide it. See the [Author CSS sizing amendment](#author-css-sizing-amendment).
 
@@ -625,9 +625,10 @@ considered.
 ## Author CSS sizing amendment {#author-css-sizing-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-18, awaiting maintainer review.** Implemented with this
-> amendment. It changes published layout behavior of the headless slider, so
-> the release carries a minor Changeset with migration notes.
+> **Proposed 2026-12-18 and shipped in 0.7.0** with a minor Changeset and
+> migration notes, because it changes published layout behavior of the
+> headless slider. Approved on 2026-12-24 for @zprue743, under the pull
+> request decisions they delegated for the rest of 0.8.0.
 
 ### Problem
 
