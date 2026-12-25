@@ -467,7 +467,8 @@ export function useDialogTriggerPart(
   })
 
   const triggerAttrs = computed(() => ({
-    ...restAttrs(['id', 'type', 'role', 'tabindex', 'onClick', 'onKeydown']),
+    // `tabindex` is not listed, so every host keeps a given one.
+    ...restAttrs(['id', 'type', 'role', 'onClick', 'onKeydown']),
     id: triggerId.value,
     'aria-haspopup': options.haspopup ?? 'dialog',
     'aria-expanded': String(context.isOpen.value),
