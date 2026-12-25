@@ -245,6 +245,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST160'
       // Reserved range GHOST161–GHOST161: GhostButton
       | 'GHOST161'
+      // Reserved range GHOST190–GHOST209: Choice and editing components
     >()
   })
 

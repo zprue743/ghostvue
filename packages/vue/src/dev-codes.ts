@@ -784,6 +784,7 @@ export const ghostCodes = {
       'GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.',
     relatedDocs: './components/button.md#icon-only-actions',
   },
+  // Reserved range GHOST190–GHOST209: Choice and editing components
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -855,6 +856,14 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // A button without an accessible name (docs/components/button.md#icon-only-actions).
   { component: 'GhostButton', first: 'GHOST161', last: 'GHOST161' },
+  // GhostTag, GhostColorSwatch, GhostRating, GhostEditable, GhostTransfer,
+  // GhostMention, GhostColorPicker and GhostTreeSelect (their specs in
+  // docs/components/). The gap leaves room for components developed at the same time.
+  {
+    component: 'Choice and editing components',
+    first: 'GHOST190',
+    last: 'GHOST209',
+  },
 ]
 
 /**
