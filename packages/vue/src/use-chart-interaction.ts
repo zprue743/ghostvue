@@ -27,6 +27,7 @@ import {
   type ChartTabStop,
 } from './chart-model'
 import { logGhostCode, type GhostCode } from './dev-codes'
+import { useConfigLocale } from './ghost-config-provider'
 import type {
   GhostLineChartProps,
   LineChartActivation,
@@ -839,7 +840,8 @@ export function useChartValues<
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => boolean
 } {
-  const numberFormat = computed(() => new Intl.NumberFormat(props.locale))
+  const locale = useConfigLocale(props)
+  const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
   return {
     formatMeasured: (observation) =>
       props.formatValue

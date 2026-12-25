@@ -508,6 +508,9 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[ari
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,
+and so do the target and direction of its overlays.
+
 <!-- @generated docs-api:vue/ghost-gantt begin -->
 
 <!-- Source: packages/vue/manifests/ghost-gantt.manifest.json. Run pnpm docs:api:write after it changes. -->
@@ -519,9 +522,9 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[ari
 | `dependencies`    | `readonly GanttDependency[]`                         | `"[]"`     | Finish-to-start links, rendered as supplied, including overlapping and dangling dependencies.                                                                                                                 |
 | `dir`             | `GanttDirection`                                     | —          | Timeline and arrow direction. When omitted, read from the root's computed `direction` in the browser.                                                                                                         |
 | `expanded`        | `readonly string[]`                                  | —          | Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.                                                                                                                                   |
-| `locale`          | `string`                                             | `"en-US"`  | `Intl` locale for date text. Explicit so SSR and hydration format identically.                                                                                                                                |
+| `locale`          | `string`                                             | —          | `Intl` locale for date text. Explicit so SSR and hydration format identically. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                                                       |
 | `messages`        | `Partial<GanttMessages>`                             | —          | Overrides for labels, descriptions, and announcements.                                                                                                                                                        |
-| `portalTo`        | `GhostPortalTarget`                                  | `"body"`   | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope.                                                                                                      |
+| `portalTo`        | `GhostPortalTarget`                                  | —          | Teleport target for the Edit dates dialog and its date pickers, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                              |
 | `range`           | `GanttRange`                                         | Required   | Inclusive visible dates. Required so server and client markup agree.                                                                                                                                          |
 | `selected`        | `readonly string[]`                                  | —          | Controlled selection (`v-model:selected`). When omitted, rows have no selection state.                                                                                                                        |
 | `selectionMode`   | `GanttSelectionMode`                                 | `"single"` | Used only when `selected` is bound.                                                                                                                                                                           |

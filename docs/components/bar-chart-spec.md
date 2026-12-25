@@ -57,6 +57,11 @@ unresolvedQuestions: []
 > linked charts and image export. See
 > [0.9.0 additions](#bar-chart-additions).
 
+> **Amendment (approved 2026-12-25, not implemented):** an opt-in stylesheet,
+> `recipes/bar-chart.css`, makes a chart match its theme without
+> copied example CSS. See the
+> [themed recipe amendment](#bar-chart-themed-recipe-amendment).
+
 ## Purpose and user problems
 
 A reporting page answers two questions that a line chart answers badly: what a
@@ -101,9 +106,9 @@ it, and the implementation adds a guide section and an example at that size.
 - **Values printed on the bars, reference lines, and annotations.** Reference
   lines are approved for the line chart only.
 - **Series toggles, selection, zoom, scrolling and virtualization.**
-- **A themed `GhostBarChart` or recipe stylesheet.** The examples carry a
-  complete stylesheet to copy, as the line chart's do. A recipe is a separate
-  decision for both charts.
+- **A themed `GhostBarChart`.** The approved
+  [themed recipe amendment](#bar-chart-themed-recipe-amendment) adds an opt-in
+  stylesheet for this component. A themed component stays out.
 - **Public shared chart primitives.** What the two charts share stays
   internal ([B9](#bar-chart-decisions)).
 
@@ -744,6 +749,19 @@ option described above, including patterned fills by default (B5). This is
 design approval of the public API only. It releases the
 [implementation gate](#bar-chart-implementation-gate) and is not merge approval
 of any implementation.
+
+## Themed recipe amendment (approved) {#bar-chart-themed-recipe-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-25, not built yet.** This is design approval only
+> and not merge approval of any implementation.
+
+`recipes/bar-chart.css`, which will ship in `@ghostvue/themes`, is an opt-in stylesheet
+with the contract of the line chart's
+[themed recipe amendment](/specs/line-chart#line-chart-themed-recipe-amendment), which
+also names the parts that are specific to bars: the scope `[data-ghost-bar-chart]`, the
+plot height in `--ghost-bar-chart-plot-height`, and the number of rows in
+`--ghost-bar-chart-rows` for `horizontal`.
 
 ## 0.9.0 additions (approved) {#bar-chart-additions}
 

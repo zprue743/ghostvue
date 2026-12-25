@@ -86,7 +86,7 @@ const props = withDefaults(
     pointPosition: undefined,
     referenceLines: () => [],
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
     activatable: false,
     openedPoint: undefined,

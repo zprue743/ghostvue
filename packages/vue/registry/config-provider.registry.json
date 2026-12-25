@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "config-provider",
+  "docs": {
+    "title": "GhostConfig Provider",
+    "specStatus": "approved",
+    "link": "/components/config-provider",
+    "category": "utilities",
+    "sidebarLabel": "Config provider",
+    "specLink": "/specs/config-provider"
+  },
+  "vueBarrel": [
+    "export { default as GhostConfigProvider } from './GhostConfigProvider.vue'",
+    "export {\n  provideGhostConfig,\n  useGhostConfig,\n  type GhostConfigOptions,\n  type GhostConfigProviderProps,\n} from './ghost-config-provider'"
+  ],
+  "examples": [
+    {
+      "id": "config-provider/shared-locale",
+      "title": "One locale for a screen",
+      "description": "A number input, a date picker, and its calendar take their locale from one provider, and a change updates all of them.",
+      "layer": "themed"
+    },
+    {
+      "id": "config-provider/nested-region",
+      "title": "Nested right-to-left region",
+      "description": "An inner provider changes the direction and keeps the locale of the outer one. Its menu keeps that direction in the body.",
+      "layer": "themed"
+    }
+  ]
+}
