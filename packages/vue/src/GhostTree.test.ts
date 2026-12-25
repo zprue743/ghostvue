@@ -445,6 +445,34 @@ describe('GhostTree items hidden in place', () => {
     expect(tabStops()).toEqual(['docs'])
   })
 
+  it('skips a hidden row that becomes selected later', async () => {
+    const selected = ref('src')
+    const host = document.createElement('div')
+    document.body.append(host)
+    attached.push(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(GhostTree, { modelValue: selected.value }, () =>
+              ['docs', 'src', 'license'].map((value) =>
+                h(GhostTreeItem, { key: value, value }, () => value),
+              ),
+            ),
+        }),
+        { attachTo: host },
+      ),
+    )
+    item('license').hidden = true
+    await settle()
+    expect(tabStops()).toEqual(['src'])
+    selected.value = 'license'
+    await settle()
+    expect(tabStops()).toEqual(['docs'])
+    item('license').hidden = false
+    await settle()
+    expect(tabStops()).toEqual(['license'])
+  })
+
   it('keeps one stop when every item is hidden', async () => {
     mountTree({ defaultValue: 'src' })
     for (const value of ['docs', 'src', 'license']) {
