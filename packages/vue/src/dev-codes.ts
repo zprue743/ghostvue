@@ -820,6 +820,20 @@ export const ghostCodes = {
     relatedDocs: './components/button.md#icon-only-actions',
   },
   // Reserved range GHOST162–GHOST166: GhostDataGrid
+  GHOST162: {
+    level: 'warn',
+    title: 'GhostDataGrid column with both controls and editable',
+    message:
+      'GhostDataGrid column "{column}" sets controls and editable. A cell with controls has no text editor, so editable is ignored. Remove one of them.',
+    relatedDocs: './components/data-grid.md#cell-controls',
+  },
+  GHOST163: {
+    level: 'warn',
+    title: 'GhostDataGrid control without controlTabindex',
+    message:
+      'GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.',
+    relatedDocs: './components/data-grid.md#cell-controls',
+  },
   // Reserved range GHOST170–GHOST179: Form and date components
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {

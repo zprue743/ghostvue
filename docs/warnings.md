@@ -927,6 +927,22 @@ Related: [./components/button.md#icon-only-actions](./components/button.md#icon-
 
 <!-- Reserved range GHOST162–GHOST166: GhostDataGrid -->
 
+## GHOST162
+
+**Warning:** GhostDataGrid column with both controls and editable
+
+GhostDataGrid column "{column}" sets controls and editable. A cell with controls has no text editor, so editable is ignored. Remove one of them.
+
+Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
+
+## GHOST163
+
+**Warning:** GhostDataGrid control without controlTabindex
+
+GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.
+
+Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cell-controls)
+
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
 
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
