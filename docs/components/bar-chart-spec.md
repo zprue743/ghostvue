@@ -48,11 +48,12 @@ unresolvedQuestions: []
 > [Decisions for review](#bar-chart-decisions) as written; see
 > [Approval](#approval).
 
-> **Amendment (proposed 2026-12-25, not implemented):** axis areas and
-> label positions follow the label font size, and the geometry variables also
-> take `rem`. See [Text size](#bar-chart-text-size). Until it ships, those
-> lengths are fixed pixels, so axis labels overlap at 200% text size and the
-> readout can cover the legend.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): axis areas and label positions follow the label font size,
+> and the geometry variables also take `rem`. See [Text
+> size](#bar-chart-text-size). Until it ships, those lengths are fixed pixels,
+> so axis labels overlap at 200% text size and the readout can cover the legend.
 
 > **Additions (proposed 2026-12-25, not implemented):** grouped and percent
 > layouts, value labels, reference lines and bands, a legend that hides series,

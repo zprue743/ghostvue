@@ -58,10 +58,12 @@ unresolvedQuestions: []
 > caption. One prop, two types and one message member are added. See the
 > [Reference lines amendment](#line-chart-reference-lines-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** axis areas and
-> label positions follow the label font size, and the geometry variables also
-> take `rem`. See [Text size](#line-chart-text-size). Until it ships, those
-> lengths are fixed pixels, so axis labels overlap at 200% text size.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): axis areas and label positions follow the label font size,
+> and the geometry variables also take `rem`. See [Text
+> size](#line-chart-text-size). Until it ships, those lengths are fixed pixels,
+> so axis labels overlap at 200% text size.
 
 > **Additions (proposed 2026-12-25, not implemented):** irregular point spacing,
 > areas and steps, bands and marked points, a legend that hides series, linked
