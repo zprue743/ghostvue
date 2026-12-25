@@ -276,7 +276,13 @@ function handleFocusIn(event: FocusEvent): void {
     return
   }
   invokeAttrHandler(attrs['onFocusin'], event)
-  if (event.defaultPrevented || isLinkTapFocus()) {
+  if (event.defaultPrevented) {
+    return
+  }
+  if (isLinkTapFocus()) {
+    // Focus that came out of the card canceled its close, because the trigger
+    // normally holds the card. This one does not, so report plain leaving.
+    context.notifyContentFocusOut(null)
     return
   }
   if (shared) {

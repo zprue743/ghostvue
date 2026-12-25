@@ -1107,7 +1107,9 @@ describe('GhostHoverCardTrigger and taps', () => {
                     { id: 'hc-tap-trigger', ...props },
                     () => 'Anchor',
                   ),
-                  h(GhostHoverCardContent, { id: 'hc-tap-content' }),
+                  h(GhostHoverCardContent, { id: 'hc-tap-content' }, () =>
+                    h('button', { id: 'hc-tap-inside' }, 'Inside'),
+                  ),
                 ],
               },
             )
@@ -1202,6 +1204,20 @@ describe('GhostHoverCardTrigger and taps', () => {
     tap(trigger, 'touch')
     expect(await isOpenAfter(100)).toBe(true)
   })
+
+  it.each(hosts)(
+    'closes when a tap on $host takes focus out of its card',
+    async ({ props }) => {
+      const trigger = mountTrigger(props)
+      focusFrom(trigger, true)
+      expect(await isOpenAfter(100)).toBe(true)
+      document.getElementById('hc-tap-inside')?.focus()
+      expect(await isOpenAfter(1000)).toBe(true)
+      tap(trigger, 'touch')
+      expect(await isOpenAfter(49)).toBe(true)
+      expect(await isOpenAfter(1)).toBe(false)
+    },
+  )
 
   it('opens for a pen that hovers a link', async () => {
     pointer('pointerenter', mountTrigger({ as: 'a', href: '#link' }), 'pen')

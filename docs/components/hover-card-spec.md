@@ -701,6 +701,9 @@ That includes the link a component host renders, such as `:as="GhostLink"` or
 - **Shared cards.** A tapped link is not [held](#shared-card-active). When the
   card is open for another trigger, it does not move to the tapped link and
   closes after `closeDelay`.
+- **Focus inside the card.** A tap on the link while focus is in its open card
+  closes the card after `closeDelay`, since focus has left the card and the
+  link does not hold it.
 - **Listeners.** The trigger's own `pointerenter`, `pointerdown` and `focusin`
   listeners still run.
 - **Tooltips keep today's behavior.** A tooltip is a short hint that takes no
