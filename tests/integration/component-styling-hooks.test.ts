@@ -578,6 +578,11 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="add-rule"]'),
     click('button[type="submit"]'),
   ],
+  /*
+   * Asking starts a reply that has no summary yet, so the reasoning shows its
+   * plain label in place of the button.
+   */
+  'reasoning/streaming': [click('button')],
 }
 
 async function runExampleSteps(

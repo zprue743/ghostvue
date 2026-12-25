@@ -362,5 +362,8 @@
   "@ghostvue/vue:GhostNavigationShellTrigger": 1800,
   "@ghostvue/vue:GhostIcon": 800,
   "@ghostvue/themes:GhostIcon": 41300,
-  "@ghostvue/themes/recipes/icon.css": 200
+  "@ghostvue/themes/recipes/icon.css": 200,
+  "@ghostvue/vue:GhostReasoning": 4300,
+  "@ghostvue/themes:GhostReasoning": 45100,
+  "@ghostvue/themes/recipes/reasoning.css": 1000
 }

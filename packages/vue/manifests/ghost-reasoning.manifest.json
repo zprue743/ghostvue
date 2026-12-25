@@ -1,0 +1,173 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostReasoning",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless disclosure for the progress summaries an app shows while an assistant works. Open while status is streaming and closed once it is complete, until the reader toggles it, which ends the automatic behavior for that instance. It does not close while focus is inside the content, renders the label as plain text until the default slot has content, and adds no live region. It shows only what the app passes in and never reads a model's output. useGhostReasoning gives custom markup the same open state.",
+  "summary": "Progress summaries that open while work runs and close when done.",
+  "props": [
+    {
+      "name": "collapseOnComplete",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Closes the disclosure when `status` becomes `complete`. `false` leaves it\nas it is.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "required": false,
+      "description": "First state when `open` is omitted. Without it, the disclosure starts open\nwhile streaming and closed when complete.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostReasoningMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Label text, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled open state (`v-model:open`). Every change is then a request the\nparent may ignore. Omit it to let the component keep the state.",
+      "deprecated": false
+    },
+    {
+      "name": "status",
+      "type": "GhostReasoningStatus",
+      "default": "complete",
+      "required": false,
+      "description": "Whether summaries are still arriving. Completing closes the disclosure and\nstarting again opens it, until the reader toggles it. Sets `data-status`.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model:open. Emitted when the reader toggles, and when a status change opens or closes it. While bound, each is a request the parent may ignore."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the content is shown."
+        },
+        {
+          "name": "status",
+          "type": "GhostReasoningStatus",
+          "description": "The `status` prop."
+        }
+      ],
+      "description": "The summaries, as any markup. Until it renders something, the label is plain text without a button."
+    },
+    {
+      "name": "label",
+      "props": [
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the content is shown."
+        },
+        {
+          "name": "status",
+          "type": "GhostReasoningStatus",
+          "description": "The `status` prop."
+        }
+      ],
+      "description": "Replaces the label text. Inside the button: text and inline markup only."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the button."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element; null when unmounted."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the button. Does nothing while there is no content."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "Block container (div, no role). Consumer class, style, attributes and listeners land here. Carries data-status and, once there is content, data-state."
+      },
+      {
+        "name": "trigger",
+        "description": "Native button named by its label, with aria-expanded and aria-controls. Rendered once the default slot has had content."
+      },
+      {
+        "name": "label",
+        "description": "Span with the label text in place of the button until there is content."
+      },
+      {
+        "name": "content",
+        "description": "Panel around the default slot. Carries hidden while closed."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "data-state on the root, trigger and content while the content is shown."
+      },
+      {
+        "name": "closed",
+        "description": "data-state on the root, trigger and content while the content is hidden."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-status",
+        "description": "Whether summaries are still arriving, on the root.",
+        "values": [
+          "streaming",
+          "complete"
+        ]
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/",
+    "keyboard": {
+      "Enter": "Toggles the content. Focus stays on the button.",
+      "Space": "Toggles the content. Focus stays on the button."
+    },
+    "requiredAriaAttributes": [
+      "aria-expanded",
+      "aria-controls"
+    ]
+  },
+  "examples": [
+    "reasoning/headless"
+  ],
+  "spec": {
+    "path": "docs/components/reasoning-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the GhostReasoning specification (R1–R8) for 0.9.0 on 2026-12-25, with the changes from an independent review applied. The specification was merged in PR #1083: https://github.com/zprue743/ghostvue/pull/1083. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
