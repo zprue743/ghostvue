@@ -18,11 +18,25 @@
   },
   "props": [
     {
+      "name": "description",
+      "type": "string",
+      "required": false,
+      "description": "Hint text. Renders a `GhostFieldDescription` after the label and before the slot.",
+      "deprecated": false
+    },
+    {
       "name": "disabled",
       "type": "boolean",
       "default": false,
       "required": false,
       "description": "Propagates disabled semantics to the control.",
+      "deprecated": false
+    },
+    {
+      "name": "error",
+      "type": "string",
+      "required": false,
+      "description": "First message of the field. While it is not empty, the field is invalid, unless `invalid` is `false`. The form is not affected.",
       "deprecated": false
     },
     {
@@ -37,6 +51,13 @@
       "type": "boolean",
       "required": false,
       "description": "Propagates invalid semantics and root data-state.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": false,
+      "description": "Label text. Renders a `GhostFieldLabel` before the slot and a `GhostFieldError` after it.",
       "deprecated": false
     },
     {
@@ -64,6 +85,11 @@
       "bindingType": "GhostFieldSlotProps",
       "props": [
         {
+          "name": "control",
+          "type": "GhostFieldControlSlotProps",
+          "description": "Same object that `GhostFieldControl` passes. Bind it to the control with `v-bind`."
+        },
+        {
           "name": "dirty",
           "type": "boolean",
           "description": "`true` once an ancestor GhostForm records a change to this field."
@@ -76,12 +102,17 @@
         {
           "name": "errors",
           "type": "readonly string[]",
-          "description": "Error messages from an ancestor GhostForm and the control. Empty while `invalid` is `false`."
+          "description": "The `error` prop and the messages from an ancestor GhostForm and the control. Empty while `invalid` is `false`."
         },
         {
           "name": "invalid",
           "type": "boolean",
           "description": "Whether the field is invalid."
+        },
+        {
+          "name": "labelId",
+          "type": "string",
+          "description": "ID of the label, for `aria-labelledby` on a group or slider."
         },
         {
           "name": "touched",

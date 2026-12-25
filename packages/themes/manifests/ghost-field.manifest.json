@@ -144,7 +144,8 @@
     "field/profile-settings",
     "field/native-validation",
     "field/checkbox",
-    "field/themed"
+    "field/themed",
+    "field/short-form"
   ],
   "spec": {
     "path": "docs/components/field-spec.md",

@@ -825,13 +825,21 @@ Related: [./components/portal.md](./components/portal.md)
 
 Related: [./themes/default.md#scoped-styles-and-wrapper-roots](./themes/default.md#scoped-styles-and-wrapper-roots)
 
-<!-- Reserved range GHOST125–GHOST125: GhostField -->
+<!-- Reserved range GHOST125–GHOST127: GhostField -->
 
-## GHOST125
+## GHOST126
 
-**Warning:** GhostField has no label prop
+**Warning:** GhostField shows a part twice
 
-GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.
+GhostField already renders a {part} because of its {prop} prop, so the {part} inside it repeats the text. Remove one of the two.
+
+Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
+
+## GHOST127
+
+**Warning:** GhostField label names no control
+
+GhostField with label "{label}" contains no element with its control ID, so the label names nothing. Take control from the slot props and put v-bind="control" on the control.
 
 Related: [./components/field.md#label-the-control](./components/field.md#label-the-control)
 
@@ -954,4 +962,12 @@ Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cel
 GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.
 
 Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
+
+## Retired codes
+
+These numbers remain reserved and must not be reassigned.
+
+### GHOST125
+
+Versions before 0.9.0 log it for a label attribute on GhostField, which had no label prop. Put the text in a GhostFieldLabel there, or update.
 

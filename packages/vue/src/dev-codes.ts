@@ -736,12 +736,19 @@ export const ghostCodes = {
       '{component} renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on {parts}, or on a wrapper element around {component}.',
     relatedDocs: './themes/default.md#scoped-styles-and-wrapper-roots',
   },
-  // Reserved range GHOST125–GHOST125: GhostField
-  GHOST125: {
+  // Reserved range GHOST125–GHOST127: GhostField
+  GHOST126: {
     level: 'warn',
-    title: 'GhostField has no label prop',
+    title: 'GhostField shows a part twice',
     message:
-      'GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.',
+      'GhostField already renders a {part} because of its {prop} prop, so the {part} inside it repeats the text. Remove one of the two.',
+    relatedDocs: './components/field.md#label-the-control',
+  },
+  GHOST127: {
+    level: 'warn',
+    title: 'GhostField label names no control',
+    message:
+      'GhostField with label "{label}" contains no element with its control ID, so the label names nothing. Take control from the slot props and put v-bind="control" on the control.',
     relatedDocs: './components/field.md#label-the-control',
   },
   // Reserved range GHOST136–GHOST136: GhostDiff
@@ -894,8 +901,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST124',
     last: 'GHOST124',
   },
-  // A label attribute passed to GhostField (docs/components/field.md#label-the-control).
-  { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
+  // The short form of GhostField (docs/components/field.md#label-the-control).
+  { component: 'GhostField', first: 'GHOST125', last: 'GHOST127' },
   // GhostDiff (docs/components/diff-spec.md).
   { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST136' },
   // An unusable breakpoint (docs/components/navigation-shell-spec.md). The gap
@@ -938,7 +945,12 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
  */
 export const retiredGhostCodes: Readonly<
   Record<string, RetiredGhostCodeEntry>
-> = {}
+> = {
+  GHOST125: {
+    reason:
+      'Versions before 0.9.0 log it for a label attribute on GhostField, which had no label prop. Put the text in a GhostFieldLabel there, or update.',
+  },
+}
 
 export type GhostCode = keyof typeof ghostCodes
 
