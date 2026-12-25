@@ -415,7 +415,8 @@ It decides what blur and `Enter` do with a typed number beyond `min` or `max`.
   `GhostFieldError` does that, in the app's words.
 - `min` and `max` keep their other jobs: `aria-valuemin`, `aria-valuemax`, `Home`, `End` and
   the end of stepping. A pending draft is committed first, as today, so typing 150 and
-  pressing `ArrowUp` keeps 150.
+  pressing `ArrowUp` keeps 150. `aria-valuenow` is then 150 with an `aria-valuemax` of
+  100, as for a supplied value outside the bounds today.
 - An empty field still commits `null`, and text that is not a number still reverts.
 - `useGhostNumberInput` takes the same option.
 

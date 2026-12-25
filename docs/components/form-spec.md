@@ -1641,7 +1641,8 @@ async function next(): Promise<void> {
 - `schema` becomes optional on `GhostForm` and `useGhostForm`. Without it the form has
   no rules of its own. `output` is the `values` object itself, with its type.
 - **The browser's rules apply.** `novalidate` defaults to `false` when there is no
-  schema, and stays `true` with one. An explicit value wins in both cases. Otherwise a
+  schema, and stays `true` with one, on `GhostForm` and in the `formProps` of
+  `useGhostForm`. An explicit value wins in both cases. Otherwise a
   `required` field without a schema would do nothing.
 - When the browser blocks a submit, it shows its own message and focuses the control.
   No `submit` event fires, so the form emits nothing, `submitCount` does not change and
