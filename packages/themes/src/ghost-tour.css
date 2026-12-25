@@ -1,0 +1,131 @@
+/*
+ * Themed GhostTour. The surface and backdrop come from ghost-dialog.css and the
+ * buttons from ghost-button.css. The headless component sets the places of the
+ * dialog and of the highlight inline.
+ *
+ * The surface is also a `.ghost-themed-scope`, so its buttons are themed when it
+ * is portaled out of the theme. That class is laid out as `display: contents`,
+ * which the first two rules undo with a class selector of their own.
+ */
+@layer ghostvue-theme {
+  .ghost-tour-content[data-themed] {
+    display: grid;
+  }
+
+  @media print {
+    .ghost-tour-content[data-themed] {
+      display: none;
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-tour-content,
+    .ghost-themed-scope .ghost-tour-content,
+    .ghost-tour-content[data-themed]
+  ) {
+    /* The component keeps 8px to the edges of the viewport. */
+    --_ghost-tour-edge: 0.5rem;
+    gap: var(--ghost-space-gap-sm);
+    inline-size: min(calc(100vw - 2 * var(--_ghost-tour-edge)), 24rem);
+    max-block-size: calc(100dvh - 2 * var(--_ghost-tour-edge));
+    max-inline-size: none;
+    padding: var(--ghost-space-inset-md);
+
+    & > :where([data-part='position']) {
+      color: var(--ghost-text-muted);
+      font-size: var(--ghost-type-size-xs);
+      font-variant-numeric: tabular-nums;
+      line-height: var(--ghost-type-line-normal);
+      margin: 0;
+    }
+
+    & > :where([data-part='title']) {
+      font-size: var(--ghost-type-size-md);
+    }
+
+    & > :where([data-part='title'], [data-part='description']) {
+      overflow-wrap: anywhere;
+    }
+
+    & > :where([data-part='body']) {
+      min-inline-size: 0;
+    }
+
+    & > :where([data-part='actions']) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm);
+      margin-block-start: var(--ghost-space-gap-sm);
+    }
+
+    & > :where([data-part='actions']) > :where([data-part='skip']) {
+      margin-inline-end: auto;
+    }
+
+    &
+      > :where([data-part='actions'])
+      > :where([data-part='skip'], [data-part='back']) {
+      --ghost-button-background: transparent;
+      --ghost-button-border-color: var(--ghost-action-neutral-border);
+      --ghost-button-foreground: var(--ghost-action-neutral-bg);
+      --ghost-button-fill: none;
+      --ghost-button-shadow: none;
+    }
+
+    & > :where([data-part='actions']) > :where([data-part='skip']) {
+      --ghost-button-border-color: transparent;
+    }
+  }
+
+  /* From step to step. The highlight goes along with the page as it scrolls. */
+  @media (prefers-reduced-motion: no-preference) {
+    :where(
+      .ghost-theme .ghost-tour-content[data-state='open'],
+      .ghost-themed-scope .ghost-tour-content[data-state='open'],
+      .ghost-tour-content[data-themed][data-state='open']
+    ) {
+      transition:
+        left var(--ghost-motion-duration-moderate)
+          var(--ghost-motion-easing-standard),
+        opacity var(--ghost-motion-duration-fast)
+          var(--ghost-motion-enter-easing),
+        top var(--ghost-motion-duration-moderate)
+          var(--ghost-motion-easing-standard),
+        transform var(--ghost-motion-duration-moderate)
+          var(--ghost-motion-easing-standard),
+        translate var(--ghost-motion-spring-snappy-duration)
+          var(--ghost-motion-spring-snappy);
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-tour-overlay,
+    .ghost-themed-scope .ghost-tour-overlay,
+    .ghost-tour-overlay[data-themed]
+  ) {
+    /* The shadow around the highlight dims the page instead. */
+    &:where([data-anchored]) {
+      background-color: transparent;
+    }
+
+    & > :where([data-part='highlight'])::before {
+      border-radius: var(--ghost-radius-md);
+      box-shadow: 0 0 0 100vmax var(--ghost-scrim);
+      content: '';
+      inset: calc(-2 * var(--ghost-focus-ring-width));
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      position: absolute;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+        .ghost-theme .ghost-tour-overlay,
+        .ghost-themed-scope .ghost-tour-overlay,
+        .ghost-tour-overlay[data-themed]
+      )
+      > :where([data-part='highlight'])::before {
+      outline-color: Highlight;
+    }
+  }
+}

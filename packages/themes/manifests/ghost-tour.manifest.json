@@ -1,0 +1,249 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostTour",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed tour: the headless GhostTour on the dialog surface, with themed buttons, a dimmed page and a ring around the target. Importing it loads the default stylesheet.",
+  "summary": "Styled tour that dims the page around what it describes.",
+  "props": [
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial open state when `open` is omitted. The tour opens after mount.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "`value` of the step an uncontrolled tour opens at, each time. Omitted, that\nis the first step.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostTourMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "Controlled `value` of the current step. The tour opens where it is, so set\nit back to the first step to offer the tour again.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled open state. Omit to run uncontrolled from `defaultOpen`.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Teleport target of the dialog and the backdrop.",
+      "deprecated": false
+    },
+    {
+      "name": "returnFocus",
+      "type": "(() => HTMLElement | null)",
+      "required": false,
+      "description": "Resolves the element that receives focus at the end. Return `null` for the\nelement that had focus before the tour, or else the target of the last step.",
+      "deprecated": false
+    },
+    {
+      "name": "steps",
+      "type": "readonly T[]",
+      "required": true,
+      "description": "The steps, in order. Extra fields reach the slot.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "v-model binding for `modelValue`."
+    },
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model binding for `open`."
+    }
+  ],
+  "events": [
+    {
+      "name": "dismiss",
+      "payloadType": "{ value: string; }",
+      "description": "The user pressed Skip or Escape on the step with this value. Before update:open. Not emitted when the app closes the tour."
+    },
+    {
+      "name": "finish",
+      "payloadType": "void",
+      "description": "The user pressed Done. Before update:open."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Optional content between the description and the buttons, such as a picture."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "The dialog, with class ghost-tour-content. Consumer attributes land here, and data-placement says which side of the target it is on."
+      },
+      {
+        "name": "overlay",
+        "description": "The backdrop, with class ghost-tour-overlay."
+      },
+      {
+        "name": "highlight",
+        "description": "A box in the overlay with the place and size of the target. Rendered while there is one."
+      },
+      {
+        "name": "position",
+        "description": "Which step it is, such as \"Step 2 of 4\"."
+      },
+      {
+        "name": "title",
+        "description": "Heading of the step."
+      },
+      {
+        "name": "description",
+        "description": "Text of the step."
+      },
+      {
+        "name": "body",
+        "description": "Wrapper of the default slot, rendered only when it is used."
+      },
+      {
+        "name": "actions",
+        "description": "Wrapper of the buttons."
+      },
+      {
+        "name": "skip",
+        "description": "The button that ends the tour early."
+      },
+      {
+        "name": "back",
+        "description": "The button to the previous step. Not rendered on the first one."
+      },
+      {
+        "name": "next",
+        "description": "The button to the next step, and on the last one the button that ends the tour."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on data-state of the dialog and the overlay while the tour is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on data-state of the dialog and the overlay while their exit motion runs."
+      },
+      {
+        "name": "anchored",
+        "description": "Applied as data-anchored on the dialog and the overlay while a target is highlighted."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "dialog",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+    "keyboard": {
+      "Enter": "Activates the focused button.",
+      "Space": "Activates the focused button.",
+      "Escape": "Ends the tour, as Skip does.",
+      "Tab": "Moves forward through the buttons and any slot content, and wraps.",
+      "Shift+Tab": "Moves backward through the buttons and any slot content, and wraps."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby",
+      "aria-describedby",
+      "aria-modal"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-tour.spec.ts",
+              "title": "GhostTour @component:GhostTour › keyboard: Enter and Space move through the steps, and focus stays on a button @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-tour.spec.ts",
+              "title": "GhostTour @component:GhostTour › keyboard: Enter and Space move through the steps, and focus stays on a button @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-tour.spec.ts",
+              "title": "GhostTour @component:GhostTour › keyboard: Tab stays in the dialog, and Escape skips the tour @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-tour.spec.ts",
+              "title": "GhostTour @component:GhostTour › keyboard: Tab stays in the dialog, and Escape skips the tour @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-tour.spec.ts",
+              "title": "GhostTour @component:GhostTour › keyboard: Tab stays in the dialog, and Escape skips the tour @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "tour/first-visit",
+    "tour/two-pages"
+  ],
+  "spec": {
+    "path": "docs/components/tour-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

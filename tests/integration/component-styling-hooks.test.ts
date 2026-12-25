@@ -672,10 +672,25 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('button[type="submit"]'),
   ],
   /*
+<<<<<<< HEAD
    * Asking starts a reply that has no summary yet, so the reasoning shows its
    * plain label in place of the button.
    */
   'reasoning/streaming': [click('.reasoning-demo button')],
+=======
+   * The second step of the tour has a target. Nothing has a size here, and
+   * without one a target is not highlighted.
+   */
+  'tour/headless': [
+    click('.notes__button'),
+    () => {
+      const target = find('#headless-tour-add')
+      target.getBoundingClientRect = () => new DOMRect(0, 0, 80, 44)
+      target.scrollIntoView = () => undefined
+    },
+    click('[data-part="next"]'),
+  ],
+>>>>>>> 1da5713 (feat: add GhostTour)
 }
 
 /*

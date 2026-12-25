@@ -299,6 +299,9 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST222'
       | 'GHOST223'
       | 'GHOST224'
+      | 'GHOST225'
+      | 'GHOST226'
+      | 'GHOST227'
       // Reserved range GHOST230–GHOST231: useGhostHotkeys
       | 'GHOST230'
       | 'GHOST231'

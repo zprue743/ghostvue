@@ -1287,6 +1287,30 @@ A GhostNavigationMenuItem with a trigger has the value {value}, which is missing
 
 Related: [./components/navigation-menu.md#basic-use](./components/navigation-menu.md#basic-use)
 
+## GHOST225
+
+**Warning:** GhostTour without steps
+
+GhostTour is open but steps is empty, so nothing is shown. Open the tour once its steps are loaded.
+
+Related: [./components/tour.md#basic-use](./components/tour.md#basic-use)
+
+## GHOST226
+
+**Warning:** GhostTour step value repeated
+
+GhostTour has more than one step with the value {value}, and shows only the first of them. Give each step a value of its own.
+
+Related: [./components/tour.md#basic-use](./components/tour.md#basic-use)
+
+## GHOST227
+
+**Warning:** GhostTour target is not a valid selector
+
+The GhostTour target {selector} is not a valid selector, so its step is shown in the middle of the screen. Correct the selector, or pass a function that returns the element.
+
+Related: [./components/tour.md#targets](./components/tour.md#targets)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230

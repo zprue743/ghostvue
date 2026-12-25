@@ -1132,6 +1132,27 @@ export const ghostCodes = {
       'A GhostNavigationMenuItem with a trigger has the value {value}, which is missing or used twice. Give each of these items a value of its own. Without one its panel does not open, and of two with the same value only the first does.',
     relatedDocs: './components/navigation-menu.md#basic-use',
   },
+  GHOST225: {
+    level: 'warn',
+    title: 'GhostTour without steps',
+    message:
+      'GhostTour is open but steps is empty, so nothing is shown. Open the tour once its steps are loaded.',
+    relatedDocs: './components/tour.md#basic-use',
+  },
+  GHOST226: {
+    level: 'warn',
+    title: 'GhostTour step value repeated',
+    message:
+      'GhostTour has more than one step with the value {value}, and shows only the first of them. Give each step a value of its own.',
+    relatedDocs: './components/tour.md#basic-use',
+  },
+  GHOST227: {
+    level: 'warn',
+    title: 'GhostTour target is not a valid selector',
+    message:
+      'The GhostTour target {selector} is not a valid selector, so its step is shown in the middle of the screen. Correct the selector, or pass a function that returns the element.',
+    relatedDocs: './components/tour.md#targets',
+  },
   // Reserved range GHOST230–GHOST231: useGhostHotkeys
   GHOST230: {
     level: 'warn',
