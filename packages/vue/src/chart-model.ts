@@ -94,6 +94,11 @@ export interface ChartIndex<
   /** Dense series × point table; `undefined` is a missing observation. */
   readonly values: readonly (readonly (number | undefined)[])[]
   readonly issues: readonly ChartInputIssue[]
+  /**
+   * Place of each series in the full list. Only set while some are hidden:
+   * the app counts in the list it passed, and layout in the shown ones.
+   */
+  readonly positions?: readonly number[]
 }
 
 /**
@@ -190,7 +195,7 @@ export function observationAt<
     series,
     point,
     value: index.values[seriesIndex]?.[pointIndex],
-    seriesIndex,
+    seriesIndex: index.positions?.[seriesIndex] ?? seriesIndex,
     pointIndex,
   }
 }
