@@ -41,6 +41,11 @@ unresolvedQuestions: []
 
 # Input group for adornments and actions
 
+**Status:** The recipe below is approved and shipped. The
+[component amendment](#input-group-component-amendment) at the end is
+**proposed** and not approved. Until a maintainer approves it, nothing in it
+may be built, and the recipe stays the contract.
+
 ## Purpose and user problems
 
 `GhostInput` renders one native `<input>` and has no slots. The
@@ -549,3 +554,142 @@ Reconsider themed parts (option B) if the
 attached look becomes a requirement, or if independent consumers repeat the
 description join and clear-focus handling enough that an export would remove
 real duplication.
+
+## Proposed component amendment {#input-group-component-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** This section adds
+> `GhostInputGroup` and `GhostInputGroupText`, option B in
+> [Options compared](#options-compared), and an attached look. It takes
+> precedence over the other sections where they differ. The recipe stays valid
+> for parts that keep their own borders.
+
+### Why reconsider {#input-group-why}
+
+The approved design named two triggers: the attached look becomes a
+requirement, or consumers repeat the description join. The product audit asks
+for the first, and its proposed password input needs the same frame. The two
+objections to option B were that the group would have to re-wrap Field's slot
+props, or that `GhostInput` would have to learn about groups. The first is
+now the design, because it is the pattern `GhostFieldControl` already set and
+`GhostInput` stays unchanged.
+
+### API {#input-group-api}
+
+Both parts are in `@ghostvue/vue`, with themed wrappers of the same names in
+`@ghostvue/themes`.
+
+```vue
+<GhostFieldControl v-slot="field">
+  <GhostInputGroup v-bind="field" v-slot="control">
+    <GhostInputGroupText>https://</GhostInputGroupText>
+    <GhostInput v-bind="control" v-model="host" name="host" />
+    <GhostButton icon-only aria-label="Copy address" @click="copy">
+      <CopyIcon aria-hidden="true" data-part="icon" />
+    </GhostButton>
+  </GhostInputGroup>
+</GhostFieldControl>
+```
+
+**`GhostInputGroup`** renders a `<div>` around one text control. It accepts the
+`GhostFieldControl` slot props and hands them on:
+
+| Input                              | Type      | Default   | Contract                                                                                            |
+| ---------------------------------- | --------- | --------- | --------------------------------------------------------------------------------------------------- |
+| `id`                               | `string`  | generated | ID of the **control**, not of the group element.                                                    |
+| `disabled`, `invalid`, `required`  | `boolean` | `false`   | Passed to the control. `disabled` and `invalid` also set the group's `data-state`, `invalid` first. |
+| `aria-describedby`, `aria-invalid` | attribute | omitted   | Read from the attributes and passed to the control. They are never set on the group element.        |
+
+The default slot receives `GhostInputGroupControlProps`, the same keys as
+`GhostFieldControlSlotProps`, with the text IDs added to `aria-describedby`.
+Every other attribute falls through to the group element. A template ref
+exposes `element` and `focus()`, which focuses the control.
+
+**`GhostInputGroupText`** renders a `<span>` with an ID (a consumer `id`
+wins). It has one prop, `decorative` (`boolean`, default `false`), which adds
+`aria-hidden="true"` and leaves the text out of the description. Outside a
+`GhostInputGroup` it throws, as the Field parts do.
+
+Order in the template is order on screen. Content before the control is
+leading and content after it is trailing, so `dir="rtl"` needs no option.
+There are no `leading` or `trailing` props or slots.
+
+### Behavior {#input-group-behavior}
+
+- **Description order.** Text IDs in document order, then the field's IDs. The
+  value is heard with its unit before the hint, as in the recipe. IDs of
+  removed or decorative texts are dropped.
+- **Pointer.** Pressing the primary button on a `GhostInputGroupText` or on
+  the empty frame focuses the control and does not blur it when it is already
+  focused. A press on the control, or on a button, link or other focusable
+  child, is left alone. Nothing happens while the group is disabled. This is
+  not a `<label>`, so the text never joins the control's name.
+- **Actions** are ordinary children, normally `GhostButton`, and keep their
+  own name, Tab stop and `disabled`. The group does not disable them, because
+  copying a read-only value is still useful. A clear button keeps the
+  [recipe's rules](#value-and-the-clear-action): the group has no `clearable`
+  prop and never writes the model.
+- **Supported controls:** `GhostInput` and a native text `<input>`. Not
+  supported: `GhostNumberInput`, `GhostTagsInput`, `GhostSelect`,
+  `GhostCombobox` and the pickers as the main control, because they own their
+  layout. A `GhostSelect` with its own name may sit beside the input as an
+  addon.
+- **Missing binding.** When no element inside the group has the control ID
+  after mount, development logs a warning with a new GHOST code. This is the
+  mistake of forgetting `v-bind="control"`.
+- **SSR.** The group passes its props before the texts inside it exist, so texts
+  on both sides are linked on hydration and not in server markup. The hint and
+  error IDs from the field are not affected. There is no mismatch.
+- No role, no name and no key handling on the group.
+
+### Themed wrapper {#input-group-themed}
+
+The themed `GhostInputGroup` adds `size` (`'sm' | 'md' | 'lg'`, default `md`)
+and `block` (`boolean`, default `false`), as on `GhostInput`.
+
+- **One frame.** The group draws the border, radius and background of a
+  `GhostInput` of the same size. The input inside loses its own border,
+  background and radius and takes its size from the group, so its own `size`
+  and `block` have no effect there.
+- **States.** Hover, invalid, disabled and read-only match `GhostInput`. The
+  frame shows the focus ring while the **control** has visible focus. A
+  focused button shows its own ring inside the frame, so the two are never
+  confused.
+- **Touch.** The frame grows to fit a button that follows the coarse-pointer
+  size floor. It never shrinks the button.
+- **Long text** wraps in its own track, and the input keeps at least half the
+  width, as in [Layout rules](#layout-rules).
+
+Hooks: classes `ghost-input-group` and `ghost-input-group-text`, `data-part`
+`root` and `text`, `data-state` on the root.
+
+### Guardrails and evidence {#input-group-guardrails}
+
+| Invariant                                                                        | Violating example                               | Evidence                                      |
+| -------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------- |
+| The control's name is its label only                                             | "Website https://" is announced as the name     | Browser, role and name in LTR and RTL         |
+| The description is the texts, then the hint, then the error                      | The unit is lost when `GhostFieldError` appears | Vue test per state                            |
+| `GhostInput` outside a group renders and looks exactly as before                 | The group sheet changes a plain input           | Existing input tests and baselines, unchanged |
+| Pressing the text focuses the input; pressing a button activates only the button | Clicking Copy moves focus to the input          | Browser, three engines and touch              |
+| A button in the group never submits the form                                     | Enter in the input activates Copy               | Browser, submit count                         |
+| Exactly one ring is visible for each focused part                                | The frame and the button both show a ring       | Browser and visual baseline, forced colors    |
+| The submitted entry is the control's own value                                   | The prefix is submitted                         | `FormData` test                               |
+| Hydration has no warnings with leading and trailing text                         | A text ID differs on the client                 | SSR test, texts linked after mount            |
+
+NVDA with Firefox and VoiceOver with Safari repeat the recipe's
+[assistive-technology checks](#test-plan) on the component. Type tests check
+that `GhostInputGroupControlProps` spreads onto `GhostInput`.
+
+### Documentation and release {#input-group-release}
+
+The Input guide leads with the component for a prefix, a unit and a copy
+button, and keeps the recipe under "Separate parts". Additive: minor
+Changesets for both packages, new manifests, and `packages` in this file gains
+`@ghostvue/vue`. The shipped examples keep working.
+
+### Decisions for approval {#input-group-decisions}
+
+1. Ship two parts beside the recipe, where the approved design shipped none.
+2. The component draws one attached frame, where the approved design kept
+   separate borders. The recipe remains for the separate look.
+3. The group passes props through its slot, so `GhostInput` does not change.
