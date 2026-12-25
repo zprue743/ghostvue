@@ -1252,6 +1252,24 @@ describe('GhostDataGrid updates and recovery', () => {
     expect(document.activeElement).toBe(byId('after'))
   })
 
+  it('discards an open draft when the app moves focus out during an update (E5)', async () => {
+    const { data, requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    // Another row changes, so the edited cell and its editor survive.
+    data.value = data.value.filter((task) => task.id !== 'test')
+    void nextTick(() => {
+      byId('after').focus()
+    })
+    await settle()
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+    expect(editor()).toBeNull()
+    expect(requests).toEqual([])
+    expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+  })
+
   it('focusCell moves focus into the grid for a row added in the same tick', async () => {
     const tasks = reactive([DESIGN])
     const { grid } = mountGrid({ data: tasks })

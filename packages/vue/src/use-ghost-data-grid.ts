@@ -307,7 +307,13 @@ export function useDataGridController<TData>(
     // dialog, say). Only focus the patch dropped, or left on another part of
     // the grid, is the grid's to restore; `focusCell` asked for it outright.
     const dropped = focused === null || focused === doc.body
-    if (!forced && !dropped && !gridElement?.contains(focused)) return
+    if (!forced && !dropped && !gridElement?.contains(focused)) {
+      // The editor's blur was ignored as part of the patch, so discard here
+      // what that focus move would have discarded (E5).
+      leavingEditor.value = null
+      model.cancelEdit()
+      return
+    }
     moveFocus(target, true)
     if (target === editorElement && selection) {
       editorElement.setSelectionRange(
