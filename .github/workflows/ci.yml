@@ -614,8 +614,9 @@ jobs:
   # Cross-browser functional checks (GHO-54). Firefox and WebKit run only the
   # specs tagged `@cross-browser` (focus traps, nested overlays, inert, root
   # scroll lock, native radio Tab order, RTL roving and Slider geometry) through
-  # the `firefox-e2e` / `webkit-e2e` projects in one container job to avoid a
-  # second container pull/install; everything else stays Chromium-only.
+  # the `firefox-e2e` / `webkit-e2e` projects; everything else stays
+  # Chromium-only. Each engine has its own job because both together reached the
+  # time limit. The extra job costs about a minute of setup.
   browser-cross:
     needs: [changes, build-browser-hosts]
     if: success() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_cross_browser == 'true'
@@ -625,11 +626,15 @@ jobs:
     env:
       HOME: /root
       PLAYWRIGHT_BLOB_REPORT: '1'
-      # Unique blob name so `browser` can merge this with the Chromium shards.
-      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-cross.zip
-    # Passing runs took 6.5 to 10 min in December 2026, and one was cancelled at
-    # 10 min with no failures, so match the Chromium shards' headroom.
+      # Unique per engine so `browser` can merge both with the Chromium shards.
+      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.browser }}.zip
+    # Both engines in one job took 9 to 14.5 min in late December 2026 and were
+    # cancelled at 15 min twice with no failures.
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -652,12 +657,13 @@ jobs:
       - name: Assert prebuilt dist
         run: test -f apps/playground/dist/index.html && test -f apps/docs/.vitepress/dist/index.html
       # The 1.65.1 image predates the upstream Firefox accessibility fix.
-      - run: pnpm exec playwright install firefox
-      - run: pnpm test:e2e:prebuilt --project=firefox-e2e --project=webkit-e2e
+      - if: matrix.browser == 'firefox'
+        run: pnpm exec playwright install firefox
+      - run: pnpm test:e2e:prebuilt --project=${{ matrix.browser }}-e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: playwright-blob-cross
+          name: playwright-blob-${{ matrix.browser }}
           path: blob-report/
           retention-days: 3
           if-no-files-found: error
@@ -683,7 +689,7 @@ jobs:
             echo "build-browser-hosts finished as: ${{ needs.build-browser-hosts.result }}"
             exit 1
           fi
-          # Matrix job aggregate result is exposed on browser-shard.
+          # `result` covers every job of a matrix: browser-shard and browser-cross.
           if [[ "${{ needs.browser-shard.result }}" != "success" ]]; then
             echo "browser-shard matrix finished as: ${{ needs.browser-shard.result }}"
             exit 1
