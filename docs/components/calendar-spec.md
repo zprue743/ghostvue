@@ -68,6 +68,11 @@ of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghos
 and the fix of its blocking defects in [PR #893](https://github.com/zprue743/ghostvue/pull/893);
 recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
+> **Amendment (proposed 2026-12-25, not implemented):** month and year choice,
+> several single dates, and `v-model` types that follow the mode. See the
+> [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
+> what waits.
+
 ## Purpose and user problems
 
 `GhostCalendar` is a month-grid date surface for choosing one date or a range
@@ -526,3 +531,207 @@ Recorded in the frontmatter as non-blocking:
   `maxValue`, so a reader can page into months where every date is disabled.
   Disabling them at the bounds prevents that; leaving them free is the
   shipped behavior.
+
+## Month and year choice, multiple dates and typed models amendment {#calendar-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25, not approved and not implemented.** Everything above
+> this section describes what ships today. No code for this section lands before
+> a maintainer approves it.
+
+### What is proposed
+
+| Need                                  | Answer                                                     | Cost               |
+| ------------------------------------- | ---------------------------------------------------------- | ------------------ |
+| Emitted ranges hold only date values  | [Fix](#calendar-range-values)                              | A conversion       |
+| A grid without a heading has a name   | [Fix](#calendar-grid-name)                                 | One attribute      |
+| `v-model` types that follow the mode  | [Fix](#calendar-model-types), types only                   | None at runtime    |
+| Jump to a month or a year             | [Addition](#calendar-month-year): two opt-in parts         | Only when imported |
+| Choose several single dates           | [Addition](#calendar-multiple): `selectionMode="multiple"` | Logic in the root  |
+| Show two months                       | [Recipe](#calendar-two-months), with today's API           | Documentation      |
+| Week numbers, a built-in month layout | [Not now](#calendar-not-now)                               | None               |
+
+### Emitted ranges hold `CalendarDate` {#calendar-range-values}
+
+The contract says that emitted values are always `CalendarDate`. A range
+calendar breaks this today: with a one-day `CalendarDateTime` range as its value,
+choosing a later day emits a `CalendarDateTime` start with a `CalendarDate` end.
+Both ends become `CalendarDate`. Supplied values are not changed.
+
+### Name of a grid without a heading {#calendar-grid-name}
+
+Without a `GhostCalendarHeading`, and without `aria-label` or `aria-labelledby`
+from the consumer, the grid has no name today. It then takes the text that the
+heading would show, such as "March 2026", as its `aria-label`. A mounted heading
+and the consumer's own name keep their precedence. The
+[parts below](#calendar-month-year) replace the heading, so they need this.
+
+### Model types {#calendar-model-types}
+
+`update:modelValue` is typed as every shape a calendar can hold, and `undefined`,
+although a person cannot empty a calendar. As for
+[`GhostSlider`](/specs/slider#narrowed-model-typing-amendment), the emitted type
+follows `selectionMode`:
+
+| `selectionMode`               | Emitted type                                 |
+| ----------------------------- | -------------------------------------------- |
+| omitted or `'single'`         | `CalendarDate`                               |
+| `'range'`                     | `{ start: CalendarDate; end: CalendarDate }` |
+| `'multiple'` (proposed below) | `CalendarDate[]`                             |
+| only known at runtime         | The union of the possible types              |
+
+The type is exported as `GhostCalendarModelValue<Mode>`. Props keep accepting
+the wide types, so an existing wide ref still compiles. An empty ref is
+`shallowRef<CalendarDate | null>(null)`: `null` is the controlled empty value, and
+`ref` would unwrap the class and lose its type.
+
+`selectionMode` stays the only name for the mode. `multiple` and `type` are not
+added as aliases, by the
+[proposed shared conventions](../standards/public-api.md#convention-selection).
+
+### Month and year choice {#calendar-month-year}
+
+A birthday thirty years back takes thirty presses of `Shift+PageUp` today, and
+360 of the previous button. Two new parts go in the header, in place of the
+heading:
+
+```vue
+<GhostCalendarHeader>
+  <GhostCalendarPrevButton />
+  <GhostCalendarMonthSelect />
+  <GhostCalendarYearSelect />
+  <GhostCalendarNextButton />
+</GhostCalendarHeader>
+```
+
+Each is a native `<select>`. That gives typing to jump, the phone's own picker
+and no second popup inside a date picker dialog. The application orders them for
+its locale. They work the same inside
+[`GhostDatePickerCalendar`](/specs/date-picker#ghostdatepickercalendar).
+
+- **`GhostCalendarMonthSelect`** lists the twelve months of the visible year. A
+  month without a date inside `minValue` and `maxValue` is disabled.
+- **`GhostCalendarYearSelect`** lists the years from `minValue` to `maxValue`. On a
+  side without a bound it goes 100 years from `today`, or without `today` from the
+  first visible month. The visible year is always listed, also when the buttons
+  have moved past the end of the list, and no year is outside 0001 to 9999.
+- **Props:** none of their own. Native attributes and listeners fall through,
+  except `value` and `multiple`. The default names are "Month" and "Year", replaced
+  with `aria-label` as on the navigation buttons. They expose `element`, `focus()`
+  and `blur()`, and carry `data-part` `month-select` and `year-select`.
+- **Text** follows the heading: the locale's month names and its own count of
+  years.
+- **Choosing** emits `update:visibleMonth` once and selects no date. If the chosen
+  year has no available day in the visible month, the nearest month that has one
+  is shown. The value of a select always shows the visible month, also when a
+  controlled parent refuses the change.
+- **Focus** stays on the select. The grid's Tab stop follows the
+  [existing rule](#focus-behavior): the same day number, limited to the length of
+  the month and to the bounds. From February 29, 2028, the year 2027 gives
+  February 28, and going back to 2028 gives February 29 again.
+- **Announcement:** the select reads its own new value. The live region speaks only when a
+  year also changed the month.
+- They are disabled with the root.
+
+### Several dates {#calendar-multiple}
+
+`selectionMode="multiple"` is for days that form no interval: days off, delivery
+days, workshop dates.
+
+- `modelValue` and `defaultValue` also accept `readonly DateValue[]`. As in the
+  other modes, only `CalendarDate` is supported. `undefined` is uncontrolled, and
+  `null` and `[]` are both empty.
+- Activating a date adds it, and activating a chosen date removes it. The calendar
+  emits a new array in date order without duplicates. The supplied array is never
+  changed.
+- Dates stay chosen while other months are shown. A supplied date that is
+  unavailable or out of bounds is shown as chosen, cannot be toggled, and stays in
+  the array when others change. The application removes it if it should go.
+- Chosen cells have `data-state="selected"` and `aria-selected="true"`, and the
+  grid has `aria-multiselectable="true"`. Keys do not change, and there is no
+  selection with `Shift`.
+- The first Tab stop and the initial month come from the earliest chosen date.
+- `select(date)` fires for each accepted activation, whether it adds or removes.
+- The composable and slot types include the array only in this mode, so code for
+  the other modes sees the types it has today.
+- `GhostDatePicker` does not get this mode. Its text field holds one date or two.
+
+There is no limit prop. An application that allows five dates ignores the
+update that adds a sixth and says why.
+
+### Two months side by side {#calendar-two-months}
+
+Two calendars can share one range and one month today. This was checked in
+Chromium while drafting: a range can start in one and end in the other, and arrow
+keys cross from March 31 to April 1 with focus.
+
+```vue
+<GhostCalendar
+  v-model="stay"
+  v-model:visible-month="month"
+  selection-mode="range"
+/>
+<GhostCalendar
+  v-model="stay"
+  :visible-month="month.add({ months: 1 })"
+  selection-mode="range"
+  @update:visible-month="month = $event.subtract({ months: 1 })"
+/>
+```
+
+This becomes the example `calendar/two-months`, with the previous button in the first
+header, the next button in the second, each grid named by its own heading, and
+the padding days hidden so that no date is shown twice. Each grid keeps its own
+Tab stop. Below the width of two grids the second one is not rendered.
+
+### Not now {#calendar-not-now}
+
+- **A prop for several months.** The recipe covers a standalone calendar. Inside
+  the date picker it would double the dialog, and seven 44 px columns already fill
+  a 320 px phone.
+- **Week numbers.** An eighth column does not fit that phone either, countries
+  count weeks differently, and a row header is read out for every week. The
+  extra column waits for an application that needs it.
+- **Grids of months and years** to click through. They need their own keyboard
+  rules and do not beat a native select.
+- **A maximum number of dates.** See above.
+
+### Evidence {#calendar-0-9-0-evidence}
+
+| Invariant                                                                   | Violating example                                                         | Evidence                                                                  |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Every emitted date is a `CalendarDate`                                      | A range starts with a `CalendarDateTime`                                  | Vue, single, range and multiple                                           |
+| The emitted type matches the mode                                           | `shallowRef<CalendarDate \| null>` compiles with `selection-mode="range"` | Strict-template fixture for both packages, with an expected error per row |
+| A grid always has a name                                                    | Selects replace the heading and the grid is read as "grid"                | Vue and axe, also in server markup                                        |
+| A jump lands on a month with an available day and leaves one valid Tab stop | A year with only January to March open shows December with no stop        | Browser: leap day, `minValue` and `maxValue` inside a year                |
+| The selects show the visible month                                          | A refused change leaves "2031" in the select over a 2026 grid             | Vue, controlled parent; browser, after the buttons and `PageDown`         |
+| Choosing a month or year moves no focus and selects nothing                 | Focus jumps into the grid and the next letter does nothing                | Browser, three engines, standalone and in the date picker dialog          |
+| Dates in several months stay chosen                                         | Paging to the next month and choosing a day clears the first              | Browser                                                                   |
+| An unavailable date is never added                                          | `Space` on a disabled day puts it in the array                            | Vue and browser                                                           |
+| The array is new, sorted and without duplicates                             | The supplied array grows, or a date appears twice                         | Vue                                                                       |
+| Single and range calendars behave as before                                 | A single value becomes an array of one                                    | Existing tests, unchanged                                                 |
+| Two calendars show one range                                                | The second calendar starts a new range                                    | Browser, on the example: pointer and keys, both directions, RTL           |
+
+Manual, before `stable`: the selects and multiple dates with NVDA in Firefox and
+VoiceOver in Safari and on iOS.
+
+### Compatibility and release
+
+- Minor for both packages. The two parts, the mode and the type are additive. The
+  parts cost nothing until they are imported, but they count toward the
+  `@ghostvue/vue` total, which is close to its budget.
+- A grid that had no name gets one.
+- `GhostCalendarSelectionMode` gains `'multiple'`. An application that lists every
+  mode in a `Record` or an exhaustive `switch` adds it.
+- `InstanceType<typeof GhostCalendar>` stops resolving for the headless export,
+  as it did for `GhostSlider`. `GhostCalendarExposed` replaces it. The Changeset
+  says so.
+- The two selects take their names from `aria-label`, like the family's buttons,
+  and not from a `messages` prop as the proposed conventions ask of new
+  components. Review when the calendar gets `messages`.
+
+### Choices this approval settles
+
+1. Native selects for month and year.
+2. Two months and week numbers stay out of the component.
+3. Multiple dates exist in the calendar only.

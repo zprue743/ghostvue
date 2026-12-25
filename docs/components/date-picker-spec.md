@@ -63,6 +63,11 @@ unresolvedQuestions: []
 > [field and form error flow amendment](#field-and-form-error-flow-amendment),
 > which takes precedence over the other sections where they differ.
 
+> **Amendment (proposed 2026-12-25, not implemented):** a `commit` function for
+> preset buttons, the calendar's month and year choice, and `v-model` types that
+> follow the mode. See the [amendment](#date-picker-0-9-0-amendment), which also
+> says what stays a recipe and what waits.
+
 > **Anchored-modal interpretation:** GHO-103's "built on Popover" requirement is satisfied by reusing `GhostPopover`'s floating positioning and overlay infrastructure (`useFloating`, portal, dismissable layer) on `GhostDialog`/`GhostDialogContent`, while preserving `GhostPopover`'s existing non-modal public contract.
 
 ## Purpose and user problems
@@ -651,3 +656,159 @@ imperative errors:
   to the field error. Consumers who render slot `errors` beside the field
   should remove that copy to avoid a duplicate. Inside `GhostForm`, rejected or
   uncommitted drafts now block submit. No public API is added or removed.
+
+## Presets, month and year choice and typed models amendment {#date-picker-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25, not approved and not implemented.** Everything above
+> this section describes what ships today. No code for this section lands before
+> a maintainer approves it.
+
+### What is proposed
+
+| Need                                              | Answer                                                          | Cost               |
+| ------------------------------------------------- | --------------------------------------------------------------- | ------------------ |
+| `v-model` types that follow the mode              | [Fix](#date-picker-model-types), types only                     | None at runtime    |
+| Preset buttons such as "Last 7 days"              | [Addition](#date-picker-commit): one slot function, `commit`    | Logic in the root  |
+| Jump to a month or a year                         | The [calendar's new parts](/specs/calendar#calendar-month-year) | None in the picker |
+| A clear button                                    | [Recipe](#date-picker-recipes), with today's API                | Documentation      |
+| Separate day, month and year segments, two months | [Not now](#date-picker-not-now)                                 | None               |
+
+### Model types {#date-picker-model-types}
+
+`update:modelValue` is typed `CalendarDate | GhostDatePickerRange | null` in both
+modes today. As for
+[`GhostSlider`](/specs/slider#narrowed-model-typing-amendment), the emitted type
+follows `selectionMode`:
+
+| `selectionMode`       | Emitted type                   |
+| --------------------- | ------------------------------ |
+| omitted or `'single'` | `CalendarDate \| null`         |
+| `'range'`             | `GhostDatePickerRange \| null` |
+| only known at runtime | The union, as today            |
+
+The type is exported as `GhostDatePickerModelValue<Mode>`. `modelValue`,
+`defaultValue` and the slot's `value` keep the wide type, because a parent can
+still supply a value of the other shape, which the picker reports as a
+`configuration` error. A ref that can hold `null` compiles, and a
+`shallowRef<CalendarDate>` without `null` does not, because clearing the field
+emits `null`.
+
+### `commit` for presets {#date-picker-commit}
+
+**Today** a preset button can only assign the model. Three things go wrong:
+
+- A rejected draft survives when the preset equals the current value. With "1 to 7
+  January" committed and "junk" typed as the start, a button that assigns 1 to 7
+  January leaves "junk" and its error on screen, because the value did not change.
+- A preset that breaks `maxValue` or `validateRange` replaces a valid value and is
+  then marked invalid.
+- An uncontrolled picker cannot have presets.
+
+**Proposed.** The root slot and `useGhostDatePicker` gain
+`commit(value: GhostDatePickerModelValue<Mode>): boolean`.
+
+- It applies the same rules as choosing in the calendar: shape, bounds,
+  `isDateDisabled` for both ends, order and `validateRange`. A range is not
+  sorted: a reversed one is a `range-order` error.
+- **Accepted:** drafts, their errors and a half-chosen range are cleared, the
+  dialog closes if it is open, and `update:modelValue` fires once if the value
+  is different. It returns `true`, also when a controlled parent then refuses.
+- **Rejected:** the committed value, drafts and dialog stay as they are, and it
+  returns `false`. With the dialog open, the reason is shown and announced where a
+  rejected calendar choice is. With it closed, the reason is attached to the
+  field like a rejected draft, until the next edit or commit.
+- `commit(null)` empties the field, as `clear()` does, and also closes the
+  dialog.
+- A `disabled` or `readonly` picker ignores it and returns `false`.
+
+There is no `presets` prop and no list part. Labels, grouping, the layout beside or
+above the calendar, and what "this quarter" means belong to the application.
+
+### Recipes {#date-picker-recipes}
+
+**`date-picker/presets`** puts buttons above the calendar:
+
+```vue
+<GhostDatePicker
+  v-slot="{ commit }"
+  v-model="period"
+  selection-mode="range"
+  :max-value="today"
+>
+  <!-- inputs and trigger -->
+  <GhostDatePickerContent>
+    <div role="group" aria-label="Quick ranges">
+      <GhostButton
+        v-for="preset in presets"
+        :key="preset.label"
+        @click="commit(preset.range())"
+      >
+        {{ preset.label }}
+      </GhostButton>
+    </div>
+    <GhostDatePickerCalendar />
+  </GhostDatePickerContent>
+</GhostDatePicker>
+```
+
+- The example contains Today, Last 7 days, Last 30 days and This quarter. Both ends
+  count, so "Last 7 days" is `today.subtract({ days: 6 })` to `today`. With
+  `maxValue` set to today, "This quarter" ends today.
+- `today` comes from the application, in the time zone it reports in. The picker
+  never reads the clock.
+- When the dialog opens, focus goes to the calendar as today. The buttons come
+  before it in Tab order. They are plain buttons, with no pressed state, because
+  the same days can match two presets.
+
+**A clear button** calls the slot's `clear()`, which exists. Outside the dialog it
+sits after the trigger, is rendered only while there is a value and the picker is
+editable, and moves focus to the input, because it disappears. The guide shows
+it with an accessible name such as "Clear dates".
+
+**`date-picker/birthday`** replaces the header with the month and year selects, sets
+`maxValue` to today and `minValue` to 120 years earlier.
+
+### Not now {#date-picker-not-now}
+
+- **Segments for day, month and year.** They stay a non-goal. The date picker and
+  the proposed [time picker](/specs/time-picker) and
+  [date-time picker](/specs/date-time-picker) are text fields: one Tab stop each,
+  with paste and a phone keyboard. Segments need three stops for each date, six for a range, and their own rules
+  for paste, deletion and screen readers. If the open question in the time picker contract is
+  answered with segments, all three are reviewed together.
+- **Two months in the dialog.** Seven 44 px columns already fill a 320 px phone. A
+  wide page can use the
+  [two-calendar recipe](/specs/calendar#calendar-two-months) without a dialog.
+- **Several single dates.** They have no form in one or two text fields. Use
+  [`GhostCalendar`](/specs/calendar#calendar-multiple).
+- **A `presets` prop.** See above.
+
+### Evidence {#date-picker-0-9-0-evidence}
+
+| Invariant                                                                 | Violating example                                                | Evidence                                                                  |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The emitted type matches the mode                                         | `shallowRef<CalendarDate \| null>` compiles with a range picker  | Strict-template fixture for both packages, with an expected error per row |
+| An accepted preset leaves no draft and no error                           | "junk" stays in the start field after choosing the current value | Vue, equal and different value                                            |
+| A preset cannot commit what the calendar would refuse                     | "Last 30 days" passes a 14-night limit                           | Vue, one case for each rule                                               |
+| A refused preset changes nothing and says why                             | The dialog closes on the old value without a message             | Browser, dialog open and closed, one announcement                         |
+| One preset emits at most once                                             | `null` is emitted before the range                               | Vue                                                                       |
+| A preset during a half-chosen range ends it                               | The next day chosen completes the old range                      | Vue                                                                       |
+| The four presets have the right ends                                      | On March 1, 2028, "Last 7 days" starts on February 23            | Unit tests of the example across a leap day, a year end and a quarter end |
+| Focus returns to the trigger after a preset, and to the input after clear | Focus falls to `body`                                            | Browser, three engines                                                    |
+| Pickers without presets behave as before                                  | A slot or context change breaks them                             | Existing tests, unchanged                                                 |
+
+### Compatibility and release
+
+- Minor for both packages. `commit` and the type are additive. The
+  `GhostDatePicker` and `@ghostvue/vue` budgets are close, so the build measures
+  and raises only what it needs.
+- `InstanceType<typeof GhostDatePicker>` stops resolving for the headless export,
+  as it did for `GhostSlider`. The component exposes no members, so nothing
+  replaces it. The Changeset says so.
+- The "date presets" non-goal then reads: a built-in list of presets.
+
+### Choices this approval settles
+
+1. Presets are the application's own buttons, and `commit` makes them safe.
+2. Date entry stays one text field for each date.
