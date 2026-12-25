@@ -17,12 +17,12 @@ defineOptions({
 // declared keys inside this component. See
 // docs/standards/typescript.md#polymorphic-as.
 const {
+  // No default on purpose: a config provider may decide.
+  as,
   // Vue already casts an absent Boolean prop to `false`, so the lint rule
   // sees these defaults as redundant; they keep the default in the manifest
-  // and docs API table. `as` has none on purpose: a config provider may
-  // decide.
+  // and docs API table.
   /* eslint-disable @typescript-eslint/no-useless-default-assignment */
-  as = undefined,
   disabled = false,
   external = false,
   /* eslint-enable @typescript-eslint/no-useless-default-assignment */
@@ -32,7 +32,7 @@ const {
     // `| GhostLinkElement` keeps `h(Component, props)` and `mount()` working:
     // relating this generic SFC to a non-generic function type can infer a
     // single member of the constraint, which then rejects the props.
-    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents, vue/require-default-prop -- see above
     as?: TTarget | GhostLinkElement | undefined
     disabled?: boolean
     external?: boolean
