@@ -65,7 +65,7 @@ unresolvedQuestions: []
 > size](#line-chart-text-size). Until it ships, those lengths are fixed pixels,
 > so axis labels overlap at 200% text size.
 
-> **Additions (approved 2026-12-25, not implemented):** irregular point spacing,
+> **Additions (approved 2026-12-25, being implemented one at a time):** irregular point spacing,
 > areas and steps, bands and marked points, a legend that hides series, linked
 > charts and image export. See
 > [0.9.0 additions](#line-chart-additions).
@@ -1982,7 +1982,8 @@ The implementation PR adds:
 ## 0.9.0 additions (approved) {#line-chart-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> **Approved by @zprue743 on 2026-12-25, built one at a time;
+> each part below says when it is implemented.** The text merged in
 > [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), with a correction in
 > [PR #1102](https://github.com/zprue743/ghostvue/pull/1102), after an independent review, is accepted as
 > written, with decisions L18 to L24. Where it differs from the [non-goals](#non-goals)
@@ -2084,7 +2085,7 @@ messages of `GhostBarChart` gain the ones that chart uses.
 
 ### Points at irregular dates {#line-chart-additions-position}
 
-`:point-position="(p) => p.start.getTime()"` spaces points by time. Only the
+**Implemented** in 0.9.0. `:point-position="(p) => p.start.getTime()"` spaces points by time. Only the
 drawing changes: points keep their keys, labels, order and arrow keys, so a
 chart of irregular check-ins reads the same in the grid and the table.
 
