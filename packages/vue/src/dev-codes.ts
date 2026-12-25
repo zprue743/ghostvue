@@ -850,6 +850,20 @@ export const ghostCodes = {
       'GhostColorSwatch did not apply the color {color}. It accepts one CSS color or var(--name): ASCII letters, digits, spaces and # % . , / ( ) + - * _, with balanced parentheses and without url(), image() or image-set(). Check that the value is not empty and holds only the color.',
     relatedDocs: './components/color-swatch.md#accepted-colors',
   },
+  GHOST192: {
+    level: 'warn',
+    title: 'GhostRating max is not usable',
+    message:
+      'GhostRating received max="{max}" and uses 5. Pass a whole number from 1 to 10.',
+    relatedDocs: './components/rating.md#number-of-steps',
+  },
+  GHOST193: {
+    level: 'warn',
+    title: 'GhostRating value has no step',
+    message:
+      'GhostRating shows no score for the value {value}, because a person can only choose whole steps from 1 to {max}. To show an average such as 3.5, set readonly, and use a second GhostRating to collect a new score. Pass null when there is no score yet.',
+    relatedDocs: './components/rating.md#show-an-average',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

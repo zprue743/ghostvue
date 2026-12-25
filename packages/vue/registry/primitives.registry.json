@@ -78,7 +78,8 @@
     "navigation-shell",
     "icon",
     "tag",
-    "color-swatch"
+    "color-swatch",
+    "rating"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -422,7 +423,8 @@
     "ghost-navigation-shell.css",
     "ghost-icon.css",
     "ghost-tag.css",
-    "ghost-color-swatch.css"
+    "ghost-color-swatch.css",
+    "ghost-rating.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

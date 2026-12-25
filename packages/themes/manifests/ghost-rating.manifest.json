@@ -1,0 +1,128 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostRating",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around the @ghostvue/vue GhostRating. Draws outlined and solid stars in three sizes, fills them from the inline start, and gives each step a larger target on touch screens.",
+  "summary": "Star rating in three sizes.",
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Size of the marks. Every step is at least 24 by 24 CSS pixels.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "item",
+      "props": [
+        {
+          "name": "value",
+          "type": "number",
+          "description": "The step, from 1 to max."
+        },
+        {
+          "name": "fill",
+          "type": "number",
+          "description": "How much of the mark is filled, from 0 to 1."
+        },
+        {
+          "name": "preview",
+          "type": "boolean",
+          "description": "Whether the marks show the hovered step instead of the score."
+        }
+      ],
+      "description": "The visible mark of one step. Hidden from assistive technology."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root of the inner headless component."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the checked radio, else the first."
+    },
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Blurs the focused radio."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The radiogroup, or the image when read-only."
+      },
+      {
+        "name": "item",
+        "description": "One step: a label around its radio, or a span when read-only."
+      },
+      {
+        "name": "control",
+        "description": "The native radio. Absent when read-only."
+      },
+      {
+        "name": "indicator",
+        "description": "aria-hidden wrapper around the item slot. The theme draws a star in it when it is empty."
+      }
+    ],
+    "states": [
+      {
+        "name": "disabled",
+        "description": "The rating is disabled. Wins over readonly."
+      },
+      {
+        "name": "readonly",
+        "description": "The rating is one image."
+      },
+      {
+        "name": "invalid",
+        "description": "The invalid prop is set."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-rating-fill",
+        "description": "Set on each item: how much of its mark is filled, from 0 to 1."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-preview",
+        "values": [],
+        "description": "On the root while a hovering pointer previews a step."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "radiogroup",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "rating/feedback",
+    "rating/clearable",
+    "rating/average",
+    "rating/custom-mark"
+  ],
+  "spec": {
+    "path": "docs/components/rating-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

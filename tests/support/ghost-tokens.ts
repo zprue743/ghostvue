@@ -33,6 +33,8 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostColorSwatch, and the size an app can set on it.
   '--ghost-color-swatch-color',
   '--ghost-color-swatch-size',
+  // Set inline on each GhostRating item: how much of its mark is filled.
+  '--ghost-rating-fill',
   // Set inline by GhostGantt: day offsets, spans, row counts and connector
   // geometry, plus the app-owned scale and Task column width the Gantt
   // recipe reads with a fallback and never declares.

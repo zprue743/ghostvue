@@ -963,3 +963,19 @@ GhostColorSwatch did not apply the color {color}. It accepts one CSS color or va
 
 Related: [./components/color-swatch.md#accepted-colors](./components/color-swatch.md#accepted-colors)
 
+## GHOST192
+
+**Warning:** GhostRating max is not usable
+
+GhostRating received max="{max}" and uses 5. Pass a whole number from 1 to 10.
+
+Related: [./components/rating.md#number-of-steps](./components/rating.md#number-of-steps)
+
+## GHOST193
+
+**Warning:** GhostRating value has no step
+
+GhostRating shows no score for the value {value}, because a person can only choose whole steps from 1 to {max}. To show an average such as 3.5, set readonly, and use a second GhostRating to collect a new score. Pass null when there is no score yet.
+
+Related: [./components/rating.md#show-an-average](./components/rating.md#show-an-average)
+

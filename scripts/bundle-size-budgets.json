@@ -375,5 +375,8 @@
   "@ghostvue/themes/recipes/tag.css": 1400,
   "@ghostvue/vue:GhostColorSwatch": 700,
   "@ghostvue/themes:GhostColorSwatch": 42500,
-  "@ghostvue/themes/recipes/color-swatch.css": 500
+  "@ghostvue/themes/recipes/color-swatch.css": 500,
+  "@ghostvue/vue:GhostRating": 3000,
+  "@ghostvue/themes:GhostRating": 45100,
+  "@ghostvue/themes/recipes/rating.css": 1200
 }
