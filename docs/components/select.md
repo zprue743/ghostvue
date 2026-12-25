@@ -83,7 +83,10 @@ By default, `GhostSelectValue` joins selected option labels in model order with
 In native forms, `multiple` submits one repeated `FormData` entry per selected
 value (`new FormData(form).getAll(name)`), submits nothing (`[]`) when empty,
 and validates `required` when at least one non-empty value is present. Calling
-`form.reset()` restores a copy of `defaultValue` (or `[]`).
+`form.reset()` restores a copy of `defaultValue` (or `[]`). An empty multiple
+combobox submits one empty string instead, so check
+[what choice controls submit](./form.md#native-form-entries) before you replace
+one with the other.
 
 ### Choosing a multiple-selection control {#one-value-per-select}
 
