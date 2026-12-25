@@ -20,7 +20,7 @@ import {
   type GhostHoverCardTriggerElement,
   type GhostHoverCardTriggerExposed,
 } from './ghost-hover-card'
-import { isNativeLinkHost } from './hover-trigger-host'
+import { isNativeLinkHost, isRenderedLink } from './hover-trigger-host'
 import type { GhostSharedTrigger } from './shared-hover-triggers'
 import { useGhostId } from './use-ghost-id'
 
@@ -219,12 +219,37 @@ function invokeAttrHandler(handler: unknown, event: Event): void {
   }
 }
 
+// Input of the last press on the trigger. Not reactive: only `focusin` reads it.
+let lastPressType = ''
+
+function handlePointerDown(event: PointerEvent): void {
+  lastPressType = event.pointerType
+}
+
+/**
+ * Whether a tap put this focus on a link. The tap already followed the link, so
+ * a card would open over the view the person has just moved to. Keyboard focus
+ * matches `:focus-visible`, however long ago the tap was.
+ */
+function isLinkTapFocus(): boolean {
+  return (
+    (lastPressType === 'touch' || lastPressType === 'pen') &&
+    isRenderedLink(element.value) &&
+    element.value?.matches(':focus-visible') === false
+  )
+}
+
 function handlePointerEnter(event: PointerEvent): void {
   if (disabled) {
     return
   }
   invokeAttrHandler(attrs['onPointerenter'], event)
   if (event.defaultPrevented) {
+    return
+  }
+  // A finger on a link is a tap, not hover, even when it outlasts `openDelay`.
+  // A pen can hover, so it counts like a mouse.
+  if (event.pointerType === 'touch' && isRenderedLink(element.value)) {
     return
   }
   if (shared) {
@@ -252,6 +277,12 @@ function handleFocusIn(event: FocusEvent): void {
   }
   invokeAttrHandler(attrs['onFocusin'], event)
   if (event.defaultPrevented) {
+    return
+  }
+  if (isLinkTapFocus()) {
+    // Focus that came out of the card canceled its close, because the trigger
+    // normally holds the card. This one does not, so report plain leaving.
+    context.notifyContentFocusOut(null)
     return
   }
   if (shared) {
@@ -299,6 +330,7 @@ defineExpose<GhostHoverCardTriggerExposed>({
     v-bind="triggerAttrs"
     @pointerenter="handlePointerEnter"
     @pointerleave="handlePointerLeave"
+    @pointerdown="handlePointerDown"
     @focusin="handleFocusIn"
     @focusout="handleFocusOut"
   >

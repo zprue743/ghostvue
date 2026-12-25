@@ -275,6 +275,22 @@ describe('hover card shared by several triggers', () => {
     })
   })
 
+  it('closes instead of moving to a link that was tapped', async () => {
+    const { updates } = mountCards({
+      cell: (id) => ({ as: 'a', href: `#${id}` }),
+    })
+    await openByFocus('a')
+    cell('b').dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }),
+    )
+    focus(cell('b'), false)
+    await nextTick()
+    expect(shown()).toBe('a')
+    await wait(CLOSE_DELAY + OPEN_DELAY)
+    expect(surface()).toBeNull()
+    expect(updates).toEqual([true, false])
+  })
+
   describe('while open, with the keyboard', () => {
     it('moves at once with focus', async () => {
       const { updates } = mountCards()

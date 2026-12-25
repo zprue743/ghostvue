@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -50,9 +50,12 @@ unresolvedQuestions: []
 
 **Status:** Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
-> **Amendment (approved 2026-12-24, not yet implemented):** several triggers
+> **Amendment (approved 2026-12-24, implemented):** several triggers
 > may share one card, which moves to the active one. See the
 > [Shared card amendment](#shared-card-amendment).
+
+> **Amendment (approved 2026-12-24, implemented):** a tap on a link trigger does not open its
+> card. See the [Link tap amendment](#link-tap-amendment).
 
 ## Purpose and user problems
 
@@ -277,21 +280,17 @@ without auto-moving focus into the card.
   ([non-goals](#non-goals)). The guide documents the pattern instead: keep
   essential content on the page and offer the rest in a popover, as in
   `examples/hover-card/touch.vue`.
-- A tap's pointer enters and leaves at once, which cancels the pending open, so
-  only focus can open the card. Results with the default `openDelay`
+- A tap on a link follows the link and never opens the card
+  ([Link tap amendment](#link-tap-amendment)). On any other trigger the tap's
+  pointer enters and leaves at once, which cancels the pending open, so only
+  focus can open the card. Results with the default `openDelay`
   (`tests/e2e/ghost-hover-card-touch.spec.ts`, Playwright with touch input):
 
   | Trigger                                | Chromium, Firefox and WebKit                                     |
   | -------------------------------------- | ---------------------------------------------------------------- |
   | `button`                               | The tap focuses it and the card opens after `openDelay`.         |
   | `a`, the link loads another page       | The tap follows the link and the page unloads. No card is shown. |
-  | `a`, the link keeps the trigger around | The tap focuses the link and the card opens after `openDelay`.   |
-
-  The last row covers a client-side route whose layout keeps the trigger, and a
-  fragment link with no target on the page. A fragment link with a target moves
-  focus off the trigger, so the card stays closed. When the next
-  page takes longer than `openDelay` to load, the card opens before the current
-  page unloads.
+  | `a`, the link keeps the trigger around | The tap focuses the link. No card is shown.                      |
 
   Playwright's WebKit is not Safari on iOS, which was not tested and may not
   focus a tapped button. The card then stays closed, so a button trigger is not
@@ -339,7 +338,8 @@ without auto-moving focus into the card.
   found by the link role, opens on focus, navigates on `Enter`, still navigates
   when `disabled`, and passes Axe open and closed.
 - **Touch (`tests/e2e/ghost-hover-card-touch.spec.ts`):** taps on button and
-  link triggers in all three engines, and the popover in the touch example.
+  link triggers in all three engines, and the popover in the touch example. The
+  [Link tap amendment](#link-tap-amendment) lists the link cases.
 - **Tab order (`tests/e2e/ghost-hover-card-tab-order.spec.ts`,
   `tests/e2e/ghost-hover-card.spec.ts`):** the
   [Tab order amendment](#tab-order-amendment) tests on the test-only
@@ -653,6 +653,76 @@ adds no listener on `document` or `window` while closed.
 - **Docs:** a guide section with one example of a linked strip, the manifests of
   all three parts, and a minor Changeset for `@ghostvue/vue` and
   `@ghostvue/themes`.
+
+## Link tap amendment {#link-tap-amendment}
+
+> [!NOTE]
+> Approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by
+> @zprue743, after a separate review; recorded in
+> [PR #1033](https://github.com/zprue743/ghostvue/pull/1033). Implemented. It covers `GhostHoverCardTrigger` in
+> `@ghostvue/vue` and `@ghostvue/themes`.
+
+**Problem.** A tap on a link also focuses it, and focus schedules the card. If
+the trigger is still on screen after `openDelay`, the card opens over the view
+the person has just moved to and stays until the next tap. That happens with a
+client-side route whose layout keeps the link, with a fragment link that has no
+target, and with a page that is slow to load. With an `openDelay` shorter than
+the tap itself, the card opens while the finger is still down.
+
+**Decision.** Touch never opens the card from a link trigger. The tap already
+has a job, following the link. A tap on any other trigger opens the card through
+focus, as before: for some people on a touch screen it is the only way to it.
+
+### Contract {#link-tap-contract}
+
+A **link trigger** here is one whose rendered element is an `a` with an `href`.
+That includes the link a component host renders, such as `:as="GhostLink"` or
+`:as="RouterLink"`, because client-side routes use those. It is wider than the
+[native link rule](#link-triggers), which decides roles before anything renders.
+
+| On a link trigger                                                  | Result                                                                                         |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| A finger touches it, for any length of time                        | Does not count as hover.                                                                       |
+| A finger or pen tap focuses it                                     | The focus does not count: the card does not open, and an open card does not stay for it.       |
+| Keyboard focus, also on a link that was tapped before              | Opens the card after `openDelay`, as today.                                                    |
+| A mouse hovers it, or a pen that the device reports while hovering | Opens the card after `openDelay`, as today, and also while a tap's focus is still on the link. |
+| That mouse or pen leaves                                           | The card closes after `closeDelay`. The focus the tap left does not keep it open.              |
+| A key is pressed while a tap's focus is on it                      | Nothing opens. `Enter` follows the link, and `Tab` moves on.                                   |
+| A mouse click focuses it                                           | Unchanged: the focus counts.                                                                   |
+| It already had focus when it was tapped                            | Unchanged: no focus moves, so an open or pending card stays.                                   |
+
+- **Telling a tap from the keyboard.** The focus is a tap's when the last
+  `pointerdown` on the trigger came from touch or a pen and the link does not
+  match `:focus-visible`. `:focus-visible` alone would also stop mouse clicks,
+  and the press alone would stop keyboard focus that comes back later. There is
+  no time limit to tune. An app or browser setting that makes every focus
+  visible keeps today's behavior.
+- **Focus moved by script.** When an app returns focus to a tapped link, for
+  example after closing a dialog, the card stays closed unless the browser shows
+  the focus.
+- **Shared cards.** A tapped link is not [held](#shared-card-active). When the
+  card is open for another trigger, it does not move to the tapped link and
+  closes after `closeDelay`.
+- **Focus inside the card.** A tap on the link while focus is in its open card
+  closes the card after `closeDelay`, since focus has left the card and the
+  link does not hold it.
+- **Listeners.** The trigger's own `pointerenter`, `pointerdown` and `focusin`
+  listeners still run.
+- **Tooltips keep today's behavior.** A tooltip is a short hint that takes no
+  input, and on an icon link the tap's focus is the only thing that shows a
+  touch user its text.
+
+**Compatibility.** No prop, event, type or markup changes. An app that relied on
+a tap or a press-and-hold on a link to show the card loses it, and should use
+the [touch pattern](/components/hover-card#touch). Patch Changeset for
+`@ghostvue/vue`; the themed wrapper follows it with no change of its own.
+
+**Tests.** Unit: touch, pen, mouse and keyboard focus on a native link, a
+component that renders a link and a shared link, a link that already had focus,
+and a tap on a button and on an `a` without an `href`.
+Browser, all three engines: a tap on a native link and on `GhostLink` that keep
+the page, a mouse and the keyboard after a tap, and a button. Chromium: a tap
+that outlasts `openDelay`. Safari on iOS is not tested.
 
 ## Open architectural questions
 
