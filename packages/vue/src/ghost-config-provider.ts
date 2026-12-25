@@ -100,16 +100,18 @@ const configKey: InjectionKey<ResolvedConfig> = Symbol('ghostConfig')
 const noConfig: Readonly<GhostConfigOptions> = {}
 
 /**
- * `own` over `outer`, where an `undefined` member is not set. Returns one of the
- * two unchanged when the other is not set, so a family that a nested provider
- * does not mention keeps its identity and re-renders nothing.
+ * `own` over `outer`, where an `undefined` member is not set and is left out, so
+ * spreading the result over built-in strings keeps them. Returns one of the two
+ * unchanged when it alone decides, so a family that a nested provider does not
+ * mention keeps its identity and re-renders nothing.
  */
 function mergeMembers<T extends object>(
   outer: T | undefined,
   own: T | undefined,
   merge: (outer: unknown, own: unknown) => unknown = (_outer, value) => value,
 ): T | undefined {
-  if (!outer || !own) return own ?? outer
+  if (!own) return outer
+  if (!outer && !Object.values(own).includes(undefined)) return own
   const merged: Partial<Record<string, unknown>> = Object.assign({}, outer)
   for (const [key, value] of Object.entries(own) as [string, unknown][]) {
     if (value !== undefined) merged[key] = merge(merged[key], value)

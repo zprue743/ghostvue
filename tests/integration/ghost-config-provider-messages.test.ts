@@ -316,6 +316,15 @@ describe.each(layers)('messages, %s', (layer, library) => {
     await nextTick()
     expect(read()).toContain(row.fallback)
     expect(read()).not.toContain('From')
+
+    // An unset string from either side alone must not hide the built-in one.
+    provider.value = { messages: { [family]: { [row.member]: undefined } } }
+    await nextTick()
+    expect(read()).toContain(row.fallback)
+    provider.value = {}
+    own.value = { messages: { [row.member]: undefined } }
+    await nextTick()
+    expect(read()).toContain(row.fallback)
   })
 })
 
