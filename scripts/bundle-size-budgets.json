@@ -231,7 +231,7 @@
   "@ghostvue/themes/recipes/command-palette.css": 1500,
   "@ghostvue/themes/recipes/context-menu.css": 1200,
   "@ghostvue/themes/recipes/data-grid.css": 700,
-  "@ghostvue/themes/recipes/data-table.css": 2600,
+  "@ghostvue/themes/recipes/data-table.css": 3100,
   "@ghostvue/themes/recipes/date-picker.css": 1600,
   "@ghostvue/themes/recipes/dialog.css": 1100,
   "@ghostvue/themes/recipes/drawer.css": 1400,

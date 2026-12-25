@@ -1,0 +1,157 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
+
+import {
+  GhostButton,
+  GhostDataTable,
+  GhostDataTablePreset,
+  defineDataTableColumns,
+  type DataTableColumnFilter,
+  type DataTableColumnSort,
+  type DataTableRowId,
+  type GhostDataTablePresetExposed,
+} from '@ghostvue/themes'
+
+/*
+ * `?rows=fixed|measured|off` picks the row mode, and `?size=`, `?variant=`,
+ * `?disabled` and `?long` (long header labels) the look. `off` renders the same
+ * table without virtualization, over fewer rows, to compare against.
+ */
+const query = new URLSearchParams(window.location.search)
+const rows = query.get('rows') ?? 'fixed'
+const long = query.has('long')
+
+interface Invoice {
+  id: string
+  customer: string
+  status: string
+  amount: number
+}
+
+const invoices: Invoice[] = Array.from(
+  { length: rows === 'off' ? 12 : 500 },
+  (_, index) => ({
+    id: `INV-${String(index + 1).padStart(3, '0')}`,
+    customer:
+      index % 2
+        ? 'Northstar Studio'
+        : 'Fieldwork Laboratories and Field Research Company',
+    status: index % 3 ? 'Paid' : 'Open',
+    amount: (index * 7919) % 5000,
+  }),
+)
+
+const helper = defineDataTableColumns<Invoice>()
+const allColumns = [
+  helper.accessorKey('id', { header: 'Invoice' }),
+  helper.accessorKey('customer', {
+    header: long ? 'Customer billing name' : 'Customer',
+  }),
+  helper.accessorKey('status', { header: 'Status' }),
+  helper.accessorKey('amount', { header: 'Amount' }),
+  { id: 'actions', header: 'Actions', enableSorting: false },
+]
+
+const layout = ref<'all' | 'moved'>('all')
+const columns = computed(() =>
+  layout.value === 'all'
+    ? allColumns
+    : allColumns.filter(({ id }) => id !== 'customer').reverse(),
+)
+
+const sorting = ref<DataTableColumnSort[]>([{ id: 'id', desc: false }])
+const columnFilters = ref<DataTableColumnFilter[]>([])
+const preset = useTemplateRef<GhostDataTablePresetExposed>('preset')
+const root = useTemplateRef<HTMLElement>('root')
+const found = ref('')
+
+async function returnTo(rowId: DataTableRowId): Promise<void> {
+  const mounted = preset.value?.scrollToRow(rowId, { align: 'start' })
+  found.value = String(mounted)
+  await nextTick()
+  const target = mounted
+    ? `[data-invoice="${String(rowId)}"]`
+    : '[data-part="viewport"]'
+  root.value?.querySelector<HTMLElement>(target)?.focus()
+}
+
+// The app changes the table while a control in it has focus, as a shortcut or
+// live data would. Buttons would take the focus themselves.
+Object.assign(window, {
+  tableFixture: {
+    sortDescending: () => {
+      sorting.value = [{ id: 'id', desc: true }]
+    },
+    filterStatus: (value: string) => {
+      columnFilters.value = [{ id: 'status', value }]
+    },
+  },
+})
+</script>
+
+<template>
+  <div ref="root" class="fixture">
+    <h1>Data table virtual rows</h1>
+    <button type="button" @click="returnTo('INV-300')">Go to INV-300</button>
+    <button type="button" @click="layout = 'moved'">Move columns</button>
+    <output>{{ found }}</output>
+    <GhostDataTable
+      v-model:sorting="sorting"
+      v-model:column-filters="columnFilters"
+      :data="invoices"
+      :columns="columns"
+      :get-row-id="(row) => row.id"
+      :size="query.get('size') === 'sm' ? 'sm' : 'md'"
+      :variant="query.get('variant') === 'card' ? 'card' : 'plain'"
+      :disabled="query.has('disabled')"
+      :enable-pagination="false"
+      :default-selected-row-ids="['INV-002']"
+      sticky-header
+      enable-row-selection
+      enable-row-expansion
+      aria-label="Invoices"
+    >
+      <GhostDataTablePreset
+        ref="preset"
+        :columns="columns"
+        :virtualization="
+          rows === 'off'
+            ? undefined
+            : {
+                rowHeight: 48,
+                rowHeightMode: rows === 'measured' ? 'measured' : 'fixed',
+                viewportAttrs: { class: 'viewport' },
+              }
+        "
+      >
+        <template #actions="{ rowId }">
+          <GhostButton size="sm" variant="outline" :data-invoice="rowId">
+            Open {{ rowId }}
+          </GhostButton>
+        </template>
+        <template #detail="{ rowId }">
+          <p>Details of {{ rowId }}</p>
+        </template>
+      </GhostDataTablePreset>
+    </GhostDataTable>
+    <button type="button">After the table</button>
+  </div>
+</template>
+
+<style scoped>
+.fixture {
+  inline-size: min(46rem, 100%);
+}
+
+.fixture :deep(.viewport) {
+  block-size: 24rem;
+}
+
+.fixture :deep(th[data-column-id='amount']) {
+  inline-size: 6rem;
+}
+
+.fixture :deep(th[data-column-id='actions']) {
+  inline-size: 8rem;
+}
+</style>

@@ -366,7 +366,10 @@ printed or found by the browser's find in page.
 
 ### Virtualize the preset {#large-data-sets-preset}
 
-<GhostExample id="data-table/virtual-preset-invoices" />
+<GhostExample id="data-table/themed-virtual-invoices" />
+
+Scroll down, open an invoice, then choose **Back to invoices**. The list
+returns to the same place with focus on the invoice you opened.
 
 `GhostDataTablePreset` takes the same settings through its `virtualization`
 prop. The preset wraps only its table in a viewport; the search field,
@@ -394,10 +397,53 @@ viewport its bounded size and class through `viewportAttrs`, which accepts
 </GhostDataTable>
 ```
 
-The row and table CSS rules above still apply. The preset ref exposes
-`scrollToRow`, `scrollToOffset`, `getScrollOffset`, and
-`invalidateTabbableCache`, which call the viewport's members. Use them to
-restore the position when a user comes back to the list:
+#### With a theme {#large-data-sets-preset-themed}
+
+The themed preset takes the same `virtualization` prop and brings the row and
+table CSS, so you set only the height of the viewport:
+
+- **Fixed rows** are exactly `rowHeight` tall in both sizes, with one line of
+  text and an ellipsis when it does not fit. `rowHeight` must be larger than the
+  tallest control in a row: more than 36 px for the selection checkbox (40 px in
+  the `spacious` density), and more than 44 px where touch is the main pointer. A
+  development warning names a row that does not fit.
+- **Measured rows** (`rowHeightMode: 'measured'`) wrap their text and keep the
+  padding of the table's size.
+- **`stickyHeader`** on the root pins the headings inside the viewport and
+  keeps a revealed or focused row below them, also when a heading wraps.
+- **Column widths** are yours. The table layout is fixed, so set a width on the
+  header cell, which carries its column's id. The width stays with the column
+  when it moves. On a phone, give the table a `min-inline-size` and the viewport
+  scrolls sideways:
+
+```css
+.invoices :deep(th[data-column-id='amount']) {
+  inline-size: 7rem;
+}
+.invoices :deep(.invoice-viewport table) {
+  min-inline-size: 40rem;
+}
+```
+
+A table you compose yourself in a `GhostDataTableViewport` keeps its own CSS.
+
+#### Without a theme {#large-data-sets-preset-headless}
+
+<GhostExample id="data-table/virtual-preset-invoices" />
+
+With `@ghostvue/vue` alone, the row and table CSS rules above still apply. For a
+sticky header, the preset sets `--ghost-data-table-header-height` on the
+viewport and keeps it current. Use it as the viewport's
+`scroll-padding-block-start`.
+
+#### Return to a row {#large-data-sets-preset-return}
+
+The ref of the preset, with or without a theme, exposes `scrollToRow`,
+`scrollToOffset`, `getScrollOffset`, and `invalidateTabbableCache`, which call
+the viewport's members. Use them to restore the position when a user comes back
+to the list. The table does not move focus itself: focus your own control in the
+row after `await nextTick()`, or the scroll region when `scrollToRow` returns
+`false` because the row is gone.
 
 - **Fixed rows.** Save `getScrollOffset()` before leaving, for example in the
   router's history state, and call `scrollToOffset(saved)` once the preset
@@ -1000,6 +1046,8 @@ hooks plus these attributes:
 - `data-selected="true"` and `data-expanded="true"` on data rows.
 - `data-detail-row="true"` on detail rows, which keep `data-part="row"`.
 - `data-ghost-data-table` on the table root.
+- `data-column-id` on each data column's header cell in the preset and
+  `GhostDataTableTable`, for a column's width or alignment.
 - `data-part="expand-glyph"` on the preset's `aria-hidden` `▸` / `▾` span
   inside each expand button.
 
@@ -1047,25 +1095,30 @@ and the cell padding.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                | Hook                            | Description                                                                                                                                                                                                                                                                                                                                                                         |
-| ------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GhostDataTablePreset`   | `data-part="header"`            | Toolbar row above the table (`div.ghost-data-table-header`). Renders when the search field or a toolbar layout slot is shown.                                                                                                                                                                                                                                                       |
-| `GhostDataTablePreset`   | `data-part="search"`            | Wraps the search field, or the `#search` slot, inside the header.                                                                                                                                                                                                                                                                                                                   |
-| `GhostDataTablePreset`   | `data-part="toolbar-end"`       | Wraps the `#toolbarEnd` layout slot after the search field.                                                                                                                                                                                                                                                                                                                         |
-| `GhostDataTablePreset`   | `data-part="bulk-actions"`      | Wraps the `#bulkActions` layout slot (`div.ghost-data-table-bulk-actions`) while rows are selected.                                                                                                                                                                                                                                                                                 |
-| `GhostDataTablePreset`   | `data-part="sort-button"`       | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
-| `GhostDataTablePreset`   | `data-part="sort-priority"`     | Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`.                                                                                                                                                                                                                                                             |
-| `GhostDataTablePreset`   | `data-part="expand-button"`     | Native button in each expandable row's leading cell, with `aria-expanded`.                                                                                                                                                                                                                                                                                                          |
-| `GhostDataTablePreset`   | `data-part="expand-glyph"`      | Default `aria-hidden` ▸ / ▾ mark inside the expand button. Replaced by `expand-indicator` when the `#expandIndicator` layout slot is used.                                                                                                                                                                                                                                          |
-| `GhostDataTablePreset`   | `data-part="expand-indicator"`  | `aria-hidden` wrapper of the `#expandIndicator` layout slot inside the expand button; turns a themed table's painted mark off.                                                                                                                                                                                                                                                      |
-| `GhostDataTablePreset`   | `data-part="sort-descriptions"` | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
-| `GhostDataTablePreset`   | `data-part="sort-status"`       | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
-| `GhostDataTablePreset`   | `data-part="selection-status"`  | Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                  |
-| `GhostDataTablePreset`   | `data-part="footer"`            | Wraps the `#footer` layout slot after the table (`div.ghost-data-table-footer`).                                                                                                                                                                                                                                                                                                    |
-| `GhostDataTableTable`    | `data-part="sort-button"`       | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
-| `GhostDataTableViewport` | `data-part="viewport"`          | The scroll container (`role="region"`, `tabindex="0"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`position: relative`, `overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id. |
-| `GhostDataTableViewport` | `data-part="focus-catcher"`     | Zero-size redirect target after the table for Shift+Tab from the control after it. Keep it the last child; give it no size or focus styles.                                                                                                                                                                                                                                         |
-| `GhostDataTableViewport` | `data-virtual-spacer`: `true`   | On the hidden spacer rows that stand in for unmounted rows. Exclude them from row styles such as zebra striping.                                                                                                                                                                                                                                                                    |
+| Component                | Hook                                        | Description                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostDataTablePreset`   | `data-part="header"`                        | Toolbar row above the table (`div.ghost-data-table-header`). Renders when the search field or a toolbar layout slot is shown.                                                                                                                                                                                                                                                       |
+| `GhostDataTablePreset`   | `data-part="search"`                        | Wraps the search field, or the `#search` slot, inside the header.                                                                                                                                                                                                                                                                                                                   |
+| `GhostDataTablePreset`   | `data-part="toolbar-end"`                   | Wraps the `#toolbarEnd` layout slot after the search field.                                                                                                                                                                                                                                                                                                                         |
+| `GhostDataTablePreset`   | `data-part="bulk-actions"`                  | Wraps the `#bulkActions` layout slot (`div.ghost-data-table-bulk-actions`) while rows are selected.                                                                                                                                                                                                                                                                                 |
+| `GhostDataTablePreset`   | `data-part="sort-button"`                   | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
+| `GhostDataTablePreset`   | `data-part="sort-priority"`                 | Decorative (`aria-hidden`) rank badge inside a sort button while more than one column is sorted with `enableMultiSort`.                                                                                                                                                                                                                                                             |
+| `GhostDataTablePreset`   | `data-part="expand-button"`                 | Native button in each expandable row's leading cell, with `aria-expanded`.                                                                                                                                                                                                                                                                                                          |
+| `GhostDataTablePreset`   | `data-part="expand-glyph"`                  | Default `aria-hidden` ▸ / ▾ mark inside the expand button. Replaced by `expand-indicator` when the `#expandIndicator` layout slot is used.                                                                                                                                                                                                                                          |
+| `GhostDataTablePreset`   | `data-part="expand-indicator"`              | `aria-hidden` wrapper of the `#expandIndicator` layout slot inside the expand button; turns a themed table's painted mark off.                                                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`   | `data-part="sort-descriptions"`             | Visually hidden sort descriptions after the table with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                        |
+| `GhostDataTablePreset`   | `data-part="sort-status"`                   | Visually hidden polite live region that announces sort changes with `enableMultiSort`. Not a styling hook for visible UI.                                                                                                                                                                                                                                                           |
+| `GhostDataTablePreset`   | `data-part="selection-status"`              | Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI.                                                                                                                                                                                                                                                                  |
+| `GhostDataTablePreset`   | `data-part="footer"`                        | Wraps the `#footer` layout slot after the table (`div.ghost-data-table-footer`).                                                                                                                                                                                                                                                                                                    |
+| `GhostDataTablePreset`   | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
+| `GhostDataTablePreset`   | `data-row-height-mode`: `fixed`, `measured` | On the viewport the preset renders with `virtualization`: its `rowHeightMode`.                                                                                                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`   | `--ghost-data-table-header-height`          | Set on the preset's viewport after mount and kept current: the measured height of the header row. Use it as the block-start scroll padding of a sticky header.                                                                                                                                                                                                                      |
+| `GhostDataTablePreset`   | `--ghost-data-table-row-height`             | Set on the preset's viewport: `virtualization.rowHeight` in pixels.                                                                                                                                                                                                                                                                                                                 |
+| `GhostDataTableTable`    | `data-part="sort-button"`                   | Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`).                                                                                                                                                                                                                                                                |
+| `GhostDataTableTable`    | `data-column-id` (presence)                 | On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column.                                                                                                                                                                                                                                     |
+| `GhostDataTableViewport` | `data-part="viewport"`                      | The scroll container (`role="region"`, `tabindex="0"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`position: relative`, `overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id. |
+| `GhostDataTableViewport` | `data-part="focus-catcher"`                 | Zero-size redirect target after the table for Shift+Tab from the control after it. Keep it the last child; give it no size or focus styles.                                                                                                                                                                                                                                         |
+| `GhostDataTableViewport` | `data-virtual-spacer`: `true`               | On the hidden spacer rows that stand in for unmounted rows. Exclude them from row styles such as zebra striping.                                                                                                                                                                                                                                                                    |
 
 The components on this page also set `[aria-sort]`, `[aria-expanded]`; you can select on them too.
 
@@ -1269,8 +1322,7 @@ Prop, slot, and event details for each component are in the
 Frozen columns, column resize, and grouping are out of scope.
 Row virtualization is opt-in through
 [`GhostDataTableViewport`](#large-data-sets), the preset's `virtualization`
-prop, and `useGhostDataTableVirtualizer`; the themed `GhostDataTable` does not
-offer it yet. The table records a [query-wide selection](#select-all-matching)
+prop, and `useGhostDataTableVirtualizer`. The table records a [query-wide selection](#select-all-matching)
 but never resolves it to row ids, authorizes it, or runs a bulk action. A per-column multi-sort
 opt-out is deferred. See the
 [specification's non-goals](/specs/data-table#non-goals).

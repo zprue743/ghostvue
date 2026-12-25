@@ -108,7 +108,7 @@ describe.each<Renderer>(['GhostDataTablePreset', 'GhostDataTableTable'])(
   'column layout in %s',
   (renderer) => {
     it('keeps headers and cells in the same order after a move and a hide', async () => {
-      const { api, grid } = mountTable(renderer)
+      const { wrapper, api, grid } = mountTable(renderer)
       expect(grid()).toEqual([
         'Invoice | Customer | Amount',
         'inv-2 | ACME | 100',
@@ -128,6 +128,12 @@ describe.each<Renderer>(['GhostDataTablePreset', 'GhostDataTableTable'])(
         '100 | ACME',
         '300 | Globex',
       ])
+      // CSS sets a column's width by its id, so the id moves with the header.
+      expect(
+        wrapper
+          .findAll('th[data-column-id]')
+          .map((cell) => cell.attributes('data-column-id')),
+      ).toEqual(['amount', 'customer'])
     })
 
     it('emits no table event and stays sorted by a hidden column', async () => {

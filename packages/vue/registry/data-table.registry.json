@@ -103,6 +103,12 @@
       "layer": "themed"
     },
     {
+      "id": "data-table/themed-virtual-invoices",
+      "title": "Scroll thousands of rows with a theme",
+      "description": "A themed preset that mounts only the visible rows of 5,000 invoices, with a sticky header and selection. Opening an invoice and going back restores the scroll position and returns focus to its row.",
+      "layer": "themed"
+    },
+    {
       "id": "data-table/server-invoices-router",
       "title": "Server data with URL state",
       "description": "Server sorting, filtering, and paging synced to the URL: hydrates from the query string, pushes one history entry per committed query, ignores stale responses after Back, and recovers with retry().",

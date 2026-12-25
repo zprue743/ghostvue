@@ -260,7 +260,31 @@
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-data-table-header-height",
+        "description": "Set on the preset's viewport after mount and kept current: the measured height of the header row. Use it as the block-start scroll padding of a sticky header."
+      },
+      {
+        "name": "--ghost-data-table-row-height",
+        "description": "Set on the preset's viewport: `virtualization.rowHeight` in pixels."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column."
+      },
+      {
+        "name": "data-row-height-mode",
+        "values": [
+          "fixed",
+          "measured"
+        ],
+        "description": "On the viewport the preset renders with `virtualization`: its `rowHeightMode`."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",

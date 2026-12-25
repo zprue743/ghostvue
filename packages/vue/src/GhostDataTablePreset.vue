@@ -321,14 +321,47 @@ const viewportBindings = computed(() => {
     ...(settings.tabSearchLimit === undefined
       ? {}
       : { tabSearchLimit: settings.tabSearchLimit }),
+    // Read by a theme's recipe, which sizes fixed rows to `rowHeight`.
+    'data-row-height-mode': settings.rowHeightMode ?? 'fixed',
     // Only `class` and `style`: role, name, tabindex, and listeners stay the
     // viewport's own, even when an untyped object carries more keys.
     ...(extra?.class === undefined ? {} : { class: extra.class }),
-    ...(extra?.style === undefined ? {} : { style: extra.style }),
+    style: [
+      { '--ghost-data-table-row-height': `${String(settings.rowHeight)}px` },
+      extra?.style,
+    ],
   }
 })
 
 const viewport = useTemplateRef<GhostDataTableViewportExposed>('viewport')
+
+/*
+ * Publishes the header row's height on the viewport, so a theme can use it as
+ * the scroll padding of a sticky header. A wrapped label, a density change or a
+ * touch target makes the header taller at any time. Set on the element, not
+ * through a binding, so a scroll in the same tick as the mount already reads it.
+ */
+watch(
+  () => (props.virtualization ? viewport.value?.element : undefined),
+  (element, _previous, onCleanup) => {
+    const row = element?.querySelector(':scope > table > thead > tr')
+    if (!element || !row) return
+    const publish = (): void => {
+      element.style.setProperty(
+        '--ghost-data-table-header-height',
+        `${String(row.getBoundingClientRect().height)}px`,
+      )
+    }
+    publish()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(publish)
+    observer.observe(row)
+    onCleanup(() => {
+      observer.disconnect()
+    })
+  },
+  { flush: 'post' },
+)
 
 /*
  * Scroll members (spec "Renderer and preset changes"). They always exist,
@@ -587,6 +620,7 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
             v-for="header in rendered.headers"
             :key="header.id"
             v-bind="header.headerCellProps"
+            :data-column-id="header.id"
           >
             <button
               v-if="header.canSort"

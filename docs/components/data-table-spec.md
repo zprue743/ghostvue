@@ -103,8 +103,7 @@ approved in chat on 2026-11-23; recorded in
 > virtualization in the themed preset, a column layout helper and `Shift` range
 > selection, all opt-in, are specified in the
 > [Table additions amendment](#table-additions-amendment), which also lists the
-> ideas left on hold. The column layout helper is implemented; the other two are
-> not yet.
+> ideas left on hold. Range selection is not implemented yet; the other two are.
 
 ## Purpose and user problems
 
@@ -3794,9 +3793,10 @@ column documentation gain the rank table.
 ## Table additions amendment (approved) {#table-additions-amendment}
 
 > [!NOTE]
-> **Approved by @zprue743 on 2026-12-25.** The [column layout
-> helper](#column-layout-helper) is implemented; the other two contracts are not
-> yet. The text merged in
+> **Approved by @zprue743 on 2026-12-25.** [Row virtualization in the
+> themed preset](#themed-virtual-preset) and the [column layout
+> helper](#column-layout-helper) are implemented; [range
+> selection](#range-selection) is not yet. The text merged in
 > [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). Each part ships
 > as its own change, and nothing here changes `GhostDataTable` until it does.
 > The approval covers the three contracts below, not the
@@ -3833,21 +3833,21 @@ prototype left out `data-column-id` and the measured header height.
 
 ### Row virtualization in the themed preset {#themed-virtual-preset}
 
-#### Today's behavior {#themed-virtual-preset-today}
+#### Before this contract {#themed-virtual-preset-today}
 
 The headless `GhostDataTablePreset` takes `virtualization`, and its template ref
 has `scrollToRow`, `scrollToOffset`, `getScrollOffset` and
 `invalidateTabbableCache`
 ([virtualization spec](/specs/data-table-virtualization)). The themed preset
-accepts and forwards the same prop, but:
+accepted and forwarded the same prop, but until this contract shipped:
 
-- **Its ref has none of the four members**, so an app cannot return to a row.
-- **It loses the table styles.** The recipe matches the table as a direct child
-  of the preset's wrapper, and the viewport element sits in between. In Chromium
-  the sort buttons fall back to browser buttons, the sort mark is gone, and
-  `stickyHeader` does nothing.
-- **Its rows are 61 px tall** with a selection column whatever `rowHeight` says,
-  which the fixed mode reports as `GHOST060`.
+- **Its ref had none of the four members**, so an app could not return to a row.
+- **It lost the table styles.** The recipe matched the table as a direct child
+  of the preset's wrapper, and the viewport element sat in between. In Chromium
+  the sort buttons fell back to browser buttons, the sort mark was gone, and
+  `stickyHeader` did nothing.
+- **Its rows were 61 px tall** with a selection column whatever `rowHeight` said,
+  which the fixed mode reported as `GHOST060`.
 
 #### Contract {#themed-virtual-preset-contract}
 
