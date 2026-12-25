@@ -10,7 +10,7 @@
     "sidebarLabel": "Date picker"
   },
   "vueBarrel": [
-    "export { default as GhostDatePicker } from './GhostDatePicker.vue'",
+    "export { GhostDatePicker } from './ghost-date-picker-component'",
     "export { default as GhostDatePickerInput } from './GhostDatePickerInput.vue'",
     "export { default as GhostDatePickerTrigger } from './GhostDatePickerTrigger.vue'",
     "export { default as GhostDatePickerContent } from './GhostDatePickerContent.vue'",

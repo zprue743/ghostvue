@@ -10,7 +10,7 @@
     "sidebarLabel": "Calendar"
   },
   "vueBarrel": [
-    "export { default as GhostCalendar } from './GhostCalendar.vue'",
+    "export { GhostCalendar } from './ghost-calendar-component'",
     "export { default as GhostCalendarHeader } from './GhostCalendarHeader.vue'",
     "export { default as GhostCalendarHeading } from './GhostCalendarHeading.vue'",
     "export { default as GhostCalendarPrevButton } from './GhostCalendarPrevButton.vue'",

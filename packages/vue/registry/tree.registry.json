@@ -10,7 +10,7 @@
     "sidebarLabel": "Tree"
   },
   "vueBarrel": [
-    "export { default as GhostTree } from './GhostTree.vue'",
+    "export { GhostTree } from './ghost-tree-component'",
     "export { default as GhostTreeItem } from './GhostTreeItem.vue'",
     "export { default as GhostTreeTrigger } from './GhostTreeTrigger.vue'",
     "export { default as GhostTreeGroup } from './GhostTreeGroup.vue'",
