@@ -666,7 +666,7 @@ export function createComponentTools(
       // Most themed compound parts (`GhostTabsTrigger`) re-export or wrap the
       // headless part without a themed manifest, so their contract is the
       // headless one. Only a name @ghostvue/themes really exports qualifies:
-      // a Vue-only part such as `GhostTableHeaderCell` stays NOT_FOUND there
+      // a Vue-only component such as `GhostPortal` stays NOT_FOUND there
       // instead of implying an import that does not exist.
       const entry = own ?? (exported ? headless : undefined)
       if (entry === undefined) {

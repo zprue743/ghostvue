@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowReactive, shallowRef } from 'vue'
 
-import { GhostForm, type StandardSchemaV1 } from '@ghostvue/vue'
 import {
   CalendarDate,
   GhostButton,
@@ -13,8 +12,10 @@ import {
   GhostFieldControl,
   GhostFieldError,
   GhostFieldLabel,
+  GhostForm,
   type GhostDatePickerRange,
   type GhostDatePickerValue,
+  type StandardSchemaV1,
 } from '@ghostvue/themes'
 
 interface StayValues {

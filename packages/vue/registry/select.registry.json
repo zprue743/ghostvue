@@ -26,6 +26,14 @@
     "export {\n  GhostSelectContent,\n  type GhostSelectContentElement,\n  type GhostSelectContentExposed,\n  type GhostSelectFlipOptions,\n  type GhostSelectOffsetOptions,\n  type GhostSelectPlacement,\n  type GhostSelectShiftOptions,\n  type GhostSelectStrategy,\n} from './ghost-select-content'",
     "export {\n  GhostSelectValue,\n  GhostSelectOption,\n  GhostSelectGroup,\n  GhostSelectLabel,\n  type GhostSelectMessages,\n  useGhostSelect,\n} from '@ghostvue/vue'"
   ],
+  "themes": {
+    "shared": [
+      "GhostSelectValue",
+      "GhostSelectOption",
+      "GhostSelectGroup",
+      "GhostSelectLabel"
+    ]
+  },
   "examples": [
     {
       "id": "select/billing-preferences",

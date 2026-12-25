@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowReactive, useTemplateRef } from 'vue'
 
-import { useGhostForm, type StandardSchemaV1 } from '@ghostvue/vue'
 import {
   GhostButton,
   GhostCard,
@@ -18,7 +17,9 @@ import {
   GhostRadioGroup,
   GhostRadioGroupItem,
   GhostStepper,
+  useGhostForm,
   type CalendarDate,
+  type StandardSchemaV1,
 } from '@ghostvue/themes'
 
 interface Booking {

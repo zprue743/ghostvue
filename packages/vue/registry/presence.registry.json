@@ -14,6 +14,9 @@
     "export { useGhostPresence } from './use-ghost-presence'",
     "export type {\n  GhostPresenceDataState,\n  GhostPresencePhase,\n  GhostPresenceProps,\n  GhostPresenceSlotProps,\n  UseGhostPresenceOptions,\n  UseGhostPresenceReturn,\n} from './ghost-presence'"
   ],
+  "themes": {
+    "headlessOnlyReason": "A tool for building components: it times mounting and unmounting and has nothing to style."
+  },
   "examples": [
     {
       "id": "presence/basic",

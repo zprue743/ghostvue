@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { GhostIcon, GhostTable } from '@ghostvue/themes'
 import {
+  GhostIcon,
+  GhostTable,
   GhostTableBody,
   GhostTableCaption,
   GhostTableCell,
   GhostTableHead,
   GhostTableHeaderCell,
   GhostTableRow,
-} from '@ghostvue/vue'
+} from '@ghostvue/themes'
 
 const passed = 'M5 12.5 10 17.5 19 7'
 const failed = 'M6 6l12 12M18 6 6 18'

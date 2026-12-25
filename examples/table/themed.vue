@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { GhostTable } from '@ghostvue/themes'
 import {
+  GhostTable,
   GhostTableBody,
   GhostTableCaption,
   GhostTableCell,
@@ -8,7 +8,7 @@ import {
   GhostTableHead,
   GhostTableHeaderCell,
   GhostTableRow,
-} from '@ghostvue/vue'
+} from '@ghostvue/themes'
 
 // Deterministic local data; totals are derived so the footer always agrees.
 const seats = [

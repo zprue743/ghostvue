@@ -5,6 +5,7 @@ components:
   - GhostForm
 packages:
   - '@ghostvue/vue'
+  - '@ghostvue/themes'
 specStatus: approved
 approval:
   evidence: 'zprue743 signed off on the GhostForm proposal (F1-F5 as proposed) at eda553c2c6b6a0a098db1c5aafff8a9893848719, recorded by zprue743 on PR #487 (2026-11-28), with follow-up spec revisions for submit-lock preservation and native-reset suppression. zprue743 approved the amendment (errors that stay with their field and row, validateFields, optional schema) on 2026-12-25 as written in PR #1109: https://github.com/zprue743/ghostvue/pull/1109. Design approval only; not merge approval of any implementation.'
@@ -1504,6 +1505,9 @@ decisions for `#420`:
      pass-through or with an optional default vertical field-stack gap) so
      themed consumers can import `GhostForm` from `@ghostvue/themes` alongside
      `GhostField` and `GhostInput`.
+   - **Replaced in 0.9.0:** `@ghostvue/themes` exports the same `GhostForm` and
+     `useGhostForm`, without a wrapper or a gap, as approved in
+     [what `@ghostvue/themes` exports](../plans/themed-exports.md#added).
 
 ## Errors, steps and forms without a schema (approved) {#form-behavior-amendment}
 

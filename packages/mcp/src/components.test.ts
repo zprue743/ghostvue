@@ -51,7 +51,7 @@ interface FixtureExports {
 
 /**
  * The fixture packages export every fixture manifest name. `GhostSelectValue`
- * and `GhostLegacyPicker` are Vue-only, like `GhostTableHeaderCell` in the
+ * and `GhostLegacyPicker` are Vue-only, like `GhostPortal` in the
  * real packages.
  */
 const fixtureExports: FixtureExports = {

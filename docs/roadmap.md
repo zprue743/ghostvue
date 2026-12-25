@@ -439,6 +439,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 
 `@ghostvue/themes` (`packages/themes/src/index.ts`) value exports:
 `CalendarDate`,
+`dataTableSpacerKeys`,
 `defineDataTableColumns`,
 `flagshipThemes`,
 `getDataTableHeaderCellProps`,
@@ -510,6 +511,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostDataTable`,
 `GhostDataTablePreset`,
 `GhostDataTableTable`,
+`GhostDataTableViewport`,
 `GhostDatePicker`,
 `GhostDatePickerCalendar`,
 `GhostDatePickerContent`,
@@ -552,6 +554,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostFileUploadItemRemove`,
 `GhostFileUploadList`,
 `GhostFileUploadTrigger`,
+`GhostForm`,
 `GhostHoverCard`,
 `GhostHoverCardContent`,
 `GhostHoverCardTrigger`,
@@ -614,6 +617,13 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostSubmenuTrigger`,
 `GhostSwitch`,
 `GhostTable`,
+`GhostTableBody`,
+`GhostTableCaption`,
+`GhostTableCell`,
+`GhostTableFoot`,
+`GhostTableHead`,
+`GhostTableHeaderCell`,
+`GhostTableRow`,
 `GhostTabs`,
 `GhostTabsContent`,
 `GhostTabsList`,
@@ -635,6 +645,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostToolbar`,
 `GhostTooltip`,
 `GhostTooltipContent`,
+`GhostTooltipProvider`,
 `GhostTooltipTrigger`,
 `GhostTree`,
 `GhostTreeGroup`,
@@ -653,6 +664,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `useGhostDataTable`,
 `useGhostDataTableServerRequest`,
 `useGhostFileUpload`,
+`useGhostForm`,
 `useGhostSelect`,
 `useGhostToast`.
 It reuses the themed component names from `@ghostvue/vue` but does not export headless-only symbols (`GhostPortal`, `GhostVisuallyHidden`, shared composables such as `useGhostId` / `useControllableState` / `useFocusScope` / `useRovingFocus` / `useDismissableLayer` / `useFloating`, `getPaginationRange`, component `useGhost*` composables, or tooltip helpers `ghostTooltipContextKey` / `mergeTooltipDescribedBy` / `resolveTooltipHtmlElement`). Type-only themed prop aliases ship alongside those values.
