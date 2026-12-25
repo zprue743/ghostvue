@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { createApp, ref } from 'vue'
+import { createApp, ref, type Component } from 'vue'
 
 import {
   GhostCalendar,
   GhostConfigProvider,
   GhostDialogContent,
+  GhostLink,
   provideGhostConfig,
   useGhostConfig,
   type GhostConfigOptions,
   type GhostConfigProviderProps,
+  type GhostLinkResolver,
 } from '../src'
 
 import { markUsed } from './mark-used'
@@ -26,6 +28,13 @@ provideGhostConfig({ size: 'sm' })
 // @ts-expect-error `auto` is an attribute value, not a direction
 provideGhostConfig({ dir: 'auto' })
 
+declare const RouterLink: Component
+const resolveLink: GhostLinkResolver = (href) =>
+  href.startsWith('/') ? { as: RouterLink, to: href } : undefined
+provideGhostConfig({ resolveLink })
+// @ts-expect-error a resolver must say what to render
+provideGhostConfig({ resolveLink: (href) => ({ to: href }) })
+
 const config = useGhostConfig()
 const locale: string | undefined = config.value.locale
 // @ts-expect-error the merged options are read-only
@@ -39,5 +48,6 @@ markUsed(locale)
     <!-- Unset can be written out, for a wrapper that forwards its own prop. -->
     <GhostCalendar :locale="undefined" />
     <GhostDialogContent :portal-to="undefined" />
+    <GhostLink :as="undefined" href="/settings">Settings</GhostLink>
   </GhostConfigProvider>
 </template>

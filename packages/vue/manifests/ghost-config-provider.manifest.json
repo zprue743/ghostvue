@@ -27,6 +27,13 @@
       "required": false,
       "description": "Where overlays teleport: a CSS selector, an element, or `null` to render\nthem inline.",
       "deprecated": false
+    },
+    {
+      "name": "resolveLink",
+      "type": "GhostLinkResolver",
+      "required": false,
+      "description": "Renders plain `GhostLink`s through the application's router. A link with its\nown `as` keeps it.",
+      "deprecated": false
     }
   ],
   "models": [],

@@ -121,7 +121,7 @@
   "@ghostvue/vue:GhostInput": 1700,
   "@ghostvue/vue:GhostInteractiveSurface": 1700,
   "@ghostvue/vue:GhostKbd": 1500,
-  "@ghostvue/vue:GhostLink": 2000,
+  "@ghostvue/vue:GhostLink": 2200,
   "@ghostvue/vue:GhostListbox": 5500,
   "@ghostvue/vue:GhostListboxGroup": 1200,
   "@ghostvue/vue:GhostListboxLabel": 800,

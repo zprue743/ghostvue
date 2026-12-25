@@ -12,7 +12,20 @@ import {
   type Ref,
 } from 'vue'
 
+import type { GhostLinkElement } from './ghost-link'
 import type { GhostPortalTarget } from './ghost-portal'
+
+/**
+ * Turns the `href` of a {@link GhostLink} into the application's router link: the
+ * component to render as `as`, and its props. `undefined` keeps the plain
+ * anchor. Called during render, so it must be fast and change no state.
+ *
+ * GhostVue passes every plain same-tab `href`, including addresses of other
+ * sites. The application decides which ones its router owns.
+ */
+export type GhostLinkResolver = (
+  href: string,
+) => { as: GhostLinkElement; [prop: string]: unknown } | undefined
 
 /**
  * Defaults a {@link GhostConfigProvider} states for the components below it. A
@@ -33,6 +46,11 @@ export interface GhostConfigOptions {
    * them inline.
    */
   portalTo?: GhostPortalTarget | undefined
+  /**
+   * Renders plain `GhostLink`s through the application's router. A link with its
+   * own `as` keeps it.
+   */
+  resolveLink?: GhostLinkResolver | undefined
 }
 
 /** Props for the {@link GhostConfigProvider} component. */
@@ -53,6 +71,7 @@ function mergeConfig(
     dir: own.dir ?? outer.dir,
     // `null` is a value here: it renders overlays inline.
     portalTo: own.portalTo === undefined ? outer.portalTo : own.portalTo,
+    resolveLink: own.resolveLink ?? outer.resolveLink,
   }
 }
 
