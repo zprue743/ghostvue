@@ -1,6 +1,6 @@
 {
+  "@ghostvue/core/query": 6900,
   "@ghostvue/shared": 100,
-  "@ghostvue/core": 100,
   "@ghostvue/vue": 260600,
   "@ghostvue/vue/resolver": 1300,
   "@ghostvue/vue:GhostAccordion": 1800,

@@ -153,11 +153,7 @@ importers:
         specifier: 22.20.1
         version: 22.20.1
 
-  packages/core:
-    dependencies:
-      '@ghostvue/shared':
-        specifier: workspace:*
-        version: link:../shared
+  packages/core: {}
 
   packages/eslint-plugin:
     devDependencies:
@@ -231,6 +227,9 @@ importers:
       '@floating-ui/dom':
         specifier: ^1.8.0
         version: 1.8.0
+      '@ghostvue/core':
+        specifier: workspace:^
+        version: link:../core
       '@internationalized/date':
         specifier: ^3.12.4
         version: 3.12.4

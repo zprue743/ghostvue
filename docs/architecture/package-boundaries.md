@@ -3,10 +3,12 @@
 Allowed production dependency direction is:
 
 ```text
-shared <- core <- vue <- themes (optional; may depend on vue)
-            ^
-            |
-          mcp (optional Node-only tooling; ADR 0015)
+core <- vue <- themes (optional; may depend on vue)
+  ^
+  |
+ mcp (optional Node-only tooling, build time only; ADR 0015)
+
+shared (internal and empty; vue may depend on it)
 
 nuxt (optional integration) -> vue (peer), themes (optional peer)
 
@@ -15,12 +17,14 @@ cli (Node-only command `ghostvue`; no edge in either direction)
 
 `mcp` may depend on `core` only among `@ghostvue/*` packages. It does not import
 `vue`, `themes`, or `shared` at runtime; bundled assets supply manifest, example,
-docs, and token snapshots. Because `core` is internal and never published, that
-edge is build-time only: the schema is copied into the bundle, and `mcp` must
-not list `core` in a production dependency group.
+docs, and token snapshots. The edge to `core` is build-time only: the schema is
+copied into the bundle, and `mcp` does not list `core` in a production
+dependency group.
 
 - `shared` has no internal production dependency.
-- `core` may depend on `shared`.
+- `core` depends on no GhostVue package and never on Vue, not even for a type
+  or a test. The one npm package it may use is `@internationalized/date`. See
+  [the published engine](#published-engine).
 - `vue` may depend on `core` and `shared`. `vue` must never depend on
   `themes`.
 - `themes` is optional. Headless packages must not require it. It **may**
@@ -71,9 +75,9 @@ host styled twins.
 
 `scripts/workspace-packages.mjs` is the executable catalog of package
 responsibilities and allowed internal dependencies. Its `publishable` flag
-marks the npm release train (`vue`, `themes`, `nuxt`, `eslint-plugin`, `mcp`);
-`core` and `shared` are internal, never released, `cli` waits for its first
-publication, and no publishable package may list any of them in a production
+marks the npm release train (`core`, `vue`, `themes`, `nuxt`, `eslint-plugin`,
+`mcp`); `shared` is internal, never released, `cli` waits for its first
+publication, and no publishable package may list either of them in a production
 dependency group (see [releases](../contributing/releases.md#publication-status)). Manifest edges and
 source-level import boundaries (layering, no circular imports, no cross-package
 relative imports, and no direct imports from `dist`) are enforced by
@@ -84,12 +88,27 @@ rules (core-to-Vue layering, cross-package relative imports, and `mcp-no-vue`)
 and the real checker CLI, including manifest validation (`@ghostvue/mcp`
 forbidden dependencies among them) and fixture/build-output exclusions.
 
-### Planned: a published engine {#published-engine}
+### The published engine {#published-engine}
 
-[ADR 0016](../adr/0016-vue-free-engine.md) is accepted: `core` will be
-published as the Vue-free engine, and `vue` will depend on it. It is not built
-yet, so the graph above still applies. Until then the import check has a known
-gap: it does not reject `vue` itself inside `core`.
+`core` holds the pure functions that a server needs to give the same answer as
+a component ([ADR 0016](../adr/0016-vue-free-engine.md)). A function lives there
+when it takes plain data, returns plain data, and uses no Vue, DOM, timer,
+network or stored state. The current time, time zone and locale are required
+arguments.
+
+- Each engine is one entry point, such as `@ghostvue/core/query`, from
+  `packages/core/src/query.ts`. There is no root entry.
+- An engine is moved out of `vue` with its unit tests, never copied. `vue`
+  imports it by package name, and its own export list does not change.
+- Relative imports in `packages/core` end in `.js`, because Node loads the
+  built files directly.
+- In the workspace, `@ghostvue/core/*` resolves to `packages/core/src/*.ts`, so
+  tests and type checks need no build. A new engine needs no new alias.
+- `pnpm boundaries` rejects Vue in the source, including `import type`, and in
+  every dependency group. The package compiles without the DOM library.
+- `pnpm consumer:packed` installs the packed files alone on the lowest supported
+  Node version, imports every entry point, and compares the answers with
+  `@ghostvue/vue`.
 
 ## Adding a package
 

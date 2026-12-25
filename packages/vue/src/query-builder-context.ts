@@ -19,14 +19,15 @@ import type {
   GhostQueryValueControlProps,
 } from './ghost-query-builder'
 import { parseIsoDate } from './date-picker-value'
-import { isQueryPeriod, QUERY_PERIODS } from './query-builder-period'
 import {
   describeQueryValue,
   isQueryListOperator,
+  isQueryPeriod,
+  QUERY_PERIODS,
   queryDataEqual,
   queryOperatorText,
   type QuerySchema,
-} from './query-builder-model'
+} from '@ghostvue/core/query'
 
 /*
  * Internal wiring between GhostQueryBuilder and its private group, rule and

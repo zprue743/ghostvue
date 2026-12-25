@@ -131,6 +131,10 @@ export default {
           replacement: packageSrc('themes/src/index.ts'),
         },
         { find: '@ghostvue/vue', replacement: packageSrc('vue/src/index.ts') },
+        {
+          find: /^@ghostvue\/core\/([\w-]+)$/,
+          replacement: packageSrc('core/src/$1.ts'),
+        },
       ],
     },
   },

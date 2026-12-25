@@ -44,6 +44,12 @@ export default defineConfig({
     // Vue package to source instead of a possibly missing dist bundle. Keep
     // tsconfig.app.json `paths` in sync with this alias.
     alias: [
+      {
+        find: /^@ghostvue\/core\/([\w-]+)$/,
+        replacement: fileURLToPath(
+          new URL('../../packages/core/src/$1.ts', import.meta.url),
+        ),
+      },
       // Opt-in recipes (`@ghostvue/themes/recipes/gantt.css`) resolve to
       // their `src/ghost-<slug>.css` source, as copy-css.mjs publishes them.
       {

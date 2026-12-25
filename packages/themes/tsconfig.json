@@ -5,6 +5,7 @@
     "jsx": "preserve",
     "types": ["vite/client"],
     "paths": {
+      "@ghostvue/core/*": ["../core/src/*.ts"],
       "@ghostvue/vue": ["../vue/src/index.ts"]
     }
   },
@@ -15,9 +16,10 @@
     "type-tests/**/*.vue",
     "src/fixtures/**/*.vue",
     "src/.registries/**/*.ts",
+    "../core/src/**/*.ts",
     "../vue/src/**/*.ts",
     "../vue/src/**/*.vue",
     "../vue/src/.registries/**/*.ts"
   ],
-  "exclude": ["../vue/src/**/*.test.ts"]
+  "exclude": ["../core/src/**/*.test.ts", "../vue/src/**/*.test.ts"]
 }

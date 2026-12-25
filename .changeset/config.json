@@ -4,6 +4,7 @@
   "commit": false,
   "fixed": [
     [
+      "@ghostvue/core",
       "@ghostvue/vue",
       "@ghostvue/themes",
       "@ghostvue/nuxt",

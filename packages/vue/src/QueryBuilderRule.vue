@@ -22,7 +22,7 @@ import {
 import {
   isOfferedQueryField,
   isValuelessQueryOperator,
-} from './query-builder-model'
+} from '@ghostvue/core/query'
 
 /*
  * One condition of GhostQueryBuilder: a `role="group"` named "Condition N"

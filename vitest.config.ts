@@ -36,6 +36,12 @@ export default defineConfig({
     // Package exports point at dist, which `pnpm test` does not build.
     alias: [
       {
+        find: /^@ghostvue\/core\/([\w-]+)$/,
+        replacement: fileURLToPath(
+          new URL('./packages/core/src/$1.ts', import.meta.url),
+        ),
+      },
+      {
         find: '@ghostvue/vue',
         replacement: fileURLToPath(
           new URL('./packages/vue/src/index.ts', import.meta.url),

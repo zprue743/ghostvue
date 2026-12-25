@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import type { GhostQueryField } from './ghost-query-builder'
+import type { GhostQueryField } from './query-builder.js'
 import {
   analyzeQueryFields,
   defineQueryFields,
   validateQueryExpression,
-} from './query-builder-model'
+} from './query-builder-model.js'
+
+// Node and browsers have it, but this package compiles without either.
+declare const structuredClone: <T>(value: T) => T
 
 /*
  * Framework-neutral model tests (docs/components/query-builder-spec.md

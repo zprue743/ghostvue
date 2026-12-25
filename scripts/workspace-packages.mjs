@@ -5,7 +5,8 @@
  * this list instead of restating the graph. Allowed edges match `docs/architecture/package-boundaries.md`.
  *
  * `publishable` separates the packages on the npm release train (GHO-217:
- * `0.1.0` of vue, themes, nuxt, eslint-plugin, and mcp) from internal packages
+ * `0.1.0` of vue, themes, nuxt, eslint-plugin, and mcp; core since `0.9.0`,
+ * ADR 0016) from internal packages
  * that stay `"private": true` and are never released. Boundary
  * checks cover every entry; release tooling (`release-dry-run.mjs`,
  * `check-export-integrity.mjs`, packed consumer smoke tests) reads only
@@ -26,10 +27,14 @@ export const workspacePackages = [
   },
   {
     directory: 'core',
-    publishable: false,
+    publishable: true,
     name: '@ghostvue/core',
-    responsibility: 'Framework-independent behavior and contracts.',
-    allowedDependencies: ['@ghostvue/shared'],
+    responsibility:
+      'Vue-free engine: pure functions and types that servers and `vue` share.',
+    allowedDependencies: [],
+    // A server installs this package alone (ADR 0016), so Vue is rejected in
+    // every dependency group, as for `mcp` below.
+    forbiddenDependencies: ['vue', '@ghostvue/vue', '@ghostvue/themes'],
   },
   {
     directory: 'vue',

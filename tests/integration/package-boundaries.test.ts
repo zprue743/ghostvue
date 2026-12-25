@@ -61,6 +61,17 @@ describe('source import boundaries', () => {
     })
     // Real package links preserve npm import classification; aliases count as
     // local imports and would trigger the cross-package relative-import rule.
+    // The one npm package an engine may import (ADR 0016).
+    const date = resolve(workspace, 'node_modules/@internationalized/date')
+    await mkdir(date, { recursive: true })
+    await writeFile(
+      resolve(date, 'package.json'),
+      JSON.stringify({ type: 'module', main: './index.js' }),
+    )
+    await writeFile(
+      resolve(date, 'index.js'),
+      'export const parseDate = String\n',
+    )
     for (const name of ['shared', 'vue']) {
       await symlink(
         resolve(workspace, 'packages', name),
@@ -75,16 +86,16 @@ describe('source import boundaries', () => {
   })
 
   it.each([
-    ['bad-layering', 'packages/vue/src/index.js', 'core-no-vue-or-themes'],
+    ['bad-layering', 'packages/vue/src/index.js', ['core-no-vue-or-themes']],
     [
       'bad-relative',
       'packages/shared/src/index.js',
-      'no-cross-package-relative-src',
+      ['core-no-vue-or-themes', 'no-cross-package-relative-src'],
     ],
-    ['good', 'packages/shared/src/index.js', undefined],
+    ['good', 'node_modules/@internationalized/date/index.js', []],
   ])(
     'checks the %s fixture with production rules',
-    async (fixture, target, rule) => {
+    async (fixture, target, rules) => {
       const entry = 'packages/core/src/index.js'
       await cp(
         resolve(fixtureRoot, `cases/${fixture}.js`),
@@ -116,31 +127,55 @@ describe('source import boundaries', () => {
         }),
       )
       expect(output.summary.violations).toEqual(
-        rule
-          ? [
-              expect.objectContaining({
-                from: entry,
-                to: target,
-                rule: { name: rule, severity: 'error' },
-              }),
-            ]
-          : [],
+        rules.map((name): unknown =>
+          expect.objectContaining({
+            from: entry,
+            to: target,
+            rule: { name, severity: 'error' },
+          }),
+        ),
       )
 
       const check = execFileAsync(process.execPath, [checker, workspace])
-      if (rule) {
+      if (rules.length > 0)
         await expect(check).rejects.toHaveProperty('code', 1)
+      for (const rule of rules) {
         await expect(check).rejects.toHaveProperty(
           'stderr',
           expect.stringContaining(`[${rule}] ${entry} -> ${target}`),
         )
-      } else {
+      }
+      if (rules.length === 0) {
         const { stdout, stderr } = await check
         expect(stderr).toBe('')
         expect(stdout).toContain(
           'Package and source import boundaries are valid',
         )
       }
+    },
+    20_000,
+  )
+
+  it.each([
+    ["import { ref } from 'vue'", 'vue'],
+    ["import type { Ref } from 'vue'", 'vue'],
+    ["import { shared } from '@ghostvue/shared'", 'packages/shared'],
+  ])(
+    'rejects `%s` in the engine',
+    async (statement, target) => {
+      const entry = 'packages/core/src/index.ts'
+      await writeFile(
+        resolve(workspace, entry),
+        `${statement}\nexport const engine = true\n`,
+      )
+      const check = execFileAsync(process.execPath, [checker, workspace])
+      await expect(check).rejects.toHaveProperty('code', 1)
+      await expect(check).rejects.toHaveProperty(
+        'stderr',
+        expect.stringMatching(
+          new RegExp(`\\[core-no-vue-or-themes\\] ${entry} -> .*${target}`),
+        ),
+      )
     },
     20_000,
   )
@@ -258,6 +293,33 @@ describe('source import boundaries', () => {
       expect.stringContaining('@ghostvue/core may not depend on @ghostvue/vue'),
     )
   }, 20_000)
+
+  it.each([
+    ['dependencies', 'vue'],
+    ['peerDependencies', 'vue'],
+    ['devDependencies', '@ghostvue/vue'],
+  ])(
+    'rejects %s on %s for @ghostvue/core through the real checker',
+    async (group, dependency) => {
+      await writeFile(
+        resolve(workspace, 'packages/core/package.json'),
+        JSON.stringify({
+          name: '@ghostvue/core',
+          private: true,
+          type: 'module',
+          [group]: { [dependency]: '*' },
+        }),
+      )
+      const check = execFileAsync(process.execPath, [checker, workspace])
+      await expect(check).rejects.toHaveProperty(
+        'stderr',
+        expect.stringContaining(
+          `@ghostvue/core must not declare forbidden dependency ${dependency}`,
+        ),
+      )
+    },
+    20_000,
+  )
 
   // GHO-17 plan §6: the Node-only MCP server must never pull in a Vue
   // runtime, including the external `vue` package that the @ghostvue/*

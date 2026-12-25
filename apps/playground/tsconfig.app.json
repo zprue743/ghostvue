@@ -8,6 +8,7 @@
     "types": [],
     // Match vite.config.ts: playground typecheck runs before dist types exist.
     "paths": {
+      "@ghostvue/core/*": ["../../packages/core/src/*.ts"],
       "@ghostvue/themes": ["../../packages/themes/src/index.ts"],
       "@ghostvue/vue": ["../../packages/vue/src/index.ts"]
     }
@@ -20,6 +21,7 @@
     "../../examples/**/*.vue",
     "../../examples/**/*.d.ts",
     "../../examples/.registries/**/*.ts",
+    "../../packages/core/src/**/*.ts",
     "../../packages/vue/src/**/*.ts",
     "../../packages/vue/src/**/*.vue",
     "../../packages/vue/src/.registries/**/*.ts",
@@ -29,6 +31,7 @@
     "../../packages/themes/src/.registries/**/*.ts"
   ],
   "exclude": [
+    "../../packages/core/src/**/*.test.ts",
     "../../packages/vue/src/**/*.test.ts",
     "../../packages/themes/src/**/*.test.ts"
   ]

@@ -17,7 +17,7 @@ import type {
   GhostQueryBuilderExposed,
   GhostQueryField,
 } from './ghost-query-builder'
-import { defineQueryFields } from './query-builder-model'
+import { defineQueryFields } from '@ghostvue/core/query'
 
 /*
  * The built-in choice, yes/no, number and date value editors
