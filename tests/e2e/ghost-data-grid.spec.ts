@@ -1078,6 +1078,42 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     },
   )
 
+  test(
+    'dialog: Tab from the last stop and Shift+Tab from the first propose the draft once',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const { requests } = await openReference(page, playgroundUrl)
+      await page.getByTestId('data-grid-dialog-trigger').click()
+      const dialog = page.getByRole('dialog', { name: 'Dialog estimates' })
+      const close = dialog.getByRole('button', { name: 'Close' })
+      const editor = dialog.getByRole('textbox')
+      const estimate = gridCell(dialog.getByRole('grid'), 'Build', 'Estimate')
+
+      await estimate.dblclick()
+      await expect(editor).toBeFocused()
+      await page.keyboard.type('8')
+      await page.keyboard.press('Shift+Tab')
+      await expect(close).toBeFocused()
+      await expect(editor).toHaveCount(0)
+      await expect(requests).toHaveText(/^\[[^[\]]*"draftText":"8"\}\]$/)
+
+      // With Close first, the grid is the dialog's last stop.
+      await dialog.evaluate((element) => {
+        const button = element.querySelector('button')
+        if (button) element.prepend(button)
+      })
+      await estimate.dblclick()
+      await expect(editor).toBeFocused()
+      await page.keyboard.type('9')
+      await page.keyboard.press('Tab')
+      await expect(close).toBeFocused()
+      await expect(editor).toHaveCount(0)
+      await expect(requests).toHaveText(
+        /^\[[^[\]]*"draftText":"8"\},[^[\]]*"draftText":"9"\}\]$/,
+      )
+    },
+  )
+
   test('Escape in the editor leaves an enclosing dialog open; Escape in navigation closes it', async ({
     page,
     playgroundUrl,

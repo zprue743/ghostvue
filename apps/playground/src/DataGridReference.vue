@@ -261,6 +261,7 @@ const dialogTasks = ref<Task[]>(initialTasks())
           :data="dialogTasks"
           :columns="baseColumns()"
           :get-row-id="(task) => task.id"
+          @edit-request="onEditRequest"
         >
           <template #empty>No tasks.</template>
         </GhostDataGrid>

@@ -351,7 +351,14 @@ export function useDataGridController<TData>(
    */
   const editorRef: ElementRef = (value) => {
     const element = toElement(value)
-    editorElement = element instanceof HTMLInputElement ? element : null
+    const next = element instanceof HTMLInputElement ? element : null
+    if (next !== editorElement) {
+      const viewOf = (input: HTMLInputElement | null) =>
+        input?.ownerDocument.defaultView
+      viewOf(editorElement)?.removeEventListener('keydown', noteEditorTab, true)
+      viewOf(next)?.addEventListener('keydown', noteEditorTab, true)
+      editorElement = next
+    }
     const session = model.editingCell.value
     if (!editorElement || !session) return
     if (initializedSession === session && initializedElement === editorElement)
@@ -394,6 +401,24 @@ export function useDataGridController<TData>(
     model.cancelEdit()
   }
 
+  /*
+   * A focus trap handles Tab at its edges in the document's capture phase and
+   * moves focus before the editor sees the key. Without this the blur would
+   * look like any other focus loss and discard the draft (E5). The window's
+   * capture phase comes first, so it only notes the key; `onEditorBlur`
+   * proposes when that same key is still being dispatched.
+   */
+  let editorTab: KeyboardEvent | null = null
+  function noteEditorTab(event: KeyboardEvent) {
+    editorTab =
+      isEditorTab(event) && event.composedPath()[0] === editorElement
+        ? event
+        : null
+  }
+
+  const isEditorTab = (event: KeyboardEvent) =>
+    event.key === 'Tab' && !hasModifier(event) && !isImeComposing(event)
+
   /* Tab / Shift+Tab: propose during keydown; the browser moves focus (E8). */
   function submitAndLeave(event: KeyboardEvent) {
     const cell = model.editingCell.value
@@ -424,7 +449,7 @@ export function useDataGridController<TData>(
       // E10: keep an enclosing dialog open.
       event.preventDefault()
       cancelToCell()
-    } else if (event.key === 'Tab' && !hasModifier(event)) {
+    } else if (isEditorTab(event)) {
       submitAndLeave(event)
     }
   }
@@ -446,6 +471,12 @@ export function useDataGridController<TData>(
       editor instanceof Element &&
       editor.ownerDocument.activeElement === editor
     ) {
+      return
+    }
+    // `eventPhase` is `NONE` again once the key's dispatch is over.
+    if (editorTab && editorTab.eventPhase !== Event.NONE) {
+      syncDraft()
+      model.submitEdit()
       return
     }
     // E5: any other focus move out of the editor discards without emitting.

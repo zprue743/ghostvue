@@ -9,6 +9,7 @@ import type {
   DataGridEditRequest,
   GhostDataGridExposed,
 } from './ghost-data-grid'
+import { useFocusScope } from './use-focus-scope'
 
 interface Task {
   id: string
@@ -681,6 +682,96 @@ describe('GhostDataGrid editing', () => {
       expect(requests).toHaveLength(nextKey === 'Enter' ? 2 : 1)
     },
   )
+
+  it.each([
+    ['Tab from the last stop', { shiftKey: false }],
+    ['Shift+Tab from the first stop', { shiftKey: true }],
+  ])(
+    'proposes once when a focus trap wraps focus: %s',
+    async (_name, { shiftKey }) => {
+      const requests: DataGridEditRequest[] = []
+      const Trap = defineComponent({
+        setup() {
+          const root = ref<HTMLElement | null>(null)
+          useFocusScope(root, { trapped: true, autoFocus: false })
+          const other = h('button', { id: 'other' }, 'Close')
+          const grid = h(GhostDataGrid<Task>, {
+            'aria-label': 'Sprint tasks',
+            data: TASKS,
+            columns: COLUMNS,
+            getRowId: (task: Task) => task.id,
+            onEditRequest: (request: DataGridEditRequest) => {
+              requests.push(request)
+            },
+          })
+          return () =>
+            h('div', { ref: root }, shiftKey ? [grid, other] : [other, grid])
+        },
+      })
+      mounted = mount(Trap, { attachTo: document.body })
+
+      await openBuildEstimate()
+      await type('8')
+      const tab = await key(editorInput(), 'Tab', { shiftKey })
+      await afterKeydown()
+      expect(tab.defaultPrevented).toBe(true)
+      expect(document.activeElement).toBe(byId('other'))
+      expect(requests.map((request) => request.draftText)).toEqual(['8'])
+      expect(editor()).toBeNull()
+      expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+
+      // An unchanged draft still proposes nothing.
+      await openBuildEstimate()
+      await key(editorInput(), 'Tab', { shiftKey })
+      expect(document.activeElement).toBe(byId('other'))
+      expect(requests).toHaveLength(1)
+    },
+  )
+
+  it('still discards when focus leaves after another key, or after a Tab outside the editor', async () => {
+    const { requests } = mountGrid()
+    const moveAway = () => {
+      byId('after').focus()
+    }
+    await openBuildEstimate()
+    await type('8')
+    // An app shortcut that moves focus is not a Tab out of the editor.
+    document.addEventListener('keydown', moveAway, {
+      capture: true,
+      once: true,
+    })
+    await key(editorInput(), 'k', { ctrlKey: true })
+    await settle()
+    expect(editor()).toBeNull()
+
+    await openBuildEstimate()
+    await type('8')
+    document.addEventListener('keydown', moveAway, {
+      capture: true,
+      once: true,
+    })
+    await key(byId('before'), 'Tab')
+    await settle()
+    expect(editor()).toBeNull()
+    expect(requests).toEqual([])
+  })
+
+  it('listens on the window only while an editor is open', async () => {
+    const added = vi.spyOn(window, 'addEventListener')
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const count = (spy: typeof added | typeof removed) =>
+      spy.mock.calls.filter(([name]) => name === 'keydown').length
+    mountGrid()
+    expect(count(added)).toBe(0)
+    await openBuildEstimate()
+    expect([count(added), count(removed)]).toEqual([1, 0])
+    await key(editorInput(), 'Escape')
+    expect([count(added), count(removed)]).toEqual([1, 1])
+    await openBuildEstimate()
+    mounted?.unmount()
+    mounted = undefined
+    expect([count(added), count(removed)]).toEqual([2, 2])
+  })
 
   it('leaves focus with the app when a canceled Tab moved it', async () => {
     mountGrid()
