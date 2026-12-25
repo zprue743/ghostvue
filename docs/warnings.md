@@ -973,3 +973,27 @@ GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers,
 
 Related: [./components/sparkline.md#compare](./components/sparkline.md#compare)
 
+## GHOST232
+
+**Warning:** GhostBulletChart ignores part of its data
+
+GhostBulletChart ignores {issue}.
+
+Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
+
+## GHOST233
+
+**Warning:** GhostBulletChart amount beyond max
+
+The {amount} of GhostBulletChart is above max ({max}), which is the end of its scale, so the bar cannot show it. The table still states it. Raise max, or leave it out so that the scale fits the data. To compare with a limit, pass the limit as target.
+
+Related: [./components/bullet-chart.md#scale](./components/bullet-chart.md#scale)
+
+## GHOST234
+
+**Warning:** GhostBulletChart cannot draw a negative segment
+
+GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.
+
+Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
+

@@ -259,6 +259,9 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST230–GHOST259: Small and single-purpose charts
       | 'GHOST230'
       | 'GHOST231'
+      | 'GHOST232'
+      | 'GHOST233'
+      | 'GHOST234'
     >()
   })
 

@@ -552,6 +552,8 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  // An empty bucket has no segments, so the chart shows its empty slot.
+  'bullet-chart/storage': [toggle('Show an empty bucket')],
   /*
    * Charting an empty response stands in for a source that returned nothing,
    * so the line chart shows its empty state.

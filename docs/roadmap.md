@@ -119,6 +119,7 @@ build order, not package boundaries.
 `GhostBreadcrumbList`,
 `GhostBreadcrumbPage`,
 `GhostBreadcrumbSeparator`,
+`GhostBulletChart`,
 `GhostButton`,
 `GhostCalendar`,
 `GhostCalendarCell`,

@@ -858,6 +858,26 @@ export const ghostCodes = {
       'GhostSparkline ignores valueDomain [{domain}]: both ends must be finite numbers, and the first must be below the second.',
     relatedDocs: './components/sparkline.md#compare',
   },
+  GHOST232: {
+    level: 'warn',
+    title: 'GhostBulletChart ignores part of its data',
+    message: 'GhostBulletChart ignores {issue}.',
+    relatedDocs: './components/bullet-chart.md#data',
+  },
+  GHOST233: {
+    level: 'warn',
+    title: 'GhostBulletChart amount beyond max',
+    message:
+      'The {amount} of GhostBulletChart is above max ({max}), which is the end of its scale, so the bar cannot show it. The table still states it. Raise max, or leave it out so that the scale fits the data. To compare with a limit, pass the limit as target.',
+    relatedDocs: './components/bullet-chart.md#scale',
+  },
+  GHOST234: {
+    level: 'warn',
+    title: 'GhostBulletChart cannot draw a negative segment',
+    message:
+      'GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.',
+    relatedDocs: './components/bullet-chart.md#data',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

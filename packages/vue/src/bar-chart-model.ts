@@ -97,7 +97,7 @@ export function patternTile(pattern: BarChartPattern): PatternTile | undefined {
 
 /** The series' own pattern, or one by index. */
 export function seriesPattern(
-  series: BarChartSeries,
+  series: Pick<BarChartSeries, 'key' | 'pattern'>,
   seriesIndex: number,
 ): BarChartPattern {
   return series.pattern ?? at(PATTERN_ORDER, seriesIndex % PATTERN_ORDER.length)
@@ -159,7 +159,7 @@ export function readBarChartGeometry(
  * Hides floating-point noise such as 0.1 + 0.2 before a sum is formatted. A
  * whole sum has none, and rounding would change the digits of a large one.
  */
-function roundSum(value: number): number {
+export function roundSum(value: number): number {
   if (Number.isInteger(value)) return value
   const rounded = Number(value.toPrecision(12))
   return Object.is(rounded, -0) ? 0 : rounded

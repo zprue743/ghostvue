@@ -1,0 +1,191 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostBulletChart",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless bullet chart and stacked meter: one horizontal bar for an amount made of parts, with a mark for a target and up to three shaded ranges behind it. The bar is hidden from assistive technology; a native table below has every part, the total, the target, the difference in words and the range that holds the total. Missing values are \"No data\", never 0. No interaction and no observers.",
+  "summary": "One amount, in parts, against a target, with every number below.",
+  "props": [
+    {
+      "name": "details",
+      "type": "'hidden' | 'visible'",
+      "default": "visible",
+      "required": false,
+      "description": "`hidden` hides the table from view and keeps it for assistive technology.\nOnly for an app that shows the same numbers itself.",
+      "deprecated": false
+    },
+    {
+      "name": "formatValue",
+      "type": "((value: number) => string)",
+      "required": false,
+      "description": "Text for every number. When omitted, `Intl.NumberFormat` with `locale`.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "The title. Rendered as the table's caption.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "default": "en-US",
+      "required": false,
+      "description": "Locale of the default formatter.",
+      "deprecated": false
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "required": false,
+      "description": "End of the scale, which starts at 0. It is not a limit and has no row: pass\na capacity as `target`. When omitted, the largest of the total, the target\nand the last range, rounded up.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostBulletChartMessages>",
+      "required": false,
+      "description": "Text overrides, merged over the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "ranges",
+      "type": "readonly GhostBulletChartRange[]",
+      "default": "[]",
+      "required": false,
+      "description": "Shaded areas behind the bar, each up to its `to`. Ascending, three at most.",
+      "deprecated": false
+    },
+    {
+      "name": "segments",
+      "type": "readonly GhostBulletChartSegment[]",
+      "required": true,
+      "description": "The parts, from the start of the bar. One segment gives a plain bullet\nchart.",
+      "deprecated": false
+    },
+    {
+      "name": "target",
+      "type": "GhostBulletChartTarget",
+      "required": false,
+      "description": "A mark across the bar, and a row that compares the total with it.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Replaces the text shown when there are no segments."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The whole chart."
+      },
+      {
+        "name": "bar",
+        "description": "The drawing, hidden from assistive technology. 24 pixels high until CSS sets its `block-size`."
+      },
+      {
+        "name": "range",
+        "description": "A shaded area behind the bar."
+      },
+      {
+        "name": "segment",
+        "description": "The bar of one segment that is above 0."
+      },
+      {
+        "name": "incomplete-mark",
+        "description": "A dashed line at the end of the bar when a segment is missing."
+      },
+      {
+        "name": "target",
+        "description": "The svg of the target mark. Its `stroke` is the casing that sets it off from the bar."
+      },
+      {
+        "name": "table",
+        "description": "The table with every number."
+      },
+      {
+        "name": "row",
+        "description": "The table row of a segment, the target or a range."
+      },
+      {
+        "name": "sample",
+        "description": "The swatch next to a segment’s name, with its fill pattern."
+      },
+      {
+        "name": "total",
+        "description": "The row of the total, with two or more segments."
+      },
+      {
+        "name": "comparison",
+        "description": "The row that compares the total with the target."
+      },
+      {
+        "name": "empty",
+        "description": "Shown instead of the bar and the table when there are no segments."
+      }
+    ],
+    "states": [
+      {
+        "name": "data-comparison",
+        "description": "On the root: `remaining`, `over` or `reached`, when there is a target to compare with."
+      },
+      {
+        "name": "data-clipped",
+        "description": "On the bar: the total is above a given `max`, so the bar is cut off."
+      },
+      {
+        "name": "data-series-index",
+        "description": "On a segment and its sample: its position, from 0."
+      },
+      {
+        "name": "data-pattern",
+        "description": "On a segment and its sample: the name of the fill pattern."
+      },
+      {
+        "name": "data-range-index",
+        "description": "On a range and its row: its position, from 0."
+      },
+      {
+        "name": "data-current",
+        "description": "On the row of the range that holds the total."
+      },
+      {
+        "name": "data-missing",
+        "description": "On the row of a segment without a value."
+      },
+      {
+        "name": "data-incomplete",
+        "description": "On the total row: at least one segment has no value."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "bullet-chart/goal",
+    "bullet-chart/storage",
+    "bullet-chart/ranges",
+    "bullet-chart/shared-scale"
+  ],
+  "spec": {
+    "path": "docs/components/bullet-chart-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions U1–U4 as written, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation."
+  }
+}

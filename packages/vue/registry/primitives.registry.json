@@ -78,7 +78,8 @@
     "navigation-shell",
     "icon",
     "tag",
-    "sparkline"
+    "sparkline",
+    "bullet-chart"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
