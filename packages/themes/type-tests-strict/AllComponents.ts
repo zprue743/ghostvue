@@ -26,6 +26,7 @@ type Renderless =
   | 'GhostCollapsible'
   | 'GhostCombobox'
   | 'GhostCommandPalette'
+  | 'GhostConfigProvider'
   | 'GhostContextMenu'
   | 'GhostDataTable'
   | 'GhostDatePicker'

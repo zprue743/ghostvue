@@ -47,9 +47,8 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "Locale of the default formatter. A fixed default keeps server and client text equal.",
+      "description": "Locale of the default formatter. A fixed default keeps server and client text equal. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {

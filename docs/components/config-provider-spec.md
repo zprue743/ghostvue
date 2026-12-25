@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, with the changes from an independent review applied, as merged in PR #1098: https://github.com/zprue743/ghostvue/pull/1098. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-config-provider.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,7 +44,9 @@ unresolvedQuestions: []
 # GhostConfigProvider specification
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
-[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not built or exported yet.
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). `locale`, `dir` and
+`portalTo` are built. `messages` and `resolveLink`, with their types, are not
+exported yet.
 
 ## Purpose and user problems
 

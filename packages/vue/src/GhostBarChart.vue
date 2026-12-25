@@ -86,7 +86,7 @@ const props = withDefaults(
     valueDomain: undefined,
     totals: true,
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
     activatable: false,
     openedPoint: undefined,

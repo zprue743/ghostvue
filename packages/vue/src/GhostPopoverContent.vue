@@ -25,6 +25,7 @@ import {
 } from './ghost-popover'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import { useContentPartId } from './registration-owner'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
@@ -53,8 +54,11 @@ const props = withDefaults(
       strategy?: GhostPopoverStrategy
       /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
       portal?: boolean
-      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -65,7 +69,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -254,6 +258,7 @@ const hasExplicitLabel = computed(
     attrs['aria-label'] !== undefined || attrs['aria-labelledby'] !== undefined,
 )
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
@@ -270,6 +275,7 @@ const contentAttrs = computed(() => {
 
   const result: Record<string, unknown> = {
     ...rest,
+    ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'dialog',
     tabindex: attrs['tabindex'] ?? -1,

@@ -288,9 +288,9 @@ export interface GhostLineChartProps<
     | undefined
   /**
    * Locale of the default formatter. A fixed default keeps server and client text equal.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * Plot and arrow direction. When omitted, read from the root's computed
    * `direction` in the browser; server markup is LTR.
