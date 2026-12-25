@@ -257,11 +257,11 @@ const byAge: BarChartSeries[] = [
 /* Large text there wraps it further, and row labels must leave room for bars. */
 @container (max-width: 16rem) {
   .bar-chart-demo [data-part='root'] {
-    --ghost-bar-chart-readout-band-height: 7.75rem;
+    --ghost-bar-chart-readout-band-height: 8.75rem;
   }
   .bar-chart-demo [data-orientation='horizontal'] {
     --ghost-bar-chart-point-axis-size: 3rem;
-    --ghost-bar-chart-readout-band-height: 8.5rem;
+    --ghost-bar-chart-readout-band-height: 9.75rem;
   }
   .bar-chart-demo [data-part='root'] [data-part='readout'] {
     box-sizing: border-box;

@@ -239,7 +239,7 @@ function valuesOf(list: readonly (number | undefined)[]) {
 /* Large text in a narrow container wraps the readout, so its band is taller. */
 @container (max-width: 16rem) {
   .line-chart-demo [data-part='root'] {
-    --ghost-line-chart-readout-band-height: 3.75rem;
+    --ghost-line-chart-readout-band-height: 4.25rem;
   }
 }
 
