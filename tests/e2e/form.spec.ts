@@ -155,4 +155,55 @@ test.describe('GhostForm', () => {
       await playground.close()
     }
   })
+
+  test('async-validation example keeps a late rejection off the value typed after submitting', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      // Holds the example's timed check and save until the test releases them.
+      await page.clock.install()
+      const preview = await waitForExamplePreview(
+        page,
+        playground.url,
+        'form/async-validation',
+      )
+      const handle = preview.getByLabel('Workspace handle')
+      const claim = preview.getByRole('button', { name: 'Claim handle' })
+      const form = preview.locator('form')
+
+      // Unchanged since submitting: the field shows the server error.
+      await handle.fill('taken-org')
+      await page.keyboard.press('Enter')
+      await page.clock.runFor(60)
+      await expect(form).toHaveAttribute('data-state', 'submitting')
+      await page.clock.runFor(80)
+      await expect(handle).toHaveAttribute('aria-invalid', 'true')
+      await expect(handle).toBeFocused()
+      await expect(preview.getByRole('alert')).toHaveText(
+        'This workspace handle was just claimed.',
+      )
+
+      // Edited while the save is pending: the rejection is for the old value.
+      await page.keyboard.press('Enter')
+      await page.clock.runFor(60)
+      await expect(form).toHaveAttribute('data-state', 'submitting')
+      await handle.fill('fresh-org')
+      await page.clock.runFor(80)
+      await expect(form).not.toHaveAttribute('data-state')
+      await expect(handle).toHaveValue('fresh-org')
+      await expect(handle).toBeFocused()
+      await expect(handle).not.toHaveAttribute('aria-invalid', 'true')
+      await expect(preview.getByRole('alert')).toHaveCount(0)
+      await page.clock.resume()
+      await expectNoAxeViolations(page, { exampleId: 'form/async-validation' })
+
+      await claim.click()
+      await expect(preview.getByRole('status')).toHaveText(
+        'Claimed https://ghostvue.dev/fresh-org',
+      )
+    } finally {
+      await playground.close()
+    }
+  })
 })

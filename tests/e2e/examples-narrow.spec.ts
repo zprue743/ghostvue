@@ -59,4 +59,40 @@ test.describe('Examples on a 320px screen', () => {
     })
     await expect(lastAction).toBeInViewport()
   })
+
+  /*
+   * Visually hidden text is absolutely positioned. Unless the scroll region is
+   * positioned, the text is laid out against the page and stretches it. The
+   * team directory above covers a hidden header; this covers virtual rows,
+   * which sit up to 400,000px down their region.
+   */
+  test('hidden text in virtual rows does not stretch the page @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'data-table/virtual-ledger',
+    )
+    const viewport = preview.locator('[data-part="viewport"]')
+    const rows = viewport.locator('tbody tr')
+    await expect(rows.first()).toBeVisible()
+    // What a column with a GhostVisuallyHidden label renders in every row.
+    await rows.evaluateAll((elements) => {
+      for (const row of elements) {
+        const label = document.createElement('span')
+        label.textContent = 'Actions'
+        label.style.cssText =
+          'position:absolute;inline-size:1px;block-size:1px;overflow:hidden;white-space:nowrap'
+        row.lastElementChild?.append(label)
+      }
+    })
+    const screens = await page.evaluate(
+      () =>
+        document.documentElement.scrollHeight /
+        document.documentElement.clientHeight,
+    )
+    expect(screens).toBeLessThan(10)
+  })
 })

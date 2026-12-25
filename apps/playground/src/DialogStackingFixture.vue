@@ -6,6 +6,9 @@
  * - mounted: the app opens the dialog in its own mounted hook.
  * - sibling: "Edit" opens "Confirm", which is declared before it.
  * - together: "Edit" and the "Details" dialog nested in it are open on the first render.
+ *
+ * `?opener=usable|disabled|removed` gives both dialogs a trigger; the nested
+ * one's cannot take focus in the last two.
  */
 import {
   GhostButton,
@@ -13,6 +16,7 @@ import {
   GhostDialogContent,
   GhostDialogOverlay,
   GhostDialogTitle,
+  GhostDialogTrigger,
   GhostSelect,
   GhostSelectContent,
   GhostSelectOption,
@@ -21,7 +25,9 @@ import {
 } from '@ghostvue/themes'
 import { onMounted, ref } from 'vue'
 
-const fixture = new URLSearchParams(window.location.search).get('case')
+const query = new URLSearchParams(window.location.search)
+const fixture = query.get('case')
+const opener = query.get('opener')
 
 const editOpen = ref(fixture === 'together')
 const confirmOpen = ref(false)
@@ -47,6 +53,9 @@ onMounted(() => {
   </GhostDialog>
 
   <GhostDialog v-model:open="editOpen">
+    <GhostDialogTrigger v-if="opener" :as="GhostButton">
+      Edit in place
+    </GhostDialogTrigger>
     <GhostDialogOverlay data-testid="edit-overlay" />
     <GhostDialogContent data-testid="edit">
       <GhostDialogTitle>Edit</GhostDialogTitle>
@@ -63,6 +72,13 @@ onMounted(() => {
       <GhostButton @click="confirmOpen = true">Remove</GhostButton>
 
       <GhostDialog v-model:open="detailsOpen">
+        <GhostDialogTrigger
+          v-if="opener && opener !== 'removed'"
+          :as="GhostButton"
+          :disabled="opener === 'disabled'"
+        >
+          More details
+        </GhostDialogTrigger>
         <GhostDialogOverlay data-testid="details-overlay" />
         <GhostDialogContent data-testid="details">
           <GhostDialogTitle>Details</GhostDialogTitle>

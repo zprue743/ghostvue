@@ -796,6 +796,41 @@ describe.each(families)('$name browser shortcuts', (family) => {
   })
 })
 
+// A context menu trigger has no arrow keys of its own.
+describe.each(families.filter(({ name }) => name !== 'ContextMenu'))(
+  '$name closed trigger shortcuts',
+  (family) => {
+    it.each([
+      ['Control', { ctrlKey: true }],
+      ['Meta', { metaKey: true }],
+      ['Control and Alt', { ctrlKey: true, altKey: true }],
+    ])('leaves %s with a vertical arrow to the browser', async (_, held) => {
+      const open = ref(false)
+      await mountMenu(family, open, () => [family.Item({}, () => 'Item')], {
+        'data-testid': 'trigger',
+      })
+
+      for (const key of ['ArrowDown', 'ArrowUp']) {
+        const event = keydown(byTestId('trigger'), { key, ...held })
+        expect(event.defaultPrevented).toBe(false)
+        expect(open.value).toBe(false)
+      }
+    })
+
+    // Alt+Down is the platform key that opens a popup.
+    it.each(['ArrowDown', 'ArrowUp'])('opens on Alt+%s', async (key) => {
+      const open = ref(false)
+      await mountMenu(family, open, () => [family.Item({}, () => 'Item')], {
+        'data-testid': 'trigger',
+      })
+
+      const event = keydown(byTestId('trigger'), { key, altKey: true })
+      expect(event.defaultPrevented).toBe(true)
+      expect(open.value).toBe(true)
+    })
+  },
+)
+
 // A context menu is not named by its trigger, so only these two families have
 // a name to lose.
 const namedFamilies = [

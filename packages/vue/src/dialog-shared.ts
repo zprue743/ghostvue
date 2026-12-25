@@ -42,10 +42,10 @@ import {
   type GhostPortalTarget,
 } from './ghost-portal'
 import { invokeAttrHandler } from './invoke-attr-handler'
-import { createRegistrationOwner } from './registration-owner'
+import { createRegistrationOwner, useContentPartId } from './registration-owner'
 import { useControllableState } from './use-controllable-state'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFocusScope } from './use-focus-scope'
+import { canTakeFocus, useFocusScope } from './use-focus-scope'
 import { useGhostId } from './use-ghost-id'
 import { useGhostPresence } from './use-ghost-presence'
 import { useInertOthers } from './use-inert-others'
@@ -676,15 +676,6 @@ export interface DialogContentPartProps {
   returnFocus?: (() => HTMLElement | null) | undefined
 }
 
-/** True when `element` can receive restored focus right now. */
-function isRestorableTarget(element: unknown): element is HTMLElement {
-  return (
-    element instanceof HTMLElement &&
-    element.isConnected &&
-    isFocusable(element)
-  )
-}
-
 function hasFocusableAncestor(target: EventTarget | null): boolean {
   let current: Element | null =
     target instanceof Element
@@ -749,24 +740,7 @@ export function useDialogContentPart(
     context.isOpen.value ? presentElement.value : null,
   )
 
-  const contentId = computed(() => {
-    const custom = attrs['id']
-    return typeof custom === 'string' && custom.length > 0
-      ? custom
-      : context.defaultContentId.value
-  })
-
-  watch(
-    [() => context.isOpen.value, contentId],
-    ([open, id]) => {
-      if (open && id !== context.defaultContentId.value) {
-        context.setContentId(id)
-      } else {
-        context.setContentId(null)
-      }
-    },
-    { immediate: true },
-  )
+  const contentId = useContentPartId(context, () => context.isOpen.value)
 
   watch(
     contentElement,
@@ -796,7 +770,6 @@ export function useDialogContentPart(
   onUnmounted(() => {
     componentActive = false
     context.setContentElement(null)
-    context.setContentId(null)
   })
 
   const modalActive = computed(
@@ -851,16 +824,17 @@ export function useDialogContentPart(
 
   function resolveReturnTarget(): HTMLElement | null {
     const preferred = props.returnFocus?.()
-    if (isRestorableTarget(preferred)) {
+    if (canTakeFocus(preferred)) {
       return preferred
     }
-    if (activationDeferred && isRestorableTarget(openerAtOpen)) {
-      return openerAtOpen
+    // Without a usable opener, focus goes to the trigger: the app replaced or
+    // disabled the opener meanwhile, or nothing had focus when the dialog
+    // opened, as on the first render. In that last case a non-modal dialog
+    // restores nothing, because the user may be elsewhere on the page.
+    if (openerAtOpen ? canTakeFocus(openerAtOpen) : !context.isModal.value) {
+      return activationDeferred ? openerAtOpen : null
     }
-    // The opener is gone when the app replaced the trigger meanwhile.
-    return openerAtOpen?.isConnected === false
-      ? context.triggerElement.value
-      : null
+    return context.triggerElement.value
   }
 
   watch(
@@ -1039,33 +1013,16 @@ export function useDialogContentPart(
     )
   }
 
-  const hasExplicitLabel = computed(
-    () =>
-      attrs['aria-label'] !== undefined ||
-      attrs['aria-labelledby'] !== undefined,
-  )
-
   const contentAttrs = computed(() => {
-    const rest: Record<string, unknown> = {}
-    for (const [key, value] of Object.entries(attrs)) {
-      if (
-        key !== 'id' &&
-        key !== 'class' &&
-        key !== 'role' &&
-        key !== 'aria-modal' &&
-        key !== 'aria-describedby' &&
-        key !== 'tabindex'
-      ) {
-        rest[key] = value
-      }
-    }
-
     // Declared `inert` / `style` keys: written below while exiting.
     const result: Record<string, unknown> & {
       inert?: boolean
       style?: unknown
     } = {
-      ...rest,
+      ...attrs,
+      // The template merges `class`, and only modality sets `aria-modal`.
+      class: undefined,
+      'aria-modal': context.isModal.value ? 'true' : undefined,
       id: contentId.value,
       role: props.role,
       tabindex: attrs['tabindex'] ?? -1,
@@ -1083,17 +1040,15 @@ export function useDialogContentPart(
       result.style = [consumerStyle, { pointerEvents: 'none' }]
     }
 
-    if (context.isModal.value) {
-      result['aria-modal'] = 'true'
-    }
-
-    if (!hasExplicitLabel.value && context.titleRegistered.value) {
+    if (
+      attrs['aria-label'] === undefined &&
+      attrs['aria-labelledby'] === undefined &&
+      context.titleRegistered.value
+    ) {
       result['aria-labelledby'] = context.titleId.value
     }
 
-    if ('aria-describedby' in attrs) {
-      result['aria-describedby'] = attrs['aria-describedby']
-    } else if (context.descriptionRegistered.value) {
+    if (!('aria-describedby' in attrs) && context.descriptionRegistered.value) {
       result['aria-describedby'] = context.descriptionId.value
     }
 

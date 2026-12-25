@@ -433,7 +433,7 @@ function onStatusChange(event: Event): void {
             </GhostTableRow>
           </GhostTableHead>
           <GhostTableBody>
-            <GhostTableRow v-if="rows.length === 0 && !loading">
+            <GhostTableRow v-if="rows.length === 0 && !loading && !error">
               <GhostTableCell :colspan="headers.length">
                 <GhostEmptyState :heading-level="2">
                   <template #title>No invoices</template>
@@ -459,6 +459,14 @@ function onStatusChange(event: Event): void {
         <div class="server-invoices__footer">
           <p class="server-invoices__status" role="status">
             <template v-if="loading">Loading invoices…</template>
+            <!-- A failed request leaves the previous rows and total behind. -->
+            <template v-else-if="error">
+              {{
+                rows.length > 0
+                  ? 'Showing the last invoices that loaded'
+                  : 'No invoices loaded'
+              }}
+            </template>
             <template v-else>
               {{ rowCount }} invoices, page {{ page.pageIndex }} of
               {{ pageCount }}

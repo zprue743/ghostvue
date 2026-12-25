@@ -346,7 +346,7 @@ Parsing and validation are synchronous. Consumers own remote availability loadin
 
 ### Assistive technology expectations
 
-- Preserve `GhostCalendar`'s localized month/day labels and month-change live announcements.
+- Preserve `GhostCalendar`'s localized month/day labels and month-change live announcements. The trigger names dates by the same rule as the calendar: Gregorian months and days in every locale.
 - Add a polite range instruction (e.g., `"Choose an end date"`) after the first range activation and polite validation feedback without duplicate month announcements.
 - UI instructions and error strings are consumer-localizable (`validationMessage`, `closeLabel`, ARIA attributes); `locale` alone does not promise built-in translations of every English string.
 

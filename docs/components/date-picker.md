@@ -254,7 +254,8 @@ falls back to ISO and logs [`GHOST004`](/warnings#ghost004) in development.
 Custom callbacks never bypass bounds or availability checks. Update the format
 hint so the linked format description matches.
 
-The locale prop localizes calendar month and day labels. Built-in instructions
+The locale prop localizes calendar month and day labels, which are Gregorian
+[in every locale](./calendar.md#locale). Built-in instructions
 and messages are English. Localize error messages with `validation-message`,
 the close button and range instruction with the [content's](#content-api)
 label props, and the trigger and dialog names with native `aria-label`.

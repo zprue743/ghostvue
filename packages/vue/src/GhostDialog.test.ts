@@ -1824,3 +1824,132 @@ describe('GhostDialog stacking', () => {
     expect(document.querySelector('[inert]')).toBeNull()
   })
 })
+
+describe('GhostDialog nested focus return', () => {
+  interface NestedOptions {
+    outerOpen?: boolean
+    innerOpen?: boolean
+    innerTrigger?: boolean
+    innerTriggerDisabled?: boolean
+    modal?: boolean
+  }
+
+  /** `GhostDialog` in `GhostDialog`, with an input in the outer one. */
+  function mountNested(options: NestedOptions = {}) {
+    const innerTrigger = ref(options.innerTrigger ?? true)
+    const innerTriggerDisabled = ref(options.innerTriggerDisabled ?? false)
+    mountAttached(
+      defineComponent({
+        setup: () => () => [
+          h('button', { 'data-testid': 'page' }, 'Page'),
+          h(GhostDialog, { defaultOpen: options.outerOpen ?? true }, () => [
+            h(
+              GhostDialogTrigger,
+              { 'data-testid': 'outer-trigger' },
+              () => 'O',
+            ),
+            h(GhostDialogContent, { 'aria-label': 'Outer' }, () => [
+              h('input', { 'data-testid': 'field' }),
+              h(
+                GhostDialog,
+                {
+                  defaultOpen: options.innerOpen ?? true,
+                  modal: options.modal ?? true,
+                },
+                () => [
+                  innerTrigger.value
+                    ? h(
+                        GhostDialogTrigger,
+                        {
+                          'data-testid': 'inner-trigger',
+                          disabled: innerTriggerDisabled.value,
+                        },
+                        () => 'I',
+                      )
+                    : null,
+                  h(GhostDialogContent, { 'aria-label': 'Inner' }, () =>
+                    h('button', { 'data-testid': 'inner' }, 'Inner'),
+                  ),
+                ],
+              ),
+            ]),
+          ]),
+        ],
+      }),
+    )
+    return { innerTrigger, innerTriggerDisabled }
+  }
+
+  function focusedId(): string | null | undefined {
+    return document.activeElement?.getAttribute('data-testid')
+  }
+
+  async function escape(): Promise<void> {
+    pressKey('Escape', document.activeElement ?? document)
+    await flushPromises()
+  }
+
+  it('returns focus to each trigger when both dialogs started open', async () => {
+    mountNested()
+    await flushPromises()
+    expect(focusedId()).toBe('inner')
+
+    await escape()
+    expect(focusedId()).toBe('inner-trigger')
+
+    await escape()
+    expect(focusedId()).toBe('outer-trigger')
+  })
+
+  it('returns focus to each trigger when one press opened both dialogs', async () => {
+    mountNested({ outerOpen: false })
+    await flushPromises()
+    queryHtml('[data-testid="outer-trigger"]').click()
+    await flushPromises()
+    expect(focusedId()).toBe('inner')
+
+    await escape()
+    expect(focusedId()).toBe('inner-trigger')
+
+    await escape()
+    expect(focusedId()).toBe('outer-trigger')
+  })
+
+  it.each([
+    ['without a trigger', { innerTrigger: false }],
+    ['with a disabled trigger', { innerTriggerDisabled: true }],
+    ['when it is not modal', { innerTrigger: false, modal: false }],
+  ])('keeps focus in the outer dialog %s', async (_, options) => {
+    mountNested(options)
+    await flushPromises()
+    queryHtml('[data-testid="inner"]').focus()
+
+    await escape()
+    expect(document.activeElement?.closest('[aria-label="Outer"]')).toBeTruthy()
+
+    await escape()
+    expect(focusedId()).toBe('outer-trigger')
+  })
+
+  it.each(['removed', 'disabled'])(
+    'keeps focus in the outer dialog when the opener was %s meanwhile',
+    async (change) => {
+      const state = mountNested({ innerOpen: false })
+      await flushPromises()
+      queryHtml('[data-testid="inner-trigger"]').click()
+      await flushPromises()
+      expect(focusedId()).toBe('inner')
+
+      if (change === 'removed') state.innerTrigger.value = false
+      else state.innerTriggerDisabled.value = true
+      await flushPromises()
+
+      // Back to where focus was before the opener: the last stop still there.
+      await escape()
+      expect(focusedId()).toBe('field')
+
+      await escape()
+      expect(focusedId()).toBe('outer-trigger')
+    },
+  )
+})

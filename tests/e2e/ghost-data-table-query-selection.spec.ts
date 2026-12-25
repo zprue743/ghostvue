@@ -219,4 +219,68 @@ test.describe('DataTable query-wide selection @component:GhostDataTablePreset', 
     await expect(unpaid).toBeFocused()
     await expectNoAxeViolations(page, { include: PREVIEW })
   })
+
+  test('a filter that is still loading cannot send the previous total', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    const { preview, table } = await openExample(page, playgroundUrl)
+    await page.clock.pauseAt(Date.now() + 60_000)
+    const header = selectAll(table)
+    await header.focus()
+    await page.keyboard.press('Space')
+    await expect(header).toBeChecked()
+
+    // The demo server is held: ten unpaid rows stay on screen.
+    const status = preview.getByRole('group', { name: 'Invoice status' })
+    await status.getByRole('button', { name: 'Unpaid' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Space')
+    await expect(table).toHaveAttribute('aria-busy', 'true')
+    const scope = preview.getByTestId('selection-scope')
+    await scope.focus()
+    await page.keyboard.press('Enter')
+    await expect(scope).toBeFocused()
+    await expect(scope).toHaveAttribute('aria-disabled', 'true')
+    const markSent = preview.getByRole('button', { name: 'Mark sent' })
+    await markSent.focus()
+    await page.keyboard.press('Enter')
+    await expect(markSent).toBeFocused()
+    await expect(preview.getByTestId('selected-count')).toHaveText(
+      '10 selected',
+    )
+    await expect(preview.getByTestId('last-request')).toHaveCount(0)
+
+    await page.clock.resume()
+    await expect(table).not.toHaveAttribute('aria-busy', 'true')
+    await expect(preview.getByTestId('bulk-status')).toHaveText(
+      '140 disputed invoices',
+    )
+    // Ten ids from the unpaid filter are still selected, none of them visible.
+    await expectNoAxeViolations(page, { include: PREVIEW })
+    await header.focus()
+    await page.keyboard.press('Space')
+    await expect(region(preview)).toHaveText(
+      '20 rows selected. All 140 matching rows can be selected.',
+    )
+    await shiftTabToBar(page, preview)
+    await expect(scope).toBeFocused()
+    await expect(scope).toHaveText('Select all 140 disputed invoices')
+    await page.keyboard.press('Enter')
+    await markSent.focus()
+    await page.keyboard.press('Enter')
+    const body = JSON.parse(
+      (await preview.getByTestId('last-request').textContent()) ?? '',
+    ) as unknown
+    expect(body).toEqual({
+      filter: {
+        columnFilters: [{ id: 'status', value: 'disputed' }],
+        globalFilter: null,
+      },
+      excludeIds: [],
+      expectedCount: 140,
+      expectedCountExact: true,
+    })
+  })
 })

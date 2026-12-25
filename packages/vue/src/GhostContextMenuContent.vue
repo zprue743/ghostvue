@@ -3,7 +3,6 @@ import {
   computed,
   inject,
   nextTick,
-  onUnmounted,
   shallowRef,
   useAttrs,
   useTemplateRef,
@@ -27,6 +26,7 @@ import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { isFocusable } from './get-tabbable-elements'
+import { useContentPartId } from './registration-owner'
 import { useFocusScope } from './use-focus-scope'
 import { useGhostMenuRoot } from './use-ghost-menu-root'
 import { focusFirstMenuItem } from './use-ghost-menu-collection'
@@ -80,28 +80,7 @@ const contentElement = computed(() =>
   context.isOpen.value ? resolveContextMenuHtmlElement(hostRef.value) : null,
 )
 
-const contentId = computed(() => {
-  const custom = attrs['id']
-  return typeof custom === 'string' && custom.length > 0
-    ? custom
-    : context.defaultContentId.value
-})
-
-watch(
-  [() => context.isOpen.value, contentId],
-  ([open, id]) => {
-    if (open && id !== context.defaultContentId.value) {
-      context.setContentId(id)
-    } else {
-      context.setContentId(null)
-    }
-  },
-  { immediate: true },
-)
-
-onUnmounted(() => {
-  context.setContentId(null)
-})
+const contentId = useContentPartId(context, () => context.isOpen.value)
 
 const floating = useMenuFloating(
   () => context.virtualReference.value,
@@ -257,21 +236,11 @@ watch(
 )
 
 const contentAttrs = computed(() => {
-  const rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    if (
-      key !== 'id' &&
-      key !== 'class' &&
-      key !== 'style' &&
-      key !== 'role' &&
-      key !== 'tabindex'
-    ) {
-      rest[key] = value
-    }
-  }
-
   return {
-    ...rest,
+    ...attrs,
+    // The template merges these two.
+    class: undefined,
+    style: undefined,
     id: contentId.value,
     role: attrs['role'] ?? 'menu',
     tabindex: attrs['tabindex'] ?? -1,

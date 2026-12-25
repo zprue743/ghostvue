@@ -654,4 +654,74 @@ test.describe('GhostDatePicker on a coarse pointer', { tag }, () => {
       expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(393)
     }
   })
+
+  for (const width of [320, 360, 375, 390]) {
+    test(`all seven day columns fit the open panel at ${String(width)}px`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 740 })
+      for (const density of ['compact', 'comfortable', 'spacious']) {
+        for (const dir of ['ltr', 'rtl']) {
+          await test.step(`${density} ${dir}`, async () => {
+            const { dialog, day, trigger } = await openExample(
+              page,
+              `date-picker/themed&density=${density}`,
+            )
+            await page.evaluate((value) => {
+              document.documentElement.dir = value
+            }, dir)
+            await trigger.tap()
+            await expect(day('2026-12-04')).toBeFocused()
+
+            const layout = await dialog.evaluate((panel) => {
+              const { left, right } = panel.getBoundingClientRect()
+              const boxes = [
+                ...panel.querySelectorAll('[data-ghost-calendar-date]'),
+              ].map((cell) => cell.getBoundingClientRect())
+              return {
+                columns: new Set(boxes.map((box) => Math.round(box.left))).size,
+                smallest: Math.round(
+                  Math.min(...boxes.flatMap((box) => [box.width, box.height])),
+                ),
+                // Fractional panel offsets leave sub-pixel differences.
+                inPanel: boxes.every(
+                  (box) => box.left >= left - 0.5 && box.right <= right + 0.5,
+                ),
+                inViewport: left >= -0.5 && right <= innerWidth + 0.5,
+                scrollsSideways: panel.scrollWidth > panel.clientWidth,
+              }
+            })
+            expect(layout).toEqual({
+              columns: 7,
+              smallest: 44,
+              inPanel: true,
+              inViewport: true,
+              scrollsSideways: false,
+            })
+          })
+        }
+      }
+    })
+  }
+
+  test('the first and last weekday can be picked by touch at 320px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 740 })
+    const { dialog, day, trigger } = await openExample(
+      page,
+      'date-picker/themed',
+    )
+    await trigger.tap()
+    await expect(day('2026-12-04')).toBeFocused()
+    await axe(page)
+    // Sunday and Saturday, the outer columns in en-US.
+    await day('2026-12-13').tap()
+    await expect(day('2026-12-13')).toHaveAttribute('aria-selected', 'true')
+    await day('2026-12-19').tap()
+    await expect(dialog).toBeHidden()
+    const inputs = page.locator('.ghost-date-picker-input')
+    await expect(inputs.first()).toHaveValue('2026-12-13')
+    await expect(inputs.last()).toHaveValue('2026-12-19')
+  })
 })

@@ -175,8 +175,8 @@ loads until you import them.
 
 In a production Vite build of the packed consumer fixture
 (`pnpm consumer:packed`), with the calm palette, the all-in setup emits about
-490 KB of CSS (40.0 KB gzip). The opt-in setup with the button, dialog,
-field, and input recipes emits about 115 KB (9.7 KB gzip). Most of the opt-in CSS is the
+465 KB of CSS (40.8 KB gzip). The opt-in setup with the button, dialog,
+field, and input recipes emits about 93 KB (9.2 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
 
 ### Which import each recipe needs {#recipe-imports}
@@ -257,19 +257,19 @@ build):
 
 | Palettes                                    | Full sheets             | Shared + difference sheets |
 | ------------------------------------------- | ----------------------- | -------------------------- |
-| One (`calm`)                                | 80.2 KB (5.8 KB gzip)   | 82.0 KB (5.8 KB gzip)      |
-| Four built-in                               | 320.2 KB (21.4 KB gzip) | 227.6 KB (12.1 KB gzip)    |
-| Four built-in and four `defineTheme` themes | 641.3 KB (42.1 KB gzip) | 423.8 KB (20.3 KB gzip)    |
+| One (`calm`)                                | 57.1 KB (5.3 KB gzip)   | 57.8 KB (5.2 KB gzip)      |
+| Four built-in                               | 225.5 KB (19.3 KB gzip) | 155.1 KB (8.9 KB gzip)     |
+| Four built-in and four `defineTheme` themes | 451.6 KB (38.0 KB gzip) | 287.0 KB (13.4 KB gzip)    |
 
 ## Load palettes on demand
 
-Each full palette stylesheet is about 80 KB minified (about 5.9 KB gzip), and
+Each full palette stylesheet is about 57 KB minified (about 5.4 KB gzip), and
 an app that imports every palette its theme picker offers pays for all of them
 on first load. Instead, keep one palette in the initial CSS and import the
 others with `import()` when the user selects them. With
 [several palettes](#several-palettes), put the shared sheet in the initial CSS
-and load difference sheets on demand: each is about 49 KB minified (about
-2.9 KB gzip), and the shared sheet is about 33 KB (3.3 KB gzip) once.
+and load difference sheets on demand: each is about 33 KB minified (about
+2.4 KB gzip), and the shared sheet is about 25 KB (3.2 KB gzip) once.
 
 Keep these in the initial CSS:
 
@@ -711,6 +711,41 @@ styles therefore win even when imported before the theme:
   border-radius: 999px;
 }
 ```
+
+### Tailwind CSS {#tailwind-css}
+
+Tailwind CSS v4 puts its own rules in cascade layers, and between layers the
+one declared later wins. Declare the order yourself, before any stylesheet
+loads. In a Vite app, add this to the `<head>` of `index.html`:
+
+```html
+<style>
+  @layer theme, base, ghostvue-theme, components, utilities;
+</style>
+```
+
+Utility classes on a themed component then win, and components without any keep
+their themed look. `ghostvue-theme` has to come after `base`, or Tailwind's
+reset removes the padding, borders, and corners of themed components. It has to
+come before `utilities`, or the theme overrides your classes.
+
+Do not rely on the same line in your CSS file. It works in development, but a
+production build can put `@ghostvue/themes` in a stylesheet that loads before
+yours, and the first `@layer` line the browser reads sets the order. If a
+Content Security Policy blocks inline styles, save the line as
+`public/layers.css` and link it before every other stylesheet.
+
+Solid buttons paint their fill as a gradient, which covers a background color.
+Add `bg-none` when you change it:
+
+```vue
+<GhostButton class="bg-none bg-emerald-600 px-8 rounded-full">
+  Publish
+</GhostButton>
+```
+
+Tailwind CSS v3 output is unlayered, so its utilities already win, but so does
+its reset: set `corePlugins: { preflight: false }` in the Tailwind config.
 
 ## Styling themed components from your app
 

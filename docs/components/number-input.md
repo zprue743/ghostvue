@@ -102,7 +102,7 @@ is for text inputs, not for `GhostNumberInput`.
 Follows the [WAI-ARIA spinbutton pattern](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/).
 Arrow keys, Home, End, and Page Up/Down adjust the value while the spinbutton is
 focused. With Alt, Control, or Command held, those keys keep their text editing
-and browser behavior. Tab targets the spinbutton only; buttons are pointer and
+and browser behavior, and Shift+Home and Shift+End select text. Tab targets the spinbutton only; buttons are pointer and
 programmatic accessories (`tabindex="-1"`). Give the buttons specific names with
 `decrement-label` and `increment-label` when a form has several spinbuttons.
 

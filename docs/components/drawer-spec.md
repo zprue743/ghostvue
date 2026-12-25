@@ -63,6 +63,11 @@ Direction (Option A) approved by Zac in chat on the same date.
 **Predecessors:** [GhostDialog specification](/specs/dialog) (GHO-28) and
 [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md).
 
+> **Amendment (proposed 2026-12-25, not implemented):** the panel
+> [arrives on the gentle spring](#rendering-and-customization), which slows into
+> place without overshooting. Until it ships, it slides in over
+> `--ghost-motion-enter-duration` with the enter easing.
+
 ## Purpose and user problems
 
 `GhostDrawer` (also called a Sheet) is an edge-anchored modal or non-modal
@@ -327,8 +332,11 @@ exactly like `GhostDialog`; side and direction are visual-only.
   - Sheet panels (`top` / `bottom`): `inline-size: 100dvw`,
     `max-block-size: min(calc(100dvh - 2 * var(--ghost-space-inset-lg)), 85dvh)`,
     inner-edge radius, outer-edge border `0`.
-  - Entry: `@starting-style` slide + fade (`opacity` and `translate` with
-    `--ghost-motion-enter-*`) under `prefers-reduced-motion: no-preference`.
+  - Entry: `@starting-style` slide + fade (`opacity` with
+    `--ghost-motion-enter-*`, `translate` with `--ghost-motion-spring-gentle`
+    and its settle duration) under `prefers-reduced-motion: no-preference`. The
+    gentle spring never overshoots, so no gap opens between the panel and its
+    edge.
   - `prefers-reduced-motion: reduce`: `translate: none` in resting and starting
     states, opacity-only fade with `--ghost-motion-fade-duration` /
     `--ghost-motion-easing-standard`.
@@ -393,7 +401,8 @@ Direction resolution walks DOM ancestors only on open/mount changes.
 - **Browser (`tests/e2e/drawer.spec.ts`):** Tab / Shift+Tab wrap with
   `toBeFocused()`, Escape, overlay click, Close, Enter/Space on the trigger,
   physical edge geometry for every side in LTR and inside an RTL subtree,
-  reduced-motion `translate: none`, non-modal page interaction, nested dialog
+  reduced-motion `translate: none`, a panel that never leaves its edge while it
+  arrives, closing during arrival, non-modal page interaction, nested dialog
   Escape order, and Axe with the drawer open and closed.
 - **Cross-browser (`@cross-browser`):** the RTL-subtree edge flip and nested
   dialog Escape order also run in Firefox and WebKit. The drawer shares the

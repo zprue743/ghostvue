@@ -78,6 +78,13 @@ const extMultiDefault = ['bug']
       </button>
       <button
         type="button"
+        data-testid="select-order-empty"
+        @click="setOrder([])"
+      >
+        Remove all
+      </button>
+      <button
+        type="button"
         data-testid="select-order-restore"
         @click="setOrder(fruits)"
       >

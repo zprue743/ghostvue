@@ -102,7 +102,7 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await expect(page.locator('output')).toHaveText('Go to dashboard')
   })
 
-  test('command-palette/basic: Control+Home and Control+End move the caret, not the highlight @cross-browser', async ({
+  test('command-palette/basic: Home and End with Control or Shift edit the text, not the highlight @cross-browser', async ({
     page,
     playgroundUrl,
   }) => {
@@ -124,6 +124,23 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await expectActive(page, input, 'Go to issues')
     await page.keyboard.press('Control+End')
     await expect.poll(caret).toBe(2)
+    await expectActive(page, input, 'Go to issues')
+
+    const selectedText = () =>
+      input.evaluate((element) =>
+        element instanceof HTMLInputElement
+          ? element.value.slice(
+              element.selectionStart ?? 0,
+              element.selectionEnd ?? 0,
+            )
+          : null,
+      )
+    await page.keyboard.press('Shift+Home')
+    await expect.poll(selectedText).toBe('go')
+    await expectActive(page, input, 'Go to issues')
+    await page.keyboard.press('Control+Home')
+    await page.keyboard.press('Shift+End')
+    await expect.poll(selectedText).toBe('go')
     await expectActive(page, input, 'Go to issues')
   })
 

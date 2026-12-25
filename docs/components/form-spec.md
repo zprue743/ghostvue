@@ -644,7 +644,7 @@ interface GhostFormSubmitPayload<TOutput, TValues> {
    * returning a Promise from `options.onSubmit` tracks it automatically.
    */
   waitUntil(promise: PromiseLike<unknown>): void
-  /** Imperative server-error helpers scoped to the active form. */
+  /** Imperative server-error helpers scoped to the active submission. */
   setFieldErrors(
     path: GhostFormFieldPath<TValues> | (string & {}),
     messages: readonly string[],
@@ -860,6 +860,10 @@ check (`result !== null && (typeof result === 'object' || typeof result === 'fun
    `onSubmit` / `waitUntil` awaits an async mutation:
    - Background `change`/`blur` validations (or `validate()`/`validateField()`)
      may advance `validationEpoch` without clearing `isSubmitting`.
+   - The payload's `setFieldErrors(path, …)` is a no-op once the value at `path`
+     differs from the one submitted, or its array item moved or was removed: the
+     response judged the old value. Errors it does set survive a background
+     validation that was already running.
    - `isSubmitting` clears to `false` only when `currentSubmitId === submitEpoch`
      finishes (its validation fails/aborts/throws, or its `onSubmit` / `waitUntil`
      settles—resolves or rejects) or when `reset()` / unmount advances `submitEpoch`.
