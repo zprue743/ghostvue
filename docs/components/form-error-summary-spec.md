@@ -202,7 +202,8 @@ rendered as text.
   entry for a control that is not mounted is a `<button type="button">`.
 - **Announcement.** When the summary takes focus, that announces it. When it does
   not, it announces each new message that no field shows, once, as an alert:
-  form-level errors and paths without a field of exactly that name. This covers
+  form-level errors, paths without a field of exactly that name, and fields that
+  hide their messages with `:invalid="false"`. This covers
   `focusOnSubmit="false"`, `validate()`, a slow save and errors the app sets
   later. The other messages are left to `GhostFieldError`, which is already an
   alert, so none is spoken twice.
@@ -272,19 +273,19 @@ bridge, so the summary renders nothing there and development logs a warning.
 
 ## Test plan
 
-| Invariant                                                             | Violating example                                                    | Evidence                                         |
-| --------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
-| A form without a summary focuses the first invalid control, as before | Adding this feature changes existing forms                           | Existing form tests, unchanged                   |
-| A failed submit focuses the summary, every time                       | The second failed submit leaves focus on the button                  | Browser, `toBeFocused()`                         |
-| Each link focuses its own enabled control                             | A radio question focuses the fieldset; a range focuses its valid end | Browser matrix over the form controls            |
-| Every message that blocks the submit is listed once                   | `tags.1` is missing; a picker message appears twice                  | Vue tests per entry rule                         |
-| Entry text equals the field's message                                 | The summary says "Required" beside "Enter an email"                  | Vue test                                         |
-| A step that is not rendered can be reached from its entry             | The entry is plain text and `select` never fires                     | Browser, steps with `v-if` and hidden tab panels |
-| A message that no field shows is announced once in every case         | A server error after a slow save is silent                           | Vue test per case, manual check                  |
-| Editing never moves focus                                             | Fixing a field throws the caret to the summary                       | Browser, type through a correction               |
-| A slow failed save does not pull focus back into the form             | The person is in the site search when the save fails                 | Vue test with a deferred promise                 |
-| Hash, history and router stay unchanged                               | `#ghost-field-control-3` appears in the URL                          | Browser                                          |
-| Server and first client render match with `initialIssues`             | Links exist only on the client                                       | SSR and hydration test                           |
+| Invariant                                                             | Violating example                                                                            | Evidence                                         |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| A form without a summary focuses the first invalid control, as before | Adding this feature changes existing forms                                                   | Existing form tests, unchanged                   |
+| A failed submit focuses the summary, every time                       | The second failed submit leaves focus on the button                                          | Browser, `toBeFocused()`                         |
+| Each link focuses its own enabled control                             | A radio question focuses the fieldset; a range focuses its valid end                         | Browser matrix over the form controls            |
+| Every message that blocks the submit is listed once                   | `tags.1` is missing; a picker message appears twice                                          | Vue tests per entry rule                         |
+| Entry text equals the field's message                                 | The summary says "Required" beside "Enter an email"                                          | Vue test                                         |
+| A step that is not rendered can be reached from its entry             | The entry is plain text and `select` never fires                                             | Browser, steps with `v-if` and hidden tab panels |
+| A message that no field shows is announced once in every case         | A server error after a slow save, or the error of a field with `:invalid="false"`, is silent | Vue test per case, manual check                  |
+| Editing never moves focus                                             | Fixing a field throws the caret to the summary                                               | Browser, type through a correction               |
+| A slow failed save does not pull focus back into the form             | The person is in the site search when the save fails                                         | Vue test with a deferred promise                 |
+| Hash, history and router stay unchanged                               | `#ghost-field-control-3` appears in the URL                                                  | Browser                                          |
+| Server and first client render match with `initialIssues`             | Links exist only on the client                                                               | SSR and hydration test                           |
 
 Type tests cover the event payload and slot props. Run axe with form-level,
 linked and plain entries. NVDA with Firefox and VoiceOver with Safari record
