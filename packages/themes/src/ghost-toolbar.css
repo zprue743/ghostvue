@@ -1,25 +1,38 @@
-/* Themed GhostToolbar: flex row/column shell for controls and separators. */
+/*
+ * Themed GhostToolbar: a wrapping row or column of controls and separators.
+ *
+ * A plain `role="group"` child keeps related controls together: its items use
+ * the toolbar's own gap and axis, the group wraps as one unit while it fits,
+ * and a wider gap sets it apart from what is beside it. Composites that render
+ * their own group (GhostToggleGroup, GhostSegmentedControl) carry `data-part`
+ * and keep their own layout.
+ */
 @layer ghostvue-theme {
   :where(.ghost-theme .ghost-toolbar, .ghost-themed-scope .ghost-toolbar) {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ghost-space-gap-sm);
-  }
+    &,
+    & > :where([role='group']:not([data-part])) {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--ghost-space-gap-sm);
+    }
 
-  :where(
-    .ghost-theme .ghost-toolbar[data-orientation='horizontal'],
-    .ghost-themed-scope .ghost-toolbar[data-orientation='horizontal']
-  ) {
-    flex-direction: row;
-  }
+    &:where(:has(> [role='group']:not([data-part]))) {
+      gap: var(--ghost-space-gap-sm) var(--ghost-space-gap-md);
+    }
 
-  :where(
-    .ghost-theme .ghost-toolbar[data-orientation='vertical'],
-    .ghost-themed-scope .ghost-toolbar[data-orientation='vertical']
-  ) {
-    align-items: stretch;
-    flex-direction: column;
-    inline-size: max-content;
+    &:where([data-orientation='vertical']) {
+      inline-size: max-content;
+
+      &,
+      & > :where([role='group']:not([data-part])) {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      &:where(:has(> [role='group']:not([data-part]))) {
+        gap: var(--ghost-space-gap-md);
+      }
+    }
   }
 }
