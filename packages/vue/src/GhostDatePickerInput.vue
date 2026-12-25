@@ -126,15 +126,17 @@ function handleKeydown(event: KeyboardEvent): void {
     // to the input method and never commit.
     return
   }
-  if (event.key === 'Enter' && hasDirtyPair()) {
+  // Clean text still runs through both: an earlier rejected draft may have left
+  // its error behind, and that error would block the form.
+  if (event.key === 'Enter') {
     // Commit instead of letting this keystroke submit the form implicitly.
-    event.preventDefault()
+    if (hasDirtyPair()) event.preventDefault()
     context.commitText()
     return
   }
-  if (event.key === 'Escape' && !context.isOpen.value && hasDirtyPair()) {
+  if (event.key === 'Escape' && !context.isOpen.value) {
     // Consumed so an enclosing dialog does not also close on this Escape.
-    event.preventDefault()
+    if (hasDirtyPair()) event.preventDefault()
     context.revertText()
   }
 }

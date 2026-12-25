@@ -736,3 +736,53 @@ describe('GhostCalendar internal focus-target accessor', () => {
     )
   })
 })
+
+describe('GhostCalendar grid keys and name', () => {
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves browser shortcuts with %s alone',
+    async (modifier) => {
+      const wrapper = mountCalendar(() => ({
+        defaultValue: new CalendarDate(2024, 6, 14),
+        today: FIXED_TODAY,
+      }))
+      await flushPromises()
+      const day = wrapper.get<HTMLElement>(
+        '[data-ghost-calendar-date="2024-06-14"]',
+      ).element
+      day.focus()
+
+      for (const name of ['ArrowLeft', 'ArrowRight', 'Home', 'PageUp']) {
+        const event = new KeyboardEvent('keydown', {
+          key: name,
+          bubbles: true,
+          cancelable: true,
+          [modifier]: true,
+        })
+        day.dispatchEvent(event)
+        await flushPromises()
+        expect(event.defaultPrevented).toBe(false)
+        expect(document.activeElement).toBe(day)
+      }
+    },
+  )
+
+  it('stays named by a heading that replaces another one', async () => {
+    const version = ref(0)
+    const wrapper = mountCalendar(() => ({ today: FIXED_TODAY }), {
+      default: () => [
+        h(GhostCalendarHeading, { key: version.value }),
+        h(GhostCalendarGrid),
+      ],
+    })
+    await flushPromises()
+
+    version.value += 1
+    await flushPromises()
+
+    const heading = wrapper.get('[data-part="heading"]').attributes('id')
+    expect(heading).toBeTruthy()
+    expect(
+      wrapper.get('[data-part="grid"]').attributes('aria-labelledby'),
+    ).toBe(heading)
+  })
+})

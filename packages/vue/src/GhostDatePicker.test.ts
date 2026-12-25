@@ -300,6 +300,31 @@ describe('GhostDatePickerInput', () => {
     expect(onModel).toHaveBeenCalledWith(d(2026, 11, 20))
   })
 
+  it('drops a rejected draft on Enter once its text is the committed value again', async () => {
+    const wrapper = mountPicker({ props: { defaultValue: d(2026, 1, 5) } })
+    const input = wrapper.get('input[type="text"]')
+    const element = input.element as HTMLInputElement
+    const press = (key: string) => {
+      const event = new KeyboardEvent('keydown', { key, cancelable: true })
+      element.dispatchEvent(event)
+      return event
+    }
+
+    for (const key of ['Enter', 'Escape']) {
+      await input.setValue('abc')
+      press('Enter')
+      await settle()
+      expect(input.attributes('aria-invalid')).toBe('true')
+
+      await input.setValue('2026-01-05')
+      // Not prevented: Enter submits the form, Escape reaches a dialog.
+      expect(press(key).defaultPrevented).toBe(false)
+      await settle()
+      expect(input.attributes('aria-invalid')).toBeUndefined()
+      expect(element.validity.valid).toBe(true)
+    }
+  })
+
   it('composes with GhostField while keeping root state', async () => {
     const wrapper = mount(
       defineComponent({

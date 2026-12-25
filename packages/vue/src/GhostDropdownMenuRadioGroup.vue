@@ -41,6 +41,7 @@ const selectedValue = useControllableState<string | undefined>({
       emit('update:modelValue', next)
     }
   },
+  allowControlledUndefined: true,
 })
 
 const groupDisabled = computed(() => props.disabled)
