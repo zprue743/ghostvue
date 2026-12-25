@@ -45,5 +45,7 @@ export const docsCheckTestFiles = [
   'tests/integration/component-specs.test.ts',
   'tests/integration/ghost-codes-docs.test.ts',
   'tests/integration/docs-hosting.test.ts',
+  'tests/integration/docs-links.test.ts',
   'tests/integration/llms-txt.test.ts',
+  'tests/integration/token-pipeline.test.ts',
 ]

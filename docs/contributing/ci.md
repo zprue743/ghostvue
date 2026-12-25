@@ -126,8 +126,11 @@ The `changes` job classifies pull request diffs via
   The job installs dependencies and runs the tests without building packages;
   the tests themselves take about 6 seconds. The list is `docsCheckTestFiles`
   in `scripts/ci-heavy-integration-tests.mjs`: `docs-english-copy`,
-  `component-specs`, `ghost-codes-docs`, `docs-hosting` and `llms-txt`. On
-  every other run `verify-unit` runs them and `docs-check` is skipped. When a
+  `component-specs`, `ghost-codes-docs`, `docs-hosting`, `docs-links` (dead
+  links, which otherwise fail in the site build), `llms-txt` and
+  `token-pipeline` (the generated token catalog). The job also checks the
+  formatting of `docs/`, `AGENTS.md` and `CLAUDE.md`. On every other run
+  `verify-unit` and `verify-static` cover these and `docs-check` is skipped. When a
   new test reads docs pages and needs no build, add it to that list so
   docs-only PRs run it too. To run the check locally:
 
@@ -135,12 +138,17 @@ The `changes` job classifies pull request diffs via
   pnpm exec vitest run $(node scripts/vitest-ci-args.mjs docs-check)
   ```
 
-- Docs, showcase, and example PRs (`e2e_scope=docs`) scope `browser-shard` to
+- Docs and showcase PRs (`e2e_scope=docs`) scope `browser-shard` to
   `docs-*.spec.ts`, `examples*.spec.ts`, and any other spec that opens a docs
   page (it uses the `docsUrl` fixture or serves `apps/docs/.vitepress/dist`),
-  and skip unrelated `nuxt-fixture`,
-  `browser-cross`, and `verify-unit-node24` jobs (`verify-static` still runs
-  `pnpm keyboard-evidence` in list mode).
+  and skip unrelated `nuxt-fixture` and `verify-unit-node24` jobs
+  (`verify-static` still runs `pnpm keyboard-evidence` in list mode). Edits to
+  Markdown pages and docs baselines also skip `browser-cross`. Changes to
+  `apps/docs/` or to a docs or example spec run it, because some of those
+  specs are tagged `@cross-browser`.
+- A change under `examples/` runs the full browser suite in every engine.
+  About a hundred component specs mount examples in the playground, so the
+  docs scope would skip the specs that check the edited example.
 - `tests/integration/new-component.test.ts` scaffolds a default component and a
   `--headless-only` component into one copy of the repository. By default it
   runs targeted verification over the files both scaffolds touch; CI runs it
@@ -172,6 +180,17 @@ The `changes` job classifies pull request diffs via
   set `GHOSTVUE_REGISTRIES_READY=1` after `pnpm install` (`prepare`) runs
   `registries:write` so `pretypecheck` and `prebuild` hooks skip redundant
   rewrites while `pnpm registries` verification still executes.
+
+`tests/integration/ci-required-checks.test.ts` maps each kind of protected
+input to the jobs that check it. For each one it classifies a sample diff,
+evaluates the job conditions in `ci.yml`, and runs the shell of the `verify` and
+`browser` jobs to show that a failed, cancelled, or skipped owner fails the
+required check. Add a row there when you add a check or a path rule.
+
+`verify` and `browser` also run `scripts/check-test-report.mjs` on the merged
+reports, and `docs-check` runs it on its own. It fails when a test file the run
+selected has no passing test. Without it, a file that moved out of the test
+globs or skipped every test would leave its job green.
 
 The `build-browser-hosts` job builds the playground and docs, checks the built
 site links, and uploads one artifact for every browser runner. It starts alongside

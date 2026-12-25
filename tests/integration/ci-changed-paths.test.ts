@@ -243,17 +243,13 @@ describe('ci-changed-paths classifier', () => {
       ).toBe(false)
     })
 
-    it('classifies docs and showcase PRs to docs e2e scope and skips unrelated partitions', () => {
+    it('classifies docs page and docs baseline PRs to docs e2e scope and skips unrelated partitions', () => {
       const executable = '<GhostExample id="button/themed" />\n'
       const result = classifyChangedPaths({
         eventName: 'pull_request',
         files: [
           'docs/components/button.md',
-          'apps/docs/.vitepress/theme/DemoPreview.vue',
-          'examples/button/themed.vue',
-          'tests/e2e/docs-button-showcase.spec.ts',
           'tests/e2e/docs-showcase-visual.spec.ts-snapshots/button.png',
-          'tests/e2e/examples-visual.spec.ts',
           '.changeset/docs-update.md',
         ],
         readAtBase: () => executable,
@@ -267,6 +263,32 @@ describe('ci-changed-paths classifier', () => {
         runNode24: false,
         runFullScaffold: false,
         e2eScope: 'docs',
+      })
+    })
+
+    it.each([
+      'apps/docs/.vitepress/theme/DemoPreview.vue',
+      'tests/e2e/docs-button-showcase.spec.ts',
+      'tests/e2e/examples-visual.spec.ts',
+    ])('adds Firefox and WebKit to the docs e2e scope for %s', (file) => {
+      expect(
+        classifyChangedPaths({ eventName: 'pull_request', files: [file] }),
+      ).toMatchObject({ runCrossBrowser: true, e2eScope: 'docs' })
+    })
+
+    it('runs the full e2e suite when an example changes, because component specs mount examples', () => {
+      expect(
+        classifyChangedPaths({
+          eventName: 'pull_request',
+          files: ['docs/components/button.md', 'examples/button/themed.vue'],
+          readAtHead: () => '<GhostExample id="button/themed" />\n',
+        }),
+      ).toMatchObject({
+        skipHeavy: false,
+        runNuxt: false,
+        runCrossBrowser: true,
+        runNode24: false,
+        e2eScope: 'full',
       })
     })
 

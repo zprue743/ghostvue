@@ -113,6 +113,7 @@ export function isHeavySkipEligible(file, options = {}) {
 const NUXT_TRIGGER_PATTERNS = [
   /^packages\/(?:nuxt|vue|themes|core|shared)\//u,
   /^apps\/nuxt-fixture\//u,
+  /^tests\/nuxt\//u,
   /^scripts\//u,
   /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|playwright\.nuxt\.config\.ts)$/u,
   /^\.github\/workflows\/ci\.yml$/u,
@@ -123,6 +124,12 @@ const CROSS_BROWSER_TRIGGER_PATTERNS = [
   /^apps\/playground\//u,
   /^tests\/support\//u,
   /^tests\/e2e\/(?!docs-|examples)/u,
+  // Docs and example specs can be tagged `@cross-browser` too. Their
+  // snapshots stay out: visual baselines are Chromium-only.
+  /^tests\/e2e\/(?:docs-|examples)[^/]*\.spec\.ts$/u,
+  // Tagged specs open the docs site and mount examples in the playground.
+  /^apps\/docs\//u,
+  /^examples\//u,
   /^(?:playwright\.config\.ts|package\.json|pnpm-lock\.yaml)$/u,
   /^\.github\/workflows\/ci\.yml$/u,
 ]
@@ -137,10 +144,11 @@ const FULL_SCAFFOLD_TRIGGER_PATTERNS = [
   /^tests\/integration\/new-component\.test\.ts$/u,
 ]
 
+// `examples/` is not listed: component specs mount examples in the playground,
+// so an example edit needs the full suite, not just the docs specs.
 const DOCS_ONLY_E2E_PATTERNS = [
   /^docs\//u,
   /^apps\/docs\//u,
-  /^examples\//u,
   /^tests\/e2e\/(?:docs-|examples)/u,
   /^(?:AGENTS\.md|CLAUDE\.md)$/u,
   /^\.changeset\//u,
