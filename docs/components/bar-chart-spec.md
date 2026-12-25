@@ -305,7 +305,8 @@ closes the table by itself.
 - **Total.** The sum of the measured values at a point, positive and negative
   together. A sum with a fraction is rounded to 12 significant digits to hide
   floating-point noise before `formatValue` runs; a whole sum keeps every
-  digit. If a series is missing there, the total is marked incomplete, because
+  digit (corrected on 2026-12-24 in
+  [PR #1035](https://github.com/zprue743/ghostvue/pull/1035)). If a series is missing there, the total is marked incomplete, because
   the bar is shorter than the real total. With nothing measured it is "No
   data".
 
