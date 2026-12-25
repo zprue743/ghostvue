@@ -23,7 +23,7 @@
       },
       {
         "name": "content",
-        "description": "Elevated listbox panel, capped to the viewport width."
+        "description": "Elevated listbox panel, at least as wide as the trigger, capped to the viewport width and to the room on the side it opened on. Longer lists scroll."
       },
       {
         "name": "option",

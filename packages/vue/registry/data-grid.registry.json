@@ -30,7 +30,7 @@
     {
       "id": "data-grid/rejected-edit",
       "title": "Reject an edit",
-      "description": "The application leaves data unchanged and sets a cellErrors entry: the cell keeps its value, shows and announces the message, and reopens from the current value with aria-invalid.",
+      "description": "The application leaves data unchanged and sets a cellErrors entry with the rejected draftText: the cell keeps its value, shows and announces the message, and reopens with aria-invalid from the typed text, so a typo can be fixed instead of retyped. Retyping the stored value gives up and clears the message.",
       "layer": "headless"
     },
     {

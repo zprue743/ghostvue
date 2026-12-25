@@ -43,6 +43,12 @@
       "layer": "themed"
     },
     {
+      "id": "stepper/running-job",
+      "title": "Running job",
+      "description": "Status-only steps for a job in progress: finished steps are checked and the running step shows a spinner and says so in text.",
+      "layer": "themed"
+    },
+    {
       "id": "stepper/custom-indicator",
       "title": "Custom indicator",
       "description": "Headless stepper with icon indicators and two-line labels from the indicator and label slots, styled with data-part hooks.",

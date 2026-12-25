@@ -24,7 +24,7 @@ const GhostSelectContentComponent = defineComponent({
     },
     placement: {
       type: String as PropType<GhostSelectPlacement>,
-      default: 'bottom',
+      default: 'bottom-start',
     },
     offset: {
       type: [Number, Object, Boolean] as PropType<

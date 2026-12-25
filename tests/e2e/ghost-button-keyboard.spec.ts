@@ -75,4 +75,51 @@ playgroundTest.describe('GhostButton keyboard', () => {
       await expect(exportReport).toBeFocused()
     },
   )
+
+  playgroundTest(
+    'the headless loading example draws a ring, keeps its label and width, and respects reduced motion and forced colors',
+    async ({ page, playgroundUrl }) => {
+      await page.clock.install()
+      await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'button/headless-loading',
+      )
+      await page.clock.pauseAt(Date.now() + 60_000)
+      const save = page.getByRole('button', { name: 'Save changes' })
+      const ring = () =>
+        save.evaluate((element) => {
+          const style = getComputedStyle(element, '::before')
+          return {
+            content: style.content,
+            animation: style.animationName,
+            gap: style.borderBlockStartColor,
+            line: style.borderBlockEndColor,
+          }
+        })
+      const idleWidth = (await save.boundingBox())?.width
+
+      expect((await ring()).content).toBe('none')
+      await save.focus()
+      await page.keyboard.press('Enter')
+      await expect(save).toHaveAttribute('aria-busy', 'true')
+      await expect(save).toBeFocused()
+      expect((await ring()).content).toBe('""')
+      expect((await save.boundingBox())?.width).toBe(idleWidth)
+
+      const spin = (await ring()).animation
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      expect((await ring()).animation).not.toBe(spin)
+
+      // The gap has to stay open, or the ring reads as a plain circle.
+      await page.emulateMedia({ forcedColors: 'active' })
+      const forced = await ring()
+      expect(forced.gap).toBe('rgba(0, 0, 0, 0)')
+      expect(forced.line).not.toBe(forced.gap)
+
+      await page.clock.runFor(2_000)
+      await expect(save).not.toHaveAttribute('aria-busy', 'true')
+      expect((await ring()).content).toBe('none')
+    },
+  )
 })
