@@ -1,3 +1,4 @@
+import buttonManifest from '../../../../packages/vue/manifests/ghost-button.manifest.json'
 import { generatedComponentCatalog } from '../.registries/docs-nav.catalog.generated'
 
 interface ManifestProp {
@@ -13,11 +14,6 @@ interface ComponentManifest {
   description: string
   props: ManifestProp[]
 }
-
-const vueManifestModules = import.meta.glob<ComponentManifest>(
-  '../../../../packages/vue/manifests/*.manifest.json',
-  { eager: true, import: 'default' },
-)
 
 export interface LandingCatalogItem {
   label: string
@@ -94,12 +90,7 @@ export function landingComponentCount(): number {
  * that the MCP server, ESLint plugin, and API reference read.
  */
 export function landingManifestExcerpt(): string {
-  const manifest = Object.values(vueManifestModules).find(
-    (candidate) => candidate.name === 'GhostButton',
-  )
-  if (!manifest) {
-    throw new Error('GhostButton manifest is missing from packages/vue.')
-  }
+  const manifest: ComponentManifest = buttonManifest
   return JSON.stringify(
     {
       name: manifest.name,

@@ -31,7 +31,7 @@ import {
   type Component,
 } from 'vue'
 
-import { exampleLoader, exampleSource } from '../../../../examples/load'
+import { exampleLoader } from '../../../../examples/load'
 import { defineDemoPreview } from './demo-preview-async'
 import { catalogStatusLabel } from './catalog-status'
 import LandingHeadlessPreview from './LandingHeadlessPreview.vue'
@@ -596,9 +596,7 @@ onUnmounted(() => {
                         <span>{{ stage.note }}</span>
                       </div>
                     </template>
-                    <pre
-                      tabindex="0"
-                    ><code>{{ exampleSource(stage.sourceId) }}</code></pre>
+                    <pre tabindex="0"><code>{{ stage.source }}</code></pre>
                   </GhostCard>
                 </GhostTabsContent>
               </div>

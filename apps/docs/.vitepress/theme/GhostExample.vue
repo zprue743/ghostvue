@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { exampleLoader, exampleSource } from '../../../../examples/load'
+import { exampleLoader } from '../../../../examples/load'
 import { ghostExampleById } from '../../../../examples/registry'
 import { defineDemoPreview } from './demo-preview-async'
 import {
@@ -14,10 +14,9 @@ import DemoPreview from './DemoPreview.vue'
 /*
  * Id adapter: markdown keeps writing `<GhostExample id="button/icon-only" />`.
  * This component resolves the id against the example registry and loader and
- * hands title, layer, description, the lazy demo, the original source text
- * (for Copy) and the highlighted source to `DemoPreview`, which owns the
- * frame and its controls. Ids with a typed props playground also get its
- * panel in the frame's controls slot.
+ * hands title, layer, description, the lazy demo and the highlighted source
+ * to `DemoPreview`, which owns the frame and its controls. Ids with a typed
+ * props playground also get its panel in the frame's controls slot.
  */
 const props = defineProps<{
   /** Path-derived example id (`button/icon-only`). */
@@ -34,7 +33,6 @@ const slots = defineSlots<{
 
 const meta = computed(() => ghostExampleById(props.id))
 const title = computed(() => meta.value?.title ?? props.id)
-const source = computed(() => exampleSource(props.id)?.replace(/\n$/, '') ?? '')
 /** File name for the source strip: `button/icon-only` → `icon-only.vue`. */
 const sourceLabel = computed(
   () => `${props.id.split('/').pop() ?? props.id}.vue`,
@@ -66,7 +64,6 @@ const overrides = ref<DemoPlaygroundOverrides>({})
     :title="title"
     :layer="meta?.layer"
     :description="meta?.description"
-    :source-text="source"
     :source-label="sourceLabel"
   >
     <Preview v-bind="overrides" />

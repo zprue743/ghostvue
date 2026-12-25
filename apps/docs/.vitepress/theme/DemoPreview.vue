@@ -42,12 +42,6 @@ const props = defineProps<{
   /** One-line summary under the title. */
   description?: string | undefined
   /**
-   * Original SFC text for the Copy action. The highlighted `source` slot is
-   * display markup; copying always uses this unhighlighted original so
-   * clipboard output matches the file on disk. Omit it to hide Copy.
-   */
-  sourceText?: string | undefined
-  /**
    * Label at the start of the source strip, usually the example's file name
    * (`themed.vue`). Defaults to `vue`, the label a plain fence would show.
    */
@@ -61,7 +55,11 @@ const slots = defineSlots<{
   actions?: () => unknown
   /** Optional demo controls rendered between the header and the canvas. */
   controls?: () => unknown
-  /** Highlighted source, revealed by the toolbar's Code disclosure. */
+  /**
+   * Highlighted source, revealed by the toolbar's Code disclosure. Its
+   * `pre code` element is also what Copy reads, so it must hold the whole file
+   * and nothing else.
+   */
   source?: () => unknown
   /**
    * Optional note shown at the top of the open source panel, above the strip
@@ -206,6 +204,20 @@ const {
 })
 
 /**
+ * The rendered code. Its text is the example file: Shiki only wraps it in
+ * spans, and VitePress drops nothing but the trailing newline. Reading it here
+ * means the page never downloads the source a second time, Copy works even
+ * when the demo's own chunk did not load, and the text is ready inside the
+ * click, which Safari requires for a clipboard write.
+ */
+function sourceCode(): HTMLElement | null {
+  return (
+    sourceRegion.value?.querySelector<HTMLElement>('pre code') ??
+    sourceRegion.value
+  )
+}
+
+/**
  * Without a clipboard (insecure origin, denied permission, embedded frame),
  * select the source text so Ctrl/Cmd+C still works. Copy sits inside the
  * open source, so opening it is only a guard for a programmatic click.
@@ -213,8 +225,7 @@ const {
 async function revealSourceForManualCopy(): Promise<void> {
   sourceOpen.value = true
   await nextTick()
-  const target =
-    sourceRegion.value?.querySelector('pre code') ?? sourceRegion.value
+  const target = sourceCode()
   const selection = window.getSelection()
   if (!target || !selection) return
   const range = document.createRange()
@@ -234,7 +245,7 @@ let copyRequest = 0
 function copySource(): void {
   const request = ++copyRequest
   // No await before the write, so it stays inside the click.
-  void copyText(`${props.sourceText ?? ''}\n`).then(async (copied) => {
+  void copyText(`${sourceCode()?.textContent ?? ''}\n`).then(async (copied) => {
     if (!copied && request === copyRequest) {
       await revealSourceForManualCopy()
     }
@@ -497,7 +508,6 @@ onBeforeUnmount(() => {
         `docs-theme.css`, so each example renders one Copy.
       -->
       <div
-        v-if="sourceText"
         class="ghost-example__source-strip"
         data-testid="ghost-example-source-strip"
       >

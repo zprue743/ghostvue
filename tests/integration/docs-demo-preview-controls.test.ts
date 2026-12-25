@@ -12,18 +12,26 @@ import DemoPreview from '../../apps/docs/.vitepress/theme/DemoPreview.vue'
 
 const SOURCE = '<template>\n  <button>Live demo</button>\n</template>'
 
+/** The same text the way Shiki renders it: wrapped, with newlines between. */
+const HIGHLIGHTED_SOURCE = SOURCE.split('\n').flatMap((line, index) => [
+  ...(index > 0 ? ['\n'] : []),
+  h('span', { class: 'line' }, [h('span', null, line)]),
+])
+
 const Demo = defineComponent({
   setup: () => () => h('input', { class: 'demo-root', 'aria-label': 'Name' }),
 })
 
 function mountFrame() {
   return mount(DemoPreview, {
-    props: { title: 'Themed', sourceText: SOURCE, sourceLabel: 'themed.vue' },
+    props: { title: 'Themed', sourceLabel: 'themed.vue' },
     slots: {
       default: () => h(Demo),
       source: () =>
         h('div', { class: 'language-vue' }, [
-          h('pre', { tabindex: 0 }, [h('code', null, SOURCE)]),
+          // Chrome that VitePress puts beside the code; Copy must skip it.
+          h('span', { class: 'lang' }, 'vue'),
+          h('pre', { tabindex: 0 }, [h('code', null, HIGHLIGHTED_SOURCE)]),
         ]),
     },
     attachTo: document.body,
@@ -96,7 +104,7 @@ describe('DemoPreview copy', () => {
 
   it('labels the strip "vue" when no file name is given', () => {
     const wrapper = mount(DemoPreview, {
-      props: { title: 'Themed', sourceText: SOURCE },
+      props: { title: 'Themed' },
       slots: {
         default: () => h(Demo),
         source: () => h('pre', null, [h('code', null, SOURCE)]),
@@ -107,7 +115,7 @@ describe('DemoPreview copy', () => {
 
   it('renders a source note above the strip', () => {
     const wrapper = mount(DemoPreview, {
-      props: { title: 'Themed', sourceText: SOURCE },
+      props: { title: 'Themed' },
       slots: {
         default: () => h(Demo),
         'source-note': () => h('p', { class: 'note' }, 'Original source.'),
@@ -212,7 +220,7 @@ describe('DemoPreview copy', () => {
     )
   })
 
-  it('hides Copy and its status without sourceText', () => {
+  it('hides Copy and its status without a source slot', () => {
     const wrapper = mount(DemoPreview, {
       props: { title: 'Themed' },
       slots: { default: () => h(Demo) },

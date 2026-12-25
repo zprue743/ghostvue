@@ -110,7 +110,7 @@ describe('DemoPreview frame', () => {
       'ghost-example__controls',
       'ghost-example__preview',
     ])
-    // Without source or sourceText the toolbar holds only X-ray and Width.
+    // Without source the toolbar holds only X-ray and Width.
     expect(
       wrapper
         .get('.ghost-example__toolbar')
