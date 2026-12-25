@@ -38,6 +38,9 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostColorSwatch, and the size an app can set on it.
   '--ghost-color-swatch-color',
   '--ghost-color-swatch-size',
+  // Set inline by GhostColorPickerPanel for the gradients of its controls.
+  '--ghost-color-picker-hue',
+  '--ghost-color-picker-color',
   // Set inline on each GhostRating item: how much of its mark is filled.
   '--ghost-rating-fill',
   // Set inline by GhostGantt: day offsets, spans, progress, row counts and

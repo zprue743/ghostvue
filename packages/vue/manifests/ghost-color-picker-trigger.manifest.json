@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostColorPickerTrigger",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "The closed field, with a swatch and the text of the current color. Put its accessible name, or the bindings of GhostFieldControl, on this part; the open content takes the same name.",
+  "summary": "Closed field of a color picker.",
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostColorPickerTriggerElement",
+      "default": "button",
+      "required": false,
+      "description": "Tag name or component rendered for the closed field.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables the trigger only.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "label",
+          "type": "string | undefined",
+          "description": "Label of the prepared color that matches it."
+        },
+        {
+          "name": "value",
+          "type": "null | string",
+          "description": "The current color as it was supplied, or `null`."
+        }
+      ],
+      "description": "Content of the field instead of the swatch and the text. Keep the color, or its label, in the text."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The rendered element, or null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "trigger",
+        "description": "The combobox, a button by default."
+      },
+      {
+        "name": "swatch",
+        "description": "Decorative swatch of the default content."
+      },
+      {
+        "name": "value",
+        "description": "Text of the default content: the label of the matching swatch, the hex value or the empty text."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "The content is open."
+      },
+      {
+        "name": "closed",
+        "description": "The content is closed."
+      }
+    ],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present while the field or the trigger is disabled."
+      },
+      {
+        "name": "data-placeholder",
+        "values": [],
+        "description": "Present on the value while there is no color."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/color-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

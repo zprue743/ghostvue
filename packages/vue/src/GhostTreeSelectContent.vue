@@ -5,7 +5,6 @@ import {
   nextTick,
   onBeforeUnmount,
   shallowRef,
-  useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
@@ -14,7 +13,6 @@ import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import { fitAvailableHeight } from './fit-available-height'
 import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
-import { ghostFieldContextKey } from './ghost-field'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostInputExposed } from './ghost-input'
 import type {
@@ -39,7 +37,7 @@ import { useContentPartId } from './registration-owner'
 import { revealInContainer } from './reveal-in-container'
 import TreeSelectRows from './TreeSelectRows.vue'
 import { walkTreeSelectRows } from './tree-select-view'
-import type { ComboboxDialogLabel } from './use-combobox-dialog-trigger'
+import { useComboboxDialogLabel } from './use-combobox-dialog-trigger'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloatingWithMiddleware } from './use-floating'
 import { isLeavingTabSequence, useFocusScope } from './use-focus-scope'
@@ -83,9 +81,8 @@ if (!injected) {
 }
 const context = injected
 const { isOpen, messages, rows, query, search } = context
-const field = inject(ghostFieldContextKey, null)
+const naming = useComboboxDialogLabel(context)
 
-const attrs = useAttrs()
 const host = useTemplateRef<HTMLElement>('host')
 const searchField = useTemplateRef<GhostInputExposed>('searchField')
 const tree = useTemplateRef<GhostTreeExposed>('tree')
@@ -315,16 +312,6 @@ const quietStatus = computed(() => {
   }
   return query.value ? messages.value.matches(context.matchCount.value) : ''
 })
-
-// Called during render, because attributes are not reactive in a computed.
-function naming(): ComboboxDialogLabel {
-  if (attrs['aria-label'] || attrs['aria-labelledby']) return {}
-  const label = context.triggerLabel.value
-  // Not the trigger itself: its text is the choice.
-  return label['aria-label'] || label['aria-labelledby']
-    ? label
-    : { 'aria-labelledby': field?.labelId.value }
-}
 
 const surfaceStyle = computed(() => ({
   position: floating.strategy.value,

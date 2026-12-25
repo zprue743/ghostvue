@@ -1026,6 +1026,20 @@ export const ghostCodes = {
       'GhostTreeSelect found more than one item with the value "{value}" and shows only the first. Values must be unique in the whole tree, so use a path when an item appears under several parents.',
     relatedDocs: './components/tree-select.md#items',
   },
+  GHOST197: {
+    level: 'warn',
+    title: 'GhostColorPicker value is not a hex color',
+    message:
+      'GhostColorPicker shows no color for the value {value}. It takes hex colors with 3, 4, 6 or 8 digits, such as "#1d4ed8", or null.',
+    relatedDocs: './components/color-picker.md#values',
+  },
+  GHOST198: {
+    level: 'warn',
+    title: 'GhostColorPicker swatch is not a hex color',
+    message:
+      'GhostColorPicker left out the swatch "{label}", because {value} is not a hex color such as "#1d4ed8".',
+    relatedDocs: './components/color-picker.md#swatches',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

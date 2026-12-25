@@ -437,5 +437,11 @@
   "@ghostvue/vue:GhostTreeSelectValue": 700,
   "@ghostvue/vue:GhostTreeSelectContent": 22800,
   "@ghostvue/themes:GhostTreeSelect": 49600,
-  "@ghostvue/themes/recipes/tree-select.css": 1400
+  "@ghostvue/themes/recipes/tree-select.css": 1400,
+  "@ghostvue/vue:GhostColorPicker": 5200,
+  "@ghostvue/vue:GhostColorPickerTrigger": 2200,
+  "@ghostvue/vue:GhostColorPickerContent": 14900,
+  "@ghostvue/vue:GhostColorPickerPanel": 8700,
+  "@ghostvue/themes:GhostColorPicker": 50500,
+  "@ghostvue/themes/recipes/color-picker.css": 1400
 }

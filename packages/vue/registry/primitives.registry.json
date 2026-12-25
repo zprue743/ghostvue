@@ -96,7 +96,8 @@
     "prompt-composer",
     "mention",
     "mention",
-    "tree-select"
+    "tree-select",
+    "color-picker"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -457,7 +458,8 @@
     "ghost-prompt-composer.css",
     "ghost-mention.css",
     "ghost-mention.css",
-    "ghost-tree-select.css"
+    "ghost-tree-select.css",
+    "ghost-color-picker.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

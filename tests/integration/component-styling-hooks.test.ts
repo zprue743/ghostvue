@@ -619,6 +619,10 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     write('.ghost-tree-select-content [data-part="search"]', 'light'),
     write('.ghost-tree-select-content [data-part="search"]', 'zzz'),
   ],
+  /* The controls exist only in the open field. */
+  'color-picker/headless': [click('.ghost-color-picker-trigger')],
+  'color-picker/brand-color': [click('.ghost-color-picker-trigger')],
+  'color-picker/opacity': [click('.ghost-color-picker-trigger')],
   'tree-select/server-search': [
     click('.ghost-tree-select-trigger'),
     write('.ghost-tree-select-content [data-part="search"]', 'lon'),

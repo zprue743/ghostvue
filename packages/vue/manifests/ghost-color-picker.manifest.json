@@ -1,0 +1,305 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostColorPicker",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Form field for one color. A person picks a prepared swatch, moves sliders or an area, or types a hex value. The root owns the color, the open state and the form field, and renders no visible element.",
+  "summary": "Form field for one hex color, with swatches and sliders.",
+  "props": [
+    {
+      "name": "alpha",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Adds an opacity slider and eight-digit values.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial open state.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "null | string",
+      "default": null,
+      "required": false,
+      "description": "Initial uncontrolled color, which a form reset restores.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every part. Nothing is submitted.",
+      "deprecated": false
+    },
+    {
+      "name": "form",
+      "type": "string",
+      "required": false,
+      "description": "Id of an external form.",
+      "deprecated": false
+    },
+    {
+      "name": "invalid",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Marks the trigger and the text field as invalid.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostColorPickerMessages>",
+      "required": false,
+      "description": "Text overrides.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "null | string",
+      "required": false,
+      "description": "Controlled hex color. `null` is no color.",
+      "deprecated": false
+    },
+    {
+      "name": "name",
+      "type": "string",
+      "required": false,
+      "description": "Form field name.",
+      "deprecated": false
+    },
+    {
+      "name": "open",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled open state.",
+      "deprecated": false
+    },
+    {
+      "name": "required",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Native validation. Needs `name`.",
+      "deprecated": false
+    },
+    {
+      "name": "swatches",
+      "type": "readonly GhostColorPickerSwatch[]",
+      "default": "[]",
+      "required": false,
+      "description": "Prepared colors.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "null | string",
+      "description": "v-model binding for `modelValue`."
+    },
+    {
+      "prop": "open",
+      "event": "update:open",
+      "type": "boolean",
+      "description": "v-model binding for `open`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "GhostColorPickerTrigger and GhostColorPickerContent, or only GhostColorPickerPanel for a picker that is always visible."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the trigger, or the first control when there is no trigger."
+    }
+  ],
+  "styling": {
+    "parts": [],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "combobox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-datepicker/",
+    "keyboard": {
+      "Enter": "On the trigger, opens or closes. In the text field, commits the color and never submits an owning form.",
+      "Space": "On the trigger, opens or closes. On a swatch, chooses it.",
+      "ArrowDown": "On the trigger, opens. On a swatch, chooses the next one.",
+      "ArrowUp": "On the trigger, opens. On a swatch, chooses the previous one.",
+      "ArrowRight": "On a slider, adds one. Takes one away in RTL. On a swatch, chooses the next one.",
+      "ArrowLeft": "On a slider, takes one away. Adds one in RTL. On a swatch, chooses the previous one.",
+      "PageUp": "On a slider, adds a tenth of its length.",
+      "PageDown": "On a slider, takes away a tenth of its length.",
+      "Home": "On a slider, goes to its start.",
+      "End": "On a slider, goes to its end.",
+      "Escape": "In a changed text field, restores the current color. Else closes, keeps the color and focuses the trigger.",
+      "Tab": "Goes through the swatches, the sliders and the text field, then on from the trigger. The content stays open.",
+      "Shift+Tab": "Goes back the same way."
+    },
+    "requiredAriaAttributes": [
+      "aria-haspopup",
+      "aria-expanded",
+      "aria-controls"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › every documented key opens and closes the field @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › invalid text never reaches the value, and Escape takes an edit back @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › every documented key opens and closes the field @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the swatches are native radios that keep the field open @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowDown": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › every documented key opens and closes the field @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the swatches are native radios that keep the field open @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowUp": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › every documented key opens and closes the field @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the swatches are native radios that keep the field open @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowRight": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the sliders have the keys of GhostSlider in both directions @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › sets a color with the keyboard alone, and submits it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "ArrowLeft": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the sliders have the keys of GhostSlider in both directions @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "PageUp": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the sliders have the keys of GhostSlider in both directions @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "PageDown": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the sliders have the keys of GhostSlider in both directions @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Home": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the sliders have the keys of GhostSlider in both directions @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "End": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › the sliders have the keys of GhostSlider in both directions @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › every documented key opens and closes the field @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › invalid text never reaches the value, and Escape takes an edit back @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › sets a color with the keyboard alone, and submits it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Shift+Tab": [
+            {
+              "spec": "tests/e2e/ghost-color-picker.spec.ts",
+              "title": "GhostColorPicker @component:GhostColorPicker › sets a color with the keyboard alone, and submits it @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "color-picker/headless"
+  ],
+  "spec": {
+    "path": "docs/components/color-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -1,5 +1,6 @@
 import {
   computed,
+  inject,
   onMounted,
   onUnmounted,
   useAttrs,
@@ -8,6 +9,7 @@ import {
   type Ref,
 } from 'vue'
 
+import { ghostFieldContextKey } from './ghost-field'
 import { resolvePopoverHtmlElement } from './ghost-popover'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { createRegistrationOwner } from './registration-owner'
@@ -195,4 +197,24 @@ export function useComboboxDialogTrigger(
   }
 
   return { element, triggerAttrs, handleClick, handleKeydown }
+}
+
+/**
+ * Names the dialog after its field, unless the consumer names it. Returns a
+ * getter for the template, because attributes are not reactive in a computed.
+ */
+export function useComboboxDialogLabel(
+  context: ComboboxDialogContext,
+): () => ComboboxDialogLabel {
+  const attrs = useAttrs()
+  const field = inject(ghostFieldContextKey, null)
+
+  return () => {
+    if (attrs['aria-label'] || attrs['aria-labelledby']) return {}
+    const label = context.triggerLabel.value
+    // Not the trigger itself: its text is the choice.
+    return label['aria-label'] || label['aria-labelledby']
+      ? label
+      : { 'aria-labelledby': field?.labelId.value }
+  }
 }
