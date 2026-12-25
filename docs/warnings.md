@@ -581,6 +581,22 @@ Related: [./components/data-table.md](./components/data-table.md)
 
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
+## GHOST077
+
+**Warning:** GhostGantt taskAttrs name dropped
+
+GhostGantt taskAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-status; the chart keeps its own data-* names, and style, ARIA attributes and listeners are never taken.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST078
+
+**Warning:** GhostGantt taskAttrs threw
+
+GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without those attributes. Later errors are not logged.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
@@ -755,6 +771,14 @@ GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {h
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST119
+
+**Warning:** GhostLineChart point positions unusable
+
+GhostLineChart pointPosition returned a value for point "{key}" that is not a finite number greater than the one before it, so all points are evenly spaced. Sort the points by position, and give each one a position of its own. Only the first such point is reported.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
@@ -885,5 +909,17 @@ GhostButton has no accessible name, so screen readers announce it only as a butt
 
 Related: [./components/button.md#icon-only-actions](./components/button.md#icon-only-actions)
 
+<!-- Reserved range GHOST162–GHOST166: GhostDataGrid -->
+
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
+
+<!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
+
+## GHOST190
+
+**Warning:** GhostTagGroup without an accessible name
+
+GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.
+
+Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
 

@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Direction (Option A) approved by Zac (maintainer) in chat on 2026-11-17; recorded in the GHO-105 Linear document and the "Approval and readiness update - November 17, 2026" note on GHO-105. See the Status line in this spec.'
+  evidence: 'Direction (Option A) approved by zprue743 in chat on 2026-11-17; recorded in the GHO-105 Linear document and the "Approval and readiness update - November 17, 2026" note on GHO-105. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tree.manifest.json
   - packages/vue/manifests/ghost-tree-item.manifest.json
@@ -50,16 +50,16 @@ unresolvedQuestions: []
 
 # GhostTree specification
 
-**Status:** Approved. Direction (Option A) approved by Zac (maintainer) in
+**Status:** Approved. Direction (Option A) approved by @zprue743 in
 chat, November 17, 2026. The complete design plan and specification was
 recorded in the GHO-105 Linear document
 ([GHO-105 — Tree / TreeView design plan and specification](https://linear.app/ghost-vue/document/gho-105-tree-treeview-design-plan-and-specification-3d0c40799cb1)),
-and per Zac's instructions GHO-105 was marked `ready` in the
+and per @zprue743's instructions GHO-105 was marked `ready` in the
 "Approval and readiness update — November 17, 2026" note on
 [GHO-105](https://linear.app/ghost-vue/issue/GHO-105).
 **Predecessor:** [GhostCollapsible specification](/specs/collapsible) (GHO-86).
 
-> **Amendment (proposed 2026-12-25, not implemented):** a moved row keeps focus,
+> **Amendment (approved 2026-12-25, not implemented yet):** a moved row keeps focus,
 > `v-model` types follow the mode, and rows can be checkboxes. See the
 > [amendment](#tree-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
@@ -379,11 +379,12 @@ None. All design and behavioral contracts required by `GHO-105` are resolved abo
 
 ## Typed models, checkbox rows and moved items amendment {#tree-0-9-0-amendment}
 
-> [!IMPORTANT] **Proposed 2026-12-25, not approved and not implemented.**
-> Everything above this section describes what ships today. No code for this
-> section lands before a maintainer approves it.
+> [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
+> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138), and not
+> implemented yet. Design approval only. Everything above this section describes
+> what ships today. Where the two differ, this section replaces it once it ships.
 
-### What is proposed
+### What changes
 
 | Need                                                 | Answer                                                           | Cost                    |
 | ---------------------------------------------------- | ---------------------------------------------------------------- | ----------------------- |
@@ -406,7 +407,7 @@ lose DOM focus. Checked in Chromium with three root rows:
 - Moving a focused row into a later branch sends focus to a neighbor. Moving it
   into an earlier branch puts focus on `body`.
 
-**Proposed.** An item whose `value` is present before and after one Vue update
+**Contract.** An item whose `value` is present before and after one Vue update
 is the same item, wherever it is rendered.
 
 - It stays `focusedValue`. If it held DOM focus before the update, it holds it
@@ -578,7 +579,7 @@ Each becomes a runnable example with a browser test. None adds an export.
 - The "Cascading/tri-state" non-goal then reads: the tree shows partly checked
   items, and the application computes them.
 
-### Choices this approval settles
+### Approved choices
 
 1. The tree shows checkboxes, and the cascade stays in the application.
 2. Loading, filtering and moving are examples and not props.

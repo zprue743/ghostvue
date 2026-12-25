@@ -1,0 +1,246 @@
+/*
+ * Themed GhostTag and GhostTagGroup. The colors follow GhostBadge, whose recipe
+ * cannot be reused: a badge root must stay non-interactive. Private
+ * --_ghost-tag-* properties are per-instance wiring, not a public API. Defaults
+ * are soft / neutral / md (omitted data-* hooks).
+ */
+@layer ghostvue-theme {
+  :where(.ghost-tag-group[data-themed]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ghost-space-gap-xs);
+    list-style: none;
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  :where(.ghost-tag[data-themed]) {
+    --_ghost-tag-tone: var(--ghost-action-neutral-bg);
+    --_ghost-tag-contrast: var(--ghost-action-neutral-fg);
+    --_ghost-tag-line: var(--ghost-action-neutral-border);
+    /* OKLab, as in ghost-badge.css: OKLCH tints near-gray palettes pink. */
+    --_ghost-tag-background: color-mix(
+      in oklab,
+      var(--_ghost-tag-tone) calc(100% * var(--ghost-state-mix-soft)),
+      var(--ghost-surface-bg)
+    );
+    --_ghost-tag-border: color-mix(
+      in oklab,
+      var(--_ghost-tag-tone) calc(100% * var(--ghost-state-mix-border)),
+      var(--ghost-surface-bg)
+    );
+    --_ghost-tag-color: color-mix(
+      in oklab,
+      var(--_ghost-tag-tone) 75%,
+      var(--ghost-surface-fg)
+    );
+    --_ghost-tag-padding: var(--ghost-space-inset-sm);
+
+    align-items: center;
+    background: var(--_ghost-tag-background);
+    border: var(--ghost-border-hairline-width) solid var(--_ghost-tag-border);
+    border-radius: var(--ghost-radius-pill);
+    box-sizing: border-box;
+    color: var(--_ghost-tag-color);
+    display: inline-flex;
+    font-family: var(--ghost-action-label-family);
+    font-size: var(--ghost-type-size-sm);
+    font-weight: var(--ghost-type-weight-medium);
+    letter-spacing: var(--ghost-action-label-letter);
+    line-height: var(--ghost-type-line-tight);
+    max-inline-size: 100%;
+    /* Fixed and removable tags in one row share the button's height. */
+    min-block-size: 1.75rem;
+    vertical-align: middle;
+  }
+
+  :where(.ghost-tag[data-themed][data-size='sm']) {
+    --_ghost-tag-padding: var(--ghost-space-inset-xs);
+
+    font-size: var(--ghost-type-size-xs);
+    min-block-size: 1.5rem;
+  }
+
+  :where(.ghost-tag[data-themed][data-tone='accent']) {
+    --_ghost-tag-tone: var(--ghost-action-primary-bg);
+    --_ghost-tag-contrast: var(--ghost-action-primary-fg);
+    --_ghost-tag-line: var(--ghost-action-primary-border);
+  }
+
+  :where(.ghost-tag[data-themed][data-tone='danger']) {
+    --_ghost-tag-tone: var(--ghost-action-danger-bg);
+    --_ghost-tag-contrast: var(--ghost-action-danger-fg);
+    --_ghost-tag-line: var(--ghost-action-danger-border);
+  }
+
+  /* Status fg and bg are already a contrast pair, so nothing is mixed in. */
+  :where(.ghost-tag[data-themed][data-tone='success']) {
+    --_ghost-tag-tone: var(--ghost-status-success-fg);
+    --_ghost-tag-contrast: var(--ghost-status-success-bg);
+    --_ghost-tag-line: var(--ghost-status-success-fg);
+    --_ghost-tag-background: var(--ghost-status-success-bg);
+    --_ghost-tag-border: var(--ghost-status-success-border);
+    --_ghost-tag-color: var(--ghost-status-success-fg);
+  }
+
+  :where(.ghost-tag[data-themed][data-tone='warning']) {
+    --_ghost-tag-tone: var(--ghost-status-warning-fg);
+    --_ghost-tag-contrast: var(--ghost-status-warning-bg);
+    --_ghost-tag-line: var(--ghost-status-warning-fg);
+    --_ghost-tag-background: var(--ghost-status-warning-bg);
+    --_ghost-tag-border: var(--ghost-status-warning-border);
+    --_ghost-tag-color: var(--ghost-status-warning-fg);
+  }
+
+  :where(.ghost-tag[data-themed][data-variant='solid']) {
+    --_ghost-tag-background: var(--_ghost-tag-tone);
+    --_ghost-tag-border: var(--_ghost-tag-line);
+    --_ghost-tag-color: var(--_ghost-tag-contrast);
+  }
+
+  :where(.ghost-tag[data-themed][data-variant='outline']) {
+    --_ghost-tag-background: transparent;
+    --_ghost-tag-border: var(--_ghost-tag-line);
+    --_ghost-tag-color: var(--_ghost-tag-tone);
+  }
+
+  :where(.ghost-tag[data-themed][data-variant='ghost']) {
+    --_ghost-tag-background: transparent;
+    --_ghost-tag-border: transparent;
+    --_ghost-tag-color: var(--_ghost-tag-tone);
+  }
+
+  :where(.ghost-tag[data-themed]) > :where([data-part='label']) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding-block: var(--ghost-space-gap-xs);
+    padding-inline: var(--_ghost-tag-padding);
+  }
+
+  :where(.ghost-tag[data-themed]) > :where([data-part='remove']) {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ghost-radius-pill);
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    flex: none;
+    font: inherit;
+    /* The WCAG 2.2 minimum target, so the border has to stay outside it. */
+    block-size: 1.5rem;
+    inline-size: 1.5rem;
+    justify-content: center;
+    margin-block: calc(-1 * var(--ghost-border-hairline-width));
+    margin-inline-start: calc(
+      var(--ghost-space-gap-xs) - var(--_ghost-tag-padding)
+    );
+    padding: 0;
+    position: relative;
+  }
+
+  /* The default cross; content in the removeIcon slot replaces it. */
+  :where(.ghost-tag[data-themed])
+    > :where(
+      [data-part='remove']:not(:has([data-part='remove-icon']))
+    )::before {
+    background: currentColor;
+    block-size: 0.75em;
+    clip-path: polygon(
+      10% 0,
+      50% 40%,
+      90% 0,
+      100% 10%,
+      60% 50%,
+      100% 90%,
+      90% 100%,
+      50% 60%,
+      10% 100%,
+      0 90%,
+      40% 50%,
+      0 10%
+    );
+    content: '';
+    inline-size: 0.75em;
+  }
+
+  :where(.ghost-tag[data-themed])
+    > :where([data-part='remove'])
+    > :where([data-part='remove-icon']) {
+    display: inline-flex;
+  }
+
+  :where(.ghost-tag[data-themed])
+    > :where([data-part='remove']:hover:not([aria-disabled='true'])) {
+    background: color-mix(
+      in oklab,
+      currentColor calc(100% * var(--ghost-state-mix-soft)),
+      transparent
+    );
+  }
+
+  :where(.ghost-tag[data-themed])
+    > :where([data-part='remove'][aria-disabled='true']) {
+    cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  :where(.ghost-tag-group[data-themed]:focus-visible),
+  :where(.ghost-tag[data-themed]) > :where([data-part='remove']:focus-visible) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  /*
+   * A wider button and a hit area that is taller than the tag. The row gap
+   * leaves room for it, so the hit areas of two rows never overlap.
+   */
+  @media (pointer: coarse) {
+    :where(.ghost-tag-group[data-themed]) {
+      row-gap: calc(var(--ghost-control-touch-min) - 1.5rem);
+    }
+
+    :where(.ghost-tag[data-themed]) > :where([data-part='remove']) {
+      inline-size: var(--ghost-control-touch-min);
+    }
+
+    :where(.ghost-tag[data-themed]) > :where([data-part='remove'])::after {
+      content: '';
+      inset-block: calc((100% - var(--ghost-control-touch-min)) / 2);
+      inset-inline: 0;
+      position: absolute;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(.ghost-tag[data-themed]) {
+      /* The status tokens are system colors here, which stay as authored. */
+      background: Canvas;
+      border-color: CanvasText;
+      color: CanvasText;
+    }
+
+    :where(.ghost-tag[data-themed]) > :where([data-part='remove'])::before {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+
+    :where(.ghost-tag[data-themed])
+      > :where([data-part='remove'][aria-disabled='true']) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    :where(.ghost-tag[data-themed])
+      > :where([data-part='remove'][aria-disabled='true'])::before {
+      background: GrayText;
+    }
+
+    :where(.ghost-tag-group[data-themed]:focus-visible),
+    :where(.ghost-tag[data-themed])
+      > :where([data-part='remove']:focus-visible) {
+      outline-color: Highlight;
+    }
+  }
+}

@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017.'
+  evidence: 'On 2026-11-29, Zac Pruett (@zprue743) explicitly approved the full GhostSelect contract from PR #512 for implementation in 0.2.0, including the published single-select behavior and the final multiple-select amendments. Approved revision: https://github.com/zprue743/ghostvue/blob/a106429734fdf25c0f54dbdb563d401e881def94/docs/components/select-spec.md. On 2026-12-04 zprue743 approved the narrowed v-model typing amendment with the recommended option for each of Q1–Q3, recorded in PR #775: https://github.com/zprue743/ghostvue/pull/775; types only, no target release yet. On 2026-12-24 zprue743 approved the default open mark amendment with the recommended option for each of Q1–Q3, recorded in PR #989: https://github.com/zprue743/ghostvue/pull/989#discussion_r5047281740. On 2026-12-25 zprue743 approved the list size and position amendment as merged in PR #1017: https://github.com/zprue743/ghostvue/pull/1017. On 2026-12-25 zprue743 approved the clearing, searching and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-select.manifest.json
   - packages/vue/manifests/ghost-select-trigger.manifest.json
@@ -25,6 +25,7 @@ manifests:
   - packages/vue/manifests/ghost-select-label.manifest.json
   - packages/themes/manifests/ghost-select.manifest.json
   - packages/themes/manifests/ghost-select-trigger.manifest.json
+  - packages/themes/manifests/ghost-select-content.manifest.json
 sections:
   purpose:
     applicable: true
@@ -95,6 +96,10 @@ behavior and the multiple-selection contract approved for implementation in
 > implemented yet): `Space` can continue a typeahead query. See [Space in a
 > typeahead query](#space-in-typeahead). Until it ships, `Space` on an option
 > always selects.
+
+> **Amendment (approved 2026-12-25):** patterns for clearing a choice and for long
+> lists, with no new API. See
+> [Clearing, searching and long lists](#clearing-and-searching-amendment).
 
 ## Purpose and user problems
 
@@ -1886,3 +1891,80 @@ Browser cases use 50 options with one near the end selected.
   edge and is at least as wide as the trigger. Set `placement="bottom"` to
   center it again.
 - Combobox and the menus have their own content parts and do not change.
+
+## Clearing, searching and long lists (approved) {#clearing-and-searching-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-25 for 0.9.0.** It adds no API. It
+> records patterns for the docs and what `GhostSelect` will not do in 0.9.0.
+
+Four requests came up for the select: clearing a choice, options from an array, finding
+an option by typing, and very long lists. Each works today without a new prop, or
+belongs to [`GhostCombobox`](/specs/combobox).
+
+### Which one to use {#select-or-combobox}
+
+| The user                                        | Use                                |
+| ----------------------------------------------- | ---------------------------------- |
+| Picks from a list they can read, up to about 20 | `GhostSelect`                      |
+| Knows the name and wants to type it             | `GhostCombobox`                    |
+| Picks from hundreds                             | `GhostCombobox` with a capped list |
+
+A searchable select would be a second combobox under another name. The combobox holds
+the same string value and submits the same form entry. With the [filter
+pattern](/specs/combobox#combobox-patterns) it lists every option again after a choice,
+as a select does.
+
+### Patterns {#select-patterns}
+
+**No choice.** Add an option that means it, with a key of its own:
+
+```vue
+<GhostSelectOption value="none">No owner</GhostSelectOption>
+```
+
+Start the model at `'none'`, and translate it where the app saves. The trigger shows "No
+owner", the form submits `none`, and keyboard and pointer work as for any option. This is
+easier to find than pressing the chosen option again.
+
+Do not use `value=""`. It is
+[unsupported](#collection-ownership-empty-values-and-duplicates): a pointer can choose
+it and Enter cannot. Do not map the key to `undefined` in `@update:model-value` either.
+If the model starts empty, the select shows and submits `none` while the app holds
+`undefined`.
+
+**Back to the placeholder.** For a field that must be filled in, offer no such option. A
+separate button that sets the model to `undefined` brings the placeholder back and makes
+`required` fail again. Give it a name such as "Clear owner", and move focus to the select
+if the button then disappears.
+
+**Options from data.** Use `v-for` on `GhostSelectOption`, and on `GhostSelectGroup`
+for groups. Use the object's id as `value` and a `Map` to get the object back.
+
+**A label before the options exist.** Server output, and a select whose options are
+still loading, show the raw value. Give `GhostSelectValue` a default slot with the label
+the app already has.
+
+| Must hold                                                                                             | Would break it                                                          | Evidence                       |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------ |
+| Choosing "No owner" by Enter, Space and pointer emits, shows and submits `none`                       | Enter leaves the list open and the old value chosen, as with `value=""` | Playwright on a new example    |
+| The clear button shows the placeholder, blocks submit with `required`, and leaves focus on the select | The old label stays, or focus is on `body`                              | Playwright on the same example |
+| Replacing every option object with new ones of the same ids keeps value and label                     | The trigger shows an id                                                 | Vue test                       |
+| The label slot renders the label on the server                                                        | The raw value, then a jump                                              | SSR test                       |
+
+### Not added {#select-not-added}
+
+- **An `options` prop.** A second way to write `v-for`. It needs more API as soon as an
+  option has a group, an icon or a description.
+- **`allowDeselect`.** Pressing the chosen option to clear it is invisible, and a screen
+  reader user hears "selected" and expects Enter to keep it. An option that says "None"
+  can be found.
+- **Object or number values.** Forms submit strings, and an id with a `Map` is enough.
+- **A search box in the list.** Use `GhostCombobox`.
+- **Rendering only a window of a long list.** Typeahead, `End` and opening on the chosen
+  option need every option's text. It would be a large addition for a list that should
+  be a combobox.
+
+### Compatibility {#clearing-and-searching-compatibility}
+
+None. No product code changes. Accessibility, keys and forms stay as specified above.

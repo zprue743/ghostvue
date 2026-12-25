@@ -1,4 +1,4 @@
-import { effectScope, nextTick, shallowRef } from 'vue'
+import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
@@ -228,5 +228,83 @@ describe('useGhostDataTable expansion is not pruned by server data', () => {
     data.value = invoices(2, 3)
     await nextTick()
     expect(table.expandedRowIds.value).toEqual(['inv-3'])
+  })
+})
+
+describe('useGhostDataTable pruning after in-place changes', () => {
+  function setupInPlace(
+    options: Partial<UseGhostDataTableOptions<Invoice>> = {},
+  ) {
+    const data = ref(invoices(1, 4))
+    const onSelectedRowIdsChange = vi.fn()
+    const onExpandedRowIdsChange = vi.fn()
+    const table = setup({
+      data,
+      columns,
+      getRowId: (row) => row.id,
+      enableRowSelection: true,
+      enableRowExpansion: true,
+      defaultSelectedRowIds: ['inv-1', 'inv-2'],
+      defaultExpandedRowIds: ['inv-1', 'inv-3'],
+      onSelectedRowIdsChange,
+      onExpandedRowIdsChange,
+      ...options,
+    } as UseGhostDataTableOptions<Invoice>)
+    return { data, table, onSelectedRowIdsChange, onExpandedRowIdsChange }
+  }
+
+  it('drops the ids of spliced rows and emits once per list', async () => {
+    const { data, onSelectedRowIdsChange, onExpandedRowIdsChange } =
+      setupInPlace()
+    data.value.splice(0, 1)
+    await nextTick()
+    expect(onSelectedRowIdsChange.mock.calls).toEqual([[['inv-2']]])
+    expect(onExpandedRowIdsChange.mock.calls).toEqual([[['inv-3']]])
+  })
+
+  it('drops the old id when an edit changes it, and every id when emptied', async () => {
+    const { data, table } = setupInPlace()
+    const [first] = data.value
+    if (first) first.id = 'inv-9'
+    await nextTick()
+    expect(table.selectedRowIds.value).toEqual(['inv-2'])
+    data.value.length = 0
+    await nextTick()
+    expect(table.selectedRowIds.value).toEqual([])
+    expect(table.expandedRowIds.value).toEqual([])
+  })
+
+  it.each<[string, (rows: Invoice[]) => void]>([
+    ['push', (rows) => rows.push(...invoices(5, 5))],
+    ['a sort in place', (rows) => rows.reverse()],
+    [
+      'an edit that keeps the id',
+      (rows) => {
+        const [first] = rows
+        if (first) first.customer = 'Renamed'
+      },
+    ],
+    [
+      'a removal and re-insertion in one tick',
+      (rows) => rows.push(...rows.splice(0, 1)),
+    ],
+  ])('emits nothing after %s', async (_name, change) => {
+    const { data, onSelectedRowIdsChange, onExpandedRowIdsChange } =
+      setupInPlace()
+    change(data.value)
+    await nextTick()
+    expect(onSelectedRowIdsChange).not.toHaveBeenCalled()
+    expect(onExpandedRowIdsChange).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['manualPagination', { manualPagination: true, rowCount: 30 }],
+    ['manualFiltering', { manualFiltering: true }],
+  ])('never prunes with %s', async (_name, options) => {
+    const { data, table } = setupInPlace(options)
+    data.value.splice(0, 2)
+    await nextTick()
+    expect(table.selectedRowIds.value).toEqual(['inv-1', 'inv-2'])
+    expect(table.expandedRowIds.value).toEqual(['inv-1', 'inv-3'])
   })
 })

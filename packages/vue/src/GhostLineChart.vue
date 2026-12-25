@@ -40,6 +40,7 @@ import {
   observationAt,
   pathData,
   placeDirectLabels,
+  pointRatios,
   px,
   readGeometry,
   resolveLineChartMessages,
@@ -82,6 +83,7 @@ const props = withDefaults(
     xLabel: undefined,
     yLabel: undefined,
     yDomain: undefined,
+    pointPosition: undefined,
     referenceLines: () => [],
     formatValue: undefined,
     locale: 'en-US',
@@ -121,6 +123,13 @@ const index = computed<ChartIndex<TSeries, TPoint>>(() =>
 )
 const isEmpty = computed(
   () => index.value.series.length === 0 || index.value.points.length === 0,
+)
+
+/* Apart from the layout, so a resize does not call the application again. */
+const placement = computed(() =>
+  props.pointPosition
+    ? pointRatios(index.value.points, props.pointPosition)
+    : {},
 )
 
 const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
@@ -174,6 +183,7 @@ const frame = computed(() => {
     dir: dir.value,
     directLabels: showDirectLabels.value,
     pointCount: index.value.points.length,
+    ratios: placement.value.ratios,
     domain: scale.domain,
   })
   return { layout, scale, geometry: withTitles }
@@ -218,7 +228,6 @@ const rows = computed<RowModel[]>(() => {
   const { region } = layout
   const centers = markers.value
   const messages = text.value
-  const missingWidth = Math.max(MARKER_BOX, layout.step)
   return idx.series.map((series, seriesIndex) => {
     const cues = seriesCues(series, seriesIndex)
     const cells = idx.points.map((point, pointIndex): CellModel => {
@@ -234,9 +243,8 @@ const rows = computed<RowModel[]>(() => {
             height: MARKER_BOX,
           }
         : {
-            left: layout.x(pointIndex) - missingWidth / 2,
+            ...layout.column(pointIndex),
             top: region.top,
-            width: missingWidth,
             height: region.height,
           }
       return {
@@ -314,8 +322,8 @@ const drawing = computed(() => {
     text: formatNumber(value),
   }))
   const xTicks = xTickIndices(
+    layout,
     idx.points.length,
-    layout.step,
     frame.value.geometry.tickSpacing,
   ).flatMap((pointIndex) => {
     const point = idx.points[pointIndex]
@@ -570,6 +578,13 @@ if (process.env.NODE_ENV !== 'production') {
     isUsableDomain: isValidDomain,
     isOutside: (_slot, value, [low, high]) => value < low || value > high,
   })
+  watch(
+    () => placement.value.invalid?.key,
+    (key) => {
+      if (key !== undefined) logGhostCode('GHOST119', { key })
+    },
+    { immediate: true },
+  )
   watch(
     () => props.referenceLines,
     (lines) => {
