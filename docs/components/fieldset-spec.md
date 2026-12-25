@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-28 the requester for issue #464 gave advance design approval in the task handoff: “I give my approval in advance on your design recommendations”. This covers the native fieldset recipe recommended here.'
+  evidence: 'On 2026-11-28 the requester for issue #464 gave advance design approval in the task handoff: “I give my approval in advance on your design recommendations”. This covers the native fieldset recipe recommended here. zprue743 approved the component amendment (GhostFieldset) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -42,9 +42,9 @@ unresolvedQuestions: []
 # Fieldset for related form fields
 
 **Status:** The native recipe below is approved and shipped. The
-[component amendment](#fieldset-component-amendment) at the end is
-**proposed** and not approved. Until a maintainer approves it, nothing in it
-may be built, and the recipe stays the contract.
+[component amendment](#fieldset-component-amendment) at the end was
+approved on 2026-12-25 for `0.9.0` and is not built yet. Until it ships, the recipe
+is what consumers have.
 
 ## Purpose and user problems
 
@@ -322,10 +322,12 @@ The native recipe resolves the package and accessibility decisions for this
 scope. Reconsider a public primitive if independent consumers repeatedly need
 the same message-association logic and an export would remove that duplication.
 
-## Proposed component amendment {#fieldset-component-amendment}
+## Component amendment (approved) {#fieldset-component-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** This section adds a `GhostFieldset`
+> **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
+> [PR #1087](https://github.com/zprue743/ghostvue/pull/1087). Design approval only.
+> This section adds a `GhostFieldset`
 > component. It replaces the "zero new exports" choice in
 > [Public API](#public-api) and takes precedence over the other sections where
 > they differ. The native recipe stays valid, documented and tested.
@@ -455,7 +457,7 @@ native version below it. Additive: minor Changesets for `@ghostvue/vue` and
 `@ghostvue/themes`, new manifests, and `packages` in this file gains
 `@ghostvue/vue`. No migration is needed.
 
-### Decisions for approval {#fieldset-decisions}
+### Approved decisions {#fieldset-decisions}
 
 1. Ship a component beside the recipe, where the approved design shipped none.
 2. Named slots for the legend and messages, not parts.

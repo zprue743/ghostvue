@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -35,17 +37,13 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Themed default mark: a small inline eye icon, replaceable through the slot (proposed) vs the visible word Show.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostPasswordInput specification
 
-**Status:** Proposed for `0.9.0`. No production markup, exports, manifests or
-Changeset land before a maintainer approves this contract and `specStatus` is
-`approved`.
+**Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
+[Approval](#approval)). Not built yet.
 
 **Related:** [GhostInput](/specs/input) and
 [Input group](/specs/input-group).
@@ -273,4 +271,12 @@ Replacing `GhostInput type="password"` needs only the tag name.
 
 ## Open architectural questions
 
-One non-blocking choice is in the frontmatter: the themed default mark.
+None. The approval settled the themed default mark: a small inline eye, not the
+visible word Show.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-25 as written in
+[PR #1087](https://github.com/zprue743/ghostvue/pull/1087), after an independent
+review whose blocking findings were applied. This is design approval only, not
+merge approval of any implementation.

@@ -7,7 +7,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order.'
+  evidence: 'On 2026-11-29 the requester for issue #465 approved this design in the task conversation for PR #560: “approved, go with your recommendations on all three”. This covers the themed documentation recipe with no new exports, adjacent parts that keep their own border and focus ring, and a clear button in the Tab order. zprue743 approved the component amendment (GhostInputGroup and GhostInputGroupText) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -42,9 +42,9 @@ unresolvedQuestions: []
 # Input group for adornments and actions
 
 **Status:** The recipe below is approved and shipped. The
-[component amendment](#input-group-component-amendment) at the end is
-**proposed** and not approved. Until a maintainer approves it, nothing in it
-may be built, and the recipe stays the contract.
+[component amendment](#input-group-component-amendment) at the end was
+approved on 2026-12-25 for `0.9.0` and is not built yet. Until it ships, the recipe
+is what consumers have.
 
 ## Purpose and user problems
 
@@ -555,10 +555,12 @@ attached look becomes a requirement, or if independent consumers repeat the
 description join and clear-focus handling enough that an export would remove
 real duplication.
 
-## Proposed component amendment {#input-group-component-amendment}
+## Component amendment (approved) {#input-group-component-amendment}
 
 > [!IMPORTANT]
-> **Proposed for `0.9.0`, not approved.** This section adds
+> **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
+> [PR #1087](https://github.com/zprue743/ghostvue/pull/1087). Design approval only.
+> This section adds
 > `GhostInputGroup` and `GhostInputGroupText`, option B in
 > [Options compared](#options-compared), and an attached look. It takes
 > precedence over the other sections where they differ. The recipe stays valid
@@ -568,7 +570,7 @@ real duplication.
 
 The approved design named two triggers: the attached look becomes a
 requirement, or consumers repeat the description join. The product audit asks
-for the first, and its proposed password input needs the same frame. The two
+for the first, and its password input needs the same frame. The two
 objections to option B were that the group would have to re-wrap Field's slot
 props, or that `GhostInput` would have to learn about groups. The first is
 now the design, because it is the pattern `GhostFieldControl` already set and
@@ -687,7 +689,7 @@ button, and keeps the recipe under "Separate parts". Additive: minor
 Changesets for both packages, new manifests, and `packages` in this file gains
 `@ghostvue/vue`. The shipped examples keep working.
 
-### Decisions for approval {#input-group-decisions}
+### Approved decisions {#input-group-decisions}
 
 1. Ship two parts beside the recipe, where the approved design shipped none.
 2. The component draws one attached frame, where the approved design kept

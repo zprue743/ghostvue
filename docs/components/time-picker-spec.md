@@ -9,7 +9,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -38,20 +40,13 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Entry model: free text with a list of times (proposed) vs separate hour, minute and AM/PM segments.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'A typed 12-hour time without AM or PM that fits both: ask for AM or PM (proposed) vs assume one.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostTimePicker specification
 
-**Status:** Proposed for `0.9.0`. No production markup, exports, manifests or
-Changeset land before a maintainer approves this contract and `specStatus` is
-`approved`.
+**Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
+[Approval](#approval)). Not built yet.
 
 **Related:** [GhostDatePicker](/specs/date-picker),
 [GhostCombobox](/specs/combobox) and
@@ -395,15 +390,23 @@ English labels, and a `GhostForm`. The date picker guide links here.
 Additive: minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. New
 exports include `Time` and `parseTime`. The picker uses one `messages` prop where
 the date picker has `validationMessage` and `closeLabel`, by the
-[proposed shared conventions](https://github.com/zprue743/ghostvue/pull/1076).
+[shared conventions](../standards/public-api.md).
 
 ## Open architectural questions
 
-Two non-blocking choices are in the frontmatter.
+None. The approval settled two choices:
 
-- **Free text with a list** is proposed because it matches the date picker, works
+- **Free text with a list**, not segments. It matches the date picker, works
   with a phone keyboard and paste, and is one tab stop. Segments prevent a wrong
   format but need three or four stops and their own rules for paste and screen
   readers.
-- **Asking for AM or PM** costs a second edit when someone types a bare `2:30`.
+- **Asking for AM or PM**, not assuming one. It costs a second edit when
+  someone types a bare `2:30`.
   Assuming one is quicker and is sometimes wrong without a sign.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-25 as written in
+[PR #1087](https://github.com/zprue743/ghostvue/pull/1087), after an independent
+review whose blocking findings were applied. This is design approval only, not
+merge approval of any implementation.
