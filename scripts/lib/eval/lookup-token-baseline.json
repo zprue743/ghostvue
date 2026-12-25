@@ -19,183 +19,183 @@
     "button/loading": {
       "oneExample": {
         "wire": {
-          "o200k_base": 9481,
-          "cl100k_base": 9346
+          "o200k_base": 9541,
+          "cl100k_base": 9403
         },
         "visible": {
-          "o200k_base": 9369,
-          "cl100k_base": 9236
+          "o200k_base": 9429,
+          "cl100k_base": 9293
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 13772,
-          "cl100k_base": 13610
+          "o200k_base": 13832,
+          "cl100k_base": 13667
         },
         "visible": {
-          "o200k_base": 13659,
-          "cl100k_base": 13499
+          "o200k_base": 13719,
+          "cl100k_base": 13556
         }
       }
     },
     "collapsible/release-notes": {
       "oneExample": {
         "wire": {
-          "o200k_base": 4356,
-          "cl100k_base": 4289
+          "o200k_base": 4389,
+          "cl100k_base": 4318
         },
         "visible": {
-          "o200k_base": 4239,
-          "cl100k_base": 4176
+          "o200k_base": 4272,
+          "cl100k_base": 4205
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 7260,
-          "cl100k_base": 7190
+          "o200k_base": 7293,
+          "cl100k_base": 7219
         },
         "visible": {
-          "o200k_base": 7145,
-          "cl100k_base": 7077
+          "o200k_base": 7178,
+          "cl100k_base": 7106
         }
       }
     },
     "dialog/edit-profile": {
       "oneExample": {
         "wire": {
-          "o200k_base": 8723,
-          "cl100k_base": 8596
+          "o200k_base": 8765,
+          "cl100k_base": 8634
         },
         "visible": {
-          "o200k_base": 8610,
-          "cl100k_base": 8485
+          "o200k_base": 8652,
+          "cl100k_base": 8523
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 11507,
-          "cl100k_base": 11343
+          "o200k_base": 11549,
+          "cl100k_base": 11381
         },
         "visible": {
-          "o200k_base": 11394,
-          "cl100k_base": 11232
+          "o200k_base": 11436,
+          "cl100k_base": 11270
         }
       }
     },
     "combobox/assignee-search": {
       "oneExample": {
         "wire": {
-          "o200k_base": 9341,
-          "cl100k_base": 9272
+          "o200k_base": 9499,
+          "cl100k_base": 9429
         },
         "visible": {
-          "o200k_base": 9224,
-          "cl100k_base": 9157
+          "o200k_base": 9382,
+          "cl100k_base": 9314
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 19138,
-          "cl100k_base": 19023
+          "o200k_base": 19470,
+          "cl100k_base": 19352
         },
         "visible": {
-          "o200k_base": 19023,
-          "cl100k_base": 18910
+          "o200k_base": 19355,
+          "cl100k_base": 19239
         }
       }
     },
     "date-picker/validation": {
       "oneExample": {
         "wire": {
-          "o200k_base": 5957,
-          "cl100k_base": 5836
+          "o200k_base": 6119,
+          "cl100k_base": 5997
         },
         "visible": {
-          "o200k_base": 5842,
-          "cl100k_base": 5725
+          "o200k_base": 6004,
+          "cl100k_base": 5886
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 16140,
-          "cl100k_base": 15854
+          "o200k_base": 16302,
+          "cl100k_base": 16015
         },
         "visible": {
-          "o200k_base": 16025,
-          "cl100k_base": 15742
+          "o200k_base": 16187,
+          "cl100k_base": 15903
         }
       }
     },
     "command-palette/async": {
       "oneExample": {
         "wire": {
-          "o200k_base": 6308,
-          "cl100k_base": 6241
+          "o200k_base": 6926,
+          "cl100k_base": 6855
         },
         "visible": {
-          "o200k_base": 6192,
-          "cl100k_base": 6127
+          "o200k_base": 6810,
+          "cl100k_base": 6741
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 13948,
-          "cl100k_base": 13812
+          "o200k_base": 14566,
+          "cl100k_base": 14426
         },
         "visible": {
-          "o200k_base": 13832,
-          "cl100k_base": 13698
+          "o200k_base": 14450,
+          "cl100k_base": 14312
         }
       }
     },
     "data-table/select-all-matching": {
       "oneExample": {
         "wire": {
-          "o200k_base": 12302,
-          "cl100k_base": 12052
+          "o200k_base": 12346,
+          "cl100k_base": 12091
         },
         "visible": {
-          "o200k_base": 12185,
-          "cl100k_base": 11938
+          "o200k_base": 12229,
+          "cl100k_base": 11977
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 48177,
-          "cl100k_base": 47473
+          "o200k_base": 48221,
+          "cl100k_base": 47512
         },
         "visible": {
-          "o200k_base": 48062,
-          "cl100k_base": 47361
+          "o200k_base": 48106,
+          "cl100k_base": 47400
         }
       }
     },
     "query-builder/themed-saved-filters": {
       "oneExample": {
         "wire": {
-          "o200k_base": 11442,
-          "cl100k_base": 11320
+          "o200k_base": 11494,
+          "cl100k_base": 11368
         },
         "visible": {
-          "o200k_base": 11323,
-          "cl100k_base": 11203
+          "o200k_base": 11375,
+          "cl100k_base": 11251
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 33344,
-          "cl100k_base": 33044
+          "o200k_base": 33396,
+          "cl100k_base": 33092
         },
         "visible": {
-          "o200k_base": 33229,
-          "cl100k_base": 32931
+          "o200k_base": 33281,
+          "cl100k_base": 32979
         }
       }
     }
   },
   "catalog": {
-    "examples": 410,
-    "listThenOneIsSmaller": 403,
+    "examples": 413,
+    "listThenOneIsSmaller": 406,
     "medianReductionPercent": 76.1
   }
 }
