@@ -231,6 +231,44 @@ test.describe('GhostDataTable multi-sort @component:GhostDataTable', () => {
     await expectNoAxeViolations(page, { include: REFERENCE })
   })
 
+  test('a column of mixed types keeps one order and lets the next column break its ties', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const section = await openReference(page, playgroundUrl)
+    const reference = sortButton(section, 'Reference')
+    const customer = sortButton(section, 'Customer')
+
+    // 2n (Initech) and 2 (Umbrella) tie, then 10, then the text '15', 'n/a'.
+    await reference.focus()
+    await page.keyboard.press('Enter')
+    await expect(customers(section)).toHaveText([
+      'Initech',
+      'Umbrella',
+      'Globex',
+      'ACME Corp',
+      'Hooli',
+    ])
+
+    await customer.focus()
+    await page.keyboard.press('Shift+Enter')
+    await page.keyboard.press('Shift+Enter')
+    await expect(customer).toBeFocused()
+    await expect(state(section)).toHaveText('reference:asc,customer:desc')
+    await expect(headerFor(section, page, 'Reference')).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    await expect(customers(section)).toHaveText([
+      'Umbrella',
+      'Initech',
+      'Globex',
+      'ACME Corp',
+      'Hooli',
+    ])
+    await expectNoAxeViolations(page, { include: REFERENCE })
+  })
+
   test('themed example adds columns without a modifier and clears them from the visible button', async ({
     page,
     playgroundUrl,
