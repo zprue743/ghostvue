@@ -8,6 +8,7 @@ import type {
   GhostQueryPeriod,
   GhostQueryPeriodOperator,
   GhostQueryPositiveTextOperator,
+  GhostQueryTagOperator,
 } from './ghost-query-builder'
 
 /*
@@ -64,6 +65,9 @@ export type QueryMatchAnyFields = readonly (
   | GhostQueryField
   | (Extract<GhostQueryField, { type: 'date' }> & {
       operators: GhostQueryOperatorList<GhostQueryPeriodOperator>
+    })
+  | (Extract<GhostQueryField, { type: 'choice' }> & {
+      operators: GhostQueryOperatorList<GhostQueryTagOperator>
     })
 )[]
 
@@ -196,6 +200,20 @@ function matchRule<FieldId extends string>(
       const found = expected.includes(actual)
       return rule.operator === 'isAnyOf' ? found : !found
     }
+    case 'includesAny':
+    case 'includesAll':
+    case 'includesNone': {
+      if (
+        !Array.isArray(expected) ||
+        !Array.isArray(actual) ||
+        !actual.every((item) => typeof item === 'string')
+      ) {
+        return false
+      }
+      const has = (choice: unknown) => actual.some((item) => item === choice)
+      if (rule.operator === 'includesAll') return expected.every(has)
+      return expected.some(has) === (rule.operator === 'includesAny')
+    }
     case 'equals':
     case 'notEquals': {
       const positive = rule.operator === 'equals'
@@ -313,10 +331,11 @@ function readOwnValue(record: object, fieldId: string): unknown {
  *   and `notContains`.
  * - A present value of the wrong type for the operator also matches no value
  *   comparison, including the negative ones: choice operators need a string
- *   (an array is wrong-typed), boolean `is` a boolean, number operators a
- *   finite number, and date operators a valid `'YYYY-MM-DD'` string (a
- *   date-time string or an impossible date is wrong-typed; convert other
- *   shapes in `getValue`).
+ *   (an array is wrong-typed), `includesAny`, `includesAll` and
+ *   `includesNone` an array of strings, boolean `is` a boolean, number
+ *   operators a finite number, and date operators a valid `'YYYY-MM-DD'`
+ *   string (a date-time string or an impossible date is wrong-typed; convert
+ *   other shapes in `getValue`). An empty array is a present value.
  * - `during` needs `resolvePeriod`, which gives the dates of a period for the
  *   day the app calls today. Without it, reaching such a rule throws a
  *   `TypeError`.

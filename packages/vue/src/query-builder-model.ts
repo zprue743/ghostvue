@@ -15,6 +15,7 @@ import type {
   GhostQueryMalformedReason,
   GhostQueryOperatorsByType,
   GhostQueryPeriodOperator,
+  GhostQueryTagOperator,
   GhostQueryValidationResult,
   GhostQueryValue,
 } from './ghost-query-builder'
@@ -108,8 +109,14 @@ const OPERATORS_BY_TYPE: {
  * on by default).
  */
 const LISTED_OPERATORS: Readonly<
-  Partial<Record<GhostQueryFieldType, readonly GhostQueryPeriodOperator[]>>
+  Partial<
+    Record<
+      GhostQueryFieldType,
+      readonly (GhostQueryPeriodOperator | GhostQueryTagOperator)[]
+    >
+  >
 > = {
+  choice: ['includesAny', 'includesAll', 'includesNone'],
   date: ['during'],
 }
 
@@ -130,6 +137,20 @@ const VALUELESS_OPERATORS: ReadonlySet<string> = new Set([
 /** `true` for operators whose rules never carry a `value` key. */
 export function isValuelessQueryOperator(operator: string): boolean {
   return VALUELESS_OPERATORS.has(operator)
+}
+
+/** `true` for the choice operators whose value is a list of options. */
+export function isQueryListOperator(operator: string | null): boolean {
+  switch (operator) {
+    case 'isAnyOf':
+    case 'isNoneOf':
+    case 'includesAny':
+    case 'includesAll':
+    case 'includesNone':
+      return true
+    default:
+      return false
+  }
 }
 
 /** Fixed id of the bootstrap root group, so server and client agree without `createId`. */
@@ -796,6 +817,9 @@ const OPERATOR_TEXT: Readonly<Record<string, string>> = {
   isNot: 'is not',
   isAnyOf: 'is any of',
   isNoneOf: 'is none of',
+  includesAny: 'includes any of',
+  includesAll: 'includes all of',
+  includesNone: 'includes none of',
   isMissing: 'is missing',
   isPresent: 'is present',
   during: 'is within',
@@ -1054,7 +1078,7 @@ function checkValue(
   if (isStored(value)) return invalid(type)
   switch (type) {
     case 'choice': {
-      const many = operator === 'isAnyOf' || operator === 'isNoneOf'
+      const many = isQueryListOperator(operator)
       if (many ? !isStringList(value) : typeof value !== 'string')
         return invalid(type)
       const selected =
@@ -1497,7 +1521,7 @@ export function queryValueFitsField(
     info.options.get(choice)?.retired === false
   switch (info.type) {
     case 'choice':
-      if (operator === 'isAnyOf' || operator === 'isNoneOf') {
+      if (isQueryListOperator(operator)) {
         return isStringList(value) && value.every(isActiveOption)
       }
       return typeof value === 'string' && isActiveOption(value)

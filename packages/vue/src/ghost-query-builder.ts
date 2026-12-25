@@ -50,6 +50,12 @@ export interface GhostQueryChoiceOption<Value extends string = string> {
 export type GhostQueryPresenceOperator = 'isMissing' | 'isPresent'
 export type GhostQueryChoiceOperator =
   'is' | 'isNot' | 'isAnyOf' | 'isNoneOf' | GhostQueryPresenceOperator
+/**
+ * Choice operators for a record value that is a list, such as an issue's
+ * labels. A field has them only when its `operators` list names them.
+ */
+export type GhostQueryTagOperator =
+  'includesAny' | 'includesAll' | 'includesNone'
 export type GhostQueryBooleanOperator = 'is' | GhostQueryPresenceOperator
 export type GhostQueryDateOperator =
   'on' | 'before' | 'after' | 'between' | GhostQueryPresenceOperator
@@ -111,7 +117,8 @@ export type GhostQueryOperatorList<Operator extends string> = readonly [
 /**
  * Consumer-owned field definition. The builder reads it and never mutates
  * it. An omitted `operators` list means every default operator of the type, in
- * the order of the spec's operator table. `during` is never a default.
+ * the order of the spec's operator table. `during`, `includesAny`,
+ * `includesAll` and `includesNone` are never defaults.
  */
 export type GhostQueryField =
   | (GhostQueryFieldBase & {
@@ -124,7 +131,9 @@ export type GhostQueryField =
        * @default false
        */
       partialOptions?: boolean
-      operators?: GhostQueryOperatorList<GhostQueryChoiceOperator>
+      operators?: GhostQueryOperatorList<
+        GhostQueryChoiceOperator | GhostQueryTagOperator
+      >
     })
   | (GhostQueryFieldBase & {
       type: 'boolean'
@@ -247,7 +256,7 @@ export type GhostQueryValueOf<
 > = Op extends GhostQueryValuelessOperator
   ? never
   : F extends { type: 'choice' }
-    ? Op extends 'isAnyOf' | 'isNoneOf'
+    ? Op extends 'isAnyOf' | 'isNoneOf' | GhostQueryTagOperator
       ? readonly [GhostQueryOptionValueOf<F>, ...GhostQueryOptionValueOf<F>[]]
       : GhostQueryOptionValueOf<F>
     : F extends { type: 'boolean' }

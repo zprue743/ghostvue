@@ -22,6 +22,7 @@ import { parseIsoDate } from './date-picker-value'
 import { isQueryPeriod, QUERY_PERIODS } from './query-builder-period'
 import {
   describeQueryValue,
+  isQueryListOperator,
   queryDataEqual,
   queryOperatorText,
   type QuerySchema,
@@ -339,7 +340,7 @@ export function queryEditorShowsValue(
     case 'boolean':
       return typeof value === 'boolean'
     case 'choice':
-      return operator === 'isAnyOf' || operator === 'isNoneOf'
+      return isQueryListOperator(operator)
         ? Array.isArray(value) &&
             value.every((item: unknown) => typeof item === 'string')
         : typeof value === 'string'

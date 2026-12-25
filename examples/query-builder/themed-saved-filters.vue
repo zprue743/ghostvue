@@ -81,6 +81,19 @@ const fields = defineQueryFields([
     operators: ['during', 'on', 'before', 'after', 'isMissing'],
     periods: ['today', 'tomorrow', 'thisWeek', 'nextWeek'],
   },
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'access', label: 'Access' },
+      { value: 'billing', label: 'Billing' },
+      { value: 'bug', label: 'Bug' },
+    ],
+    // A ticket has a list of labels, so the field takes the list operators
+    // and leaves out those that compare a single value.
+    operators: ['includesAny', 'includesAll', 'includesNone'],
+  },
   // Replaced by Plan. Kept so saved filters that use it stay readable.
   {
     id: 'severity',
@@ -103,6 +116,7 @@ interface Ticket {
   waitHours: number
   /** Calendar date. `null` when no reply is promised. */
   replyDue: string | null
+  labels: readonly ('access' | 'billing' | 'bug')[]
 }
 
 const tickets: readonly Ticket[] = [
@@ -115,6 +129,7 @@ const tickets: readonly Ticket[] = [
     escalated: true,
     waitHours: 30,
     replyDue: '2026-12-28',
+    labels: ['billing', 'bug'],
   },
   {
     key: 'SUP-411',
@@ -125,6 +140,7 @@ const tickets: readonly Ticket[] = [
     escalated: false,
     waitHours: 2,
     replyDue: '2026-12-25',
+    labels: ['access'],
   },
   {
     key: 'SUP-412',
@@ -135,6 +151,7 @@ const tickets: readonly Ticket[] = [
     escalated: false,
     waitHours: 26,
     replyDue: '2026-12-27',
+    labels: ['bug'],
   },
   {
     key: 'SUP-413',
@@ -145,6 +162,7 @@ const tickets: readonly Ticket[] = [
     escalated: false,
     waitHours: 50,
     replyDue: null,
+    labels: [],
   },
 ]
 
@@ -193,6 +211,13 @@ const savedFilters = ref<SavedFilter[]>([
     name: 'Reply due this week',
     json: JSON.stringify(
       expression('and', [rule('r-due', 'replyDue', 'during', 'thisWeek')]),
+    ),
+  },
+  {
+    id: 'no-bug',
+    name: 'Not labelled Bug',
+    json: JSON.stringify(
+      expression('and', [rule('r-labels', 'labels', 'includesNone', ['bug'])]),
     ),
   },
   {
@@ -326,6 +351,12 @@ const resultSummary = computed(() => {
 
 const planLabels = { free: 'Free', team: 'Team', business: 'Business' }
 const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
+const labelNames = { access: 'Access', billing: 'Billing', bug: 'Bug' }
+
+function describeTicket({ workspace, labels }: Ticket): string {
+  const names = labels.map((label) => labelNames[label])
+  return names.length === 0 ? workspace : `${workspace}. ${names.join(', ')}`
+}
 </script>
 
 <template>
@@ -430,7 +461,7 @@ const channelLabels = { email: 'Email', chat: 'Chat', phone: 'Phone' }
           <span class="qb-saved__ticket-key">{{ ticket.key }}</span>
           <span class="qb-saved__ticket-subject">
             {{ ticket.subject }}
-            <span class="qb-saved__wait">{{ ticket.workspace }}</span>
+            <span class="qb-saved__wait">{{ describeTicket(ticket) }}</span>
           </span>
           <span class="qb-saved__ticket-meta">
             <GhostBadge tone="neutral" variant="soft">

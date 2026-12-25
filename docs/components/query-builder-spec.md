@@ -51,9 +51,9 @@ unresolvedQuestions: []
 
 > **Amendment** ([approved
 > 2026-12-25](https://github.com/zprue743/ghostvue/pull/1111) by @zprue743):
-> choices the app loads later and relative dates such as "the last 7 days" (both
-> implemented), and rules on a record's list of labels (not implemented yet).
-> Each is opt-in per field. See the
+> choices the app loads later, relative dates such as "the last 7 days", and
+> rules on a record's list of labels. All three are implemented, and each is
+> opt-in per field. See the
 > [Query value additions amendment](#query-values-amendment).
 
 ## Purpose and user problems
@@ -1971,10 +1971,9 @@ function matchQueryExpression<
 
 > [!NOTE]
 > **Approved 2026-12-25** by @zprue743 in [PR
-> #1111](https://github.com/zprue743/ghostvue/pull/1111), and each part
-> ships as its own change. Choices the app loads later and relative dates are
-> implemented; lists on a record are not yet. The approval covers the three
-> contracts below, not the [ideas left on hold](#query-values-on-hold).
+> #1111](https://github.com/zprue743/ghostvue/pull/1111). All three parts are
+> implemented. The approval covers the three contracts below, not the
+> [ideas left on hold](#query-values-on-hold).
 
 ### What was considered {#query-values-considered}
 

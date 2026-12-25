@@ -708,6 +708,55 @@ describe('query builder value editors: date', () => {
   })
 })
 
+describe('query builder value editors: lists on a record', () => {
+  const labelFields = defineQueryFields([
+    {
+      id: 'labels',
+      label: 'Labels',
+      type: 'choice',
+      options: [
+        { value: 'bug', label: 'Bug' },
+        { value: 'ui', label: 'UI' },
+        { value: 'api', label: 'API' },
+      ],
+      operators: ['includesAny', 'includesAll', 'includesNone', 'isMissing'],
+    },
+  ])
+
+  it('uses one multiple select for all three operators', async () => {
+    const { exposed } = mountBuilder({ fields: labelFields })
+    const added = await addRule('labels')
+    const operator = trigger(added, 'operator')
+    const value = trigger(added, 'value')
+    expect(optionTexts(await open(operator))).toEqual([
+      'includes any of',
+      'includes all of',
+      'includes none of',
+      'is missing',
+    ])
+    await close(operator)
+
+    const listbox = await open(value)
+    expect(listbox.getAttribute('aria-multiselectable')).toBe('true')
+    for (const id of ['bug', 'api']) {
+      within(listbox, `[data-value="${id}"]`).click()
+      await settle()
+    }
+    await close(value)
+    expect(draftValue(exposed)).toEqual(['bug', 'api'])
+
+    await choose(operator, 'includesNone')
+    // The same select, with the same selection.
+    expect(trigger(added, 'value')).toBe(value)
+    expect(draftValue(exposed)).toEqual(['bug', 'api'])
+    expect(added.querySelector('[data-part="value-text"]')).toBeNull()
+    expect(
+      within(added, '[data-part="remove"]').getAttribute('aria-label'),
+    ).toBe('Remove condition 1: Labels includes none of Bug, API')
+    expect(exposed.apply().ok).toBe(true)
+  })
+})
+
 describe('query builder value editors: period', () => {
   const dueFields = (extra: Partial<GhostQueryField> = {}) =>
     [

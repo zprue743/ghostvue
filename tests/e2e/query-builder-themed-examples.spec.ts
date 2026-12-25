@@ -358,6 +358,46 @@ test.describe('Themed saved filters example @component:GhostQueryBuilder', () =>
     await expect(ticketKeys(page)).toHaveText(['SUP-410'])
   })
 
+  test('a saved rule on labels applies, and keeps its labels when the operator changes @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const root = page.getByRole('group', { name: 'Support queue' })
+    await openSaved(page, 'Not labelled Bug')
+    // SUP-413 has an empty list, which includes none of the labels.
+    await expect(ticketKeys(page)).toHaveText(['SUP-411', 'SUP-413'])
+    const rule = rootRules(root).first()
+    const operator = rule.getByRole('combobox', { name: 'Operator' })
+    const labels = rule.getByRole('combobox', { name: 'Value' })
+    await expect(operator).toHaveText('includes none of')
+    await expect(labels).toHaveText('Bug')
+
+    // Add Billing with the keyboard: up from the selected Bug.
+    await press(labels, 'ArrowDown')
+    const billing = page.getByRole('option', { name: 'Billing' })
+    await expect(page.getByRole('option', { name: 'Bug' })).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(billing).toBeFocused()
+    await page.keyboard.press('Space')
+    await expect(billing).toHaveAttribute('aria-selected', 'true')
+    await page.keyboard.press('Escape')
+    await expect(labels).toBeFocused()
+
+    // From "includes none of" one up to "includes all of".
+    await press(operator, 'ArrowDown')
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Enter')
+    await expect(operator).toHaveText('includes all of')
+    await expect(
+      rule.getByRole('button', {
+        name: /^Remove condition 1: Labels includes all of (Bug, Billing|Billing, Bug)$/,
+      }),
+    ).toBeVisible()
+    await press(root.getByRole('button', { name: 'Apply filter' }), 'Enter')
+    await expect(ticketKeys(page)).toHaveText(['SUP-410'])
+  })
+
   test('has no axe violations with the period list open', async ({
     page,
     playgroundUrl,

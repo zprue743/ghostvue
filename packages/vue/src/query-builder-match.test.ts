@@ -556,6 +556,85 @@ describe('compareText', () => {
   })
 })
 
+describe('lists on a record', () => {
+  const labelFields = defineQueryFields([
+    {
+      id: 'labels',
+      label: 'Labels',
+      type: 'choice',
+      options: [
+        { value: 'bug', label: 'Bug' },
+        { value: 'ui', label: 'UI' },
+        { value: 'api', label: 'API' },
+      ],
+      operators: [
+        'includesAny',
+        'includesAll',
+        'includesNone',
+        'isMissing',
+        'isPresent',
+        'isAnyOf',
+      ],
+    },
+  ])
+  const labels = (operator: string, not: boolean, value?: string[]) => {
+    const result = validateQueryExpression(
+      {
+        version: 1,
+        root: {
+          kind: 'group',
+          id: 'g',
+          combinator: 'and',
+          not,
+          children: [rule('labels', operator, value)],
+        },
+      },
+      labelFields,
+    )
+    if (result.status !== 'valid') throw new Error('expected a valid filter')
+    return result.expression
+  }
+
+  it.each([
+    // The spec's table, for the values bug and api.
+    ['includesAny', ['bug', 'ui'], true],
+    ['includesAny', ['ui'], false],
+    ['includesAny', [], false],
+    ['includesAny', undefined, false],
+    ['includesAll', ['bug', 'ui'], false],
+    ['includesAll', ['api', 'ui', 'bug'], true],
+    ['includesAll', [], false],
+    ['includesAll', undefined, false],
+    ['includesNone', ['bug', 'ui'], false],
+    ['includesNone', ['ui'], true],
+    ['includesNone', [], true],
+    ['includesNone', undefined, false],
+    ['includesNone', null, false],
+    // Wrong types match nothing, also for the negative operator.
+    ['includesAny', 'bug', false],
+    ['includesAll', 'bug', false],
+    ['includesNone', 'ui', false],
+    ['includesAny', ['bug', 7], false],
+    ['includesAll', ['bug', 'api', null], false],
+    ['includesNone', ['ui', 7], false],
+    ['includesNone', { length: 0 }, false],
+  ])('%s against %o is %s, and the opposite under NOT', (op, value, match) => {
+    const record = { labels: value }
+    const chosen = ['bug', 'api']
+    expect(matchQueryExpression(labels(op, false, chosen), record)).toBe(match)
+    expect(matchQueryExpression(labels(op, true, chosen), record)).toBe(!match)
+  })
+
+  it('counts an empty list as present, and keeps lists out of is any of', () => {
+    const matches = (operator: string, value: unknown, chosen?: string[]) =>
+      matchQueryExpression(labels(operator, false, chosen), { labels: value })
+    expect(matches('isPresent', [])).toBe(true)
+    expect(matches('isMissing', [])).toBe(false)
+    expect(matches('isMissing', undefined)).toBe(true)
+    expect(matches('isAnyOf', ['bug'], ['bug'])).toBe(false)
+  })
+})
+
 describe('during', () => {
   const dueFields = defineQueryFields([
     { id: 'due', label: 'Due', type: 'date', operators: ['on', 'during'] },

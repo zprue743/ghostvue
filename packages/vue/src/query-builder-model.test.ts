@@ -974,3 +974,66 @@ describe('during and periods', () => {
     }
   })
 })
+
+describe('list operators', () => {
+  const labels = (extra: Record<string, unknown> = {}) =>
+    [
+      {
+        id: 'labels',
+        label: 'Labels',
+        type: 'choice',
+        options: [
+          { value: 'bug', label: 'Bug' },
+          { value: 'ui', label: 'UI' },
+          { value: 'old', label: 'Old', retired: true },
+        ],
+        operators: ['includesAny', 'includesAll', 'includesNone'],
+        ...extra,
+      },
+    ] as unknown as readonly GhostQueryField[]
+  const input = (operator: string, ...value: [unknown?]) =>
+    expression(rule('r', 'labels', operator, ...value))
+  const codes = (operator: string, value: unknown, schema = labels()) =>
+    issuesOf(input(operator, value), schema).map(({ code }) => code)
+  const operators = ['includesAny', 'includesAll', 'includesNone']
+
+  it('exist only on a choice field that lists them', () => {
+    for (const operator of operators) {
+      expect(codes(operator, ['bug'])).toEqual([])
+      expect(
+        codes(operator, ['bug'], labels({ operators: undefined })),
+      ).toEqual(['operator-incompatible'])
+    }
+    const text = [
+      {
+        id: 'labels',
+        label: 'Labels',
+        type: 'text',
+        operators: ['contains', 'includesAny'],
+      },
+    ] as unknown as readonly GhostQueryField[]
+    expect(analyzeQueryFields(text).byId.get('labels')?.operators).toEqual([
+      'contains',
+    ])
+  })
+
+  it('take a non-empty list of options, without repeats', () => {
+    for (const operator of operators) {
+      expect(codes(operator, [])).toEqual(['value-required'])
+      expect(codes(operator, 'bug')).toEqual(['value-invalid'])
+      expect(codes(operator, ['bug', 'nope'])).toEqual(['value-invalid'])
+      expect(codes(operator, ['bug', 'old'])).toEqual(['option-retired'])
+      expect(
+        validateQueryExpression(input(operator, ['ui', 'bug', 'ui']), labels()),
+      ).toMatchObject({
+        status: 'valid',
+        expression: { root: { children: [{ value: ['ui', 'bug'] }] } },
+      })
+    }
+  })
+
+  it('take unlisted values on a field with partialOptions', () => {
+    const schema = labels({ options: [], partialOptions: true })
+    expect(codes('includesAny', ['l-1', 'l-2'], schema)).toEqual([])
+  })
+})

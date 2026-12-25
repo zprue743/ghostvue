@@ -1529,3 +1529,65 @@ describe('during', () => {
     expect(first(builder)).not.toHaveProperty('value')
   })
 })
+
+describe('list operators', () => {
+  const options = [
+    { value: 'bug', label: 'Bug' },
+    { value: 'ui', label: 'UI' },
+  ]
+  const fields = defineQueryFields([
+    {
+      id: 'labels',
+      label: 'Labels',
+      type: 'choice',
+      options,
+      operators: [
+        'includesAny',
+        'includesAll',
+        'includesNone',
+        'isAnyOf',
+        'is',
+      ],
+    },
+    {
+      id: 'areas',
+      label: 'Areas',
+      type: 'choice',
+      options: [{ value: 'bug', label: 'Bug area' }],
+      operators: ['includesAny'],
+    },
+  ])
+
+  it('keep the selected values between each other and is any of', () => {
+    const builder = useGhostQueryBuilder({ fields, createId: idQueue('r1') })
+    builder.addRule('root')
+    builder.setField('r1', 'labels')
+    builder.setValue('r1', ['bug', 'ui'])
+    for (const operator of [
+      'includesAll',
+      'includesNone',
+      'isAnyOf',
+      'includesAny',
+    ]) {
+      builder.setOperator('r1', operator)
+      expect(builder.draft.value.root.children[0]).toMatchObject({
+        operator,
+        value: ['bug', 'ui'],
+      })
+      expect(builder.apply().ok).toBe(true)
+    }
+  })
+
+  it('keep values on another list field only when it offers them all', () => {
+    const move = (value: string[]) => {
+      const builder = useGhostQueryBuilder({ fields, createId: idQueue('r1') })
+      builder.addRule('root')
+      builder.setField('r1', 'labels')
+      builder.setValue('r1', value)
+      builder.setField('r1', 'areas')
+      return builder.draft.value.root.children[0]
+    }
+    expect(move(['bug'])).toMatchObject({ field: 'areas', value: ['bug'] })
+    expect(move(['bug', 'ui'])).not.toHaveProperty('value')
+  })
+})

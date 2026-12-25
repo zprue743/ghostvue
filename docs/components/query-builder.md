@@ -66,17 +66,18 @@ type (or the field's own `operators` subset), and the Value control matches
 the operator. Operators without a value ("is missing", "is present", "is
 empty text", "is not empty text") show no Value control.
 
-| Field type | Operators                                                       | Value editor                                                                       |
-| ---------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `choice`   | is, is not                                                      | [GhostSelect](/components/select) with the field's active options                  |
-| `choice`   | is any of, is none of                                           | GhostSelect with `multiple`                                                        |
-| `boolean`  | is                                                              | [GhostRadioGroup](/components/radio-group) with Yes and No                         |
-| `date`     | is on, is before, is after                                      | [GhostDatePicker](/components/date-picker) bounded by the field's `min`/`max`      |
-| `date`     | is within, when the field [lists it](#periods)                  | GhostSelect with the field's periods                                               |
-| `date`     | is between                                                      | Two date pickers labelled From and To                                              |
-| `text`     | equals, does not equal, contains, does not contain, starts with | [GhostInput](/components/input)                                                    |
-| `number`   | comparisons                                                     | [GhostNumberInput](/components/number-input) with the field's `min`, `max`, `step` |
-| `number`   | is between                                                      | Two number inputs labelled From and To                                             |
+| Field type | Operators                                                                    | Value editor                                                                       |
+| ---------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `choice`   | is, is not                                                                   | [GhostSelect](/components/select) with the field's active options                  |
+| `choice`   | is any of, is none of                                                        | GhostSelect with `multiple`                                                        |
+| `choice`   | includes any of, all of, none of, when the field [lists them](#record-lists) | GhostSelect with `multiple`                                                        |
+| `boolean`  | is                                                                           | [GhostRadioGroup](/components/radio-group) with Yes and No                         |
+| `date`     | is on, is before, is after                                                   | [GhostDatePicker](/components/date-picker) bounded by the field's `min`/`max`      |
+| `date`     | is within, when the field [lists it](#periods)                               | GhostSelect with the field's periods                                               |
+| `date`     | is between                                                                   | Two date pickers labelled From and To                                              |
+| `text`     | equals, does not equal, contains, does not contain, starts with              | [GhostInput](/components/input)                                                    |
+| `number`   | comparisons                                                                  | [GhostNumberInput](/components/number-input) with the field's `min`, `max`, `step` |
+| `number`   | is between                                                                   | Two number inputs labelled From and To                                             |
 
 - **Missing, empty, zero and false stay distinct.** Clearing an input removes
   the value, so the condition reports "Enter a value." and never stores `""`
@@ -188,6 +189,46 @@ is not a `YYYY-MM-DD` calendar date, or a `weekStartsOn` outside `0` to `6`. To
 translate the texts, handle the period names in
 [`messages.value`](#messages). It receives them for date fields.
 
+### Lists on a record {#record-lists}
+
+A record can hold a list, such as the labels of an issue. The other choice
+operators compare one value and match nothing on a list. Give such a field the
+list operators instead:
+
+```ts
+const fields = defineQueryFields([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'bug', label: 'Bug' },
+      { value: 'ui', label: 'UI' },
+      { value: 'api', label: 'API' },
+    ],
+    operators: ['includesAny', 'includesAll', 'includesNone', 'isMissing'],
+  },
+])
+```
+
+Like `during`, they exist only on a field whose `operators` name them. Their
+value is a list of options, picked in a multiple select. These are the results
+for a condition on Bug and API:
+
+| Operator       | Text             | `['bug', 'ui']` | `['ui']` | `[]` | missing |
+| -------------- | ---------------- | --------------- | -------- | ---- | ------- |
+| `includesAny`  | includes any of  | yes             | no       | no   | no      |
+| `includesAll`  | includes all of  | no              | no       | no   | no      |
+| `includesNone` | includes none of | no              | yes      | yes  | no      |
+
+- **An empty list is present.** It matches "includes none of" and "is present".
+  A missing list matches only "is missing". Return `[]` from `getValue` if a
+  record without the property should count as having no labels.
+- **Anything else matches nothing:** a single string, or a list that holds
+  something other than strings.
+- **Use one kind of operator per field.** Leave out `is`, `isNot`, `isAnyOf` and
+  `isNoneOf`, which never match a list.
+
 ## Draft versus applied {#draft-applied}
 
 | Action                 | Draft                    | Applied and `revision`  |
@@ -213,8 +254,9 @@ the schema changed under it.
 
 Pick a saved filter and press **Open filter**: the example calls
 `restore(saved, { apply: true })` and the ticket list updates. "Reply due this
-week" is saved with a [period](#periods) instead of dates. Open "Q3 critical
-queue" to see a filter that needs [repair](#repair).
+week" is saved with a [period](#periods) instead of dates, and "Not labelled
+Bug" is a rule on a [list](#record-lists). Open "Q3 critical queue" to see a
+filter that needs [repair](#repair).
 
 Save is a separate action from Apply. Store the `applied` expression, never
 the draft, so a saved filter always passed validation and matches the
@@ -243,6 +285,58 @@ focus. Pass a saved filter as `defaultExpression` to start from it, and
 without an `apply` event. With `applyDefault`, start the first search
 yourself, for example in `onMounted` from the template ref's `applied` and
 `revision`, as the triage example does.
+
+### Keep the filter in the URL {#url}
+
+The applied expression is JSON, so a link can carry it. A link can also be
+edited or cut off, so read it like any saved filter:
+
+```ts
+function onApply({ expression }: GhostQueryApplyEvent<typeof fields>) {
+  const url = new URL(location.href)
+  url.searchParams.set('filter', JSON.stringify(expression))
+  history.replaceState(history.state, '', url)
+}
+
+function readFilter(): unknown {
+  const text = new URL(location.href).searchParams.get('filter')
+  try {
+    return text === null ? undefined : JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+```
+
+Pass `readFilter()` as `defaultExpression` with `apply-default`, or to
+`restore` when the user goes back. Both check it first. Links have a length
+limit in some servers and mail programs. For large filters, save the filter and
+put its id in the link.
+
+### Show the applied filter as chips {#chips}
+
+The builder has no chip row, but the expression has all it needs for one. Show a
+chip for each rule or group in `applied.root.children`. To remove one, restore a
+copy without it:
+
+```ts
+function removeChip(id: string) {
+  const applied = builder.value?.applied
+  if (!applied) return
+  const children = applied.root.children.filter((child) => child.id !== id)
+  // An empty group cannot be negated.
+  const not = applied.root.not && children.length > 0
+  builder.value?.restore(
+    { ...applied, root: { ...applied.root, not, children } },
+    { apply: true },
+  )
+}
+```
+
+`restore` replaces the draft, so edits that were not applied are lost. Hide the
+remove buttons or ask first while `dirty` is `true`. When NOT is on for the root
+group or it matches any condition (OR), say so next to the chips, because a row
+of chips reads as "all of these".
 
 ## Repair a saved filter {#repair}
 
@@ -298,8 +392,8 @@ It follows these rules:
   Use "is missing" inside an OR group, or NOT on a group, to include missing
   values on purpose.
 - A value of the wrong type for the operator matches no value comparison
-  either, including the negative ones. Choice operators need a string (an
-  array is wrong-typed), "is" on a yes/no field a boolean, number operators a
+  either, including the negative ones. Choice operators need a string, the
+  [list operators](#record-lists) an array of strings, "is" on a yes/no field a boolean, number operators a
   finite number, and date operators a valid `'YYYY-MM-DD'` string. A
   date-time string such as `'2026-12-10T08:00:00Z'` or a `Date` object is
   wrong-typed: convert it in `getValue`.
@@ -397,9 +491,22 @@ const { start, end } = resolveQueryPeriod(rule.value, { today })
 params.push(start, end)
 ```
 
+The [list operators](#record-lists) depend on how you store the list. With a
+PostgreSQL array column and `$1` bound to the chosen values:
+
+| Operator       | SQL                                   |
+| -------------- | ------------------------------------- |
+| `includesAny`  | `COALESCE(labels && $1, FALSE)`       |
+| `includesAll`  | `COALESCE(labels @> $1, FALSE)`       |
+| `includesNone` | `COALESCE(NOT (labels && $1), FALSE)` |
+
+"Includes none of" matches an empty list but not a missing one. If you keep the
+labels in a table of their own, a record without rows looks the same in both
+cases, so decide which one it is and make `getValue` agree.
+
 A helper typed for any schema, with `GhostQueryExpression`, knows only the
-default operators. TypeScript rejects an expression that can hold `during` until
-the helper takes `GhostQueryExpression<typeof fields>`.
+default operators. TypeScript rejects an expression that can hold `during` or a
+list operator until the helper takes `GhostQueryExpression<typeof fields>`.
 
 Translate every operator explicitly and reject unknown ones. Validate the
 input on the server with `validateQueryExpression(input, fields)` before

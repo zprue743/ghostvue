@@ -158,6 +158,28 @@ if (dueApplied) {
   toSql(dueApplied)
 }
 
+// The same holds for the list operators.
+const labelFields = defineQueryFields([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'bug', label: 'Bug' },
+      { value: 'ui', label: 'UI' },
+    ],
+    operators: ['includesAny', 'includesAll', 'includesNone', 'isMissing'],
+  },
+])
+declare const labelsApplied: GhostQueryDeepReadonly<
+  GhostQueryExpression<typeof labelFields>
+> | null
+markUsed(labelFields, matchQueryExpression(labelsApplied, issue))
+if (labelsApplied) {
+  // @ts-expect-error -- the list operators are not default operators.
+  toSql(labelsApplied)
+}
+
 // @ts-expect-error -- not a period.
 resolveQueryPeriod('someday', { today: '2026-12-25' })
 // @ts-expect-error -- the app has to say what today is.

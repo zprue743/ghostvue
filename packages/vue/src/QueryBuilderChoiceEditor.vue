@@ -7,10 +7,12 @@ import GhostSelectOption from './GhostSelectOption.vue'
 import GhostSelectTrigger from './GhostSelectTrigger.vue'
 import GhostSelectValue from './GhostSelectValue.vue'
 import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
+import { isQueryListOperator } from './query-builder-model'
 
 /*
  * Choice value editor (spec §Composition): a GhostSelect for `is` and
- * `isNot`, and a GhostSelect with `multiple` for `isAnyOf` and `isNoneOf`.
+ * `isNot`, and a GhostSelect with `multiple` for the operators that take a
+ * list of options (`isAnyOf`, `isNoneOf` and the three `includes` operators).
  * `multiple` is read once at setup, so the select is keyed by mode and an
  * operator change between the two remounts only the select.
  *
@@ -34,11 +36,7 @@ import { useQueryEditorSeed, useQueryRuleEditor } from './query-builder-context'
 
 const { ctx, editor } = useQueryRuleEditor()
 
-const many = computed(
-  () =>
-    editor.rule.value.operator === 'isAnyOf' ||
-    editor.rule.value.operator === 'isNoneOf',
-)
+const many = computed(() => isQueryListOperator(editor.rule.value.operator))
 
 const options = computed(() => {
   const field = editor.field.value

@@ -394,3 +394,52 @@ defineQueryFields([
     periods: ['someday'],
   },
 ])
+
+// The list operators exist only where a choice field lists them, and take a
+// non-empty list of its options.
+const labelFields = defineQueryFields([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'bug', label: 'Bug' },
+      { value: 'ui', label: 'UI' },
+    ],
+    operators: ['includesAny', 'includesNone'],
+  },
+])
+const includesBug: GhostQueryRule<typeof labelFields> = {
+  kind: 'rule',
+  id: 'a',
+  field: 'labels',
+  operator: 'includesAny',
+  value: ['bug'],
+}
+const includesNothing: GhostQueryRule<typeof labelFields> = {
+  kind: 'rule',
+  id: 'b',
+  field: 'labels',
+  operator: 'includesNone',
+  // @ts-expect-error the list needs a value
+  value: [],
+}
+const includesUnknown: GhostQueryRule<typeof labelFields> = {
+  kind: 'rule',
+  id: 'c',
+  field: 'labels',
+  operator: 'includesAny',
+  // @ts-expect-error not an option of the field
+  value: ['nope'],
+}
+markUsed(labelFields, includesBug, includesNothing, includesUnknown)
+
+defineQueryFields([
+  // @ts-expect-error only choice fields have the list operators
+  {
+    id: 'title',
+    label: 'Title',
+    type: 'text',
+    operators: ['includesAny'],
+  },
+])
