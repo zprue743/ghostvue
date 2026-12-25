@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineComponent, type SlotsType } from 'vue'
+import { defineComponent, ref, type SlotsType } from 'vue'
 
 import {
   GhostButton,
@@ -9,6 +9,7 @@ import {
   GhostDialogDescription,
   GhostDialogTitle,
   GhostDialogTrigger,
+  GhostTextarea,
   GhostToastProvider,
   GhostToastViewport,
   useGhostToast,
@@ -27,10 +28,21 @@ const ToastApi = defineComponent({
   },
 })
 
-function publish({ toast, dismiss }: UseGhostToastReturn) {
+const notes = ref('Exports now include archived projects.')
+const failed = ref(false)
+
+/** The first try fails; the retry, from the dialog or the toast, succeeds. */
+function publish(api: UseGhostToastReturn) {
+  if (failed.value) {
+    failed.value = false
+    api.dismiss('publish-status')
+    api.toast({ title: 'Published', description: 'Release notes are live.' })
+    return
+  }
+  failed.value = true
   // A fixed id keeps one "publish status" toast: calling toast() again with
   // the same id updates it in place instead of stacking duplicates.
-  toast({
+  api.toast({
     id: 'publish-status',
     type: 'error',
     urgency: 'urgent',
@@ -39,8 +51,7 @@ function publish({ toast, dismiss }: UseGhostToastReturn) {
     action: {
       label: 'Retry',
       onClick: () => {
-        dismiss('publish-status')
-        toast({ title: 'Published', description: 'Release notes are live.' })
+        publish(api)
       },
     },
   })
@@ -55,11 +66,17 @@ function publish({ toast, dismiss }: UseGhostToastReturn) {
         <GhostDialogContent>
           <GhostDialogTitle>Release notes</GhostDialogTitle>
           <GhostDialogDescription>
-            Publishing fails in this example so the error toast shows above the
-            open dialog.
+            The first try to publish fails in this example, so the error toast
+            shows above the open dialog.
           </GhostDialogDescription>
+          <label for="release-notes">Notes</label>
+          <GhostTextarea id="release-notes" v-model="notes" />
+          <!-- Tab stays inside an open dialog, so the toast cannot hold the
+               only Retry. The toast announces the failure; this text is not a
+               live region, so it is not read twice. -->
+          <p v-if="failed">Publish failed. Your notes are still here.</p>
           <GhostButton type="button" @click="publish(api)">
-            Publish
+            {{ failed ? 'Retry' : 'Publish' }}
           </GhostButton>
           <GhostDialogClose>Close</GhostDialogClose>
         </GhostDialogContent>

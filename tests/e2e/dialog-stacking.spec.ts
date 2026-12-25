@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 
 /*
@@ -11,9 +12,11 @@ async function openFixture(
   page: Page,
   playgroundUrl: string,
   fixture: 'mounted' | 'sibling' | 'together',
+  opener?: 'usable' | 'disabled' | 'removed',
 ): Promise<void> {
   const url = new URL('/dialog-stacking.html', playgroundUrl)
   url.searchParams.set('case', fixture)
+  if (opener) url.searchParams.set('opener', opener)
   await page.goto(url.href)
 }
 
@@ -125,4 +128,49 @@ test.describe('Dialog stacking @component:GhostDialog', () => {
     await press(page, page.getByRole('button', { name: 'Save' }))
     await expect(page.getByTestId('presses')).toHaveText('details edit')
   })
+
+  /*
+   * The opener of a dialog that is open on the first render is <body>, which
+   * cannot take focus back.
+   */
+  for (const { state, target } of [
+    { state: 'usable', target: 'More details' },
+    { state: 'disabled', target: 'Status' },
+    { state: 'removed', target: 'Status' },
+  ] as const) {
+    test(`Escape from a nested dialog that is open on the first render keeps focus in the parent, opener ${state} @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await openFixture(page, playgroundUrl, 'together', state)
+      await expect(page.getByRole('button', { name: 'Apply' })).toBeFocused()
+      await expectNoAxeViolations(page)
+
+      await page.keyboard.press('Escape')
+      await expect(page.getByTestId('details')).toHaveCount(0)
+      const edit = page.getByTestId('edit')
+      const status = edit.getByRole('combobox', { name: 'Status' })
+      const more = edit.getByRole('button', { name: 'More details' })
+      await expect(target === 'Status' ? status : more).toBeFocused()
+      if (state === 'usable') {
+        await expect(more).toHaveAttribute('aria-expanded', 'false')
+      }
+      await expectNoAxeViolations(page)
+
+      // Tab goes around the parent in both directions.
+      const last =
+        state === 'usable' ? more : edit.getByRole('button', { name: 'Remove' })
+      await status.focus()
+      await page.keyboard.press('Shift+Tab')
+      await expect(last).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(status).toBeFocused()
+
+      await page.keyboard.press('Escape')
+      await expect(edit).toHaveCount(0)
+      await expect(
+        page.getByRole('button', { name: 'Edit in place' }),
+      ).toBeFocused()
+    })
+  }
 })

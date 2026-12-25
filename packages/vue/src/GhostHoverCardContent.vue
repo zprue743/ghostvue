@@ -26,6 +26,7 @@ import {
 } from './ghost-hover-card'
 import { getTabbableElements, isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
+import { useContentPartId } from './registration-owner'
 import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { isLeavingTabSequence } from './use-focus-scope'
@@ -105,24 +106,7 @@ const contentElement = computed(() =>
   context.isOpen.value ? presentElement.value : null,
 )
 
-const contentId = computed(() => {
-  const custom = attrs['id']
-  return typeof custom === 'string' && custom.length > 0
-    ? custom
-    : context.defaultContentId.value
-})
-
-watch(
-  [() => context.isOpen.value, contentId],
-  ([open, id]) => {
-    if (open && id !== context.defaultContentId.value) {
-      context.setContentId(id)
-    } else {
-      context.setContentId(null)
-    }
-  },
-  { immediate: true },
-)
+const contentId = useContentPartId(context, () => context.isOpen.value)
 
 watch(
   contentElement,
@@ -133,7 +117,6 @@ watch(
 )
 
 onUnmounted(() => {
-  context.setContentId(null)
   context.setContentElement(null)
 })
 
