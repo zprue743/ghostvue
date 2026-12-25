@@ -7,7 +7,7 @@ It serves six tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
 The [2.0.0 tool contract](../plans/mcp-compact-protocol.md) makes compact
-answers the default. `get_component` still gives its complete answer.
+answers the default. `detail: "full"` gives the complete `1.0.0` answers.
 For the order an agent should call the tools in, from a feature request to
 working example source, see the
 [discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.
@@ -20,7 +20,7 @@ working example source, see the
 
 | Tool              | Title             | Inputs                                                                   | Description                                                                                                                                                                       |
 | ----------------- | ----------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_component`   | Get component     | `name`, `package`                                                        | Read the manifest of one GhostVue component. Pass package "@ghostvue/themes" for a themed export; it comes with the headless manifest it inherits or shares.                      |
+| `get_component`   | Get component     | `name`, `names`, `package`, `parts`, `detail`                            | How to use GhostVue components. GhostDialog brings its parts. Themed ones: package @ghostvue/themes.                                                                              |
 | `get_doc`         | Get doc           | `link`, `cursor`                                                         | Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.                                            |
 | `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. `component` lists its examples, `id` returns one with its .vue source. With neither, page through all.                                  |
 | `get_tokens`      | Get design tokens | `name`, `detail`, `prefix`, `tier`, `includeValues`, `limit`             | Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes.                                                                |
@@ -245,8 +245,8 @@ There is one command per tool, with the same inputs and the same result:
 - Each option is a tool input in kebab case and always takes a value:
   `includeSource: true` is `--include-source true`. Repeat an option to pass
   several values, as with `--status` above.
-- `get-component`, `search-docs` and `get-doc` each have one required input,
-  which can be given without its option name. Quote a value that contains spaces.
+- `get-component`, `search-docs` and `get-doc` take their main input (`name`,
+  `query` and `link`) without its option name. Quote a value that contains spaces.
 - `ghostvue-mcp <command> --help` lists the options.
 
 stdout gets only the tool's structured content, as one line of JSON. Add
@@ -263,7 +263,7 @@ internal and can move or change shape in any release.
 
 ## Components
 
-`list_components` finds components; `get_component` returns one full manifest.
+`list_components` finds components; `get_component` says how to use them.
 
 `list_components` returns one row per component name:
 
@@ -305,7 +305,96 @@ description, rows are ordered by `family` with headless before themed, and
 (`path` and `status`, omitted when the manifest has none). Themed exports that
 share a headless manifest have no row of their own there.
 
-These rows and `get_component` identify a manifest the same way
+### `get_component` {#get-component}
+
+One request returns a component with all its parts, or up to ten components:
+
+```json
+{
+  "name": "get_component",
+  "arguments": {
+    "names": ["GhostDialog", "GhostSelect"],
+    "package": "@ghostvue/themes"
+  }
+}
+```
+
+| Input     | Default         | Meaning                                                                                       |
+| --------- | --------------- | --------------------------------------------------------------------------------------------- |
+| `name`    | —               | One component. Pass either `name` or `names`.                                                 |
+| `names`   | —               | 1 to 10 components of the same package.                                                       |
+| `package` | `@ghostvue/vue` | The package you import from, so `@ghostvue/themes` for themed components.                     |
+| `parts`   | `true`          | A root such as `GhostDialog` brings its parts. `false` returns only the names you ask for.    |
+| `detail`  | `compact`       | `styling` adds the styling hooks. `full` returns one [complete manifest](#complete-manifest). |
+
+Names can be written as in `list_components`. The answer has one entry per
+family, in the order asked:
+
+```json
+{
+  "family": "button",
+  "root": "GhostButton",
+  "import": "import { GhostButton } from '@ghostvue/themes'",
+  "styles": {
+    "includedInDefault": true,
+    "scope": "self",
+    "palettes": ["@ghostvue/themes/tokens.css", "…"],
+    "imports": [
+      { "specifier": "@ghostvue/themes/base.css" },
+      { "specifier": "@ghostvue/themes/recipes/button.css" }
+    ]
+  },
+  "components": [
+    {
+      "name": "GhostButton",
+      "summary": "Styled button with variants, tones, sizes, and an icon-only option.",
+      "status": "experimental",
+      "props": ["size?: 'sm' | 'md' | 'lg' = \"md\" // Control size.", "…"],
+      "slots": [
+        "default() // Button label and optional decorative content such as an icon."
+      ],
+      "accessibility": { "role": "button", "keyboard": ["Enter", "Space"] },
+      "exposed": ["element", "focus", "blur"],
+      "examples": ["button/themed", "button/icon-only"]
+    }
+  ]
+}
+```
+
+- **Lines.** A prop without `?` is required, and `= …` is its default. An event
+  has its payload type, and a slot the bindings it receives. The text after `//`
+  is the first sentence of the description. A deprecated prop starts with
+  `Deprecated.` and has the whole text.
+- **Themed components** list the headless props, models, events and slots they
+  forward, so there is no second manifest to read.
+- **`models`** has the props that work with `v-model`. `accessibility.aria` has
+  the ARIA attributes the component needs or sets.
+- **`setup`** is there when a component needs another one around it
+  (`providers`, where `A | B` means either) or renders in a portal.
+- **`notExported`** names parts that the package does not export, with the
+  package that has them.
+- **`styles`** says which stylesheets the family needs. An app that loads
+  `default.css` needs nothing more when `includedInDefault` is `true`. An app
+  without it loads one of `palettes`, then `imports` in order. `when` is a
+  condition, such as `appearance="button"` for a link. `scope: "host"` means an
+  ancestor needs `class="ghost-theme"`. A family without a recipe of its own,
+  such as the submenu, takes the styles of the component around it. For
+  `@ghostvue/vue`, only families with an
+  [opt-in recipe](../themes/default.md#opt-in-theme-css) have `styles`.
+- **`detail: "styling"`** adds `host` (the root element), `parts`, `states`,
+  `attributes` and `cssProperties`.
+- **`omitted`** lists the names that did not fit into 24 KB. Send the same list
+  as `names` to get them. A family is never cut in the middle.
+
+Fields without content are left out. One unknown name fails the whole request
+with `NOT_FOUND`: the message names each one and says when the other package has
+it, and `data.suggestions` has up to five close names.
+
+### Complete manifest {#complete-manifest}
+
+With `detail: "full"`, `get_component` takes one exact `name` and returns the
+manifest as the package ships it. The payload and the rows of `list_components`
+identify a manifest the same way
 ([GHO-17 plan §3.2](../plans/gho-17-mcp-first-release.md#32-component-identity)):
 
 - `family` is the manifest filename stem (`ghost-button`), shared by a
@@ -316,10 +405,8 @@ These rows and `get_component` identify a manifest the same way
   manifest in the other package and is omitted when there is none. Every
   `@ghostvue/themes` manifest has a `@ghostvue/vue` pair.
 
-`get_component` takes `name` and an optional `package` that defaults to
-`@ghostvue/vue`. Pass the package you import the component from, so
-`@ghostvue/themes` for a themed export. Besides `family`, `package`,
-`relatedManifest`, and `manifest`, the payload has:
+Besides `family`, `package`, `relatedManifest`, and `manifest`, the payload
+has:
 
 - `exportPackage`: the requested package. `package` names the manifest's
   owner, so the two differ when a themed export shares a headless manifest.
@@ -335,17 +422,12 @@ These rows and `get_component` identify a manifest the same way
 
 Most themed compound parts, such as `GhostTabsTrigger` or
 `GhostComboboxOption`, have no themed manifest because they forward the
-headless part unchanged. Looking one up in `@ghostvue/themes` returns the
+headless part unchanged. The complete answer for one in `@ghostvue/themes` is the
 shared `@ghostvue/vue` manifest with `package: "@ghostvue/vue"`,
 `exportPackage: "@ghostvue/themes"`, and the themed `importPaths`. The server
 decides this from the public export list bundled with the manifests
 (`component-exports.json`), so a component that `@ghostvue/themes` does not export,
 such as `GhostPortal`, still fails with `NOT_FOUND` there.
-
-An unknown name fails with `NOT_FOUND`, and the message says when the name
-exists only in the other package. For a name that is close to a component's,
-such as `button` or `GhostButon`, it ends with `Did you mean GhostButton?`.
-Call `get_component` again with the suggested name.
 
 The server validates every bundled manifest against the bundled
 `manifest.schema.json` with Ajv's 2020-12 build (the same options as

@@ -26,8 +26,8 @@ prints it).
 one executable, `ghostvue-mcp`, which speaks MCP over stdio, needs Node 22 or
 later, and makes no network requests: every answer comes from data bundled in
 the package. It exposes six read-only tools: `list_components` and
-`get_component` for component manifests (props, models, events, slots, styling
-hooks, and accessibility), `get_examples` for the `.vue` source of the docs
+`get_component` for how to use them (import, stylesheets, props, models, events,
+slots, styling hooks, and accessibility), `get_examples` for the `.vue` source of the docs
 examples, `search_docs` to find a docs page, `get_doc` to read it, and
 `get_tokens` for design tokens. The [generated tool list](./mcp-server.md#what-ships-in-v1) in
 the MCP server reference is the authoritative list, built from the server
@@ -197,7 +197,7 @@ the host reports a failed server.
 
 Ask the agent something only the server can answer, such as "Which slots does
 `GhostCard` declare? Use the ghostvue MCP server." It should call
-`get_component` and answer from the manifest.
+`get_component` and answer from its `slots`.
 
 To check the version, compare `ghostvue.version` in any response with the
 `@ghostvue/vue` version in your app. Every tool also accepts an optional
@@ -259,13 +259,14 @@ example. Here is that path for one feature request:
    }
    ```
 
-   The manifest gives the props (`open`, `defaultOpen`, `disabled`), the
+   The answer covers the root and its parts, `GhostCollapsibleTrigger` and
+   `GhostCollapsibleContent`: the props (`open`, `defaultOpen`, `disabled`), the
    `v-model:open` binding, the default slot and its `open` and `toggle` slot
-   props, and the disclosure keyboard and ARIA facts. `importPaths` confirms
-   the import specifier. The same call with `GhostCollapsibleTrigger` or
-   `GhostCollapsibleContent` returns each part's contract.
+   props, and the disclosure keyboard and ARIA facts. `import` is ready to copy,
+   and `styles` says which stylesheets an app without `default.css` needs. For
+   several components, pass `names`.
 
-3. **Read one example.** The manifest's `examples` include
+3. **Read one example.** The root's `examples` include
    `collapsible/release-notes`, which matches the request. Fetch that one by
    its id:
 
@@ -324,8 +325,8 @@ bindings, events, slots and slot props, exposed members, styling hooks
 (`data-part`, `data-state`, and `--ghost-*` custom properties), accessibility
 facts (role, keyboard map, required ARIA), and the ids of its examples.
 
-Agents usually read manifests through `get_component`. Build tools can import
-them from the packages:
+Agents usually read the same facts through `get_component`. Build tools can
+import manifests from the packages:
 
 ```ts
 import headless from '@ghostvue/vue/manifest.json' with { type: 'json' }
@@ -335,7 +336,8 @@ import themed from '@ghostvue/themes/manifest.json' with { type: 'json' }
 Both files are manifest collections. Besides the manifests, each lists the
 components its package exports and the paths to import them from, and the
 headless one lists every public composable with its signature, options and
-result. The schemas they follow ship in
+result. The themed one lists the
+[stylesheets](../architecture/component-manifest.md#stylesheets) in load order. The schemas they follow ship in
 `@ghostvue/core`:
 
 - `@ghostvue/core/manifest.schema.json` for one manifest
@@ -397,23 +399,25 @@ This app uses GhostVue: headless components from `@ghostvue/vue` and themed
 wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
 
 - Before using a GhostVue component, read its contract with the `ghostvue`
-  MCP server: `list_components` to find it, `get_component` for props, slots,
-  `v-model` bindings, events, styling hooks, and accessibility notes. Use
+  MCP server: `list_components` to find it, `get_component` for its import,
+  stylesheets, parts, props, slots, `v-model` bindings, events, and accessibility
+  notes. Pass `names` for several components in one call. Use
   `search_docs` and `get_doc` for guides and `get_tokens` for design tokens. Without the MCP
   server, run the same lookups as commands, such as
   `pnpm exec ghostvue-mcp get-component GhostButton` (`--help` lists them). Do
   not read files inside `node_modules/@ghostvue/mcp`.
-- For working usage, pick one id from the manifest's `examples` and call
+- For working usage, pick one id from the component's `examples` and call
   `get_examples` with that `id`. If no id clearly fits, call it with
   `component` to read the descriptions first. Do not fetch the source of every
   example.
 - On the first lookup, pass the installed `@ghostvue/vue` version as
   `expectedGhostvueVersion`. If it fails with `VERSION_MISMATCH`, say that the
   MCP server version needs to match the app instead of guessing.
-- Use only the props, slots, models, and events the manifest declares. Do not
+- Use only the props, slots, models, and events the answer lists. Do not
   guess names from other UI libraries.
-- Style through the manifest's `styling` hooks (`data-part`, `data-state`,
-  and `--ghost-*` custom properties), not internal markup or class names.
+- Style through the hooks that `get_component` lists with `detail: "styling"`
+  (`data-part`, `data-state`, and `--ghost-*` custom properties), not internal
+  markup or class names.
 - Follow each component's accessibility section. Give icon-only controls an
   accessible name; the lint rules do not check this.
 - After editing `.vue` files, run `pnpm exec eslint .` and
@@ -429,13 +433,13 @@ exact APIs:
 ```text
 Build a notification settings form with GhostField, GhostSwitch, and
 GhostButton from @ghostvue/themes. Before writing the template, call
-get_component for each one, pick the example id that fits best, and call
+get_component with all three names, pick the example id that fits best, and call
 get_examples with that id. Then run ESLint and fix any ghostvue/* errors.
 ```
 
 ```text
 Restyle GhostSwitch from @ghostvue/vue to match our brand. Use get_component
-for its data-part and data-state hooks and get_tokens with prefix "action" for
+with detail "styling" for its data-part and data-state hooks and get_tokens with prefix "action" for
 token names. Do not target internal class names.
 ```
 

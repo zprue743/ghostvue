@@ -93,6 +93,9 @@ describe('checkResponseLimits', () => {
     for (const { count } of Object.values(measured)) {
       expect(count).toBeGreaterThan(0)
     }
+    // Every component in both packages, and every family in both details.
+    expect(measured['get_component component']?.count).toBeGreaterThan(350)
+    expect(measured['get_component family']?.count).toBeGreaterThan(90)
     // Every page is read to its end, and every example by id, not a sample.
     expect(measured['get_doc']?.count).toBeGreaterThan(docsLinks.length)
     expect(measured['get_examples source allowance']?.count).toBeGreaterThan(
@@ -199,6 +202,64 @@ describe('checkContractMatrix', () => {
       'old calls with detail "full" match the frozen 1.0.0 schemas',
       'old calls unchanged report contract 2 and detail "compact"',
       'a call pinned to another version fails with VERSION_MISMATCH before any work',
+      'one request has a themed dialog and select with every part',
+      'a host that reads only text gets the same dialog and select',
+      'ten large families arrive once each, however many requests it takes',
+    ])
+  })
+
+  it.each<[string, (payload: Record<string, unknown>) => unknown, RegExp[]]>([
+    [
+      'a part missing from a family',
+      ({ families }) => ({
+        families: (families as { components: unknown[] }[]).map((family) => ({
+          ...family,
+          components: family.components.slice(1),
+        })),
+      }),
+      [/^one request .* 12 components/],
+    ],
+    [
+      'an answer over the limit',
+      () => ({ note: 'x'.repeat(17_000) }),
+      [/^one request .* bytes/],
+    ],
+    [
+      'families left out without a word',
+      () => ({ omitted: undefined }),
+      [/^ten large families .* never answered: /],
+    ],
+    [
+      'names that are already answered',
+      ({ omitted }) => ({
+        omitted: omitted && ['GhostDataTable', ...(omitted as string[])],
+      }),
+      [/^ten large families .* GhostDataTable twice/],
+    ],
+  ])('notices %s', async (_what, change, expected) => {
+    const { problems } = await checkContractMatrix(
+      changing(
+        (name, args) => name === 'get_component' && 'names' in args,
+        (payload) => ({ ...payload, ...(change(payload) as object) }),
+      ),
+      options,
+    )
+
+    expect(problems).toEqual(
+      expected.map((pattern) => expect.stringMatching(pattern) as unknown),
+    )
+  })
+
+  it('notices text without the data', async () => {
+    const { problems } = await checkContractMatrix(async (name, args) => {
+      const result = await call(name, args)
+      return 'names' in args
+        ? { ...result, content: [{ type: 'text', text: '2 families.' }] }
+        : result
+    }, options)
+
+    expect(problems).toEqual([
+      expect.stringMatching(/^a host that reads only text .*2 families/),
     ])
   })
 

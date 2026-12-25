@@ -10,6 +10,7 @@ import Ajv from 'ajv'
 
 /** Tools that answer compactly by default and take `detail`. */
 export const COMPACT_TOOLS = Object.freeze([
+  'get_component',
   'get_examples',
   'get_tokens',
   'list_components',
@@ -18,6 +19,27 @@ export const COMPACT_TOOLS = Object.freeze([
 
 /** Largest page `list_components` returns. */
 const LIST_LIMIT = 500
+
+/** The request that the compact contract is about, section 2. */
+const DIALOG_AND_SELECT = Object.freeze({
+  names: ['GhostDialog', 'GhostSelect'],
+  package: '@ghostvue/themes',
+})
+const DIALOG_AND_SELECT_BYTES = 16_384
+
+/** Ten families that are too large for one answer. */
+const LARGE_FAMILIES = Object.freeze([
+  'GhostDataTable',
+  'GhostCommandPalette',
+  'GhostDropdownMenu',
+  'GhostContextMenu',
+  'GhostMenubar',
+  'GhostCombobox',
+  'GhostDatePicker',
+  'GhostDrawer',
+  'GhostSelect',
+  'GhostDialog',
+])
 
 /** @param {unknown} value UTF-8 bytes of a value as JSON. */
 export function jsonBytes(value) {
@@ -170,6 +192,38 @@ export async function checkResponseLimits(call, limits, sources) {
   if (components.nextCursor) {
     throw new Error('list_components has more than one page')
   }
+  for (const { name, packages } of components.items) {
+    for (const owner of Object.keys(packages)) {
+      const args = { name, package: owner }
+      await measure('get_component component', 'get_component', {
+        ...args,
+        parts: false,
+      })
+      const answer = await call('get_component', args)
+      const [family] =
+        /** @type {{ families?: { root: string }[] }} */ (
+          answer.structuredContent ?? {}
+        ).families ?? []
+      if (family?.root !== name) continue
+      await measure('get_component family', 'get_component', args)
+      await measure('get_component family, styling', 'get_component', {
+        ...args,
+        detail: 'styling',
+      })
+    }
+  }
+  for (const detail of ['compact', 'styling']) {
+    /** @type {string[] | undefined} */
+    let names = [...LARGE_FAMILIES]
+    while (names !== undefined) {
+      const batch = await measure('get_component batch', 'get_component', {
+        names,
+        detail,
+      })
+      names = batch.omitted
+    }
+  }
+
   for (const { name: component } of components.items) {
     for (const audience of ['consumer', 'contributor']) {
       await measure('search_docs default page', 'search_docs', {
@@ -234,6 +288,11 @@ export async function checkResponseLimits(call, limits, sources) {
  * @type {Readonly<Record<string, readonly Record<string, unknown>[]>>}
  */
 const CONTRACT_1_CALLS = Object.freeze({
+  get_component: [
+    { name: 'GhostButton' },
+    { name: 'GhostButton', package: '@ghostvue/themes' },
+    { name: 'GhostTabsTrigger', package: '@ghostvue/themes' },
+  ],
   get_examples: [
     {},
     { limit: 5, layer: 'themed' },
@@ -330,6 +389,59 @@ export async function checkContractMatrix(call, { outputSchemas, tools }) {
           }
         }
         return undefined
+      },
+
+    'one request has a themed dialog and select with every part': async () => {
+      const { structuredContent } = await call(
+        'get_component',
+        DIALOG_AND_SELECT,
+      )
+      const families = /** @type {{ components: unknown[] }[]} */ (
+        structuredContent?.families ?? []
+      )
+      const parts = families.flatMap(({ components }) => components).length
+      if (families.length !== 2 || parts !== 14) {
+        return `has ${String(families.length)} families and ${String(parts)} components`
+      }
+      const bytes = jsonBytes(structuredContent)
+      return bytes > DIALOG_AND_SELECT_BYTES
+        ? `takes ${String(bytes)} bytes, over ${String(DIALOG_AND_SELECT_BYTES)}`
+        : undefined
+    },
+
+    'a host that reads only text gets the same dialog and select': async () => {
+      const { content, structuredContent } = await call(
+        'get_component',
+        DIALOG_AND_SELECT,
+      )
+      const text = content[0]?.text ?? ''
+      return content.length === 1 && text === JSON.stringify(structuredContent)
+        ? undefined
+        : `reads ${JSON.stringify(text.slice(0, 80))}`
+    },
+
+    'ten large families arrive once each, however many requests it takes':
+      async () => {
+        /** @type {string[]} */
+        const roots = []
+        /** @type {string[] | undefined} */
+        let names = [...LARGE_FAMILIES]
+        while (names !== undefined) {
+          const { structuredContent } = await call('get_component', { names })
+          const { families = [], omitted } =
+            /** @type {{ families?: { root: string }[], omitted?: string[] }} */ (
+              structuredContent ?? {}
+            )
+          for (const { root } of families) {
+            if (roots.includes(root)) return `has ${root} twice`
+            roots.push(root)
+          }
+          names = omitted
+        }
+        const missing = LARGE_FAMILIES.filter((root) => !roots.includes(root))
+        return missing.length > 0
+          ? `never answered: ${missing.join(', ')}`
+          : undefined
       },
   }
   return runCases(cases)

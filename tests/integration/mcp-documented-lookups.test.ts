@@ -173,11 +173,11 @@ describe('documented MCP lookups', () => {
     )
     expect(best?.packages).toHaveProperty([String(contract.args['package'])])
 
-    const { manifest } = (await call(
+    const { families } = (await call(
       contract.name,
       contract.args,
-    )) as unknown as { manifest: { examples: string[] } }
-    expect(manifest.examples).toContain(example.args['id'])
+    )) as unknown as { families: { components: { examples?: string[] }[] }[] }
+    expect(families[0]?.components[0]?.examples).toContain(example.args['id'])
 
     const listed = (await call(
       metadata.name,
