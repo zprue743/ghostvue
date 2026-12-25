@@ -106,7 +106,8 @@
     "form-error-summary",
     "time-picker",
     "date-time-picker",
-    "scatter-chart"
+    "scatter-chart",
+    "combo-chart"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

@@ -7,6 +7,7 @@ import {
   readLengths,
   shareValues,
   sharedChartMessages,
+  slotKey,
   summaryText,
   type ChartIndex,
   type ChartScale,
@@ -680,6 +681,45 @@ export function incompleteMarkPath(
   return frame.orientation === 'vertical'
     ? pathData('M', box.left, box.top, 'h', box.width)
     : pathData('M', box.left, box.top, 'v', box.height)
+}
+
+/** A mark for what is not drawn as a bar. */
+export interface BarChartMark {
+  readonly key: string
+  readonly part: 'incomplete-mark' | 'zero-mark'
+  readonly d: string
+}
+
+/** Marks of points without a bar, or with one that leaves something out. */
+export function layoutMarks(
+  frame: BarChartFrame,
+  stacks: readonly BarChartStack[],
+  { series, points, values }: ChartIndex,
+  grouped: boolean,
+): BarChartMark[] {
+  return stacks.flatMap((stack, pointIndex): BarChartMark[] => {
+    const { key } = at(points, pointIndex)
+    const incomplete = (key: string, high: number, seriesIndex = 0) => ({
+      key,
+      part: 'incomplete-mark' as const,
+      d: incompleteMarkPath(frame, pointIndex, { high }, seriesIndex),
+    })
+    const zero = (key: string, seriesIndex = 0) => ({
+      key,
+      part: 'zero-mark' as const,
+      d: zeroMarkPath(frame, pointIndex, seriesIndex),
+    })
+    if (grouped)
+      // Each series has its own slot, so each says for itself what is not a bar.
+      return series.flatMap((entry, i) => {
+        const value = values[i]?.[pointIndex]
+        const slot = slotKey(entry.key, key)
+        if (value === undefined) return incomplete(slot, 0, i)
+        return value === 0 ? zero(slot, i) : []
+      })
+    if (stack.incomplete || stack.negative) return [incomplete(key, stack.high)]
+    return stack.high === 0 && stack.low === 0 ? [zero(key)] : []
+  })
 }
 
 // ---- Pointer resolution ----------------------------------------------------------------

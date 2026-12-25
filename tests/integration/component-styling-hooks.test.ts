@@ -600,6 +600,16 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  // A week that nobody counted, then no series, then no count at all.
+  'combo-chart/gaps': [
+    click('[data-part="cell"][aria-label^="Closed, Week 4"]'),
+    clickUntilGone('[data-part="legend-item"]:not([data-hidden])'),
+    toggle('Before the first count'),
+  ],
+  // The readout with the total of the columns.
+  'combo-chart/sales-and-plan': [
+    click('[data-part="cell"][aria-label^="Plan, Mar"]'),
+  ],
   // The readout of a place with several answers, then no group, then no answers.
   'scatter-chart/crowded': [
     click('[data-part="cell"][aria-label$="Ease of use 2, Usefulness 3"]'),

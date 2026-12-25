@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "combo-chart",
+  "docs": {
+    "title": "GhostComboChart",
+    "specStatus": "approved",
+    "link": "/components/combo-chart",
+    "specLink": "/specs/combo-chart",
+    "category": "utilities",
+    "sidebarLabel": "Combo chart"
+  },
+  "vueBarrel": [
+    "export { default as GhostComboChart } from './GhostComboChart.vue'",
+    "export type {\n  GhostComboChartActivation,\n  GhostComboChartAxis,\n  GhostComboChartEmits,\n  GhostComboChartExposed,\n  GhostComboChartKind,\n  GhostComboChartMeasuredObservation,\n  GhostComboChartMessages,\n  GhostComboChartObservation,\n  GhostComboChartProps,\n  GhostComboChartReadoutRow,\n  GhostComboChartReadoutSlotProps,\n  GhostComboChartSlots,\n} from './ghost-combo-chart'"
+  ],
+  "examples": [
+    {
+      "id": "combo-chart/two-charts",
+      "title": "First: two linked charts",
+      "description": "Deployments and error rate in a bar chart above a line chart, linked by week. Point at a week in one of them, or go to it with the arrow keys, and the other one shows it too.",
+      "layer": "themed"
+    },
+    {
+      "id": "combo-chart/sales-and-plan",
+      "title": "One unit, one axis",
+      "description": "Sales as stacked columns and their plan as a line, on the same axis. Tab enters the plot. Left and Right change the month; Down goes from the last columns to the line.",
+      "layer": "headless"
+    },
+    {
+      "id": "combo-chart/two-axes",
+      "title": "Two units, two axes",
+      "description": "The numbers of the two linked charts in one plot. The line has its own axis at the end, the legend repeats its title, and both zeros are at the same height. Press Enter or click a value to open its week.",
+      "layer": "headless"
+    },
+    {
+      "id": "combo-chart/gaps",
+      "title": "Side by side, with a gap",
+      "description": "Two columns for each week and a line that goes below zero. Nobody counted in week 4, so the columns have dashed marks there and the line has a gap. The legend hides a series, and the checkbox shows the chart before there is any count.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -257,6 +257,34 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     fallback: 'June 2024',
     headlessOnly: true,
   },
+  GhostComboChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostComboChart'), {
+        label: 'Sales and plan',
+        points: [{ key: 'may', label: 'May' }],
+        bars: [
+          {
+            key: 'sales',
+            label: 'Sales',
+            values: [{ pointKey: 'may', value: 6000 }],
+          },
+        ],
+        lines: [
+          {
+            key: 'plan',
+            label: 'Plan',
+            values: [{ pointKey: 'may', value: 5000 }],
+          },
+        ],
+        valuesTable: 'visible',
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
   GhostScatterChart: {
     render: (library, props) =>
       h(part(library, 'GhostScatterChart'), {

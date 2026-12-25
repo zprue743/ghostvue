@@ -157,6 +157,7 @@ build order, not package boundaries.
 `GhostComboboxLabel`,
 `GhostComboboxOption`,
 `GhostComboboxTrigger`,
+`GhostComboChart`,
 `GhostCommandPalette`,
 `GhostCommandPaletteContent`,
 `GhostCommandPaletteEmpty`,

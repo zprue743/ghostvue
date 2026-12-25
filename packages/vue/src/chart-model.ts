@@ -289,6 +289,28 @@ export interface ChartExtent {
 }
 
 /**
+ * The multiples of `step` from `low` to `high`. The count is bounded and every
+ * tick must be above the previous one: near the limits of floating point (a
+ * domain such as [1, 1 + EPSILON], or an index beyond the safe integers) a step
+ * can stop moving the value, and an unbounded loop would hang render or SSR.
+ */
+export function ticksBetween(low: number, high: number, step: number) {
+  const ticks: number[] = []
+  const decimals = decimalsOf(step)
+  const first = Math.ceil(low / step - 1e-9)
+  for (let i = 0; i < MAX_TICKS; i++) {
+    const tick = roundTo((first + i) * step, decimals)
+    if (tick > high + step * 1e-9 || tick <= (ticks[i - 1] ?? -Infinity)) break
+    ticks.push(tick)
+  }
+  return ticks
+}
+
+/** Intervals between ticks that fit into `length` pixels. */
+export const intervalsIn = (length: number, tickPixels: number) =>
+  Math.max(1, Math.floor(Math.max(0, length) / tickPixels))
+
+/**
  * Value domain and ticks. Automatic: from `min(0, smallest)` to the first tick
  * at or above the largest value, so zero is always on the scale; no values, or
  * only zeros, give `[0, 1]`. Ticks use steps of 1, 2 or 5 times a power of
@@ -305,7 +327,6 @@ export function computeScale(
 ): ChartScale {
   const { min, max } = extent
   let { integers } = extent
-  const intervals = Math.max(1, Math.floor(Math.max(0, length) / tickPixels))
   const fixed = isValidDomain(fixedDomain)
 
   let low: number
@@ -321,7 +342,10 @@ export function computeScale(
     if (high === low) high = low + 1
   }
 
-  const step = niceStep((high - low) / intervals, integers)
+  const step = niceStep(
+    (high - low) / intervalsIn(length, tickPixels),
+    integers,
+  )
   const decimals = decimalsOf(step)
   if (!fixed) {
     low = roundTo(Math.floor(low / step + 1e-9) * step, decimals)
@@ -330,20 +354,7 @@ export function computeScale(
     // Rounding can still collapse a domain at the floating-point limit.
     if (high <= low) high = low + Math.max(step, Math.abs(low) * 1e-9, 1e-300)
   }
-  /*
-   * The tick count is bounded and every tick must be above the previous one.
-   * Near the limits of floating point (a domain such as [1, 1 + EPSILON], or
-   * an index beyond the safe integers) a step can stop moving the value, and
-   * an unbounded loop would hang render or SSR.
-   */
-  const ticks: number[] = []
-  const first = Math.ceil(low / step - 1e-9)
-  for (let i = 0; i < MAX_TICKS; i++) {
-    const tick = roundTo((first + i) * step, decimals)
-    if (tick > high + step * 1e-9 || tick <= (ticks[i - 1] ?? -Infinity)) break
-    ticks.push(tick)
-  }
-  return { domain: [low, high], ticks, fixed }
+  return { domain: [low, high], ticks: ticksBetween(low, high, step), fixed }
 }
 
 /**
@@ -487,13 +498,15 @@ function pointText(point: LineChartPoint): string {
     : point.label
 }
 
-/** Summary sentence: kind, series names and the range of points. */
-export function summaryText(
+/** "2 series: Platform, Design." */
+export const seriesText = (
   kind: string,
-  series: readonly LineChartSeries[],
-  points: readonly LineChartPoint[],
-): string {
-  const names = series.map((entry) => entry.label).join(', ')
+  series: readonly { readonly label: string }[],
+) =>
+  `${String(series.length)} ${kind}: ${series.map(({ label }) => label).join(', ')}.`
+
+/** The range of points, and how to read them. */
+export function pointsText(points: readonly LineChartPoint[]): string {
   const first = points[0]
   const last = points[points.length - 1]
   const range =
@@ -502,8 +515,15 @@ export function summaryText(
       : first && last
         ? `${String(points.length)} points from ${first.label} to ${last.label}.`
         : '0 points.'
-  return `${kind}, ${String(series.length)} series: ${names}. ${range} Use the arrow keys to inspect values.`
+  return `${range} Use the arrow keys to inspect values.`
 }
+
+/** Summary sentence: kind, series names and the range of points. */
+export const summaryText = (
+  kind: string,
+  series: readonly LineChartSeries[],
+  points: readonly LineChartPoint[],
+) => `${kind}, ${seriesText('series', series)} ${pointsText(points)}`
 
 /**
  * Each value as a share of the measured ones (docs/components/pie-chart-spec.md,

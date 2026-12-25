@@ -29,9 +29,9 @@ import {
   computeValueScale,
   createFrame,
   createRegion,
-  incompleteMarkPath,
   inspectBarAt,
   isBarDomain,
+  layoutMarks,
   layoutSegments,
   missingCell,
   patternTile,
@@ -42,7 +42,6 @@ import {
   segmentPath,
   seriesPattern,
   stackPoints,
-  zeroMarkPath,
   type BarChartFrameOptions,
 } from './bar-chart-model'
 import {
@@ -730,42 +729,12 @@ const drawing = computed(() => {
     },
   ]
 
-  const marks = stacks.value.flatMap((stack, pointIndex) => {
-    const key = index.value.points[pointIndex]?.key
-    if (key === undefined) return []
-    if (props.layout === 'grouped') {
-      // Each series has its own slot, so each says for itself what is not a bar.
-      return seriesModels.value.flatMap(({ series }, i) => {
-        const value = index.value.values[i]?.[pointIndex]
-        const mark = { key: slotKey(series.key, key) }
-        if (value === undefined)
-          return {
-            ...mark,
-            part: 'incomplete-mark',
-            d: incompleteMarkPath(frame, pointIndex, { high: 0 }, i),
-          }
-        return value === 0
-          ? {
-              ...mark,
-              part: 'zero-mark',
-              d: zeroMarkPath(frame, pointIndex, i),
-            }
-          : []
-      })
-    }
-    if (stack.incomplete || stack.negative) {
-      return [
-        {
-          key,
-          part: 'incomplete-mark',
-          d: incompleteMarkPath(frame, pointIndex, stack),
-        },
-      ]
-    }
-    return stack.high === 0 && stack.low === 0
-      ? [{ key, part: 'zero-mark', d: zeroMarkPath(frame, pointIndex) }]
-      : []
-  })
+  const marks = layoutMarks(
+    frame,
+    stacks.value,
+    index.value,
+    props.layout === 'grouped',
+  )
 
   const anchor = isVertical ? (rtl ? 'end' : 'start') : 'middle'
   const references = plan.value.references.map((entry) => ({

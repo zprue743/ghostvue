@@ -1403,6 +1403,62 @@ GhostScatterChart ignores {prop} [{low}, {high}] and fits the range to the point
 
 Related: [./components/scatter-chart.md#fixed-ranges](./components/scatter-chart.md#fixed-ranges)
 
+## GHOST243
+
+**Warning:** Duplicate GhostComboChart key
+
+GhostComboChart has more than one {kind} with the key "{key}". Keys must be unique, also across bars and lines; the first occurrence is used and later ones are dropped.
+
+Related: [./components/combo-chart.md#data](./components/combo-chart.md#data)
+
+## GHOST244
+
+**Warning:** Duplicate GhostComboChart value
+
+GhostComboChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.
+
+Related: [./components/combo-chart.md#data](./components/combo-chart.md#data)
+
+## GHOST245
+
+**Warning:** GhostComboChart value dropped
+
+GhostComboChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").
+
+Related: [./components/combo-chart.md#data](./components/combo-chart.md#data)
+
+## GHOST246
+
+**Warning:** GhostComboChart value outside its axis domain
+
+GhostComboChart draws series "{series}" cut off at point "{point}": its value {value} is past the domain [{low}, {high}] of its axis. Its cell name and table text still state the value. Only the first such value of each axis is reported.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST247
+
+**Warning:** GhostComboChart domain cannot be used
+
+GhostComboChart axis domain [{low}, {high}] is not two finite numbers in ascending order that include 0, so the automatic domain is used. Bars start at zero, and both axes have it at the same height.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST248
+
+**Warning:** GhostComboChart extends a fixed domain
+
+GhostComboChart draws the domain of {axis} as [{low}, {high}], because the zeros of both axes stand at the same height. Give both domains the same shares below and above 0 to keep them as they are.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
+## GHOST249
+
+**Warning:** GhostComboChart axis without a title
+
+GhostComboChart has two value axes, and {axis} has no label. Readers need the title to see which axis a series uses.
+
+Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
+
 ## GHOST257
 
 **Warning:** GhostSparkline value is not a finite number

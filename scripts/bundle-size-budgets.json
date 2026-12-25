@@ -483,5 +483,6 @@
   "@ghostvue/vue:GhostSparkline": 1820,
   "@ghostvue/vue:GhostBulletChart": 3950,
   "@ghostvue/vue:GhostPieChart": 3450,
-  "@ghostvue/vue:GhostScatterChart": 13700
+  "@ghostvue/vue:GhostScatterChart": 13700,
+  "@ghostvue/vue:GhostComboChart": 17000
 }

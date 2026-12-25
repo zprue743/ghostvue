@@ -1229,6 +1229,55 @@ export const ghostCodes = {
       'GhostScatterChart ignores {prop} [{low}, {high}] and fits the range to the points. A domain is two finite numbers, the lower one first.',
     relatedDocs: './components/scatter-chart.md#fixed-ranges',
   },
+  GHOST243: {
+    level: 'warn',
+    title: 'Duplicate GhostComboChart key',
+    message:
+      'GhostComboChart has more than one {kind} with the key "{key}". Keys must be unique, also across bars and lines; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/combo-chart.md#data',
+  },
+  GHOST244: {
+    level: 'warn',
+    title: 'Duplicate GhostComboChart value',
+    message:
+      'GhostComboChart series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/combo-chart.md#data',
+  },
+  GHOST245: {
+    level: 'warn',
+    title: 'GhostComboChart value dropped',
+    message:
+      'GhostComboChart series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").',
+    relatedDocs: './components/combo-chart.md#data',
+  },
+  GHOST246: {
+    level: 'warn',
+    title: 'GhostComboChart value outside its axis domain',
+    message:
+      'GhostComboChart draws series "{series}" cut off at point "{point}": its value {value} is past the domain [{low}, {high}] of its axis. Its cell name and table text still state the value. Only the first such value of each axis is reported.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST247: {
+    level: 'warn',
+    title: 'GhostComboChart domain cannot be used',
+    message:
+      'GhostComboChart axis domain [{low}, {high}] is not two finite numbers in ascending order that include 0, so the automatic domain is used. Bars start at zero, and both axes have it at the same height.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST248: {
+    level: 'warn',
+    title: 'GhostComboChart extends a fixed domain',
+    message:
+      'GhostComboChart draws the domain of {axis} as [{low}, {high}], because the zeros of both axes stand at the same height. Give both domains the same shares below and above 0 to keep them as they are.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
+  GHOST249: {
+    level: 'warn',
+    title: 'GhostComboChart axis without a title',
+    message:
+      'GhostComboChart has two value axes, and {axis} has no label. Readers need the title to see which axis a series uses.',
+    relatedDocs: './components/combo-chart.md#axes',
+  },
   GHOST257: {
     level: 'warn',
     title: 'GhostSparkline value is not a finite number',
