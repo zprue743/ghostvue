@@ -167,7 +167,7 @@
   "@ghostvue/vue:GhostSelectValue": 700,
   "@ghostvue/vue:GhostSeparator": 600,
   "@ghostvue/vue:GhostSkeleton": 500,
-  "@ghostvue/vue:GhostSlider": 5500,
+  "@ghostvue/vue:GhostSlider": 6000,
   "@ghostvue/vue:GhostSpinner": 900,
   "@ghostvue/vue:GhostStepper": 3000,
   "@ghostvue/vue:GhostSubmenu": 2400,

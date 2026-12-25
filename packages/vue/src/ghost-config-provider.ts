@@ -110,11 +110,15 @@ function mergeMembers<T extends object>(
   own: T | undefined,
   merge: (outer: unknown, own: unknown) => unknown = (_outer, value) => value,
 ): T | undefined {
-  if (!own) return outer
-  if (!outer && !Object.values(own).includes(undefined)) return own
-  const merged: Partial<Record<string, unknown>> = Object.assign({}, outer)
-  for (const [key, value] of Object.entries(own) as [string, unknown][]) {
-    if (value !== undefined) merged[key] = merge(merged[key], value)
+  if (!outer || !own) {
+    const only = own ?? outer
+    if (!only || !Object.values(only).includes(undefined)) return only
+  }
+  const merged: Partial<Record<string, unknown>> = {}
+  for (const members of [outer, own]) {
+    for (const [key, value] of Object.entries<unknown>(members ?? {})) {
+      if (value !== undefined) merged[key] = merge(merged[key], value)
+    }
   }
   return merged as T
 }
