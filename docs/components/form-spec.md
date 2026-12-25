@@ -50,6 +50,11 @@ unresolvedQuestions: []
 > ([#420](https://github.com/zprue743/ghostvue/issues/420)) remains **blocked
 > until this revised specification PR merges** into `master`.
 
+> **Amendment (proposed 2026-12-25, not implemented):** errors that stay with
+> their field and their row, one check for a whole step, and forms without a
+> schema. See [Errors, steps and forms without a schema](#form-behavior-amendment).
+> Everything above that section describes what ships today.
+
 ## Purpose and user problems
 
 [`GhostField`](/specs/field) wires accessible label, description, and error
@@ -1498,3 +1503,198 @@ decisions for `#420`:
      pass-through or with an optional default vertical field-stack gap) so
      themed consumers can import `GhostForm` from `@ghostvue/themes` alongside
      `GhostField` and `GhostInput`.
+
+## Errors, steps and forms without a schema (proposed) {#form-behavior-amendment}
+
+> **Proposed 2026-12-25, not approved and not implemented.** Each part can be
+> approved or declined by itself. Where a part differs from the text above, it
+> replaces it once it ships.
+
+| Part                                             | What changes for a user                                             | New public API                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |
+| [Server errors stay](#form-app-errors) (fix)     | "Email is taken" no longer disappears when another field is edited  | None                                               |
+| [Errors follow their row](#form-row-state) (fix) | Moving or removing a list row no longer leaves its error on another | None                                               |
+| [Check a step](#form-validate-fields)            | A wizard's Next checks a step once and always gets an answer        | `validateFields()` and its result and option types |
+| [Forms without a schema](#form-without-schema)   | A form with only native rules or server errors needs no placeholder | `schema` becomes optional                          |
+
+Requests that need no new API are in [Not added](#form-not-added).
+
+### Server errors stay until they are answered {#form-app-errors}
+
+Today every check replaces all errors with the schema's result. After a submit, any
+edit starts a check. So if the server rejects the email and the user corrects the
+name first, the email error disappears although the email is still wrong.
+
+"App errors" are those set with `setFieldErrors` or `setFormErrors`, from the submit
+payload, the template ref or the composable.
+
+- **On a field.** The error stays until a check runs after the value at that path, or
+  below it, has changed. With the default triggers that is the next edit of the field, as
+  today. A check that another field started leaves it alone.
+- **On the form.** The error has no field that could answer it, so it stays until the
+  next explicit check.
+- **Explicit checks ask again.** `submit()` and `validate()` first drop all app errors.
+  `validateField()` and `validateFields()` drop those on their own paths.
+- `clearErrors`, an empty message list and `reset` remove them, as today.
+- If the schema also reports the path, its messages come first and the app's follow.
+- An app error never blocks a submit. It counts in `isInvalid`, `issues` and
+  `data-state`, as today.
+
+`initialIssues` keep their rule: the next check of any kind replaces them.
+
+### Errors follow their row {#form-row-state}
+
+Consumers keep changing their own arrays with `push`, `splice` or a sort, and the
+form still has no array helpers. What changes is where the form keeps a row's state.
+Today it belongs to the index. If row 0 has an error and the rows swap, the error is
+shown on the other row until something runs a check, and "touched" stays on the
+wrong row for good.
+
+- **What moves.** Visible errors and issues, app errors, touched, dirty and revealed
+  state of every path below `list.<index>`. Issues get the new index in `path`.
+- **How a row is recognized.** By the identity of its object. A row that is gone takes
+  its state with it, and a new row starts clean.
+- **Rows without an identity.** For arrays of strings or numbers, for rows the app
+  replaced with copies, and for an object that is in the list twice, state stays at
+  the index, as today. State at an index that no longer exists is dropped.
+- **Errors on the list itself**, such as "Add at least one webhook", stay on the list.
+- **Moving is not editing.** A move makes the list dirty, but not the fields inside the
+  row, and it reveals no error on them. The move happens before the check that the
+  same change may start.
+- **Late rejections.** The submit payload's `setFieldErrors('webhooks.0.url', …)` means
+  the row that was at index 0 when the user submitted. If that row only moved, the
+  error goes to its new place. If the row was removed or its value was edited, the
+  error is dropped, as today. This replaces "its array item moved" in
+  [Async behavior](#async-behavior).
+- **Nested lists** follow the same rules at each level.
+
+Rows need a stable `:key`, such as an ID in the row, so that inputs and focus move
+too. An index as the key keeps the elements in place and changes their content.
+
+### Check a step {#form-validate-fields}
+
+```ts
+type GhostFormValidateFieldsResult =
+  | { readonly status: 'valid' }
+  | {
+      readonly status: 'invalid'
+      readonly issues: readonly StandardSchemaV1.Issue[]
+    }
+  | { readonly status: 'superseded' }
+
+interface GhostFormValidateFieldsOptions {
+  /** Focus the first invalid control among these fields. Default `false`. */
+  readonly focusInvalid?: boolean
+}
+
+validateFields(
+  paths: readonly GhostFormFieldPath<TValues>[],
+  options?: GhostFormValidateFieldsOptions,
+): Promise<GhostFormValidateFieldsResult>
+```
+
+It is on the composable, the default slot and the template ref. The step wizard
+becomes:
+
+```ts
+async function next(): Promise<void> {
+  const { status } = await form.validateFields(step.fields, {
+    focusInvalid: true,
+  })
+  if (status === 'valid') goToNextStep()
+}
+```
+
+- **One pass.** The schema runs once, whatever the number of paths. Today the wizard
+  awaits `validateField` for each path, which runs the whole schema each time.
+- **A path covers what is below it.** `guests` includes `guests.0.name`. Issues are
+  reported and revealed for these paths only. Form-level issues stay hidden until a
+  submit, and are not part of the result.
+- **Control errors count,** such as a date picker's rejected draft.
+- **An edit does not lose the answer.** If a check for an edit, a blur or a
+  `validateField()` overtakes this one, the call waits for that check and reports its
+  result for these paths. Today `validateField` returns an empty list in that case,
+  which looks like "valid".
+  With `revalidateOn="submit"` an edit starts no check, so the answer is about the values
+  at the time of the call.
+- **`superseded`** means that nobody needs the answer any more: a later `submit()`,
+  `validate()` or `validateFields()`, a `reset()` or an unmount came first. It never means
+  valid. Pressing Next again while a check
+  runs therefore moves one step.
+- **Focus** moves after the DOM update, in document order, with the same exceptions as
+  [a failed submit](#focus-behavior), and only for `invalid`. Without the option focus
+  stays, as for `validate()`. A mounted error summary does not take this focus.
+- An empty list of paths resolves to `valid` without running the schema.
+- It does not count as a submit: `hasSubmitted` and `submitCount` do not change.
+
+`validateField` and `validate` keep their results. The guide points a wizard to
+`validateFields`.
+
+### Forms without a schema {#form-without-schema}
+
+```vue
+<GhostForm :values="values" @submit="save">
+  <GhostField name="email" required>…</GhostField>
+</GhostForm>
+```
+
+- `schema` becomes optional on `GhostForm` and `useGhostForm`. Without it the form has
+  no rules of its own. `output` is the `values` object itself, with its type.
+- **The browser's rules apply.** `novalidate` defaults to `false` when there is no
+  schema, and stays `true` with one. An explicit value wins in both cases. Otherwise a
+  `required` field without a schema would do nothing.
+- When the browser blocks a submit, it shows its own message and focuses the control.
+  No `submit` event fires, so the form emits nothing, `submitCount` does not change and
+  `GhostField` shows no error. Use a schema for messages in the page.
+- Calling `submit()` skips the browser's rules, as today. Call
+  `element.requestSubmit()` to apply them.
+- Everything else is unchanged: app errors on fields and on the form, control errors
+  that block a submit, dirty and touched state, reset, and the lock during a save.
+- **Types.** With a schema, `output` keeps the schema's type. A schema without type
+  information still gives `unknown`, not the type of `values`. A form has a schema for
+  its whole life or none. Do not pass one that starts as `undefined`: until it
+  arrives, `output` would be raw `values` under the schema's type.
+
+### Not added {#form-not-added}
+
+| Request                                    | Why not now, and what to use                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A delay for checks while typing            | It would also delay the simple rules, so a corrected field would stay red. Put the delay in the schema: return simple issues at once, then wait 300 ms and send the request only if no newer call has started. The form already ignores overtaken results. The guide gets this example. `revalidateOn="blur"` is the shorter choice. |
+| `disabled` on the form                     | A native `<fieldset :disabled>` inside the form already disables the controls in it and leaves them out of the entries. A few controls need their own prop as well; see the proposed [`GhostFieldset`](/specs/fieldset#fieldset-behavior).                                                                                           |
+| `readonly` on the form                     | Checkbox, checkbox group, radio group, select, combobox, slider and file upload have no read-only state, so a form that claims to be read-only could still be edited. It needs those contracts first. During a save the form already blocks a second submit and keeps focus.                                                         |
+| `append`, `remove`, `move`, `swap` helpers | They would repeat one-line array methods. The missing part was the row state, which is fixed above.                                                                                                                                                                                                                                  |
+
+### Tests {#form-amendment-tests}
+
+| Must hold                                          | Broken if                                                                       | Evidence                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| A server error outlives edits elsewhere            | Reject the email, edit the name: the email error is gone                        | Vue test per trigger, with sync and async schemas                                  |
+| It leaves when its field changes                   | The corrected email is still marked wrong                                       | Vue test, browser with `aria-invalid`                                              |
+| A row keeps its own error, touched and dirty state | Swap two rows with `revalidateOn="submit"`: the valid row shows the error       | Vue tests for push, remove, move, swap, sort, copies and nested lists              |
+| A late rejection reaches the row it was about      | Reorder during a save: the error is lost, or lands on the row now at that index | Vue test with a deferred save, after a move, an edit and a removal                 |
+| Focus and value stay with the row                  | The caret is in another row after a move                                        | Browser, move a row while its input has focus                                      |
+| A step is checked in one pass                      | A counter in the schema reads 2 for a step with two fields                      | Vue test                                                                           |
+| `superseded` and `valid` are never confused        | An edit during an async check lets an invalid step through                      | Vue tests with out-of-order results, reset, submit and unmount                     |
+| `focusInvalid` reaches a control of this step only | An older error in another part of the page takes focus                          | Browser, `toBeFocused()`, including a radio group                                  |
+| A form without a schema submits, blocks and resets | An empty `required` field is submitted                                          | Browser: native block, server error, correction, reset, second press during a save |
+| Existing typed forms compile unchanged             | `output` of an untyped schema turns into the type of `values`                   | Type tests: typed schema, untyped schema, no schema                                |
+
+Axe runs on the invalid step and on the form without a schema. The booking wizard and
+async examples move to the new calls, and their existing tests must pass.
+
+### Compatibility {#form-amendment-compatibility}
+
+A minor Changeset for `@ghostvue/vue`. Nothing has to be migrated. Two visible changes
+come without opting in: app errors stay longer, and row state moves. An app that relied
+on any edit clearing a server error calls `clearErrors()` in its own handler.
+
+`GhostForm` is at 97 % of its size budget (7.15 of 7.40 kB) and the whole package at
+225.4 of 226 kB, so the build has to raise both. The rows and server errors are the
+larger share. The other three parts are small.
+
+### Decisions for approval {#form-amendment-decisions}
+
+1. Server errors stay until their field changes or the user asks for a new check.
+2. Row state follows the row object, instead of a field array helper.
+3. `validateFields()` for steps.
+4. `schema` is optional, and the browser's rules are on when it is missing.

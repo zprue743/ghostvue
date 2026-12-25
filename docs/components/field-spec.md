@@ -59,6 +59,11 @@ unresolvedQuestions:
 The [`GhostForm` spec](/specs/form) owns the `name` prop and the form-state
 slot props below; this spec records them so the Field contract is complete.
 
+> **Amendment (proposed 2026-12-25, not implemented):** `label`, `description` and
+> `error` props that render the parts, and slot props that connect the control
+> without `GhostFieldControl`. See [Short form](#field-short-form). Everything above
+> that section describes what ships today.
+
 ## Purpose and user problems
 
 `GhostField` is a composable field primitive that connects a single control with
@@ -365,3 +370,124 @@ None blocking. One non-blocking question is recorded in this spec's
 frontmatter: [control coverage](#control-coverage).
 
 - **Styling hooks:** Uses existing `data-part` / `data-state` only.
+
+## Short form (proposed) {#field-short-form}
+
+> **Proposed 2026-12-25, not approved and not implemented.** Where it differs from the
+> text above, it replaces it once it ships. The parts stay supported and documented.
+
+A labelled input with a hint and an error takes six components today: the field, four
+parts and the input. With this amendment it takes two:
+
+```vue
+<GhostField
+  name="email"
+  label="Email"
+  description="We only use it for receipts."
+  v-slot="{ control }"
+>
+  <GhostInput v-bind="control" v-model="values.email" type="email" />
+</GhostField>
+```
+
+### API {#field-short-form-api}
+
+New `GhostField` props, headless and themed:
+
+| Prop          | Type     | Default | Contract                                                                                                                                         |
+| ------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `label`       | `string` | omitted | Renders a `GhostFieldLabel` with this text before the slot.                                                                                      |
+| `description` | `string` | omitted | Renders a `GhostFieldDescription` with this text after the label and before the slot.                                                            |
+| `error`       | `string` | omitted | While it is not empty, the field is invalid and this is its first message. `:invalid="false"` still wins and hides it. The form is not affected. |
+
+New slot props of the default slot, in both the short form and with parts:
+
+| Slot prop | Type                         | Contract                                                                                                                               |
+| --------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `control` | `GhostFieldControlSlotProps` | The same object that `GhostFieldControl` passes. Bind it to the control.                                                               |
+| `labelId` | `string`                     | ID of the label, for a control that a `<label>` cannot name. See [Groups and sliders](#field-label-id). It is not in `control` itself. |
+
+### Behavior {#field-short-form-behavior}
+
+- **Order** is label, description, slot, error. Use the parts for another order, for a
+  label beside a checkbox or switch, and for a link or an icon in the text.
+- **The error element** is rendered when `label` or `error` is passed. It shows the first
+  message of the field: `error`, then messages of the form, then those of the control. So
+  a named field in a `GhostForm` needs only `label`.
+- **The same parts.** The props render the shipped parts with their IDs, hooks, required
+  marker, `role="alert"` and `hidden` rules. A themed field looks the same either way.
+- An empty string counts as not passed for `label` and `description`.
+- **A part and its prop together** would show the text twice. Development logs a warning.
+  `label` with your own `GhostFieldDescription` in the slot is fine. `label` with your
+  own `GhostFieldError` is not, because `label` already brings one.
+- **A forgotten `v-bind="control"`** leaves the control without a name. When `label` is
+  used and no element has the control ID after mount, development logs a warning.
+- `GHOST125`, which says that `label` is not a prop, is no longer logged. Its page stays
+  for older versions.
+- **SSR.** The field knows its own `description` before it renders the slot, so the server
+  markup links the label and the description. The error is linked after mount, as today.
+  A `GhostFieldDescription` part renders after the field has called its slot, so
+  `control` links that one on hydration. `GhostFieldControl` still links an earlier one on
+  the server. Neither causes a mismatch.
+
+### Groups and sliders {#field-label-id}
+
+A `<label>` can name an input, a select trigger, a checkbox or a switch. It cannot name
+a `GhostRadioGroup`, `GhostCheckboxGroup` or `GhostSlider`, whose field ID is on a
+`<fieldset>` or `<div>`. Today such a group in a field has no name, and the label ID is
+not available, so an app has to invent one. Now it can write:
+
+```vue
+<GhostField label="Alert channel" v-slot="{ control, labelId }">
+  <GhostRadioGroup v-bind="control" :aria-labelledby="labelId" name="channel">
+    …
+  </GhostRadioGroup>
+</GhostField>
+```
+
+- This answers the open [control coverage](#control-coverage) question for the slider: the
+  consumer still names it, with the field's own label ID.
+- Clicking the label does nothing for these controls, as today. For a question with
+  options, a `<legend>` in the group stays the first choice.
+- **Fix, independent of this approval.** The radio group guide's field example and the
+  booking wizard show a group without a name, and the
+  [radio group specification](/specs/radio-group#field-integration) says that the label's
+  `for` is enough. Both examples can be corrected now with an explicit label `id` and
+  `aria-labelledby`.
+
+### Not added {#field-not-added}
+
+- **Controls that connect themselves,** without `v-bind`. Every control inside a field
+  would take the field's ID and messages. A field with two controls, such as a password
+  with a "Show" checkbox or a pair of date inputs, would then have duplicate IDs and hear
+  its error twice, and existing pages would change without an edit. It would also add
+  code to most of the 13 form controls. Binding `control` costs one attribute and works
+  for every control that `GhostFieldControl` supports today. Revisit it if forgotten
+  bindings turn out to be common.
+- **Slots for the label and messages.** The parts already are that.
+
+### Tests {#field-short-form-tests}
+
+| Must hold                                                       | Broken if                                             | Evidence                                                                        |
+| --------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Props and parts give the same names, descriptions and states    | The short form has another ID order or no alert       | Vue test that compares the accessible result of both forms, headless and themed |
+| Clicking the label focuses or toggles the control               | The `for` points at nothing                           | Browser: input, textarea, number input, select, checkbox, switch                |
+| Each message is referenced once, and only while it exists       | The hint changes or the error clears and its ID stays | Vue test through every change, axe in each state                                |
+| `error`, form and control messages follow the stated order      | The form's older message hides the `error` prop       | Vue test                                                                        |
+| `:invalid="false"` hides all messages                           | `error` still marks the control invalid               | Vue test                                                                        |
+| A radio group, checkbox group and slider are named by the label | The group is announced without its question           | Browser, role and name                                                          |
+| Server and client markup match                                  | A label ID differs on the client                      | SSR and hydration test with two fields                                          |
+| Fields built from parts do not change                           | An existing field gains an element                    | Existing tests and baselines, unchanged                                         |
+
+### Compatibility {#field-short-form-compatibility}
+
+Minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`. A field that passes a stray
+`label` attribute today, which already logs `GHOST125`, will show it as its label. A
+stray `description` or `error` attribute behaves the same way. The field now contains its
+label, description and error parts, so its own size budget grows by about their size. An
+app that already uses the parts pays almost nothing.
+
+### Decisions for approval {#field-short-form-decisions}
+
+1. Three props on `GhostField`, with the parts for everything else.
+2. The control is bound with `v-bind="control"`. Controls do not connect themselves.
