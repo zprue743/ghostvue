@@ -139,7 +139,7 @@ function handleReset(): void {
       </GhostInlineAlert>
 
       <GhostField name="plan" required>
-        <GhostFieldLabel>Billing plan</GhostFieldLabel>
+        <GhostFieldLabel id="form-plan-label">Billing plan</GhostFieldLabel>
         <GhostFieldDescription>
           Choose Starter or Pro billing.
         </GhostFieldDescription>
@@ -147,6 +147,7 @@ function handleReset(): void {
           <GhostRadioGroup
             v-bind="field"
             v-model="values.plan"
+            aria-labelledby="form-plan-label"
             data-testid="form-plan-group"
           >
             <label>

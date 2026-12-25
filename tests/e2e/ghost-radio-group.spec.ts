@@ -68,6 +68,24 @@ test.describe('GhostRadioGroup', () => {
     }
   })
 
+  test('the field label names the group', async ({ page }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(`${playground.url}/examples.html?id=radio-group/field`)
+      await expect(
+        page.getByRole('group', {
+          name: 'Preferred alert channel',
+          exact: true,
+        }),
+      ).toHaveAccessibleDescription(
+        'On-call routing uses this preference first. Choose a channel before saving.',
+      )
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('example pages pass axe', async ({ page }) => {
     const playground = await startStaticServer('apps/playground/dist')
 

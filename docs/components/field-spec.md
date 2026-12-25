@@ -449,11 +449,8 @@ not available, so an app has to invent one. Now it can write:
   consumer still names it, with the field's own label ID.
 - Clicking the label does nothing for these controls, as today. For a question with
   options, a `<legend>` in the group stays the first choice.
-- **Fix, independent of this approval.** The radio group guide's field example and the
-  booking wizard show a group without a name, and the
-  [radio group specification](/specs/radio-group#field-integration) says that the label's
-  `for` is enough. Both examples can be corrected now with an explicit label `id` and
-  `aria-labelledby`.
+- **Until then,** give the label an explicit `id` and point `aria-labelledby` at it, as
+  the [radio group guide](/components/radio-group#field-integration) shows.
 
 ### Not added {#field-not-added}
 
