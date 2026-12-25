@@ -82,10 +82,10 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > region. The headless API does not change. See the
 > [Status tone amendment](#toast-status-tone-amendment).
 
-> **Amendment (approved 2026-12-25, partly implemented):** success and warning
-> types, timed action toasts, stack placement, a portal target and swipe to dismiss (all implemented)
+> **Amendment (approved 2026-12-25, implemented):** success and warning
+> types, timed action toasts, stack placement, a portal target, swipe to dismiss
 > and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
-> Each part there says whether it ships. Until it does, the text above it applies.
+> Where the text above it differs, the amendment applies.
 
 ## Purpose and user problems
 
@@ -464,14 +464,14 @@ Headless customization uses:
 - class `ghost-toast`, `ghost-toast-viewport`, etc.
 - `data-ghost-toast=""` on each toast root for queries and theme recipes.
 
-Headless ships **no** enter/exit motion in v1. Themed `@ghostvue/themes`
+Headless ships **no** enter/exit motion of its own. Themed `@ghostvue/themes`
 `GhostToast` (same release train as headless — see [Resolved decisions](#resolved-decisions))
 passes behavioral props through and adds `data-themed`, `data-variant`, and
 `data-tone` consistent with `GhostInlineAlert` / `GhostEmptyState`. The themed
 tones are `accent`, `neutral`, `danger`, `success`, and `warning`; the last two
 come from the [Status tone amendment](#toast-status-tone-amendment). Themed stack
-chrome adds **enter-only** animation via motion tokens, disabled under
-`prefers-reduced-motion`. In-place `update()` / duplicate `id` merges keep the
+chrome adds enter and [exit](#toast-exit) animation via motion tokens, disabled
+under `prefers-reduced-motion`. In-place `update()` / duplicate `id` merges keep the
 toast root **key** stable so enter animation does not replay.
 
 Default stack positioning (corner, gap, z-index) is theme-owned, not headless.
@@ -650,7 +650,8 @@ New exports only; no breaking changes. Changeset required when packages publish.
 7. **T7 — Motion:** No animation in headless; themed adds enter-only animation
    via motion tokens with `prefers-reduced-motion` off; in-place updates keep the
    key so animation does not replay. **Reason:** Motion stays in the styled layer.
-   _Approved by Zac, Nov 22, 2026._
+   _Approved by Zac, Nov 22, 2026._ "Enter-only" was replaced on 2026-12-25 by
+   [Exit motion](#toast-exit).
 
 ## Status tone amendment (approved) {#toast-status-tone-amendment}
 
@@ -1151,6 +1152,8 @@ It is off by default because it changes how touch works on content that apps alr
 render. Turning it on by default later would be a separate decision.
 
 ### Exit motion {#toast-exit}
+
+Implemented.
 
 The state changes first and the picture follows, as for
 [other surfaces](/specs/presence#lifecycle-stages-and-timing-guarantees). This

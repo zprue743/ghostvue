@@ -31,12 +31,17 @@ export function useToastSwipe(options: ToastSwipeOptions) {
   let start: PointerEvent | undefined
   let swipedAt = -CLICK_WINDOW
 
-  function end(): void {
+  /** Stops following the pointer. The toast stays where it is. */
+  function stop(): void {
     start = undefined
     window.removeEventListener('pointermove', handleMove)
     window.removeEventListener('pointerup', handleUp)
     window.removeEventListener('pointercancel', handleCancel)
     window.removeEventListener('pointerdown', handleOtherDown, true)
+  }
+
+  function end(): void {
+    stop()
     if (offset.value === null) return
     offset.value = null
     options.setPaused(false)
@@ -61,12 +66,11 @@ export function useToastSwipe(options: ToastSwipeOptions) {
 
   function handleUp(event: PointerEvent): void {
     if (event.pointerId !== start?.pointerId) return
-    const distance = offset.value
-    if (distance !== null) swipedAt = event.timeStamp
-    end()
-    if (distance !== null && Math.abs(distance) >= DISMISS_DISTANCE) {
+    if (offset.value !== null) swipedAt = event.timeStamp
+    if (Math.abs(offset.value ?? 0) >= DISMISS_DISTANCE) {
+      stop()
       options.dismiss()
-    }
+    } else end()
   }
 
   function handleCancel(event: PointerEvent): void {
@@ -112,12 +116,12 @@ export function useToastSwipe(options: ToastSwipeOptions) {
   }
 
   watch(options.enabled, (enabled) => {
-    if (!enabled) end()
+    if (!enabled && start) end()
   })
   onBeforeUnmount(end)
 
-  return computed(() => {
-    if (!options.enabled()) return {}
+  const bindings = computed(() => {
+    if (!options.enabled() && offset.value === null) return {}
     const style: CSSProperties = { touchAction: 'pan-y pinch-zoom' }
     if (offset.value !== null) {
       style['--ghost-toast-swipe-x'] = `${String(offset.value)}px`
@@ -129,4 +133,6 @@ export function useToastSwipe(options: ToastSwipeOptions) {
       onClickCapture: handleClick,
     }
   })
+
+  return { bindings, stop }
 }

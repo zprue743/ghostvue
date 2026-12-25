@@ -83,11 +83,20 @@
         "description": "Toast root, also marked data-ghost-toast."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "The toast is shown."
+      },
+      {
+        "name": "closed",
+        "description": "The toast was dismissed and is inert while it plays its own CSS exit motion."
+      }
+    ],
     "cssProperties": [
       {
         "name": "--ghost-toast-swipe-x",
-        "description": "Signed distance of the swipe in pixels, set only during one. Move the toast by it."
+        "description": "Signed distance of the swipe in pixels, set while `data-swiping` is present. Move the toast by it."
       }
     ],
     "attributes": [
@@ -103,7 +112,7 @@
       {
         "name": "data-swiping",
         "values": [],
-        "description": "Present while a finger or pen moves the toast. Needs `swipeToDismiss` on the provider."
+        "description": "Present while a finger or pen moves the toast, and while a swiped toast fades out. Needs `swipeToDismiss` on the provider."
       }
     ]
   },
