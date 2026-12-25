@@ -3,6 +3,8 @@
   "wholeResultFactor": 2.25,
   "responses": {
     "tools/list per tool": 1800,
+    "list_components default page": 10240,
+    "list_components row above the default page": 256,
     "get_examples by component": 4096,
     "get_examples source allowance": 1024,
     "get_examples catalog page": 12288,

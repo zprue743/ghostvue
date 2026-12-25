@@ -245,11 +245,9 @@ example. Here is that path for one feature request:
    { "name": "list_components", "arguments": { "query": "collapsible" } }
    ```
 
-   The rows include `GhostCollapsible` twice, once per package, plus its
-   `GhostCollapsibleTrigger` and `GhostCollapsibleContent` parts. Components
-   that only mention collapsing in their description, such as
-   `GhostAccordion`, match too. The app is themed, so the agent picks the
-   `@ghostvue/themes` row. Its `exampleIds` already name the themed examples.
+   `GhostCollapsible` comes first, followed by its parts and by components that
+   mention the word in their description. `packages` says which packages export
+   it. The app is themed, so the agent continues with `@ghostvue/themes`.
 
 2. **Read the contract.** Ask for the component from the package the app
    imports:
@@ -267,7 +265,7 @@ example. Here is that path for one feature request:
    the import specifier. The same call with `GhostCollapsibleTrigger` or
    `GhostCollapsibleContent` returns each part's contract.
 
-3. **Read one example.** The `exampleIds` from step 1 include
+3. **Read one example.** The manifest's `examples` include
    `collapsible/release-notes`, which matches the request. Fetch that one by
    its id:
 
@@ -405,7 +403,7 @@ wrappers (with `variant`, `tone`, and `size` props) from `@ghostvue/themes`.
   server, run the same lookups as commands, such as
   `pnpm exec ghostvue-mcp get-component GhostButton` (`--help` lists them). Do
   not read files inside `node_modules/@ghostvue/mcp`.
-- For working usage, pick one id from the component's `exampleIds` and call
+- For working usage, pick one id from the manifest's `examples` and call
   `get_examples` with that `id`. If no id clearly fits, call it with
   `component` to read the descriptions first. Do not fetch the source of every
   example.

@@ -174,17 +174,14 @@ export function renderInstallSizeReport(measurement) {
  */
 async function callEveryTool(call) {
   const listed = await call('list_components', { limit: 1 })
-  const items = /** @type {{ name: string, exampleIds: string[] }[]} */ (
-    listed.items
-  )
+  const items = /** @type {{ name: string }[]} */ (listed.items)
   const [first] = items
   if (!first) throw new Error('list_components returned no components')
   await call('get_component', { name: first.name })
-  const [exampleId] = first.exampleIds
-  await call(
-    'get_examples',
-    exampleId ? { id: exampleId } : { includeSource: false, limit: 1 },
-  )
+  const page = await call('get_examples', { limit: 1 })
+  const [example] = /** @type {{ id: string }[]} */ (page.examples)
+  if (!example) throw new Error('get_examples returned no examples')
+  await call('get_examples', { id: example.id })
   const docs = await call('search_docs', { query: 'button', limit: 1 })
   const [hit] = /** @type {{ link: string }[]} */ (docs.hits ?? [])
   if (!hit) throw new Error('search_docs returned no hits for "button"')

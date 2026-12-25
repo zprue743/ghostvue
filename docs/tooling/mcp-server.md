@@ -7,8 +7,7 @@ It serves six tools over stdio from its bundled offline assets.
 See [GHO-17](../plans/gho-17-mcp-first-release.md) and
 [ADR 0015](../adr/0015-mcp-server-first-release.md) for the contract.
 The [2.0.0 tool contract](../plans/mcp-compact-protocol.md) makes compact
-answers the default. `list_components` and `get_component` still give their complete
-answer.
+answers the default. `get_component` still gives its complete answer.
 For the order an agent should call the tools in, from a feature request to
 working example source, see the
 [discovery sequence](./ai-agents.md#discovery-sequence) in the AI agents guide.
@@ -25,7 +24,7 @@ working example source, see the
 | `get_doc`         | Get doc           | `link`, `cursor`                                                         | Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.                                            |
 | `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. `component` lists its examples, `id` returns one with its .vue source. With neither, page through all.                                  |
 | `get_tokens`      | Get design tokens | `name`, `detail`, `prefix`, `tier`, `includeValues`, `limit`             | Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes.                                                                |
-| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue components, filtered by package, status or text. Read one with get_component.                                                                                       |
+| `list_components` | List components   | `package`, `status`, `query`, `detail`, `limit`, `cursor`                | Find GhostVue components by name or purpose. Read one with get_component.                                                                                                         |
 | `search_docs`     | Search docs       | `query`, `detail`, `audience`, `limit`, `section`                        | Search the GhostVue docs by whole words for the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page. |
 
 Every tool also accepts `expectedGhostvueVersion`. Every successful payload carries tool contract `schemaVersion` `2.0.0` (`toolContractSchemaVersion`).
@@ -264,8 +263,49 @@ internal and can move or change shape in any release.
 
 ## Components
 
-`list_components` returns summary rows; `get_component` returns one full
-manifest. Both identify a component the same way
+`list_components` finds components; `get_component` returns one full manifest.
+
+`list_components` returns one row per component name:
+
+```json
+{
+  "name": "GhostDialog",
+  "summary": "Window over the page that asks for focus or a decision.",
+  "packages": {
+    "@ghostvue/vue": "experimental",
+    "@ghostvue/themes": "experimental"
+  }
+}
+```
+
+| Input     | Default   | Meaning                                                                              |
+| --------- | --------- | ------------------------------------------------------------------------------------ |
+| `query`   | —         | A name or words that describe the component.                                         |
+| `package` | `all`     | `@ghostvue/vue` or `@ghostvue/themes`.                                               |
+| `status`  | all       | One or more manifest statuses.                                                       |
+| `limit`   | 50        | 1 to 500 rows.                                                                       |
+| `cursor`  | —         | `nextCursor` from the previous page. A cursor from other filters is `INVALID_INPUT`. |
+| `detail`  | `compact` | `full` returns the `1.0.0` answer: one row per manifest, and 200 rows by default.    |
+
+`query` ignores case, spaces, hyphens and the `Ghost` prefix, so `file upload`,
+`file-upload`, `fileUpload` and `GhostFileUpload` find the same rows. The exact
+name comes first, then names that start with the query, names that contain it,
+and components whose summary or description contains every word.
+
+`packages` lists each package that exports the component, with its status. A
+component that only `@ghostvue/vue` has is listed with that package alone.
+`nextCursor` is absent on the last page, and `totalApprox` counts the matches on
+all pages.
+
+With `detail: "full"`, `query` is a case-insensitive part of the name or
+description, rows are ordered by `family` with headless before themed, and
+`nextCursor` is `null` on the last page. Each row has `name`, `package`,
+`family`, `manifestPath`, `relatedManifest`, `status`, `manifestSchemaVersion`
+(the manifest's own `schemaVersion`), `description`, `exampleIds`, and `spec`
+(`path` and `status`, omitted when the manifest has none). Themed exports that
+share a headless manifest have no row of their own there.
+
+These rows and `get_component` identify a manifest the same way
 ([GHO-17 plan §3.2](../plans/gho-17-mcp-first-release.md#32-component-identity)):
 
 - `family` is the manifest filename stem (`ghost-button`), shared by a
@@ -275,18 +315,6 @@ manifest. Both identify a component the same way
 - `relatedManifest` (`package`, `family`, `manifestPath`) names the paired
   manifest in the other package and is omitted when there is none. Every
   `@ghostvue/themes` manifest has a `@ghostvue/vue` pair.
-
-`list_components` accepts `package` (`@ghostvue/vue`, `@ghostvue/themes`, or
-`all`, the default), `status` (one or more manifest statuses), `query` (a
-case-insensitive substring of the name or description), and `limit` (1–500,
-default 200). Rows are ordered by `family`, headless before themed. When
-`nextCursor` is not `null`, pass it back as `cursor` with the same `package`,
-`status`, and `query` to get the next page; a cursor reused with other filters
-fails with `INVALID_INPUT`. `totalApprox` counts every row matching the
-filters. Each row has `name`, `package`, `family`, `manifestPath`,
-`relatedManifest`, `status`, `manifestSchemaVersion` (the manifest's own
-`schemaVersion`), `description`, `exampleIds`, and `spec` (`path` and
-`status`, omitted when the manifest has none).
 
 `get_component` takes `name` and an optional `package` that defaults to
 `@ghostvue/vue`. Pass the package you import the component from, so
@@ -313,8 +341,6 @@ shared `@ghostvue/vue` manifest with `package: "@ghostvue/vue"`,
 decides this from the public export list bundled with the manifests
 (`component-exports.json`), so a component that `@ghostvue/themes` does not export,
 such as `GhostPortal`, still fails with `NOT_FOUND` there.
-`list_components` lists manifests only, so these shared parts appear once,
-under `@ghostvue/vue`.
 
 An unknown name fails with `NOT_FOUND`, and the message says when the name
 exists only in the other package. For a name that is close to a component's,
@@ -484,8 +510,8 @@ bundled `.vue` sources. Example files are returned as text and never run
 
 Reading an example takes two calls: `component` lists ids, titles and
 descriptions, then `id` returns the one that fits, with its exact `.vue` file.
-When `list_components` already gave a fitting id in `exampleIds`, skip the
-first call. Data Table has more examples than fit in one page, so follow
+When the manifest already names a fitting id in `examples`, skip the first
+call. Data Table has more examples than fit in one page, so follow
 `nextCursor` when it is present.
 
 `id` and `component` are mutually exclusive. With neither, the result is a page

@@ -8,7 +8,7 @@ GhostVue version you install.
 
 | Tool              | Returns                                                                    |
 | ----------------- | -------------------------------------------------------------------------- |
-| `list_components` | Component summaries, filtered by package, status, or text                  |
+| `list_components` | Components by name or purpose, with the packages that export them          |
 | `get_component`   | One full component manifest: props, events, slots, `v-model`, import paths |
 | `get_examples`    | A component's examples, and the `.vue` source of one by id                 |
 | `search_docs`     | Ranked hits with snippets from the ghostvue.dev pages                      |

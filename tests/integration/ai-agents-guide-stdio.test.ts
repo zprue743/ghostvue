@@ -23,7 +23,7 @@ describe('AI agents guide MCP snippets over stdio', () => {
       'listed get_component, get_doc, get_examples, get_tokens, list_components, search_docs',
     )
     expect(output).toContain(
-      'called list_components, get_component, get_examples, search_docs, get_doc, get_tokens',
+      'called list_components, get_component, get_examples, get_examples, search_docs, get_doc, get_tokens',
     )
   }, 300_000)
 })

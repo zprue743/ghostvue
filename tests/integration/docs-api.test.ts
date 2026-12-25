@@ -1,6 +1,13 @@
 /** @vitest-environment node */
 
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -324,12 +331,9 @@ describe('styling hooks', () => {
 describe('MCP tool extraction', () => {
   it('matches the tools the server actually registers', async () => {
     const root = process.cwd()
-    const files = [
-      'components.ts',
-      'get-examples.ts',
-      'get-tokens.ts',
-      'search-docs.ts',
-    ]
+    const files = (await readdir(join(root, MCP_SOURCE_DIRECTORY))).filter(
+      (file) => file.endsWith('.ts') && !file.endsWith('.test.ts'),
+    )
     const tools = (
       await Promise.all(
         files.map(async (file) =>

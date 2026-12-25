@@ -165,15 +165,13 @@ describe('documented MCP lookups', () => {
     }
 
     const { items } = (await call(search.name, search.args)) as unknown as {
-      items: { name: string; package: string; exampleIds: string[] }[]
+      items: { name: string; packages: Record<string, string> }[]
     }
-    const picked = items.find(
-      (row) =>
-        row.name === contract.args['name'] &&
-        row.package === contract.args['package'],
+    const [best] = items
+    expect(best?.name, 'the search puts the component of step 2 first').toBe(
+      contract.args['name'],
     )
-    expect(picked, 'the search lists the component step 2 reads').toBeDefined()
-    expect(picked?.exampleIds).toContain(example.args['id'])
+    expect(best?.packages).toHaveProperty([String(contract.args['package'])])
 
     const { manifest } = (await call(
       contract.name,

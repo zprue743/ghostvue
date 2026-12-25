@@ -2,6 +2,10 @@
 '@ghostvue/mcp': patch
 ---
 
+`list_components` finds a component however its name is written, such as
+`file upload`, `file-upload` or `GhostFileUpload`, with the best match first. It
+has one short row per component, which says which packages export it.
+
 `get_examples` lists a component's examples without source, and accepts
 `GhostSelect`, `ghost-select` and `select` for the same component. Fetch one
 example by `id` for its exact `.vue` file, or pass `includeSource: true`.

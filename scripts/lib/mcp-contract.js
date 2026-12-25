@@ -12,6 +12,7 @@ import Ajv from 'ajv'
 export const COMPACT_TOOLS = Object.freeze([
   'get_examples',
   'get_tokens',
+  'list_components',
   'search_docs',
 ])
 
@@ -152,8 +153,24 @@ export async function checkResponseLimits(call, limits, sources) {
     )
   }
 
-  const components = await componentNames(call)
-  for (const component of components) {
+  const firstPage = await measure(
+    'list_components default page',
+    'list_components',
+    {},
+  )
+  const components = await measure(
+    'list_components row above the default page',
+    'list_components',
+    { limit: LIST_LIMIT },
+    ({ items }) => ({
+      bytes: limits.responses['list_components default page'] ?? 0,
+      times: Math.max(0, items.length - firstPage.items.length),
+    }),
+  )
+  if (components.nextCursor) {
+    throw new Error('list_components has more than one page')
+  }
+  for (const { name: component } of components.items) {
     for (const audience of ['consumer', 'contributor']) {
       await measure('search_docs default page', 'search_docs', {
         query: component,
@@ -212,25 +229,6 @@ export async function checkResponseLimits(call, limits, sources) {
 }
 
 /**
- * @param {import('./mcp-contract.d.ts').CallMcpTool} call
- * @returns {Promise<string[]>} Every component name, once.
- */
-async function componentNames(call) {
-  const { structuredContent } = await call('list_components', {
-    limit: LIST_LIMIT,
-  })
-  const { items, nextCursor } = /** @type {Record<string, any>} */ (
-    structuredContent
-  )
-  if (nextCursor) throw new Error('list_components has more than one page')
-  return [
-    ...new Set(
-      /** @type {{ name: string }[]} */ (items).map((item) => item.name),
-    ),
-  ]
-}
-
-/**
  * Calls as a program written for contract `1.0.0` makes them.
  *
  * @type {Readonly<Record<string, readonly Record<string, unknown>[]>>}
@@ -249,6 +247,11 @@ const CONTRACT_1_CALLS = Object.freeze({
     { prefix: 'color', tier: 'primitive', limit: 5 },
     { prefix: 'action', includeValues: false },
     { prefix: 'unknown.prefix' },
+  ],
+  list_components: [
+    {},
+    { package: '@ghostvue/themes', status: ['beta'], limit: 5 },
+    { query: 'dialog' },
   ],
   search_docs: [
     { query: 'button' },

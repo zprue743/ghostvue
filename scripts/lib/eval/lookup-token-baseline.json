@@ -7,188 +7,188 @@
   "growthLimitPercent": 10,
   "toolSchemas": {
     "wire": {
-      "o200k_base": 2475,
-      "cl100k_base": 2430
+      "o200k_base": 2512,
+      "cl100k_base": 2466
     },
     "visible": {
-      "o200k_base": 1238,
-      "cl100k_base": 1231
+      "o200k_base": 1280,
+      "cl100k_base": 1273
     }
   },
   "lookups": {
     "button/loading": {
       "oneExample": {
         "wire": {
-          "o200k_base": 19443,
-          "cl100k_base": 19267
+          "o200k_base": 10956,
+          "cl100k_base": 10922
         },
         "visible": {
-          "o200k_base": 9420,
-          "cl100k_base": 9284
+          "o200k_base": 5232,
+          "cl100k_base": 5194
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 28530,
-          "cl100k_base": 28304
+          "o200k_base": 20043,
+          "cl100k_base": 19959
         },
         "visible": {
-          "o200k_base": 13612,
-          "cl100k_base": 13450
+          "o200k_base": 9424,
+          "cl100k_base": 9360
         }
       }
     },
     "collapsible/release-notes": {
       "oneExample": {
         "wire": {
-          "o200k_base": 8941,
-          "cl100k_base": 8857
+          "o200k_base": 6960,
+          "cl100k_base": 6917
         },
         "visible": {
-          "o200k_base": 4258,
-          "cl100k_base": 4193
+          "o200k_base": 3285,
+          "cl100k_base": 3248
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 15115,
-          "cl100k_base": 15023
+          "o200k_base": 13134,
+          "cl100k_base": 13083
         },
         "visible": {
-          "o200k_base": 7120,
-          "cl100k_base": 7050
+          "o200k_base": 6147,
+          "cl100k_base": 6105
         }
       }
     },
     "dialog/edit-profile": {
       "oneExample": {
         "wire": {
-          "o200k_base": 18147,
-          "cl100k_base": 17959
+          "o200k_base": 12816,
+          "cl100k_base": 12715
         },
         "visible": {
-          "o200k_base": 8642,
-          "cl100k_base": 8513
+          "o200k_base": 6025,
+          "cl100k_base": 5954
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 24095,
-          "cl100k_base": 23841
+          "o200k_base": 18764,
+          "cl100k_base": 18597
         },
         "visible": {
-          "o200k_base": 11391,
-          "cl100k_base": 11226
+          "o200k_base": 8774,
+          "cl100k_base": 8667
         }
       }
     },
     "combobox/assignee-search": {
       "oneExample": {
         "wire": {
-          "o200k_base": 19705,
-          "cl100k_base": 19635
+          "o200k_base": 17155,
+          "cl100k_base": 17135
         },
         "visible": {
-          "o200k_base": 9368,
-          "cl100k_base": 9300
+          "o200k_base": 8112,
+          "cl100k_base": 8079
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 40918,
-          "cl100k_base": 40769
+          "o200k_base": 38368,
+          "cl100k_base": 38269
         },
         "visible": {
-          "o200k_base": 19264,
-          "cl100k_base": 19148
+          "o200k_base": 18008,
+          "cl100k_base": 17927
         }
       }
     },
     "date-picker/validation": {
       "oneExample": {
         "wire": {
-          "o200k_base": 12535,
-          "cl100k_base": 12357
+          "o200k_base": 10869,
+          "cl100k_base": 10722
         },
         "visible": {
-          "o200k_base": 5993,
-          "cl100k_base": 5876
+          "o200k_base": 5171,
+          "cl100k_base": 5074
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 34115,
-          "cl100k_base": 33638
+          "o200k_base": 32449,
+          "cl100k_base": 32003
         },
         "visible": {
-          "o200k_base": 16092,
-          "cl100k_base": 15809
+          "o200k_base": 15270,
+          "cl100k_base": 15007
         }
       }
     },
     "command-palette/async": {
       "oneExample": {
         "wire": {
-          "o200k_base": 14205,
-          "cl100k_base": 14125
+          "o200k_base": 11734,
+          "cl100k_base": 11705
         },
         "visible": {
-          "o200k_base": 6797,
-          "cl100k_base": 6729
+          "o200k_base": 5585,
+          "cl100k_base": 5550
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 30203,
-          "cl100k_base": 30014
+          "o200k_base": 27732,
+          "cl100k_base": 27594
         },
         "visible": {
-          "o200k_base": 14382,
-          "cl100k_base": 14249
+          "o200k_base": 13170,
+          "cl100k_base": 13070
         }
       }
     },
     "data-table/select-all-matching": {
       "oneExample": {
         "wire": {
-          "o200k_base": 25347,
-          "cl100k_base": 24896
+          "o200k_base": 23504,
+          "cl100k_base": 23122
         },
         "visible": {
-          "o200k_base": 12204,
-          "cl100k_base": 11952
+          "o200k_base": 11286,
+          "cl100k_base": 11075
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 101369,
-          "cl100k_base": 100075
+          "o200k_base": 99526,
+          "cl100k_base": 98301
         },
         "visible": {
-          "o200k_base": 47801,
-          "cl100k_base": 47098
+          "o200k_base": 46883,
+          "cl100k_base": 46221
         }
       }
     },
     "query-builder/themed-saved-filters": {
       "oneExample": {
         "wire": {
-          "o200k_base": 23632,
-          "cl100k_base": 23434
+          "o200k_base": 23135,
+          "cl100k_base": 22948
         },
         "visible": {
-          "o200k_base": 11330,
-          "cl100k_base": 11206
+          "o200k_base": 11085,
+          "cl100k_base": 10967
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 69721,
-          "cl100k_base": 69207
+          "o200k_base": 69224,
+          "cl100k_base": 68721
         },
         "visible": {
-          "o200k_base": 33110,
-          "cl100k_base": 32810
+          "o200k_base": 32865,
+          "cl100k_base": 32571
         }
       }
     }
@@ -196,6 +196,6 @@
   "catalog": {
     "examples": 413,
     "listThenOneIsSmaller": 406,
-    "medianReductionPercent": 77.7
+    "medianReductionPercent": 77.6
   }
 }
