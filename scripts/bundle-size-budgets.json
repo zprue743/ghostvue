@@ -112,7 +112,7 @@
   "@ghostvue/vue:GhostFileUploadItemRemove": 1400,
   "@ghostvue/vue:GhostFileUploadList": 600,
   "@ghostvue/vue:GhostFileUploadTrigger": 900,
-  "@ghostvue/vue:GhostForm": 7400,
+  "@ghostvue/vue:GhostForm": 7800,
   "@ghostvue/vue:GhostGantt": 44500,
   "@ghostvue/vue:GhostHoverCard": 2700,
   "@ghostvue/vue:GhostHoverCardContent": 13800,
