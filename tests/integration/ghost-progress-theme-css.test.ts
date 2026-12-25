@@ -39,7 +39,7 @@ function findHardcodedVisuals(css: string) {
 describe('GhostProgress theme CSS tokens', () => {
   it('uses semantic --ghost-* tokens with no hard-coded colors, px, or time literals', async () => {
     const css = await readFile(cssPath, 'utf8')
-    expect(css).toContain('--ghost-border-default')
+    expect(css).toContain('--ghost-border-muted')
     expect(css).toContain('--ghost-action-primary-bg')
     expect(css).toContain('--ghost-action-spinner-duration')
     expect(css).toContain('--ghost-track-thickness-sm')
@@ -65,7 +65,7 @@ describe('GhostProgress theme CSS tokens', () => {
       )
       expect(block).not.toContain('--ghost-action-')
       expect(block).not.toContain(`--ghost-status-${tone}-bg`)
-      // 3:1 against the track needs 0.71 to 0.76 in the flagships.
+      // 3:1 against the track needs up to 0.67 in the flagships.
       expect(block).toContain('--_ghost-progress-pulse-trough: 0.8;')
     },
   )

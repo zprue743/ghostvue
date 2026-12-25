@@ -299,7 +299,7 @@ parallel styling-hooks contract (GHO-38 remains undecided):
 Visual values in the recipe come from existing `--ghost-*` tokens. There are
 no per-component progress tokens:
 
-- track fill `--ghost-border-default`
+- track fill `--ghost-border-muted` (see [Track contrast](#track-contrast))
 - indicator `--ghost-action-primary-bg` / `neutral` / `danger`
 - thickness `--ghost-track-thickness-sm` / `md` / `lg` (4 / 6 / 8px). These
   are painted-thickness tokens, independent of density: layout gaps such as
@@ -328,6 +328,18 @@ loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 
 Forced colors map the track to `Canvas` and the fill to `Highlight`.
+
+### Track contrast {#track-contrast}
+
+The fill's end against the track is what shows the value (WCAG 2.2 SC 1.4.11).
+The track reads `--ghost-border-muted`, so the resting fill has at least 3:1
+against it in all five tones, in light and dark, in the four flagships. The
+lowest is `danger` in dark mode, at about 3.2:1. It read
+`--ghost-border-default` until 2026-12-24; on that token, dark `accent` and
+`danger` were only about 2.1 to 2.4:1. The change was made under the freedom
+@zprue743 gave on 2026-12-24 to choose polish work for 0.8.0. Values, roles, and
+geometry do not change. The indeterminate reduced-motion pulse is not covered;
+see the open question in the frontmatter.
 
 ## Environment behavior
 
@@ -487,30 +499,30 @@ Themed `GhostProgress` in `@ghostvue/themes` only:
 Progress has no `variant`, and its indicator is a filled shape with no text.
 It takes the color that `GhostBadge` `solid` uses as its fill:
 
-| Tone      | Indicator fill              | Track                    |
-| --------- | --------------------------- | ------------------------ |
-| `success` | `--ghost-status-success-fg` | `--ghost-border-default` |
-| `warning` | `--ghost-status-warning-fg` | `--ghost-border-default` |
+| Tone      | Indicator fill              | Track                  |
+| --------- | --------------------------- | ---------------------- |
+| `success` | `--ghost-status-success-fg` | `--ghost-border-muted` |
+| `warning` | `--ghost-status-warning-fg` | `--ghost-border-muted` |
 
 - No new tokens and no per-component tokens. `accent`, `neutral`, and `danger`
   keep their action-tone fills.
 - `--ghost-status-<tone>-bg` is not used: it is a pale tint for text
   backgrounds and does not stand out from the track.
-- The track, thickness, and indeterminate translation do not change. The
+- The thickness and indeterminate translation do not change. The
   indeterminate bar uses the same tone fill.
 - **Reduced-motion pulse.** The pulse lowers the indicator's opacity to
   `--ghost-action-spinner-opacity` (0.35) at its trough. A status fill at that
-  opacity over `--ghost-border-default` is only about 1.6 to 1.8:1 in the four
+  opacity over the track is only about 1.7 to 2.2:1 in the four
   flagships, below the 3:1 this amendment requires. For `success` and
   `warning`, the pulse trough is raised to an opacity of 0.8, so every frame
-  stays at least 3:1. In the four flagships, 3:1 needs at least 0.71 to 0.76,
+  stays at least 3:1. In the four flagships, 3:1 needs at least 0.52 to 0.67,
   so 0.8 leaves a margin. The value is a private recipe property with a comment
   that gives this reason, not a new public token. The pulse keeps the same
   period, easing, and full-opacity peak, so it still pulses in step with
   `GhostSpinner`.
 - **Existing tones are out of scope.** `accent`, `neutral`, and `danger` keep
-  the current 0.35 trough. At that trough their fills are only about 1.3 to
-  2.0:1 against the track in the four flagships. That is an existing gap, not
+  the current 0.35 trough. At that trough their fills are only about 1.5 to
+  2.1:1 against the track in the four flagships. That is an existing gap, not
   something this amendment introduces or fixes. It is recorded as a separate
   non-blocking question in this spec's frontmatter.
 - Forced colors are unchanged: the track is `Canvas` and the fill is
@@ -662,13 +674,8 @@ Themed `GhostProgress` only:
 ### Contrast
 
 At every point of the band and on every frame, moving or pulsing, the fill
-keeps at least 3:1 against the track wherever the resting fill has 3:1. Where
-it does not, the band never lowers the resting contrast.
-
-The second case exists today. The resting `accent` and `danger` fills are only
-about 2.1 to 2.4:1 against the track in dark mode in the four flagships, with
-or without `active`. No pulse can lift them to 3:1 without recoloring the tone,
-so raising those fills is separate work and out of scope here.
+keeps at least 3:1 against the track in every tone, in light and dark, in the
+four flagships.
 
 ### Implementation acceptance cases {#active-motion-acceptance-cases}
 

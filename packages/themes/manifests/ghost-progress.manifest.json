@@ -91,7 +91,7 @@
     ],
     "cssProperties": [
       {
-        "name": "--ghost-surface-muted-bg",
+        "name": "--ghost-border-muted",
         "description": "Track fill behind the indicator."
       },
       {
