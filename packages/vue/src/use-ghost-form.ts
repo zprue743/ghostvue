@@ -10,7 +10,7 @@ import {
   toValue,
   watch,
   type ComponentPublicInstance,
-  type WatchStopHandle,
+  type ComputedRef,
 } from 'vue'
 
 import {
@@ -77,6 +77,10 @@ class TrackedArraySnapshot {
   }
 }
 
+function isList(value: unknown): value is TrackedArraySnapshot {
+  return value instanceof TrackedArraySnapshot
+}
+
 function readTrackedPathValue(
   root: unknown,
   segments: readonly string[],
@@ -89,78 +93,110 @@ function readTrackedPathValue(
   return value
 }
 
+function hasSameItems(
+  next: TrackedArraySnapshot,
+  prev: TrackedArraySnapshot,
+): boolean {
+  return (
+    next.items.length === prev.items.length &&
+    next.items.every((item, index) => Object.is(item, prev.items[index]))
+  )
+}
+
 function hasTrackedPathChanged(next: unknown, prev: unknown): boolean {
-  if (
-    next instanceof TrackedArraySnapshot &&
-    prev instanceof TrackedArraySnapshot
-  ) {
-    if (!Object.is(next.ref, prev.ref)) {
-      return true
-    }
-    if (next.items.length !== prev.items.length) {
-      return true
-    }
-    for (let index = 0; index < next.items.length; index += 1) {
-      if (!Object.is(next.items[index], prev.items[index])) {
-        return true
-      }
-    }
-    return false
+  if (isList(next) && isList(prev)) {
+    return !Object.is(next.ref, prev.ref) || !hasSameItems(next, prev)
   }
-  const nextRaw = next instanceof TrackedArraySnapshot ? next.ref : next
-  const prevRaw = prev instanceof TrackedArraySnapshot ? prev.ref : prev
+  const nextRaw = isList(next) ? next.ref : next
+  const prevRaw = isList(prev) ? prev.ref : prev
   return !Object.is(nextRaw, prevRaw)
 }
 
-/**
- * Snapshots the values at `paths` and returns whether a path still holds what
- * it held then. An array item that moved, or whose slot went to another item,
- * counts as changed even when the two items hold equal values. Items the
- * consumer replaced with copies have no identity to follow, so those compare by
- * the value at the path.
- */
-function snapshotPaths(
-  read: () => unknown,
-  paths: Iterable<readonly string[]>,
-): (path: string) => boolean {
-  const root = read()
-  const before = new Map<string, unknown>()
-  for (const segments of paths) {
-    for (let end = segments.length; end > 0; end -= 1) {
-      const prefix = segments.slice(0, end)
-      const key = prefix.join('.')
-      if (before.has(key)) break
-      before.set(key, readTrackedPathValue(root, prefix))
-    }
+/** The values at the tracked paths, and at every path above them. */
+type ValueSnapshot = Map<string, unknown>
+
+/** `path` and every path above it, from the longest: `a.0.b`, `a.0`, `a`. */
+function withParents(path: string): string[] {
+  const result = [path]
+  for (
+    let end = path.lastIndexOf('.');
+    end > 0;
+    end = path.lastIndexOf('.', end - 1)
+  ) {
+    result.push(path.slice(0, end))
   }
+  return result
+}
+
+/**
+ * Where the row at an index of `before` is in `now`, or null once it is gone.
+ * Rows are recognized by identity. Without one (plain strings, an object that is
+ * in the list twice, or a list the app rebuilt from copies) a row stays where it
+ * was.
+ */
+function followRows(
+  before: readonly unknown[],
+  now: readonly unknown[],
+): (index: number) => number | null {
+  function indexRows(rows: readonly unknown[]): Map<unknown, number> {
+    const result = new Map<unknown, number>()
+    rows.forEach((row, index) => {
+      if (row !== null && typeof row === 'object') {
+        // -1: in the list twice, so it does not name one row.
+        result.set(row, result.has(row) ? -1 : index)
+      }
+    })
+    return result
+  }
+  const oldRows = indexRows(before)
+  const newRows = indexRows(now)
+
+  return (index) => {
+    const row = before[index]
+    const target = newRows.get(row)
+    if (oldRows.get(row) === index && target !== undefined && target >= 0) {
+      return target
+    }
+    const isTaken = target === undefined && (oldRows.get(now[index]) ?? -1) >= 0
+    return index < Math.min(before.length, now.length) && !isTaken
+      ? index
+      : null
+  }
+}
+
+/**
+ * Returns where the value at a path of `before` is now: the same path, a new
+ * index for a row that moved, or null for a row that is gone.
+ */
+function followPaths(
+  before: ValueSnapshot,
+  read: (path: string) => unknown,
+): (path: string) => string | null {
+  const lists = new Map<string, ((index: number) => number | null) | null>()
 
   return (path) => {
-    const segments = path.split('.')
-    const current = read()
-    for (let end = 1; end < segments.length; end += 1) {
-      const prefix = segments.slice(0, end)
-      const list = before.get(prefix.join('.'))
-      if (!(list instanceof TrackedArraySnapshot)) continue
-      const now = readPathValue(current, prefix)
-      if (!Array.isArray(now)) return false
-      const index = Number(segments[end])
-      const item: unknown = now[index]
-      if (
-        !Object.is(item, list.items[index]) &&
-        (index >= now.length ||
-          now.includes(list.items[index]) ||
-          list.items.includes(item))
-      ) {
-        return false
+    const next: string[] = []
+    let prefix = ''
+    for (const segment of path.split('.')) {
+      const list = before.get(prefix)
+      let target: number | string | null = segment
+      if (isList(list) && /^\d+$/.test(segment)) {
+        let follow = lists.get(prefix)
+        if (follow === undefined) {
+          const now = read(next.join('.'))
+          follow =
+            isList(now) && !hasSameItems(now, list)
+              ? followRows(list.items, now.items)
+              : null
+          lists.set(prefix, follow)
+        }
+        if (follow) target = follow(Number(segment))
       }
+      if (target === null) return null
+      next.push(String(target))
+      prefix = prefix ? `${prefix}.${segment}` : segment
     }
-    return (
-      !before.has(path) ||
-      !hasTrackedPathChanged(
-        readTrackedPathValue(current, segments),
-        before.get(path),
-      )
-    )
+    return next.join('.')
   }
 }
 
@@ -243,7 +279,7 @@ interface PartitionedIssues {
 }
 
 interface AppError {
-  readonly issues: readonly StandardSchemaV1.Issue[]
+  issues: readonly StandardSchemaV1.Issue[]
   /** The value it describes changed, so the next check clears it. */
   isAnswered: boolean
 }
@@ -315,6 +351,32 @@ function partitionIssues(
     formIssues,
     allIssues,
   }
+}
+
+/** Points issues at the current index of their row, without those of gone rows. */
+function moveIssues(
+  issues: readonly StandardSchemaV1.Issue[],
+  follow: (path: string) => string | null,
+): readonly StandardSchemaV1.Issue[] {
+  return issues.flatMap((issue) => {
+    const path = resolveIssuePath(issue)
+    const target = path === null ? null : follow(path)
+    if (path === target) return [issue]
+    if (target === null) return []
+    const keys = target.split('.')
+    return [
+      {
+        ...issue,
+        message: issue.message,
+        path: issue.path?.map((segment, index) => {
+          const key = keys[index] ?? ''
+          const old = typeof segment === 'object' ? segment.key : segment
+          const next = typeof old === 'number' ? Number(key) : key
+          return typeof segment === 'object' ? { ...segment, key: next } : next
+        }),
+      },
+    ]
+  })
 }
 
 function resolveHtmlFormElement(
@@ -486,9 +548,9 @@ export function useGhostForm<
   const hasSubmitted = computed(() => hasSubmittedState.value)
   const submitCount = computed(() => submitCountState.value)
 
-  const revealedPaths = new Set<string>()
-  const touchedPaths = shallowRef<ReadonlySet<string>>(new Set())
-  const dirtyPaths = shallowRef<ReadonlySet<string>>(new Set())
+  let revealedPaths = new Set<string>()
+  const touchedPaths = shallowRef(new Set<string>())
+  const dirtyPaths = shallowRef(new Set<string>())
 
   // Additive suppression holds keep `isResetting` true across overlapping
   // imperative and native reset batches until every macrotask and flush settles.
@@ -534,105 +596,198 @@ export function useGhostForm<
   }
 
   interface PathTracker {
-    segments: readonly string[]
+    /** Mounted fields with this path. */
     mountedCount: number
-    stop: WatchStopHandle
-    baseline: unknown
-    /** The value last compared with; another one answers the app's errors. */
-    judged: unknown
+    /** The path and those above it, which hold the lists its rows are in. */
+    readonly keys: readonly string[]
   }
 
   const pathTrackers = new Map<string, PathTracker>()
+  // One cached reader for each path, so an edit re-reads that path only.
+  const pathValues = new Map<string, ComputedRef<unknown>>()
+  // Only the snapshot reads this, so tracking a path never re-renders a field.
+  const trackedVersion = shallowRef(0)
+  let trackedCount = 0
+  const currentSnapshot = computed<ValueSnapshot>(() => {
+    // Reading the version is what re-runs this when a path is added.
+    if (trackedVersion.value === 0) return new Map<string, unknown>()
+    return takeSnapshot((key) => pathValues.get(key)?.value)
+  })
+  /** The values that the state below was last brought up to date with. */
+  let latest: ValueSnapshot = new Map()
+  const editedPaths = new Set<string>()
+  /** The rows are being moved, so a blur is not the user leaving a field. */
+  let isMovingRows = false
 
-  function refreshBaselines(): void {
-    const currentValues = toValue(options.values)
-    for (const tracker of pathTrackers.values()) {
-      tracker.baseline = readPathValue(currentValues, tracker.segments)
-    }
+  function readPath(path: string): unknown {
+    return readTrackedPathValue(toValue(options.values), path.split('.'))
   }
 
-  /** Lets an edit answer the app's errors on its path and on those above it. */
-  function answerAppErrors(path: string, tracker: PathTracker): void {
-    const value = readTrackedPathValue(
-      toValue(options.values),
-      tracker.segments,
-    )
-    if (!hasTrackedPathChanged(value, tracker.judged)) return
-    tracker.judged = value
-    for (const [key, error] of appErrors.value) {
-      if (path === key || path.startsWith(`${key}.`)) error.isAnswered = true
-    }
-  }
-
-  function onPathValueChanged(path: string): void {
-    if (isResetting() || isUnmounted) {
-      return
-    }
-    if (!dirtyPaths.value.has(path)) {
-      const next = new Set(dirtyPaths.value)
-      next.add(path)
-      dirtyPaths.value = next
-    }
-
-    const validateOn = toValue(options.validateOn) ?? 'submit'
-    const revalidateOn = toValue(options.revalidateOn) ?? 'change'
-
-    if (hasSubmitted.value) {
-      if (revalidateOn === 'change') {
-        void runBackgroundValidation().catch(forwardVueError)
+  function takeSnapshot(read: (path: string) => unknown): ValueSnapshot {
+    const snapshot: ValueSnapshot = new Map()
+    for (const { keys } of pathTrackers.values()) {
+      for (const key of keys) {
+        if (snapshot.has(key)) break
+        snapshot.set(key, read(key))
       }
-      return
     }
-
-    if (validateOn === 'change') {
-      revealedPaths.add(path)
-      void runBackgroundValidation().catch(forwardVueError)
-    } else if (revealedPaths.has(path) && revalidateOn === 'change') {
-      void runBackgroundValidation().catch(forwardVueError)
-    }
+    return snapshot
   }
 
-  function ensurePathTracked(
-    path: string,
-    fromMountedField = false,
-  ): PathTracker | undefined {
-    if (!path) return undefined
+  function trackPath(path: string): PathTracker {
     const existing = pathTrackers.get(path)
-    if (existing) {
-      if (fromMountedField) {
-        existing.mountedCount += 1
-      }
-      return existing
-    }
-    const segments = path.split('.')
-    const baseline = readPathValue(toValue(options.values), segments)
-    const stop = watch(
-      () => readTrackedPathValue(toValue(options.values), segments),
-      (next, prev) => {
-        if (!hasTrackedPathChanged(next, prev)) {
-          return
-        }
-        answerAppErrors(path, tracker)
-        onPathValueChanged(path)
-      },
-    )
-    const tracker: PathTracker = {
-      segments,
-      mountedCount: fromMountedField ? 1 : 0,
-      stop,
-      baseline,
-      judged: readTrackedPathValue(toValue(options.values), segments),
-    }
+    if (existing) return existing
+    const tracker: PathTracker = { mountedCount: 0, keys: withParents(path) }
     pathTrackers.set(path, tracker)
+    for (const key of tracker.keys) {
+      let value = pathValues.get(key)
+      if (!value) {
+        value = computed(() => readPath(key))
+        pathValues.set(key, value)
+      }
+      if (!latest.has(key)) latest.set(key, value.value)
+    }
+    trackedCount += 1
+    trackedVersion.value = trackedCount
     return tracker
   }
 
+  /** Moves everything the form knows about a path along with its row. */
+  function moveState(follow: (path: string) => string | null): void {
+    function movePaths(paths: Set<string>): Set<string> {
+      const next = new Set<string>()
+      let isMoved = false
+      for (const path of paths) {
+        const target = follow(path)
+        if (target !== null) next.add(target)
+        if (target !== path) isMoved = true
+      }
+      return isMoved ? next : paths
+    }
+    revealedPaths = movePaths(revealedPaths)
+    touchedPaths.value = movePaths(touchedPaths.value)
+    dirtyPaths.value = movePaths(dirtyPaths.value)
+
+    if (committed.value.allIssues.length === 0) return
+    schemaErrors.value = partitionIssues(
+      moveIssues(schemaErrors.value.allIssues, follow),
+    )
+    const nextAppErrors = new Map<string, AppError>()
+    for (const [path, error] of appErrors.value) {
+      const target = follow(path)
+      if (target === null) continue
+      // Keep the object: a running check may hold it as answered.
+      error.issues = moveIssues(error.issues, follow)
+      nextAppErrors.set(target, error)
+    }
+    appErrors.value = nextAppErrors
+  }
+
+  /**
+   * Browsers drop the focus of an element that is moved, and Vue moves the
+   * elements of a list after this. Gives the focus back unless the element is
+   * gone or something else took it.
+   */
+  function keepFocus(): void {
+    const focused = element.value?.ownerDocument.activeElement
+    if (
+      !(focused instanceof HTMLElement) ||
+      !element.value?.contains(focused)
+    ) {
+      return
+    }
+    isMovingRows = true
+    void nextTick(() => {
+      isMovingRows = false
+      const { activeElement, body } = focused.ownerDocument
+      if (focused.isConnected && activeElement === body) {
+        focused.focus({ preventScroll: true })
+      }
+    })
+  }
+
+  /**
+   * Brings the state up to date with the values: state follows its row first,
+   * then what differs in place counts as an edit. Runs before anything that
+   * names a path, so a path always means the row that is there now.
+   */
+  function syncPaths(): void {
+    const before = latest
+    latest = currentSnapshot.value
+    if (latest === before || isResetting() || isUnmounted) return
+
+    // Most changes are one value. Rows only have to be matched when a list
+    // changed, and then every path below it may be another row's.
+    let paths = [...before.keys()].filter(
+      (path) => latest.has(path) && latest.get(path) !== before.get(path),
+    )
+    let follow = (path: string): string | null => path
+    if (paths.some((path) => isList(before.get(path)))) {
+      paths = [...before.keys()]
+      follow = followPaths(before, readPath)
+      moveState(follow)
+      // An edit of a moved row still counts, also without a field at its path.
+      for (const path of [...pathTrackers.keys()]) {
+        const target = follow(path)
+        if (target !== null) trackPath(target)
+      }
+      keepFocus()
+    }
+    for (const path of paths) {
+      const value = before.get(path)
+      if (!isList(value) && !pathTrackers.has(path)) continue
+      const target = follow(path)
+      if (
+        target === null ||
+        !hasTrackedPathChanged(
+          latest.has(target) ? latest.get(target) : readPath(target),
+          value,
+        )
+      ) {
+        continue
+      }
+      editedPaths.add(target)
+      for (const [key, error] of appErrors.value) {
+        if (target === key || target.startsWith(`${key}.`)) {
+          error.isAnswered = true
+        }
+      }
+      if (!dirtyPaths.value.has(target)) {
+        dirtyPaths.value = new Set(dirtyPaths.value).add(target)
+      }
+    }
+  }
+
+  function validateEdits(): void {
+    const paths = [...editedPaths]
+    editedPaths.clear()
+    if (paths.length === 0 || isResetting() || isUnmounted) return
+
+    const validateOn = toValue(options.validateOn) ?? 'submit'
+    const revalidateOn = toValue(options.revalidateOn) ?? 'change'
+    const isFirstCheck = !hasSubmitted.value && validateOn === 'change'
+    if (isFirstCheck) {
+      for (const path of paths) revealedPaths.add(path)
+    }
+    if (
+      isFirstCheck ||
+      (revalidateOn === 'change' &&
+        (hasSubmitted.value || paths.some((path) => revealedPaths.has(path))))
+    ) {
+      void runBackgroundValidation().catch(forwardVueError)
+    }
+  }
+
   for (const initialPath of discoverInitialPaths(toValue(options.values))) {
-    ensurePathTracked(initialPath, false)
+    trackPath(initialPath)
   }
   for (const issuePath of Object.keys(schemaErrors.value.byPath)) {
-    ensurePathTracked(issuePath, false)
+    trackPath(issuePath)
   }
+  watch(currentSnapshot, () => {
+    syncPaths()
+    validateEdits()
+  })
 
   function forwardVueError(error: unknown): void {
     if (isUnmounted) {
@@ -676,9 +831,7 @@ export function useGhostForm<
 
   /** Replaces every error at `key` ('' for the form) with the app's own. */
   function setAppError(key: string, messages: readonly string[]): void {
-    // An edit made just before this answers earlier errors, not this one. Its
-    // watcher has yet to run.
-    for (const [path, tracker] of pathTrackers) answerAppErrors(path, tracker)
+    syncPaths()
     schemaErrors.value = partitionIssues(
       schemaErrors.value.allIssues.filter(
         (issue) => (resolveIssuePath(issue) ?? '') !== key,
@@ -696,6 +849,17 @@ export function useGhostForm<
     appErrors.value = next
   }
 
+  /**
+   * The issues of a result at the rows they are about now. When all of those
+   * rows are gone they stay as reported: the result still has no output.
+   */
+  function rowIssues(
+    result: StandardSchemaV1.Result<TOutput>,
+    moved: PartitionedIssues | undefined,
+  ): readonly StandardSchemaV1.Issue[] {
+    return moved?.allIssues.length ? moved.allIssues : (result.issues ?? [])
+  }
+
   function executeValidation():
     | StandardSchemaV1.Result<TOutput>
     | Promise<StandardSchemaV1.Result<TOutput>> {
@@ -709,7 +873,10 @@ export function useGhostForm<
     aborted: boolean
     result?: StandardSchemaV1.Result<TOutput>
     partitioned?: PartitionedIssues
+    follow?: (path: string) => string | null
   }> {
+    syncPaths()
+    const started = latest
     const runId = ++validationEpoch
     // Errors set, or answered, while this check runs wait for the next one.
     const answered = [...appErrors.value.values()].filter(
@@ -751,10 +918,14 @@ export function useGhostForm<
 
     isValidatingState.value = false
 
-    const issues = resolved.issues ?? []
-    const partitioned = partitionIssues(issues)
+    // Rows may have moved while an async check ran.
+    syncPaths()
+    const follow = followPaths(started, readPath)
+    const partitioned = partitionIssues(
+      moveIssues(resolved.issues ?? [], follow),
+    )
     for (const path of Object.keys(partitioned.byPath)) {
-      ensurePathTracked(path, false)
+      trackPath(path)
     }
     applyPartitionedResult(partitioned, revealAll || hasSubmitted.value)
     dropAppErrors(answered)
@@ -763,6 +934,7 @@ export function useGhostForm<
       aborted: false,
       result: resolved,
       partitioned,
+      follow,
     }
   }
 
@@ -780,7 +952,10 @@ export function useGhostForm<
     }
     // Read control errors once validation settles, so a change during an
     // async schema check is reflected.
-    const issues = [...(outcome.result.issues ?? []), ...collectControlIssues()]
+    const issues = [
+      ...rowIssues(outcome.result, outcome.partitioned),
+      ...collectControlIssues(),
+    ]
     if (issues.length > 0) {
       return { valid: false, issues }
     }
@@ -795,7 +970,8 @@ export function useGhostForm<
     path: GhostFormFieldPath<TValues>,
   ): Promise<readonly StandardSchemaV1.Issue[]> {
     const key = path
-    ensurePathTracked(key, false)
+    syncPaths()
+    trackPath(key)
     revealedPaths.add(key)
     const appError = appErrors.value.get(key)
     if (appError) dropAppErrors([appError])
@@ -804,9 +980,10 @@ export function useGhostForm<
     if (outcome.aborted || !outcome.partitioned) {
       return []
     }
+    const current = outcome.follow?.(key) ?? key
     return [
-      ...(getOwnPathValue(outcome.partitioned.issuesByPath, key) ?? []),
-      ...controlIssuesFor(key),
+      ...(getOwnPathValue(outcome.partitioned.issuesByPath, current) ?? []),
+      ...controlIssuesFor(current),
     ]
   }
 
@@ -819,10 +996,7 @@ export function useGhostForm<
 
     // Taken before validation: `output` comes from these values, and an edit
     // during an async check does not always restart it.
-    const isUnchanged = snapshotPaths(
-      () => toValue(options.values),
-      [...pathTrackers.values()].map((tracker) => tracker.segments),
-    )
+    const started = takeSnapshot(readPath)
 
     const currentSubmitId = ++submitEpoch
     isSubmittingState.value = true
@@ -881,12 +1055,16 @@ export function useGhostForm<
 
     isValidatingState.value = false
 
-    const issues = resolved.issues ?? []
+    let issues: readonly StandardSchemaV1.Issue[]
     let partitioned: PartitionedIssues
     try {
-      partitioned = partitionIssues(issues)
+      syncPaths()
+      partitioned = partitionIssues(
+        moveIssues(resolved.issues ?? [], followPaths(started, readPath)),
+      )
+      issues = rowIssues(resolved, partitioned)
       for (const path of Object.keys(partitioned.byPath)) {
-        ensurePathTracked(path, false)
+        trackPath(path)
       }
       applyPartitionedResult(partitioned, true)
     } catch (error) {
@@ -899,7 +1077,7 @@ export function useGhostForm<
     const currentValues = toValue(options.values)
     // Control errors block submit like schema issues: a rejected draft typed
     // over a valid committed value must not submit the stale value.
-    const submitIssues = [...partitioned.allIssues, ...collectControlIssues()]
+    const submitIssues = [...issues, ...collectControlIssues()]
 
     if (submitIssues.length > 0) {
       if (isCurrentSubmit(currentSubmitId)) {
@@ -966,11 +1144,18 @@ export function useGhostForm<
         trackWork(promise)
       },
       setFieldErrors(path, messages): void {
-        // The response judged the submitted value, not what replaced it.
-        if (!isCurrentSubmit(currentSubmitId) || !isUnchanged(path)) {
+        if (!isCurrentSubmit(currentSubmitId)) return
+        // The response judged the submitted value: not what replaced it, but
+        // also after its row moved.
+        const target = followPaths(started, readPath)(path)
+        if (
+          target === null ||
+          (started.has(path) &&
+            hasTrackedPathChanged(readPath(target), started.get(path)))
+        ) {
           return
         }
-        setFieldErrors(path, messages)
+        setFieldErrors(target, messages)
       },
       setFormErrors(messages): void {
         if (!isCurrentSubmit(currentSubmitId)) {
@@ -1028,6 +1213,7 @@ export function useGhostForm<
     hasSubmittedState.value = false
     submitCountState.value = 0
     revealedPaths.clear()
+    editedPaths.clear()
     touchedPaths.value = new Set()
     dirtyPaths.value = new Set()
     clearAllErrorsState()
@@ -1043,7 +1229,6 @@ export function useGhostForm<
     // only the revealed `uncommitted` / `required` state is cleared.
     clearControlsAttempted()
     options.onReset?.(null)
-    refreshBaselines()
     void nextTick(() => {
       releaseResetSuppression(imperativeHold)
     })
@@ -1067,9 +1252,9 @@ export function useGhostForm<
     if (!key) {
       return
     }
-    ensurePathTracked(key, false)
-    if (messages.length > 0) revealedPaths.add(key)
     setAppError(key, messages)
+    trackPath(key)
+    if (messages.length > 0) revealedPaths.add(key)
   }
 
   function setFormErrors(messages: readonly string[]): void {
@@ -1079,7 +1264,8 @@ export function useGhostForm<
   function touchField(path: GhostFormFieldPath<TValues>): void {
     const key = path
     if (!key) return
-    ensurePathTracked(key, false)
+    syncPaths()
+    trackPath(key)
     if (!touchedPaths.value.has(key)) {
       const next = new Set(touchedPaths.value)
       next.add(key)
@@ -1088,6 +1274,7 @@ export function useGhostForm<
   }
 
   function blurField(path: GhostFormFieldPath<TValues>): void {
+    if (isMovingRows) return
     const key = path
     if (!key || isResetting() || isDisposed()) {
       return
@@ -1144,7 +1331,7 @@ export function useGhostForm<
   }
 
   function isFieldDirty(path: GhostFormFieldPath<TValues>): boolean {
-    ensurePathTracked(path, false)
+    trackPath(path)
     return dirtyPaths.value.has(path)
   }
 
@@ -1152,7 +1339,7 @@ export function useGhostForm<
     path: GhostFormFieldPath<TValues>,
   ): GhostFormFieldBindings {
     const key = path
-    ensurePathTracked(key, false)
+    trackPath(key)
     return {
       name: key,
       invalid: isFieldInvalid(path),
@@ -1180,7 +1367,6 @@ export function useGhostForm<
           pendingResetCancels.delete(settledRef.cancel)
         }
         void nextTick(() => {
-          refreshBaselines()
           releaseResetSuppression(nativeHold)
         })
       })
@@ -1191,7 +1377,6 @@ export function useGhostForm<
       resetCoreState()
       clearControlsAttempted()
       options.onReset?.(event)
-      refreshBaselines()
     })
     pendingResetCancels.add(cancelReconcile)
   }
@@ -1265,14 +1450,11 @@ export function useGhostForm<
       return dirtyPaths.value.has(path)
     },
     registerField(path: string): () => void {
-      const tracker = ensurePathTracked(path, true)
+      const tracker = trackPath(path)
+      tracker.mountedCount += 1
       return () => {
-        if (!tracker) return
-        tracker.mountedCount = Math.max(0, tracker.mountedCount - 1)
-        if (tracker.mountedCount === 0) {
-          tracker.stop()
-          pathTrackers.delete(path)
-        }
+        tracker.mountedCount -= 1
+        if (tracker.mountedCount === 0) pathTrackers.delete(path)
       }
     },
     blurField(path: string): void {
@@ -1296,10 +1478,6 @@ export function useGhostForm<
     }
     pendingResetCancels.clear()
     activeResetHolds.clear()
-    for (const tracker of pathTrackers.values()) {
-      tracker.stop()
-    }
-    pathTrackers.clear()
   })
 
   return {

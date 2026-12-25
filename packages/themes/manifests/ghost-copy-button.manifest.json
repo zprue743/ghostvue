@@ -1,0 +1,218 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostCopyButton",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed copy button: the headless GhostCopyButton with the look and visual props of the themed GhostButton. A copy, check or cross mark before the label shows the state by shape; an element with data-part=icon in the slot turns it off. Importing it loads the default stylesheet and scopes styles to this instance.",
+  "summary": "Styled copy button with a mark that shows the result.",
+  "props": [
+    {
+      "name": "copiedDuration",
+      "type": "number",
+      "default": 2000,
+      "required": false,
+      "description": "How long `copied` lasts, in ms. `0`, a negative number, or a non-finite\nnumber keeps it until the next copy or until `text` changes.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Native `disabled` on the button. `copy()` then writes nothing.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostCopyButtonMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "text",
+      "type": "(() => string) | string",
+      "required": true,
+      "description": "What to copy, written exactly as given. A string is read as last rendered.\nA function is called once per activation; it must return the text itself,\nnot a promise, because a write that starts after the click can be rejected.",
+      "deprecated": false
+    },
+    {
+      "name": "variant",
+      "type": "'solid' | 'soft' | 'outline' | 'ghost'",
+      "default": "outline",
+      "required": false,
+      "description": "Visual treatment, as on the themed GhostButton, except that the default is outline.",
+      "deprecated": false
+    },
+    {
+      "name": "tone",
+      "type": "'accent' | 'neutral' | 'danger'",
+      "default": "accent",
+      "required": false,
+      "description": "Semantic color intent, independent of variant. The default omits data-tone.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Control size. The default omits data-size so CSS can treat a missing hook as md.",
+      "deprecated": false
+    },
+    {
+      "name": "block",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Stretch to the available inline size via data-block.",
+      "deprecated": false
+    },
+    {
+      "name": "iconOnly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Square button that shows only the mark. It does not render messages.copy, so it needs an aria-label that says what it copies.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "copySettled",
+      "payloadType": "GhostCopyButtonCopySettledEvent",
+      "description": "After the latest write settles, with the text that was written and whether it worked."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [
+        {
+          "name": "state",
+          "type": "GhostClipboardState",
+          "description": "Result of the latest copy."
+        }
+      ],
+      "description": "Button content. Falls back to messages.copy. Keep its text the same in every state; an icon can follow the state."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the button."
+    },
+    {
+      "name": "copy",
+      "kind": "method",
+      "type": "() => Promise<boolean>",
+      "description": "Copies like a press and resolves whether the write succeeded. Resolves\n`false` while disabled, and rejects when a `text` function throws. Call it\ndirectly from the event handler, not after an `await`."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLButtonElement | null",
+      "description": "The native button after mount; null before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Moves focus to the button when it is mounted and enabled."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "button",
+        "description": "The native button. Consumer attributes, class and listeners land here. data-state carries the result of the latest copy."
+      },
+      {
+        "name": "status",
+        "description": "Polite role=status live region, a sibling right after the button, in the server markup. Always visually hidden, and takes no space in a flex or grid parent."
+      }
+    ],
+    "states": [
+      {
+        "name": "idle",
+        "description": "data-state before a copy, after copiedDuration, and after text changes."
+      },
+      {
+        "name": "copied",
+        "description": "data-state after a successful write, for copiedDuration."
+      },
+      {
+        "name": "failed",
+        "description": "data-state after a failed write, until the next press or until text changes."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "button",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+    "keyboard": {
+      "Enter": "Copies the text. Focus stays on the button, and the status element announces the result.",
+      "Space": "Same as Enter."
+    },
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-copy-button.spec.ts",
+              "title": "GhostCopyButton @component:GhostCopyButton › keyboard: Enter and Space copy, keep focus and announce once per press @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-copy-button.spec.ts",
+              "title": "GhostCopyButton @component:GhostCopyButton › a rejected write shows and announces the failure, and the next press succeeds @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-copy-button.spec.ts",
+              "title": "GhostCopyButton @component:GhostCopyButton › an older write that settles last cannot change newer feedback @cross-browser",
+              "package": "@ghostvue/themes"
+            },
+            {
+              "spec": "tests/e2e/ghost-copy-button.spec.ts",
+              "title": "GhostCopyButton @component:GhostCopyButton › table rows: Tab visits each named button, and feedback stays in its row @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-copy-button.spec.ts",
+              "title": "GhostCopyButton @component:GhostCopyButton › keyboard: Enter and Space copy, keep focus and announce once per press @cross-browser",
+              "package": "@ghostvue/themes"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "copy-button/invite-link",
+    "copy-button/table-rows"
+  ],
+  "spec": {
+    "path": "docs/components/copy-button-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

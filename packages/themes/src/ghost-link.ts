@@ -31,7 +31,11 @@ const GhostLinkComponent = defineComponent({
   name: 'GhostLink',
   inheritAttrs: false,
   props: {
-    as: { type: [String, Object] as PropType<GhostLinkElement>, default: 'a' },
+    // Unset must reach the headless link, so a config provider can resolve it.
+    as: {
+      type: [String, Object] as PropType<GhostLinkElement | undefined>,
+      default: undefined,
+    },
     disabled: { type: Boolean, default: false },
     external: { type: Boolean, default: false },
     newTabLabel: { type: String, default: 'Opens in new tab' },

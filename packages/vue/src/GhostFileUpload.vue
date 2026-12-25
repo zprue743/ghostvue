@@ -11,6 +11,7 @@ import {
 } from 'vue'
 
 import { useNativeFormReset } from './form-reset'
+import { useConfigMessages } from './ghost-config-provider'
 import { ghostFieldContextKey } from './ghost-field'
 import {
   ghostFileUploadContextKey,
@@ -78,6 +79,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('fileUpload', () => props.messages)
+
 const emit = defineEmits<{
   'update:modelValue': [value: File[]]
   reject: [rejections: GhostFileUploadRejection[]]
@@ -105,7 +108,7 @@ const upload = useGhostFileUpload({
   required: () => props.required,
   name: () => props.name,
   form: () => props.form,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   preventDocumentDrop: () => props.preventDocumentDrop,
   id: () => props.id,
   picker: pickerRef,
@@ -138,7 +141,7 @@ provide(ghostFileUploadContextKey, {
     return typeof value === 'string' && value.length > 0 ? value : undefined
   }),
   fieldLabelId: computed(() => field?.labelId.value),
-  messages: computed(() => props.messages),
+  messages: configMessages,
   setTriggerElement(element) {
     triggerElement.value = element
   },

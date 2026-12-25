@@ -20,6 +20,7 @@ import type {
   GhostBoardProps,
   GhostBoardSlots,
 } from './ghost-board'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostButton from './GhostButton.vue'
 import GhostDialog from './GhostDialog.vue'
@@ -79,6 +80,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('board', () => props.messages)
+
 const slots = defineSlots<GhostBoardSlots<TCard>>()
 
 const attrs = useAttrs()
@@ -92,7 +95,7 @@ const board = useBoardController<TCard>({
   requestMove: () => props.requestMove,
   suggestPlacement: () => props.suggestPlacement,
   describeMove: () => props.describeMove,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   moveTransition: () => props.moveTransition,
   pointerDrag: () => props.pointerDrag,
   root,
