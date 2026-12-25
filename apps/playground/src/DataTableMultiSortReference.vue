@@ -77,17 +77,20 @@ const sorting = ref<DataTableColumnSort[]>([])
     data-testid="data-table-multi-sort-reference"
   >
     <h2 id="data-table-multi-sort-heading">GhostDataTable multi-sort</h2>
-    <GhostDataTable
-      v-model:sorting="sorting"
-      :data="data"
-      :columns="columns"
-      :get-row-id="(row) => row.id"
-      :max-multi-sort-col-count="3"
-      enable-multi-sort
-      aria-labelledby="data-table-multi-sort-heading"
-    >
-      <GhostDataTableTable />
-    </GhostDataTable>
+    <!-- Four columns are wider than a 320px page. -->
+    <div class="table-scroll">
+      <GhostDataTable
+        v-model:sorting="sorting"
+        :data="data"
+        :columns="columns"
+        :get-row-id="(row) => row.id"
+        :max-multi-sort-col-count="3"
+        enable-multi-sort
+        aria-labelledby="data-table-multi-sort-heading"
+      >
+        <GhostDataTableTable />
+      </GhostDataTable>
+    </div>
     <!-- Plain text, not <output>: an extra live region would double announce. -->
     <p data-testid="data-table-multi-sort-state">
       {{
@@ -98,3 +101,9 @@ const sorting = ref<DataTableColumnSort[]>([])
     </p>
   </section>
 </template>
+
+<style scoped>
+.table-scroll {
+  overflow-x: auto;
+}
+</style>
