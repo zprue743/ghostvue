@@ -232,6 +232,11 @@ and leaves the tab order.
 When the current page changes, focus stays on the activated control. The exposed
 `focus()` method targets the current page button when present.
 
+When a focused control loses focus because the component is `disabled`, it gets
+focus back once the component is enabled again. When its button is removed, for
+example because `pageCount` shrinks, focus moves to the current page button.
+Neither happens if focus has moved elsewhere in the meantime.
+
 ### Assistive technology expectations
 
 Control names convey destination (“Page 3”, “Next page”). The current page is

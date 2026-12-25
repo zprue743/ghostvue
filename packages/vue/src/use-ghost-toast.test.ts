@@ -125,6 +125,26 @@ describe('toast store: duration resolution', () => {
     expect(visibleIds(store)).toEqual([])
   })
 
+  it('keeps a toast for its whole duration past the browser timer limit', () => {
+    // `setTimeout` stores its delay in 32 bits, so a longer one fires at once.
+    const day = 24 * 60 * 60 * 1000
+    const store = createAttachedStore()
+    store.api.toast({ id: 'long', title: 'Trial ends', duration: 60 * day })
+    vi.advanceTimersByTime(30 * day)
+    expect(visibleIds(store)).toEqual(['long'])
+
+    // The wait is split into parts; a pause in a later one keeps the time left.
+    store.setPaused('long', 'hover', true)
+    expect(store.api.toasts.value[0]?.remainingMs).toBe(30 * day)
+    vi.advanceTimersByTime(day)
+    store.setPaused('long', 'hover', false)
+
+    vi.advanceTimersByTime(30 * day - 1)
+    expect(visibleIds(store)).toEqual(['long'])
+    vi.advanceTimersByTime(1)
+    expect(visibleIds(store)).toEqual([])
+  })
+
   it('persists error and action toasts and warns when duration is set', () => {
     const store = createAttachedStore()
     store.api.toast({ id: 'err', title: 'Failed', type: 'error' })
