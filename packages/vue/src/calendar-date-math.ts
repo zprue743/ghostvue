@@ -30,6 +30,13 @@ const WEEK_START_NAMES = [
 
 export type CalendarWeekStartName = (typeof WEEK_START_NAMES)[number]
 
+/** Month shown when nothing else picks one; fixed so SSR output matches. */
+export const FALLBACK_VISIBLE_MONTH = /* @__PURE__ */ new CalendarDateValue(
+  2024,
+  1,
+  1,
+)
+
 /** Map 0–6 (Sunday-based) to `@internationalized/date` week-start ids. */
 export function resolveWeekStartName(
   weekStartsOn: number | undefined,

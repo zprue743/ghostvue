@@ -366,8 +366,8 @@ Only `minValue` / `maxValue` and the supported years 0001–9999 stop them, for
 every key in the table. Month changes
 announce the new month label; month-sized moves clamp to the length of the
 target month (e.g. Jan 31 + 1 month → last day of February). After a move
-that changes the month, focus lands on the new date once the new grid has
-rendered (two animation frames later).
+that changes the month, focus lands on the new date as soon as the new grid
+has rendered, so the next key of a fast repeat still reaches the grid.
 
 ### Focus behavior
 

@@ -49,6 +49,15 @@ const limits = [
       <GhostCalendarGrid />
     </GhostCalendar>
   </section>
+  <section aria-label="Monday-first locale">
+    <GhostCalendar
+      locale="en-GB"
+      :default-value="new CalendarDate(2025, 3, 12)"
+    >
+      <GhostCalendarHeading />
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </section>
   <section v-for="limit in limits" :key="limit.name" :aria-label="limit.name">
     <GhostCalendar :default-value="limit.date">
       <GhostCalendarHeader :aria-label="`${limit.name} navigation`">
