@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-import { expectNoAxeViolations, waitForExamplePreview } from '../support'
+import {
+  expectNoAxeViolations,
+  waitForAnimationsToSettle,
+  waitForExamplePreview,
+} from '../support'
 import { startStaticServer } from './static-server'
 
 test.describe('GhostForm', () => {
@@ -129,6 +133,8 @@ test.describe('GhostForm', () => {
       await page.evaluate(() => {
         document.documentElement.setAttribute('data-ghost-mode', 'dark')
       })
+      // Inputs fade between modes; scan the colors they settle on.
+      await waitForAnimationsToSettle(page, 'body')
       await expectNoAxeViolations(page, {
         exampleId: 'form/profile-schema',
         mode: 'dark',
