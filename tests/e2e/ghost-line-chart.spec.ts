@@ -17,6 +17,7 @@ import {
  */
 
 const CHART = 'Weekly issue closures by team'
+const RELEASES = 'Open bugs at each release'
 const W1 = 'Platform, Week 1, Jan 4 to Jan 10: 4'
 const W4 = 'Platform, Week 4, Jan 25 to Jan 31: 6'
 const W3_MISSING = 'Platform, Week 3, Jan 18 to Jan 24: No data'
@@ -1012,6 +1013,37 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     ).toBe(true)
   })
 
+  test('irregular dates: every key goes from release to release, past the gap', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/irregular-dates',
+    )
+    const grid = preview.getByRole('grid', { name: RELEASES })
+    await preview.locator('[data-part="table-toggle"]').focus()
+    for (const [key, name] of [
+      ['Shift+Tab', 'Platform, Jan 8, release 4.0: 14'],
+      ['ArrowRight', 'Platform, Jan 12, release 4.0.1: 9'],
+      ['ArrowRight', 'Platform, Feb 22, release 4.1: 21'],
+      ['ArrowDown', 'Design, Feb 22, release 4.1: 9'],
+      ['ArrowRight', 'Design, Feb 26, release 4.1.1: 7'],
+      ['ArrowRight', 'Design, Mar 19, release 4.2: No data'],
+      ['ArrowRight', 'Design, Apr 23, release 4.3: 4'],
+      ['End', 'Design, May 14, release 4.4: 3'],
+      ['ArrowRight', 'Design, May 14, release 4.4: 3'],
+      ['Home', 'Design, Jan 8, release 4.0: 6'],
+      ['ArrowUp', 'Platform, Jan 8, release 4.0: 14'],
+      ['Control+End', 'Design, May 14, release 4.4: 3'],
+      ['Control+Home', 'Platform, Jan 8, release 4.0: 14'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(cell(grid, name), key).toBeFocused()
+    }
+  })
+
   test('forced colors: the reference line keeps its label, its dash and the forced text color', async ({
     page,
     playgroundUrl,
@@ -1075,9 +1107,80 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
       await expectNoAxeViolations(page)
     }
   })
+
+  test('axe: irregular dates with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/irregular-dates', { mode })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      await expectNoAxeViolations(page)
+    }
+  })
 })
 
 test.describe('GhostLineChart roles @cross-browser @component:GhostLineChart', () => {
+  test('irregular dates: distance follows the calendar, and the pointer finds the nearest release', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const names = [
+      'Platform, Jan 8, release 4.0: 14',
+      'Platform, Jan 12, release 4.0.1: 9',
+      'Platform, Feb 22, release 4.1: 21',
+      'Platform, Feb 26, release 4.1.1: 12',
+      'Platform, Mar 19, release 4.2: 10',
+      'Platform, Apr 23, release 4.3: 16',
+      'Platform, May 14, release 4.4: 8',
+    ]
+    // Days after the first release.
+    const days = [0, 4, 45, 49, 70, 105, 126]
+    for (const [width, ticks] of [
+      [960, ['Jan 8', 'Feb 22', 'Mar 19', 'Apr 23', 'May 14']],
+      [375, ['Jan 8', 'Feb 22', 'Apr 23']],
+    ] as const) {
+      await page.setViewportSize({ width, height: 800 })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'line-chart/irregular-dates',
+      )
+      const grid = preview.getByRole('grid', { name: RELEASES })
+      await expect(
+        preview.locator('[data-part="drawing"]'),
+      ).not.toHaveAttribute('viewBox', '0 0 640 320')
+      const centers: number[] = []
+      for (const name of names) {
+        centers.push((await center(cell(grid, name))).x)
+      }
+      const [first = NaN] = centers
+      const last = centers.at(-1) ?? NaN
+      days.forEach((day, i) => {
+        const expected = first + ((last - first) * day) / 126
+        expect(
+          Math.abs((centers[i] ?? NaN) - expected),
+          `${names[i] ?? ''} at ${String(width)}`,
+        ).toBeLessThan(1)
+      })
+      await expect(
+        preview.locator('[data-part="axis-x"] > [data-part="tick"]'),
+      ).toHaveText([...ticks])
+
+      // A little before and after the middle of the 41 days between two
+      // releases, which is nowhere near the middle of their column numbers.
+      const box = await grid.boundingBox()
+      if (!box) throw new Error('Plot not rendered')
+      const middle = ((centers[1] ?? NaN) + (centers[2] ?? NaN)) / 2
+      const heading = preview.locator('[data-part="readout-heading"]')
+      await page.mouse.move(middle - 4, box.y + box.height / 2)
+      await expect(heading).toHaveText('Jan 12')
+      await page.mouse.move(middle + 4, box.y + box.height / 2)
+      await expect(heading).toHaveText('Feb 22')
+      await page.mouse.move(0, 0)
+    }
+  })
+
   test('grid and cells are reachable by role and name', async ({
     page,
     playgroundUrl,

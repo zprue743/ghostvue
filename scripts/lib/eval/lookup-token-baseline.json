@@ -129,22 +129,22 @@
     "command-palette/async": {
       "oneExample": {
         "wire": {
-          "o200k_base": 6035,
-          "cl100k_base": 5966
+          "o200k_base": 6620,
+          "cl100k_base": 6554
         },
         "visible": {
-          "o200k_base": 5919,
-          "cl100k_base": 5852
+          "o200k_base": 6504,
+          "cl100k_base": 6440
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 13675,
-          "cl100k_base": 13537
+          "o200k_base": 14260,
+          "cl100k_base": 14125
         },
         "visible": {
-          "o200k_base": 13559,
-          "cl100k_base": 13423
+          "o200k_base": 14144,
+          "cl100k_base": 14011
         }
       }
     },
