@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostTagGroup",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Named list of tags that keeps keyboard focus in place when a focused tag is removed: on the tag that takes its position, else the closest previous one, else the list itself. Needs aria-label or aria-labelledby.",
+  "summary": "Named list of tags that keeps focus after a removal.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "The GhostTag elements, keyed by a stable id."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLUListElement | null",
+      "description": "The `<ul>`, or null while unmounted."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The ul. Focusable by script, so it can hold focus when no removable tag is left."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "list",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/tag-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

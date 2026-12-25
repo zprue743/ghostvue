@@ -47,6 +47,12 @@ import {
 } from '@ghostvue/vue'
 
 import {
+  invoiceActionIds,
+  useInvoiceActions,
+  type BillingRole,
+  type InvoiceActionId,
+} from '../billing-ops/invoice-actions'
+import {
   formatAmount,
   formatIssued,
   formatIssuedRange,
@@ -60,6 +66,7 @@ import {
   type Invoice,
   type InvoiceStatus,
 } from '../billing-ops/invoices'
+import InvoiceCommands from './InvoiceCommands.vue'
 import InvoiceInspector from './InvoiceInspector.vue'
 import InvoiceRefundDialogContent from './InvoiceRefundDialogContent.vue'
 import './billing-headless.css'
@@ -93,6 +100,12 @@ let inspectorOpener: HTMLElement | null = null
 const refundId = ref<string>()
 const refundOpen = ref(false)
 const refundReason = ref('')
+let refundFromCommands = false
+/** The View only switch stands in for a role the server would send. */
+const viewOnly = ref(false)
+const role = computed<BillingRole>(() =>
+  viewOnly.value ? 'viewer' : 'manager',
+)
 const prefix = useId()
 const calendarToday = new CalendarDate(2026, 11, 18)
 
@@ -238,15 +251,45 @@ const metrics = computed(() =>
 )
 const metricAnnouncement = ref('')
 
-const payableIds = computed(() => {
-  const selected = new Set(selectedRowIds.value)
-  return invoices.value
-    .filter(
-      (invoice) =>
-        selected.has(invoice.id) &&
-        (invoice.status === 'Draft' || invoice.status === 'Past due'),
-    )
-    .map((invoice) => invoice.id)
+/*
+ * Every surface that acts on an invoice goes through these. `state` says what
+ * to show, and `run` checks the role and the records again before a handler is
+ * called, so a menu that was opened before a change cannot act on it.
+ */
+const actions = useInvoiceActions({
+  invoices,
+  role,
+  handlers: {
+    remind: sendReminders,
+    markPaid: recordPayments,
+    download: downloadSamples,
+    refund: ([invoice]) => {
+      if (invoice) void openRefund(invoice.id)
+    },
+  },
+  onRefused: (reason) => {
+    toast({
+      title: 'Nothing changed',
+      description:
+        reason === 'permission'
+          ? 'You have view-only access to invoices.'
+          : 'The invoice’s status no longer allows this.',
+    })
+  },
+})
+
+function actionStates(invoiceIds: readonly string[]) {
+  return invoiceActionIds.map((id) => actions.state(id, invoiceIds))
+}
+
+const selectedInvoiceIds = computed(() => selectedRowIds.value.map(String))
+const selectionActions = computed(() => actionStates(selectedInvoiceIds.value))
+const bulkMarkPaid = computed(() =>
+  actions.state('markPaid', selectedInvoiceIds.value),
+)
+const selectionName = computed(() => {
+  const ids = selectedInvoiceIds.value
+  return ids.length > 1 ? `${String(ids.length)} selected invoices` : ids[0]
 })
 
 watch([search, status, dateRange], () => {
@@ -320,40 +363,36 @@ function updateInvoices(
   )
 }
 
-function markPaid(): void {
-  const ids = new Set(payableIds.value)
-  if (!ids.size) return
-  updateInvoices(ids, withPayment)
-  toast({
-    title:
-      ids.size === 1
-        ? 'Invoice marked paid'
-        : `${String(ids.size)} invoices marked paid`,
+function idsOf(targets: readonly Invoice[]): Set<string> {
+  return new Set(targets.map((invoice) => invoice.id))
+}
+
+function recordPayments(targets: readonly Invoice[]): void {
+  updateInvoices(idsOf(targets), withPayment)
+  const [first] = targets
+  toast(
+    targets.length === 1 && first
+      ? { title: 'Invoice marked paid', description: `Invoice ${first.id}` }
+      : { title: `${String(targets.length)} invoices marked paid` },
+  )
+}
+
+function sendReminders(targets: readonly Invoice[]): void {
+  updateInvoices(idsOf(targets), withReminder)
+  const [first] = targets
+  toast(
+    targets.length === 1 && first
+      ? { title: 'Reminder sent', description: `To ${first.email}` }
+      : { title: `${String(targets.length)} reminders sent` },
+  )
+}
+
+/** The refund itself, after the dialog in the drawer or the workspace. */
+function recordRefund(id: string, reason: string): void {
+  actions.perform('refund', [id], () => {
+    updateInvoices(new Set([id]), (invoice) => withRefund(invoice, reason))
+    toast({ title: 'Refund recorded', description: `Invoice ${id}` })
   })
-}
-
-function statusOf(id: string): InvoiceStatus | undefined {
-  return invoices.value.find((invoice) => invoice.id === id)?.status
-}
-
-function markInvoicePaid(id: string): void {
-  const current = statusOf(id)
-  if (current !== 'Draft' && current !== 'Past due') return
-  updateInvoices(new Set([id]), withPayment)
-  toast({ title: 'Invoice marked paid', description: `Invoice ${id}` })
-}
-
-function remindInvoice(id: string): void {
-  const invoice = invoices.value.find((entry) => entry.id === id)
-  if (invoice?.status !== 'Past due') return
-  updateInvoices(new Set([id]), withReminder)
-  toast({ title: 'Reminder sent', description: `To ${invoice.email}` })
-}
-
-function refundInvoice(id: string, reason: string): void {
-  if (statusOf(id) !== 'Paid') return
-  updateInvoices(new Set([id]), (invoice) => withRefund(invoice, reason))
-  toast({ title: 'Refund recorded', description: `Invoice ${id}` })
 }
 
 function rowMenuTrigger(id: string): HTMLElement | null {
@@ -367,33 +406,55 @@ function rowMenuTrigger(id: string): HTMLElement | null {
  * filter the row out of the table, taking the button with it. Search is the
  * nearest stable control, as when a refund empties the drawer's opener.
  */
-async function runRowAction(id: string, action: () => void): Promise<void> {
-  action()
+async function runRowAction(
+  action: InvoiceActionId,
+  id: string,
+): Promise<void> {
+  refundFromCommands = false
+  // A refused action changes nothing, and a refund opens a dialog that takes
+  // focus itself.
+  if (!actions.run(action, [id]) || action === 'refund') return
   await nextTick()
   const trigger = rowMenuTrigger(id)
   if (trigger) trigger.focus({ preventScroll: true })
   else searchField.value?.focus()
 }
 
+/** Runs a palette command on the selection. The palette restores focus. */
+function runCommand(action: InvoiceActionId): void {
+  refundFromCommands = true
+  actions.run(action, selectedInvoiceIds.value)
+}
+
 /** Download PDF is a sample action: the demo has no documents to serve. */
-function downloadSample(id: string): void {
+function downloadSamples(targets: readonly Invoice[]): void {
+  const [first] = targets
   toast({
-    title: `${id}.pdf`,
+    title:
+      targets.length === 1 && first
+        ? `${first.id}.pdf`
+        : `${String(targets.length)} PDFs`,
     description: 'Sample only: this demo does not generate PDFs.',
   })
 }
 
 /**
- * Opens the refund confirmation for a Paid row. Waits for the menu to finish
- * closing, so the dialog opens with focus on the row's menu button.
+ * Opens the refund confirmation. Waits for the menu or palette to finish
+ * closing, so the dialog opens with focus on the control it came from.
  */
 async function openRefund(id: string): Promise<void> {
-  if (statusOf(id) !== 'Paid') return
   await nextTick()
-  rowMenuTrigger(id)?.focus({ preventScroll: true })
+  refundOpener(id)?.focus({ preventScroll: true })
   refundId.value = id
   refundReason.value = ''
   refundOpen.value = true
+}
+
+/** The Commands button, or the row's menu button while its row is shown. */
+function refundOpener(id: string): HTMLElement | null {
+  return refundFromCommands
+    ? document.getElementById(`${prefix}-commands`)
+    : rowMenuTrigger(id)
 }
 
 function setRefundOpen(open: boolean): void {
@@ -401,19 +462,19 @@ function setRefundOpen(open: boolean): void {
 }
 
 /**
- * Focus goes back to the row's menu button. A confirmed refund under the Paid
- * filter removes that row, so search takes focus instead.
+ * Focus goes back to the control that opened the dialog. A confirmed refund
+ * under the Paid filter removes its row, so search takes focus instead.
  */
 function refundReturnFocus(): HTMLElement | null {
   const id = refundId.value
-  return (id ? rowMenuTrigger(id) : null) ?? searchField.value?.element ?? null
+  return (id ? refundOpener(id) : null) ?? searchField.value?.element ?? null
 }
 
 function confirmRefund(): void {
   const id = refundId.value
   const reason = refundReason.value.trim()
-  if (!id || !reason || statusOf(id) !== 'Paid') return
-  refundInvoice(id, reason)
+  if (!id || !reason) return
+  recordRefund(id, reason)
   refundOpen.value = false
 }
 
@@ -487,10 +548,14 @@ function onShortcut(event: KeyboardEvent): void {
   if (key === 's') {
     event.preventDefault()
     searchField.value?.focus()
-  } else if (key === 'm' && payableIds.value.length) {
+  } else if (key === 'm' && bulkMarkPaid.value.visible) {
     event.preventDefault()
     void markPaidFrom(target)
   }
+}
+
+function markSelectedPaid(): void {
+  actions.run('markPaid', selectedInvoiceIds.value)
 }
 
 /**
@@ -498,7 +563,7 @@ function onShortcut(event: KeyboardEvent): void {
  * checkbox can go with them; search is the nearest stable control.
  */
 async function markPaidFrom(focused: Element): Promise<void> {
-  markPaid()
+  markSelectedPaid()
   await nextTick()
   if (!focused.isConnected) searchField.value?.focus()
 }
@@ -591,13 +656,27 @@ function exportInvoices(): void {
         <p>Review balances, collect payments, and manage refunds.</p>
       </div>
       <GhostToolbar class="ledger-workspace__actions" label="Invoice tools">
-        <div class="ledger-shortcuts" role="group" aria-label="Preferences">
-          <label :for="`${prefix}-shortcuts`">Single-key shortcuts</label>
-          <GhostSwitch
-            :id="`${prefix}-shortcuts`"
-            v-model="singleKeyShortcuts"
-          />
+        <div class="ledger-preferences" role="group" aria-label="Preferences">
+          <div>
+            <label :for="`${prefix}-shortcuts`">Single-key shortcuts</label>
+            <GhostSwitch
+              :id="`${prefix}-shortcuts`"
+              v-model="singleKeyShortcuts"
+            />
+          </div>
+          <!-- Try the screen as someone who may read invoices, not change them. -->
+          <div>
+            <label :for="`${prefix}-view-only`">View only</label>
+            <GhostSwitch :id="`${prefix}-view-only`" v-model="viewOnly" />
+          </div>
         </div>
+        <InvoiceCommands
+          :actions="selectionActions"
+          :selection="selectionName"
+          :trigger-id="`${prefix}-commands`"
+          @run="runCommand"
+          @export-csv="exportInvoices"
+        />
         <GhostButton data-variant="outline" @click="exportInvoices"
           >Export CSV</GhostButton
         >
@@ -806,10 +885,10 @@ function exportInvoices(): void {
             >
               <GhostButton
                 data-variant="outline"
-                :aria-disabled="!payableIds.length"
+                :aria-disabled="!bulkMarkPaid.enabled"
                 :aria-keyshortcuts="singleKeyShortcuts ? 'M' : undefined"
-                @click="markPaid"
-                >Mark paid</GhostButton
+                @click="markSelectedPaid"
+                >{{ bulkMarkPaid.label }}</GhostButton
               >
               <GhostButton data-variant="ghost" @click="clearSelection"
                 >Clear selection</GhostButton
@@ -872,27 +951,21 @@ function exportInvoices(): void {
                 class="ledger ledger-popover"
                 placement="bottom-end"
               >
-                <GhostDropdownMenuItem
-                  v-if="row.status === 'Past due'"
-                  @select="runRowAction(row.id, () => remindInvoice(row.id))"
-                  >Send reminder</GhostDropdownMenuItem
-                >
-                <GhostDropdownMenuItem
-                  v-if="row.status === 'Draft' || row.status === 'Past due'"
-                  @select="runRowAction(row.id, () => markInvoicePaid(row.id))"
-                  >Mark paid</GhostDropdownMenuItem
-                >
-                <GhostDropdownMenuItem
-                  @select="runRowAction(row.id, () => downloadSample(row.id))"
-                  >Download PDF</GhostDropdownMenuItem
-                >
                 <!-- Refund confirms in a dialog before anything changes. -->
-                <GhostDropdownMenuItem
-                  v-if="row.status === 'Paid'"
-                  aria-haspopup="dialog"
-                  @select="openRefund(row.id)"
-                  >Refund…</GhostDropdownMenuItem
+                <template
+                  v-for="action in actionStates([row.id])"
+                  :key="action.id"
                 >
+                  <GhostDropdownMenuItem
+                    v-if="action.visible"
+                    :disabled="!action.enabled"
+                    :aria-haspopup="
+                      action.id === 'refund' ? 'dialog' : undefined
+                    "
+                    @select="runRowAction(action.id, row.id)"
+                    >{{ action.label }}</GhostDropdownMenuItem
+                  >
+                </template>
               </GhostDropdownMenuContent>
             </GhostDropdownMenu>
           </template>
@@ -920,9 +993,10 @@ function exportInvoices(): void {
       <InvoiceInspector
         v-if="inspected"
         :invoice="inspected"
-        @refund="refundInvoice"
-        @mark-paid="markInvoicePaid"
-        @remind="remindInvoice"
+        :view-only="viewOnly"
+        @refund="recordRefund"
+        @mark-paid="(id) => actions.run('markPaid', [id])"
+        @remind="(id) => actions.run('remind', [id])"
       />
     </GhostDrawer>
 

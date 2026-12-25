@@ -12,7 +12,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec.'
+  evidence: 'Approved by zprue743 on 2026-11-17 (GHO-207); field and form error flow amendment (FE1–FE4) approved by zprue743 on 2026-12-02. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-25, as written in PR #1138: https://github.com/zprue743/ghostvue/pull/1138. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-date-picker.manifest.json
   - packages/vue/manifests/ghost-date-picker-input.manifest.json
@@ -63,7 +63,7 @@ unresolvedQuestions: []
 > [field and form error flow amendment](#field-and-form-error-flow-amendment),
 > which takes precedence over the other sections where they differ.
 
-> **Amendment (proposed 2026-12-25, not implemented):** a `commit` function for
+> **Amendment (approved 2026-12-25, not implemented yet):** a `commit` function for
 > preset buttons, the calendar's month and year choice, and `v-model` types that
 > follow the mode. See the [amendment](#date-picker-0-9-0-amendment), which also
 > says what stays a recipe and what waits.
@@ -659,11 +659,12 @@ imperative errors:
 
 ## Presets, month and year choice and typed models amendment {#date-picker-0-9-0-amendment}
 
-> [!IMPORTANT] **Proposed 2026-12-25, not approved and not implemented.**
-> Everything above this section describes what ships today. No code for this
-> section lands before a maintainer approves it.
+> [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
+> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138), and not
+> implemented yet. Design approval only. Everything above this section describes
+> what ships today. Where the two differ, this section replaces it once it ships.
 
-### What is proposed
+### What changes
 
 | Need                                              | Answer                                                          | Cost               |
 | ------------------------------------------------- | --------------------------------------------------------------- | ------------------ |
@@ -709,7 +710,7 @@ One path breaks the type today: a form reset of an uncontrolled picker emits a
   is then marked invalid.
 - An uncontrolled picker cannot have presets.
 
-**Proposed.** The root slot and `useGhostDatePicker` gain
+**Contract.** The root slot and `useGhostDatePicker` gain
 `commit(value): boolean`. In the slot, `value` is
 `GhostDatePickerModelValue<Mode>`. The composable has no mode parameter and
 takes `GhostDatePickerValue`; a value of the wrong shape is refused.
@@ -818,7 +819,7 @@ sets `maxValue` to today and `minValue` to 120 years earlier.
   nothing replaces it. The Changeset says so.
 - The "date presets" non-goal then reads: a built-in list of presets.
 
-### Choices this approval settles
+### Approved choices
 
 1. Presets are the application's own buttons, and `commit` makes them safe.
 2. Date entry stays one text field for each date.

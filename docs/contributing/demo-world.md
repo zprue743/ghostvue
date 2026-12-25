@@ -95,8 +95,9 @@ one-line purpose and its "Built with" list. The page and its card on the
 examples index both read it.
 
 The billing showcase keeps its invoices and formatters in
-`apps/docs/showcases/billing-ops/invoices.ts`. Its headless build in
-`apps/docs/showcases/billing-headless/` reuses that file and the same markup,
+`apps/docs/showcases/billing-ops/invoices.ts`, and what a person can do to one
+in `invoice-actions.ts` beside it. Its headless build in
+`apps/docs/showcases/billing-headless/` reuses both files and the same markup,
 imports only `@ghostvue/vue`, and styles everything in one short stylesheet.
 `pnpm boundaries` rejects any `@ghostvue/themes` import from that folder, and
 `billingLayers` in `catalog.ts` links the two pages from the example toolbar. Examples under `examples/` are

@@ -31,8 +31,8 @@ const columns: DataGridColumnDef<Task>[] = [
     id: 'estimate',
     header: 'Estimate',
     accessorKey: 'estimate',
-    // Done tasks stay reachable but read-only: Enter, F2, and a second press
-    // do nothing on them.
+    // Done tasks stay reachable but read-only: Enter, F2, a second press, and
+    // typing do nothing on them.
     editable: (task) => !task.done,
     // Show "3 days" but edit the raw number.
     cell: ({ getValue }) => `${String(getValue())} days`,
@@ -56,8 +56,13 @@ function onEditRequest(request: DataGridEditRequest) {
     :data="tasks"
     :columns="columns"
     :get-row-id="(task) => task.id"
+    edit-on-type
     @edit-request="onEditRequest"
   >
     <template #empty>No tasks in this sprint.</template>
   </GhostDataGrid>
+  <p>
+    Type on an estimate to replace it, or press Delete to start empty. Enter
+    saves and Escape cancels.
+  </p>
 </template>
