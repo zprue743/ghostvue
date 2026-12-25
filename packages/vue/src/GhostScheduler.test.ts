@@ -3004,10 +3004,13 @@ describe('GhostScheduler direct dragging', () => {
    */
   const HOUR = 48
   const START_Y = 500
+  /** Where the timeline is on screen; a page scroll moves it. */
+  let gridTop = 0
   const toChicago = (value: ZonedDateTime) => toTimeZone(value, CHICAGO)
   let nextPointerId = 0
 
   function mountForDrag(options: HarnessOptions = {}): Harness {
+    gridTop = 0
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         const height = this.style.cssText.includes(
@@ -3015,12 +3018,13 @@ describe('GhostScheduler direct dragging', () => {
         )
           ? HOUR
           : 0
+        const top = this.getAttribute('role') === 'grid' ? gridTop : 0
         return {
           x: 0,
-          y: 0,
-          top: 0,
+          y: top,
+          top,
           left: 0,
-          bottom: height,
+          bottom: top + height,
           right: 0,
           width: 0,
           height,
@@ -3752,6 +3756,48 @@ describe('GhostScheduler direct dragging', () => {
       '2027-06-08T11:00:00-05:00[America/Chicago]',
     )
     expect(removed.mock.calls.map(([type]) => type)).toContain('scroll')
+  })
+
+  it('keeps the event under a still pointer while the page or an ancestor scrolls, and stops listening after it', async () => {
+    const harness = mountForDrag()
+    const removed = vi.spyOn(window, 'removeEventListener')
+    const pointerId = await startDrag('workshop', 60)
+    expect(timeText('workshop')).toBe('10:00 AM to 11:00 AM, 1 hour')
+    // The page scrolls the timeline up one hour; the pointer is still.
+    gridTop -= HOUR
+    document.dispatchEvent(new Event('scroll'))
+    await frame()
+    await flushPromises()
+    expect(timeText('workshop')).toBe('11:00 AM to 12:00 PM, 1 hour')
+    // An ancestor scrolls it back down; its scroll event does not bubble.
+    gridTop += 2 * HOUR
+    document.body.dispatchEvent(new Event('scroll'))
+    await frame()
+    await flushPromises()
+    expect(timeText('workshop')).toBe('9:00 AM to 10:00 AM, 1 hour')
+    // Scrolled in the same task as the release: no frame has shown it yet.
+    gridTop -= 3 * HOUR
+    await release(pointerId, 60)
+    expect(describeRequest(must(harness.deferred[0]).request).proposed[0]).toBe(
+      '2027-06-08T12:00:00-05:00[America/Chicago]',
+    )
+    expect(removed.mock.calls.map(([type]) => type)).toContain('scroll')
+  })
+
+  it('reads the auto-scroll edges where the timeline is after a page scroll, and only a pointer move starts it', async () => {
+    mountForDrag()
+    const grid = must(q('[role="grid"]'))
+    const pointerId = await startDrag('workshop', 0)
+    // The timeline's top edge arrives 10 px above the still pointer.
+    gridTop = START_Y - 10
+    document.dispatchEvent(new Event('scroll'))
+    await frame()
+    await frame()
+    expect(grid.scrollTop).toBe(0)
+    grid.scrollTop = 100
+    await moveTo(pointerId, 1)
+    expect(grid.scrollTop).toBeLessThan(100)
+    await release(pointerId, 1)
   })
 
   it('shows a rejected drop on the event, keeps Reschedule and dragging, and never moves focus', async () => {

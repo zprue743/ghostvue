@@ -29,7 +29,12 @@
       var(--_ghost-badge-tone-color) calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );
-    --_ghost-badge-color: var(--_ghost-badge-tone-color);
+    /* The same text color as the soft GhostButton; see ghost-button.css. */
+    --_ghost-badge-color: color-mix(
+      in oklab,
+      var(--_ghost-badge-tone-color) 75%,
+      var(--ghost-surface-fg)
+    );
     --_ghost-badge-font-size: var(--ghost-type-size-xs);
     --_ghost-badge-padding-block: var(--ghost-space-gap-xs);
     --_ghost-badge-padding-inline: var(--ghost-space-inset-xs);
@@ -90,6 +95,7 @@
     --_ghost-badge-tone-border: var(--ghost-status-success-fg);
     --_ghost-badge-background: var(--ghost-status-success-bg);
     --_ghost-badge-border-color: var(--ghost-status-success-border);
+    --_ghost-badge-color: var(--_ghost-badge-tone-color);
   }
 
   :where(
@@ -101,6 +107,7 @@
     --_ghost-badge-tone-border: var(--ghost-status-warning-fg);
     --_ghost-badge-background: var(--ghost-status-warning-bg);
     --_ghost-badge-border-color: var(--ghost-status-warning-border);
+    --_ghost-badge-color: var(--_ghost-badge-tone-color);
   }
 
   :where(

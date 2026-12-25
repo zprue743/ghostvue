@@ -311,10 +311,13 @@ missing the export, when a built collection does not validate, or when it is
 stale versus the checked-in manifests. `pnpm exports:check` runs publint and
 attw on the packed tarballs, which include `dist/manifest.json`.
 
-## Proposed: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
+## Next: schema 1.3.0 and collection 1.1.0 {#proposed-1-3-0}
 
-**Status:** proposed 2026-12-25; target 0.9.0. Not approved. The published
-schemas, the generator and the checked-in manifests are unchanged until it is.
+**Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
+independently reviewed in
+[#1107](https://github.com/zprue743/ghostvue/pull/1107). Not adopted
+yet: the published schemas, the generator and the checked-in manifests are
+unchanged until the first build change merges the patches below.
 
 A manifest today does not say which components belong together, which slots
 get typed bindings, what element a component renders, or which stylesheet and

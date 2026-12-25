@@ -117,15 +117,16 @@ decorative arrow from assistive technology.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component             | Hook                                | Description                                                                                                                          |
-| --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostSubmenuContent` | `data-part="sub-content"`           | Floating child menu surface.                                                                                                         |
-| `GhostSubmenuContent` | `data-state="open"`                 | Always set while the child menu is rendered; it unmounts when the child menu closes.                                                 |
-| `GhostSubmenuContent` | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then. |
-| `GhostSubmenuContent` | `--ghost-menu-available-height`     | Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it.     |
-| `GhostSubmenuTrigger` | `data-part="sub-trigger"`           | Button that opens the child menu.                                                                                                    |
-| `GhostSubmenuTrigger` | `data-state="open"`                 | The child menu is open.                                                                                                              |
-| `GhostSubmenuTrigger` | `data-state="closed"`               | The child menu is closed.                                                                                                            |
+| Component             | Hook                                | Description                                                                                                                                              |
+| --------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostSubmenuContent` | `data-part="sub-content"`           | Floating child menu surface.                                                                                                                             |
+| `GhostSubmenuContent` | `data-state="open"`                 | Set while the child menu is open.                                                                                                                        |
+| `GhostSubmenuContent` | `data-state="closed"`               | Set while the menu plays its own CSS exit motion after closing. The menu is then inert and ignores the pointer. Without exit motion it unmounts at once. |
+| `GhostSubmenuContent` | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then.                     |
+| `GhostSubmenuContent` | `--ghost-menu-available-height`     | Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it.                         |
+| `GhostSubmenuTrigger` | `data-part="sub-trigger"`           | Button that opens the child menu.                                                                                                                        |
+| `GhostSubmenuTrigger` | `data-state="open"`                 | The child menu is open.                                                                                                                                  |
+| `GhostSubmenuTrigger` | `data-state="closed"`               | The child menu is closed.                                                                                                                                |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 
