@@ -6,7 +6,7 @@ import {
   toTimeZone,
   type ZonedDateTime,
 } from '@internationalized/date'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { SchedulerEvent, SchedulerMessages } from './ghost-scheduler'
 import {
@@ -299,6 +299,46 @@ describe('scheduler model', () => {
         '2027-06-10',
       ])
     })
+
+    it.each([
+      ['one day', '9999-12-31T08:00', ['9999-12-31']],
+      [
+        'several days',
+        '9999-12-29T08:00',
+        ['9999-12-29', '9999-12-30', '9999-12-31'],
+      ],
+    ])(
+      'lists each agenda day once when %s ends on 9999-12-31',
+      (_name, start, days) => {
+        // Adding a day to the last date `CalendarDate` can hold returns the
+        // same date. A test timeout cannot interrupt a synchronous loop that
+        // waits for a later one, so fail once the calls exceed any real need.
+        // The original runs with the spied instance through `Reflect.apply`.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const add = CalendarDate.prototype.add
+        let calls = 0
+        const spy = vi
+          .spyOn(CalendarDate.prototype, 'add')
+          .mockImplementation(function (this: CalendarDate, duration) {
+            calls += 1
+            if (calls > 45) throw new Error('Agenda day loop stalled')
+            return Reflect.apply(add, this, [duration])
+          })
+        try {
+          const layout = layoutSchedule(
+            [],
+            {
+              start: zoned(`${start}+00:00[UTC]`),
+              end: zoned('9999-12-31T18:00+00:00[UTC]'),
+            },
+            'UTC',
+          )
+          expect(layout.days.map((day) => day.key)).toEqual(days)
+        } finally {
+          spy.mockRestore()
+        }
+      },
+    )
   })
 
   describe('clock changes', () => {
