@@ -26,6 +26,7 @@ import {
   type ChartTabStop,
 } from './chart-model'
 import { logGhostCode, type GhostCode } from './dev-codes'
+import { useConfigField, useConfigLocale } from './ghost-config-provider'
 import type {
   GhostLineChartProps,
   LineChartActivation,
@@ -81,9 +82,13 @@ export function useChartMeasurement<Geometry extends object>(
     height: options.initialSize.height,
   })
   const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
-  // Server markup is LTR; the browser reads the computed direction after mount.
-  const measuredDir = shallowRef<LineChartDirection>('ltr')
-  const dir = computed(() => options.dir() ?? measuredDir.value)
+  // Server markup has nothing computed to read, so it follows the provider. The
+  // browser reads the computed direction after mount.
+  const measuredDir = shallowRef<LineChartDirection>()
+  const configuredDir = useConfigField('dir')
+  const dir = computed(
+    () => options.dir() ?? measuredDir.value ?? configuredDir.value ?? 'ltr',
+  )
 
   let resizeObserver: ResizeObserver | undefined
   let measureFrame = 0
@@ -828,7 +833,8 @@ export function useChartValues<
     observation: LineChartMeasuredObservation<TSeries, TPoint>,
   ) => boolean
 } {
-  const numberFormat = computed(() => new Intl.NumberFormat(props.locale))
+  const locale = useConfigLocale(props)
+  const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
   return {
     formatMeasured: (observation) =>
       props.formatValue

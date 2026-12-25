@@ -23,14 +23,17 @@ withDefaults(
       as?: GhostDrawerOverlayElement
       /** Teleport overlay through `GhostPortal` when `true`, or render inline when `false`. */
       portal?: boolean
-      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     as: 'div',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 

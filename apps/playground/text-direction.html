@@ -10,12 +10,18 @@
     <!-- Test-only page; see tests/e2e/rtl-roving.spec.ts. -->
     <script type="module">
       import { createApp } from 'vue'
+      import { provideGhostConfig } from '@ghostvue/vue'
       // Keeps the shared-chunk split of the other pages; see
       // calendar-focus.html.
       import '@ghostvue/themes/default.css'
       import TextDirectionFixture from './src/TextDirectionFixture.vue'
 
-      createApp(TextDirectionFixture).mount('#app')
+      const app = createApp(TextDirectionFixture)
+      // `?provider=rtl` puts a config provider in conflict with the page.
+      if (new URLSearchParams(location.search).get('provider') === 'rtl') {
+        provideGhostConfig({ dir: 'rtl' }, app)
+      }
+      app.mount('#app')
     </script>
   </body>
 </html>

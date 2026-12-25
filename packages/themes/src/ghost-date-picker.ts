@@ -42,7 +42,11 @@ const GhostDatePickerComponent = defineComponent({
     maxValue: optional<CalendarDate>(Object),
     isDateDisabled: optional<(date: CalendarDate) => boolean>(Function),
     validateRange: optional<GhostDatePickerValidateRange>(Function),
-    locale: { type: String, default: 'en-US' },
+    // Unset must reach the headless root, so a config provider can apply.
+    locale: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     weekStartsOn: optional<GhostDatePickerWeekday>(Number),
     today: optional<CalendarDate>(Object),
     defaultVisibleMonth: optional<CalendarDate>(Object),

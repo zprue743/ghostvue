@@ -249,9 +249,9 @@ export interface GhostBoardProps<TCard extends BoardCard> {
   /**
    * Teleport target for the dialog and its select lists, so they can render
    * inside a theme scope.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Overrides for labels, descriptions and announcements.
    * @default undefined

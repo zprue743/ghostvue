@@ -4,6 +4,7 @@ import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import {
   ghostTooltipContextKey,
@@ -49,8 +50,11 @@ const props = withDefaults(
       strategy?: GhostTooltipStrategy
       /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
       portal?: boolean
-      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
@@ -61,7 +65,7 @@ const props = withDefaults(
     shift: true,
     strategy: 'absolute',
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 
@@ -122,6 +126,7 @@ const slotValue = computed(() =>
   context.sharedTriggers?.activeTrigger.value?.value(),
 )
 
+const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
@@ -142,6 +147,7 @@ const contentAttrs = computed(() => {
 
   return {
     ...rest,
+    ...portalDirection(),
     id: contentId.value,
     role: attrs['role'] ?? 'tooltip',
     'data-part': 'content',
