@@ -201,8 +201,10 @@ suggest a menu.
   not count, such as a press on text, on a link in a browser that does not focus
   links, or a switch to another window. A press on another trigger does not
   count either: its click makes the switch, in one update.
-- When a panel that contains focus closes for any other reason, focus goes to its
-  trigger. This includes following a link inside the app, so focus is not lost with
+- When a panel that contains focus closes for any other reason, focus goes to
+  its trigger. If the trigger was removed or disabled, focus goes to the next
+  enabled trigger, else the previous one, else the root, which has
+  `tabindex="-1"`. This includes following a link inside the app, so focus is not lost with
   the panel. An app that moves focus to the new page's heading does so after
   navigation, and that wins.
 - `Escape` also closes a panel opened by hover while focus is elsewhere in the page,
@@ -270,7 +272,7 @@ takes any markup: groups with headings, cards, a featured link.
 | Point and click leaves the panel open. | Hover opens it and the click closes it.                                                     | Browser click at 0, `openDelay`, twice that and two seconds after entering.                  |
 | Every press reaches what was pressed.  | A tap on the next trigger in a drawer does nothing, or a link press closes the panel first. | Browser test with touch in `vertical`, and link presses in WebKit after opening by keyboard. |
 | Everything works without hover.        | A panel that only a mouse can open.                                                         | The same tasks by keyboard and by touch.                                                     |
-| Focus is never lost with a panel.      | Focus on `<body>` after following a link.                                                   | Browser test with a client-side router, `Escape`, and a removed item.                        |
+| Focus is never lost with a panel.      | Focus on `<body>` after following a link.                                                   | Browser test with a client-side router, `Escape`, and an item that is removed or disabled.   |
 
 Also: controlled and uncontrolled state, disabled triggers, modified clicks and
 links in a new tab, leaving the window with the pointer, a menu in a dialog and in a
