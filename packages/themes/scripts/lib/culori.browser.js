@@ -13,4 +13,5 @@ export {
   formatHex8,
   parse,
   wcagContrast,
+  wcagLuminance,
 } from 'culori/fn'

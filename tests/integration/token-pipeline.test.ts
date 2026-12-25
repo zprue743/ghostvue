@@ -853,7 +853,7 @@ describe('palette sheet size', () => {
    */
   const FULL_LIMIT = { raw: 70_500, gzip: 7_350 }
   const DIFFERENCE_LIMIT = { raw: 41_600, gzip: 3_550 }
-  const SHARED_LIMIT = { raw: 29_800, gzip: 4_050 }
+  const SHARED_LIMIT = { raw: 32_500, gzip: 4_200 }
 
   function size(css: string) {
     return {

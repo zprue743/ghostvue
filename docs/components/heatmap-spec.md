@@ -269,7 +269,7 @@ the numbers show and the shades do not.
 
 ### Colors {#heatmap-colors}
 
-The headless component ships no colors. The themes need five tokens,
+The headless component ships no colors. The themes have five tokens,
 `chart.scale.0` to `chart.scale.4`, and a text color for each, in the shared palette
 sheet as the [series colors](../plans/series-color-tokens.md) are. This contract sets
 what they must meet, in every flagship palette and mode:
@@ -279,7 +279,7 @@ what they must meet, in every flagship palette and mode:
   color vision and a grayscale print;
 - neighboring levels can be told apart side by side, with a contrast of at least 1.7:1.
 
-These are the values, approved on 2026-12-25 and not in the themes yet:
+These are the values, approved on 2026-12-25 and in the themes since `0.9.0`:
 
 | Token           | Light shade | Its text  | Dark shade | Its text  |
 | --------------- | ----------- | --------- | ---------- | --------- |
@@ -313,7 +313,7 @@ full-strength protanopia, deuteranopia and tritanopia filters.
 - **Fewer than five levels** are spread over the tokens by `data-level-count`, so that
   the highest level always has the strongest shade: 4 alone; 0 and 4; 0, 2 and 4;
   0, 1, 3 and 4.
-- **`pnpm contrast` gains three rules,** so that a custom palette which breaks them
+- **`pnpm contrast` checks three rules,** so that a custom palette which breaks them
   fails: text on its shade at 4.5:1, neighbors at 1.7:1, and shades in one direction.
 - **An app overrides** the custom properties, as with the series colors. `defineTheme`
   gets no new input.
