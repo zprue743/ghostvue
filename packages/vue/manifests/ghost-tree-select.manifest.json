@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTreeSelect",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Form field for one choice from a hierarchy, such as a category, a folder or an organizational unit. The closed field shows the choice, and the open one a search field and a tree. The root owns the value, the open branches, the search and the form field, and renders no visible element.",
   "summary": "Form field for one choice from a tree, with search.",
+  "relations": {
+    "family": "tree-select",
+    "root": "GhostTreeSelect",
+    "members": [
+      "GhostTreeSelectTrigger",
+      "GhostTreeSelectValue",
+      "GhostTreeSelectContent"
+    ]
+  },
+  "typeParameters": [
+    {
+      "name": "TItem",
+      "constraint": "GhostTreeSelectItem",
+      "description": "Inferred from `items`."
+    }
+  ],
   "props": [
     {
       "name": "defaultExpanded",
@@ -193,17 +209,64 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "GhostTreeSelectTrigger and GhostTreeSelectContent."
     },
     {
       "name": "item",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostTreeSelectItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "description": "Whether its branch is open."
+        },
+        {
+          "name": "item",
+          "type": "GhostTreeSelectItemOf<TItem>",
+          "description": "The item of this row."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "description": "Depth in the tree, starting at 1."
+        },
+        {
+          "name": "match",
+          "type": "boolean",
+          "description": "Whether the item matches the current search."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "description": "Whether it is the choice."
+        }
+      ],
       "description": "Content of a tree row, instead of the label. Must not contain controls."
     },
     {
       "name": "value",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostTreeSelectValueSlotProps<TItem>",
+      "props": [
+        {
+          "name": "item",
+          "type": "GhostTreeSelectItemOf<TItem> | undefined",
+          "description": "The chosen item, or `undefined` while `items` does not contain it."
+        },
+        {
+          "name": "path",
+          "type": "readonly GhostTreeSelectItemOf<TItem>[]",
+          "description": "From the root to the item. Empty while the item is unknown."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "description": "The chosen value."
+        }
+      ],
       "description": "Text of the choice in GhostTreeSelectValue, instead of the label."
     }
   ],
@@ -214,6 +277,27 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the trigger."
     }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124",
+    "GHOST196"
   ],
   "styling": {
     "parts": [],

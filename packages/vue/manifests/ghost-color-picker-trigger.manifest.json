@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostColorPickerTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "The closed field, with a swatch and the text of the current color. Put its accessible name, or the bindings of GhostFieldControl, on this part; the open content takes the same name.",
   "summary": "Closed field of a color picker.",
+  "relations": {
+    "family": "color-picker",
+    "root": "GhostColorPicker"
+  },
   "props": [
     {
       "name": "as",
@@ -29,6 +33,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostColorPickerTriggerSlotProps",
       "props": [
         {
           "name": "label",
@@ -52,6 +58,26 @@
       "description": "The rendered element, or null before mount."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostColorPicker"
+        ],
+        "required": true,
+        "description": "Color, messages and open state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

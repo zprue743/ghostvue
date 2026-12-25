@@ -1,17 +1,26 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostColorPicker",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed parts of the @ghostvue/vue GhostColorPicker. The trigger looks like GhostSelectTrigger and takes its size and block props, the content looks like GhostPopoverContent, and the panel uses the recipes of GhostSlider, GhostInput and GhostColorSwatch. GhostColorPicker is the headless root.",
   "summary": "Styled form field for one hex color.",
+  "relations": {
+    "family": "color-picker",
+    "root": "GhostColorPicker",
+    "wraps": {
+      "name": "GhostColorPicker",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "GhostColorPickerTrigger and GhostColorPickerContent, or only GhostColorPickerPanel."
     }

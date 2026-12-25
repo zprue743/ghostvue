@@ -13,6 +13,7 @@ specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests:
+  - packages/themes/manifests/ghost-color-picker-trigger.manifest.json
   - packages/themes/manifests/ghost-color-picker.manifest.json
   - packages/vue/manifests/ghost-color-picker-content.manifest.json
   - packages/vue/manifests/ghost-color-picker-panel.manifest.json

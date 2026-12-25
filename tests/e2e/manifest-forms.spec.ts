@@ -72,6 +72,11 @@ function emptySubmission(values: string[]): EmptySubmission | undefined {
 
 /** Changes the value the way a person does, by component. */
 const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
+  async GhostColorPicker(form, page) {
+    await form.getByRole('combobox').click()
+    await page.getByRole('slider').first().press('ArrowRight')
+    await page.keyboard.press('Escape')
+  },
   async GhostCombobox(form, page) {
     await form.getByRole('combobox').click()
     await page.getByRole('option', { name: 'b' }).click()
@@ -124,8 +129,12 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
     await form.getByRole('option', { name: 'b' }).click()
     await form.getByRole('button', { name: /^Add/ }).click()
   },
+  async GhostTreeSelect(form, page) {
+    await form.getByRole('combobox').click()
+    await page.getByRole('treeitem', { name: 'b' }).click()
+  },
 }
-for (const name of ['GhostInput', 'GhostTextarea'])
+for (const name of ['GhostInput', 'GhostMentionInput', 'GhostTextarea'])
   changes[name] = (form) => form.getByRole('textbox').fill('c')
 for (const name of ['GhostRadioCard', 'GhostRadioGroup', 'GhostRadioGroupItem'])
   changes[name] = (form) => form.getByRole('radio', { name: 'b' }).check()

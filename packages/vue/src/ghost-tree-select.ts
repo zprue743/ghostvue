@@ -106,6 +106,7 @@ export interface GhostTreeSelectValueSlotProps<
 > {
   /** The chosen item, or `undefined` while `items` does not contain it. */
   item: GhostTreeSelectItemOf<TItem> | undefined
+  /** The chosen value. */
   value: string
   /** From the root to the item. Empty while the item is unknown. */
   path: readonly GhostTreeSelectItemOf<TItem>[]
@@ -115,10 +116,13 @@ export interface GhostTreeSelectValueSlotProps<
 export interface GhostTreeSelectItemSlotProps<
   TItem extends GhostTreeSelectItem = GhostTreeSelectItem,
 > {
+  /** The item of this row. */
   item: GhostTreeSelectItemOf<TItem>
   /** Depth in the tree, starting at 1. */
   level: number
+  /** Whether it is the choice. */
   selected: boolean
+  /** Whether its branch is open. */
   expanded: boolean
   /** Whether the item matches the current search. */
   match: boolean

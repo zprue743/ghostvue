@@ -1,11 +1,21 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostMention",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Suggestions while someone writes: people after @, topics after #, commands after /. Choosing one replaces only the trigger text at the caret. The application filters and renders the options. The root owns the text and renders no element except a live region.",
   "summary": "Suggestions for people, topics or commands inside a text field.",
+  "relations": {
+    "family": "mention",
+    "root": "GhostMention",
+    "members": [
+      "GhostMentionInput",
+      "GhostMentionContent",
+      "GhostMentionOption",
+      "GhostMentionEmpty"
+    ]
+  },
   "props": [
     {
       "name": "defaultValue",
@@ -68,6 +78,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostMentionSlotProps",
       "props": [
         {
           "name": "open",
@@ -113,6 +125,20 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the field."
     }
+  ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124"
   ],
   "styling": {
     "parts": [

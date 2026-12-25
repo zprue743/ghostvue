@@ -247,11 +247,11 @@ for its row.
 | -------- | --------------------------------------- | -------------------- |
 | `toggle` | `{ value: string; expanded: boolean; }` | Emitted as `toggle`. |
 
-| Slot      | Slot props | Description                                                             |
-| --------- | ---------- | ----------------------------------------------------------------------- |
-| `default` | —          | GhostTreeSelectTrigger and GhostTreeSelectContent.                      |
-| `item`    | —          | Content of a tree row, instead of the label. Must not contain controls. |
-| `value`   | —          | Text of the choice in GhostTreeSelectValue, instead of the label.       |
+| Slot      | Slot props                                                                                                          | Description                                                             |
+| --------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `default` | —                                                                                                                   | GhostTreeSelectTrigger and GhostTreeSelectContent.                      |
+| `item`    | `expanded: boolean`, `item: GhostTreeSelectItemOf<TItem>`, `level: number`, `match: boolean`, `selected: boolean`   | Content of a tree row, instead of the label. Must not contain controls. |
+| `value`   | `item: GhostTreeSelectItemOf<TItem> \| undefined`, `path: readonly GhostTreeSelectItemOf<TItem>[]`, `value: string` | Text of the choice in GhostTreeSelectValue, instead of the label.       |
 
 <!-- @generated docs-api:vue/ghost-tree-select end -->
 
