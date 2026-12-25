@@ -1170,6 +1170,91 @@ describe('GhostCombobox', () => {
     )
   })
 
+  describe('input text after the value changes without a selection', () => {
+    async function setup(props: Record<string, unknown> = {}) {
+      const value = ref<string | undefined>(undefined)
+      const onSearch = vi.fn()
+      const wrapper = mountAttached(
+        defineComponent({
+          setup: () => () =>
+            h(
+              GhostCombobox,
+              {
+                modelValue: value.value,
+                'onUpdate:modelValue': (next: GhostComboboxValue) => {
+                  value.value = typeof next === 'string' ? next : undefined
+                },
+                'onUpdate:search': onSearch,
+                ...props,
+              },
+              {
+                default: () => [
+                  h(GhostComboboxInput, { 'aria-label': 'Fruit' }),
+                  h(GhostComboboxContent, { portal: false }, () =>
+                    ['Apple', 'Banana'].map((label) =>
+                      h(
+                        GhostComboboxOption,
+                        { key: label, value: label.toLowerCase() },
+                        () => label,
+                      ),
+                    ),
+                  ),
+                ],
+              },
+            ),
+        }),
+      )
+      await flushPromises()
+      const input = wrapper.get<HTMLInputElement>('[role="combobox"]')
+      async function pickFirst(): Promise<void> {
+        input.element.focus()
+        await input.trigger('keydown', { key: 'ArrowDown' })
+        await input.trigger('keydown', { key: 'Enter' })
+        await flushPromises()
+      }
+      await pickFirst()
+      expect(value.value).toBe('apple')
+      expect(input.element.value).toBe('Apple')
+      onSearch.mockClear()
+      return { value, onSearch, input, pickFirst }
+    }
+
+    it('empties when the parent clears the selection', async () => {
+      const { value, onSearch, input } = await setup()
+      value.value = undefined
+      await flushPromises()
+      expect(input.element.value).toBe('')
+      expect(onSearch.mock.calls).toEqual([['']])
+    })
+
+    it('empties when the user deselects the option', async () => {
+      const { value, input, pickFirst } = await setup({ allowDeselect: true })
+      await pickFirst()
+      expect(value.value).toBeUndefined()
+      expect(input.element.value).toBe('')
+    })
+
+    it('shows the new label, closed and open, when the parent picks another option', async () => {
+      const { value, input } = await setup()
+      value.value = 'banana'
+      await flushPromises()
+      expect(input.element.value).toBe('Banana')
+      await input.trigger('click')
+      expect(input.attributes('aria-expanded')).toBe('true')
+      expect(input.element.value).toBe('Banana')
+    })
+
+    it('keeps a query the user is typing', async () => {
+      const { value, onSearch, input } = await setup()
+      await input.setValue('ban')
+      onSearch.mockClear()
+      value.value = undefined
+      await flushPromises()
+      expect(input.element.value).toBe('ban')
+      expect(onSearch).not.toHaveBeenCalled()
+    })
+  })
+
   describe('option label changes in place', () => {
     // Stands in for async text: only this child re-renders, so the option's
     // own update hooks never run.

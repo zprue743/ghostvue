@@ -399,6 +399,24 @@ export function useGhostCombobox(options: UseGhostComboboxOptions = {}): {
     close()
   }
 
+  /*
+   * After a selection the query holds the selected label. When the value then
+   * changes some other way (a deselect, or the parent clearing or replacing
+   * it), that label is stale text, so the query follows the new value. A query
+   * the user typed is left alone.
+   */
+  watch(selectedValue, (next, previous) => {
+    if (
+      multiple.value ||
+      typeof previous !== 'string' ||
+      searchValue.value !== getOptionText(previous)
+    ) {
+      return
+    }
+    searchValue.value =
+      typeof next === 'string' ? (getOptionText(next) ?? '') : ''
+  })
+
   function getOptionText(value: string): string | undefined {
     return optionRegistry.get(value)?.textValue ?? optionLabels.get(value)
   }

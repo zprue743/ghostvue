@@ -4,7 +4,6 @@ import {
   inject,
   onBeforeUnmount,
   onMounted,
-  onUnmounted,
   onUpdated,
   useAttrs,
   useTemplateRef,
@@ -103,15 +102,31 @@ function syncRegistration(): void {
   context.setOptionDisabled(props.value, optionDisabled)
 }
 
+/*
+ * A `v-for` keyed by index reuses this instance for another option, so `value`
+ * can change in place. The old value leaves before the update and the new one
+ * registers after it: options that swap values would otherwise remove each
+ * other's fresh record.
+ */
 watch(
-  () => props.disabled,
-  () => {
-    syncRegistration()
+  () => props.value,
+  (_value, previous) => {
+    context.unregisterOption(previous)
+    registered.value = false
   },
 )
 
 watch(
-  [element, () => props.textValue],
+  () => props.disabled,
+  () => {
+    if (registered.value) {
+      syncRegistration()
+    }
+  },
+)
+
+watch(
+  [element, () => props.textValue, () => props.value],
   ([el]) => {
     connectTextObserver(el)
     syncRegistration()
@@ -182,7 +197,8 @@ onBeforeUnmount(() => {
   })
 })
 
-onUnmounted(() => {
+// Before the update's registrations, which may hand this value to another option.
+onBeforeUnmount(() => {
   disconnectTextObserver()
   context.unregisterOption(props.value)
 })
