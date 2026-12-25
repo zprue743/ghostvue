@@ -611,6 +611,26 @@ for (const grouped of [false, true]) {
   })
 }
 
+test('a combobox reopened mid-exit scrolls to the option its key highlights', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.setViewportSize({ width: 600, height: 180 })
+  await openPage(page, playgroundUrl, 'kind=combobox')
+  const list = page.getByTestId('list-content')
+  const last = list.getByRole('option', { name: 'Grape' })
+  await trigger(page).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(list).toHaveAttribute('data-state', 'open')
+  await settle(page)
+  await expect(last).not.toBeInViewport({ ratio: 0.9 })
+  await page.keyboard.press('Escape')
+  await expectExiting(list)
+  await page.keyboard.press('ArrowUp')
+  await expect(last).toHaveAttribute('data-highlighted', '')
+  await expect(last).toBeInViewport({ ratio: 0.9 })
+})
+
 test('an empty combobox keeps its message until the exit ends', async ({
   page,
   playgroundUrl,
