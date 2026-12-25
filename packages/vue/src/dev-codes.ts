@@ -677,6 +677,13 @@ export const ghostCodes = {
       'GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {high}], so it is not drawn; the summary and the table caption still state it. Only the first such line is reported.',
     relatedDocs: './components/line-chart.md',
   },
+  GHOST119: {
+    level: 'warn',
+    title: 'GhostLineChart point positions unusable',
+    message:
+      'GhostLineChart pointPosition returned a value for point "{key}" that is not a finite number greater than the one before it, so all points are evenly spaced. Sort the points by position, and give each one a position of its own. Only the first such point is reported.',
+    relatedDocs: './components/line-chart.md',
+  },
   // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',

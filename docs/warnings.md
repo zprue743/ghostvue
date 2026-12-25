@@ -755,6 +755,14 @@ GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {h
 
 Related: [./components/line-chart.md](./components/line-chart.md)
 
+## GHOST119
+
+**Warning:** GhostLineChart point positions unusable
+
+GhostLineChart pointPosition returned a value for point "{key}" that is not a finite number greater than the one before it, so all points are evenly spaced. Sort the points by position, and give each one a position of its own. Only the first such point is reported.
+
+Related: [./components/line-chart.md](./components/line-chart.md)
+
 <!-- Reserved range GHOST122–GHOST122: GhostTabs -->
 
 ## GHOST122
