@@ -26,7 +26,7 @@ export function sharedPaletteBuildCssProblems(
 export function paletteGenerationProblems(
   observation: {
     sharedSheetHash: unknown
-    palettes: { name: string; checked: boolean }[]
+    palettes: { name: string; checked: boolean; browserMatches: boolean }[]
     staleRejected: boolean
   },
   names: string[],

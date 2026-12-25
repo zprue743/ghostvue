@@ -30,7 +30,8 @@
  *    `@ghostvue/themes/components`) that must ship only those recipes, and
  *    both pages' minified and gzip CSS sizes are printed for comparison.
  *    A third, CSS-only page generates four palettes with the packed
- *    `@ghostvue/themes/define`, checks their `paletteCss` stamps, and is built
+ *    `@ghostvue/themes/define`, checks their `paletteCss` stamps and that
+ *    `@ghostvue/themes/define/browser` returns the same themes, and is built
  *    with full palette sheets and with `palettes/shared.css` plus difference
  *    sheets (ADR 0008 shared palette sheet) for one, four, and eight palettes;
  *    each size is printed.
@@ -430,7 +431,7 @@ async function checkSharedPalettePages(app) {
     }
   }
   console.log(
-    'Vite + Vue shared palette sheet: generated acme, ocean, ember, and orchid with the packed defineTheme, checked every paletteCss stamp and rejected a stale one; built palette-only pages with full sheets and with palettes/shared.css plus difference sheets.',
+    'Vite + Vue shared palette sheet: generated acme, ocean, ember, and orchid with the packed defineTheme, checked every paletteCss stamp, rejected a stale one, and got the same themes from the browser entry; built palette-only pages with full sheets and with palettes/shared.css plus difference sheets.',
   )
   for (const row of rows) {
     console.log(

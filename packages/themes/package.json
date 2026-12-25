@@ -29,6 +29,11 @@
       "import": "./dist/define.js",
       "default": "./dist/define.js"
     },
+    "./define/browser": {
+      "types": "./dist/define-browser.d.ts",
+      "import": "./dist/define-browser.js",
+      "default": "./dist/define-browser.js"
+    },
     "./layout": {
       "types": "./dist/layout.d.ts"
     },
@@ -75,6 +80,9 @@
     "*": {
       "define": [
         "./dist/define.d.ts"
+      ],
+      "define/browser": [
+        "./dist/define-browser.d.ts"
       ],
       "components": [
         "./dist/components.d.ts"

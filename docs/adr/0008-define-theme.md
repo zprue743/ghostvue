@@ -10,12 +10,12 @@ Identifiers updated for the GhostVue rebrand (ADR 0010).
 
 Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zac-2026-11-11).
 
-> **Proposed amendment (not approved):** browser theme generation and a
-> theme-aware `startThemeTransition` are measured and drafted in
-> [Amendment (proposed): browser generation and theme transitions](#browser-generation-amendment).
-> They await a maintainer decision. Until then the accepted text below stays
-> authoritative. One part is decided separately: see
-> [`null` mode in `startThemeTransition`](#null-mode-amendment).
+> **Approved amendment (2026-12-25), implemented:** `defineTheme` also runs in
+> the browser through its own entry, `@ghostvue/themes/define/browser`. See
+> [Amendment: browser generation (approved) and theme transitions (proposed)](#browser-generation-amendment).
+> The theme-aware `startThemeTransition` in the same amendment still awaits a
+> maintainer decision, apart from
+> [`null` mode](#null-mode-amendment), which is decided separately.
 >
 > **Approved amendment (2026-12-04), implemented:** a shared palette
 > sheet with small per-palette difference sheets, as an additive opt-in, is
@@ -49,7 +49,8 @@ customization API; `default` stays the authored DTCG source of truth.
 ### 1. Build-time generation; CSS string returned, `.css` files shipped
 
 `defineTheme` runs **on the Node side only** (app build, package build, or
-a thin CLI wrapper). It returns a CSS string plus catalogs. Flagship
+a thin CLI wrapper), except for live previews through the
+[browser entry](#browser-generation-amendment). It returns a CSS string plus catalogs. Flagship
 themes are compiled at `@ghostvue/themes` build and published as `.css`
 files. Runtime switching applies pre-generated CSS with `data-ghost-theme`.
 
@@ -67,7 +68,9 @@ shipping only a Vite plugin (locks non-Vite consumers).
 `culori` stays out of the **browser** graph. The Node generator may keep
 using it. **Do not add `culori` as a runtime dependency of
 `@ghostvue/themes`'s main entry.** Promoting it to a browser dependency
-needs Zac's approval ([dependency policy](../standards/dependencies.md)).
+needs Zac's approval ([dependency policy](../standards/dependencies.md)). It was
+given on 2026-12-25 for the opt-in
+[browser entry](#browser-generation-amendment) only.
 
 ### 2. Signature
 
@@ -258,12 +261,13 @@ flagships stay in `pnpm contrast`.
 
 Stay in `@ghostvue/themes`. No new package.
 
-| Export                                              | Contents                                                        | Runtime                                          |
-| --------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------ |
-| `@ghostvue/themes`                                  | wrappers, `tokens`, `startThemeTransition`, flagship name union | browser; **no `defineTheme`**                    |
-| `@ghostvue/themes/define`                           | `defineTheme` + types                                           | **Node only** (`exports.node` / documented Node) |
-| `@ghostvue/themes/calm.css` (and `vibrant`, `mono`) | compiled token sheets                                           | CSS                                              |
-| `@ghostvue/themes/default.css`                      | recipes + `default` tokens                                      | CSS                                              |
+| Export                                              | Contents                                                        | Runtime                                                      |
+| --------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| `@ghostvue/themes`                                  | wrappers, `tokens`, `startThemeTransition`, flagship name union | browser; **no `defineTheme`**                                |
+| `@ghostvue/themes/define`                           | `defineTheme` + types                                           | **Node only** (`exports.node` / documented Node)             |
+| `@ghostvue/themes/define/browser`                   | `defineTheme` + types                                           | browser, opt-in ([amendment](#browser-generation-amendment)) |
+| `@ghostvue/themes/calm.css` (and `vibrant`, `mono`) | compiled token sheets                                           | CSS                                                          |
+| `@ghostvue/themes/default.css`                      | recipes + `default` tokens                                      | CSS                                                          |
 
 Main entry must not re-export `defineTheme`, so app bundles cannot pull
 `culori` by accident. **New browser runtime dependency: none, unless Zac
@@ -387,8 +391,8 @@ calls behave as before.
   `'system'` would promise the system preference, which is wrong under an
   ancestor that sets a mode.
 - **Still mode-only.** This takes only the mode part of Q5 in the
-  [proposed amendment](#browser-generation-amendment) below. Its options form,
-  `theme` and `density` switching, and browser generation are still not
+  [browser generation and theme transitions amendment](#browser-generation-amendment)
+  below. Its options form and `theme` and `density` switching are still not
   approved.
 
 ## Amendment: `ink` and `overrides` inputs (2026-12-23) {#exact-colors-amendment}
@@ -452,15 +456,19 @@ Details settled with the build:
 Component tokens, the `default` theme, the flagship palettes and browser
 generation are out of scope.
 
-## Amendment (proposed): browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
+## Amendment: browser generation (approved) and theme transitions (proposed) (2026-12-03) {#browser-generation-amendment}
 
 > [!IMPORTANT]
-> **Proposed. Not approved.** This amendment records measurements and a
-> recommendation for two accepted decisions: `defineTheme` being Node-only
-> (decision 1, section 6) and `startThemeTransition` covering only
-> `data-ghost-mode` (section 3). It needs a maintainer
-> [decision](#browser-generation-decision) before any implementation. Until
-> then the sections above stay authoritative. This revision changes no code.
+> **Browser generation: approved 2026-12-25, implemented.** @zprue743 approved
+> a browser version of `defineTheme` that only the apps importing it pay for,
+> which is the recommended option for Q1 to Q3 in the
+> [decision](#browser-generation-decision). It adds one opt-in export and
+> replaces "Node only" in decision 1 and section 6 for that export. See
+> [Implementation notes](#browser-generation-implementation).
+>
+> **Theme-aware `startThemeTransition`: proposed, not approved.** Q4, and Q5
+> beyond `mode`, need a maintainer decision before any implementation. Until
+> then section 3 stays authoritative.
 
 ### Evidence
 
@@ -674,7 +682,8 @@ for mode).
 
 ### Decision requested {#browser-generation-decision}
 
-Recommended options first.
+**Q1 to Q3 resolved 2026-12-25** with the recommended options. Q4 and the rest of
+Q5 are open. Recommended options first.
 
 1. **Q1 — Browser generation.** Recommended: opt-in
    `@ghostvue/themes/define/browser`, with maintainer approval for culori
@@ -715,6 +724,33 @@ Recommended options first.
 5. Switch the docs theme switcher to the public helper. Keep the docs-local
    setter for the VitePress appearance toggle, which writes through Vue state
    rather than an attribute. `tests/e2e/docs-landing.spec.ts` must keep passing.
+
+### Implementation notes {#browser-generation-implementation}
+
+Items 1 to 3 of the follow-up work are done; 4 and 5 wait for Q4.
+
+- **One generator.** `define-theme.js` and what it imports have no Node imports.
+  `define-bundles.js` builds both entries from it. The browser build replaces two
+  modules: `theme-sources.js`, which reads the token templates and the package
+  version from disk, and `culori`, for which it loads only the CSS color spaces.
+  A Node import anywhere else fails that build. File access and the renderers for
+  the TypeScript and docs token files moved to `token-files.js`.
+- **Exports.** `defineTheme`, `DefineThemeError` and the types, as proposed. The
+  palette sheet check and the flagship inputs, which came after the proposal, stay
+  in `./define`.
+- **Stamp.** `paletteCss` names the SHA-256 of the shared sheet. Browsers only
+  have an asynchronous one, so both builds use the small synchronous
+  `sha256.js`. The hash is unchanged.
+- **Size.** 36,058 B gzip as `pnpm size` measures it, against 34,423 B in the
+  measurement above, because the generator gained inputs and `paletteCss` since
+  then. The Node entry shrank from 32.28 kB to 31.55 kB.
+- **Parity.** `tests/e2e/define-theme-browser.spec.ts` compares the full result
+  with Node's in Chromium, Firefox and WebKit, over every input option, 17 CSS
+  color notations and the rejected inputs. `pnpm consumer:packed` repeats a
+  smaller comparison with the installed package.
+- **One difference.** Node also parses a few notations that culori invented, such
+  as `color(--okhsl ...)`. They are not CSS and were never documented, and the
+  browser entry rejects them.
 
 ## Amendment (approved): shared palette sheet (2026-12-04) {#shared-palette-sheet-amendment}
 
