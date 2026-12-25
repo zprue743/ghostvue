@@ -4,12 +4,14 @@ import {
   inject,
   nextTick,
   onUnmounted,
+  provide,
   shallowRef,
   useAttrs,
   useTemplateRef,
   watch,
 } from 'vue'
 
+import { ComboboxHeldSlot, comboboxListExitingKey } from './combobox-held-slot'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
@@ -34,6 +36,7 @@ import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloatingWithMiddleware } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
+import { useMenuPresence } from './use-menu-presence'
 
 defineOptions({ inheritAttrs: false })
 
@@ -74,9 +77,13 @@ const listboxRef = useTemplateRef<HTMLElement | null>('listbox')
 
 const isOpen = computed(() => context.isOpen.value)
 
-const contentElement = computed(() =>
-  isOpen.value ? resolveComboboxHtmlElement(hostRef.value) : null,
-)
+const presence = useMenuPresence({
+  open: () => isOpen.value,
+  element: () => resolveComboboxHtmlElement(hostRef.value),
+  positioned: () => isPositioned.value,
+})
+const { isPresent, presentElement, openElement: contentElement } = presence
+provide(comboboxListExitingKey, () => isPresent.value && !isOpen.value)
 
 const contentId = computed(() => {
   const custom = attrs['id']
@@ -103,7 +110,7 @@ function activeOption(surface: HTMLElement): HTMLElement | null {
 
 const floating = useFloatingWithMiddleware(
   () => context.inputElement.value,
-  contentElement,
+  presentElement,
   {
     placement: () => props.placement,
     offset: () => props.offset,
@@ -251,7 +258,8 @@ onUnmounted(() => {
 })
 
 const contentAttrs = computed(() => {
-  const open = isOpen.value
+  // Closed content stays mounted, so an exit only delays `hidden`.
+  const present = isPresent.value
 
   return {
     ...attrs,
@@ -261,10 +269,11 @@ const contentAttrs = computed(() => {
     // merge with it instead of being dropped.
     class: ['ghost-combobox-content', attrs.class],
     'data-part': 'content',
-    'data-state': open ? 'open' : 'closed',
-    'data-placement': open ? floating.placement.value : undefined,
-    hidden: open ? undefined : true,
-    style: open
+    'data-state': presence.dataState.value,
+    'data-placement': present ? floating.placement.value : undefined,
+    hidden: present ? undefined : true,
+    ...presence.exitAttrs.value,
+    style: present
       ? [
           {
             position: floating.strategy.value,
@@ -273,6 +282,7 @@ const contentAttrs = computed(() => {
             ...(isPositioned.value ? {} : { visibility: 'hidden' as const }),
           },
           attrs.style,
+          presence.exitStyle.value,
         ]
       : attrs.style,
   }
@@ -302,7 +312,7 @@ const listboxAttrs = computed(() => ({
   'data-part': 'listbox',
 }))
 
-const portalActive = computed(() => props.portal && isOpen.value)
+const portalActive = computed(() => props.portal && isPresent.value)
 
 defineExpose<GhostComboboxContentExposed>({
   get element() {
@@ -332,7 +342,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       @mousedown="handleContentMouseDown"
     >
       <div ref="listbox" v-bind="listboxAttrs">
-        <slot />
+        <ComboboxHeldSlot><slot /></ComboboxHeldSlot>
       </div>
     </component>
   </GhostPortal>

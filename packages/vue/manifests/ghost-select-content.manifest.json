@@ -104,7 +104,7 @@
     "parts": [
       {
         "name": "content",
-        "description": "Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed."
+        "description": "Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed, once its exit motion has ended."
       },
       {
         "name": "listbox",
@@ -118,7 +118,7 @@
       },
       {
         "name": "closed",
-        "description": "The listbox is closed; the content is hidden."
+        "description": "The listbox is closed. The content is hidden, or inert while it plays its own CSS exit motion."
       }
     ],
     "cssProperties": [

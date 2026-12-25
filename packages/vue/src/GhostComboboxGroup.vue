@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, provide, shallowRef } from 'vue'
 
+import { ComboboxHeldSlot } from './combobox-held-slot'
 import {
   ghostComboboxContextKey,
   ghostComboboxGroupLabelKey,
@@ -40,6 +41,6 @@ const groupAttrs = computed(() => ({
 
 <template>
   <component :is="groupProps.as" v-bind="groupAttrs">
-    <slot />
+    <ComboboxHeldSlot><slot /></ComboboxHeldSlot>
   </component>
 </template>

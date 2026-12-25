@@ -237,18 +237,20 @@ the visible control rather than a filtered suggestion list.
 
 ## State model
 
-| Surface      | Attribute / state                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Trigger      | `data-part="trigger"`, `data-state="open" \| "closed"`                                                     |
-| Content      | `data-part="content"`, `data-state="open" \| "closed"`, `data-placement` while open, `hidden` while closed |
-| Option       | `data-part="option"`, `data-state="checked" \| "disabled"`                                                 |
-| Root (Field) | `data-state="invalid" \| "disabled"` when applicable                                                       |
+| Surface      | Attribute / state                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Trigger      | `data-part="trigger"`, `data-state="open" \| "closed"`                                                                               |
+| Content      | `data-part="content"`, `data-state="open" \| "closed"`, `data-placement` while open, `hidden` while closed, both delayed by its exit |
+| Option       | `data-part="option"`, `data-state="checked" \| "disabled"`                                                                           |
+| Root (Field) | `data-state="invalid" \| "disabled"` when applicable                                                                                 |
 
 Content and its listbox stay mounted while closed so options keep registering
 their labels, so the value text resolves without opening once options
 register on the client. Closed content renders
 inline (portal disabled) with `hidden` and `data-state="closed"`; the listbox
-inside it carries `aria-hidden="true"` and `inert` and has no `tabindex`.
+inside it carries `aria-hidden="true"` and `inert` and has no `tabindex`. The
+move out of the portal and `hidden` wait for its own
+[exit motion](/specs/presence#menu-list-exits).
 Floating positioning, dismiss listeners, and the focus scope run only while
 open, so closed content adds no layers.
 
