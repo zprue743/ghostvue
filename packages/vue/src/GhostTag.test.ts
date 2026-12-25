@@ -258,6 +258,33 @@ describe('GhostTagGroup', () => {
     }
   })
 
+  it('keeps focus when a component inside the group reorders the tags', async () => {
+    const ids = ref(['a', 'b', 'c'])
+    // Only this component updates; the group around it does not.
+    const FilterList = defineComponent({
+      setup: () => () =>
+        ids.value.map((id) =>
+          h(GhostTag, { key: id, 'data-id': id, removable: true }, () => id),
+        ),
+    })
+    const wrapper = mount(
+      () => h(GhostTagGroup, { 'aria-label': 'Filters' }, () => h(FilterList)),
+      { attachTo: document.body },
+    )
+    const button = wrapper.get<HTMLButtonElement>('[data-id="a"] button')
+    button.element.focus()
+    ids.value = ['c', 'b', 'a']
+    await nextTick()
+    expect(document.activeElement).toBe(button.element)
+
+    // Focus that the user took away does not come back.
+    button.element.blur()
+    await new Promise((resolve) => setTimeout(resolve))
+    ids.value = ['a', 'b', 'c']
+    await nextTick()
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('renders list items with stable names on the server and hydrates', async () => {
     const app = defineComponent({
       setup: () => () =>
