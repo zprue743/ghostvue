@@ -438,7 +438,7 @@ describe.each(layers)('teleported surfaces, %s', (_layer, library) => {
     ['GhostDropdownMenu', 'ltr', 'rtl', 'ArrowRight'],
     ['GhostContextMenu', 'rtl', 'ltr', 'ArrowLeft'],
     ['GhostMenubarMenu', 'rtl', 'ltr', 'ArrowLeft'],
-  ])(
+  ] as const)(
     '%s in %s opens its submenu that way from a trigger in %s',
     async (name, provided, around, key) => {
       const menu = h(part(library, name), { defaultOpen: true }, () => [
