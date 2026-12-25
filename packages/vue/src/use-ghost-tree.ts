@@ -96,6 +96,10 @@ export function useGhostTree(
   const registryVersion = shallowRef(0)
 
   const focusedValue = shallowRef<string | undefined>(undefined)
+  // Open items the application hides in place (`v-show`, `inert`, a filter
+  // class). Read from the DOM after mount, so the server and hydration renders
+  // still agree.
+  const hiddenValues = shallowRef<ReadonlySet<string>>(new Set())
   const mounted = shallowRef(false)
   onMounted(() => {
     mounted.value = true
@@ -152,18 +156,24 @@ export function useGhostTree(
     return nodes.has(value) && !isDisabled(value) && isLogicallyVisible(value)
   }
 
-  function isDomVisible(record: GhostTreeNodeRecord): boolean {
+  /** With `root`, attributes on it or outside it (a modal's `inert`) are ignored. */
+  function isDomVisible(
+    record: GhostTreeNodeRecord,
+    root?: HTMLElement | null,
+  ): boolean {
     const element = record.getElement()
     if (!element?.isConnected) {
       return false
     }
-    if (element.closest(HIDDEN_ANCESTOR_SELECTOR)) {
+    const hider = element.closest(HIDDEN_ANCESTOR_SELECTOR)
+    if (hider && !(root && hider.contains(root))) {
       return false
     }
-    // `checkVisibility` covers `display: none` ancestors in browsers; jsdom
-    // lacks it, where the attribute check above is the whole contract.
+    // `checkVisibility` covers `display: none` ancestors and `visibility` in
+    // browsers; jsdom lacks it, where the attribute check above is the whole
+    // contract.
     if (typeof element.checkVisibility === 'function') {
-      return element.checkVisibility()
+      return element.checkVisibility({ visibilityProperty: true })
     }
     return true
   }
@@ -180,16 +190,26 @@ export function useGhostTree(
 
   /**
    * Initial and fallback roving tab stop. Uses registration order and logical
-   * visibility only, so the server and the hydration render agree: setup (and
-   * therefore registration) runs in document order in both.
+   * visibility, so the server and the hydration render agree: setup (and
+   * therefore registration) runs in document order in both. Items hidden in
+   * place are known only after mount.
    */
   const tabStopValue = computed<string | undefined>(() => {
     trackReactiveReads(registryVersion)
+    const hidden = hiddenValues.value
     const focused = focusedValue.value
-    if (focused !== undefined && isEligible(focused)) {
+    const keepsFocused = focused !== undefined && isEligible(focused)
+    if (keepsFocused && !hidden.has(focused)) {
       return focused
     }
-    const eligible = [...registeredValues.values()].filter(isEligible)
+    const all = [...registeredValues.values()].filter(isEligible)
+    const shown = all.filter((value) => !hidden.has(value))
+    // With every item hidden, the tree itself is (a closed panel): keep the
+    // stop it needs when it is shown again.
+    if (keepsFocused && shown.length === 0) {
+      return focused
+    }
+    const eligible = shown.length > 0 ? shown : all
     const selected = selectedValues.value
     if (selected.length > 0) {
       const match = eligible.find((value) => selectedSet.value.has(value))
@@ -214,11 +234,16 @@ export function useGhostTree(
   }
 
   function focusNode(value: string, focusOptions?: FocusOptions): boolean {
-    if (!isEligible(value)) {
+    const record = nodes.get(value)
+    if (
+      !record ||
+      !isEligible(value) ||
+      (record.getElement() && !isDomVisible(record))
+    ) {
       return false
     }
     focusedValue.value = value
-    getElement(value)?.focus(focusOptions)
+    record.getElement()?.focus(focusOptions)
     return true
   }
 
@@ -391,6 +416,75 @@ export function useGhostTree(
   // is not expanded.
   watch([expanded, registryVersion], recoverFromCollapse, { flush: 'post' })
 
+  // Whether DOM focus was last seen on the focused item. Chromium drops focus
+  // from a hidden element before an observer runs, so `activeElement` is too
+  // late to tell that from a user who had already left the tree.
+  let ownsDomFocus = false
+
+  function isFocusedHidden(): boolean {
+    const record = nodes.get(focusedValue.value ?? '')
+    return (
+      record !== undefined &&
+      !isDomVisible(record, toValue(options.rootElement))
+    )
+  }
+
+  function handleFocusOut(): void {
+    ownsDomFocus = isFocusedHidden()
+  }
+
+  /** Re-reads which open items are hidden; focus leaves one that is. */
+  function syncHidden(): void {
+    const root = toValue(options.rootElement)
+    hiddenValues.value = new Set(
+      [...nodes.values()]
+        .filter(
+          (record) => isEligible(record.value) && !isDomVisible(record, root),
+        )
+        .map((record) => record.value),
+    )
+    if (ownsDomFocus && isFocusedHidden()) {
+      const { next, previous } = neighborsOf(
+        getElement(focusedValue.value),
+        getNavigableValues(),
+      )
+      const target = next ?? previous
+      ownsDomFocus = false
+      if (target !== undefined) {
+        focusNode(target, { preventScroll: true })
+      }
+    }
+  }
+
+  watch(
+    () => toValue(options.rootElement),
+    (root, _previous, onCleanup) => {
+      if (!root) {
+        return
+      }
+      syncHidden()
+      root.addEventListener('focusout', handleFocusOut)
+      const observer = new MutationObserver(syncHidden)
+      observer.observe(root, {
+        attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'],
+        childList: true,
+        subtree: true,
+      })
+      // Also sees a stylesheet hide a row, and a hidden tree come back.
+      const resizeObserver =
+        typeof ResizeObserver === 'function'
+          ? new ResizeObserver(syncHidden)
+          : undefined
+      resizeObserver?.observe(root)
+      onCleanup(() => {
+        root.removeEventListener('focusout', handleFocusOut)
+        observer.disconnect()
+        resizeObserver?.disconnect()
+      })
+    },
+    { flush: 'post' },
+  )
+
   /** The focused item (or an ancestor of it) is unmounting. */
   function recoverFromRemoval(record: GhostTreeNodeRecord): void {
     const removed = record.value
@@ -465,6 +559,7 @@ export function useGhostTree(
     const value = itemValueFromTarget(event.target)
     if (value !== undefined && isEligible(value)) {
       focusedValue.value = value
+      ownsDomFocus = true
     }
   }
 

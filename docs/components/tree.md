@@ -142,6 +142,10 @@ In RTL the two horizontal arrows swap.
 - When the focused item unmounts, focus moves to the next visible enabled item,
   then the previous one, then the closest ancestor. No `update:*` event is
   emitted: removing an item never changes the selection or expansion values.
+- When you hide the focused item without unmounting it (`hidden`, `v-show`,
+  `inert`), focus moves to the next visible enabled item, then the previous
+  one. If focus is elsewhere, only the Tab stop moves, and it returns when the
+  item is shown again.
 - Keyed reordering and insertion keep the current Tab stop; navigation always
   follows the rendered order.
 
