@@ -266,6 +266,105 @@ describe('GhostRadioGroup', () => {
     ).toBeUndefined()
   })
 
+  describe('when options are rebuilt in one update', () => {
+    interface Option {
+      key: number | string
+      value: string
+      disabled?: boolean
+    }
+
+    function mountForm(initial: Option[], props: Record<string, unknown>) {
+      const options = ref(initial)
+      const wrapper = mount(
+        defineComponent(
+          () => () =>
+            h('form', [
+              h(GhostRadioGroup, { name: 'plan', ...props }, () =>
+                options.value.map((option) => h(GhostRadioGroupItem, option)),
+              ),
+            ]),
+        ),
+        { attachTo: document.body },
+      )
+      const form = wrapper.element as HTMLFormElement
+      return {
+        options,
+        wrapper,
+        submitted: () => new FormData(form).get('plan'),
+      }
+    }
+
+    it('keeps the selection when the options get new keys', async () => {
+      const { options, wrapper, submitted } = mountForm(
+        [
+          { key: 'old-a', value: 'a' },
+          { key: 'old-b', value: 'b' },
+        ],
+        { defaultValue: 'a' },
+      )
+      options.value = [
+        { key: 'new-a', value: 'a' },
+        { key: 'new-b', value: 'b' },
+      ]
+      await nextTick()
+      expect(submitted()).toBe('a')
+
+      // The replaced items still answer to the group.
+      await wrapper.findAll('input')[1]?.setValue()
+      expect(submitted()).toBe('b')
+      wrapper.unmount()
+    })
+
+    it('keeps the selection and disabled options when a list keyed by index reorders', async () => {
+      const { options, wrapper, submitted } = mountForm(
+        [
+          { key: 0, value: 'a' },
+          { key: 1, value: 'b' },
+          { key: 2, value: 'c', disabled: true },
+        ],
+        { defaultValue: 'a' },
+      )
+      options.value = [
+        { key: 0, value: 'c', disabled: true },
+        { key: 1, value: 'a' },
+        { key: 2, value: 'b' },
+      ]
+      await nextTick()
+      expect(submitted()).toBe('a')
+      expect(
+        wrapper
+          .findAll('input')
+          .map((input) => (input.element as HTMLInputElement).disabled),
+      ).toEqual([true, false, false])
+      wrapper.unmount()
+    })
+
+    it('still clears the selection when its option is renamed', async () => {
+      const { options, wrapper, submitted } = mountForm(
+        [
+          { key: 0, value: 'a' },
+          { key: 1, value: 'b' },
+        ],
+        { defaultValue: 'a' },
+      )
+      options.value = [
+        { key: 0, value: 'z' },
+        { key: 1, value: 'b' },
+      ]
+      await nextTick()
+      expect(submitted()).toBeNull()
+
+      // The old value was dropped, not kept for its return.
+      options.value = [
+        { key: 0, value: 'a' },
+        { key: 1, value: 'b' },
+      ]
+      await nextTick()
+      expect(submitted()).toBeNull()
+      wrapper.unmount()
+    })
+  })
+
   it('disables items when the group is disabled', () => {
     const wrapper = mountGroup({ disabled: true })
     expect(wrapper.get('#radio-a').attributes('disabled')).toBeDefined()

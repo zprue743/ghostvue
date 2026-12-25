@@ -74,7 +74,16 @@ export function useGhostRadioGroup(
     bumpRegistry()
   }
 
-  function unregisterItem(value: string): void {
+  function unregisterItem(
+    value: string,
+    getElement?: () => HTMLInputElement | null,
+  ): void {
+    // Another item registered this value first when options are re-keyed or
+    // trade values. The option still exists, so its record and the selection
+    // stay.
+    if (getElement && items.value.get(value)?.getElement !== getElement) {
+      return
+    }
     itemOrder.value = itemOrder.value.filter((entry) => entry !== value)
     items.value.delete(value)
     bumpRegistry()

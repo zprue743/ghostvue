@@ -96,6 +96,9 @@ In range mode, each thumb is its own slider with constrained min/max. Arrow keys
 adjust the focused thumb; RTL flips horizontal arrows. See
 [slider-spec.md](/specs/slider) for the full contract.
 
+A disabled `fieldset` around a slider blocks changes too, but its thumbs still
+look enabled and stay in the tab order. Pass `disabled` to the slider as well.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 For teams that bring their own design system, the headless `GhostSlider` from

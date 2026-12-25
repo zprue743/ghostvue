@@ -49,10 +49,13 @@ const inputId = computed(() => {
     : defaultId.value
 })
 
+// One function per item: it also identifies the item when it unregisters.
+const getElement = () => element.value
+
 watch(
   [inputId, () => props.disabled],
   () => {
-    context.registerItem(props.value, props.disabled, () => element.value)
+    context.registerItem(props.value, props.disabled, getElement)
   },
   { immediate: true },
 )
@@ -66,16 +69,23 @@ watch(
 
 watch(
   () => props.value,
-  (value, previous) => {
-    if (previous) {
-      context.unregisterItem(previous)
-    }
-    context.registerItem(value, props.disabled, () => element.value)
+  (value) => {
+    context.registerItem(value, props.disabled, getElement)
   },
 )
 
+// After every item has registered its new value: items that trade values in one
+// update (a reordered list keyed by index) must not drop each other's options.
+watch(
+  () => props.value,
+  (_value, previous) => {
+    context.unregisterItem(previous, getElement)
+  },
+  { flush: 'post' },
+)
+
 onUnmounted(() => {
-  context.unregisterItem(props.value)
+  context.unregisterItem(props.value, getElement)
 })
 
 const selected = computed(() => {

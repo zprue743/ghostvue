@@ -701,6 +701,67 @@ describe('GhostField', () => {
   })
 })
 
+describe('GhostField replaced parts', () => {
+  // `v-if` / `v-else` and a changed `key` set up the new part before the old
+  // part's unmount hook runs.
+  it.each([
+    ['description', 'default', GhostFieldDescription],
+    ['description', 'custom', GhostFieldDescription],
+    ['error', 'default', GhostFieldError],
+    ['error', 'custom', GhostFieldError],
+  ])(
+    'keeps the control linked to a replaced %s with a %s id',
+    async (part, ids, component) => {
+      const version = ref(1)
+      const text = ref('Shown on invoices.')
+      const wrapper = mount(
+        defineComponent(
+          () => () =>
+            h(GhostField, null, () => [
+              h(GhostFieldControl, null, {
+                default: (field: Record<string, unknown>) =>
+                  h(GhostInput, field),
+              }),
+              h(
+                component,
+                {
+                  key: version.value,
+                  ...(ids === 'custom'
+                    ? { id: `part-${String(version.value)}` }
+                    : {}),
+                },
+                () => text.value,
+              ),
+            ]),
+        ),
+      )
+      const describedBy = () =>
+        wrapper.get('input').attributes('aria-describedby')
+      const partId = () => wrapper.get(`[data-part="${part}"]`).attributes('id')
+      await flushPromises()
+      expect(describedBy()).toBe(partId())
+
+      version.value = 2
+      await flushPromises()
+      expect(describedBy()).toBe(partId())
+
+      text.value = ''
+      await flushPromises()
+      expect(describedBy()).toBeUndefined()
+
+      // Replaced by a part that never had content.
+      text.value = 'Back again.'
+      await flushPromises()
+      expect(describedBy()).toBe(partId())
+      version.value = 3
+      text.value = ''
+      await flushPromises()
+      expect(describedBy()).toBeUndefined()
+      wrapper.unmount()
+    },
+  )
+})
+
 describe('GhostField label attribute (GHOST125)', () => {
   afterEach(() => {
     vi.restoreAllMocks()

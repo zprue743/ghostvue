@@ -19,6 +19,7 @@ import {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import {
   fieldPartSlotHasRenderableContent,
+  useFieldPartOwner,
   useGhostFieldPartContent,
 } from './use-ghost-field-part-content'
 
@@ -55,9 +56,13 @@ const descriptionId = computed(() => {
     : context.defaultDescriptionId.value
 })
 
+const idOwner = useFieldPartOwner(context, 'description-id')
+const contentOwner = useFieldPartOwner(context, 'description-content')
+
 watch(
   descriptionId,
   (id) => {
+    idOwner.claim()
     context.setDescriptionId(
       id === context.defaultDescriptionId.value ? null : id,
     )
@@ -66,11 +71,13 @@ watch(
 )
 
 onUnmounted(() => {
-  context.setDescriptionId(null)
+  if (idOwner.isOwner()) context.setDescriptionId(null)
 })
 
 const seedVisible = useGhostFieldPartContent(element, (next) => {
   visible.value = next
+  if (next) contentOwner.claim()
+  if (!contentOwner.isOwner()) return
   context.setDescriptionRegistered(next)
 })
 

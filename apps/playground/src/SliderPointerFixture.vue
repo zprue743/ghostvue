@@ -102,6 +102,15 @@ const pointUpdates = ref<number[]>([])
       :default-value="[25, 75]"
       data-testid="slider-disabled-range"
     />
+    <fieldset disabled>
+      <legend>Disabled group</legend>
+      <GhostSlider
+        class="pointer-slider"
+        aria-label="In a disabled group"
+        :default-value="60"
+        data-testid="slider-disabled-fieldset"
+      />
+    </fieldset>
   </section>
 
   <section aria-labelledby="themed-title">
