@@ -43,7 +43,7 @@ Put the library's component in the slot. The theme sizes it like any other icon:
 
 ```vue
 <script setup lang="ts">
-import { House } from 'lucide-vue-next'
+import { House } from '@lucide/vue'
 import { GhostIcon } from '@ghostvue/themes'
 </script>
 
