@@ -1135,6 +1135,30 @@ The action of GhostAlertDialog threw or rejected, so the dialog shows messages.f
 
 Related: [./components/alert-dialog.md#failure](./components/alert-dialog.md#failure)
 
+## GHOST216
+
+**Warning:** GhostSplitter size is not a percent
+
+GhostSplitter received the size {size}. Use a finite number from 0 to 100. A value outside that range is clamped, and one that is not a number falls back to defaultSize and then to 50. Check sizes that come from storage.
+
+Related: [./components/splitter.md#saving](./components/splitter.md#saving)
+
+## GHOST217
+
+**Warning:** GhostSplitter part missing
+
+GhostSplitter needs a start panel, a handle and an end panel. Missing: {parts}.
+
+Related: [./components/splitter.md#basic-use](./components/splitter.md#basic-use)
+
+## GHOST218
+
+**Warning:** GhostSplitterHandle has no name
+
+GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".
+
+Related: [./components/splitter.md#accessibility](./components/splitter.md#accessibility)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230

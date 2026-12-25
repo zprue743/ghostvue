@@ -1,0 +1,184 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostSplitter",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed splitter: the headless GhostSplitter with a one pixel line between the panels. Importing it loads the default stylesheet.",
+  "summary": "Styled splitter for two panels with a line to drag.",
+  "props": [
+    {
+      "name": "collapsed",
+      "type": "boolean",
+      "required": false,
+      "description": "Controlled collapsed state. Omit to run uncontrolled from\n`defaultCollapsed`. Needs `collapsible`.",
+      "deprecated": false
+    },
+    {
+      "name": "collapsible",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Whether the primary panel can collapse, with `Enter` or by dragging it\nsmaller than half of `min`.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultCollapsed",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial collapsed state when `collapsed` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultSize",
+      "type": "number",
+      "default": 50,
+      "required": false,
+      "description": "Initial size when `size` is omitted.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Fixes the size. The handle leaves the Tab order.",
+      "deprecated": false
+    },
+    {
+      "name": "min",
+      "type": "GhostSplitterLength",
+      "default": 10,
+      "required": false,
+      "description": "Smallest size of the primary panel, in percent or pixels.",
+      "deprecated": false
+    },
+    {
+      "name": "orientation",
+      "type": "'horizontal' | 'vertical'",
+      "default": "horizontal",
+      "required": false,
+      "description": "`horizontal` puts the panels side by side, `vertical` puts one above the\nother. A vertical splitter needs a height.",
+      "deprecated": false
+    },
+    {
+      "name": "primary",
+      "type": "GhostSplitterSide",
+      "default": "start",
+      "required": false,
+      "description": "The panel that `size`, `min` and `collapsed` are about. The other one takes\nthe rest.",
+      "deprecated": false
+    },
+    {
+      "name": "secondaryMin",
+      "type": "GhostSplitterLength",
+      "default": 10,
+      "required": false,
+      "description": "Smallest size of the other panel, in percent or pixels. This limits how\nlarge the primary panel can get.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "number",
+      "required": false,
+      "description": "Controlled size of the primary panel, in percent of the splitter. Omit to\nrun uncontrolled from `defaultSize`.",
+      "deprecated": false
+    },
+    {
+      "name": "step",
+      "type": "number",
+      "default": 5,
+      "required": false,
+      "description": "Percent per arrow key.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "collapsed",
+      "event": "update:collapsed",
+      "type": "boolean",
+      "description": "v-model binding for `collapsed`."
+    },
+    {
+      "prop": "size",
+      "event": "update:size",
+      "type": "number",
+      "description": "v-model binding for `size`."
+    }
+  ],
+  "events": [
+    {
+      "name": "resizeEnd",
+      "payloadType": "GhostSplitterResizeEndEvent",
+      "description": "Once after a completed drag or a key press that changed something, after the models. Not for a canceled drag, a change the app made or a resized window."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "A start panel, a handle and an end panel, in this order."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root element after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The flex container, with class ghost-splitter. Needs a height when stacked."
+      }
+    ],
+    "states": [
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the panels are side by side."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the panels are stacked."
+      },
+      {
+        "name": "expanded",
+        "description": "Applied on data-state while both panels are shown."
+      },
+      {
+        "name": "collapsed",
+        "description": "Applied on data-state while the primary panel is collapsed."
+      },
+      {
+        "name": "dragging",
+        "description": "Applied during a drag."
+      },
+      {
+        "name": "disabled",
+        "description": "Applied while disabled."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "splitter/list-detail",
+    "splitter/nested",
+    "splitter/narrow-screen"
+  ],
+  "spec": {
+    "path": "docs/components/splitter-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

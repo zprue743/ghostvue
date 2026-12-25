@@ -1013,6 +1013,27 @@ export const ghostCodes = {
       'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
     relatedDocs: './hotkeys.md#one-handler',
   },
+  GHOST216: {
+    level: 'warn',
+    title: 'GhostSplitter size is not a percent',
+    message:
+      'GhostSplitter received the size {size}. Use a finite number from 0 to 100. A value outside that range is clamped, and one that is not a number falls back to defaultSize and then to 50. Check sizes that come from storage.',
+    relatedDocs: './components/splitter.md#saving',
+  },
+  GHOST217: {
+    level: 'warn',
+    title: 'GhostSplitter part missing',
+    message:
+      'GhostSplitter needs a start panel, a handle and an end panel. Missing: {parts}.',
+    relatedDocs: './components/splitter.md#basic-use',
+  },
+  GHOST218: {
+    level: 'warn',
+    title: 'GhostSplitterHandle has no name',
+    message:
+      'GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".',
+    relatedDocs: './components/splitter.md#accessibility',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

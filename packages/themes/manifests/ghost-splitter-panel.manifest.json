@@ -1,0 +1,90 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostSplitterPanel",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed splitter panel: the headless GhostSplitterPanel with overflow auto.",
+  "summary": "Styled panel of a splitter, which scrolls its own content.",
+  "props": [
+    {
+      "name": "side",
+      "type": "GhostSplitterSide",
+      "required": true,
+      "description": "Which of the two panels this is.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Content of the panel, which can be another splitter."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The element after mount; null before mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "panel",
+        "description": "The panel, with class ghost-splitter-panel."
+      }
+    ],
+    "states": [
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the panels are side by side."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the panels are stacked."
+      },
+      {
+        "name": "start",
+        "description": "Applied on data-side of the first panel."
+      },
+      {
+        "name": "end",
+        "description": "Applied on data-side of the second panel."
+      },
+      {
+        "name": "primary",
+        "description": "Applied to the panel whose size is stored."
+      },
+      {
+        "name": "expanded",
+        "description": "Applied on data-state of the primary panel while it is shown."
+      },
+      {
+        "name": "collapsed",
+        "description": "Applied on data-state of the primary panel while it is collapsed."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "splitter/list-detail",
+    "splitter/nested",
+    "splitter/narrow-screen"
+  ],
+  "spec": {
+    "path": "docs/components/splitter-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

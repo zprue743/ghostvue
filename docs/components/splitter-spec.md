@@ -11,7 +11,13 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-splitter.manifest.json
+  - packages/vue/manifests/ghost-splitter-handle.manifest.json
+  - packages/vue/manifests/ghost-splitter-panel.manifest.json
+  - packages/themes/manifests/ghost-splitter.manifest.json
+  - packages/themes/manifests/ghost-splitter-handle.manifest.json
+  - packages/themes/manifests/ghost-splitter-panel.manifest.json
 sections:
   purpose:
     applicable: true
@@ -46,8 +52,7 @@ unresolvedQuestions: []
 
 > [!IMPORTANT]
 > **Status:** Approved for `0.9.0` by zprue743 on 2026-12-25, with the
-> [decisions](#splitter-decisions) as written. Design approval only. Nothing is built
-> yet.
+> [decisions](#splitter-decisions) as written. Design approval only.
 
 ## Purpose and user problems
 
