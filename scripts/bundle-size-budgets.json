@@ -51,7 +51,7 @@
   "@ghostvue/vue:GhostCommandPaletteItem": 1300,
   "@ghostvue/vue:GhostCommandPaletteLabel": 900,
   "@ghostvue/vue:GhostCommandPaletteList": 1500,
-  "@ghostvue/vue:GhostCommandPaletteOverlay": 3700,
+  "@ghostvue/vue:GhostCommandPaletteOverlay": 3600,
   "@ghostvue/vue:GhostCommandPaletteSeparator": 900,
   "@ghostvue/vue:GhostCommandPaletteTitle": 1000,
   "@ghostvue/vue:GhostCommandPaletteTrigger": 1700,
