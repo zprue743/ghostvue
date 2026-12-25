@@ -6,8 +6,8 @@ import { join } from 'node:path'
 import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-// The proposed manifest fields are kept out of the published v1 schema until
-// a maintainer approves them. Each proposal is a JSON Merge Patch, so this
+// These approved manifest fields stay out of the published v1 schema until the
+// first change that writes them adopts them. Each proposal is a JSON Merge Patch, so this
 // test checks exactly the schema that adopting it would produce. The adopting
 // change applies the patches, moves these fixtures to the canonical schema
 // test and deletes this file.

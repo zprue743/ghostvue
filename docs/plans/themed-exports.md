@@ -1,7 +1,9 @@
 # What `@ghostvue/themes` exports (specification)
 
-**Status:** proposed 2026-12-25; target 0.9.0. Not approved and not
-implemented. Until it is, themed apps import as described in
+**Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
+independently reviewed in
+[#1107](https://github.com/zprue743/ghostvue/pull/1107). Not implemented
+yet: until it is, themed apps import as described in
 [getting started](/getting-started#what-a-themed-app-imports-from-ghostvue-vue).
 
 **Related:** [getting started](/getting-started),

@@ -50,10 +50,10 @@ unresolvedQuestions: []
 > [#417](https://github.com/zprue743/ghostvue/issues/417). Usage guide:
 > [GhostPresence](./presence.md).
 
-> **Amendment (approved 2026-12-25, not implemented):** menus, submenus, select
-> lists and combobox lists get the same exit as dialogs and popovers. See
-> [Exits for menus and lists](#menu-list-exits). Until it ships, they disappear
-> in the frame they close.
+> **Amendment (approved 2026-12-25, partly implemented):** menus and submenus have
+> the same exit as dialogs and popovers. Select and combobox lists are approved to
+> get it too, and disappear in the frame they close until that ships. See
+> [Exits for menus and lists](#menu-list-exits).
 
 **Predecessors:** [ADR 0003: Public component API conventions](../adr/0003-public-component-api-conventions.md),
 [ADR 0004: Headless and styled layering](../adr/0004-headless-styled-layering.md),
@@ -740,15 +740,14 @@ equal to enters using `--ghost-motion-exit-duration` (`120ms` scaled by
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `GhostDialogOverlay`, `GhostDrawerOverlay`, `GhostCommandPaletteOverlay`     | `opacity: 0 -> 1` (`--ghost-motion-duration-fast` / `--ghost-motion-enter-duration`)                                                                                    | `opacity: 0` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                                | `opacity: 0` over `var(--ghost-motion-fade-duration) var(--ghost-motion-easing-standard)`            |
 | `GhostDialogContent` (and `GhostDatePickerContent` via `GhostDialogContent`) | `opacity: 0 -> 1`, `translate: 0 calc(var(--ghost-motion-translate) / 2) -> 0` (full-size)                                                                              | `opacity: 0; translate: 0 calc(var(--ghost-motion-translate) / 2)` over `--ghost-motion-exit-duration` + exit easing | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
-| `GhostDrawerContent` (`start`, `end`, `top`, `bottom` × `ltr` / `rtl`)       | `opacity: 0 -> 1`, edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-enter-*`                                                                              | `opacity: 0` + matching physical edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-exit-*` (see P6)     | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
-| `GhostDrawerContent` (proposed, see below)                                   | `opacity: 0 -> 1` over `--ghost-motion-enter-*`, edge `translate` over `--ghost-motion-spring-gentle` + its settle duration                                             | same as the row above                                                                                                | same as the row above                                                                                |
-| `GhostPopoverContent`, `GhostHoverCardContent`, `GhostCommandPaletteContent` | `opacity: 0 -> 1`, `scale: 0.98 -> 1` over `--ghost-motion-duration-fast` + enter easing                                                                                | `opacity: 0; scale: 0.98` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                   | `opacity: 0; scale: 1` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard`        |
-| `GhostPopoverContent` (proposed, see below)                                  | `opacity: 0 -> 1` over `--ghost-motion-duration-fast` + enter easing, `scale: var(--ghost-motion-scale) -> 1` over `--ghost-motion-spring-snappy` + its settle duration | same as the row above                                                                                                | same as the row above                                                                                |
+| `GhostDrawerContent` (`start`, `end`, `top`, `bottom` × `ltr` / `rtl`)       | `opacity: 0 -> 1` over `--ghost-motion-enter-*`, edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-spring-gentle` + its settle duration                    | `opacity: 0` + matching physical edge `translate` (`±100% 0` or `0 ±100%`) over `--ghost-motion-exit-*` (see P6)     | `opacity: 0; translate: none` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard` |
+| `GhostPopoverContent`                                                        | `opacity: 0 -> 1` over `--ghost-motion-duration-fast` + enter easing, `scale: var(--ghost-motion-scale) -> 1` over `--ghost-motion-spring-snappy` + its settle duration | `opacity: 0; scale: 0.98` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                   | `opacity: 0; scale: 1` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard`        |
+| `GhostHoverCardContent`, `GhostCommandPaletteContent`                        | `opacity: 0 -> 1`, `scale: 0.98 -> 1` over `--ghost-motion-duration-fast` + enter easing                                                                                | `opacity: 0; scale: 0.98` over `var(--ghost-motion-exit-duration) var(--ghost-motion-exit-easing)`                   | `opacity: 0; scale: 1` over `--ghost-motion-fade-duration` + `--ghost-motion-easing-standard`        |
 
-> **Amendment (proposed 2026-12-25, not implemented):** the two proposed rows
-> replace the entry of the row above them for that part only. Exits, reduced
-> motion, HoverCard and CommandPalette stay as they are. Until it ships, the
-> rows above them apply.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1092) by @zprue743,
+> implemented): the Drawer panel and the Popover surface arrive on springs. Exits,
+> reduced motion, HoverCard and CommandPalette did not change.
 
 All recipes keep zero hardcoded color, pixel, rem, or millisecond/second literals
 so `tests/integration/ghost-*-theme-css.test.ts` token checks continue to pass.
@@ -1040,11 +1039,11 @@ new approval.
 
 ## Exits for menus and lists (approved) {#menu-list-exits}
 
-> **Approved by @zprue743 on 2026-12-25, not implemented.** The text merged in
+> **Approved by @zprue743 on 2026-12-25. Implemented for DropdownMenu, ContextMenu,
+> Menubar and Submenu.** The text merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) is accepted as
-> written, with decisions [E1–E3](#menu-list-exit-decisions). Until it ships,
-> DropdownMenu, ContextMenu, Menubar, Submenu, Select and Combobox surfaces
-> disappear in the frame they close.
+> written, with decisions [E1–E3](#menu-list-exit-decisions). Until it
+> ships for Select and Combobox, their lists disappear in the frame they close.
 
 The first release left these hosts out (decision P2). Submenus have shipped
 since, so their exits can be specified. The rest of this specification already

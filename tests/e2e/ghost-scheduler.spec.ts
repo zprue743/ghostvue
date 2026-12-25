@@ -1241,6 +1241,54 @@ test.describe('GhostScheduler direct dragging @component:GhostScheduler', () => 
     expect(await pageScroll(page)).toEqual(scroll)
   })
 
+  for (const scroller of ['page', 'ancestor'] as const) {
+    test(`a wheel that scrolls the ${scroller} during a drag keeps the event under the pointer, and release requests the time there${scroller === 'page' ? ' @cross-browser' : ''}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { section, grid, requests } = await openReference(
+        page,
+        playgroundUrl,
+      )
+      // The whole day is laid out, so the timeline itself never scrolls.
+      await grid.evaluate((element) => {
+        element.style.blockSize = 'auto'
+        element.style.maxBlockSize = 'none'
+      })
+      if (scroller === 'ancestor') {
+        await section.evaluate((element) => {
+          element.style.blockSize = '400px'
+          element.style.overflowY = 'auto'
+        })
+      }
+      const workshop = row(grid, 'workshop')
+      await workshop.evaluate((element) => {
+        element.scrollIntoView({ block: 'center' })
+      })
+      const start = await pressAndDrag(page, workshop, HOUR)
+      await expect(workshop).toHaveAccessibleName(
+        'Workshop 10:00 AM to 11:00 AM, 1 hour',
+      )
+      const top = async () => (await grid.boundingBox())?.y ?? 0
+      const before = await top()
+      await page.mouse.wheel(0, 2 * HOUR)
+      await expect.poll(async () => before - (await top())).toBe(2 * HOUR)
+      await expect(workshop).toHaveAccessibleName(
+        'Workshop 12:00 PM to 1:00 PM, 1 hour',
+      )
+      const now = await grip(workshop)
+      expect(Math.abs(now.y - (start.y + HOUR))).toBeLessThanOrEqual(2)
+      await page.mouse.up()
+      await expect(requests).toHaveText([
+        listed(
+          'workshop',
+          '2027-06-08T12:00:00-05:00',
+          '2027-06-08T13:00:00-05:00',
+        ),
+      ])
+    })
+  }
+
   test('external updates during a drag: time change, title change, reorder and removal', async ({
     page,
     playgroundUrl,
