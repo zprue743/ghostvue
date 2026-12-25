@@ -4,6 +4,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  onMounted,
   ref,
   shallowRef,
 } from 'vue'
@@ -212,6 +213,27 @@ describe('GhostPortal', () => {
         expect(tray.childNodes).toHaveLength(0)
       },
     )
+
+    it('leaves nothing behind when it is removed before its first move', async () => {
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            const shown = ref(true)
+            onMounted(() => {
+              shown.value = false
+            })
+            return () =>
+              shown.value
+                ? h(GhostPortal, () => h('div', { 'data-order': 'gone' }))
+                : null
+          },
+        }),
+        { attachTo: document.body },
+      )
+      attached.push(wrapper)
+      await flushPromises()
+      expect(document.querySelector('[data-order]')).toBeNull()
+    })
 
     it('moves a portal to the end of the target each time it is enabled', async () => {
       const { innerDisabled } = mountNested('body')

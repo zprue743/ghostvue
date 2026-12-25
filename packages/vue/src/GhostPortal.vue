@@ -1,17 +1,24 @@
 <script setup lang="ts">
 import {
   computed,
+  getCurrentInstance,
   inject,
   onBeforeMount,
+  onBeforeUnmount,
   onMounted,
   provide,
+  queuePostFlushCb,
   shallowRef,
   watch,
   watchPostEffect,
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
-import { ghostPortalSettledKey, type GhostPortalTarget } from './ghost-portal'
+import {
+  ghostPortalRaiseKey,
+  ghostPortalSettledKey,
+  type GhostPortalTarget,
+} from './ghost-portal'
 
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
@@ -90,9 +97,35 @@ watch(
 // that is moving, until the portal around it has settled: every pending move
 // is in the DOM, or it is known to stay inline.
 const containerSettled = inject(ghostPortalSettledKey, { value: true })
-const canMove = computed(() => mounted.value && containerSettled.value)
+const allowed = computed(() => mounted.value && containerSettled.value)
+const released = shallowRef(false)
+const canMove = computed(() => allowed.value && released.value)
 const destination = computed(() =>
   props.disabled || !canMove.value ? null : resolvedTarget.value,
+)
+// The first move, and each move after the portal around this one, renders here
+// and not with the next flush, in setup order (the `id`), so a backdrop lands
+// before its dialog. A flush gives no such order: when the app changes state in
+// its own mounted hook, Vue updates some portals early, from their parent, and
+// the rest later.
+let instance = getCurrentInstance()
+// A release can still be queued, and would render the slot into the target.
+onBeforeUnmount(() => {
+  instance = null
+})
+const release = Object.assign(
+  () => {
+    released.value = allowed.value
+    if (destination.value) instance?.update()
+  },
+  { id: instance?.uid ?? 0 },
+)
+watch(
+  allowed,
+  () => {
+    queuePostFlushCb(release)
+  },
+  { flush: 'sync' },
 )
 const placedIn = shallowRef<Element | null>(null)
 // Post flush, so the move is in the DOM. The nested portals it releases still
@@ -105,6 +138,21 @@ provide(
   computed(() => canMove.value && placedIn.value === destination.value),
 )
 
+// A new key makes a new Teleport, which reserves its place at the end of the
+// target. Only called while the slot is empty, so nothing is remounted.
+const place = shallowRef(0)
+const raiser = inject(ghostPortalRaiseKey, undefined)
+if (raiser) {
+  raiser.raise = () => {
+    if (destination.value) {
+      place.value += 1
+      instance?.update()
+    }
+  }
+}
+// The portals in the slot are not the caller's to raise.
+provide(ghostPortalRaiseKey, undefined)
+
 // A selector while disabled, the resolved element while enabled: never the
 // same value for both, so Teleport sees a target change on every enable and
 // appends to the end of the target. With an unchanged target it would reuse
@@ -116,7 +164,12 @@ const teleportTarget = computed(
 </script>
 
 <template>
-  <Teleport :to="teleportTarget" :disabled="!destination" :defer="defer">
+  <Teleport
+    :key="place"
+    :to="teleportTarget"
+    :disabled="!destination"
+    :defer="defer"
+  >
     <slot />
   </Teleport>
 </template>

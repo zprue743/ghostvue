@@ -45,7 +45,8 @@ the HTML `inert` attribute to background siblings through `useInertOthers`:
 - **Ref-counted per element:** a module-level `WeakMap<Element, number>` tracks
   only `inert` attributes added by `useInertOthers`. Elements that were already
   `inert` before activation are never adopted or cleared. Nested modals keep
-  shared background subtrees `inert` until the final modal closes.
+  shared background subtrees `inert` until the final modal closes. A modal
+  never makes one above it `inert`, also when both open in the same update.
 - **No `MutationObserver` on late nodes:** nodes appended to `document.body`
   after activation (such as a portaled `GhostPopover` opened from inside the
   modal) are left untouched so child overlays remain interactive.
