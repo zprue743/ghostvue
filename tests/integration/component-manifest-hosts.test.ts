@@ -50,7 +50,7 @@ const render =
   () =>
     content()
 
-/** Parts that no example renders, or only after a delay. */
+/** Parts that no example renders, renders in every place, or only after a delay. */
 const partMounts: Record<string, Component> = {
   'combobox trigger': render(() =>
     h(GhostCombobox, null, () => h(GhostComboboxTrigger)),
@@ -70,6 +70,7 @@ const partMounts: Record<string, Component> = {
   'hover card content': render(() =>
     h(GhostHoverCard, { defaultOpen: true }, () => h(GhostHoverCardContent)),
   ),
+  'tag outside a group': render(() => h(themed.GhostTag)),
   'tooltip content': render(() =>
     h(GhostTooltip, { defaultOpen: true }, () => h(GhostTooltipContent)),
   ),

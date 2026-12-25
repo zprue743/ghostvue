@@ -20,6 +20,7 @@ import {
   niceStep,
   observationAt,
   placeDirectLabels,
+  pointRatios,
   readGeometry,
   repairTabStop,
   resolveLineChartMessages,
@@ -298,19 +299,142 @@ describe('xTickIndices', () => {
       pointCount: 52,
       domain: [0, 15],
     })
-    const wideTicks = xTickIndices(52, wide.step, 56)
-    const narrowTicks = xTickIndices(52, narrow.step, 56)
+    const wideTicks = xTickIndices(wide, 52, 56)
+    const narrowTicks = xTickIndices(narrow, 52, 56)
     expect(wideTicks[0]).toBe(0)
     expect(narrowTicks[0]).toBe(0)
     expect(narrowTicks.length).toBeLessThan(wideTicks.length)
     // Labels are at least the minimum spacing apart.
-    expect((wideTicks[1] ?? 0) * wide.step).toBeGreaterThanOrEqual(56)
-    expect((narrowTicks[1] ?? 0) * narrow.step).toBeGreaterThanOrEqual(56)
+    for (const [frame, ticks] of [
+      [wide, wideTicks],
+      [narrow, narrowTicks],
+    ] as const) {
+      expect(frame.x(ticks[1] ?? 0) - frame.x(0)).toBeGreaterThanOrEqual(56)
+    }
+  })
+
+  it('draws every k-th label when the spacing fits exactly', () => {
+    // 0.1 steps add up to noise such as 0.30000000000000004.
+    const x = (index: number) => index * 0.1
+    expect(xTickIndices({ x }, 10, 0.3)).toEqual([0, 3, 6, 9])
   })
 
   it('handles one and zero points', () => {
-    expect(xTickIndices(1, 0, 56)).toEqual([0])
-    expect(xTickIndices(0, 0, 56)).toEqual([])
+    const { frame } = fixtureFrame(960, 320, 1)
+    expect(xTickIndices(frame, 1, 56)).toEqual([0])
+    expect(xTickIndices(frame, 0, 56)).toEqual([])
+  })
+})
+
+describe('points at irregular positions', () => {
+  // Days of a month: two readings close together, then a long pause.
+  const days = [1, 2, 10, 11, 31]
+  const irregular = (dir: 'ltr' | 'rtl', width = 400) =>
+    createFrame({
+      width,
+      height: 200,
+      geometry: DEFAULT_GEOMETRY,
+      dir,
+      directLabels: false,
+      pointCount: days.length,
+      ratios: pointRatios(days, (day) => day).ratios,
+      domain: [0, 10],
+    })
+
+  it('makes distance on the axis proportional to position', () => {
+    // The same instants as days, and as milliseconds far from zero.
+    const start = Date.UTC(2027, 0, 1)
+    for (const position of [
+      (day: number) => day,
+      (day: number) => start + day * 86_400_000,
+      (day: number) => day - 100,
+    ]) {
+      expect(pointRatios(days, position)).toEqual({
+        ratios: [0, 1 / 30, 9 / 30, 10 / 30, 1],
+      })
+    }
+    const frame = irregular('ltr')
+    const pixelsPerDay = (frame.x(4) - frame.x(0)) / 30
+    days.forEach((day, i) => {
+      expect(frame.x(i) - frame.x(0)).toBeCloseTo((day - 1) * pixelsPerDay)
+    })
+    // The ends sit where evenly spaced points have them.
+    expect(frame.x(0)).toBe(frame.region.left + 12)
+    expect(frame.x(4)).toBe(frame.region.left + frame.region.width - 12)
+  })
+
+  it('names the first point that does not grow or is not finite', () => {
+    const invalid = (values: readonly number[]) =>
+      pointRatios(
+        values.map((value, i) => ({ value, i })),
+        (point) => point.value,
+      ).invalid?.i
+    expect(invalid([1, 2, 2, 1])).toBe(2)
+    expect(invalid([1, 3, 2])).toBe(2)
+    expect(invalid([1, NaN, 3])).toBe(1)
+    expect(invalid([NaN])).toBe(0)
+    expect(invalid([-Infinity, 1])).toBe(0)
+    expect(invalid([1, Infinity])).toBe(1)
+    // Finite, but the distance between them is not.
+    expect(invalid([-Number.MAX_VALUE, Number.MAX_VALUE])).toBe(1)
+    expect(invalid([])).toBeUndefined()
+    expect(invalid([5])).toBeUndefined()
+  })
+
+  it('finds the nearest point by distance, in both directions', () => {
+    for (const dir of ['ltr', 'rtl'] as const) {
+      const frame = irregular(dir)
+      const forward = dir === 'rtl' ? -1 : 1
+      days.forEach((_, i) => {
+        expect(frame.nearestPoint(frame.x(i))).toBe(i)
+      })
+      const middle = (frame.x(3) + frame.x(4)) / 2
+      expect(frame.nearestPoint(middle - forward)).toBe(3)
+      expect(frame.nearestPoint(middle + forward)).toBe(4)
+      expect(frame.nearestPoint(-1000)).toBe(dir === 'rtl' ? 4 : 0)
+      expect(frame.nearestPoint(1000)).toBe(dir === 'rtl' ? 0 : 4)
+    }
+  })
+
+  it('gives a missing value the room halfway to its neighbors', () => {
+    const ltr = irregular('ltr')
+    const { left, width } = ltr.column(3)
+    // Day 10 is 10 pixels before day 11, so the 24 pixel minimum applies there.
+    expect(left).toBeCloseTo(ltr.x(3) - 12)
+    expect(left + width).toBeCloseTo((ltr.x(3) + ltr.x(4)) / 2)
+    const rtl = irregular('rtl')
+    const mirrored = rtl.column(3)
+    expect(mirrored.left).toBeCloseTo((rtl.x(3) + rtl.x(4)) / 2)
+    expect(mirrored.left + mirrored.width).toBeCloseTo(rtl.x(3) + 12)
+    // No neighbor on one side: the column ends at the edge of the plot.
+    expect(ltr.column(0).left).toBeCloseTo(ltr.region.left)
+    const last = ltr.column(4)
+    expect(last.left + last.width).toBeCloseTo(
+      ltr.region.left + ltr.region.width,
+    )
+  })
+
+  it('skips labels that are too close to the last one drawn', () => {
+    expect(xTickIndices(irregular('ltr'), days.length, 56)).toEqual([0, 2, 4])
+    expect(xTickIndices(irregular('rtl'), days.length, 56)).toEqual([0, 2, 4])
+    expect(xTickIndices(irregular('ltr', 1200), days.length, 56)).toEqual([
+      0, 2, 4,
+    ])
+  })
+
+  it('centers a single point', () => {
+    const frame = createFrame({
+      width: 400,
+      height: 200,
+      geometry: DEFAULT_GEOMETRY,
+      dir: 'ltr',
+      directLabels: false,
+      pointCount: 1,
+      ratios: pointRatios([7], (day) => day).ratios,
+      domain: [0, 10],
+    })
+    expect(frame.x(0)).toBe(frame.region.left + frame.region.width / 2)
+    expect(frame.nearestPoint(0)).toBe(0)
   })
 })
 
@@ -595,8 +719,9 @@ describe('press resolution', () => {
 
   it('lets a second tap 3 pixels off at 5-pixel spacing land on the focused value', () => {
     const { frame, centers } = fixtureFrame(375)
-    expect(frame.step).toBeGreaterThan(4)
-    expect(frame.step).toBeLessThan(7)
+    const step = frame.x(1) - frame.x(0)
+    expect(step).toBeGreaterThan(4)
+    expect(step).toBeLessThan(7)
     const focused = { seriesIndex: 0, pointIndex: 3 }
     const center = centers[0]?.[3]
     if (!center) throw new Error('missing marker')

@@ -1,5 +1,6 @@
 import {
   computed,
+  shallowRef,
   toValue,
   watch,
   type ComputedRef,
@@ -257,13 +258,15 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       : [low, Math.max(snapped, low)]
   }
 
+  // False until mount, so server markup in a disabled fieldset hydrates.
+  const inDisabledFieldset = shallowRef(false)
+
   /**
-   * Also true inside `<fieldset disabled>`, except in its first `<legend>`. The
+   * True inside `<fieldset disabled>`, except in its first `<legend>`. The
    * thumbs are not form controls, so the browser does not disable them, and the
    * slot may hold other form controls, so no input speaks for the slider.
    */
-  function ignoresInput(): boolean {
-    if (isDisabled.value) return true
+  function isFieldsetDisabled(): boolean {
     const root = toValue(options.root)
     let fieldset = root?.closest('fieldset[disabled]')
     while (fieldset) {
@@ -272,6 +275,12 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
     }
     return false
+  }
+
+  /** Reads the fieldsets again: a slider can move into one unobserved. */
+  function ignoresInput(): boolean {
+    inDisabledFieldset.value = isFieldsetDisabled()
+    return isDisabled.value || inDisabledFieldset.value
   }
 
   function setThumbValue(index: 0 | 1, rawNext: number): void {
@@ -287,7 +296,11 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   // The root has no `dir` prop: a `dir` attribute falls through to the element.
-  const { dir, read: readDirection } = useTextDirection(options.root)
+  const { dir, read: readDirection } = useTextDirection(
+    options.root,
+    undefined,
+    { attribute: 'disabled', read: ignoresInput },
+  )
 
   function movementForKey(key: string): number | 'min' | 'max' | undefined {
     const horizontal = orientation.value === 'horizontal'
@@ -461,10 +474,19 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       captureTarget ??
       (fromEvent instanceof HTMLElement ? fromEvent : undefined)
     if (!target) return
+    // Blocks the implicit focus too, so focus moves by hand below.
     event.preventDefault()
     if (typeof target.setPointerCapture === 'function') {
       target.setPointerCapture(event.pointerId)
     }
+
+    focusThumb(index)
+    // Thumbs that share a value: the first other value the pointer reaches picks
+    // the one that can go there. Until then nothing moves.
+    let stacked =
+      isRange.value && thumbValueAt(0) === thumbValueAt(1)
+        ? thumbValueAt(0)
+        : undefined
 
     // A controlled value stays the same until the parent's update renders, and
     // for good when the parent declines it. Comparing with the last request
@@ -472,7 +494,14 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     let requested: GhostSliderValue | undefined
     const moveTo = ({ clientX, clientY }: PointerEvent): void => {
       if (ignoresInput()) return
-      const next = valueWithThumb(index, positionFromPointer(clientX, clientY))
+      const position = positionFromPointer(clientX, clientY)
+      if (stacked !== undefined) {
+        if (position === stacked) return
+        index = position > stacked ? 1 : 0
+        stacked = undefined
+        focusThumb(index)
+      }
+      const next = valueWithThumb(index, position)
       if (requested !== undefined && valuesEqual(requested, next)) return
       requested = next
       value.value = next
@@ -511,8 +540,6 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     } else {
       setThumbValue(index, next)
     }
-    // preventDefault on the drag target blocks implicit focus; move focus manually.
-    focusThumb(index)
   }
 
   const rootProps = computed((): GhostSliderRootProps => ({
@@ -537,6 +564,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
 
   const thumbProps = computed((): GhostSliderThumbProps[] => {
     const count = isRange.value ? 2 : 1
+    const thumbsDisabled = isDisabled.value || inDisabledFieldset.value
     const items: GhostSliderThumbProps[] = []
     for (let index = 0; index < count; index += 1) {
       const thumbIndex = index as 0 | 1
@@ -568,7 +596,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
         'data-part': 'thumb',
         'data-thumb-index': thumbIndex === 0 ? '0' : '1',
         role: 'slider',
-        tabindex: isDisabled.value ? -1 : 0,
+        tabindex: thumbsDisabled ? -1 : 0,
         'aria-valuemin': String(aria.min),
         'aria-valuemax': String(aria.max),
         'aria-valuenow': String(thumbValueAt(thumbIndex)),
@@ -576,7 +604,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
         // Name and value text are separate: valuetext never substitutes for a name.
         'aria-labelledby': thumbLabelledBy,
         'aria-label': thumbLabelledBy == null ? thumbAccessibleName : undefined,
-        'aria-disabled': isDisabled.value ? 'true' : undefined,
+        'aria-disabled': thumbsDisabled ? 'true' : undefined,
         'aria-orientation':
           orientation.value === 'vertical' ? 'vertical' : undefined,
         style: thumbStyle(thumbIndex),

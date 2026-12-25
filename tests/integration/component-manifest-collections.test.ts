@@ -108,40 +108,44 @@ describe('component manifest collection schema', () => {
     expect(() => ajv.compile(schema)).not.toThrow()
   })
 
-  it('rejects envelopes with unknown keys, extra packages, or invalid components', async () => {
-    const validate = await createCollectionValidator(repositoryRoot)
-    const { collection } = await buildPackageCollection(repositoryRoot, {
-      directory: 'vue',
-      name: '@ghostvue/vue',
-    })
-    expect(validate(collection, 'vue')).toEqual([])
+  it(
+    'rejects envelopes with unknown keys, extra packages, or invalid components',
+    async () => {
+      const validate = await createCollectionValidator(repositoryRoot)
+      const { collection } = await buildPackageCollection(repositoryRoot, {
+        directory: 'vue',
+        name: '@ghostvue/vue',
+      })
+      expect(validate(collection, 'vue')).toEqual([])
 
-    expect(
-      validate({ ...collection, extra: true }, 'unknown key'),
-    ).toHaveLength(1)
-    expect(
-      validate(
-        {
-          ...collection,
-          packages: [
-            ...collection.packages,
-            { name: '@ghostvue/themes', version: '0.0.0' },
-          ],
-        },
-        'package scope with two packages',
-      ),
-    ).toHaveLength(1)
-    const [first, ...rest] = collection.components
-    expect(
-      validate(
-        {
-          ...collection,
-          components: [{ ...first, unexpectedField: 1 }, ...rest],
-        },
-        'invalid component',
-      ),
-    ).toHaveLength(1)
-  })
+      expect(
+        validate({ ...collection, extra: true }, 'unknown key'),
+      ).toHaveLength(1)
+      expect(
+        validate(
+          {
+            ...collection,
+            packages: [
+              ...collection.packages,
+              { name: '@ghostvue/themes', version: '0.0.0' },
+            ],
+          },
+          'package scope with two packages',
+        ),
+      ).toHaveLength(1)
+      const [first, ...rest] = collection.components
+      expect(
+        validate(
+          {
+            ...collection,
+            components: [{ ...first, unexpectedField: 1 }, ...rest],
+          },
+          'invalid component',
+        ),
+      ).toHaveLength(1)
+    },
+    ENTRY_READ_TIMEOUT,
+  )
 })
 
 describe('per-package manifest collections', () => {

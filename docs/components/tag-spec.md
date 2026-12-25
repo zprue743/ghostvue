@@ -10,7 +10,10 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-tag.manifest.json
+  - packages/vue/manifests/ghost-tag-group.manifest.json
+  - packages/themes/manifests/ghost-tag.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,7 +46,8 @@ unresolvedQuestions: []
 
 # GhostTag specification
 
-**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet.
+**Status:** Approved for 0.9.0 on 2026-12-25 and implemented. The manual
+screen reader checks are open.
 
 **Related:** [GhostBadge](/specs/badge), [GhostTagsInput](/specs/tags-input),
 [GhostToggleGroup](/specs/toggle-group) and [GhostLink](/specs/link).

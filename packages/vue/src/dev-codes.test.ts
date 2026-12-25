@@ -224,6 +224,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST116'
       | 'GHOST117'
       | 'GHOST118'
+      | 'GHOST119'
       // Reserved range GHOST122–GHOST122: GhostTabs
       | 'GHOST122'
       // Reserved range GHOST123–GHOST123: GhostPortal
@@ -249,6 +250,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST161'
       // Reserved range GHOST162–GHOST166: GhostDataGrid
       // Reserved range GHOST170–GHOST179: Form and date components
+      // Reserved range GHOST190–GHOST209: Choice and editing components
+      | 'GHOST190'
     >()
   })
 
