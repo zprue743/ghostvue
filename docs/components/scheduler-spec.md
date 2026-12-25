@@ -71,7 +71,7 @@ unresolvedQuestions: []
 > [Dragging](#scheduler-dragging). Until it ships, only the timeline's own
 > scroll is followed.
 
-> **Additions (proposed 2026-12-25, not implemented):** changing an event's length,
+> **Additions (approved 2026-12-25, not implemented):** changing an event's length,
 > drawing a new event, shaded times, scrolling to a time and an uncontrolled
 > selection. See [0.9.0 additions](#scheduler-additions).
 
@@ -3297,12 +3297,16 @@ The implementation PR adds:
   are not provided. The manifest's prop descriptions and the generated API
   tables are regenerated.
 
-## 0.9.0 additions (proposed) {#scheduler-additions}
+## 0.9.0 additions (approved) {#scheduler-additions}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
-> approved, the [non-goals](#non-goals), types, props and decisions above stand
-> as written. In particular, every reschedule keeps its duration today.
+> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
+> review, is accepted as written, with decisions S17 to S22. Where it differs from the
+> [non-goals](#non-goals), types, props and decisions above, this section applies.
+> The text above changes with the build of each addition. This is design approval
+> only and not merge approval of any implementation. Until `resizable`
+> ships, every reschedule keeps its duration.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
 scheduler with full calendar products. This section answers each gap. It adds what
@@ -3377,8 +3381,8 @@ export interface SchedulerExposed {
 | `shadedIntervals`       | `readonly SchedulerShadedInterval[]`      | `[]`        | Spans drawn behind the events and listed as text.                                                                                            |
 | `defaultSelectedEvents` | `readonly SchedulerEventId[]`             | `undefined` | Turns selection on without `selectedEvents`, and sets the first selection.                                                                   |
 
-`SchedulerRequest`, `SchedulerOutcome` and `requestReschedule` keep their types. On
-approval, the comment "`proposed` always has the same elapsed duration as
+`SchedulerRequest`, `SchedulerOutcome` and `requestReschedule` keep their types. With
+its build, the comment "`proposed` always has the same elapsed duration as
 `original`" gets "unless `resizable` allows this event to change it".
 
 ### Small additions {#scheduler-additions-small}
@@ -3565,9 +3569,9 @@ None is recorded.
   package total must go up by the same amount, because it has almost no room.
 - **Build order.** `defaultSelectedEvents` and `scrollToTime`, then `shadedIntervals`,
   then `resizable`, then `startCreate`. The last two share the drag code and wait for the
-  proposed page scrolling amendment to [Dragging](#scheduler-dragging), so that it is
+  approved page scrolling amendment to [Dragging](#scheduler-dragging), so that it is
   written once.
-- **On approval, these change above.** The [non-goals](#non-goals) on changing duration and
+- **The builds change these above.** The [non-goals](#non-goals) on changing duration and
   on new range-selection gestures are narrowed to what is left out here: deleting and
   copying, and selecting a span by keyboard on the axis. In
   [Requests](#scheduler-requests), a request is made when the start **or the end** differs,
