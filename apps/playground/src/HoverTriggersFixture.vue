@@ -9,6 +9,7 @@ import {
   GhostHoverCard,
   GhostHoverCardContent,
   GhostHoverCardTrigger,
+  GhostLink,
   GhostTooltip,
   GhostTooltipContent,
   GhostTooltipTrigger,
@@ -84,6 +85,40 @@ import {
         :offset="8"
       >
         Shown from a link that keeps the page.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+
+    <!-- A component that renders the link, as `RouterLink` does. -->
+    <GhostHoverCard>
+      <GhostHoverCardTrigger
+        :as="GhostLink"
+        href="?visited=component"
+        @click.prevent
+      >
+        Component preview
+      </GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-component-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown from a link component.
+      </GhostHoverCardContent>
+    </GhostHoverCard>
+
+    <!-- A delay shorter than a tap, which would open while the finger is down. -->
+    <GhostHoverCard :open-delay="50">
+      <GhostHoverCardTrigger as="a" href="?visited=quick" @click.prevent>
+        Quick preview
+      </GhostHoverCardTrigger>
+      <GhostHoverCardContent
+        class="hover-trigger-surface"
+        data-testid="touch-quick-content"
+        placement="right"
+        :offset="8"
+      >
+        Shown almost at once.
       </GhostHoverCardContent>
     </GhostHoverCard>
   </section>

@@ -11,3 +11,12 @@
 export function isNativeLinkHost(as: unknown, href: unknown): boolean {
   return as === 'a' && href !== undefined && href !== null
 }
+
+/**
+ * Whether a hover trigger's rendered host is a link. Unlike `isNativeLinkHost`
+ * this also finds the link that a component host such as `RouterLink` renders,
+ * so it needs the element and only works in the browser.
+ */
+export function isRenderedLink(element: HTMLElement | null): boolean {
+  return element?.matches('a[href]') === true
+}

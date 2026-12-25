@@ -1084,3 +1084,159 @@ describe('GhostHoverCard', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
   })
 })
+
+describe('GhostHoverCardTrigger and taps', () => {
+  const LinkComponent = defineComponent({
+    setup(_, { slots }) {
+      return () => h('a', { href: '#component' }, slots['default']?.())
+    },
+  })
+
+  function mountTrigger(props: Record<string, unknown>): HTMLElement {
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostHoverCard,
+              { openDelay: 100, closeDelay: 50 },
+              {
+                default: () => [
+                  h(
+                    GhostHoverCardTrigger,
+                    { id: 'hc-tap-trigger', ...props },
+                    () => 'Anchor',
+                  ),
+                  h(GhostHoverCardContent, { id: 'hc-tap-content' }),
+                ],
+              },
+            )
+        },
+      }),
+    )
+    const element = document.getElementById('hc-tap-trigger')
+    if (!element) throw new Error('missing trigger')
+    return element
+  }
+
+  function pointer(type: string, target: Element, pointerType: string): void {
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: type === 'pointerdown', pointerType }),
+    )
+  }
+
+  /** The events of a press that touches down for `duration`, then focuses. */
+  function tap(target: HTMLElement, pointerType: string, duration = 0): void {
+    pointer('pointerenter', target, pointerType)
+    pointer('pointerdown', target, pointerType)
+    vi.advanceTimersByTime(duration)
+    pointer('pointerleave', target, pointerType)
+    focusFrom(target, false)
+  }
+
+  /** jsdom has no input modality, so say whether the focus is visible. */
+  function focusFrom(target: HTMLElement, visible: boolean): void {
+    const matches = Element.prototype.matches.bind(target)
+    vi.spyOn(target, 'matches').mockImplementation((selector) =>
+      selector === ':focus-visible' ? visible : matches(selector),
+    )
+    target.focus()
+    expect(document.activeElement).toBe(target)
+  }
+
+  async function isOpenAfter(ms: number): Promise<boolean> {
+    vi.advanceTimersByTime(ms)
+    await flushPromises()
+    return (
+      document
+        .getElementById('hc-tap-trigger')
+        ?.getAttribute('aria-expanded') === 'true'
+    )
+  }
+
+  const hosts = [
+    { host: 'a link', props: { as: 'a', href: '#link' } },
+    { host: 'a component that renders a link', props: { as: LinkComponent } },
+    {
+      host: 'a shared link',
+      props: { as: 'a', href: '#link', triggerValue: 'one' },
+    },
+  ]
+
+  for (const { host, props } of hosts) {
+    it.each(['touch', 'pen'])(
+      `keeps the card closed after a %s tap on ${host}`,
+      async (pointerType) => {
+        tap(mountTrigger(props), pointerType)
+        expect(await isOpenAfter(1000)).toBe(false)
+      },
+    )
+
+    it(`does not count a finger that rests on ${host} as hover`, async () => {
+      const trigger = mountTrigger(props)
+      pointer('pointerenter', trigger, 'touch')
+      expect(await isOpenAfter(1000)).toBe(false)
+    })
+
+    it(`opens for keyboard focus after a tap on ${host}`, async () => {
+      const trigger = mountTrigger(props)
+      tap(trigger, 'touch')
+      trigger.blur()
+      focusFrom(trigger, true)
+      expect(await isOpenAfter(100)).toBe(true)
+    })
+
+    it(`follows a mouse over ${host} that a tap left focused`, async () => {
+      const trigger = mountTrigger(props)
+      tap(trigger, 'touch')
+      pointer('pointerenter', trigger, 'mouse')
+      expect(await isOpenAfter(100)).toBe(true)
+      pointer('pointerleave', trigger, 'mouse')
+      expect(await isOpenAfter(50)).toBe(false)
+    })
+  }
+
+  it('still opens a link that had keyboard focus before the tap', async () => {
+    const trigger = mountTrigger({ as: 'a', href: '#link' })
+    focusFrom(trigger, true)
+    tap(trigger, 'touch')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it('opens for a pen that hovers a link', async () => {
+    pointer('pointerenter', mountTrigger({ as: 'a', href: '#link' }), 'pen')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it('opens for the focus of a mouse click on a link', async () => {
+    const trigger = mountTrigger({ as: 'a', href: '#link' })
+    tap(trigger, 'touch')
+    trigger.blur()
+    tap(trigger, 'mouse')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it.each([
+    { host: 'a button', props: {} },
+    { host: 'an a without an href', props: { as: 'a' } },
+  ])('opens after a tap on $host', async ({ props }) => {
+    tap(mountTrigger(props), 'touch')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it('still calls consumer listeners for a tap on a link', () => {
+    const calls: string[] = []
+    const listener = (event: Event) => calls.push(event.type)
+    tap(
+      mountTrigger({
+        as: 'a',
+        href: '#link',
+        onPointerenter: listener,
+        onPointerdown: listener,
+        onFocusin: listener,
+      }),
+      'touch',
+    )
+    expect(calls).toEqual(['pointerenter', 'pointerdown', 'focusin'])
+  })
+})
