@@ -61,28 +61,29 @@ keyboard behavior).
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                  | Hook                                | Description                                                                                                                          |
-| -------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostMenubar`             | `data-part="root"`                  | Horizontal container for top-level menu triggers.                                                                                    |
-| `GhostMenubarCheckboxItem` | `data-part="checkbox-item"`         | The menubar menu item element with role=menuitemcheckbox.                                                                            |
-| `GhostMenubarCheckboxItem` | `data-state="checked"`              | The item is checked.                                                                                                                 |
-| `GhostMenubarCheckboxItem` | `data-state="unchecked"`            | The item is not checked.                                                                                                             |
-| `GhostMenubarCheckboxItem` | `data-disabled` (presence)          | Present while the item is disabled, independent of the checked data-state.                                                           |
-| `GhostMenubarContent`      | `data-part="content"`               | The role=menu surface. It renders only while its menu is open.                                                                       |
-| `GhostMenubarContent`      | `data-state="open"`                 | Always set while the content is rendered; the content unmounts when the menu closes.                                                 |
-| `GhostMenubarContent`      | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then. |
-| `GhostMenubarContent`      | `--ghost-menu-available-height`     | Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it.     |
-| `GhostMenubarItem`         | `data-part="item"`                  | The menubar menu item element with role=menuitem.                                                                                    |
-| `GhostMenubarItem`         | `data-disabled` (presence)          | Present while the item is disabled; absent otherwise.                                                                                |
-| `GhostMenubarLabel`        | `data-part="label"`                 | Non-focusable heading for a section of the menu.                                                                                     |
-| `GhostMenubarRadioGroup`   | `data-part="radio-group"`           | The role=group element around radio items that share one value.                                                                      |
-| `GhostMenubarRadioItem`    | `data-part="radio-item"`            | The menubar menu item element with role=menuitemradio.                                                                               |
-| `GhostMenubarRadioItem`    | `data-state="checked"`              | The item is the selected value of its radio group. data-state is absent otherwise.                                                   |
-| `GhostMenubarRadioItem`    | `data-disabled` (presence)          | Present while the item or its radio group is disabled, independent of the checked data-state.                                        |
-| `GhostMenubarSeparator`    | `data-part="separator"`             | Line between sections of the menu; role=separator, or role=none when decorative.                                                     |
-| `GhostMenubarTrigger`      | `data-part="trigger"`               | Top-level menubar button that opens its menu; aria-expanded mirrors the open state.                                                  |
-| `GhostMenubarTrigger`      | `data-state="open"`                 | The menu is open.                                                                                                                    |
-| `GhostMenubarTrigger`      | `data-state="closed"`               | The menu is closed.                                                                                                                  |
+| Component                  | Hook                                | Description                                                                                                                                              |
+| -------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GhostMenubar`             | `data-part="root"`                  | Horizontal container for top-level menu triggers.                                                                                                        |
+| `GhostMenubarCheckboxItem` | `data-part="checkbox-item"`         | The menubar menu item element with role=menuitemcheckbox.                                                                                                |
+| `GhostMenubarCheckboxItem` | `data-state="checked"`              | The item is checked.                                                                                                                                     |
+| `GhostMenubarCheckboxItem` | `data-state="unchecked"`            | The item is not checked.                                                                                                                                 |
+| `GhostMenubarCheckboxItem` | `data-disabled` (presence)          | Present while the item is disabled, independent of the checked data-state.                                                                               |
+| `GhostMenubarContent`      | `data-part="content"`               | The role=menu surface. It renders while its menu is open and during its exit motion.                                                                     |
+| `GhostMenubarContent`      | `data-state="open"`                 | Set while the menu is open.                                                                                                                              |
+| `GhostMenubarContent`      | `data-state="closed"`               | Set while the menu plays its own CSS exit motion after closing. The menu is then inert and ignores the pointer. Without exit motion it unmounts at once. |
+| `GhostMenubarContent`      | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then.                     |
+| `GhostMenubarContent`      | `--ghost-menu-available-height`     | Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it.                         |
+| `GhostMenubarItem`         | `data-part="item"`                  | The menubar menu item element with role=menuitem.                                                                                                        |
+| `GhostMenubarItem`         | `data-disabled` (presence)          | Present while the item is disabled; absent otherwise.                                                                                                    |
+| `GhostMenubarLabel`        | `data-part="label"`                 | Non-focusable heading for a section of the menu.                                                                                                         |
+| `GhostMenubarRadioGroup`   | `data-part="radio-group"`           | The role=group element around radio items that share one value.                                                                                          |
+| `GhostMenubarRadioItem`    | `data-part="radio-item"`            | The menubar menu item element with role=menuitemradio.                                                                                                   |
+| `GhostMenubarRadioItem`    | `data-state="checked"`              | The item is the selected value of its radio group. data-state is absent otherwise.                                                                       |
+| `GhostMenubarRadioItem`    | `data-disabled` (presence)          | Present while the item or its radio group is disabled, independent of the checked data-state.                                                            |
+| `GhostMenubarSeparator`    | `data-part="separator"`             | Line between sections of the menu; role=separator, or role=none when decorative.                                                                         |
+| `GhostMenubarTrigger`      | `data-part="trigger"`               | Top-level menubar button that opens its menu; aria-expanded mirrors the open state.                                                                      |
+| `GhostMenubarTrigger`      | `data-state="open"`                 | The menu is open.                                                                                                                                        |
+| `GhostMenubarTrigger`      | `data-state="closed"`               | The menu is closed.                                                                                                                                      |
 
 The components on this page also set `[aria-expanded]`, `[aria-checked]`; you can select on them too.
 
