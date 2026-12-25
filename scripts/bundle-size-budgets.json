@@ -359,5 +359,8 @@
   "@ghostvue/themes/recipes/navigation-shell.css": 1000,
   "@ghostvue/vue:GhostNavigationShellContent": 700,
   "@ghostvue/vue:GhostNavigationShellPanel": 10400,
-  "@ghostvue/vue:GhostNavigationShellTrigger": 1800
+  "@ghostvue/vue:GhostNavigationShellTrigger": 1800,
+  "@ghostvue/vue:GhostIcon": 800,
+  "@ghostvue/themes:GhostIcon": 41300,
+  "@ghostvue/themes/recipes/icon.css": 200
 }

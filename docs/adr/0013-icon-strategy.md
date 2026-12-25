@@ -148,3 +148,22 @@ themed CSS behave exactly as before. No dependency, export, token, or package is
 added, so there is no release, SSR, or browser impact. Accessibility guidance is
 clarified, not changed: the rules restate what the Button and Link specs and
 examples already require.
+
+## Amendment (2026-12-24): a component for consumer-supplied icons
+
+`GhostIcon` ([specification](/specs/icon)) draws artwork that the app passes as
+path data or slot content. The decision above stands, and the component stays
+inside it:
+
+- It ships no artwork, so rule 1 holds.
+- It has no icon names, registry, provider or icon-library dependency, so rule 4
+  holds. The rejected icon name props stay rejected. An app that wants names
+  keeps its own map from names to path data.
+- It applies rule 5 for the consumer: the icon is hidden from assistive
+  technology until it is given a name.
+- It is sized by `--ghost-action-icon-size` and paints with `currentColor`, so
+  rule 3 holds without a new token.
+
+The component is optional. Plain `svg` content with `data-part="icon"` keeps
+working. Where the consequences say that an app must wrap a repeated icon in its
+own component, `GhostIcon` can now be that component or the base for it.

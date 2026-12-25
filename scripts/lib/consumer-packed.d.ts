@@ -183,6 +183,7 @@ export interface MountObservation {
   popoverTab?: PopoverTabObservation
   navigationShell?: NavigationShellObservation
   diff?: DiffObservation
+  icons?: IconsObservation
   barChart?: BarChartObservation
   linkTriggers?: LinkTriggersObservation
   dropzoneClicks?: DropzoneClicksObservation
@@ -309,6 +310,17 @@ export interface DiffObservation {
   changes?: string[]
   gaps?: number | null
   action?: string | null
+}
+
+export interface IconsObservation {
+  path?: {
+    themed?: boolean
+    tag?: string | null
+    paths?: number | null
+    strokeWidth?: string | null
+    hidden?: string | null
+  }
+  slot?: { tag?: string | null; role?: string | null; hidden?: string | null }
 }
 
 export interface BarChartObservation {

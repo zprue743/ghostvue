@@ -10,12 +10,15 @@
  * - A headless GhostBarChart with a missing value and drill-down.
  * - GhostHoverCard and GhostTooltip triggers rendered as links, which keep
  *   the native link role.
+ * - A themed GhostIcon drawn from path data, and a headless one with a name
+ *   around the app's own SVG.
  * - Two GhostFileUploadDropzones, one with `click-to-open` off.
  */
 import { shallowRef } from 'vue'
 
 import {
   GhostDiff,
+  GhostIcon,
   GhostNavigationShell,
   GhostNavigationShellContent,
   GhostNavigationShellPanel,
@@ -28,6 +31,7 @@ import {
   GhostHoverCard,
   GhostHoverCardContent,
   GhostHoverCardTrigger,
+  GhostIcon as GhostHeadlessIcon,
   GhostTooltip,
   GhostTooltipContent,
   GhostTooltipTrigger,
@@ -127,6 +131,15 @@ function activate({ series, point, value }) {
       >
       <GhostTooltipContent>Published on Saturday</GhostTooltipContent>
     </GhostTooltip>
+
+    <GhostIcon
+      :path="['M5 12h14', 'M12 5v14']"
+      stroke-width="1.5"
+      data-smoke="icon-path"
+    />
+    <GhostHeadlessIcon aria-label="Passed" data-smoke="icon-slot">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /></svg>
+    </GhostHeadlessIcon>
 
     <GhostFileUpload aria-label="Attachments" data-smoke="upload-default">
       <GhostFileUploadDropzone

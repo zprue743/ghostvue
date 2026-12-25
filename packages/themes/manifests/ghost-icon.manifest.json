@@ -1,0 +1,75 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "handwritten",
+  "name": "GhostIcon",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around headless GhostIcon with the same props and slot. Importing it loads the default stylesheet, which sizes the icon from the text or control around it.",
+  "summary": "Your own icon, sized to match the text around it.",
+  "props": [
+    {
+      "name": "path",
+      "type": "string | readonly string[]",
+      "required": false,
+      "description": "SVG path data, or one entry per path. Not used when the slot is filled.",
+      "deprecated": false
+    },
+    {
+      "name": "viewBox",
+      "type": "string",
+      "required": false,
+      "description": "Coordinate system that path was drawn in.",
+      "deprecated": false,
+      "default": "0 0 24 24"
+    },
+    {
+      "name": "filled",
+      "type": "boolean",
+      "required": false,
+      "description": "Fills path instead of stroking its outline.",
+      "deprecated": false,
+      "default": "false"
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "props": [],
+      "description": "Artwork to draw instead of path: an icon component or an svg element. The root becomes a span around it."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "icon",
+        "description": "The root: the svg drawn from path, or the span around slot content. Themed controls such as GhostButton and GhostBadge size this part."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-action-icon-size",
+        "description": "Width and height of the icon, in em so it follows the text size."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "img",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "icon/navigation",
+    "icon/in-controls",
+    "icon/named"
+  ],
+  "spec": {
+    "path": "docs/components/icon-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-24, in a blanket approval of the pull requests awaiting a maintainer, recorded in PR #1016: https://github.com/zprue743/ghostvue/pull/1016."
+  }
+}

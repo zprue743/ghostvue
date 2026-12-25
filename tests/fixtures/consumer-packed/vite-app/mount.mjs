@@ -1420,6 +1420,24 @@ if (smoke('shell-host')) {
     action: text(diff?.querySelector('button')),
   }
 
+  // Icons: path data drawn as a decorative svg, and a named slot.
+  const pathIcon = smoke('icon-path')
+  const slotIcon = smoke('icon-slot')
+  result.icons = {
+    path: {
+      themed: Boolean(pathIcon?.closest('.ghost-themed-scope')),
+      tag: pathIcon?.tagName ?? null,
+      paths: pathIcon?.querySelectorAll('path').length ?? null,
+      strokeWidth: pathIcon?.getAttribute('stroke-width') ?? null,
+      hidden: pathIcon?.getAttribute('aria-hidden') ?? null,
+    },
+    slot: {
+      tag: slotIcon?.tagName ?? null,
+      role: slotIcon?.getAttribute('role') ?? null,
+      hidden: slotIcon?.getAttribute('aria-hidden') ?? null,
+    },
+  }
+
   // Bar chart: one tab stop, arrow keys to the missing value, Enter on a
   // value, and the values table with totals.
   const chart = smoke('bar-chart')

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "icon",
+  "docs": {
+    "title": "GhostIcon",
+    "specStatus": "approved",
+    "link": "/components/icon",
+    "specLink": "/specs/icon",
+    "category": "utilities",
+    "sidebarLabel": "Icon"
+  },
+  "vueBarrel": [
+    "export { default as GhostIcon } from './GhostIcon.vue'",
+    "export type { GhostIconProps } from './ghost-icon'"
+  ],
+  "themesBarrel": ["export { GhostIcon } from './ghost-icon'"],
+  "examples": [
+    {
+      "id": "icon/navigation",
+      "title": "Icons beside labels",
+      "description": "A navigation rail with one decorative icon per link, drawn from a map of path data the app owns.",
+      "layer": "themed"
+    },
+    {
+      "id": "icon/in-controls",
+      "title": "Icons in controls",
+      "description": "The same icon in small, medium and large buttons, a named icon-only button, a badge and a link.",
+      "layer": "themed"
+    },
+    {
+      "id": "icon/named",
+      "title": "An icon with a meaning",
+      "description": "A table column where the icon alone says whether a check passed, so each icon has a name.",
+      "layer": "themed"
+    },
+    {
+      "id": "icon/headless",
+      "title": "Headless sources",
+      "description": "The unstyled GhostIcon with line paths, a filled path, an icon component and an app's own SVG.",
+      "layer": "headless"
+    }
+  ]
+}

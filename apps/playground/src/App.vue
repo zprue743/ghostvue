@@ -46,6 +46,7 @@ import StepperReference from './StepperReference.vue'
 import StickToBottomReference from './StickToBottomReference.vue'
 import CodeBlockReference from './CodeBlockReference.vue'
 import DiffReference from './DiffReference.vue'
+import IconReference from './IconReference.vue'
 import DataTableMultiSortReference from './DataTableMultiSortReference.vue'
 import DataTableReference from './DataTableReference.vue'
 import DensityReference from './DensityReference.vue'
@@ -2047,6 +2048,7 @@ function submitPlaygroundComment(event: Event): void {
     <StepperReference />
     <CodeBlockReference />
     <DiffReference />
+    <IconReference />
     <FormReference />
     <!-- Mounts only on ?query-builder, so it adds nothing to the default page. -->
     <QueryBuilderReference />
