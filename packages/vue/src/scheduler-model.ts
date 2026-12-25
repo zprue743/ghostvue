@@ -966,11 +966,11 @@ export function layoutSchedule<TEvent extends SchedulerEvent>(
       if (list) list.push(entry)
       else byDay.set(key, [entry])
     }
-    for (
-      let date = first;
-      date.compare(last) <= 0;
-      date = date.add({ days: 1 })
-    ) {
+    // Counted, not "until past the last date": adding a day to 9999-12-31
+    // returns the same date, so waiting for a later one would never finish.
+    const dayCount = last.compare(first) + 1
+    for (let offset = 0; offset < dayCount; offset += 1) {
+      const date = first.add({ days: offset })
       // A date skipped by a clock change (Pacific/Apia, 2011-12-30) has no
       // instant of its own: its first instant reads as the next date.
       if (!localDateOccurs(date, timeZone)) continue
