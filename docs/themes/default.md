@@ -549,9 +549,14 @@ scope. GhostButton maps `tone="accent"` to `action.primary`, `neutral` to
 ```
 
 Soft, outline, and ghost rest colors mix the selected action tone into
-`--ghost-surface-bg` with `color-mix(in oklch, …)` using `--ghost-state-mix-*`.
+`--ghost-surface-bg` with `color-mix(in oklab, …)` using `--ghost-state-mix-*`.
 Hover and press then apply the same state-layer overlay as solid, so
-overriding a tone remains coherent across every treatment.
+overriding a tone remains coherent across every treatment. Soft button and
+badge text mixes a quarter of `--ghost-surface-fg` into the tone, because each
+of those tints brings the background closer to the text. `pnpm contrast` checks
+that text at rest and in every state on the four shipped palettes and two brand
+colors, `#0f766e` and `#767676`. `defineTheme` checks token pairs only, so
+measure soft text yourself when your brand color is lighter than those.
 
 Radius and motion duration tokens are recalculated on every element from
 `--ghost-roundness` and `--ghost-motion-intensity`, so a wrapper rule such as

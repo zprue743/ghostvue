@@ -171,7 +171,16 @@
       var(--_ghost-button-tone-color) calc(100% * var(--ghost-state-mix-border)),
       var(--ghost-surface-bg)
     );
-    --_ghost-button-color: var(--_ghost-button-tone-color);
+    /*
+     * The fill, and the state layers over it, are tints of this same text
+     * color, so each one lowers contrast. A quarter of the surface text color
+     * keeps the label at 4.5:1 through press. `pnpm contrast` checks the share.
+     */
+    --_ghost-button-color: color-mix(
+      in oklab,
+      var(--_ghost-button-tone-color) 75%,
+      var(--ghost-surface-fg)
+    );
     --_ghost-button-fill: none;
     --_ghost-button-shadow: none;
   }

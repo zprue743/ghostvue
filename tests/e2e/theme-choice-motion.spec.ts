@@ -112,7 +112,7 @@ test.describe('Themed switch motion', () => {
     { host: 'rtl', island: 'ltr', offEnd: 'left' },
   ] as const) {
     const where = island ? `${island} inside ${host}` : host
-    test(`the thumb crosses the track without moving its surroundings in ${where} @cross-browser`, async ({
+    test(`the thumb springs across the track without moving its surroundings in ${where} @cross-browser`, async ({
       page,
       playgroundUrl,
     }) => {
@@ -154,8 +154,8 @@ test.describe('Themed switch motion', () => {
       // It starts at the off end and lands, mirrored, at the on end.
       expect(offGap(first)).toBeCloseTo(2, 0)
       expect(onGap(last)).toBeCloseTo(offGap(first), 1)
-      // It is on its way in between, and never leaves the track.
-      expect(new Set(samples.map(onGap)).size).toBeGreaterThan(10)
+      // The spring passes its stop, but the thumb stays inside the track.
+      expect(Math.min(...samples.map(onGap))).toBeLessThan(onGap(last))
       expect(
         Math.min(...samples.map(({ left, right }) => Math.min(left, right))),
       ).toBeGreaterThan(0)
@@ -275,12 +275,71 @@ test.describe('Themed switch motion', () => {
 /** Painted look of the checkbox box and its mark. */
 function readBox(target: Locator) {
   return target.evaluate((element) => {
-    const { color, content } = getComputedStyle(element, '::before')
-    return { color, content }
+    const { backgroundSize, color, content, scale } = getComputedStyle(
+      element,
+      '::before',
+    )
+    return { backgroundSize, color, content, scale }
   })
 }
 
 test.describe('Themed checkbox motion', () => {
+  for (const input of ['pointer', 'keyboard'] as const) {
+    test(`the box springs back as the check lands from the ${input} @cross-browser`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'checkbox/themed',
+      )
+      const target = preview.getByRole('checkbox', {
+        name: 'Unchecked',
+        exact: true,
+      })
+      const boxes = () =>
+        preview.evaluate((element) =>
+          JSON.stringify(
+            [...element.querySelectorAll('label, input')].map((node) => {
+              const { x, y, width, height } = node.getBoundingClientRect()
+              return [x, y, width, height]
+            }),
+          ),
+        )
+      await target.focus()
+      if (input === 'pointer') await target.hover()
+      await expect.poll(() => runningMotion(target)).toBe(0)
+      const resting = await boxes()
+
+      await recordMotion(page)
+      if (input === 'pointer') await page.mouse.down()
+      else await page.keyboard.down('Space')
+      await expect.poll(async () => (await readBox(target)).scale).toBe('0.8')
+      expect(await boxes()).toBe(resting)
+
+      await stretchMotion(target)
+      await takeMotion(page)
+      if (input === 'pointer') await page.mouse.up()
+      else await page.keyboard.up('Space')
+      await expect(target).toBeChecked()
+      const motion = await takeMotion(page)
+      expect(motion).toContain('scale::before')
+      expect(motion).toContain('color::before')
+      expect(await boxes()).toBe(resting)
+
+      // Dropping the preference mid-spring settles the box and the mark.
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await expect.poll(() => runningMotion(target)).toBe(0)
+      const settled = await readBox(target)
+      expect(settled.scale).toBe('1')
+      expect(settled.content).toContain('✓')
+      expect(settled.color).not.toMatch(/, 0\)$|\/ 0\)$/)
+      await expect(target).toBeFocused()
+    })
+  }
+
   test('the check fades in with the box, and settles at once when the preference changes', async ({
     page,
     playgroundUrl,
@@ -333,6 +392,40 @@ test.describe('Themed checkbox motion', () => {
     expect((await readBox(target)).content).not.toContain('✓')
   })
 
+  test('the mixed bar grows from the center of its box', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'checkbox/notification-preferences',
+    )
+    const digest = preview.getByRole('checkbox', { name: /Weekly digest/ })
+    const all = preview.getByRole('checkbox', { name: /project activity/i })
+    await digest.press('Space')
+    await expect(all).toBeChecked()
+    await expect.poll(() => runningMotion(all)).toBe(0)
+
+    // One of three off again makes the parent mixed.
+    await digest.press('Space')
+    await expect(all).toHaveAttribute('data-state', 'indeterminate')
+    await all.evaluate((element) => {
+      for (const animation of element.getAnimations({ subtree: true })) {
+        animation.pause()
+        animation.currentTime = 0
+      }
+    })
+    expect((await readBox(all)).backgroundSize).toMatch(/^0(px|%) /)
+    await all.evaluate((element) => {
+      for (const animation of element.getAnimations({ subtree: true })) {
+        animation.finish()
+      }
+    })
+    expect((await readBox(all)).backgroundSize).toMatch(/^50% /)
+  })
+
   test('a checkbox that starts checked or mixed does not animate in', async ({
     page,
     playgroundUrl,
@@ -361,7 +454,7 @@ test.describe('Themed checkbox motion', () => {
     expect(await takeMotion(page)).toEqual([])
   })
 
-  test('reduced motion stops the box and the check mark', async ({
+  test('reduced motion stops the box and both marks', async ({
     page,
     playgroundUrl,
   }) => {
@@ -377,7 +470,10 @@ test.describe('Themed checkbox motion', () => {
     })
     const mixed = preview.getByRole('checkbox', { name: 'Mixed', exact: true })
     await recordMotion(page)
-    await target.click()
+    await target.hover()
+    await page.mouse.down()
+    expect((await readBox(target)).scale).toBe('1')
+    await page.mouse.up()
     await expect(target).toBeChecked()
     await mixed.click()
     await expect(mixed).toBeChecked()

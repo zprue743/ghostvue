@@ -30,7 +30,7 @@ if (result.violations.length > 0) {
   const count = result.written.length
   console.log(
     count === 0
-      ? 'No registry outputs written.'
+      ? 'Registry artifacts already match metadata.'
       : `Wrote ${String(count)} registry artifact${count === 1 ? '' : 's'}.`,
   )
 } else {
