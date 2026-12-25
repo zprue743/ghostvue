@@ -856,6 +856,20 @@ test.describe('Billing & Invoices showcase', () => {
     await expect(
       page.getByRole('heading', { name: 'Billing & Invoices' }),
     ).toBeVisible()
+    // The gallery index has the same heading, so wait for something only the
+    // app page has. The docs move focus to the skip link when the new page
+    // arrives, which would swallow a key pressed before then.
+    await expect(
+      page.getByRole('button', { name: 'View source' }),
+    ).toBeVisible()
+    // A click before hydration loads the page instead of routing to it, and a
+    // key pressed before that page hydrates is lost too.
+    await page.waitForFunction(() =>
+      Boolean(
+        (document.querySelector('#app') as { __vue_app__?: unknown } | null)
+          ?.__vue_app__,
+      ),
+    )
     const html = page.locator('html')
     const themes = page.getByRole('radiogroup', { name: 'Documentation theme' })
     for (const name of ['Calm', 'Vibrant', 'Mono', 'Default']) {

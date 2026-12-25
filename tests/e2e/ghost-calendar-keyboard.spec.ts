@@ -165,6 +165,10 @@ playgroundTest.describe('GhostCalendar keyboard', () => {
       const day = (iso: string) =>
         region.locator(`[data-ghost-calendar-date="${iso}"]`)
 
+      // WebKit scrolls a focused element into view a moment after `focus()`
+      // returns. Bring the date into view first, so that focusing it does not
+      // move the page after its position is read here.
+      await day('2025-03-12').scrollIntoViewIfNeeded()
       await day('2025-03-12').focus()
       const scrollTop = await page.evaluate(() => window.scrollY)
       // No waiting between the presses: a key that reaches the page instead of
