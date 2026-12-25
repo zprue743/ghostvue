@@ -165,8 +165,8 @@
         "description": "Selected option background."
       },
       {
-        "name": "--ghost-elevation-2-bg",
-        "description": "Hovered option background."
+        "name": "--ghost-state-layer-hover",
+        "description": "Strength of the text-color tint behind a hovered option."
       },
       {
         "name": "--ghost-focus-ring-color",

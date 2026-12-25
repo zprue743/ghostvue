@@ -98,7 +98,11 @@
       > .ghost-listbox-option:hover:not([aria-disabled='true']),
     .ghost-listbox-option[data-themed]:hover:not([aria-disabled='true'])
   ) {
-    background-color: var(--ghost-elevation-2-bg);
+    background-color: color-mix(
+      in oklab,
+      var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
+      transparent
+    );
   }
 
   :where(

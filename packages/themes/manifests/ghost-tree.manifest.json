@@ -229,8 +229,8 @@
         "description": "Selected row background."
       },
       {
-        "name": "--ghost-elevation-2-bg",
-        "description": "Hovered row background."
+        "name": "--ghost-state-layer-hover",
+        "description": "Strength of the text-color tint behind a hovered row."
       },
       {
         "name": "--ghost-space-inset-md",

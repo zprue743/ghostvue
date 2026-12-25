@@ -65,6 +65,7 @@
         [data-part='sub-trigger']
       ) {
       align-items: center;
+      background-color: transparent;
       border: var(--ghost-border-hairline-width) solid transparent;
       border-radius: var(--ghost-radius-sm);
       box-sizing: border-box;
@@ -78,17 +79,17 @@
       outline: none;
       padding-block: var(--ghost-control-size-sm-padding-block);
       padding-inline: var(--ghost-space-inset-sm);
+      text-align: start;
       transition: background-color var(--ghost-motion-duration-fast)
         var(--ghost-motion-easing-standard);
       user-select: none;
 
-      &:where([data-part='sub-trigger']) {
-        background-color: transparent;
-        text-align: start;
-      }
-
-      &:where(:hover, [data-part='sub-trigger'][data-state='open']) {
-        background-color: var(--ghost-elevation-2-bg);
+      &:where(:hover, [data-state='open']) {
+        background-color: color-mix(
+          in oklab,
+          var(--ghost-surface-fg) calc(100% * var(--ghost-state-layer-hover)),
+          transparent
+        );
       }
 
       &:where(:focus-visible) {
@@ -102,6 +103,7 @@
       }
 
       &:where([data-disabled]) {
+        background-color: transparent;
         color: var(--ghost-text-muted);
         cursor: not-allowed;
         opacity: var(--ghost-action-disabled-opacity);

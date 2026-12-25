@@ -107,8 +107,8 @@
         "description": "Menu panel background."
       },
       {
-        "name": "--ghost-elevation-2-bg",
-        "description": "Item hover/focus background."
+        "name": "--ghost-state-layer-hover",
+        "description": "Strength of the text-color tint behind a hovered item."
       },
       {
         "name": "--ghost-focus-ring-color",

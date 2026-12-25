@@ -58,7 +58,7 @@ describe('GhostTree theme CSS', () => {
     for (const token of [
       '--ghost-surface-fg',
       '--ghost-surface-muted-bg',
-      '--ghost-elevation-2-bg',
+      '--ghost-state-layer-hover',
       '--ghost-radius-sm',
       '--ghost-space-inset-xs',
       '--ghost-space-inset-sm',
