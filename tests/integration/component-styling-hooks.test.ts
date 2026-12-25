@@ -514,6 +514,16 @@ function choose(triggerSelector: string, value: string): ExampleStep {
   }
 }
 
+/** Picks the option with `value` in the example's native select. */
+function pick(value: string): ExampleStep {
+  return () => {
+    const select = document.body.querySelector('select')
+    if (!select) throw new Error('No native select')
+    select.value = value
+    select.dispatchEvent(new Event('change'))
+  }
+}
+
 /** Clicks the first match until none is left, as removing items does. */
 function clickUntilGone(selector: string): ExampleStep {
   return async () => {
@@ -552,6 +562,8 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
   ],
+  // No teams leaves the empty slot in place of the drawing and the table.
+  'pie-chart/missing-parts': [pick('empty')],
   // An empty bucket has no segments, so the chart shows its empty slot.
   'bullet-chart/storage': [toggle('Show an empty bucket')],
   /*

@@ -997,3 +997,27 @@ GhostBulletChart draws no bar, because segment "{key}" is negative and lengths w
 
 Related: [./components/bullet-chart.md#data](./components/bullet-chart.md#data)
 
+## GHOST235
+
+**Warning:** GhostPieChart ignores part of its data
+
+GhostPieChart ignores {issue}.
+
+Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
+
+## GHOST236
+
+**Warning:** GhostPieChart cannot draw a negative slice
+
+GhostPieChart draws no slices and states no shares, because slice "{key}" is negative and cannot be a part of a whole. Only the first such slice is reported. For amounts below 0, use GhostBarChart.
+
+Related: [./components/pie-chart.md#data](./components/pie-chart.md#data)
+
+## GHOST237
+
+**Warning:** GhostPieChart repeats its patterns
+
+GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.
+
+Related: [./components/pie-chart.md#pie-or-bars](./components/pie-chart.md#pie-or-bars)
+

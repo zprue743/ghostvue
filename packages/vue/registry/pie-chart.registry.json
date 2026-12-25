@@ -1,0 +1,42 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "pie-chart",
+  "docs": {
+    "title": "GhostPieChart",
+    "specStatus": "approved",
+    "link": "/components/pie-chart",
+    "specLink": "/specs/pie-chart",
+    "category": "utilities",
+    "sidebarLabel": "Pie chart"
+  },
+  "vueBarrel": [
+    "export { default as GhostPieChart } from './GhostPieChart.vue'",
+    "export type {\n  GhostPieChartMessages,\n  GhostPieChartProps,\n  GhostPieChartShape,\n  GhostPieChartSlice,\n  GhostPieChartSlots,\n  GhostPieChartTotal,\n} from './ghost-pie-chart'"
+  ],
+  "examples": [
+    {
+      "id": "pie-chart/spending",
+      "title": "A donut with its table",
+      "description": "Four parts of one month of spending, with the total in the middle. The table names every part with its value and share. Move the mouse over a slice or a row to mark both.",
+      "layer": "headless"
+    },
+    {
+      "id": "pie-chart/full",
+      "title": "A full pie",
+      "description": "Visits by device as a full circle. TV is a tenth of a percent, so it is drawn as a line and its share reads \"<1%\".",
+      "layer": "headless"
+    },
+    {
+      "id": "pie-chart/missing-parts",
+      "title": "Zero and missing parts",
+      "description": "Marketing spent 0 hours and has a row without a slice. Support has not reported: its row says \"No data\", the total is incomplete and the outline is dashed. The menu also shows a chart without any value and one without slices.",
+      "layer": "headless"
+    },
+    {
+      "id": "pie-chart/or-bars",
+      "title": "The same data as a pie and as bars",
+      "description": "Five parts of similar size. The bars show which one is largest, which is hard to see from the angles of the pie.",
+      "layer": "themed"
+    }
+  ]
+}

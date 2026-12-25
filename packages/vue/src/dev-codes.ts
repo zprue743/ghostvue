@@ -878,6 +878,26 @@ export const ghostCodes = {
       'GhostBulletChart draws no bar, because segment "{key}" is negative and lengths would no longer add up to the total. Only the first such segment is reported.',
     relatedDocs: './components/bullet-chart.md#data',
   },
+  GHOST235: {
+    level: 'warn',
+    title: 'GhostPieChart ignores part of its data',
+    message: 'GhostPieChart ignores {issue}.',
+    relatedDocs: './components/pie-chart.md#data',
+  },
+  GHOST236: {
+    level: 'warn',
+    title: 'GhostPieChart cannot draw a negative slice',
+    message:
+      'GhostPieChart draws no slices and states no shares, because slice "{key}" is negative and cannot be a part of a whole. Only the first such slice is reported. For amounts below 0, use GhostBarChart.',
+    relatedDocs: './components/pie-chart.md#data',
+  },
+  GHOST237: {
+    level: 'warn',
+    title: 'GhostPieChart repeats its patterns',
+    message:
+      'GhostPieChart has {count} slices and six fill patterns, so some slices look alike without color. Group the smallest parts, or use GhostBarChart with one row for each part.',
+    relatedDocs: './components/pie-chart.md#pie-or-bars',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**

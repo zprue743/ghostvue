@@ -1,0 +1,172 @@
+{
+  "schemaVersion": "1.2.0",
+  "source": "generated",
+  "name": "GhostPieChart",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless donut or pie chart for a few parts of one whole. A native table that is always visible names every part with its value and share, so it is the legend, the exact values and the accessible version in one, and the drawing is hidden from assistive technology. Missing values are \"No data\" and mark the total incomplete, small shares read \"<1%\", and a negative value removes all shares. Not interactive.",
+  "summary": "Parts of one whole, as a donut or pie with its table.",
+  "props": [
+    {
+      "name": "formatValue",
+      "type": "((value: number) => string)",
+      "required": false,
+      "description": "Text for the values and the total. When omitted, `Intl.NumberFormat` with\n`locale`.",
+      "deprecated": false
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "The title. Rendered as the table's caption.",
+      "deprecated": false
+    },
+    {
+      "name": "locale",
+      "type": "string",
+      "default": "en-US",
+      "required": false,
+      "description": "Locale of the default formatter and of the shares.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostPieChartMessages>",
+      "required": false,
+      "description": "Text overrides, merged over the English defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "shape",
+      "type": "GhostPieChartShape",
+      "default": "donut",
+      "required": false,
+      "description": "`donut` is a ring with room for the total, `pie` a full circle.",
+      "deprecated": false
+    },
+    {
+      "name": "slices",
+      "type": "readonly GhostPieChartSlice[]",
+      "required": true,
+      "description": "The parts, clockwise from the top, and top to bottom in the table.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "center",
+      "props": [
+        {
+          "name": "total",
+          "type": "GhostPieChartTotal",
+          "description": "Slot prop `total`."
+        }
+      ],
+      "description": "Text inside the ring, by default the total. Hidden from assistive technology, so it must not hold controls. Not used by the `pie` shape."
+    },
+    {
+      "name": "empty",
+      "props": [],
+      "description": "Replaces the text shown when there are no slices."
+    }
+  ],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The whole chart."
+      },
+      {
+        "name": "drawing",
+        "description": "The square with the circle, hidden from assistive technology. 200 pixels wide until CSS sets its `inline-size`."
+      },
+      {
+        "name": "outline",
+        "description": "A circle just outside the slices."
+      },
+      {
+        "name": "slice",
+        "description": "One part above 0."
+      },
+      {
+        "name": "center",
+        "description": "The text inside the ring of a donut."
+      },
+      {
+        "name": "table",
+        "description": "The table with every part."
+      },
+      {
+        "name": "row",
+        "description": "The table row of a part."
+      },
+      {
+        "name": "sample",
+        "description": "The swatch next to a part’s name, with its fill pattern."
+      },
+      {
+        "name": "value",
+        "description": "A cell with a value, also in the total row."
+      },
+      {
+        "name": "share",
+        "description": "A cell with a share. Empty in the total row."
+      },
+      {
+        "name": "total",
+        "description": "The last row, with the sum of the values."
+      },
+      {
+        "name": "empty",
+        "description": "Shown instead of the drawing and the table when there are no slices."
+      }
+    ],
+    "states": [
+      {
+        "name": "data-shape",
+        "description": "On the root: `donut` or `pie`."
+      },
+      {
+        "name": "data-series-index",
+        "description": "On a slice and its sample: its position, from 0."
+      },
+      {
+        "name": "data-pattern",
+        "description": "On a slice and its sample: the name of the fill pattern."
+      },
+      {
+        "name": "data-highlighted",
+        "description": "On a slice and its row while the mouse is over either one."
+      },
+      {
+        "name": "data-missing",
+        "description": "On the row of a part without a value."
+      },
+      {
+        "name": "data-incomplete",
+        "description": "On the total row and the outline, which is then dashed: at least one part has no value."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "table",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/table/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "pie-chart/spending",
+    "pie-chart/full",
+    "pie-chart/missing-parts",
+    "pie-chart/or-bars"
+  ],
+  "spec": {
+    "path": "docs/components/pie-chart-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-25, accepting each of the decisions Q1–Q5 as written, including Q1, that the library has this chart, after an independent review; the specification merged in PR #1099: https://github.com/zprue743/ghostvue/pull/1099. Design approval only; not merge approval of any implementation."
+  }
+}

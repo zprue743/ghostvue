@@ -252,6 +252,7 @@ build order, not package boundaries.
 `GhostNavigationShellTrigger`,
 `GhostNumberInput`,
 `GhostPagination`,
+`GhostPieChart`,
 `GhostPopover`,
 `GhostPopoverClose`,
 `GhostPopoverContent`,

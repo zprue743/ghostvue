@@ -79,7 +79,8 @@
     "icon",
     "tag",
     "sparkline",
-    "bullet-chart"
+    "bullet-chart",
+    "pie-chart"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
