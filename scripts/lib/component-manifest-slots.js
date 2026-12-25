@@ -33,6 +33,38 @@ const documentation = (symbol, checker) =>
       ).replaceAll(/\{@link\s+([^\s}|]+)[^}]*\}/g, '`$1`')
     : ''
 
+/**
+ * A template that renders a slot in two branches has one type for each. What
+ * only one branch passes can be `undefined` in the slot.
+ */
+function mergeBranches(slots) {
+  const merged = new Map()
+  for (const slot of slots) {
+    const other = merged.get(slot.name)
+    if (!other) {
+      merged.set(slot.name, slot)
+      continue
+    }
+    const names = new Set([...other.props, ...slot.props].map((p) => p.name))
+    merged.set(slot.name, {
+      ...slot,
+      ...other,
+      receivesBindings: other.receivesBindings || slot.receivesBindings,
+      props: [...names].map((name) => {
+        const [first, second] = [other, slot].map(({ props }) =>
+          props.find((prop) => prop.name === name),
+        )
+        const types = new Set([
+          first?.type ?? 'undefined',
+          second?.type ?? 'undefined',
+        ])
+        return { ...(first ?? second), type: [...types].join(' | ') }
+      }),
+    })
+  }
+  return [...merged.values()]
+}
+
 /** Reads one SFC of a loaded program. */
 class SlotReader {
   constructor(program, filePath) {
@@ -128,7 +160,6 @@ class SlotReader {
         type: this.print(
           this.checker.getTypeOfSymbolAtLocation(member, this.source),
         ),
-        required: !(member.flags & ts.SymbolFlags.Optional),
         description: documentation(member, this.checker),
       })),
     }
@@ -269,7 +300,11 @@ class SlotReader {
     const result = this.slots
       ? this.collect(this.typeOf(this.slots), { slots: [], dynamicSlots: [] })
       : { slots: [], dynamicSlots: [] }
-    return { ...result, typeParameters: this.readTypeParameters() }
+    return {
+      dynamicSlots: result.dynamicSlots,
+      slots: mergeBranches(result.slots),
+      typeParameters: this.readTypeParameters(),
+    }
   }
 }
 

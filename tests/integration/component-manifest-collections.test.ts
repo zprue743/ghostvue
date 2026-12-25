@@ -1,6 +1,14 @@
 /** @vitest-environment node */
 
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -429,5 +437,40 @@ describe('built collection check', () => {
     })
     expect(violations).toHaveLength(1)
     expect(violations[0]).toContain('packages/vue/dist/manifest.json')
+  })
+})
+
+describe('collection 1.1.0 records', () => {
+  const fixtureRoot = 'tests/fixtures/component-manifests/collection'
+
+  async function errorsByFixture(
+    kind: 'compatible' | 'invalid' | 'valid',
+  ): Promise<Record<string, readonly string[]>> {
+    const validate = await createCollectionValidator(repositoryRoot)
+    const directory = join(repositoryRoot, fixtureRoot, kind)
+    const result: Record<string, readonly string[]> = {}
+    for (const file of (await readdir(directory)).sort()) {
+      result[file] = validate(await readJsonObject(join(directory, file)), file)
+    }
+    return result
+  }
+
+  it('accept package exports, composables, palettes and recipes', async () => {
+    expect(await errorsByFixture('valid')).toEqual({
+      'themes-recipes.json': [],
+      'vue-composables.json': [],
+    })
+  })
+
+  it('keep older collections valid', async () => {
+    expect(await errorsByFixture('compatible')).toEqual({ 'v1-0-0.json': [] })
+  })
+
+  it('reject incomplete and unknown records', async () => {
+    const errors = Object.values(await errorsByFixture('invalid'))
+    expect(errors.length).toBeGreaterThanOrEqual(5)
+    for (const fixtureErrors of errors) {
+      expect(fixtureErrors.length).toBeGreaterThan(0)
+    }
   })
 })

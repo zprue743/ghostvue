@@ -12,8 +12,8 @@
 import { glob, readFile } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
 
-import { atLeast } from './accessibility-verification.js'
 import { extractFrontmatter } from './component-specs.js'
+import { atLeast } from './schema-version.js'
 
 /** First schemaVersion with `relations` and the other 1.3.0 fields. */
 export const RELATIONS_SCHEMA_VERSION = '1.3.0'

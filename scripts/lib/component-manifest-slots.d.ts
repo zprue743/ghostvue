@@ -5,7 +5,6 @@ import type { ManifestEntry } from './component-manifest-relations.js'
 export interface SlotBinding {
   name: string
   type: string
-  required: boolean
   description: string
 }
 

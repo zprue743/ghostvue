@@ -28,10 +28,11 @@ const fixture = join(
 // busy CI runner.
 const META_CHECKER_TIMEOUT_MS = 60_000
 
-function derive(checker = createMetaChecker(join(fixture, 'tsconfig.json'))) {
+function derive(name = 'GhostCatalog') {
+  const checker = createMetaChecker(join(fixture, 'tsconfig.json'))
   return buildDerivedContract(
-    extractComponentMeta(checker, join(fixture, 'src/GhostCatalog.vue')),
-    { name: 'GhostCatalog', packageName: '@ghostvue/vue' },
+    extractComponentMeta(checker, join(fixture, `src/${name}.vue`)),
+    { name, packageName: '@ghostvue/vue' },
   )
 }
 
@@ -68,6 +69,20 @@ describe(
         ],
         description: 'One entry.',
       })
+    })
+
+    it('records a slot rendered in two branches once', () => {
+      expect(derive('GhostBranch').derived.slots).toEqual([
+        {
+          name: 'default',
+          receivesBindings: true,
+          props: [
+            { name: 'count', type: 'number', description: '' },
+            { name: 'level', type: 'number | undefined', description: '' },
+          ],
+          description: '',
+        },
+      ])
     })
 
     it('says explicitly that a slot receives nothing', () => {

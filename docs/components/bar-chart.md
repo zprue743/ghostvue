@@ -357,10 +357,10 @@ pointer does not lay out again.
 | ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activate` | `BarChartActivation<TSeries, TPoint>` | Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again. |
 
-| Slot      | Slot props | Description                                                                          |
-| --------- | ---------- | ------------------------------------------------------------------------------------ |
-| `empty`   | —          | Replaces the empty-state content (`messages.empty` by default).                      |
-| `readout` | —          | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
+| Slot      | Slot props                                                                                                                      | Description                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `empty`   | —                                                                                                                               | Replaces the empty-state content (`messages.empty` by default).                      |
+| `readout` | `activeSeriesKey: string`, `point: TPoint`, `rows: readonly BarChartReadoutRow<TSeries>[]`, `total: BarChartTotal \| undefined` | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
 
 <!-- @generated docs-api:vue/ghost-bar-chart end -->
 

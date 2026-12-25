@@ -48,7 +48,7 @@ export interface DerivedSlotProp {
 export interface DerivedSlot {
   name: string
   enabledBy?: string
-  receivesBindings: boolean
+  receivesBindings?: boolean
   bindingType?: string
   props: DerivedSlotProp[]
   description: string

@@ -204,7 +204,7 @@
           "description": "The selection an action sends. Branch on `mode`."
         }
       ],
-      "description": "Named slot `bulkActions`."
+      "description": "Actions for the selected rows. Shown while rows are selected."
     },
     {
       "name": "detail",
@@ -284,7 +284,7 @@
           "description": "Commits a page change through the root and emits its usual events."
         }
       ],
-      "description": "Named slot `footer`."
+      "description": "Content after the table, such as pagination."
     },
     {
       "name": "search",
@@ -325,14 +325,14 @@
       "enabledBy": "layoutSlots",
       "receivesBindings": false,
       "props": [],
-      "description": "Named slot `toolbarEnd`."
+      "description": "End of the toolbar row, after the search field."
     },
     {
       "name": "toolbarStart",
       "enabledBy": "layoutSlots",
       "receivesBindings": false,
       "props": [],
-      "description": "Named slot `toolbarStart`."
+      "description": "Start of the toolbar row, before the search field."
     }
   ],
   "dynamicSlots": [

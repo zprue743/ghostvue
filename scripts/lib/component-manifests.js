@@ -23,7 +23,6 @@ import ts from 'typescript'
 import { parse as parseSfc } from 'vue/compiler-sfc'
 import { createChecker } from 'vue-component-meta'
 
-import { atLeast } from './accessibility-verification.js'
 import {
   deriveRelations,
   loadSpecFamilies,
@@ -31,6 +30,7 @@ import {
 import { readSlotContract } from './component-manifest-slots.js'
 import { readPublicValueExportNames } from './component-registries.js'
 import { loadApprovedSpecMetadata } from './component-specs.js'
+import { atLeast } from './schema-version.js'
 
 /**
  * schemaVersion the generator writes. Every generated manifest has the slot
@@ -567,9 +567,9 @@ function derivedBindings(props) {
   return sortMembersByName(
     props
       .filter(({ name }) => SLOT_PROP_NAME.test(name))
-      .map(({ name, type, required, description }) => ({
+      .map(({ name, type, description }) => ({
         name,
-        type: normalizeType(type, { optional: !required }),
+        type: normalizeType(type),
         description,
       })),
   )
@@ -1302,7 +1302,7 @@ export async function syncRepositoryManifests({
       return
     }
     violations.push(
-      `${relativePath} ${stale.join(', ')} does not match the approved spec frontmatter or the headless component. Run pnpm manifests:write`,
+      `${relativePath} is stale (${stale.join(', ')}) versus the approved spec or the headless component. Run pnpm manifests:write`,
     )
   }
 

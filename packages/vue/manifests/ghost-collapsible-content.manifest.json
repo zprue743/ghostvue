@@ -36,12 +36,6 @@
       "receivesBindings": false,
       "props": [],
       "description": "Panel content, kept mounted and `hidden` while collapsed."
-    },
-    {
-      "name": "default",
-      "receivesBindings": false,
-      "props": [],
-      "description": "Panel content, kept mounted and `hidden` while collapsed."
     }
   ],
   "exposed": [

@@ -36,12 +36,6 @@
       "receivesBindings": false,
       "props": [],
       "description": "Key content. When keys is omitted, this is the entire kbd contents. When keys is set, this is appended after a plus separator as extra combination content."
-    },
-    {
-      "name": "default",
-      "receivesBindings": false,
-      "props": [],
-      "description": "Key content. When keys is omitted, this is the entire kbd contents. When keys is set, this is appended after a plus separator as extra combination content."
     }
   ],
   "exposed": [],
