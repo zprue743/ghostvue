@@ -41,6 +41,7 @@ const builtTarball = [
   'package/package.json',
   'package/README.md',
   'package/LICENSE',
+  'package/CHANGELOG.md',
   'package/dist/bin.js',
   'package/dist/index.js',
   'package/dist/index.d.ts',
@@ -49,7 +50,7 @@ const builtTarball = [
 ]
 
 describe('publishedContentProblems', () => {
-  it('accepts dist/ plus the files npm always packs', () => {
+  it('accepts dist/, the changelog, and the files npm always packs', () => {
     expect(publishedContentProblems(builtTarball)).toEqual([])
   })
 
@@ -65,6 +66,14 @@ describe('publishedContentProblems', () => {
       'package/scripts/bundle-assets.mjs is outside dist/',
       'package/dist/bin.js is missing',
     ])
+  })
+
+  it('requires the changelog', () => {
+    expect(
+      publishedContentProblems(
+        builtTarball.filter((entry) => entry !== 'package/CHANGELOG.md'),
+      ),
+    ).toEqual(['package/CHANGELOG.md is missing'])
   })
 
   it('requires the bundled assets', () => {

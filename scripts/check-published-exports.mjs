@@ -124,9 +124,15 @@ for (const directory of packageDirectories) {
   }
 
   if (packageJson.name === '@ghostvue/mcp') {
-    // GHO-17 plan §4: only dist/ is published, and the offline bundle in it.
-    if (JSON.stringify(packageJson.files) !== JSON.stringify(['dist'])) {
-      violations.push(`${packageJson.name} files must be exactly ["dist"]`)
+    // GHO-17 plan §4: only dist/, with the offline bundle in it, and the
+    // changelog are published.
+    if (
+      JSON.stringify(packageJson.files) !==
+      JSON.stringify(['dist', 'CHANGELOG.md'])
+    ) {
+      violations.push(
+        `${packageJson.name} files must be exactly ["dist", "CHANGELOG.md"]`,
+      )
     }
     try {
       await stat(resolve(packageDirectory, 'dist/assets/bundle.json'))
@@ -168,10 +174,10 @@ for (const directory of packageDirectories) {
 }
 
 // What each publishable tarball would contain, as npm computes it from
-// `files` and its always-included root files: no test files, a README, and no
-// source map pointing at a file the tarball lacks (#347). `--dry-run` writes
-// nothing and `--ignore-scripts` keeps it from rebuilding. A stale `dist/`
-// from an older build can fail this; rebuild from a clean `dist/`.
+// `files` and its always-included root files: no test files, a README, a
+// changelog, and no source map pointing at a file the tarball lacks (#347).
+// `--dry-run` writes nothing and `--ignore-scripts` keeps it from rebuilding. A
+// stale `dist/` from an older build can fail this; rebuild from a clean `dist/`.
 for (const { directory, name } of publishableWorkspacePackages) {
   const packageDirectory = resolve(fileURLToPath(packagesRoot), directory)
   const output = execPackageManagerSync(
@@ -204,6 +210,6 @@ if (violations.length > 0) {
   process.exitCode = 1
 } else {
   console.log(
-    'Published types/exports targets exist; packed contents have a README, no test files, and no dangling source maps; manifest collections are valid and current.',
+    'Published types/exports targets exist; packed contents have a README and a changelog, no test files, and no dangling source maps; manifest collections are valid and current.',
   )
 }

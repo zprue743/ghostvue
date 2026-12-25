@@ -72,11 +72,13 @@ contract is the
 
 ### Published contents
 
-Only `dist/` is published (plus `package.json`, this README, and the license):
+Only `dist/` and the changelog are published (plus `package.json`, this
+README, and the license):
 
 - `dist/bin.js`: the `ghostvue-mcp` executable, and `dist/index.js` with its
   type declarations.
 - `dist/assets/`: the offline asset bundle described below.
+- `CHANGELOG.md`: what changed in each version, with migration notes.
 
 No file in the tarball points back into the monorepo, so the server works
 without network access once the package is installed. `pnpm mcp:packed`

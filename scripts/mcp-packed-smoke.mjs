@@ -7,7 +7,7 @@
  *   node scripts/mcp-packed-smoke.mjs --ensure-built
  *
  * 1. Packs the package with `pnpm pack` and checks that the tarball holds
- *    `dist/` only (GHO-17 plan §4).
+ *    `dist/` and the changelog only (GHO-17 plan §4).
  * 2. Installs the tarball with `pnpm install --prod` into a scratch project
  *    outside the monorepo and gates the production `node_modules` size,
  *    excluding the bundled `dist/assets/`, at 18 MiB (plan §7). The report
@@ -115,7 +115,7 @@ try {
     )
   }
   console.log(
-    `Packed ${archive}: ${String(entries.length)} entries, dist/ only.`,
+    `Packed ${archive}: ${String(entries.length)} entries, dist/ and the changelog only.`,
   )
 
   // 2. Installed size of a consumer's production install.

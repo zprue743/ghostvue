@@ -395,7 +395,7 @@ describe('publishable package manifests', () => {
     expect(mcp?.directory).toBe('mcp')
     const manifest = readJson('packages/mcp/package.json')
     expect(manifest['private']).toBe(true)
-    expect(manifest['files']).toEqual(['dist'])
+    expect(manifest['files']).toEqual(['dist', 'CHANGELOG.md'])
     expect(manifest['bin']).toEqual({ 'ghostvue-mcp': './dist/bin.js' })
   })
 
