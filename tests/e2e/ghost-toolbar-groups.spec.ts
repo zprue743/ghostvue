@@ -98,7 +98,7 @@ test.describe('GhostToolbar groups @cross-browser', () => {
       if (!group) throw new Error('Expected a group')
       const owned = document.createElement('div')
       owned.setAttribute('role', 'group')
-      owned.dataset.part = 'root'
+      owned.setAttribute('data-part', 'root')
       root.append(owned)
       const ownedDisplay = getComputedStyle(owned).display
       owned.remove()
