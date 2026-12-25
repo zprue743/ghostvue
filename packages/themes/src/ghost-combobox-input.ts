@@ -6,6 +6,7 @@ import {
   type GhostComboboxInputExposed,
 } from '@ghostvue/vue'
 
+import type { GhostComboboxSize } from './ghost-combobox-size'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostComboboxInputComponent = defineComponent({
@@ -17,6 +18,11 @@ const GhostComboboxInputComponent = defineComponent({
       default: 'input',
     },
     disabled: { type: Boolean, default: false },
+    /**
+     * Consumed by the wrapper and rendered as `data-size`. It is not forwarded
+     * to the host, where a native input would read it as a width in characters.
+     */
+    size: { type: String as PropType<GhostComboboxSize>, default: 'md' },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostComboboxInputExposed | null>(null)
@@ -43,6 +49,7 @@ const GhostComboboxInputComponent = defineComponent({
           disabled: props.disabled,
           class: ['ghost-combobox-input', attrs.class],
           'data-themed': '',
+          'data-size': props.size === 'md' ? undefined : props.size,
         },
         slots,
       )

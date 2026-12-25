@@ -23,6 +23,7 @@
   ],
   "themesBarrel": [
     "export { GhostCombobox, type GhostComboboxExposed } from './ghost-combobox'",
+    "export type { GhostComboboxSize } from './ghost-combobox-size'",
     "export {\n  GhostComboboxInput,\n  type GhostComboboxInputElement,\n  type GhostComboboxInputExposed,\n} from './ghost-combobox-input'",
     "export {\n  GhostComboboxTrigger,\n  type GhostComboboxTriggerElement,\n  type GhostComboboxTriggerExposed,\n} from './ghost-combobox-trigger'",
     "export {\n  GhostComboboxContent,\n  type GhostComboboxContentElement,\n  type GhostComboboxContentExposed,\n  type GhostComboboxFlipOptions,\n  type GhostComboboxOffsetOptions,\n  type GhostComboboxPlacement,\n  type GhostComboboxShiftOptions,\n  type GhostComboboxStrategy,\n} from './ghost-combobox-content'",

@@ -149,7 +149,7 @@ function onReset(): void {
                 placeholder="Search people"
                 spellcheck="false"
               />
-              <GhostComboboxContent class="review-list" :offset="6">
+              <GhostComboboxContent :offset="6">
                 <GhostComboboxOption
                   v-for="choice in reviewerOptions"
                   :key="choice.value"
@@ -187,7 +187,7 @@ function onReset(): void {
                 placeholder="Filter labels"
                 spellcheck="false"
               />
-              <GhostComboboxContent class="review-list" :offset="6">
+              <GhostComboboxContent :offset="6">
                 <GhostComboboxOption
                   v-for="choice in labelOptions"
                   :key="choice.value"
@@ -380,10 +380,6 @@ function onReset(): void {
  * The themed list paints the surface and the checked fill; the check mark
  * only adds a second cue for multi-value rows and never shifts layout.
  */
-.review-list {
-  min-inline-size: 14rem;
-}
-
 .review-list__option {
   align-items: center;
   display: flex;

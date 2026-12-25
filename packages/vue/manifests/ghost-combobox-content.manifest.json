@@ -124,6 +124,10 @@
       {
         "name": "--ghost-combobox-available-height",
         "description": "Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it."
+      },
+      {
+        "name": "--ghost-combobox-input-width",
+        "description": "Set by the component while open: the input's width in pixels. Use it as the list's inline-size or min-inline-size."
       }
     ]
   },

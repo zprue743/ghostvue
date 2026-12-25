@@ -106,16 +106,39 @@ you do not need text filtering, or a multiple combobox when people filter by typ
 The themed input shows a muted placeholder, a stronger border on hover, the
 token focus ring for keyboard focus and while the list is open, a danger
 border with `aria-invalid`, and the disabled action tokens. None of these
-states change the control's size. The list is capped to the viewport width and
-long option text wraps. A long list is also capped to the room on the side of the
-input it opened on, and the arrow keys, `Home` and `End` scroll it to the active
-option.
+states change the control's size.
 
-While the list is open, `GhostComboboxContent` sets the height it has as a custom
-property that your own CSS can read, with or without a theme:
+### Size {#size}
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed `GhostComboboxInput` to
+match a `GhostButton` or `GhostInput` of the same size. Give a `GhostComboboxTrigger`
+beside it the same `size`, because the two parts do not read it from each other:
+
+```vue-html
+<GhostComboboxInput size="sm" aria-label="Region" />
+<GhostComboboxTrigger size="sm" aria-label="Show regions">…</GhostComboboxTrigger>
+```
+
+Heights and text sizes come from `control.size.<size>`. The open list looks the same at
+every size. On touch screens every size keeps a 44px target.
+
+### List size and position {#list-size-and-position}
+
+The themed list opens under the input, lined up with its start edge (the right edge in
+RTL), and is at least as wide as the input. Set `placement` on `GhostComboboxContent` to
+move it. A longer option widens the list up to the window's width, then wraps. A long
+list is also capped to the room on the side of the input it opened on, and the arrow
+keys, `Home` and `End` scroll it to the active option.
+
+If your own border wraps both the input and the trigger, the list still follows the
+input. Set `min-inline-size` on the list to match your wrapper.
+
+While the list is open, `GhostComboboxContent` sets two custom properties that your own
+CSS can read, with or without a theme:
 
 ```css
 .my-combobox-list {
+  inline-size: var(--ghost-combobox-input-width);
   max-block-size: min(20rem, var(--ghost-combobox-available-height));
   overflow: auto;
 }
@@ -163,6 +186,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboboxContent` | `data-state="open"`                 | The listbox is open and positioned.                                                                                                                                            |
 | `GhostComboboxContent` | `data-state="closed"`               | The listbox is closed; the content is hidden.                                                                                                                                  |
 | `GhostComboboxContent` | `--ghost-combobox-available-height` | Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it.        |
+| `GhostComboboxContent` | `--ghost-combobox-input-width`      | Set by the component while open: the input's width in pixels. Use it as the list's inline-size or min-inline-size.                                                             |
 | `GhostComboboxEmpty`   | `data-part="empty"`                 | Empty message, shown only while the list is open, not loading and has no options.                                                                                              |
 | `GhostComboboxGroup`   | `data-part="group"`                 | The role=group element; a GhostComboboxLabel inside it names the group.                                                                                                        |
 | `GhostComboboxInput`   | `data-part="input"`                 | The role=combobox text input that keeps focus while the highlight moves.                                                                                                       |

@@ -44,7 +44,7 @@
       },
       {
         "name": "content",
-        "description": "Elevated list surface with .ghost-combobox-content, capped to the room on the side it opened on. Longer lists scroll."
+        "description": "Elevated list surface with .ghost-combobox-content, at least as wide as the input and lined up with its start edge, and capped to the room on the side it opened on. Longer lists scroll."
       },
       {
         "name": "trigger",

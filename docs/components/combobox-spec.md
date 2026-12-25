@@ -26,6 +26,8 @@ manifests:
   - packages/vue/manifests/ghost-combobox-label.manifest.json
   - packages/vue/manifests/ghost-combobox-empty.manifest.json
   - packages/themes/manifests/ghost-combobox.manifest.json
+  - packages/themes/manifests/ghost-combobox-input.manifest.json
+  - packages/themes/manifests/ghost-combobox-trigger.manifest.json
 sections:
   purpose:
     applicable: true
@@ -67,11 +69,10 @@ recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 > **Amendment (approved 2026-12-24):** the open list's height and scroll
 > position are specified in the [List height amendment](#list-height-amendment).
 
-> **Amendment (approved 2026-12-25):** types that follow `multiple`, a themed
-> `size`, and a list as wide as its input. See
-> [Types, size and list width](#types-size-width-amendment). The types and the
-> `virtualized` description ship in 0.9.0. The size and the list width are not
-> implemented yet.
+> **Amendment (approved 2026-12-25, ships in 0.9.0):** types that follow
+> `multiple`, a themed `size`, and a list as wide as its input. See
+> [Types, size and list width](#types-size-width-amendment), which wins where it
+> differs from the text above it.
 
 ## Purpose and user problems
 
@@ -675,9 +676,8 @@ open content. Roles, names, keys, props, events and types do not change.
 ## Types, size and list width (approved) {#types-size-width-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25 for 0.9.0.** The [types](#narrowed-combobox-types)
-> and the [`virtualized`](#virtualized-wording) description are implemented and replace
-> what is above. The size and the list width are not implemented yet.
+> **Approved by @zprue743 on 2026-12-25 and implemented for 0.9.0.** Where this section
+> differs from the text above, this section wins.
 
 | Part                                  | What an app can do that it cannot do today                             | New public API                                     |
 | ------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------- |

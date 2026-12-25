@@ -106,6 +106,11 @@ function activeOption(surface: HTMLElement): HTMLElement | null {
   return id ? surface.querySelector<HTMLElement>(`#${CSS.escape(id)}`) : null
 }
 
+// Public hook on the open content, like the available height below (combobox
+// spec, "List width"), so an app's own CSS can size the list like the theme
+// does.
+const inputWidthProperty = '--ghost-combobox-input-width'
+
 const floating = useFloatingWithMiddleware(
   () => context.inputElement.value,
   contentElement,
@@ -119,6 +124,15 @@ const floating = useFloatingWithMiddleware(
   fitAvailableHeight({
     property: '--ghost-combobox-available-height',
     activeItem: activeOption,
+    onFit(surface, _availableHeight, { reference }) {
+      surface.style.setProperty(
+        inputWidthProperty,
+        `${String(reference.width)}px`,
+      )
+    },
+    onCleanup(surface) {
+      surface.style.removeProperty(inputWidthProperty)
+    },
   }),
 )
 
