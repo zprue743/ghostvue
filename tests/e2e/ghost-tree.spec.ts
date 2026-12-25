@@ -334,4 +334,52 @@ test.describe('GhostTree @component:GhostTree', () => {
       await playground.close()
     }
   })
+
+  test('playground: a branch that changes its value keeps focus and its children @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      await page.goto(playground.url)
+      const tree = page.getByTestId('tree-dynamic')
+      await tree.scrollIntoViewIfNeeded()
+      const item = (name: string) =>
+        tree.getByRole('treeitem', { name, exact: true })
+      // From script, so the click does not take focus out of the tree.
+      const saveFolder = () =>
+        page.getByTestId('tree-save-folder').evaluate((button) => {
+          ;(button as HTMLButtonElement).click()
+        })
+
+      await item('beta.ts').focus()
+      await saveFolder()
+      await expect(item('folder')).toHaveAttribute(
+        'data-ghost-tree-value',
+        'folder-saved',
+      )
+      await expect(item('folder')).toHaveAttribute('aria-expanded', 'true')
+      await expect(item('beta.ts')).toBeFocused()
+      await expect(tree.locator('[tabindex="0"]')).toHaveCount(1)
+
+      await page.keyboard.press('ArrowLeft')
+      await expect(item('folder')).toBeFocused()
+      await page.keyboard.press('ArrowDown')
+      await expect(item('alpha.ts')).toBeFocused()
+
+      // The branch itself has focus when its value changes.
+      await page.reload()
+      await item('folder').focus()
+      await saveFolder()
+      await expect(item('folder')).toHaveAttribute(
+        'data-ghost-tree-value',
+        'folder-saved',
+      )
+      await expect(item('folder')).toBeFocused()
+      await expect(item('folder')).toHaveAttribute('tabindex', '0')
+      await page.keyboard.press('ArrowDown')
+      await expect(item('alpha.ts')).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
 })

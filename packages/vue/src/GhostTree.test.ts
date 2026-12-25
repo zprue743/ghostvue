@@ -17,6 +17,8 @@ import {
 } from './ghost-tree'
 
 interface TreeNode {
+  /** `v-for` key; defaults to `value`. */
+  key?: string
   value: string
   label: string
   disabled?: boolean
@@ -56,7 +58,7 @@ function renderNodes(nodes: readonly TreeNode[]): VNode[] {
     h(
       GhostTreeItem,
       {
-        key: node.value,
+        key: node.key ?? node.value,
         value: node.value,
         disabled: node.disabled ?? false,
         textValue: node.textValue,
@@ -946,6 +948,169 @@ describe('GhostTree focus recovery and dynamic items', () => {
     expect(tabStops()).toEqual(['local'])
     await pressActive('ArrowUp')
     expect(focused()).toBe('loaded')
+  })
+})
+
+describe('GhostTree items that change their value', () => {
+  /** A branch and two leaves with fixed keys, so only their values change. */
+  function draftNodes(branch = 'draft', leaf = 'notes'): TreeNode[] {
+    return [
+      {
+        key: 'branch',
+        value: branch,
+        label: 'Project',
+        children: [
+          { value: 'plan', label: 'Plan' },
+          { value: 'budget', label: 'Budget' },
+        ],
+      },
+      { key: 'leaf', value: leaf, label: 'Notes' },
+      { value: 'other', label: 'Other' },
+    ]
+  }
+
+  function mountDraft(open = ['draft']) {
+    const nodes = ref<TreeNode[]>(draftNodes())
+    const expanded = ref(open)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostTree,
+              { 'aria-label': 'Files', expanded: expanded.value },
+              { default: () => renderNodes(nodes.value) },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    return { nodes, expanded, tree: wrapper.findComponent(GhostTree) }
+  }
+
+  it('keeps the children reachable and focus on the branch', async () => {
+    const { nodes, expanded, tree } = mountDraft()
+    const branch = item('draft')
+    branch.focus()
+    await nextTick()
+    nodes.value = draftNodes('saved')
+    expanded.value = ['saved']
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(branch)
+    expect(tabStops()).toEqual(['saved'])
+    await pressActive('ArrowDown')
+    expect(focused()).toBe('plan')
+    await pressActive('b')
+    expect(focused()).toBe('budget')
+    await pressActive('ArrowLeft')
+    expect(focused()).toBe('saved')
+    expect(tree.emitted('update:expanded')).toBeUndefined()
+    expect(tree.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('keeps focus on a child while its branch changes value', async () => {
+    const { nodes, expanded } = mountDraft()
+    item('budget').focus()
+    await nextTick()
+    nodes.value = draftNodes('saved')
+    expanded.value = ['saved']
+    await nextTick()
+    await nextTick()
+    expect(focused()).toBe('budget')
+    expect(tabStops()).toEqual(['budget'])
+    await pressActive('ArrowUp')
+    expect(focused()).toBe('plan')
+  })
+
+  it('moves focus out of a branch whose new value is not expanded', async () => {
+    const { nodes } = mountDraft()
+    item('plan').focus()
+    await nextTick()
+    nodes.value = draftNodes('saved')
+    await nextTick()
+    await nextTick()
+    expect(focused()).toBe('saved')
+    expect(tabStops()).toEqual(['saved'])
+  })
+
+  it('keeps focus on a focused leaf that has siblings', async () => {
+    const { nodes } = mountDraft()
+    const leaf = item('notes')
+    leaf.focus()
+    await nextTick()
+    nodes.value = draftNodes('draft', 'notes-saved')
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(leaf)
+    expect(tabStops()).toEqual(['notes-saved'])
+  })
+
+  it('keeps the initial tab stop on the first item', async () => {
+    const { nodes } = mountDraft([])
+    expect(tabStops()).toEqual(['draft'])
+    nodes.value = draftNodes('saved')
+    await nextTick()
+    expect(tabStops()).toEqual(['saved'])
+  })
+
+  it('exchanges values between two items without losing either', async () => {
+    const nodes = ref<TreeNode[]>([
+      { key: '0', value: 'a', label: 'A' },
+      { key: '1', value: 'b', label: 'B' },
+    ])
+    mountTree({}, nodes)
+    item('a').focus()
+    await nextTick()
+    nodes.value = [
+      { key: '0', value: 'b', label: 'B' },
+      { key: '1', value: 'a', label: 'A' },
+    ]
+    await nextTick()
+    await nextTick()
+    expect(focused()).toBe('b')
+    expect(tabStops()).toEqual(['b'])
+    await pressActive('ArrowDown')
+    expect(focused()).toBe('a')
+  })
+
+  it('returns to the branch when it collapses, removes its children, and another branch is about to load', async () => {
+    const expanded = ref(['docs'])
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostTree,
+              { 'aria-label': 'Files', expanded: expanded.value },
+              {
+                default: () =>
+                  renderNodes([
+                    {
+                      value: 'docs',
+                      label: 'Docs',
+                      children: expanded.value.includes('docs')
+                        ? [{ value: 'readme', label: 'Readme' }]
+                        : [],
+                    },
+                    { value: 'src', label: 'Src' },
+                  ]),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    item('readme').focus()
+    await nextTick()
+    // `remote` has no item yet, so it looks like a changed branch value.
+    expanded.value = ['remote']
+    await nextTick()
+    await nextTick()
+    expect(focused()).toBe('docs')
+    expect(tabStops()).toEqual(['docs'])
   })
 })
 

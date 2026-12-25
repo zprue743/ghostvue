@@ -90,6 +90,9 @@ export function useGhostTree(
   // O(N) without cloning reactive arrays on every mount. Computeds that read
   // the registry depend on `registryVersion`.
   const nodes = new Map<string, GhostTreeNodeRecord>()
+  // The value each record registered under, in registration order. An item that
+  // changes its value registers the same record again and keeps its place here.
+  const registeredValues = new Map<GhostTreeNodeRecord, string>()
   const registryVersion = shallowRef(0)
 
   const focusedValue = shallowRef<string | undefined>(undefined)
@@ -186,7 +189,7 @@ export function useGhostTree(
     if (focused !== undefined && isEligible(focused)) {
       return focused
     }
-    const eligible = [...nodes.keys()].filter((value) => isEligible(value))
+    const eligible = [...registeredValues.values()].filter(isEligible)
     const selected = selectedValues.value
     if (selected.length > 0) {
       const match = eligible.find((value) => selectedSet.value.has(value))
@@ -375,7 +378,18 @@ export function useGhostTree(
     }
   }
 
-  watch(expanded, recoverFromCollapse, { flush: 'pre' })
+  watch(expanded, (next, previous) => {
+    // A newly expanded value without an item may be the new value of a branch
+    // whose props have not updated yet. Collapsing it here would pull focus out
+    // of its children, so that case waits for the watcher below.
+    if (next.every((value) => nodes.has(value) || previous.includes(value))) {
+      recoverFromCollapse()
+    }
+  })
+
+  // After every item has its new value: also covers a branch whose new value
+  // is not expanded.
+  watch([expanded, registryVersion], recoverFromCollapse, { flush: 'post' })
 
   /** The focused item (or an ancestor of it) is unmounting. */
   function recoverFromRemoval(record: GhostTreeNodeRecord): void {
@@ -385,8 +399,11 @@ export function useGhostTree(
       (value) => value !== removed && !isDescendantOf(value, removed),
     )
     const { next, previous } = neighborsOf(element, remaining)
-    const target =
-      next ?? previous ?? closestEligibleAncestor(removed) ?? remaining[0]
+    const ancestor = closestEligibleAncestor(removed)
+    // Removed by a collapse that is still waiting for recovery: the branch
+    // takes focus, as it does when the children stay rendered.
+    const collapsed = isLogicallyVisible(removed) ? undefined : ancestor
+    const target = collapsed ?? next ?? previous ?? ancestor ?? remaining[0]
     // Unmounting never commits state: only the focus pointer moves.
     focusedValue.value = target
     if (holdsDomFocus(element) || restoreDomFocusPending) {
@@ -395,20 +412,39 @@ export function useGhostTree(
   }
 
   function registerNode(record: GhostTreeNodeRecord): () => void {
-    nodes.set(record.value, record)
+    const { value } = record
+    const previous = registeredValues.get(record)
+    // The same item under a new value: focus follows it. Another item may have
+    // taken the old value in this update, and then keeps it.
+    if (
+      previous !== undefined &&
+      previous !== value &&
+      nodes.get(previous) === record
+    ) {
+      nodes.delete(previous)
+      if (focusedValue.value === previous) {
+        focusedValue.value = value
+      }
+    }
+    registeredValues.set(record, value)
+    nodes.set(value, record)
     registryVersion.value++
     return () => {
-      if (nodes.get(record.value) !== record) {
+      if (registeredValues.get(record) !== value) {
+        return
+      }
+      registeredValues.delete(record)
+      if (nodes.get(value) !== record) {
         return
       }
       const focused = focusedValue.value
       if (
         focused !== undefined &&
-        (focused === record.value || isDescendantOf(focused, record.value))
+        (focused === value || isDescendantOf(focused, value))
       ) {
         recoverFromRemoval(record)
       }
-      nodes.delete(record.value)
+      nodes.delete(value)
       registryVersion.value++
     }
   }

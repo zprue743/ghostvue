@@ -44,6 +44,17 @@ function reverseFiles(): void {
   files.value = [...files.value].reverse()
 }
 
+// The folder starts with a temporary value and gets its saved one later.
+const folder = ref('folder')
+const folderExpanded = ref<string[]>(['folder'])
+
+function saveFolder(): void {
+  folderExpanded.value = folderExpanded.value.map((value) =>
+    value === folder.value ? 'folder-saved' : value,
+  )
+  folder.value = 'folder-saved'
+}
+
 const single = ref<GhostTreeValue>()
 const multiple = ref<GhostTreeValue>([])
 const expanded = ref<string[]>([])
@@ -57,11 +68,11 @@ const expanded = ref<string[]>([])
       <div>
         <GhostTree
           v-model="single"
+          v-model:expanded="folderExpanded"
           aria-label="Dynamic files"
-          :default-expanded="['folder']"
           data-testid="tree-dynamic"
         >
-          <GhostTreeItem value="folder">
+          <GhostTreeItem :value="folder">
             <GhostTreeTrigger>folder</GhostTreeTrigger>
             <GhostTreeGroup>
               <GhostTreeItem
@@ -94,6 +105,13 @@ const expanded = ref<string[]>([])
             @click="reverseFiles"
           >
             Reverse files
+          </button>
+          <button
+            type="button"
+            data-testid="tree-save-folder"
+            @click="saveFolder"
+          >
+            Save folder
           </button>
         </div>
         <p data-testid="tree-dynamic-value">Selected: {{ single ?? 'none' }}</p>

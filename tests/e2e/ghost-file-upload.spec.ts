@@ -336,6 +336,39 @@ test.describe('GhostFileUpload @component:GhostFileUpload', () => {
     await expect(page.getByRole('status')).toHaveText('All files removed.')
   })
 
+  test('a dropzone in a disabled fieldset cancels a drop without adding files', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const trigger = await openExample(
+      page,
+      playgroundUrl,
+      'file-upload/controlled',
+    )
+    const zone = page.getByTestId('dropzone')
+    await page.locator('.ghost-file-upload').evaluate((root) => {
+      const fieldset = document.createElement('fieldset')
+      fieldset.disabled = true
+      root.replaceWith(fieldset)
+      fieldset.append(root)
+    })
+    await expect(trigger).toBeDisabled()
+
+    await dispatchFileDrag(zone, 'dragenter')
+    const over = await dispatchFileDrag(zone, 'dragover')
+    expect(over.prevented).toBe(true)
+    await expect(zone).not.toHaveAttribute('data-state')
+    const drop = await dispatchFileDrag(zone, 'drop', { names: ['x.txt'] })
+    expect(drop.prevented).toBe(true)
+    await expect(page.getByTestId('count')).toHaveText('0 selected')
+
+    await page.locator('fieldset').evaluate((fieldset) => {
+      ;(fieldset as HTMLFieldSetElement).disabled = false
+    })
+    await dispatchFileDrag(zone, 'drop', { names: ['x.txt'] })
+    await expect(page.getByTestId('count')).toHaveText('1 selected')
+  })
+
   test('submits real FormData from the mirror, blocks required, and resets', async ({
     page,
     playgroundUrl,

@@ -517,6 +517,8 @@ controlled prop change, or reset. `dragging` is orthogonal and transient.
   the page); remove buttons are natively disabled; the picker and mirror are
   disabled; `openPicker()` is a no-op; `addFiles()` ignores calls (scripted
   events cannot bypass the model, as in `GhostInput`). Items remain visible.
+  Inside a disabled `<fieldset>` the browser disables the native controls, and
+  drops and `addFiles()` are ignored too; `data-state` follows the prop only.
 - **Read-only:** not supported (non-goal). Use `disabled`.
 - **Error:** `invalid` plus visible consumer text. `rejections` carries typed
   rejection data and the default English message. Documentation pairs it with

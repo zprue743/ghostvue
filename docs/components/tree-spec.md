@@ -269,6 +269,7 @@ Direction follows the shared [text direction rule](../architecture/focus.md#text
   - If `document.activeElement` was inside the tree on the collapsed descendant, `.focus({ preventScroll: true })` is called on the recovery target's DOM element so focus is never trapped on a `hidden` node or lost to `document.body`.
 - **Reordered, inserted, and removed nodes:**
   - Reordering or inserting `GhostTreeItem`s via keyed `v-for` preserves the current `focusedValue` and re-sorts visible enabled candidates via `sortByDocumentOrder` on the next key press or focus sync.
+  - An item that changes its `value` while it stays mounted keeps focus and its place, and its children follow the new value; `modelValue` and `expanded` stay consumer-owned and must be updated to match.
   - Removing/unmounting a `GhostTreeItem` removes it from the live node registry without mutating or emitting `update:modelValue` or `update:expanded`. If the removed item was `focusedValue`, `focusedValue` recovers to the next visible enabled item at its prior position, else the previous visible enabled item, else its closest visible enabled ancestor, else the first visible enabled item (and moves DOM `.focus({ preventScroll: true })` on `nextTick` if the removed item held `document.activeElement`).
 
 ### Assistive technology expectations
