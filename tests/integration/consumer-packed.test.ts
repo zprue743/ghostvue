@@ -1406,7 +1406,7 @@ describe('sharedPaletteBuildCssProblems', () => {
 describe('paletteGenerationProblems', () => {
   const passing = {
     sharedSheetHash: '0123456789abcdef',
-    palettes: [{ name: 'acme', checked: true }],
+    palettes: [{ name: 'acme', checked: true, browserMatches: true }],
     staleRejected: true,
   }
 
@@ -1414,12 +1414,12 @@ describe('paletteGenerationProblems', () => {
     expect(paletteGenerationProblems(passing, ['acme'])).toEqual([])
   })
 
-  it('reports a missing or rejected palette, a bad hash, and an accepted stale stamp', () => {
+  it('reports a missing, rejected or different palette, a bad hash, and an accepted stale stamp', () => {
     expect(
       paletteGenerationProblems(
         {
           sharedSheetHash: 'v0.5.0',
-          palettes: [{ name: 'acme', checked: false }],
+          palettes: [{ name: 'acme', checked: false, browserMatches: false }],
           staleRejected: false,
         },
         ['acme', 'ocean'],
@@ -1427,6 +1427,7 @@ describe('paletteGenerationProblems', () => {
     ).toEqual([
       '`sharedSheetHash` is not 16 hex digits',
       'checkPaletteSheet rejected the fresh `acme` paletteCss',
+      '`@ghostvue/themes/define/browser` returned a different `acme` theme than `@ghostvue/themes/define`',
       'no `ocean` palette was generated',
       'checkPaletteSheet accepted a sheet stamped for another shared sheet',
     ])

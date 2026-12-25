@@ -209,6 +209,9 @@ The components on this page also set `[aria-expanded]`; you can select on them t
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 <!-- @generated docs-api:vue/ghost-navigation-shell begin -->
 
 <!-- Source: packages/vue/manifests/ghost-navigation-shell.manifest.json. Run pnpm docs:api:write after it changes. -->
@@ -256,11 +259,11 @@ The components on this page also set `[aria-expanded]`; you can select on them t
 
 <!-- Source: packages/vue/manifests/ghost-navigation-shell-panel.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop         | Type                | Default             | Description                                                                       |
-| ------------ | ------------------- | ------------------- | --------------------------------------------------------------------------------- |
-| `closeLabel` | `string`            | `"Close"`           | Text of the drawer's close button.                                                |
-| `label`      | `string`            | `"Main navigation"` | Names the navigation landmark, and the dialog that holds it in the narrow layout. |
-| `portalTo`   | `GhostPortalTarget` | `"body"`            | Where the drawer is teleported. Unused by the rail.                               |
+| Prop         | Type                | Default             | Description                                                                                                                 |
+| ------------ | ------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `closeLabel` | `string`            | `"Close"`           | Text of the drawer's close button.                                                                                          |
+| `label`      | `string`            | `"Main navigation"` | Names the navigation landmark, and the dialog that holds it in the narrow layout.                                           |
+| `portalTo`   | `GhostPortalTarget` | —                   | Where the drawer is teleported. Unused by the rail. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
 
 | Slot      | Slot props                                                | Description                                                      |
 | --------- | --------------------------------------------------------- | ---------------------------------------------------------------- |

@@ -11,6 +11,7 @@ import {
 
 import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
+import { useConfigLocale } from './ghost-config-provider'
 import type {
   GhostDatePickerError,
   GhostDatePickerSlotProps,
@@ -112,11 +113,11 @@ const props = withDefaults(
     selectedInterval: undefined,
     snapMinutes: 15,
     now: undefined,
-    locale: 'en-US',
+    locale: undefined,
     parseTime: undefined,
     formatTime: undefined,
     headingLevel: 3,
-    portalTo: 'body',
+    portalTo: undefined,
     messages: undefined,
   },
 )
@@ -126,6 +127,7 @@ const emit = defineEmits<GhostSchedulerEmits>()
 defineSlots<GhostSchedulerSlots<TEvent>>()
 
 const attrs = useAttrs()
+const resolvedLocale = useConfigLocale(props)
 const baseId = useGhostId('ghost-scheduler')
 const root = useTemplateRef<HTMLElement>('root')
 const surface = useTemplateRef<HTMLElement>('surface')
@@ -168,7 +170,7 @@ const scheduler = useSchedulerController<TEvent>({
   selectedEvents: () => props.selectedEvents,
   selectionMode: () => props.selectionMode,
   snapMinutes: () => props.snapMinutes,
-  locale: () => props.locale,
+  locale: () => resolvedLocale.value,
   parseTime: () => props.parseTime,
   formatTime: () => props.formatTime,
   messages: () => props.messages,
@@ -688,7 +690,7 @@ if (process.env.NODE_ENV !== 'production') {
       [
         props.parseTime !== undefined,
         props.formatTime !== undefined,
-        props.locale,
+        resolvedLocale.value,
       ] as const,
     ([hasParse, hasFormat, locale]) => {
       if (hasParse !== hasFormat) {
@@ -1056,7 +1058,7 @@ defineExpose<SchedulerExposed>({
             <GhostDatePicker
               :key="pickerKey"
               :model-value="scheduler.editor.value.date"
-              :locale="props.locale"
+              :locale="resolvedLocale"
               :format-hint="text.dateFormatHint"
               :validation-message="pickerMessage"
               :disabled="pendingOpen"

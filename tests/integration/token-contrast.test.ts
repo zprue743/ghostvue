@@ -7,10 +7,8 @@ import { describe, expect, it } from 'vitest'
 
 import { oklchOf } from '../../packages/themes/scripts/lib/generate-ramps.js'
 
-import {
-  compileThemeTokens,
-  compileTokenDocuments,
-} from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { compileTokenDocuments } from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import {
   contrastPairs,
   evaluateContrast,

@@ -83,9 +83,9 @@ export interface GhostDialogOverlayProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostDialogContent}. */
@@ -119,9 +119,9 @@ export interface GhostDialogContentProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Gates the first focus-scope activation (initial focus and, when modal,
    * the focus trap) of each opening. Set it to `false` while content still

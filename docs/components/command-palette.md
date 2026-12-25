@@ -248,6 +248,9 @@ The components on this page also set `[aria-expanded]`, `[aria-selected]`, `[ari
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and a teleported
+surface carries the provider's `dir`.
+
 ### `GhostCommandPalette` (root)
 
 `GhostCommandPalette` renders no element, so `class`, `style` and other
