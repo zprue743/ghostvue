@@ -560,9 +560,9 @@ jobs:
       # Unique per shard so `browser` can merge every blob with merge-multiple.
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-chromium-${{ matrix.shard }}.zip
     # Each balanced shard runs about a third of the Chromium suite. Shards grew
-    # to 7-9 min of tests plus ~1 min of setup in December 2026, so 15 minutes
-    # keeps headroom until scripts/e2e-shard-timings.json is rebalanced (GHO-254).
-    timeout-minutes: 15
+    # to 9-13 min in total in late December 2026, so 25 minutes keeps headroom
+    # until scripts/e2e-shard-timings.json is rebalanced (GHO-254).
+    timeout-minutes: 25
     # Three duration-balanced shards with 3 workers each (GHO-254). Playwright's
     # own --shard splits by test count, and the cheap `chromium` screenshot
     # tests made one of two count-based shards do ~1.6x the other's work.
@@ -627,9 +627,9 @@ jobs:
       PLAYWRIGHT_BLOB_REPORT: '1'
       # Unique blob name so `browser` can merge this with the Chromium shards.
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-cross.zip
-    # Passing runs took 6.5 to 10 min in December 2026, and one was cancelled at
-    # 10 min with no failures, so match the Chromium shards' headroom.
-    timeout-minutes: 15
+    # Passing runs took 9 to 14 min in late December 2026, and one was cancelled
+    # at 15 min with no failures. Every new component adds tests here.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
