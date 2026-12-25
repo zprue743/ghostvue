@@ -175,8 +175,8 @@ loads until you import them.
 
 In a production Vite build of the packed consumer fixture
 (`pnpm consumer:packed`), with the calm palette, the all-in setup emits about
-490 KB of CSS (40.0 KB gzip). The opt-in setup with the button, dialog,
-field, and input recipes emits about 115 KB (9.7 KB gzip). Most of the opt-in CSS is the
+465 KB of CSS (40.8 KB gzip). The opt-in setup with the button, dialog,
+field, and input recipes emits about 93 KB (9.2 KB gzip). Most of the opt-in CSS is the
 palette itself; each recipe adds roughly 0.2 to 2 KB gzip.
 
 ### Which import each recipe needs {#recipe-imports}
@@ -257,19 +257,19 @@ build):
 
 | Palettes                                    | Full sheets             | Shared + difference sheets |
 | ------------------------------------------- | ----------------------- | -------------------------- |
-| One (`calm`)                                | 80.2 KB (5.8 KB gzip)   | 82.0 KB (5.8 KB gzip)      |
-| Four built-in                               | 320.2 KB (21.4 KB gzip) | 227.6 KB (12.1 KB gzip)    |
-| Four built-in and four `defineTheme` themes | 641.3 KB (42.1 KB gzip) | 423.8 KB (20.3 KB gzip)    |
+| One (`calm`)                                | 57.1 KB (5.3 KB gzip)   | 57.8 KB (5.2 KB gzip)      |
+| Four built-in                               | 225.5 KB (19.3 KB gzip) | 155.1 KB (8.9 KB gzip)     |
+| Four built-in and four `defineTheme` themes | 451.6 KB (38.0 KB gzip) | 287.0 KB (13.4 KB gzip)    |
 
 ## Load palettes on demand
 
-Each full palette stylesheet is about 80 KB minified (about 5.9 KB gzip), and
+Each full palette stylesheet is about 57 KB minified (about 5.4 KB gzip), and
 an app that imports every palette its theme picker offers pays for all of them
 on first load. Instead, keep one palette in the initial CSS and import the
 others with `import()` when the user selects them. With
 [several palettes](#several-palettes), put the shared sheet in the initial CSS
-and load difference sheets on demand: each is about 49 KB minified (about
-2.9 KB gzip), and the shared sheet is about 33 KB (3.3 KB gzip) once.
+and load difference sheets on demand: each is about 33 KB minified (about
+2.4 KB gzip), and the shared sheet is about 25 KB (3.2 KB gzip) once.
 
 Keep these in the initial CSS:
 
