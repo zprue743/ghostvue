@@ -394,6 +394,135 @@ describe('GhostTree roving tab stop', () => {
   })
 })
 
+// jsdom has no layout, so these use attributes. `display`, `visibility` and
+// stylesheet rules are covered in tests/e2e/ghost-tree.spec.ts.
+describe('GhostTree items hidden in place', () => {
+  // Observer callbacks and the render they cause.
+  const settle = async () => {
+    await nextTick()
+    await nextTick()
+  }
+
+  it.each(['hidden', 'inert'])(
+    'moves the stop off a selected item with %s and back',
+    async (attribute) => {
+      mountTree({ defaultValue: 'src' })
+      expect(tabStops()).toEqual(['src'])
+      item('src').setAttribute(attribute, '')
+      await settle()
+      expect(tabStops()).toEqual(['docs'])
+      item('src').removeAttribute(attribute)
+      await settle()
+      expect(tabStops()).toEqual(['src'])
+    },
+  )
+
+  it('starts on a visible item when the selected one mounts hidden', async () => {
+    attached.push(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(GhostTree, { defaultValue: 'b' }, () => [
+              h(GhostTreeItem, { value: 'a' }, () => 'A'),
+              h(GhostTreeItem, { value: 'b', hidden: true }, () => 'B'),
+            ]),
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await settle()
+    expect(tabStops()).toEqual(['a'])
+  })
+
+  it('keeps the stop while the tree itself is hidden or inert', async () => {
+    mountTree({ defaultValue: 'license' })
+    item('license').hidden = true
+    treeRoot().inert = true
+    await settle()
+    expect(tabStops()).toEqual(['docs'])
+    treeRoot().inert = false
+    await settle()
+    expect(tabStops()).toEqual(['docs'])
+  })
+
+  it('skips a hidden row that becomes selected later', async () => {
+    const selected = ref('src')
+    const host = document.createElement('div')
+    document.body.append(host)
+    attached.push(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(GhostTree, { modelValue: selected.value }, () =>
+              ['docs', 'src', 'license'].map((value) =>
+                h(GhostTreeItem, { key: value, value }, () => value),
+              ),
+            ),
+        }),
+        { attachTo: host },
+      ),
+    )
+    item('license').hidden = true
+    await settle()
+    expect(tabStops()).toEqual(['src'])
+    selected.value = 'license'
+    await settle()
+    expect(tabStops()).toEqual(['docs'])
+    item('license').hidden = false
+    await settle()
+    expect(tabStops()).toEqual(['license'])
+  })
+
+  it('keeps one stop when every item is hidden', async () => {
+    mountTree({ defaultValue: 'src' })
+    for (const value of ['docs', 'src', 'license']) {
+      item(value).hidden = true
+    }
+    await settle()
+    expect(tabStops()).toEqual(['src'])
+  })
+
+  it('moves focus to the next visible item, else the previous one', async () => {
+    mountTree()
+    item('src').focus()
+    item('src').hidden = true
+    await settle()
+    expect(focused()).toBe('license')
+    item('license').hidden = true
+    await settle()
+    expect(focused()).toBe('docs')
+    expect(tabStops()).toEqual(['docs'])
+  })
+
+  it('leaves focus on a control focused right after the item was hidden', async () => {
+    mountTree()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    await settle()
+    item('src').focus()
+    item('src').hidden = true
+    outside.focus()
+    await settle()
+    expect(document.activeElement).toBe(outside)
+    expect(tabStops()).toEqual(['docs'])
+    outside.remove()
+  })
+
+  it('leaves focus alone once the user has left the tree', async () => {
+    mountTree()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    await settle()
+    item('src').focus()
+    outside.focus()
+    item('src').hidden = true
+    await settle()
+    expect(document.activeElement).toBe(outside)
+    expect(tabStops()).toEqual(['docs'])
+    outside.remove()
+  })
+})
+
 describe('GhostTree keyboard navigation', () => {
   it('moves through visible items with ArrowDown/ArrowUp/Home/End without selecting', async () => {
     const wrapper = mountTree()

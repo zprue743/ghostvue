@@ -12,13 +12,14 @@ type AxeResults = Awaited<ReturnType<BaseAxeBuilder['analyze']>>
 /**
  * `@axe-core/playwright` with one documented false positive removed.
  *
- * axe-core 4.14 turned on `label-content-name-mismatch` (WCAG 2.5.3). An
- * expanded APG tree item contains its nested `role="group"`, so axe reads the
- * child items' text as part of the parent's visible label and reports a
- * mismatch even though the parent's name is exactly its own trigger text. Only
- * those nodes are dropped: the node must be an expanded `treeitem`, labelled by
- * a descendant, whose text outside nested groups equals that label. Every other
- * label-in-name mismatch still fails.
+ * axe-core 4.14 turned on `label-content-name-mismatch` (WCAG 2.5.3). An APG
+ * tree item contains its nested `role="group"`, so while the group is visible
+ * axe reads the child items' text as part of the parent's visible label and
+ * reports a mismatch even though the parent's name is exactly its own trigger
+ * text. That includes a branch that is already collapsed but still animating
+ * closed. Only those nodes are dropped: the node must be a `treeitem`, labelled
+ * by a descendant, whose text outside nested groups equals that label. Every
+ * other label-in-name mismatch still fails.
  *
  * Specs import this class from `tests/support` instead of the package so the
  * exemption applies to every scan.
@@ -41,7 +42,7 @@ export class AxeBuilder extends BaseAxeBuilder {
       }
       const nodes: typeof violation.nodes = []
       for (const node of violation.nodes) {
-        if (!(await isExpandedTreeItemLabelledByOwnTrigger(this.#page, node))) {
+        if (!(await isTreeItemLabelledByOwnTrigger(this.#page, node))) {
           nodes.push(node)
         }
       }
@@ -51,7 +52,7 @@ export class AxeBuilder extends BaseAxeBuilder {
   }
 }
 
-async function isExpandedTreeItemLabelledByOwnTrigger(
+async function isTreeItemLabelledByOwnTrigger(
   page: Page,
   node: AxeResults['violations'][number]['nodes'][number],
 ): Promise<boolean> {
@@ -59,10 +60,7 @@ async function isExpandedTreeItemLabelledByOwnTrigger(
   const [selector, ...rest] = node.target
   if (typeof selector !== 'string' || rest.length > 0) return false
   return page.locator(selector).evaluate((element) => {
-    if (
-      element.getAttribute('role') !== 'treeitem' ||
-      element.getAttribute('aria-expanded') !== 'true'
-    ) {
+    if (element.getAttribute('role') !== 'treeitem') {
       return false
     }
     const labelIds = (element.getAttribute('aria-labelledby') ?? '')
