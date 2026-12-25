@@ -78,7 +78,8 @@
     "navigation-shell",
     "icon",
     "input-group",
-    "tag"
+    "tag",
+    "password-input"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -422,7 +423,8 @@
     "ghost-navigation-shell.css",
     "ghost-icon.css",
     "ghost-input-group.css",
-    "ghost-tag.css"
+    "ghost-tag.css",
+    "ghost-password-input.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

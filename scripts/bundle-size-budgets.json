@@ -377,5 +377,8 @@
   "@ghostvue/vue:GhostTag": 1200,
   "@ghostvue/vue:GhostTagGroup": 1100,
   "@ghostvue/themes:GhostTag": 42500,
-  "@ghostvue/themes/recipes/tag.css": 1400
+  "@ghostvue/themes/recipes/tag.css": 1400,
+  "@ghostvue/vue:GhostPasswordInput": 2800,
+  "@ghostvue/themes:GhostPasswordInput": 45400,
+  "@ghostvue/themes/recipes/password-input.css": 1400
 }

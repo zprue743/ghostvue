@@ -185,6 +185,12 @@ const rows: Record<Family, Row> = {
     fallback: 'Series',
     headlessOnly: true,
   },
+  passwordInput: {
+    render: (part, props) =>
+      h(part('GhostPasswordInput'), { 'aria-label': 'Password', ...props }),
+    member: 'toggle',
+    fallback: 'Show password',
+  },
   queryBuilder: {
     render: (part, props) =>
       h(part('GhostQueryBuilder'), {

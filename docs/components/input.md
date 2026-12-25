@@ -67,6 +67,12 @@ Required uses native `required`. Invalid is a consumer flag for custom or async
 errors; native constraint validation still runs on submit for `required` /
 `pattern` / `maxlength`.
 
+## Password
+
+For a password, use [`GhostPasswordInput`](./password-input.md). It adds a button
+that shows and hides the text. `type="password"` still works when you don't want
+the button.
+
 ## Search
 
 `type="search"` keeps native search behavior for DataTable-style filters. This

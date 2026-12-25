@@ -22,6 +22,7 @@ import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
+import type { GhostPasswordInputMessages } from './ghost-password-input'
 import type { GhostPortalTarget } from './ghost-portal'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
 import type { SchedulerMessages } from './ghost-scheduler'
@@ -57,6 +58,7 @@ export interface GhostConfigMessages {
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  passwordInput?: Partial<GhostPasswordInputMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
