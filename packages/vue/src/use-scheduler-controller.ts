@@ -66,6 +66,7 @@ import {
   type PointerDragSession,
   type PointerDragZone,
 } from './pointer-drag-session'
+import { followScreenShift, type ScreenShift } from './screen-shift'
 
 /*
  * Internal state machine behind GhostScheduler (docs/components/
@@ -277,7 +278,10 @@ function hourSizePx(surface: HTMLElement): number {
   return Number.isFinite(size) && size > 0 ? size : 48
 }
 
-/* The timeline grid's padding box, in client coordinates, read at activation. */
+/*
+ * The timeline grid's padding box, in client coordinates, read at activation
+ * and then moved with the grid (`screen-shift.ts`).
+ */
 function measureGridZone(surface: HTMLElement): PointerDragZone {
   const box = surface.getBoundingClientRect()
   const left = box.left + surface.clientLeft
@@ -1171,9 +1175,14 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   // ---- Dragging ----------------------------------------------------------------------
 
   let session: PointerDragSession | null = null
+  /** The timeline's movement on screen; set only while a drag is active. */
+  let shift: ScreenShift | null = null
   /** Measured at activation (spec "Measurement"). */
   let dragHourSize = 0
-  /** Vertical pointer movement plus timeline scroll since the press, in CSS pixels. */
+  /*
+   * Vertical pointer movement plus timeline scroll, minus the timeline's own
+   * movement on screen (spec "Dragging"), in CSS pixels.
+   */
   let dragDistance = 0
   /*
    * What the shown preview was snapped from, other than the zone (see
@@ -1258,10 +1267,16 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     ].join('|')
   }
 
+  function stopShift(): void {
+    shift?.stop()
+    shift = null
+  }
+
   /** Ends any drag silently: no request, no announcement. */
   function cancelDrag(): void {
     session?.dispose()
     session = null
+    stopShift()
     drag.value = null
   }
 
@@ -1271,6 +1286,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   ): void {
     const state = drag.value
     session = null
+    // Release uses the scroll positions at that moment, page included.
+    shift?.measure()
+    const distance =
+      result.type === 'release' ? toDistance(result.point) : undefined
+    stopShift()
     // The preview goes before the request (spec "Release").
     drag.value = null
     if (!state) return
@@ -1286,7 +1306,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         suppressClick = false
       }, 0)
     }
-    if (result.type !== 'release') return
+    if (distance === undefined) return
     // The records may have changed in this same task, before the update
     // watcher ran: a changed record cancels and announces, never requests.
     if (endStaleDrag(state, layout.value)) return
@@ -1298,7 +1318,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     // snapping again in the new zone could pick another target. A final
     // movement no frame reported, or a range, record or snap step changed in
     // this same task, re-snaps against the current inputs instead.
-    dragDistance = toDistance(result.point)
+    dragDistance = distance
     let previewMs = state.previewMs
     if (previewMs === undefined || snapBasis(state) !== previewBasis) {
       previewMs = snappedStart(state)
@@ -1350,7 +1370,19 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     let zone: PointerDragZone | null = null
     // Horizontal movement is ignored; lanes are presentation (spec "Targets").
     const toDistance = (point: PointerDragPoint) =>
-      point.clientY - event.clientY + point.scrollY
+      point.clientY - event.clientY + point.scrollY - (shift?.y ?? 0)
+    // The last reported point, for a page scroll under a still pointer.
+    let last: PointerDragPoint = {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      scrollX: 0,
+      scrollY: 0,
+    }
+    const follow = (point: PointerDragPoint) => {
+      last = point
+      dragDistance = toDistance(point)
+      updatePreview()
+    }
     session = startPointerDragSession({
       event,
       container: surface,
@@ -1360,9 +1392,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         // Nothing to snap to (for example a hidden or unstyled timeline).
         if (!(dragHourSize > 0)) return false
         zone = measureGridZone(surface)
+        shift = followScreenShift(surface, () => {
+          follow(last)
+        })
         return true
       },
-      readZone: () => zone,
+      readZone: () => {
+        shift?.measure()
+        return zone && shift ? shift.moved(zone) : zone
+      },
       onActivate: () => {
         const state = drag.value
         if (!state) return
@@ -1377,10 +1415,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         }
         updatePreview()
       },
-      onMove: (point) => {
-        dragDistance = toDistance(point)
-        updatePreview()
-      },
+      onMove: follow,
       onFinish: (result) => {
         finishDrag(result, toDistance)
       },

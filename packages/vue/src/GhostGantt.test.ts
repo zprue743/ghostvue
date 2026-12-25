@@ -1108,20 +1108,24 @@ describe('GhostGantt gestures', () => {
    * 30 × DAY pixels.
    */
   const DAY = 28
+  /** Where the treegrid is on screen; a sideways page scroll moves it. */
+  let gridLeft = 0
   let nextPointerId = 0
 
   function layoutTimeline() {
+    gridLeft = 0
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         const width =
           this.getAttribute('data-part') === 'timeline' ? 30 * DAY : 0
+        const left = this.getAttribute('role') === 'treegrid' ? gridLeft : 0
         return {
-          x: 0,
+          x: left,
           y: 0,
           top: 0,
-          left: 0,
+          left,
           bottom: 0,
-          right: width,
+          right: left + width,
           width,
           height: 0,
           toJSON: () => ({}),
@@ -1492,6 +1496,34 @@ describe('GhostGantt gestures', () => {
           intent: 'move',
           proposed: { kind: 'span', start: june(4), finish: june(6) },
         },
+      ])
+      expect(removed.mock.calls.map(([type]) => type)).toContain('scroll')
+    },
+  )
+
+  it.each([
+    ['ltr', 2, 'bar', { start: june(5), finish: june(7) }],
+    ['rtl', -2, 'bar', { start: june(5), finish: june(7) }],
+    ['ltr', 2, 'finish-edge', { start: june(1), finish: june(7) }],
+  ] as const)(
+    'keeps the bar under a still pointer while the page or an ancestor scrolls sideways (%s, %i days, %s)',
+    async (dir, days, part, proposed) => {
+      const harness = mountForGestures({ dir })
+      const later = dir === 'ltr' ? -DAY : DAY
+      const removed = vi.spyOn(window, 'removeEventListener')
+      const pointerId = await startDrag(timelineElement('Design', part), days)
+      expect(datesText('Design')).toContain('to June 5')
+      // The page scrolls the chart one day sideways; the pointer is still.
+      gridLeft += later
+      document.dispatchEvent(new Event('scroll'))
+      await frame()
+      await flushPromises()
+      expect(datesText('Design')).toContain('to June 6')
+      // Scrolled in the same task as the release: no frame has shown it yet.
+      gridLeft += later
+      await release(pointerId, days)
+      expect(harness.requests.map((request) => request.proposed)).toEqual([
+        { kind: 'span', ...proposed },
       ])
       expect(removed.mock.calls.map(([type]) => type)).toContain('scroll')
     },

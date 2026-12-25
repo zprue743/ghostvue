@@ -51,7 +51,7 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Additions (proposed 2026-12-25, not implemented):** a column footer slot and
+> **Additions (approved 2026-12-25, not implemented):** a column footer slot and
 > collapsed columns. See [0.9.0 additions](#board-additions).
 
 ## Purpose and user problems
@@ -2060,12 +2060,15 @@ adds no `implementationGates` entry to `.github/release-scope.json`.
     horizontal only, which cannot reach cards below a constrained region's
     fold.
 
-## 0.9.0 additions (proposed) {#board-additions}
+## 0.9.0 additions (approved) {#board-additions}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
-> approved, the [non-goals](#non-goals), types, props and decisions above stand
-> as written.
+> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
+> review, is accepted as written, with decisions B12 to B15. Where it differs from the
+> [non-goals](#non-goals), types, props and decisions above, this section applies.
+> The text above changes with the build of each addition. This is design approval
+> only and not merge approval of any implementation.
 
 A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
 board with full issue trackers. This section answers each gap. Columns, cards and
@@ -2112,7 +2115,7 @@ export interface BoardMessages {
 | -------------- | ---------------------- | ----------------------------------------------------------------------- |
 | `columnFooter` | `BoardColumnSlotProps` | Content after the cards of every expanded column, including empty ones. |
 
-On approval, two sentences above change. "There is no v-model" becomes "The only
+With the build of `collapsedColumns`, two sentences above change. "There is no v-model" becomes "The only
 v-model is `collapsedColumns`; `columns` and `cards` have none". "The board emits no
 events" gets "except `update:collapsedColumns`".
 
@@ -2238,7 +2241,7 @@ collapsed column are planned. None is recorded.
   gzip, and about 0.2 kB in the recipe. Each is its own change and is measured. The
   package total must go up by the same amount, because it has almost no room.
 - **Build order.** `columnFooter`, then `collapsedColumns`. The guide's examples for limits, a move shortcut and several cards need no product code and can come first. The one for column order uses the footer.
-- On approval, the "Column management" [non-goal](#non-goals) loses the word
+- With the same build, the "Column management" [non-goal](#non-goals) loses the word
   "collapsing".
 
 ### Decisions for review {#board-additions-decisions}
