@@ -575,10 +575,20 @@ async function markSent(selection: DataTableSelection) {
     actionError.value = await describeRejection(response) // selection kept
     return
   }
-  table.value?.resetRowSelection()
+  // Keep a selection the operator changed while the request ran.
+  if (JSON.stringify(currentSelection.value) === JSON.stringify(selection)) {
+    table.value?.resetRowSelection()
+  }
 }
 ```
 
+`currentSelection` is the ref bound to `v-model:selection`.
+
+- **While a filter loads.** After a filter change, `canSelectAllMatching` stays
+  `false` until `data` or `rowCount` changes, because the rows and the total
+  on screen still belong to the previous filter. A failed request changes
+  neither, so the opt-in stays off until a retry succeeds. Set `data` and
+  `rowCount` together when the response arrives.
 - **Rejected actions.** Leave the selection as it is so the operator can
   exclude rows or narrow the filter, and show the reason in your own UI. The
   example rejects marking disputed invoices.
