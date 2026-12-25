@@ -387,6 +387,53 @@ describe('data-table/server-invoices-router: Retry', () => {
   })
 })
 
+describe('data-table/server-invoices-router: failed page', () => {
+  it('makes no claim about page 4 until it loads, and Back recovers page 3', async () => {
+    const { wrapper, server, memory } = mountExample('page=3')
+    await flush()
+    server.calls[0]?.response.resolve({ rows: rows('p3'), total: 47 })
+    await flush()
+
+    await wrapper.get('button[aria-label="Page 4"]').trigger('click')
+    await flush()
+    server.calls[1]?.response.reject(new Error('Page 4 failed'))
+    await flush()
+    expect(status(wrapper)).toBe('Showing the last invoices that loaded')
+    expect(invoiceIds(wrapper)[0]).toBe('p3-1')
+
+    // Retry, then Back while the retry is pending. The retry answers last.
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flush()
+    memory.back()
+    await flush()
+    expect(server.calls).toHaveLength(4)
+    expect(server.calls[3]?.query.pagination.pageIndex).toBe(3)
+    server.calls[3]?.response.resolve({ rows: rows('p3-again'), total: 46 })
+    await flush()
+    server.calls[2]?.response.resolve({ rows: rows('p4'), total: 47 })
+    await flush()
+    expect(invoiceIds(wrapper)[0]).toBe('p3-again-1')
+    expect(status(wrapper)).toBe('46 invoices, page 3 of 10')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('does not report an empty result when a restored page 4 fails', async () => {
+    const { wrapper, server } = mountExample('page=4')
+    await flush()
+    server.calls[0]?.response.reject(new Error('Page 4 failed'))
+    await flush()
+    expect(status(wrapper)).toBe('No invoices loaded')
+    expect(wrapper.get('table').text()).not.toContain('No invoices')
+
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flush()
+    expect(server.calls[1]?.query.pagination.pageIndex).toBe(4)
+    server.calls[1]?.response.resolve({ rows: rows('p4'), total: 47 })
+    await flush()
+    expect(status(wrapper)).toBe('47 invoices, page 4 of 10')
+  })
+})
+
 describe('data-table/server-invoices-router: default adapters', () => {
   it('syncs window.location and follows a real popstate', async () => {
     window.history.replaceState(null, '', '/examples.html?id=demo&status=paid')

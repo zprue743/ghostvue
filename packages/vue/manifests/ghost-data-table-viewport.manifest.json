@@ -163,7 +163,7 @@
     "parts": [
       {
         "name": "viewport",
-        "description": "The scroll container (`role=\"region\"`, `tabindex=\"0\"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id."
+        "description": "The scroll container (`role=\"region\"`, `tabindex=\"0\"`), also `.ghost-data-table-viewport`. Inline styles are functional only (`position: relative`, `overflow: auto`, `overflow-anchor: none`); the block size is consumer CSS. Mounted data and detail rows inside it carry `data-virtual-index`, their 0-based display position: a styling and measurement hook, not a stable id."
       },
       {
         "name": "focus-catcher",

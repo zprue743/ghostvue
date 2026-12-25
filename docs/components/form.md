@@ -40,7 +40,10 @@ then rejects with the first failure.
 
 Map server validation errors back to fields with `setFieldErrors`, or to a
 [`GhostInlineAlert`](./inline-alert.md) with `setFormErrors`. Both helpers come
-with the submit event and are also on the [template ref](#template-ref).
+with the submit event and are also on the [template ref](#template-ref). The
+submit event's `setFieldErrors` does nothing once the user has changed that
+field, or moved or removed its list row, since submitting, so a slow response
+never marks the new value as wrong.
 
 ## Nested paths and composite controls
 

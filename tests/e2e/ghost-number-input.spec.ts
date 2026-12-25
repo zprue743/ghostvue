@@ -38,6 +38,58 @@ test('GhostNumberInput submits the machine value for de-DE display', async ({
   await expectNoAxeViolations(page)
 })
 
+test(
+  'GhostNumberInput validates, submits and resets with its external form owner',
+  { tag: '@cross-browser' },
+  async ({ page, playgroundUrl }) => {
+    await page.goto(`${playgroundUrl}/number-input-owner.html`)
+    const seats = page.getByRole('spinbutton', { name: 'Seats' })
+    const submitted = page.getByTestId('submitted')
+    const submitA = page.getByRole('button', { name: 'Submit A' })
+    const submitB = page.getByRole('button', { name: 'Submit B' })
+
+    // Empty and required: blocks its owner A, not the form around it.
+    await submitB.click()
+    await expect(submitted).toHaveText('B[]')
+    await submitA.click()
+    await expect(seats).toBeFocused()
+    await expect(submitted).toHaveText('B[]')
+    await expectNoAxeViolations(page)
+
+    // Enter commits the draft and submits A once.
+    await page.keyboard.type('42')
+    await page.keyboard.press('Enter')
+    await expect(submitted).toHaveText('B[] A[seats=42]')
+    await expect(seats).toBeFocused()
+    await submitB.click()
+    await expect(submitted).toHaveText('B[] A[seats=42] B[]')
+
+    // Resetting B leaves the value; resetting A clears it.
+    await page.getByRole('button', { name: 'Reset B' }).click()
+    await expect(page.getByTestId('resets')).toHaveText('B')
+    await expect(seats).toHaveValue('42')
+    await page.getByRole('button', { name: 'Reset A' }).click()
+    await expect(seats).toHaveValue('')
+
+    // Disabled, it neither blocks nor submits.
+    const disabled = page.getByRole('checkbox', { name: 'Disabled' })
+    await disabled.check()
+    await submitA.click()
+    await expect(submitted).toHaveText('B[] A[seats=42] B[] A[]')
+    await disabled.uncheck()
+
+    // Without `form`, the surrounding form B owns it again.
+    await page.getByRole('checkbox', { name: 'Owned by A' }).uncheck()
+    await submitA.click()
+    await expect(submitted).toHaveText('B[] A[seats=42] B[] A[] A[]')
+    await submitB.click()
+    await expect(seats).toBeFocused()
+    await page.keyboard.type('7')
+    await page.keyboard.press('Enter')
+    await expect(submitted).toHaveText('B[] A[seats=42] B[] A[] A[] B[seats=7]')
+  },
+)
+
 test.describe('GhostNumberInput without an edit', () => {
   test.beforeEach(async ({ page, playgroundUrl }) => {
     await page.goto(`${playgroundUrl}/number-input-focus.html`)

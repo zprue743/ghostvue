@@ -253,7 +253,8 @@ Themed CSS uses `--ghost-*` tokens only:
 - `--ghost-space-inset-sm` / `--ghost-space-inset-md` for cell padding
 - `--ghost-surface-fg`, `--ghost-text-muted`, `--ghost-type-*` for typography
 - Header row: subtle background via `--ghost-surface-muted-bg`
-- Scroll container: `overflow-x: auto`, and a `:focus-visible` outline from
+- Scroll container: `overflow-x: auto`, `position: relative` so visually hidden
+  cell text stays inside it, and a `:focus-visible` outline from
   `--ghost-focus-ring-width` and `--ghost-focus-ring-color`
 
 ## Environment behavior

@@ -206,9 +206,10 @@ When a host cannot attach an MCP server, or a script needs one answer, run a
 tool once from the command line. This needs `@ghostvue/mcp` 0.8.0 or later:
 
 ```bash
-npm install --save-dev @ghostvue/mcp
+npm install --save-dev @ghostvue/mcp@0.8.0
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
-npx ghostvue-mcp get-examples --component select --layer themed
+npx ghostvue-mcp get-examples --component select --include-source false
+npx ghostvue-mcp get-examples --id select/billing-preferences
 npx ghostvue-mcp search-docs "color mode" --limit 3
 npx ghostvue-mcp get-tokens --prefix action.primary
 npx ghostvue-mcp list-components --query date --status beta --status stable
@@ -322,7 +323,7 @@ catalog header only: `catalog` holds `schemaVersion`, `theme`, `modes`,
 {
   "schemaVersion": "1.0.0",
   "ghostvue": {
-    "version": "0.1.0",
+    "version": "…",
     "assetBundleId": "sha256:…",
     "manifestSchemaId": "…"
   },
@@ -413,6 +414,12 @@ bundled `.vue` sources. Example files are returned as text and never run
 | `limit`         | `50`    | 1–100 examples per page.                                                              |
 | `cursor`        | —       | `nextCursor` from the previous page. A cursor from other filters is `INVALID_INPUT`.  |
 
+To read one example, pass its `id`, which `list_components` rows give in
+`exampleIds`. When no id clearly fits, call with `component` and
+`includeSource: false` to compare titles and descriptions, then fetch one by
+`id`. `component` alone returns the source of every example for it, which is
+often several times more than an agent needs.
+
 `id` and `component` are mutually exclusive. `component` is the `examples/`
 directory name (`button`), not the manifest family (`ghost-button`); a
 manifest's `examples` array lists the exact ids. With neither, the result is a
@@ -422,7 +429,7 @@ metadata-only catalog page with no `source`, whatever `includeSource` says.
 ```json
 {
   "schemaVersion": "1.0.0",
-  "ghostvue": { "version": "0.1.0", "assetBundleId": "sha256:…", "…": "…" },
+  "ghostvue": { "version": "…", "assetBundleId": "sha256:…", "…": "…" },
   "examples": [
     {
       "id": "button/basic",

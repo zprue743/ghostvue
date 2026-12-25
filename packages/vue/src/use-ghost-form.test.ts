@@ -803,6 +803,248 @@ describe('useGhostForm', () => {
     })
   })
 
+  describe('server errors that arrive after an edit', () => {
+    interface Row {
+      id: string
+      url: string
+    }
+    interface SaveValues {
+      slug: string
+      owner: string
+      tags: string[]
+      rows: Row[]
+    }
+    type Validate = (
+      values: SaveValues,
+    ) => ReturnType<StandardSchemaV1<SaveValues>['~standard']['validate']>
+
+    /** A form whose save is held open until the test reports its errors. */
+    function mountHeldSave(
+      validate: Validate = (value) => ({ value }),
+      revalidateOn: 'change' | 'submit' = 'change',
+    ) {
+      const state = ref<SaveValues>({
+        slug: 'taken-org',
+        owner: 'ada',
+        tags: ['a', 'b'],
+        rows: [
+          { id: 'one', url: 'same' },
+          { id: 'two', url: 'same' },
+          { id: 'three', url: 'other' },
+        ],
+      })
+      const saves: {
+        payload: GhostFormSubmitPayload<unknown, SaveValues>
+        done: Deferred<undefined>
+      }[] = []
+      const { form, wrapper } = mountComposable<
+        StandardSchemaV1<SaveValues>,
+        SaveValues
+      >(() =>
+        useGhostForm({
+          schema: {
+            '~standard': {
+              version: 1,
+              vendor: 'test',
+              validate: (raw) => validate(raw as SaveValues),
+            },
+          },
+          values: () => state.value,
+          revalidateOn,
+          onSubmit: (payload) => {
+            const done = createDeferred<undefined>()
+            saves.push({ payload, done })
+            payload.waitUntil(done.promise)
+          },
+        }),
+      )
+      function latest() {
+        const save = saves.at(-1)
+        if (!save) throw new Error('no save is pending')
+        return save
+      }
+      return { form, wrapper, state, saves, latest }
+    }
+
+    it('drops an error for a value the user replaced and keeps the others', async () => {
+      const { form, wrapper, state, saves, latest } = mountHeldSave()
+      const submitted = form.submit()
+      state.value.slug = 'fresh-org'
+      // Reported before Vue flushes the edit, then again after it.
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      expect(form.getFieldErrors('slug')).toEqual([])
+      await flushPromises()
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      latest().payload.setFieldErrors('owner', ['Unknown owner.'])
+      latest().payload.setFormErrors(['Not saved.'])
+
+      expect(form.getFieldErrors('slug')).toEqual([])
+      expect(form.getFieldErrors('owner')).toEqual(['Unknown owner.'])
+      expect(form.formErrors.value).toEqual(['Not saved.'])
+      expect(state.value.slug).toBe('fresh-org')
+
+      // The edit does not release the duplicate-submit guard.
+      expect(await form.submit()).toEqual({ status: 'ignored' })
+      expect(saves).toHaveLength(1)
+      latest().done.resolve(undefined)
+      expect((await submitted).status).toBe('submitted')
+
+      // The next submit is judged on the new value.
+      const next = form.submit()
+      latest().payload.setFieldErrors('slug', ['Also taken.'])
+      expect(form.getFieldErrors('slug')).toEqual(['Also taken.'])
+      latest().done.resolve(undefined)
+      await next
+      wrapper.unmount()
+    })
+
+    it('keeps the error when the user types the submitted value again', async () => {
+      const { form, wrapper, state, latest } = mountHeldSave()
+      void form.submit()
+      state.value.slug = 'fresh-org'
+      await flushPromises()
+      state.value.slug = 'taken-org'
+      await flushPromises()
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      expect(form.getFieldErrors('slug')).toEqual(['Taken.'])
+      wrapper.unmount()
+    })
+
+    it('does not let a stale response clear the errors of the new value', async () => {
+      const { form, wrapper, state, latest } = mountHeldSave((value) =>
+        value.slug
+          ? { value }
+          : { issues: [{ message: 'Enter a handle.', path: ['slug'] }] },
+      )
+      void form.submit()
+      state.value.slug = ''
+      await flushPromises()
+      expect(form.getFieldErrors('slug')).toEqual(['Enter a handle.'])
+      latest().payload.setFieldErrors('slug', [])
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      expect(form.getFieldErrors('slug')).toEqual(['Enter a handle.'])
+      wrapper.unmount()
+    })
+
+    it.each<[string, (rows: Row[]) => Row[]]>([
+      ['swapped', (rows) => [...rows.slice(0, 2).reverse(), ...rows.slice(2)]],
+      ['deleted', (rows) => rows.slice(1)],
+      [
+        'pushed down by an insert',
+        (rows) => [{ id: 'new', url: 'same' }, ...rows],
+      ],
+    ])(
+      'does not move an error to another row when its row was %s',
+      async (_name, change) => {
+        const { form, wrapper, state, latest } = mountHeldSave()
+        void form.submit()
+        state.value.rows = change(state.value.rows)
+        await flushPromises()
+        latest().payload.setFieldErrors('rows.0.url', ['Unreachable.'])
+        latest().payload.setFieldErrors('slug', ['Taken.'])
+        expect(form.issues.value).toEqual([
+          { message: 'Taken.', path: ['slug'] },
+        ])
+        wrapper.unmount()
+      },
+    )
+
+    it('follows in-place row changes and drops errors for removed rows', () => {
+      const { form, wrapper, state, latest } = mountHeldSave()
+      void form.submit()
+      state.value.rows.splice(2, 1)
+      state.value.tags.reverse()
+      latest().payload.setFieldErrors('rows.2.url', ['Unreachable.'])
+      latest().payload.setFieldErrors('rows.2.unknown', ['Unreachable.'])
+      latest().payload.setFieldErrors('tags', ['Bad tags.'])
+      latest().payload.setFieldErrors('rows.0.url', ['Still here.'])
+      expect(form.issues.value).toEqual([
+        { message: 'Still here.', path: ['rows', '0', 'url'] },
+      ])
+      wrapper.unmount()
+    })
+
+    it('keeps the error of an unchanged field when values are replaced immutably', async () => {
+      const { form, wrapper, state, latest } = mountHeldSave()
+      void form.submit()
+      state.value = {
+        ...state.value,
+        owner: 'grace',
+        rows: state.value.rows.map((row, index) =>
+          index === 1 ? { ...row, url: 'edited' } : { ...row },
+        ),
+      }
+      await flushPromises()
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      latest().payload.setFieldErrors('owner', ['Unknown owner.'])
+      latest().payload.setFieldErrors('rows.0.url', ['Unreachable.'])
+      latest().payload.setFieldErrors('rows.1.url', ['Unreachable.'])
+      expect(Object.keys(form.fieldErrors.value)).toEqual([
+        'slug',
+        'rows.0.url',
+      ])
+      wrapper.unmount()
+    })
+
+    it('compares with the value that was validated, not the one at save time', async () => {
+      const check = createDeferred<undefined>()
+      const { form, wrapper, state, latest } = mountHeldSave((value) => {
+        const snapshot = { ...value }
+        return check.promise.then(() => ({ value: snapshot }))
+      }, 'submit')
+      void form.submit()
+      state.value.slug = 'fresh-org'
+      check.resolve(undefined)
+      await flushPromises()
+      expect(latest().payload.output).toMatchObject({ slug: 'taken-org' })
+      latest().payload.setFieldErrors('slug', ['Taken.'])
+      expect(form.getFieldErrors('slug')).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('keeps errors that arrive while an earlier edit is still being checked', async () => {
+      let check = Promise.resolve()
+      const { form, wrapper, state, latest } = mountHeldSave((value) =>
+        check.then(() => ({ value })),
+      )
+      void form.submit()
+      await flushPromises()
+      const held = createDeferred<undefined>()
+      check = held.promise.then(() => undefined)
+      state.value.slug = 'fresh-org'
+      await nextTick()
+      expect(form.isValidating.value).toBe(true)
+
+      latest().payload.setFieldErrors('owner', ['Unknown owner.'])
+      latest().payload.setFieldErrors('tags', ['Bad tags.'])
+      latest().payload.setFormErrors(['Not saved.'])
+      form.clearErrors('tags')
+      held.resolve(undefined)
+      await flushPromises()
+      expect(form.isValidating.value).toBe(false)
+      expect(form.fieldErrors.value).toEqual({ owner: ['Unknown owner.'] })
+      expect(form.formErrors.value).toEqual(['Not saved.'])
+
+      // A later edit starts a newer check, which replaces them as usual.
+      state.value.owner = 'grace'
+      await flushPromises()
+      expect(form.issues.value).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('ignores errors of a save that a reset cancelled', () => {
+      const { form, wrapper, saves } = mountHeldSave()
+      void form.submit()
+      form.reset()
+      void form.submit()
+      saves[0]?.payload.setFieldErrors('slug', ['Taken.'])
+      expect(form.issues.value).toEqual([])
+      saves[1]?.payload.setFieldErrors('slug', ['Still taken.'])
+      expect(form.getFieldErrors('slug')).toEqual(['Still taken.'])
+      wrapper.unmount()
+    })
+  })
+
   it('recovers from validator rejections while preserving the submit lock during background rejections', async () => {
     let mode: 'reject' | 'resolve' = 'reject'
     const saveDeferred = createDeferred<undefined>()

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 
 import SelectAllMatching from '../../examples/data-table/select-all-matching.vue'
@@ -159,5 +159,99 @@ describe('data-table/select-all-matching example', () => {
     expect(wrapper.find('[data-part="bulk-actions"]').exists()).toBe(false)
     await settle()
     expect((selectAll(wrapper).element as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe('data-table/select-all-matching example: slow server', () => {
+  const LATENCY_MS = 300
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  async function answer(): Promise<void> {
+    await vi.advanceTimersByTimeAsync(LATENCY_MS)
+    await nextTick()
+  }
+
+  async function mountSlow(): Promise<Wrapper> {
+    const wrapper = mount(SelectAllMatching, {
+      props: { latency: LATENCY_MS },
+      attachTo: document.body,
+    })
+    await answer()
+    return wrapper
+  }
+
+  function lastRequest(wrapper: Wrapper): unknown {
+    return JSON.parse(wrapper.get('[data-testid="last-request"]').text())
+  }
+
+  it('never pairs the disputed filter with the unpaid total', async () => {
+    const wrapper = await mountSlow()
+    await selectAll(wrapper).setValue(true)
+    await button(wrapper, 'Disputed').trigger('click')
+
+    // Still loading: ten unpaid rows and their total are on screen.
+    expect(wrapper.get('[data-testid="bulk-status"]').text()).toBe(
+      '2,300 unpaid invoices',
+    )
+    await scopeButton(wrapper).trigger('click')
+    await button(wrapper, 'Mark sent').trigger('click')
+    expect(wrapper.get('[data-testid="selected-count"]').text()).toBe(
+      '10 selected',
+    )
+    expect(wrapper.find('[data-testid="last-request"]').exists()).toBe(false)
+
+    await answer()
+    expect(wrapper.get('[data-testid="bulk-status"]').text()).toBe(
+      '140 disputed invoices',
+    )
+    await selectAll(wrapper).setValue(true)
+    expect(scopeButton(wrapper).text()).toBe('Select all 140 disputed invoices')
+    await scopeButton(wrapper).trigger('click')
+    await button(wrapper, 'Mark sent').trigger('click')
+    expect(lastRequest(wrapper)).toEqual({
+      filter: {
+        columnFilters: [{ id: 'status', value: 'disputed' }],
+        globalFilter: null,
+      },
+      excludeIds: [],
+      expectedCount: 140,
+      expectedCountExact: true,
+    })
+  })
+
+  it('a finished save keeps rows selected while it ran', async () => {
+    const wrapper = await mountSlow()
+    await rowCheckbox(wrapper, 'INV-0001').setValue(true)
+    await button(wrapper, 'Mark sent').trigger('click')
+    await rowCheckbox(wrapper, 'INV-0002').setValue(true)
+    await answer()
+    await answer()
+    expect(wrapper.get('[data-testid="selected-count"]').text()).toBe(
+      '1 selected',
+    )
+    expect(
+      (rowCheckbox(wrapper, 'INV-0002').element as HTMLInputElement).checked,
+    ).toBe(true)
+    await button(wrapper, 'Mark sent').trigger('click')
+    expect(lastRequest(wrapper)).toEqual({ ids: ['INV-0002'] })
+  })
+
+  it('a finished save keeps a query selection made while it ran', async () => {
+    const wrapper = await mountSlow()
+    await rowCheckbox(wrapper, 'INV-0001').setValue(true)
+    await button(wrapper, 'Mark sent').trigger('click')
+    await selectAll(wrapper).setValue(true)
+    await scopeButton(wrapper).trigger('click')
+    await answer()
+    await answer()
+    expect(wrapper.get('[data-testid="selected-count"]').text()).toBe(
+      '2,299 selected',
+    )
   })
 })
