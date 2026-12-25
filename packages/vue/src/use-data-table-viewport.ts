@@ -594,6 +594,9 @@ export function useDataTableViewport(
   function measure(rendered = true): void {
     const element = options.element.value
     if (!element || !mounted.value) return
+    // The window the DOM was rendered for. Sizes stored below can already
+    // move `windowState` on, before the next render replaces these rows.
+    const renderedWindow = windowState.value.window
     const table = tableElement()
     observePreBody(table)
     const elementTop = element.getBoundingClientRect().top + element.clientTop
@@ -700,7 +703,9 @@ export function useDataTableViewport(
     if (table) observeRows(table)
     if (dev && rendered) checkCatcher(element)
     // Layout checks need a layout engine; jsdom and hidden tables have none.
-    if (dev && rendered && element.clientHeight > 0) devChecks(element, table)
+    if (dev && rendered && element.clientHeight > 0) {
+      devChecks(element, table, renderedWindow)
+    }
     checkProbeResults()
   }
 
@@ -726,7 +731,11 @@ export function useDataTableViewport(
     if (!catcher || element.lastElementChild !== catcher) warnOnce('GHOST071')
   }
 
-  function devChecks(element: HTMLElement, table: HTMLTableElement | null) {
+  function devChecks(
+    element: HTMLElement,
+    table: HTMLTableElement | null,
+    renderedWindow: VirtualWindow,
+  ) {
     const window = windowState.value.window
     const count = window.count
     if (
@@ -782,11 +791,12 @@ export function useDataTableViewport(
       }
     }
     // The window, the pinned row, and the empty-state row.
-    const expected = window.end - window.start + window.pinned.length + 1
-    if (count > 0 && dataRows > expected) {
+    const expected =
+      renderedWindow.end - renderedWindow.start + renderedWindow.pinned.length
+    if (renderedWindow.count > 0 && dataRows > expected + 1) {
       warnOnce('GHOST066', {
         mounted: String(dataRows),
-        expected: String(window.end - window.start + window.pinned.length),
+        expected: String(expected),
       })
     }
     const footerRows = table.tFoot?.rows.length ?? 0

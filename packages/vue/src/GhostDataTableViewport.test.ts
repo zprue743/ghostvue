@@ -16,6 +16,7 @@ import {
   ref,
   shallowRef,
   type Ref,
+  type VNode,
   type VNodeChild,
 } from 'vue'
 
@@ -153,6 +154,8 @@ interface HarnessOptions {
   rootProps?: Record<string, unknown>
   viewportProps?: Record<string, unknown>
   tableProps?: Record<string, unknown>
+  /** Replaces the table in the viewport's slot. */
+  table?: () => VNode
   after?: boolean
 }
 
@@ -203,6 +206,7 @@ function mountHarness(options: HarnessOptions = {}) {
                     },
                     {
                       default: () =>
+                        options.table?.() ??
                         h(GhostDataTableTable, options.tableProps ?? null, {
                           action: ({ rowId }: { rowId: DataTableRowId }) =>
                             actions.value.has(String(rowId))
@@ -907,6 +911,43 @@ describe('GhostDataTableViewport development warnings', () => {
     ).not.toBeNull()
     const codes = warn.mock.calls.map((call) => String(call[0]).slice(0, 18))
     expect(codes.filter((code) => code === '[ghostvue GHOST069')).toHaveLength(
+      1,
+    )
+  })
+
+  it('stays quiet when measured rows are taller than the estimate and shrink the window', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(
+      HTMLTableRowElement.prototype,
+      'getBoundingClientRect',
+    ).mockImplementation(() => new DOMRect(0, 0, 100, ROW_HEIGHT * 3))
+    const harness = mountHarness({
+      count: 200,
+      viewportProps: { rowHeightMode: 'measured' },
+    })
+    await settle()
+    await harness.scroll(600)
+    // A window for the estimate alone would hold at least ten rows.
+    expect(harness.mounted().length).toBeLessThan(10)
+    const codes = warn.mock.calls.map((call) => String(call[0]).slice(0, 18))
+    expect(codes).not.toContain('[ghostvue GHOST066')
+  })
+
+  it('warns when the table renders rows outside the window', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountHarness({
+      count: 200,
+      table: () =>
+        h('table', [
+          h(
+            'tbody',
+            Array.from({ length: 200 }, () => h('tr', [h('td', 'Row')])),
+          ),
+        ]),
+    })
+    await settle()
+    const codes = warn.mock.calls.map((call) => String(call[0]).slice(0, 18))
+    expect(codes.filter((code) => code === '[ghostvue GHOST066')).toHaveLength(
       1,
     )
   })
