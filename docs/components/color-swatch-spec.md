@@ -35,33 +35,17 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Colour input validation: SSR-safe character guard (proposed) vs pass-through vs client-only CSS.supports check before a consumer string reaches the inline style.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Naming default: decorative unless label is set (proposed) vs an explicit decorative prop with a development warning when neither a name nor decorative is given.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Package split: headless @ghostvue/vue plus themed wrapper (proposed) vs themed-only, given the headless part paints nothing without CSS.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Label or value slot: consumer composition only (proposed) vs a built-in label/value part next to the chip.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Transparent colours: always-on checkerboard backdrop in the themed recipe (proposed) vs opt-in prop vs none.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Size and shape scale: component-local size custom properties and --ghost-radius-sm (proposed) vs new DTCG swatch tokens, and whether a circle shape prop is needed.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostColorSwatch specification
 
 **Status:** Proposed for
-[Issue #341](https://github.com/zprue743/ghostvue/issues/341). No production
-markup, package exports, manifests, or Changeset land before Zac resolves the
-open questions below and promotes `specStatus` to `approved`.
+[Issue #341](https://github.com/zprue743/ghostvue/issues/341) and revised for
+0.9.0. No production markup, package exports, manifests, or Changeset land
+before the maintainer approves this contract and `specStatus` becomes
+`approved`. The questions of the first draft are answered under
+[Open architectural questions](#open-architectural-questions).
 
 **Related:** [GhostAvatar specification](/specs/avatar),
 [GhostKbd specification](/specs/kbd),
@@ -99,7 +83,8 @@ candidate second consumer.
 
 - **Colour picking or editing.** No picker, input, eyedropper, palette
   selection, or `v-model`. A selectable swatch grid is a separate component
-  (for example a radio group whose items contain swatches).
+  ([GhostColorPicker](/specs/color-picker), or a radio group whose items contain
+  swatches).
 - **Any interaction.** No click, hover, copy-to-clipboard, tooltip, or focus.
   Consumers wrap the swatch in `GhostButton`, `GhostTooltip`, or a link when
   they need behaviour, and that wrapper owns the accessible name.
@@ -122,10 +107,14 @@ candidate second consumer.
 
 Headless `@ghostvue/vue` `GhostColorSwatch` / `useGhostColorSwatch`:
 
-| Prop    | Type     | Default  | Contract                                                                                                                                                                                                                                        |
-| ------- | -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `color` | `string` | required | The colour to show. Any CSS `<color>` value or `var(--name)` reference. A bare custom property name (`--name`) is normalised to `var(--name)`. Values that fail the input guard are not applied; see [Consumer data](#consumer-data).           |
-| `label` | `string` | omitted  | Text alternative for a standalone swatch. When set (non-empty after trimming), the root gets `role="img"` and `aria-label`. When omitted or empty, the swatch is decorative and gets `aria-hidden="true"`. See open question 2 for the default. |
+| Prop    | Type     | Default  | Contract                                                                                                                                                                                                                              |
+| ------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `color` | `string` | required | The colour to show. Any CSS `<color>` value or `var(--name)` reference. A bare custom property name (`--name`) is normalised to `var(--name)`. Values that fail the input guard are not applied; see [Consumer data](#consumer-data). |
+
+There is no `label` prop. A name is the native `aria-label` or
+`aria-labelledby`, as the [public API standard](../standards/public-api.md)
+asks, and its presence decides how the swatch is exposed
+(see [Semantics](#semantics-and-relationships)).
 
 The root is a native `<span>` (phrasing content, so a swatch can sit inline in
 a sentence, a table cell, or a list item). There is no `as` prop: the swatch
@@ -134,13 +123,12 @@ has no children, so a `div` host adds nothing.
 Native attributes fall through to the root, including `id`, `class`, `style`,
 `title`, `data-*`, `aria-label`, and `aria-labelledby`. Consumer `class` and
 `style` merge with the component's own and never replace the colour custom
-property. A consumer `aria-label` or `aria-labelledby` counts as a name in the
-same way as `label` (the root becomes `role="img"` and is not hidden).
+property. An `aria-label` that is empty or only whitespace does not count as a
+name.
 
 Named ESM exports: `GhostColorSwatch`, `useGhostColorSwatch`,
 `GhostColorSwatchProps`, `UseGhostColorSwatchOptions`, and
-`UseGhostColorSwatchReturn`. Whether to also export the pure guard as
-`normalizeGhostSwatchColor` is decided with open question 1.
+`UseGhostColorSwatchReturn`. The input guard stays internal.
 
 Themed `@ghostvue/themes` `GhostColorSwatch` wraps the headless component and
 adds one visual prop:
@@ -163,15 +151,14 @@ There is no model. The swatch displays a prop and owns no state.
   receive native events. A swatch is not a control, so documentation steers
   click handling to a wrapping button.
 - **Slots:** none. The chip has no content. Visible labels and colour values
-  sit beside it in consumer markup; open question 4 asks whether a built-in
-  label or value part belongs here instead.
+  sit beside it in consumer markup.
 - **Exposed:** none. The root has no focus contract. Consumers who need the
   element use the component instance `$el` (single native root).
 
 ## State model
 
 The component is display-only. Its rendered output is a pure function of
-`color`, `label`, and fallthrough attributes. There is no open, pressed,
+`color` and fallthrough attributes. There is no open, pressed,
 selected, loading, or disabled state.
 
 ### Loading, empty, disabled, read-only, and error states
@@ -198,8 +185,7 @@ None. The component does not fetch, wait, or announce.
 
 ## Consumer data
 
-`color` and `label` are strings owned by the consumer. The component does not
-mutate them.
+`color` is a string owned by the consumer. The component does not mutate it.
 
 The colour reaches the DOM only through one inline custom property,
 `--ghost-color-swatch-color`, which recipe CSS reads as
@@ -211,21 +197,25 @@ nothing, rather than becoming an image.
 That alone does not protect the server-rendered `style` attribute, where Vue
 serialises the value as text. A value containing `;` could end the declaration
 and add others (for example a `background-image` that requests a remote URL).
-The proposed guard, run identically on server and client:
+The guard, run identically on server and client:
 
 1. Trim the string. Reject it when empty.
 2. Normalise a bare `--name` to `var(--name)`.
-3. Reject it when it contains `;`, `{`, `}`, `<`, `>`, `\`, a newline, or the
-   case-insensitive substrings `url(`, `image(`, or `expression(`.
-4. Otherwise apply it unchanged. The browser decides whether it is a valid
+3. Reject it unless every character is an ASCII letter, a digit, a space, or one of
+   `#`, `%`, `.`, `,`, `/`, `(`, `)`, `+`, `-`, `*`, and `_`. This covers hex,
+   named, functional, relative, and `var()` colours, and leaves out `;`, `:`,
+   quotes, braces, backslashes, `!`, and line breaks.
+4. Reject it when its parentheses are not balanced or it contains `/*`. Either
+   one would swallow the declarations that follow it in a server-rendered
+   `style` attribute.
+5. Reject it when it contains `url(`, `image(`, or `image-set(`, ignoring
+   case.
+6. Otherwise apply it unchanged. The browser decides whether it is a valid
    colour; the component does not parse CSS colour syntax.
 
-This is a narrow injection guard, not a colour validator. Documentation says
-that `color` should not take untrusted input directly, and that apps showing
-user-supplied colours should validate them first. Open question 1 asks whether
-this guard is the right line, or whether the component should pass values
-through, or add a client-only `CSS.supports('color', value)` check (which
-cannot run during SSR and would change markup after hydration).
+This is a narrow injection guard, not a colour validator. Custom property names
+with other characters are rejected with the development warning. Documentation
+says that apps showing user-supplied colours should validate them first.
 
 ## Accessibility contract
 
@@ -238,10 +228,10 @@ rule that meaning is never carried by colour alone.
 
 The swatch has exactly two modes, decided by whether a name is present:
 
-| Mode       | When                                                                             | Root markup                                      |
-| ---------- | -------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Decorative | No `label`, no `aria-label`, no `aria-labelledby`                                | `<span aria-hidden="true">`, no `role`           |
-| Standalone | `label` set, or consumer passes `aria-label` / `aria-labelledby` as an attribute | `<span role="img" aria-label="…">`, never hidden |
+| Mode       | When                                              | Root markup                                      |
+| ---------- | ------------------------------------------------- | ------------------------------------------------ |
+| Decorative | No `aria-label` and no `aria-labelledby`          | `<span aria-hidden="true">`, no `role`           |
+| Standalone | Consumer passes `aria-label` or `aria-labelledby` | `<span role="img" aria-label="…">`, never hidden |
 
 - **Decorative** is for a swatch with a visible label beside it, such as the
   landing page list, where the text already names the colour. Hiding the chip
@@ -250,9 +240,9 @@ The swatch has exactly two modes, decided by whether a name is present:
   in a table without a value column. `role="img"` makes the span an image in
   the accessibility tree, and it then requires an accessible name.
 - The component never renders `role="img"` without a name, and never renders
-  `aria-hidden="true"` together with a name. When `label` and a consumer
-  `aria-label` are both set, the consumer attribute wins (attribute
-  fallthrough) and documentation recommends using one.
+  `aria-hidden="true"` together with a name. When the name is added, changed or
+  removed later, the role and hidden state follow in the same render, so no
+  stale name remains.
 - The name should say what the colour means or which token it is
   ("Primary action", "Primary action, #1d4ed8"), not only a colour word.
   Colour names are subjective and do not help users who cannot see the fill.
@@ -313,22 +303,20 @@ Stable styling hooks (ADR 0004):
 
 The headless component ships no visual CSS. On its own it is an empty inline
 `<span>` with a custom property, so consumers who use it unstyled must give it
-dimensions and read the custom property themselves. Open question 3 asks
-whether that headless layer is worth publishing.
+dimensions and read the custom property themselves.
 
 The themed recipe (`packages/themes/src/ghost-color-swatch.css`, in
 `@layer ghostvue-theme`, scoped by `.ghost-theme` / `.ghost-themed-scope`):
 
 - `display: inline-block`, `flex: none`, `vertical-align: middle`, equal
   `inline-size` and `block-size` from a component-local
-  `--ghost-color-swatch-size` (proposed `sm` 1rem, `md` 1.25rem, `lg` 1.5rem;
-  see open question 6);
+  `--ghost-color-swatch-size` (`sm` 1rem, `md` 1.25rem, `lg` 1.5rem);
 - `border: 1px solid var(--ghost-border-default)`;
 - `border-radius: var(--ghost-radius-sm)`, which already scales with
   `--ghost-roundness`, so a sharp theme gets square chips and a rounded theme
   gets rounded ones;
 - a checkerboard `background-image` on the root, drawn with two neutral
-  tokens (open question 5). The root uses `position: relative` and
+  tokens. The root uses `position: relative` and
   `overflow: hidden` to clip the fill inside its rounded border. An empty
   `::before` (`content: ""`, `position: absolute`, `inset: 0`) paints
   `background-color: var(--ghost-color-swatch-color)` above the checkerboard.
@@ -381,21 +369,22 @@ tables with hundreds of swatches (for example the colour ramps in
 
 - **Vue component tests (`packages/vue/src`):**
   - decorative by default: `aria-hidden="true"`, no `role`, no `aria-label`;
-  - `label` produces `role="img"` and `aria-label`, never with `aria-hidden`;
-  - whitespace-only `label` stays decorative;
-  - consumer `aria-label` or `aria-labelledby` switches to standalone mode and
-    wins over `label`;
+  - `aria-label` or `aria-labelledby` produces `role="img"`, never with
+    `aria-hidden`;
+  - a whitespace-only `aria-label` stays decorative;
+  - adding, changing and removing the name while mounted updates the role, the
+    name and `aria-hidden` together;
   - `color` is applied as `--ghost-color-swatch-color` for hex, functional
     notation, `var(--x)`, and `var(--x, fallback)`;
   - bare `--x` is normalised to `var(--x)`;
-  - each rejected input (empty, `;`, braces, `url(`, `image(`, newline,
-    backslash) omits the custom property and emits the development warning
+  - each rejected input (empty, `;`, braces, quotes, `!`, `/*`, an open
+    parenthesis, `url(`, `image-set(`, newline, backslash) omits the custom property and emits the development warning
     once per value, and stays silent in production mode;
   - consumer `class` and `style` merge and cannot remove the custom property;
   - `renderToString` output matches client markup (no hydration mismatch).
 - **Themed tests (`packages/themes/src`):** `data-size` set only for `sm`/`lg`;
   `.ghost-themed-scope` host; props forward to the headless root.
-- **Compile-time tests:** `color` is required; `label` is optional; native
+- **Compile-time tests:** `color` is required; native
   span attributes are accepted on `GhostColorSwatchProps`.
 - **Browser tests (`tests/e2e`):** axe on every registered example; the fill
   pseudo-element's computed `background-color` matches the authored colour
@@ -419,7 +408,7 @@ Implementation PR scope, described here and not implemented in this change:
   `packages/{vue,themes}/manifests/ghost-color-swatch.manifest.json` generated
   with `pnpm manifests:write`. This spec's `manifests` list is updated to match.
 - `examples/color-swatch/`: decorative swatch with a visible label, standalone
-  swatch with `label`, token reference (`var(--ghost-…)`) that follows the
+  swatch with `aria-label`, token reference (`var(--ghost-…)`) that follows the
   theme, translucent colour, and themed sizes.
 - `docs/components/color-swatch.md`: API reference (generated tables), the
   two naming modes with a "which one do I need" rule, the "colour alone must
@@ -440,7 +429,7 @@ Implementation PR scope, described here and not implemented in this change:
 This spec changes no package and needs no Changeset. The implementation is
 additive (minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`).
 
-Its public contract will be `color`, `label`, the decorative-versus-standalone
+Its public contract will be `color`, the decorative-versus-standalone
 rule, the input guard, `useGhostColorSwatch`, the `ghost-color-swatch` class,
 `data-part="root"`, the `--ghost-color-swatch-color` and
 `--ghost-color-swatch-size` custom properties, and the themed `size` prop.
@@ -449,36 +438,21 @@ custom property names need compatibility review.
 
 ## Open architectural questions
 
-None blocking. Each has a proposed default; Zac resolves them before
-`specStatus` becomes `approved`.
+None blocking. Approving this contract approves these answers to the questions
+of the first draft:
 
-1. **Colour input validation.** Should arbitrary strings reach the inline
-   style? Proposed: the SSR-safe character guard in
-   [Consumer data](#consumer-data). Alternatives: pass values through and
-   document the risk, or add a client-only `CSS.supports('color', …)` check
-   (SSR markup would differ from the client after mount). Also decide whether
-   the guard is exported.
-2. **Naming default.** Proposed: decorative unless `label` (or a consumer
-   `aria-label` / `aria-labelledby`) is present. Alternative: an explicit
-   `decorative` boolean, with a development warning when a swatch has neither
-   a name nor `decorative`, so a forgotten label is caught instead of silently
-   hidden.
-3. **Headless versus themed split.** Proposed: headless `@ghostvue/vue`
-   component plus themed wrapper, matching every other component. The headless
-   part paints nothing without CSS, so the alternative is a themed-only
-   component, which would be the first export without a headless counterpart.
-4. **Label or value slot.** Proposed: none; the visible label and any colour
-   value are consumer markup beside the chip. Alternative: an optional label
-   or value part (for example `<GhostColorSwatch color="…">Primary</GhostColorSwatch>`)
-   that renders text next to the chip and sets decorative mode automatically.
-5. **Checkerboard for transparent colours.** Proposed: the themed recipe
-   always draws a checkerboard under the fill, which opaque colours cover.
-   Alternatives: an opt-in prop, or no checkerboard (translucent chips then
-   take the page colour behind them).
-6. **Size and shape scale.** Proposed: component-local
-   `--ghost-color-swatch-size` values (1rem, 1.25rem, 1.5rem) and
-   `--ghost-radius-sm` corners. `--ghost-control-size-*` is for 32–40px
-   controls and is too large for an inline chip. Alternatives: new DTCG swatch
-   size tokens under `packages/themes/tokens/`. Also decide whether a `shape`
-   prop (for example a circle using `--ghost-radius-pill`) is needed, or
-   consumers set `border-radius` themselves.
+1. **Colour input.** The SSR-safe guard in [Consumer data](#consumer-data),
+   not exported. Passing values through would let a string add declarations to
+   server markup, and a client-only `CSS.supports` check would change markup
+   after hydration.
+2. **Naming.** Decorative unless the consumer passes a native name. There is no
+   `label` or `decorative` prop. A standalone swatch without a name is therefore
+   hidden and not reported; the documentation leads with that rule.
+3. **Packages.** A headless component and a themed wrapper, as for every other
+   component.
+4. **Label or value part.** None. Visible text stays beside the swatch.
+5. **Transparent colours.** The themed recipe always draws the checkerboard.
+   Opaque colours cover it.
+6. **Size and shape.** Component-local sizes and `--ghost-radius-sm` corners, with
+   no new tokens and no `shape` prop. A consumer sets `border-radius` for a
+   circle.
