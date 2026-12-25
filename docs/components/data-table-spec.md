@@ -99,11 +99,12 @@ approved in chat on 2026-11-23; recorded in
 > [Mixed-type sort order amendment](#mixed-type-sort-amendment).
 
 > **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743, not
-> implemented yet): virtualization in the
-> themed preset, a column layout helper and `Shift` range selection, all opt-in,
-> are specified in the [Table additions amendment](#table-additions-amendment),
-> which also lists the ideas left on hold.
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743):
+> virtualization in the themed preset, a column layout helper and `Shift` range
+> selection, all opt-in, are specified in the
+> [Table additions amendment](#table-additions-amendment), which also lists the
+> ideas left on hold. The column layout helper is implemented; the other two are
+> not yet.
 
 ## Purpose and user problems
 
@@ -3793,8 +3794,10 @@ column documentation gain the rank table.
 ## Table additions amendment (approved) {#table-additions-amendment}
 
 > [!NOTE]
-> **Approved by @zprue743 on 2026-12-25, not implemented yet.** The text merged
-> in [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). Each part ships
+> **Approved by @zprue743 on 2026-12-25.** The [column layout
+> helper](#column-layout-helper) is implemented; the other two contracts are not
+> yet. The text merged in
+> [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). Each part ships
 > as its own change, and nothing here changes `GhostDataTable` until it does.
 > The approval covers the three contracts below, not the
 > [ideas left on hold](#table-additions-on-hold).

@@ -12,6 +12,7 @@ import {
   inject,
   nextTick,
   onMounted,
+  provide,
   useAttrs,
   useSlots,
   useTemplateRef,
@@ -273,6 +274,28 @@ function PassThrough(
   const children: VNode[] | undefined = context.slots['default']?.()
   return children?.[0]
 }
+
+/*
+ * The viewport forgets row heights and which rows have a control when
+ * `columns()` returns another array. It sees the root's columns only, so the
+ * preset adds the ids it renders: hiding a wrapping column or showing a column
+ * of buttons changes both. The array keeps its identity while the ids stay
+ * the same, because an inline `columns` array is new on every parent render.
+ */
+const renderedColumns = computed((previous?: readonly unknown[]) => {
+  const next = [
+    table.columns(),
+    ...(props.columns?.map((column) => column.id) ?? []),
+  ]
+  return previous?.length === next.length &&
+    next.every((entry, index) => entry === previous[index])
+    ? previous
+    : next
+})
+provide(ghostDataTableContextKey, {
+  ...table,
+  columns: () => renderedColumns.value,
+})
 
 const viewportComponent = computed((): Component =>
   props.virtualization ? (GhostDataTableViewport as Component) : PassThrough,

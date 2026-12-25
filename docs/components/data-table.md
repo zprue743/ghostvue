@@ -756,6 +756,80 @@ and live region outside the `<table>`.
 Without `enable-multi-sort`, sorting behaves exactly as before: one column,
 and `Shift` makes no difference.
 
+## Let users choose columns {#choose-columns}
+
+<GhostExample id="data-table/column-chooser" />
+
+Open **Columns** above the table. Clear a checkbox to hide a column, and use the
+arrow buttons to move one. The choice is stored in the browser, so it is still
+there after a reload.
+
+Two `columns` props decide what a table does. The root's `columns` define what
+can be sorted, filtered and searched. The renderer's `columns` decide what
+shows, and in what order. `useGhostDataTableColumnLayout` keeps the user's
+choice and returns the second list:
+
+```ts
+const saved = ref<DataTableColumnLayout>({ order: [], hidden: [] })
+
+const { items, visibleColumns, setColumnVisible, moveColumn } =
+  useGhostDataTableColumnLayout({
+    columns,
+    layout: saved,
+    onLayoutChange: (next) => {
+      saved.value = next
+    },
+    alwaysVisible: ['customer'],
+  })
+```
+
+Pass `columns` to `GhostDataTable` as before, and `visibleColumns` to
+`GhostDataTablePreset` or `GhostDataTableTable`. Typed cell slots keep working.
+
+- **Store the layout.** It is plain JSON with two lists of column ids. Storage in
+  the browser is not known on the server, so start with
+  `{ order: [], hidden: [] }` and load the stored value after mount, as the
+  example does. Check its shape before you use it.
+- **Change your columns later.** A saved layout still fits. A column you add
+  shows next to the column it follows in `columns`, and a column you remove is
+  dropped.
+- **Keep one column.** The last visible column cannot be hidden. If a saved
+  layout hides every column, the first one shows.
+- **Keep a sorted column visible.** Hiding a column does not change the sort, the
+  filters or the selection, and the search field still matches hidden columns.
+  Rows sorted by a hidden column would look unordered, so the example adds the
+  sorted column to `alwaysVisible`. It also calls `setColumnVisible(id, true)`
+  for it, so a column that was saved as hidden stays when the sort is cleared.
+- **Build the chooser.** `items` lists every column with its label, whether it is
+  visible, and whether it can be hidden. The example composes `GhostPopover`,
+  `GhostCheckbox` and `GhostButton`. After a move, return focus to the button and
+  name the new position in a `role="status"` element. Mark a button that has
+  nothing left to do with `aria-disabled` instead of `disabled`, so it keeps
+  focus.
+
+A table that is [virtualized through the preset](#large-data-sets-preset)
+measures its rows again when columns are hidden, shown or moved. If you put
+`GhostDataTableTable` in a `GhostDataTableViewport`, call the viewport's
+`invalidateTabbableCache()` after such a change, so `Tab` finds controls in a
+column that was just shown.
+
+| Option           | Type                                           | Description                                                                            |
+| ---------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `columns`        | `MaybeRefOrGetter<readonly { id, header? }[]>` | Required. The columns given to `GhostDataTable`.                                       |
+| `layout`         | `MaybeRefOrGetter<DataTableColumnLayout>`      | Controlled layout.                                                                     |
+| `defaultLayout`  | `MaybeRefOrGetter<DataTableColumnLayout>`      | Initial layout when `layout` is not used.                                              |
+| `onLayoutChange` | `(layout: DataTableColumnLayout) => void`      | Receives a new layout, once per change.                                                |
+| `alwaysVisible`  | `MaybeRefOrGetter<readonly string[]>`          | Columns that show and cannot be hidden. A saved choice returns when the id is removed. |
+
+| Returned                        | Description                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `visibleColumns`                | The columns to show, in order.                                                                      |
+| `items`                         | Every column in order: `id`, `label`, `visible`, `canHide`.                                         |
+| `layout`                        | The stored layout, matched to the current columns.                                                  |
+| `setColumnVisible(id, visible)` | Shows or hides a column. Returns `false` when nothing changes, such as for the last visible column. |
+| `moveColumn(id, toIndex)`       | Moves a column to an index of `items`. Returns `false` when it is already there.                    |
+| `resetLayout()`                 | Shows every column in the order of `columns`.                                                       |
+
 ## Drill into workload by period {#workload-drill-down}
 
 <GhostExample id="data-table/workload-by-period" />
@@ -1180,6 +1254,8 @@ spacer keys.
 - `useGhostDataTableVirtualizer`: row virtualization for a layout built on
   `useGhostDataTable` (see
   [Virtualize a layout without the root](#large-data-sets-standalone)).
+- `useGhostDataTableColumnLayout`: which columns show, and in what order (see
+  [Let users choose columns](#choose-columns)).
 - `defineDataTableColumns`: the typed column factory.
 - The five `getDataTable*Props` interaction helpers in the
   [composition table](#full-composition-b).
@@ -1190,7 +1266,7 @@ Prop, slot, and event details for each component are in the
 
 ## Not in phase one
 
-Frozen columns, column resize and reorder, and grouping are out of scope.
+Frozen columns, column resize, and grouping are out of scope.
 Row virtualization is opt-in through
 [`GhostDataTableViewport`](#large-data-sets), the preset's `virtualization`
 prop, and `useGhostDataTableVirtualizer`; the themed `GhostDataTable` does not

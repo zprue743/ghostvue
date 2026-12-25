@@ -63,6 +63,7 @@
     "data-table/themed-invoices",
     "data-table/toolbar-date-range",
     "data-table/multi-sort-invoices",
+    "data-table/column-chooser",
     "data-table/empty-clear-filters",
     "data-table/expand-indicator",
     "data-table/workload-by-period",
