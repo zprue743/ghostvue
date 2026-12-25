@@ -54,4 +54,26 @@ playgroundTest.describe('GhostNumberInput keyboard', () => {
       await expect(spinbutton).toHaveValue('9')
     },
   )
+
+  playgroundTest(
+    'leaves modified keys to text editing and reads full-width digits @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await waitForExamplePreview(page, playgroundUrl, 'number-input/bounds')
+      const spinbutton = page.getByRole('spinbutton', {
+        name: 'Quantity (clamped 1–9)',
+      })
+      await spinbutton.focus()
+      for (const key of ['Home', 'End', 'ArrowUp', 'ArrowDown']) {
+        await page.keyboard.press(`Control+${key}`)
+        await expect(spinbutton, key).toHaveAttribute('aria-valuenow', '3')
+      }
+
+      await page.keyboard.press('ControlOrMeta+a')
+      await page.keyboard.insertText('７')
+      await expect(spinbutton).toHaveValue('７')
+      await page.keyboard.press('Enter')
+      await expect(spinbutton).toHaveAttribute('aria-valuenow', '7')
+      await expect(spinbutton).toHaveValue('7')
+    },
+  )
 })

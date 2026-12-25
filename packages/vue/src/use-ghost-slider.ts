@@ -1,6 +1,5 @@
 import {
   computed,
-  nextTick,
   toValue,
   watch,
   type ComputedRef,
@@ -303,21 +302,25 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   function onThumbKeydown(index: 0 | 1, event: KeyboardEvent): void {
-    if (ignoresInput() || event.defaultPrevented) return
+    // Alt, Control and Meta combinations are browser and system shortcuts.
+    if (
+      ignoresInput() ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    ) {
+      return
+    }
     const move = movementForKey(event.key)
     if (move === undefined) return
     event.preventDefault()
-    const { min, max } = bounds.value
-    const current = thumbValueAt(index)
-    if (move === 'min') {
-      setThumbValue(index, min)
-      return
-    }
-    if (move === 'max') {
-      setThumbValue(index, max)
-      return
-    }
-    setThumbValue(index, current + move)
+    setThumbValue(
+      index,
+      typeof move === 'string'
+        ? bounds.value[move]
+        : thumbValueAt(index) + move,
+    )
   }
 
   function thumbValueAt(index: 0 | 1): number {
@@ -609,31 +612,8 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     ]
   })
 
-  function syncHiddenInputs(): void {
-    const controlled = toValue(options.modelValue) !== undefined
-    if (!controlled) return
-    void nextTick(() => {
-      const root = toValue(options.root)
-      if (!root) return
-      const inputs = root.querySelectorAll<HTMLInputElement>(
-        'input[type="hidden"]',
-      )
-      const props = inputProps.value
-      inputs.forEach((input, index) => {
-        const next = props[index]
-        if (!next) return
-        if (input.value !== next.value) input.value = next.value
-      })
-    })
-  }
-
-  watch(value, () => {
-    syncHiddenInputs()
-  })
-
   function applyFormReset(): void {
     value.value = resetBaseline
-    syncHiddenInputs()
   }
 
   function focusThumb(index: 0 | 1 = 0): void {

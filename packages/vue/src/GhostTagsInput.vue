@@ -92,9 +92,26 @@ function updateDraft(value: string): void {
   draft.value = value
 }
 
-function handleInput(event: Event): void {
-  if (event.currentTarget instanceof HTMLInputElement) {
-    updateDraft(event.currentTarget.value)
+function handleInput(event: InputEvent | CompositionEvent): void {
+  const entry = element.value
+  if (!entry) return
+  // Android's on-screen keyboards report no usable key name, so a separator
+  // they append shows only in the text. `onEntryKey` prevents this input for
+  // keyboards that do name the key.
+  if (
+    'inputType' in event &&
+    event.inputType === 'insertText' &&
+    !event.isComposing &&
+    entry.selectionStart === entry.value.length &&
+    props.delimiters.some(
+      (delimiter) => entry.value === draft.value + delimiter,
+    )
+  ) {
+    // The draft never held the separator, so Vue has nothing to patch.
+    entry.value = draft.value
+    commit(draft.value.trim())
+  } else {
+    updateDraft(entry.value)
   }
 }
 

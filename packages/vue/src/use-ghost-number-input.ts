@@ -9,6 +9,7 @@ import {
 } from 'vue'
 
 import type { UseGhostNumberInputOptions } from './ghost-number-input'
+import { isImeComposing } from './is-ime-composing'
 import { useControllableState } from './use-controllable-state'
 
 export interface GhostNumberInputRootProps {
@@ -76,7 +77,16 @@ interface FormatSpec {
 
 const BIDI_CHARS_RE = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g
 const WHITESPACE_RE = /\s/
+// `＋ ， － ．` and `０`–`９`, which East Asian input methods enter by default.
+const FULL_WIDTH_RE = /[\uFF0B-\uFF0E\uFF10-\uFF19]/g
 const SAMPLE_VALUES = [-123456789.12, 123456789.12, -1, 1, 0, 2] as const
+
+const STEP_KEYS: Record<string, number | undefined> = {
+  ArrowUp: 1,
+  ArrowDown: -1,
+  PageUp: 10,
+  PageDown: -10,
+}
 
 const formatterCache = new Map<string, Intl.NumberFormat>()
 const specCache = new Map<string, FormatSpec>()
@@ -443,7 +453,9 @@ function parseDraft(
   locale: string | undefined,
   formatOptions: Intl.NumberFormatOptions,
 ): DraftParseResult {
-  const trimmed = stripBidiAndTrim(input)
+  const trimmed = stripBidiAndTrim(input).replace(FULL_WIDTH_RE, (char) =>
+    char.normalize('NFKC'),
+  )
   if (!trimmed) return { kind: 'empty' }
 
   const spec = getFormatSpec(locale, formatOptions)
@@ -610,18 +622,19 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
     proposeValue(seed)
   }
 
+  /** Commits a pending draft first, so the step applies to what was typed. */
+  function stepBy(deltaSteps: number, target?: HTMLInputElement): void {
+    const current = commitDraft(target)
+    const next = stepFrom(current, deltaSteps, step.value, min.value, max.value)
+    if (next !== current) proposeValue(next)
+  }
+
   function increment(): void {
-    if (isDisabled.value || isReadonly.value) return
-    const current = commitDraft()
-    if (!canStep(current, 1, step.value, min.value, max.value)) return
-    proposeValue(stepFrom(current, 1, step.value, min.value, max.value))
+    if (!isDisabled.value && !isReadonly.value) stepBy(1)
   }
 
   function decrement(): void {
-    if (isDisabled.value || isReadonly.value) return
-    const current = commitDraft()
-    if (!canStep(current, -1, step.value, min.value, max.value)) return
-    proposeValue(stepFrom(current, -1, step.value, min.value, max.value))
+    if (!isDisabled.value && !isReadonly.value) stepBy(-1)
   }
 
   function onFocus(): void {
@@ -644,65 +657,34 @@ export function useGhostNumberInput(options: UseGhostNumberInputOptions = {}): {
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (isDisabled.value || isReadonly.value) return
-
-    if (event.key === 'Enter') {
-      commitDraft(
-        event.target instanceof HTMLInputElement ? event.target : undefined,
-      )
-      return
-    }
-
-    // Without min/max, Home/End behave like ordinary text fields (caret only).
-    if (event.key === 'Home' && min.value === undefined) return
-    if (event.key === 'End' && max.value === undefined) return
-
-    const steppingKeys = [
-      'ArrowUp',
-      'ArrowDown',
-      'PageUp',
-      'PageDown',
-      'Home',
-      'End',
-    ]
-    if (!steppingKeys.includes(event.key)) return
+    if (isDisabled.value || isReadonly.value || isImeComposing(event)) return
 
     const input =
       event.target instanceof HTMLInputElement ? event.target : undefined
-    const current = commitDraft(input)
+    if (event.key === 'Enter') {
+      commitDraft(input)
+      return
+    }
 
-    if (event.key === 'ArrowUp') {
+    // Alt, Control and Meta combinations are text editing, browser and system
+    // shortcuts.
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+
+    const deltaSteps = STEP_KEYS[event.key]
+    // Without min/max, Home/End behave like ordinary text fields (caret only).
+    const bound =
+      event.key === 'Home'
+        ? min.value
+        : event.key === 'End'
+          ? max.value
+          : undefined
+    if (deltaSteps !== undefined) {
       event.preventDefault()
-      if (canStep(current, 1, step.value, min.value, max.value)) {
-        proposeValue(stepFrom(current, 1, step.value, min.value, max.value))
-      }
-      return
-    }
-    if (event.key === 'ArrowDown') {
+      stepBy(deltaSteps, input)
+    } else if (bound !== undefined) {
       event.preventDefault()
-      if (canStep(current, -1, step.value, min.value, max.value)) {
-        proposeValue(stepFrom(current, -1, step.value, min.value, max.value))
-      }
-      return
-    }
-    if (event.key === 'PageUp') {
-      event.preventDefault()
-      proposeValue(stepFrom(current, 10, step.value, min.value, max.value))
-      return
-    }
-    if (event.key === 'PageDown') {
-      event.preventDefault()
-      proposeValue(stepFrom(current, -10, step.value, min.value, max.value))
-      return
-    }
-    if (event.key === 'Home' && min.value !== undefined) {
-      event.preventDefault()
-      proposeValue(min.value)
-      return
-    }
-    if (event.key === 'End' && max.value !== undefined) {
-      event.preventDefault()
-      proposeValue(max.value)
+      commitDraft(input)
+      proposeValue(bound)
     }
   }
 

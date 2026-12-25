@@ -480,6 +480,62 @@ describe('GhostNumberInput', () => {
     wrapper.unmount()
   })
 
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves %s combinations to text editing and the browser',
+    async (modifier) => {
+      const wrapper = mount(GhostNumberInput, {
+        props: { modelValue: 5, min: 1, max: 9 },
+        attachTo: document.body,
+      })
+      const input = wrapper.get<HTMLInputElement>('[role="spinbutton"]')
+      await input.setValue('7')
+
+      for (const key of [
+        'ArrowUp',
+        'ArrowDown',
+        'PageUp',
+        'PageDown',
+        'Home',
+        'End',
+      ]) {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+          [modifier]: true,
+        })
+        input.element.dispatchEvent(event)
+        await nextTick()
+        expect(event.defaultPrevented, key).toBe(false)
+      }
+
+      expect(input.element.value).toBe('7')
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+    },
+  )
+
+  it('leaves Enter and arrow keys to an input method while it composes', async () => {
+    const wrapper = mount(GhostNumberInput, {
+      props: { defaultValue: 5, locale: 'ja-JP' },
+      attachTo: document.body,
+    })
+    const input = wrapper.get<HTMLInputElement>('[role="spinbutton"]')
+    await input.setValue('１２')
+
+    await input.trigger('keydown', { key: 'ArrowDown', isComposing: true })
+    await input.trigger('keydown', { key: 'Enter', isComposing: true })
+    // Safari ends the composition before the Enter that confirmed it.
+    await input.trigger('keydown', { key: 'Enter', keyCode: 229 })
+    expect(input.element.value).toBe('１２')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('update:modelValue')).toEqual([[12]])
+    expect(input.element.value).toBe('12')
+    wrapper.unmount()
+  })
+
   it('steps ten times with PageUp and PageDown', async () => {
     const wrapper = mount(GhostNumberInput, {
       props: { modelValue: 0, step: 1, max: 100 },
