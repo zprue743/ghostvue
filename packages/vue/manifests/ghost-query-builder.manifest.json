@@ -50,7 +50,7 @@
     },
     {
       "name": "fields",
-      "type": "Fields",
+      "type": "readonly GhostQueryField[]",
       "required": true,
       "description": "Consumer-owned schema. Reactive: a change revalidates the draft and never changes the applied expression.",
       "deprecated": false

@@ -25,7 +25,7 @@
   "props": [
     {
       "name": "columns",
-      "type": "TColumns",
+      "type": "readonly DataTableTableColumnRef[]",
       "required": false,
       "description": "Columns to render, in order, matched to the parent `GhostDataTable`\ncolumns by `id` (ids the parent does not have are skipped). Defaults to\nevery parent column. Pass the same array you give `GhostDataTable` to\ntype the `#<columnId>` slots.",
       "deprecated": false

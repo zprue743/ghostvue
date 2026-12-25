@@ -41,7 +41,7 @@
     },
     {
       "name": "defaultValue",
-      "type": "Seed",
+      "type": "readonly string[] | string",
       "required": false,
       "description": "Uncontrolled seed and reset value. Native form reset restores it in controlled mode too, so a string value narrows the scalar `update:modelValue` payload to `string`.",
       "deprecated": false
@@ -85,7 +85,7 @@
     },
     {
       "name": "multiple",
-      "type": "Multiple",
+      "type": "boolean",
       "required": false,
       "description": "Enables multiple-value selection in `string[]`. Read once at setup.",
       "deprecated": false

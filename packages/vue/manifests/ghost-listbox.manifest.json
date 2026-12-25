@@ -63,7 +63,7 @@
     },
     {
       "name": "multiple",
-      "type": "Multiple",
+      "type": "boolean",
       "required": false,
       "description": "Multiple selection (`string[]` model). Read once at setup.",
       "deprecated": false

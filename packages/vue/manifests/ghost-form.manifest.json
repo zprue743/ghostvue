@@ -55,7 +55,7 @@
     },
     {
       "name": "schema",
-      "type": "TSchema",
+      "type": "StandardSchemaV1<unknown, unknown>",
       "required": true,
       "description": "Standard Schema v1 validator (`schema['~standard'].version === 1`).",
       "deprecated": false
