@@ -74,7 +74,8 @@ components, two small amendments, and the recipe in this spec.
 - A chat container, message list, or conversation component. The log is a
   `GhostScrollArea` with `stickToBottom` around a consumer list.
 - A composer component. The composer is a form with `GhostTextarea`
-  (`submitOnEnter`) and a submit button.
+  (`submitOnEnter`) and a submit button. A composer with attachments and a stop
+  button has its own contract, [GhostPromptComposer](/specs/prompt-composer).
 - Transport, streaming, message storage, retries, or optimistic updates. The
   app owns data; components render what they are given.
 - Markdown rendering, syntax highlighting, attachments, reactions, threads,
