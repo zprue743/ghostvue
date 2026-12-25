@@ -47,6 +47,7 @@
     "radio-card",
     "tooltip",
     "tooltip-provider",
+    "config-provider",
     "number-input",
     "slider",
     "combobox",

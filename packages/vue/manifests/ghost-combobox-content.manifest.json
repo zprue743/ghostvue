@@ -49,9 +49,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Target element or selector when `portal` is on.",
+      "description": "Target element or selector when `portal` is on. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     },
     {
