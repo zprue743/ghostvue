@@ -242,6 +242,15 @@ const anyPick = shallowRef<GhostDatePickerValue>(null)
   <!-- Date picker: the payload follows `selection-mode`. -->
   <GhostHeadlessDatePicker v-model="due" />
   <GhostDatePicker v-model="due" />
+  <!-- Date picker: `commit` takes what the mode emits. -->
+  <GhostDatePicker v-slot="{ commit }" v-model="due">
+    <button type="button" @click="commit(null)">Clear</button>
+  </GhostDatePicker>
+  <GhostDatePicker v-slot="{ commit }" v-model="travel" selection-mode="range">
+    <button type="button" @click="commit(travel)">Same trip</button>
+    <!-- @vue-expect-error A range picker commits a range. -->
+    <button type="button" @click="commit(due)">One day</button>
+  </GhostDatePicker>
   <GhostHeadlessDatePicker v-model="travel" selection-mode="range" />
   <GhostDatePicker v-model="travel" selection-mode="range" />
   <GhostHeadlessDatePicker v-model="anyPick" :selection-mode="dateMode" />

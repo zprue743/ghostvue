@@ -39,6 +39,18 @@
       "layer": "headless"
     },
     {
+      "id": "date-picker/presets",
+      "title": "Presets",
+      "description": "Report period with quick ranges above the calendar and a button that clears both dates.",
+      "layer": "themed"
+    },
+    {
+      "id": "date-picker/birthday",
+      "title": "Birthday",
+      "description": "Date of birth with month and year selects in the calendar header.",
+      "layer": "themed"
+    },
+    {
       "id": "date-picker/controlled",
       "title": "Controlled",
       "description": "Controlled value and open state with an explicit clear action.",

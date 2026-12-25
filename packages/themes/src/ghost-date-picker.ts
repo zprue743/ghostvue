@@ -139,7 +139,7 @@ export const GhostDatePicker = DatePicker as (new <
   ...args: ConstructorParameters<typeof DatePicker<Mode>>
 ) => InstanceType<typeof DatePicker<Mode>> & {
   $props: ExplicitDatePickerArgProps<Mode>
-  $slots: { default?: (props: GhostDatePickerSlotProps) => unknown }
+  $slots: { default?: (props: GhostDatePickerSlotProps<Mode>) => unknown }
 }) &
   Pick<typeof DatePicker, 'props' | 'emits'>
 

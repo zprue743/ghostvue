@@ -60,6 +60,8 @@
     "requiredAriaAttributes": []
   },
   "examples": [
+    "date-picker/presets",
+    "date-picker/birthday",
     "date-picker/controlled",
     "date-picker/validation",
     "date-picker/form",

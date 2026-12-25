@@ -498,19 +498,47 @@ export function createGhostDatePickerState(
     requestedOpen.value = false
   }
 
+  /** The first rule that a value from the calendar or a preset breaks. */
+  function valueError(next: GhostDatePickerValue): GhostDatePickerError | null {
+    if (!hasValidShape(next, mode)) {
+      return makeError('configuration', mode === 'single' ? 'single' : 'range')
+    }
+    if (isPickerRange(next)) {
+      return (
+        endpointError(next.start, 'start') ??
+        endpointError(next.end, 'end') ??
+        rangeError(next)
+      )
+    }
+    return next ? endpointError(next, 'single') : null
+  }
+
+  /** Commits a value that is not typed. A rejected one changes nothing. */
+  function commit(next: GhostDatePickerValue): boolean {
+    if (isDisabled.value || isReadonly.value) {
+      return false
+    }
+    const error = valueError(next)
+    if (error) {
+      // Shown and announced inside the dialog. The value of a closed picker is
+      // still valid, so an error there would block its form for no reason.
+      if (isOpen.value) {
+        calendarError.value = error
+      }
+      return false
+    }
+    setCommitted(next)
+    clearDrafts()
+    close()
+    return true
+  }
+
   function selectCalendarDate(date: CalendarDate): void {
     if (isDisabled.value || isReadonly.value) {
       return
     }
     if (mode === 'single') {
-      const error = endpointError(date, 'single')
-      if (error) {
-        calendarError.value = error
-        return
-      }
-      setCommitted(date)
-      clearDrafts()
-      close()
+      commit(date)
       return
     }
 
@@ -524,22 +552,13 @@ export function createGhostDatePickerState(
     }
     // Calendar activations are sorted (unlike typed endpoints): clicking an
     // earlier day second is an ordinary way to pick a range.
-    const range: GhostDatePickerRange =
+    // A rejected range keeps the anchor and the dialog, so that another end
+    // date can be chosen.
+    commit(
       first.compare(date) <= 0
         ? { start: first, end: date }
-        : { start: date, end: first }
-    const error =
-      endpointError(range.start, 'start') ??
-      endpointError(range.end, 'end') ??
-      rangeError(range)
-    if (error) {
-      // Keep the anchor and the dialog so another end date can be chosen.
-      calendarError.value = error
-      return
-    }
-    setCommitted(range)
-    clearDrafts()
-    close()
+        : { start: date, end: first },
+    )
   }
 
   function clear(): void {
@@ -703,6 +722,7 @@ export function createGhostDatePickerState(
     commitText,
     revertText,
     selectCalendarDate,
+    commit,
     markValidationAttempted,
     clear,
     openCalendar,

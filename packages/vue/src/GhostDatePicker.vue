@@ -153,6 +153,7 @@ defineSlots<{
     open: boolean
     pending: boolean
     errors: GhostDatePickerError[]
+    commit(value: GhostDatePickerModelValue<Mode>): boolean
     clear: () => void
     openCalendar: () => void
     close: () => void
@@ -496,6 +497,7 @@ provide(ghostDatePickerContextKey, context)
     :open="picker.isOpen.value"
     :pending="picker.pending.value"
     :errors="picker.errors.value"
+    :commit="picker.commit"
     :clear="picker.clear"
     :open-calendar="picker.openCalendar"
     :close="picker.close"

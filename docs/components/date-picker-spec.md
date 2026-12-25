@@ -63,7 +63,7 @@ unresolvedQuestions: []
 > [field and form error flow amendment](#field-and-form-error-flow-amendment),
 > which takes precedence over the other sections where they differ.
 
-> **Amendment (approved 2026-12-25, not implemented yet):** a `commit` function for
+> **Amendment (approved 2026-12-25, implemented):** a `commit` function for
 > preset buttons, the calendar's month and year choice, and `v-model` types that
 > follow the mode. See the [amendment](#date-picker-0-9-0-amendment), which also
 > says what stays a recipe and what waits.
@@ -84,7 +84,7 @@ unresolvedQuestions: []
 - Time-of-day selection, JavaScript `Date` objects, timestamps, time zones, or date-time values.
 - Segmented / locale-driven date-field editors or spinbutton segments.
 - Natural-language date parsing (for example, `"next Friday"`).
-- Multi-month calendar displays, date presets, async parsing, or alternate calendar systems.
+- Multi-month calendar displays, a built-in list of presets, async parsing, or alternate calendar systems.
 - Device-dependent commit rules or automatic mobile bottom sheets in v1.
 - Adding a new package or a new runtime dependency.
 - Altering `GhostPopover`'s non-modal public contract or nesting Popover and Dialog content.
@@ -661,9 +661,9 @@ imperative errors:
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
 > [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
-> **Implemented so far**: the [model types](#date-picker-model-types) and the
-> reset that goes with them.
-> The rest has design approval only. Where a part that ships differs from the
+> **Implemented**: the [model types](#date-picker-model-types) with the reset
+> that goes with them, [`commit`](#date-picker-commit) and the
+> [recipes](#date-picker-recipes). Where a part that ships differs from the
 > text above this section, this section replaces it.
 
 ### What changes

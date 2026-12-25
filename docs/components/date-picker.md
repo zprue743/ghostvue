@@ -112,6 +112,37 @@ endpoint goes to that endpoint's field. An error about the whole range, such as
 a `validate-range` rejection, goes to the start field only, so it is announced
 once. See [Use with `GhostForm`](#use-with-ghostform).
 
+## Presets and a clear button {#presets}
+
+<GhostExample id="date-picker/presets" />
+
+Presets are your own buttons. Pass the value to the root slot's `commit`, which
+applies the same rules as choosing in the calendar:
+
+- An accepted value clears typed drafts and their errors, closes the dialog, and
+  emits `update:modelValue` once if it is different. `commit` returns `true`.
+- A value that breaks a rule, such as `max-value` or `validate-range`, changes
+  nothing and `commit` returns `false`. With the dialog open, the reason is
+  shown and announced there. With it closed, say why next to your button.
+- `commit` never shortens or sorts a range. End "This quarter" today yourself if
+  later dates are not allowed.
+
+Work the ranges out from the same `today` you give the picker. Both ends count,
+so "Last 7 days" starts six days before today. Name the group of buttons, and
+leave out a pressed state, because the same days can match two presets.
+
+A clear button calls the slot's `clear()`. Render it only while there is a value
+and the picker can be edited. Because it then disappears, move focus to the
+input. Give it a name that says what it clears, such as "Clear dates".
+
+## Date of birth {#date-of-birth}
+
+<GhostExample id="date-picker/birthday" />
+
+For a date many years back, put the
+[month and year selects](./calendar.md#month-and-year) in the header and
+set both bounds. The year list runs from `min-value` to `max-value`.
+
 ## Controlled value and open state
 
 <GhostExample id="date-picker/controlled" />
@@ -131,8 +162,9 @@ pending range.
 close and removes the dialog at once, and re-enabling follows the `open`
 prop again. If a parent ignores a close request, the dialog stays open.
 
-The root slot exposes `{ value, open, pending, errors, clear, openCalendar,
-close }` for custom controls such as a Clear button.
+The root slot exposes `{ value, open, pending, errors, commit, clear,
+openCalendar, close }` for custom controls such as
+[presets and a clear button](#presets).
 
 ## Validation, forms, and reset
 
@@ -428,9 +460,9 @@ development, passing them logs [GHOST124](../warnings.md#ghost124).
 | `validationMessage`   | `((error: GhostDatePickerError) => string)` | —              | Localizes built-in error messages.                                                                                                                                                              |
 | `weekStartsOn`        | `GhostDatePickerWeekday`                    | —              | Week start override (Sunday = `0`).                                                                                                                                                             |
 
-| Slot      | Slot props                                                                                                                                                                 | Description        |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
-| `default` | `clear: () => void`, `close: () => void`, `errors: GhostDatePickerError[]`, `open: boolean`, `openCalendar: () => void`, `pending: boolean`, `value: GhostDatePickerValue` | Container content. |
+| Slot      | Slot props                                                                                                                                                                                                                                | Description        |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `default` | `clear: () => void`, `close: () => void`, `commit: (value: GhostDatePickerModelValue<Mode>) => boolean`, `errors: GhostDatePickerError[]`, `open: boolean`, `openCalendar: () => void`, `pending: boolean`, `value: GhostDatePickerValue` | Container content. |
 
 <!-- @generated docs-api:vue/ghost-date-picker end -->
 

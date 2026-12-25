@@ -221,6 +221,11 @@
           "description": "Requests that the calendar close."
         },
         {
+          "name": "commit",
+          "type": "(value: GhostDatePickerModelValue<Mode>) => boolean",
+          "description": "Commits a value of your own, such as a preset, by the rules of the calendar and closes the dialog. Returns `false` and changes nothing when the value breaks a rule, or when the picker is disabled or readonly."
+        },
+        {
           "name": "errors",
           "type": "GhostDatePickerError[]",
           "description": "Errors currently shown to the user."
