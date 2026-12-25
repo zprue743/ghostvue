@@ -305,25 +305,26 @@ bare value fills, `name` for `get_component` and `query` for `search_docs`.
 
 ## 7. Response limits {#budgets}
 
-| Response                                           | Limit in bytes    | Measured, prototype    |
-| -------------------------------------------------- | ----------------- | ---------------------- |
-| `tools/list`, each tool                            | 1,800             | today 3,110 average    |
-| `list_components`, default page                    | 10,240            | 8,613                  |
-| `get_component`, one component, compact            | 6,144             | 5,504 (DataTable)      |
-| `get_component`, Dialog with parts, compact        | 8,192             | 4,781                  |
-| `get_component`, any one family, compact           | 12,288            | 11,772 (DataTable)     |
-| `get_component`, any one family, styling           | 14,336            | 12,305 (DataTable)     |
-| `get_component`, Dialog and Select, compact        | 16,384            | 9,220                  |
-| `get_component`, any batch, compact or styling     | 24,576            | enforced at runtime    |
-| `get_examples` by component                        | 4,096             | 2,239 (Select)         |
-| `get_examples` by id                               | source plus 1,024 | not prototyped         |
-| `list_components`, each row above the default page | 256               | 172                    |
-| `get_examples` without a filter, default page      | 12,288            | 9,665 today            |
-| `get_tokens` without a filter                      | 3,072             | not prototyped         |
-| `get_tokens` by prefix, default limit              | 20,480            | 18,246 today (`color`) |
-| `search_docs`, default page                        | 5,120             | 4,032 today            |
-| `get_doc`, one page of results                     | 8,192             | not prototyped         |
-| Any error                                          | 1,024             | 274 today              |
+| Response                                               | Limit in bytes                      | Measured, prototype    |
+| ------------------------------------------------------ | ----------------------------------- | ---------------------- |
+| `tools/list`, each tool                                | 1,800                               | today 3,110 average    |
+| `list_components`, default page                        | 10,240                              | 8,613                  |
+| `get_component`, one component, compact                | 6,144                               | 5,504 (DataTable)      |
+| `get_component`, Dialog with parts, compact            | 8,192                               | 4,781                  |
+| `get_component`, any one family, compact               | 12,288                              | 11,772 (DataTable)     |
+| `get_component`, any one family, styling               | 14,336                              | 12,305 (DataTable)     |
+| `get_component`, Dialog and Select, compact            | 16,384                              | 9,220                  |
+| `get_component`, any batch, compact or styling         | 24,576                              | enforced at runtime    |
+| `get_examples` by component, without source            | 4,096                               | 2,239 (Select)         |
+| `get_examples` by id                                   | source plus 1,024                   | not prototyped         |
+| `get_examples` by component with `includeSource: true` | sources plus 1,024 for each example | 52,998 today (Select)  |
+| `list_components`, each row above the default page     | 256                                 | 172                    |
+| `get_examples` without a filter, default page          | 12,288                              | 9,665 today            |
+| `get_tokens` without a filter                          | 3,072                               | not prototyped         |
+| `get_tokens` by prefix, default limit                  | 20,480                              | 18,246 today (`color`) |
+| `search_docs`, default page                            | 5,120                               | 4,032 today            |
+| `get_doc`, one page of results                         | 8,192                               | not prototyped         |
+| Any error                                              | 1,024                               | 274 today              |
 
 `detail: "full"` has no limit. Its structured result is as large as today, and
 the text block now repeats it, so the message is a little over twice as large.
