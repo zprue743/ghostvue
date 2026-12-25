@@ -173,6 +173,35 @@ describe.each(Object.keys(controls))('%s labels of removed options', (name) => {
     expect(control.getOptionText('initial')).toBe('Initial')
   })
 
+  it.each([false, true])(
+    'keeps a label deselected in the update that replaces the results (option on screen: %s)',
+    async (onScreen) => {
+      const model = ref<Value>('saved')
+      const control = create({ multiple: false, modelValue: () => model.value })
+      control.register('saved', 'Saved')
+      await nextTick()
+      if (!onScreen) {
+        control.unregister('saved')
+      }
+      const results = Array.from({ length: BATCH }, (_, i) => `r-${String(i)}`)
+      for (const value of results) {
+        control.register(value, value)
+      }
+      await nextTick()
+
+      model.value = 'other'
+      if (onScreen) {
+        control.unregister('saved')
+      }
+      for (const value of results) {
+        control.unregister(value)
+      }
+      await nextTick()
+      expect(control.getOptionText('saved')).toBe('Saved')
+      expect(known(control, results)).toEqual(results.slice(1 - LIMIT))
+    },
+  )
+
   it('treats a deselected label as recent, so an undo still shows it', async () => {
     const model = ref<Value>('saved')
     const control = create({ multiple: false, modelValue: () => model.value })

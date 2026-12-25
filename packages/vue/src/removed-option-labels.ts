@@ -22,19 +22,25 @@ export function useRemovedOptionLabels(
   const labels = shallowReactive(new Map<string, string>())
   watch(
     [registryVersion, valuesInUse],
-    ([, inUse]) => {
+    ([, inUse], [, previouslyInUse]) => {
       const raw = toRaw(labels)
-      // Map order is age. Labels in use move to the recent end, so trimming
-      // from the front cannot reach them, and a deselected one starts recent.
-      let excess = raw.size - RECENT_LABEL_LIMIT
-      for (const value of new Set(inUse)) {
-        const label = raw.get(value)
-        if (label !== undefined) {
-          raw.delete(value)
-          raw.set(value, label)
-          excess -= 1
+      /** Moves labels to the recent end and returns how many there are. */
+      const refresh = (values: readonly string[]): number => {
+        let count = 0
+        for (const value of new Set(values)) {
+          const label = raw.get(value)
+          if (label !== undefined) {
+            raw.delete(value)
+            raw.set(value, label)
+            count += 1
+          }
         }
+        return count
       }
+      // Map order is age, and trimming starts at the old end. A label that was
+      // just deselected counts as recent; those in use go last, out of reach.
+      refresh(previouslyInUse)
+      let excess = raw.size - refresh(inUse) - RECENT_LABEL_LIMIT
       for (const value of raw.keys()) {
         if (excess <= 0) {
           return
