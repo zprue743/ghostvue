@@ -283,6 +283,12 @@ Approved by @zprue743 on 2026-12-06, target 0.6.0.
   app's own `data-gap` attribute. `--ghost-layout-min` sets the grid track
   minimum on the grid itself, as proposed, and is reset on each child of a
   layout so nested grids keep their own default.
+  _Added on 2026-12-24:_ a `data-layout-fit` switch on the grid uses
+  `auto-fit` instead of `auto-fill`, so a row with fewer items than tracks
+  stretches to fill the width. It is a modifier rather than a fourth
+  `data-layout` value, so the gap and nesting rules apply unchanged, and
+  `auto-fill` stays the default because changing it would reflow existing
+  pages.
 - **Gap scale.** Every layout reads the existing `space.stack.*` scale for
   its gap: `data-layout-gap` maps `sm`, `md` and `lg` to
   `--ghost-space-stack-sm`, `-md` and `-lg`. Without the attribute, every
