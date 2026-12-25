@@ -52,6 +52,11 @@ unresolvedQuestions: []
 
 **Status:** Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
+> **Amendment (proposed 2026-12-25, not implemented):** the surface
+> [arrives on the snappy spring](/specs/presence#rendering-and-customization)
+> from 96% scale. Until it ships, it scales from 98% over
+> `--ghost-motion-duration-fast` with the enter easing.
+
 ## Purpose and user problems
 
 `GhostPopover` displays a floating, non-modal disclosure surface anchored to a
