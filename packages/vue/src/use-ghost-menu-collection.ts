@@ -199,6 +199,12 @@ export function useGhostMenuLevelCollection(
           })
         }
 
+        // Runs before the items: a checkbox item toggles on Space itself, but a
+        // Space typed into a query ("show s") is part of the label.
+        const onTypeaheadSpace = (event: KeyboardEvent): void => {
+          if (event.key === ' ' && typeahead) onKeyDown(event)
+        }
+
         const onFocusIn = (event: FocusEvent): void => {
           const target = event.target
           if (
@@ -219,10 +225,12 @@ export function useGhostMenuLevelCollection(
           }
         }
 
+        element.addEventListener('keydown', onTypeaheadSpace, true)
         element.addEventListener('keydown', onKeyDown)
         element.addEventListener('focusin', onFocusIn)
         onCleanup(() => {
           observer?.disconnect()
+          element.removeEventListener('keydown', onTypeaheadSpace, true)
           element.removeEventListener('keydown', onKeyDown)
           element.removeEventListener('focusin', onFocusIn)
           typeahead = ''
@@ -322,6 +330,9 @@ function handleMenuKeyDown(
       options?.onNavigate?.(match)
       applyMenuTabStops(items, match)
       focusMenuItem(root, match)
+    } else if (isTypeaheadSpace) {
+      // Still part of the query: it must not press an item or scroll.
+      event.preventDefault()
     }
     return
   }
@@ -383,9 +394,14 @@ function isPrintableKey(event: KeyboardEvent): boolean {
   return event.key.length === 1
 }
 
-function menuItemText(item: HTMLElement): string {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- live DOM allows null `textContent`.
-  return item.textContent ?? ''
+/** Item text without decorative content such as a check mark or an icon. */
+function menuItemText(item: Node): string {
+  if (item.nodeType === Node.TEXT_NODE) {
+    return item.nodeValue ?? ''
+  }
+  return item instanceof Element && item.getAttribute('aria-hidden') === 'true'
+    ? ''
+    : [...item.childNodes].map(menuItemText).join('')
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {

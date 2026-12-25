@@ -780,6 +780,38 @@ describe('GhostCommandPalette', () => {
       'GhostCommandPaletteInput must be used inside GhostCommandPalette',
     )
   })
+
+  it('keeps items registered when an index-keyed result list shifts', async () => {
+    const ids = ref(['a', 'b', 'c'])
+    const onCommand = vi.fn()
+    const wrapper = mount(
+      () =>
+        h(GhostCommandPalette, { defaultOpen: true, onCommand }, () =>
+          h(GhostCommandPaletteContent, null, () => [
+            h(GhostCommandPaletteTitle, null, () => 'Commands'),
+            h(GhostCommandPaletteInput),
+            h(GhostCommandPaletteList, null, () => [
+              ...ids.value.map((id, index) =>
+                h(GhostCommandPaletteItem, { key: index, id }, () => id),
+              ),
+              h(GhostCommandPaletteEmpty, null, () => 'No commands'),
+            ]),
+          ]),
+        ),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await flushPromises()
+
+    // The shift briefly gives two items one id, which logs a duplicate warning.
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    ids.value = ['b', 'c']
+    await flushPromises()
+
+    expect(required('[data-part="empty"]').style.display).toBe('none')
+    required('[data-value="b"]').click()
+    expect(onCommand).toHaveBeenCalledWith({ id: 'b' })
+  })
 })
 
 describe('useGhostCommandPaletteAsyncSearch', () => {
