@@ -235,13 +235,14 @@ The glow color is an alias of `action.primary.bg`. That was visible while the
 primary fill was a gradient. The default fill is flat now.
 
 1. **Solid buttons get their own glow color.** The theme sets one for each tone
-   of the solid `GhostButton`, in each palette and mode. At the glow's peak
-   (`--ghost-interactive-spotlight-opacity` times `--ghost-motion-intensity`),
-   over the hovered fill and at every stop of a gradient fill, the label keeps
-   at least 4.5:1, and the glow has at least 1.1:1 against the fill without it.
-   The glow moves the fill away from the label color where that can be seen,
-   and otherwise toward it. `defineTheme` picks the color for its own palette
-   by the same rule.
+   of the solid `GhostButton`, in each palette and mode. At the shipped
+   spotlight opacity and motion intensity of each preset, over the hovered fill
+   and at every stop of a gradient fill, the label keeps at least 4.5:1, and the
+   glow's peak has at least 1.1:1 against the fill without it. An app that
+   lowers either value gets a weaker glow with no minimum difference, and the
+   label keeps 4.5:1. The glow moves the fill away from the label color where
+   that can be seen, and otherwise toward it. `defineTheme` picks the color for
+   its own palette by the same rule.
 2. **Nothing else changes.** Soft, outline and ghost buttons, cards and
    `GhostInteractiveSurface` keep the `action.primary.bg` glow.
    `interactivity: 'none'` and a motion intensity of 0 still show no glow.

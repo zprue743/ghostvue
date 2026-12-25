@@ -155,9 +155,9 @@ remaining word (`O'Brien` gives `OB`), uppercased with `toUpperCase()`. Returns
 what shows.
 
 An initial keeps the code points that belong to it: combining marks (a
-decomposed `E\u0301ric` gives `ÉR`), emoji modifiers and variation selectors,
-emoji joined with a zero-width joiner, both halves of a flag, and the tag
-characters of a subdivision flag such as England's.
+decomposed `E\u0301ric` keeps its accent), emoji modifiers and variation
+selectors, emoji joined with a zero-width joiner, both halves of a flag, and the
+tag characters of a subdivision flag such as England's.
 
 The result depends only on `name`, never on the runtime's locale or on whether
 it has `Intl.Segmenter`, so server and browser render the same initials. For
