@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCalendarHeading",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Visible localized month and year. Its `id` (generated unless the consumer passes one) labels the grid.",
   "summary": "Name of the month and year on display.",
+  "relations": {
+    "family": "calendar",
+    "root": "GhostCalendar"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "label",

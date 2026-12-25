@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostNavigationShellPanel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless navigation landmark of GhostNavigationShell. Renders its slot once: as a rail in the wide layout, or inside a modal drawer with a close button while the drawer is open in the narrow one. Attributes and listeners reach the nav element in both forms.",
   "summary": "The navigation: a side rail or the open drawer.",
+  "relations": {
+    "family": "navigation-shell",
+    "root": "GhostNavigationShell"
+  },
   "props": [
     {
       "name": "closeLabel",
@@ -37,11 +41,14 @@
   "slots": [
     {
       "name": "close",
+      "receivesBindings": false,
       "props": [],
       "description": "Content of the drawer's close button. Falls back to closeLabel."
     },
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostNavigationShellPanelSlotProps",
       "props": [
         {
           "name": "close",

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostFileUploadTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native button (type=button) that opens the file picker; the keyboard and assistive-technology control. Receives the root id and aria-describedby, sets aria-invalid when invalid, and inside GhostField composes aria-labelledby from the Field label and its own text unless the consumer names it.",
   "summary": "Button that opens the file browser.",
+  "relations": {
+    "family": "file-upload",
+    "root": "GhostFileUpload"
+  },
   "props": [
     {
       "name": "disabled",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Visible button text, for example Choose files."
     }

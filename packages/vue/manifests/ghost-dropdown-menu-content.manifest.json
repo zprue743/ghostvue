@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDropdownMenuContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Floating menu surface that moves focus among its items. Its trigger names it unless the content has its own label.",
   "summary": "The list of actions shown when the menu is open.",
+  "relations": {
+    "family": "dropdown-menu",
+    "root": "GhostDropdownMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -76,6 +80,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Items, groups, labels, separators, and nested menus."
     }

@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
+  "relations": {
+    "family": "line-chart",
+    "root": "GhostLineChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TSeries",
+      "constraint": "LineChartSeries",
+      "description": "Inferred from `series`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "LineChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
   "props": [
     {
       "name": "activatable",
@@ -159,12 +175,31 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the empty-state content (`messages.empty` by default)."
     },
     {
       "name": "readout",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "LineChartReadoutSlotProps<TSeries, TPoint>",
+      "props": [
+        {
+          "name": "activeSeriesKey",
+          "type": "string",
+          "description": "The series of the focused or pointer-inspected observation."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "The point of the focused or pointer-inspected observation."
+        },
+        {
+          "name": "rows",
+          "type": "readonly LineChartReadoutRow<TSeries>[]",
+          "description": "In `series` order."
+        }
+      ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
     }
   ],

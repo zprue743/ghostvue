@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDrawerTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless trigger control for GhostDrawer. Sets aria-haspopup=\"dialog\", aria-expanded, aria-controls, data-state, and data-side.",
   "summary": "Button that opens the drawer.",
+  "relations": {
+    "family": "drawer",
+    "root": "GhostDrawer"
+  },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostDrawerTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -29,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger label or button content."
     }

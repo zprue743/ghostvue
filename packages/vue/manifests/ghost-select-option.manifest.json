@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSelectOption",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One selectable option in the list. Focus moves onto it with the arrow keys.",
   "summary": "One option people can choose.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect"
+  },
   "props": [
     {
       "name": "as",
@@ -42,6 +46,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Option content."
     }

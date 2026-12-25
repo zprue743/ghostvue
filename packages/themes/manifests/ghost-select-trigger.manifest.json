@@ -1,16 +1,24 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSelectTrigger",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostSelectTrigger with the ghost-select-trigger surface and a default chevron at its inline end. Takes its content width unless a GhostField or grid cell stretches it, or block is set.",
   "summary": "Styled button that opens the select list.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect",
+    "wraps": {
+      "name": "GhostSelectTrigger",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "block",
       "type": "boolean",
-      "default": "false",
+      "default": false,
       "required": false,
       "description": "Fill the container's inline size via data-block. Without it the trigger takes its content width, except in a flex column such as GhostField, which stretches it.",
       "deprecated": false

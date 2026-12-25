@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCollapsibleTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Disclosure trigger button linked to GhostCollapsibleContent via aria-controls.",
   "summary": "Button that shows or hides the collapsible content.",
+  "relations": {
+    "family": "collapsible",
+    "root": "GhostCollapsible"
+  },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostCollapsibleTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -29,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger label; it is the control's accessible name and labels the panel."
     }

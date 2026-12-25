@@ -36,15 +36,21 @@ export type GhostStepperValue<TStep extends GhostStepperStep> = TStep['value']
 
 /** Slot props and `useGhostStepper` entries for one step. */
 export interface GhostStepperStepContext<TStep extends GhostStepperStep> {
+  /** The app's step record, unchanged. */
   readonly step: TStep
   /** 0-based index in `steps`. */
   readonly index: number
   /** 1-based position, as announced ("Step {position} of {count}"). */
   readonly position: number
+  /** Number of steps. */
   readonly count: number
+  /** State of the step, as in its `data-state`. */
   readonly state: GhostStepperStepState
+  /** The user is on this step. */
   readonly current: boolean
+  /** The app marked this step complete. */
   readonly completed: boolean
+  /** The app marked this step invalid. */
   readonly invalid: boolean
   /** `step.disabled` or the root `disabled` prop. */
   readonly disabled: boolean

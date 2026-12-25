@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostToggleGroupItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One toggle of GhostToggleGroup: a toggle button (native `<button type=\"button\">` by default) with `aria-pressed`. Roving focus is handled by the root.",
   "summary": "One toggle button in a toggle group.",
+  "relations": {
+    "family": "toggle-group",
+    "root": "GhostToggleGroup"
+  },
   "props": [
     {
       "name": "as",
@@ -36,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Visible item label, which also names the button; icon-only items need an `aria-label`."
     }

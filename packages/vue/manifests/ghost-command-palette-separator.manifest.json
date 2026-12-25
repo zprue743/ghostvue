@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCommandPaletteSeparator",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Decorative divider built on useGhostSeparator with role=\"none\"; never a highlight or focus target.",
   "summary": "Divider between groups of commands.",
+  "relations": {
+    "family": "command-palette",
+    "root": "GhostCommandPalette"
+  },
   "props": [
     {
       "name": "as",

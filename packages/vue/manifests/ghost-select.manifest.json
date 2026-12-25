@@ -1,11 +1,35 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSelect",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless single- or multiple-value listbox combobox root with v-model, hidden form input(s), and overlay listbox content.",
   "summary": "Pick one or more options from a popup list.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect",
+    "members": [
+      "GhostSelectTrigger",
+      "GhostSelectValue",
+      "GhostSelectContent",
+      "GhostSelectOption",
+      "GhostSelectGroup",
+      "GhostSelectLabel"
+    ]
+  },
+  "typeParameters": [
+    {
+      "name": "Multiple",
+      "constraint": "boolean",
+      "description": "Inferred from `multiple`."
+    },
+    {
+      "name": "Seed",
+      "constraint": "GhostSelectValueInput<Multiple> | undefined",
+      "description": "Inferred from `defaultValue`, `onUpdate:modelValue`."
+    }
+  ],
   "props": [
     {
       "name": "defaultOpen",
@@ -114,6 +138,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger, value, and content parts."
     }

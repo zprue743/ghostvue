@@ -189,13 +189,21 @@ export interface GhostTreeItemProps {
 
 /** Props passed to the {@link GhostTreeItem} default slot. */
 export interface GhostTreeItemSlotProps {
+  /** The item is selected. */
   selected: boolean
+  /** The item's group is open. */
   expanded: boolean
+  /** The item holds DOM focus. */
   focused: boolean
+  /** The item or its tree is disabled. */
   disabled: boolean
+  /** The item has a group to open. */
   expandable: boolean
+  /** 1-based depth in the tree. */
   level: number
+  /** Selects the item, as activating it does. */
   select: () => void
+  /** Opens or closes the item's group. */
   toggle: () => void
 }
 
@@ -227,12 +235,19 @@ export interface GhostTreeTriggerProps {
 
 /** Props passed to the {@link GhostTreeTrigger} default slot. */
 export interface GhostTreeTriggerSlotProps {
+  /** The item is selected. */
   selected: boolean
+  /** The item's group is open. */
   expanded: boolean
+  /** The item or its tree is disabled. */
   disabled: boolean
+  /** The item has a group to open. */
   expandable: boolean
+  /** 1-based depth in the tree. */
   level: number
+  /** Selects the item, as activating it does. */
   select: () => void
+  /** Opens or closes the item's group. */
   toggle: () => void
 }
 

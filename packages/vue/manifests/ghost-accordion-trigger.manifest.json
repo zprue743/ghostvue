@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostAccordionTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Heading-wrapped disclosure trigger for one accordion item. Renders an `h1`–`h6` (from the root `headingLevel`) around a `GhostCollapsibleTrigger`. In non-collapsible `single` mode the open trigger carries `aria-disabled=\"true\"`.",
   "summary": "Button that opens and closes an accordion section.",
+  "relations": {
+    "family": "accordion",
+    "root": "GhostAccordion"
+  },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostAccordionTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -21,6 +32,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger label; it is the button's accessible name and the panel's label."
     }

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCard",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Composable surface with header, content, and footer parts. Optional spotlight composes useGhostInteractiveSurface on data-interactive-state.",
   "summary": "Bordered surface for grouping content, with header and footer areas.",
+  "relations": {
+    "family": "card",
+    "root": "GhostCard"
+  },
   "props": [
     {
       "name": "as",
@@ -29,16 +33,19 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Primary body; rendered in data-part=\"content\"."
     },
     {
       "name": "footer",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional bottom region for actions on static roots."
     },
     {
       "name": "header",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional top region."
     }

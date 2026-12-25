@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostToastAction",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native button (type=button) that runs the action.onClick given to toast(), then emits click. It does not dismiss the toast. A toast with an action persists until dismissed.",
   "summary": "Button inside a notification for a follow-up action, such as Undo.",
+  "relations": {
+    "family": "toast",
+    "root": "GhostToastProvider"
+  },
   "props": [],
   "models": [],
   "events": [
@@ -18,6 +22,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Action button label."
     }

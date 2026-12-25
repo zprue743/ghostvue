@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostComboboxTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Optional button that toggles the list and moves focus to the input. Give it an accessible name.",
   "summary": "Button that opens or closes the suggestion list.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox"
+  },
   "props": [
     {
       "name": "as",
@@ -29,6 +33,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger content, such as an icon."
     }

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCalendarCell",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One day. Renders `role=\"gridcell\"` on the focusable control itself with the full localized date as `aria-label`, `aria-selected`, and `aria-current=\"date\"` for `today`.",
   "summary": "One selectable day in the calendar grid.",
+  "relations": {
+    "family": "calendar",
+    "root": "GhostCalendar"
+  },
   "props": [
     {
       "name": "as",
@@ -28,6 +32,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostCalendarGridCellSlotProps",
       "props": [
         {
           "name": "accessibleLabel",

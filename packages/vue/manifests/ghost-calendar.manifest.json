@@ -1,11 +1,23 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCalendar",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless calendar root for a locale-aware month grid. Manages single-date or range selection of CalendarDate values, the visible month, and min, max, and unavailable dates.",
   "summary": "Month grid for picking a date or a date range.",
+  "relations": {
+    "family": "calendar",
+    "root": "GhostCalendar",
+    "members": [
+      "GhostCalendarHeader",
+      "GhostCalendarHeading",
+      "GhostCalendarPrevButton",
+      "GhostCalendarNextButton",
+      "GhostCalendarGrid",
+      "GhostCalendarCell"
+    ]
+  },
   "props": [
     {
       "name": "defaultValue",
@@ -119,6 +131,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "modelValue",

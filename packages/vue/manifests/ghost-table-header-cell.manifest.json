@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTableHeaderCell",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native th with optional scope for column or row header relationships.",
   "summary": "Heading cell for a column or row.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable"
+  },
   "props": [
     {
       "name": "scope",
@@ -20,6 +24,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Header text."
     }

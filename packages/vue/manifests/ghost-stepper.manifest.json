@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostStepper",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Data-driven step indicator for multi-step tasks such as a booking wizard: a nav landmark with an ordered list of native buttons, \"Step N of M\", label and status text in each trigger's accessible name, aria-current=\"step\" on the current step, and a linear reachability rule (earlier steps, completed steps, and the first step that is neither completed nor disabled). navigation=\"none\" renders a status display with nothing focusable. The app owns step content, validation and what complete means; useGhostStepper exposes the resolved step model for custom markup.",
   "summary": "Shows progress through a multi-step task, with clickable or status-only steps.",
+  "relations": {
+    "family": "stepper",
+    "root": "GhostStepper"
+  },
+  "typeParameters": [
+    {
+      "name": "TStep",
+      "constraint": "GhostStepperStep",
+      "description": "Inferred from `steps`."
+    }
+  ],
   "props": [
     {
       "name": "ariaLabel",
@@ -96,22 +107,234 @@
   "slots": [
     {
       "name": "description",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Supporting text outside the trigger, referenced by `aria-describedby`. Defaults to `step.description`. When provided, it renders for every step. Receives the step context."
     },
     {
       "name": "indicator",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Decoration inside the trigger's `aria-hidden` indicator part. Defaults to the position, `✓` for a complete valid step, and `!` for an invalid one. Receives the step context (`step`, `position`, `state`, `navigable`, …)."
     },
     {
       "name": "label",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Visible label inside the trigger. Must render text: it is part of the trigger's accessible name. Receives the step context."
     },
     {
       "name": "separator",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Decoration after every item except the last, `aria-hidden`. The theme draws the connector line on this part. Receives the step context."
     }
   ],

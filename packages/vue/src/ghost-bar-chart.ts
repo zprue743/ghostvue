@@ -114,6 +114,7 @@ export interface BarChartReadoutSlotProps<
   TSeries extends BarChartSeries = BarChartSeries,
   TPoint extends BarChartPoint = BarChartPoint,
 > {
+  /** The category of the focused or pointer-inspected value. */
   readonly point: TPoint
   /** In `series` order. */
   readonly rows: readonly BarChartReadoutRow<TSeries>[]

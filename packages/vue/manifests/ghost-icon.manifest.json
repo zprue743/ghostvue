@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostIcon",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Draws an icon that the app supplies, as path data or slot content. Decorative by default, painted in the surrounding text color, and exposed as an image once it has aria-label or aria-labelledby. Ships no artwork and no icon names.",
   "summary": "Draws your own icon, hidden from screen readers unless named.",
+  "relations": {
+    "family": "icon",
+    "root": "GhostIcon"
+  },
   "props": [
     {
       "name": "filled",
@@ -37,6 +41,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Artwork to draw instead of path: an icon component or an svg element. The root becomes a span around it."
     }

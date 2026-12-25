@@ -1,3 +1,5 @@
+import type { ManifestRelations } from './component-manifest-relations.js'
+
 export const CURRENT_SCHEMA_VERSION: string
 
 export const MANIFEST_PACKAGES: readonly ManifestPackageSpec[]
@@ -45,7 +47,25 @@ export interface DerivedSlotProp {
 
 export interface DerivedSlot {
   name: string
+  enabledBy?: string
+  receivesBindings: boolean
+  bindingType?: string
   props: DerivedSlotProp[]
+  description: string
+}
+
+export interface DerivedDynamicSlot {
+  pattern: string
+  source: string
+  inheritedFrom?: string
+  bindingType: string
+  props: DerivedSlotProp[]
+  description: string
+}
+
+export interface DerivedTypeParameter {
+  name: string
+  constraint?: string
   description: string
 }
 
@@ -62,10 +82,12 @@ export interface DerivedContract {
   name: string
   package: string
   description: string
+  typeParameters?: DerivedTypeParameter[]
   props: DerivedProp[]
   models: DerivedModel[]
   events: DerivedEvent[]
   slots: DerivedSlot[]
+  dynamicSlots?: DerivedDynamicSlot[]
   exposed: DerivedExposed[]
 }
 
@@ -73,6 +95,7 @@ export interface ComponentManifest extends DerivedContract {
   status: 'experimental' | 'beta' | 'stable' | 'deprecated'
   /** Catalog card copy (schemaVersion 1.2.0+); preserved, never derived. */
   summary?: string
+  relations?: ManifestRelations
   styling: unknown
   accessibility: unknown
   examples: unknown
@@ -105,6 +128,7 @@ export const PLACEHOLDER_DESCRIPTIONS: Readonly<{
   event: (name: string) => string
   slot: (name: string) => string
   slotProp: (name: string) => string
+  typeParameter: (name: string) => string
   exposed: (kind: string, name: string) => string
 }>
 export function pascalToKebab(name: string): string
@@ -160,7 +184,13 @@ export function mergeManifest(
     status: 'approved'
     evidence?: string
   },
+  relations?: ManifestRelations,
 ): ComponentManifest
+export function withForwardedContract(
+  manifest: Record<string, unknown>,
+  relations: ManifestRelations | undefined,
+  headless: ComponentManifest | undefined,
+): Record<string, unknown>
 export function resolveManifestPackage(
   repositoryRoot: string,
   spec: ManifestPackageSpec,

@@ -1,11 +1,23 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDialog",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless dialog root provider. Manages controlled/uncontrolled open state via useControllableState, modal mode (trapped focus, scroll lock, inert background siblings, overlay), and deterministic trigger/content/title/description IDs.",
   "summary": "Window over the page that asks for focus or a decision.",
+  "relations": {
+    "family": "dialog",
+    "root": "GhostDialog",
+    "members": [
+      "GhostDialogTrigger",
+      "GhostDialogOverlay",
+      "GhostDialogContent",
+      "GhostDialogTitle",
+      "GhostDialogDescription",
+      "GhostDialogClose"
+    ]
+  },
   "props": [
     {
       "name": "defaultOpen",
@@ -43,6 +55,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "close",

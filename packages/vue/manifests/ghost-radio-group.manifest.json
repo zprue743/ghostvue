@@ -1,11 +1,18 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostRadioGroup",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless single-choice group of native same-name radio inputs with `v-model`, form submission and reset, and Field integration. Renders a `fieldset` by default (`role=\"radiogroup\"` on any other host). Keyboard behavior is the browser's native radio group; the component adds no key handling or roving focus of its own.",
   "summary": "Set of options where only one can be chosen.",
+  "relations": {
+    "family": "radio-group",
+    "root": "GhostRadioGroup",
+    "members": [
+      "GhostRadioGroupItem"
+    ]
+  },
   "props": [
     {
       "name": "as",
@@ -81,6 +88,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "`GhostRadioGroupItem` inputs, usually each wrapped in a `<label>` that names it."
     }

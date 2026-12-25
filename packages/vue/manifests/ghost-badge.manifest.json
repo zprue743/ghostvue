@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostBadge",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless compact status and metadata label. useGhostBadge owns styling-hook bindings; GhostBadge is the thin unstyled span. Themed visual props live on @ghostvue/themes.",
   "summary": "Small label for a status, count, or category.",
+  "relations": {
+    "family": "badge",
+    "root": "GhostBadge"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Short status or metadata text and optional decorative icon content. Icon-only use needs real hidden text (GhostVisuallyHidden), not aria-label on the span."
     }

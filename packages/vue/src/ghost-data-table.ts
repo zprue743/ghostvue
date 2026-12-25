@@ -76,9 +76,13 @@ export interface DataTableColumnDef<TData> {
 }
 
 export interface DataTableCellContext<TData> {
+  /** The app's row record. */
   row: TData
+  /** Stable row id from `getRowId`. */
   rowId: DataTableRowId
+  /** 0-based index in the app's `data`. */
   rowIndex: number
+  /** Definition of the cell's column. */
   column: DataTableColumnDef<TData>
   /** Runtime value is unknown; use accessorKey for typed access in templates */
   getValue: () => unknown
@@ -942,9 +946,13 @@ export interface GhostDataTableSlotProps<TData> {
    * `GhostDataTableViewport`, `aria-rowcount`.
    */
   tableRootProps: DataTableTableRootProps
+  /** Visible columns in order, with their sort state. */
   headers: DataTableHeader<TData>[]
+  /** Rows to render, after filtering, sorting and pagination. */
   rows: DataTableSlotRow<TData>[]
+  /** Whether all or some of the rendered rows are selected. */
   headerSelectionState: DataTableHeaderSelectionState
+  /** Bind on the header cell of a column. */
   getHeaderCellProps: (columnId: string) => DataTableHeaderCellProps
   /**
    * Bind on each data row: selection and expansion hooks and, inside a
@@ -959,6 +967,7 @@ export interface GhostDataTableSlotProps<TData> {
     rowId: DataTableRowId,
     columnId: string,
   ) => DataTableCellContext<TData>
+  /** Bind on the sort button of a column. */
   getSortButtonProps: (
     columnId: string,
     options?: DataTableSortButtonOptions,
@@ -973,13 +982,16 @@ export interface GhostDataTableSlotProps<TData> {
    * controlled `sorting` update, so hydration never announces.
    */
   sortAnnouncement: string
+  /** Bind on the checkbox that selects a row. */
   getRowSelectionCheckboxProps: (
     rowId: DataTableRowId,
     options?: DataTableControlLabelOptions,
   ) => DataTableSelectionCheckboxProps
+  /** Bind on the checkbox that selects every rendered row. */
   getHeaderSelectionCheckboxProps: (
     options?: DataTableControlLabelOptions,
   ) => DataTableSelectionCheckboxProps
+  /** Bind on the button that opens a row's detail. */
   getRowExpandButtonProps: (
     rowId: DataTableRowId,
     options?: DataTableControlLabelOptions,

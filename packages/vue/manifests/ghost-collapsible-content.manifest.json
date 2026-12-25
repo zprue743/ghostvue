@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCollapsibleContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "In-flow disclosure panel hidden with the native hidden attribute when collapsed.",
   "summary": "Content that shows or hides when its trigger is pressed.",
+  "relations": {
+    "family": "collapsible",
+    "root": "GhostCollapsible"
+  },
   "props": [
     {
       "name": "as",
@@ -29,6 +33,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Panel content, kept mounted and `hidden` while collapsed."
+    },
+    {
+      "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Panel content, kept mounted and `hidden` while collapsed."
     }

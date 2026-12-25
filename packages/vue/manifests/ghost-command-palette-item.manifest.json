@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCommandPaletteItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One command (role=\"option\") identified by its required id. Enter on the highlight or a primary click emits command with { id }; disabled items stay visible but are skipped. Duplicate ids log GHOST012.",
   "summary": "One command people can run.",
+  "relations": {
+    "family": "command-palette",
+    "root": "GhostCommandPalette"
+  },
   "props": [
     {
       "name": "as",
@@ -42,6 +46,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Primary content."
     }

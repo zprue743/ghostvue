@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTooltipTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Hover/focus trigger anchoring supplemental tooltip content.",
   "summary": "Element that shows a tooltip on hover or focus.",
+  "relations": {
+    "family": "tooltip",
+    "root": "GhostTooltip"
+  },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostTooltipTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -36,6 +47,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger label or wrapped content."
     }

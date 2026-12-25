@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostComboboxContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Floating listbox surface. Focus stays in the input while it is open; the input names it.",
   "summary": "Popup list of suggestions under the combobox input.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox"
+  },
   "props": [
     {
       "name": "as",
@@ -76,6 +80,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Options, groups, labels, and the empty message."
     }

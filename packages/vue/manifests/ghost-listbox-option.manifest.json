@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostListboxOption",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "role=\"option\" row (default <div>, <li> inside a ul / ol root). Renders aria-selected on every option, aria-disabled, and the roving tabindex. Must not contain buttons, links, or other focusable controls; use GhostDataGrid for rows with in-row controls.",
   "summary": "One option people can pick in a list.",
+  "relations": {
+    "family": "listbox",
+    "root": "GhostListbox"
+  },
   "props": [
     {
       "name": "as",
@@ -43,6 +47,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostListboxOptionSlotProps",
       "props": [
         {
           "name": "active",
@@ -52,7 +58,7 @@
         {
           "name": "disabled",
           "type": "boolean",
-          "description": "Slot prop `disabled`."
+          "description": "The option or its listbox is disabled."
         },
         {
           "name": "focused",
@@ -62,7 +68,7 @@
         {
           "name": "selected",
           "type": "boolean",
-          "description": "Slot prop `selected`."
+          "description": "The option is selected."
         }
       ],
       "description": "Option content; receives `selected`, `disabled`, `active`, and `focused`."

@@ -677,13 +677,21 @@ export interface GhostQueryBuilderEmits<
 export interface GhostQueryActionsSlotProps<
   Fields extends readonly GhostQueryField[],
 > {
+  /** Validates the draft and applies it, or shows its issues. */
   apply(options?: { focus?: boolean }): GhostQueryApplyResult<Fields>
+  /** Replaces the draft with the applied expression. */
   reset(): void
+  /** Replaces the draft with an empty root group. Does not apply. */
   clear(): void
+  /** Last applied expression, or `null` before the first Apply. */
   applied: GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null
+  /** Revision of `applied`; `0` before the first Apply. */
   revision: number
+  /** `true` when the draft differs from `applied`. */
   dirty: boolean
+  /** Current blocking issues of the draft, in document order. */
   issues: readonly GhostQueryIssue[]
+  /** Issues of `applied` against the current `fields`. */
   appliedIssues: readonly GhostQueryIssue[]
 }
 
@@ -704,8 +712,11 @@ export interface GhostQueryValueSlotPropsFor<
 > {
   /** Top-level discriminant: TypeScript does not narrow on `field.id`. */
   fieldId: Id
+  /** Type of the rule's field, such as `text` or `number`. */
   fieldType: GhostQueryFieldById<Fields, Id>['type']
+  /** The app's field definition. */
   field: GhostQueryFieldById<Fields, Id>
+  /** The draft rule. Read-only; propose changes with `setValue`. */
   rule: GhostQueryDeepReadonly<GhostQueryDraftRule>
   /** The rule's operator, which takes a value for this slot to render. */
   operator: string

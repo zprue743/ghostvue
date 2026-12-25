@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSeparator",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless visual and semantic divider. useGhostSeparator owns orientation and decorative semantics; GhostSeparator is the thin unstyled element. Themed styles live on @ghostvue/themes.",
   "summary": "Line that divides content into groups.",
+  "relations": {
+    "family": "separator",
+    "root": "GhostSeparator"
+  },
   "props": [
     {
       "name": "as",

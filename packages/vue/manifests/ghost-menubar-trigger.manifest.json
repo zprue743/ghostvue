@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostMenubarTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Top-level item in the bar that opens its menu.",
   "summary": "Button in the menubar that opens its menu.",
+  "relations": {
+    "family": "menubar",
+    "root": "GhostMenubar"
+  },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostMenubarTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -29,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Trigger label or wrapped content."
     }

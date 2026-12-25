@@ -1,28 +1,45 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostDiff",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed diff around @ghostvue/vue GhostDiff: the code block's frame, header and mono type, success and danger tints with a solid edge on added and removed rows, muted line numbers, and muted skipped-line markers. Same props, slots and exposed members as the headless component; behavior and accessibility come from it.",
   "summary": "Styled diff of two texts with tinted added and removed lines.",
+  "relations": {
+    "family": "diff",
+    "root": "GhostDiff",
+    "wraps": {
+      "name": "GhostDiff",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Forwarded title slot."
     },
     {
       "name": "actions",
+      "receivesBindings": false,
       "props": [],
       "description": "Forwarded actions slot."
     },
     {
       "name": "line",
-      "props": [],
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "line",
+          "type": "GhostDiffLine",
+          "description": "The line being rendered."
+        }
+      ],
       "description": "Forwarded line slot with the line being rendered."
     }
   ],

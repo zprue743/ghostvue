@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDrawerDescription",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Accessible description for GhostDrawerContent. Registers its id on context so Content links via aria-describedby automatically.",
   "summary": "Supporting text that explains the drawer's purpose.",
+  "relations": {
+    "family": "drawer",
+    "root": "GhostDrawer"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Supporting drawer description text."
     }

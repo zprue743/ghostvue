@@ -139,6 +139,7 @@ export interface LineChartReadoutSlotProps<
   TSeries extends LineChartSeries = LineChartSeries,
   TPoint extends LineChartPoint = LineChartPoint,
 > {
+  /** The point of the focused or pointer-inspected observation. */
   readonly point: TPoint
   /** In `series` order. */
   readonly rows: readonly LineChartReadoutRow<TSeries>[]

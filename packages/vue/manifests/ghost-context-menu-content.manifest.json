@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostContextMenuContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Floating menu surface that opens at the pointer and moves focus among its items. Give it an accessible name with aria-label.",
   "summary": "Menu that opens where the right-click happened.",
+  "relations": {
+    "family": "context-menu",
+    "root": "GhostContextMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -76,6 +80,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Items, groups, labels, separators, and nested menus."
     }

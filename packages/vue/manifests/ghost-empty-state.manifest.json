@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostEmptyState",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Presentational empty region with title, description, visual, and actions slots. useGhostEmptyState supplies root and heading bindings.",
   "summary": "Friendly message and next steps when there is nothing to show.",
+  "relations": {
+    "family": "empty-state",
+    "root": "GhostEmptyState"
+  },
   "props": [
     {
       "name": "as",
@@ -29,21 +33,25 @@
   "slots": [
     {
       "name": "actions",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional buttons or links; not a tab stop itself."
     },
     {
       "name": "description",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional supporting copy in a div wrapper."
     },
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional heading copy. Rendered as h1–h6 from headingLevel."
     },
     {
       "name": "visual",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional decorative graphic. Wrapper is aria-hidden."
     }

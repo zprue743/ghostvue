@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTableRow",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native tr row.",
   "summary": "One row of table cells.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "GhostTableHeaderCell and GhostTableCell elements."
     }

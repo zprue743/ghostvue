@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTabsTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Tab part of GhostTabs. Renders `role=\"tab\"` (a native `<button>` by default) with `aria-selected` and `aria-controls`, selects on focus in `automatic` mode, and selects on click, Enter, or Space in `manual` mode.",
   "summary": "One tab that shows its panel when selected.",
+  "relations": {
+    "family": "tabs",
+    "root": "GhostTabs"
+  },
   "props": [
     {
       "name": "as",
@@ -36,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Visible tab label, which also names the tab and its panel."
     }

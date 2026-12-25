@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostComboboxInput",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Editable text field with the combobox role. It keeps focus while the highlight moves through the options.",
   "summary": "Text field where people type to filter suggestions.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox"
+  },
   "props": [
     {
       "name": "as",

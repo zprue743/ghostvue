@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSegmentedControlItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One segment of GhostSegmentedControl: a toggle button (native `<button type=\"button\">` by default) with `aria-pressed`. Roving focus is handled by the root.",
   "summary": "One option in a segmented control.",
+  "relations": {
+    "family": "segmented-control",
+    "root": "GhostSegmentedControl"
+  },
   "props": [
     {
       "name": "as",
@@ -36,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Visible segment label, which also names the button."
     }

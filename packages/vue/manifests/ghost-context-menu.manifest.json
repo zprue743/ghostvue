@@ -1,11 +1,26 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostContextMenu",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Provides open state and a pointer anchor for a context menu with flat or nested file and item actions.",
   "summary": "Right-click menu of actions for the item under the pointer.",
+  "relations": {
+    "family": "context-menu",
+    "root": "GhostContextMenu",
+    "members": [
+      "GhostContextMenuTrigger",
+      "GhostContextMenuContent",
+      "GhostContextMenuItem",
+      "GhostContextMenuGroup",
+      "GhostContextMenuLabel",
+      "GhostContextMenuSeparator",
+      "GhostContextMenuCheckboxItem",
+      "GhostContextMenuRadioGroup",
+      "GhostContextMenuRadioItem"
+    ]
+  },
   "props": [
     {
       "name": "defaultOpen",
@@ -35,6 +50,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "close",

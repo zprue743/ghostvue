@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostFileUpload",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless file picker with a removable File[] list. Browse and drop share one intake path that checks accept, maxFileSize, validate, and capacity in input order, appends accepted files, and reports each rejected file with a typed reason. Optional form participation through a visually hidden file input mirror (name, form, required, reset). Outcomes are announced through a polite live region. Client-side checks are UX, not a security control; consumers own uploads.",
   "summary": "Choose or drop files, then review and remove them before sending.",
+  "relations": {
+    "family": "file-upload",
+    "root": "GhostFileUpload",
+    "members": [
+      "GhostFileUploadDropzone",
+      "GhostFileUploadTrigger",
+      "GhostFileUploadList",
+      "GhostFileUploadItem",
+      "GhostFileUploadItemRemove"
+    ]
+  },
   "props": [
     {
       "name": "accept",
@@ -129,6 +140,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostFileUploadSlotProps",
       "props": [
         {
           "name": "clear",

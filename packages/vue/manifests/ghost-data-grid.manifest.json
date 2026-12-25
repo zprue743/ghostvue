@@ -1,11 +1,21 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDataGrid",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Editable APG data grid over consumer-owned rows: a native table with role=\"grid\", one Tab stop, two-dimensional arrow, Home/End, Ctrl+Home/End, and Page Up/Down focus movement, and a labeled single-line text editor per editable cell. Proposes changed drafts through editRequest and never writes data; the app accepts by updating data or rejects through cellErrors.",
   "summary": "Spreadsheet-style table with keyboard navigation and editable cells.",
+  "relations": {
+    "family": "data-grid",
+    "root": "GhostDataGrid"
+  },
+  "typeParameters": [
+    {
+      "name": "TData",
+      "description": "Inferred from `data`."
+    }
+  ],
   "props": [
     {
       "name": "cellErrors",
@@ -55,6 +65,7 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Accessible empty-state content shown inside the empty grid."
     }

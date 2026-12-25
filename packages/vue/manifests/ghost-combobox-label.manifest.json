@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostComboboxLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Visible name for the GhostComboboxGroup that contains it.",
   "summary": "Heading for a group of suggestions.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Label text."
     }

@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTableCell",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native td data cell.",
   "summary": "One data cell in a table row.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Cell content. Interactive controls keep their native keyboard behavior."
     }

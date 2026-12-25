@@ -30,8 +30,11 @@ import type {
 
 /** Props of the `#detail` slot: the expanded row. */
 export interface GhostDataTablePresetDetailSlotProps<TData> {
+  /** The app's row record. */
   row: TData
+  /** Stable row id from `getRowId`. */
   rowId: DataTableRowId
+  /** 0-based index in the app's `data`. */
   rowIndex: number
 }
 

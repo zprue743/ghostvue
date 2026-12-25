@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDropdownMenuRadioGroup",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Group of radio items that share one selected value.",
   "summary": "Set of menu options where only one can be chosen.",
+  "relations": {
+    "family": "dropdown-menu",
+    "root": "GhostDropdownMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -50,6 +54,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Radio items in the group."
     }

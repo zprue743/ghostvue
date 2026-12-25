@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostListboxLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Visible label of a GhostListboxGroup. Renders a div with an SSR-stable id and no role; it is not focusable.",
   "summary": "Heading for a group of options in a list.",
+  "relations": {
+    "family": "listbox",
+    "root": "GhostListbox"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Visible group label text."
     }

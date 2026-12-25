@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostBarChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked columns or stacked rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
   "summary": "Headless SVG bar chart with stacked columns or rows and totals.",
+  "relations": {
+    "family": "bar-chart",
+    "root": "GhostBarChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TSeries",
+      "constraint": "BarChartSeries",
+      "description": "Inferred from `series`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "BarChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
   "props": [
     {
       "name": "activatable",
@@ -151,12 +167,36 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the empty-state content (`messages.empty` by default)."
     },
     {
       "name": "readout",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "BarChartReadoutSlotProps<TSeries, TPoint>",
+      "props": [
+        {
+          "name": "activeSeriesKey",
+          "type": "string",
+          "description": "The series of the focused or pointer-inspected value."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "The category of the focused or pointer-inspected value."
+        },
+        {
+          "name": "rows",
+          "type": "readonly BarChartReadoutRow<TSeries>[]",
+          "description": "In `series` order."
+        },
+        {
+          "name": "total",
+          "type": "BarChartTotal | undefined",
+          "description": "`undefined` when totals are not shown."
+        }
+      ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
     }
   ],

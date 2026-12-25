@@ -1,11 +1,24 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCombobox",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless editable combobox with list autocomplete, consumer-owned filtering, async loading hooks, and single or multiple selection.",
   "summary": "Text field with a filtered list of suggestions to choose from.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox",
+    "members": [
+      "GhostComboboxInput",
+      "GhostComboboxTrigger",
+      "GhostComboboxContent",
+      "GhostComboboxOption",
+      "GhostComboboxGroup",
+      "GhostComboboxLabel",
+      "GhostComboboxEmpty"
+    ]
+  },
   "props": [
     {
       "name": "allowDeselect",
@@ -166,6 +179,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Container content."
     }

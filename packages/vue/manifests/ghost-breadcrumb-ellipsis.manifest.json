@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostBreadcrumbEllipsis",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Popover disclosure for collapsed middle breadcrumb segments.",
   "summary": "Menu that reveals breadcrumb steps hidden to save space.",
+  "relations": {
+    "family": "breadcrumb",
+    "root": "GhostBreadcrumb"
+  },
   "props": [
     {
       "name": "label",
@@ -21,11 +25,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Primary content."
     },
     {
       "name": "icon",
+      "receivesBindings": false,
       "props": [],
       "description": "Named slot `icon`."
     }

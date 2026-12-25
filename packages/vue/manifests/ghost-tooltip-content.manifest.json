@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTooltipContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Positioned floating tooltip surface with role=\"tooltip\".",
   "summary": "Short hint text that appears beside its trigger.",
+  "relations": {
+    "family": "tooltip",
+    "root": "GhostTooltip"
+  },
   "props": [
     {
       "name": "as",
@@ -76,6 +80,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "value",

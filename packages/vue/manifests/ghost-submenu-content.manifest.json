@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSubmenuContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Floating child menu with local roving focus and optional portaling.",
   "summary": "Nested menu that opens beside its parent item.",
+  "relations": {
+    "family": "submenu",
+    "root": "GhostSubmenu"
+  },
   "props": [
     {
       "name": "portal",
@@ -29,6 +33,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Items from the host menu, or another nested menu."
     }

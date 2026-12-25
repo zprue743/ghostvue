@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTabsList",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Tab list part of GhostTabs. Renders `role=\"tablist\"` with `aria-orientation` and owns roving focus among its `GhostTabsTrigger` children. Name it with `aria-label` or `aria-labelledby`.",
   "summary": "Row of tabs that switch between panels.",
+  "relations": {
+    "family": "tabs",
+    "root": "GhostTabs"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "`GhostTabsTrigger` parts, in display order."
     }

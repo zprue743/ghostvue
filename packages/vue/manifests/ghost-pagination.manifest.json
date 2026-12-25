@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostPagination",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless pagination navigation with first, previous, next, last, and numbered page controls. useGhostPagination owns page state; getPaginationRange builds ellipsis markers.",
   "summary": "Page number links for moving through long lists.",
+  "relations": {
+    "family": "pagination",
+    "root": "GhostPagination"
+  },
   "props": [
     {
       "name": "ariaLabel",
@@ -129,6 +133,7 @@
   "slots": [
     {
       "name": "ellipsis",
+      "receivesBindings": true,
       "props": [
         {
           "name": "placement",
@@ -140,6 +145,7 @@
     },
     {
       "name": "page",
+      "receivesBindings": true,
       "props": [
         {
           "name": "current",

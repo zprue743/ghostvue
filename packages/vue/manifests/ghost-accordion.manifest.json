@@ -1,11 +1,20 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostAccordion",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless accordion root coordinating single or multiple expansion over GhostCollapsible items with vertical roving focus.",
   "summary": "Stacked sections that expand one or several at a time.",
+  "relations": {
+    "family": "accordion",
+    "root": "GhostAccordion",
+    "members": [
+      "GhostAccordionItem",
+      "GhostAccordionTrigger",
+      "GhostAccordionContent"
+    ]
+  },
   "props": [
     {
       "name": "collapsible",
@@ -66,6 +75,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Accordion items."
     }

@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDataTableTable",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Default renderer for GhostDataTable. Place it inside the root to render a native GhostTable with a header row, sort buttons for sortable columns, and one body row per rendered row. Each column id is an optional cell slot, #<columnId>=\"{ row, rowId, rowIndex, column, value, getValue }\"; with a columns array from defineDataTableColumns, value is typed per column.",
   "summary": "Standard table layout for a data table's rows and columns.",
+  "relations": {
+    "family": "data-table",
+    "root": "GhostDataTable"
+  },
+  "typeParameters": [
+    {
+      "name": "TColumns",
+      "constraint": "readonly DataTableTableColumnRef[]",
+      "description": "Inferred from `columns`."
+    }
+  ],
   "props": [
     {
       "name": "columns",
@@ -56,6 +67,47 @@
   "models": [],
   "events": [],
   "slots": [],
+  "dynamicSlots": [
+    {
+      "pattern": "${column.id}",
+      "source": "columns[].id",
+      "inheritedFrom": "GhostDataTable",
+      "bindingType": "GhostDataTableTableCellSlotProps<DataTableColumnRow<TColumn>, DataTableColumnValue<TColumn>>",
+      "props": [
+        {
+          "name": "column",
+          "type": "DataTableColumnDef<DataTableColumnRow<TColumn>>",
+          "description": "Definition of the cell's column."
+        },
+        {
+          "name": "getValue",
+          "type": "() => DataTableColumnValue<TColumn>",
+          "description": "Returns `DataTableTypedCellContext.value`."
+        },
+        {
+          "name": "row",
+          "type": "DataTableColumnRow<TColumn>",
+          "description": "The app's row record."
+        },
+        {
+          "name": "rowId",
+          "type": "DataTableRowId",
+          "description": "Stable row id from `getRowId`."
+        },
+        {
+          "name": "rowIndex",
+          "type": "number",
+          "description": "0-based index in the app's `data`."
+        },
+        {
+          "name": "value",
+          "type": "DataTableColumnValue<TColumn>",
+          "description": "This cell's value, read once from the column accessor."
+        }
+      ],
+      "description": "Slots of `GhostDataTableTable`: one optional cell slot per column id. With a `columns` array from `defineDataTableColumns`, each slot's `value` is typed from its column; otherwise slot names are any string and `value` is `unknown`."
+    }
+  ],
   "exposed": [],
   "styling": {
     "parts": [

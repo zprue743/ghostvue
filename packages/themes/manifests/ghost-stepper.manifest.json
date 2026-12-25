@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostStepper",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed step indicator around @ghostvue/vue GhostStepper: indicator circles in the success, primary and danger tones, connector lines, a focus ring, and labels that collapse to indicators in narrow containers while every trigger keeps its full accessible name. Adds size styling via data-size; behavior, slots and accessibility come from the headless component.",
   "summary": "Styled step indicator, clickable or status-only, that adapts to narrow spaces.",
+  "relations": {
+    "family": "stepper",
+    "root": "GhostStepper",
+    "wraps": {
+      "name": "GhostStepper",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -28,22 +36,234 @@
   "slots": [
     {
       "name": "indicator",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Forwarded indicator slot."
     },
     {
       "name": "label",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Forwarded label slot."
     },
     {
       "name": "description",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Forwarded description slot."
     },
     {
       "name": "separator",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostStepperStepContext<TStep>",
+      "props": [
+        {
+          "name": "completed",
+          "type": "boolean",
+          "description": "The app marked this step complete."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of steps."
+        },
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "The user is on this step."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "description": "`step.disabled` or the root `disabled` prop."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "0-based index in `steps`."
+        },
+        {
+          "name": "invalid",
+          "type": "boolean",
+          "description": "The app marked this step invalid."
+        },
+        {
+          "name": "navigable",
+          "type": "boolean",
+          "description": "The step's trigger can move the user to this step right now."
+        },
+        {
+          "name": "position",
+          "type": "number",
+          "description": "1-based position, as announced (\"Step {position} of {count}\")."
+        },
+        {
+          "name": "state",
+          "type": "GhostStepperStepState",
+          "description": "State of the step, as in its `data-state`."
+        },
+        {
+          "name": "step",
+          "type": "TStep",
+          "description": "The app's step record, unchanged."
+        }
+      ],
       "description": "Forwarded separator slot."
     }
   ],

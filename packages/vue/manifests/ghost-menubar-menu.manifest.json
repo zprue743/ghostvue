@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostMenubarMenu",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One top-level menu. Holds the open state for a trigger and its content.",
   "summary": "One top-level menu in the menubar.",
+  "relations": {
+    "family": "menubar",
+    "root": "GhostMenubar"
+  },
   "props": [
     {
       "name": "defaultOpen",
@@ -35,6 +39,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "close",

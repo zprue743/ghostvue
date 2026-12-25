@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDataTablePreset",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Batteries-included default child of GhostDataTable (spec example (a′)). Renders a labelled global search field, a selection column with a select-all checkbox, an expansion column with labelled expand buttons and detail rows, sort buttons for sortable columns, and a GhostEmptyState row when nothing renders. Each column id is an optional typed cell slot like GhostDataTableTable; #detail, #toolbar, and #search add or replace content. Use it instead of a manual #default composition, not next to one.",
   "summary": "Ready-made data table with search, sorting, selection, and expandable rows.",
+  "relations": {
+    "family": "data-table",
+    "root": "GhostDataTable"
+  },
+  "typeParameters": [
+    {
+      "name": "TColumns",
+      "constraint": "readonly DataTableTableColumnRef[]",
+      "description": "Inferred from `columns`."
+    },
+    {
+      "name": "TLayout",
+      "constraint": "GhostDataTablePresetLayoutSlotName",
+      "description": "Inferred from `layoutSlots`."
+    }
+  ],
   "props": [
     {
       "name": "columns",
@@ -142,12 +158,138 @@
   "events": [],
   "slots": [
     {
+      "name": "bulkActions",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": true,
+      "bindingType": "GhostDataTablePresetBulkActionsSlotProps",
+      "props": [
+        {
+          "name": "canSelectAllMatching",
+          "type": "boolean",
+          "description": "Whether the visible page is fully selected and more rows match."
+        },
+        {
+          "name": "clearSelection",
+          "type": "() => void",
+          "description": "Clears all selections while selection is enabled and the table is operable."
+        },
+        {
+          "name": "excludedCount",
+          "type": "number",
+          "description": "`excludedIds.length` in `query` mode; `0` otherwise."
+        },
+        {
+          "name": "selectAllMatching",
+          "type": "(options?: DataTableSelectAllMatchingOptions) => void",
+          "description": "Extends the selection to every row matching the committed filters. If the focused control unmounts as a result, focus moves to the first tabbable element in the bar. Keep one mounted button whose label switches between the opt-in and Clear selection so focus never moves."
+        },
+        {
+          "name": "selectedCount",
+          "type": "number",
+          "description": "Count of all selected IDs. With `enableQuerySelection`, the root's `selectedCount`: `rowCount - excludedIds.length` in `query` mode, worded by `selectedCountKind`."
+        },
+        {
+          "name": "selectedCountKind",
+          "type": "DataTableSelectionCountKind",
+          "description": "How exact `selectedCount` is: show \"2,300 selected\" for `'exact'`, \"At least 2,298 selected\" for `'atLeast'`, and \"About 2,300 selected\" for `'estimate'`."
+        },
+        {
+          "name": "selectedRowIds",
+          "type": "readonly DataTableRowId[]",
+          "description": "Explicitly selected ids, including selections on other server pages. Treat the IDs as read-only. `[]` for a `query` selection: send `selection` to a bulk action instead."
+        },
+        {
+          "name": "selection",
+          "type": "DataTableSelection",
+          "description": "The selection an action sends. Branch on `mode`."
+        }
+      ],
+      "description": "Named slot `bulkActions`."
+    },
+    {
       "name": "detail",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostDataTablePresetDetailSlotProps<DataTableColumnRow<TColumns[number]>>",
+      "props": [
+        {
+          "name": "row",
+          "type": "DataTableColumnRow<TColumns[number]>",
+          "description": "The app's row record."
+        },
+        {
+          "name": "rowId",
+          "type": "DataTableRowId",
+          "description": "Stable row id from `getRowId`."
+        },
+        {
+          "name": "rowIndex",
+          "type": "number",
+          "description": "0-based index in the app's `data`."
+        }
+      ],
       "description": "Content of an expanded row's detail `<tr>` (one cell spanning the row)."
     },
     {
+      "name": "emptyActions",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Controls in the empty state, such as a button that clears filters."
+    },
+    {
+      "name": "emptyDescription",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Text under the empty-state title while no rows render. The title stays `emptyTitle`, so the empty row keeps one heading."
+    },
+    {
+      "name": "expandIndicator",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": true,
+      "bindingType": "GhostDataTablePresetExpandIndicatorSlotProps",
+      "props": [
+        {
+          "name": "expanded",
+          "type": "boolean",
+          "description": "Whether the row is expanded; changes together with `aria-expanded`."
+        }
+      ],
+      "description": "Decorative artwork inside each row's expand button, in place of the default glyph. The preset wraps it in an `aria-hidden` `data-part=\"expand-indicator\"` span, so the button keeps its `rowExpansionLabel` name and a themed preset drops its painted mark."
+    },
+    {
+      "name": "footer",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": true,
+      "bindingType": "GhostDataTablePresetFooterSlotProps",
+      "props": [
+        {
+          "name": "pageCount",
+          "type": "number",
+          "description": "Effective page count, including one page for an empty result."
+        },
+        {
+          "name": "pagination",
+          "type": "DataTablePaginationState",
+          "description": "Effective 1-based pagination."
+        },
+        {
+          "name": "rowCount",
+          "type": "number",
+          "description": "Filtered local count or server-supplied total."
+        },
+        {
+          "name": "setPageIndex",
+          "type": "(pageIndex: number) => void",
+          "description": "Commits a page change through the root and emits its usual events."
+        }
+      ],
+      "description": "Named slot `footer`."
+    },
+    {
       "name": "search",
+      "receivesBindings": true,
+      "bindingType": "GhostDataTablePresetSearchSlotProps",
       "props": [
         {
           "name": "disabled",
@@ -174,8 +316,64 @@
     },
     {
       "name": "toolbar",
+      "receivesBindings": false,
       "props": [],
       "description": "Rendered before the search field and the table."
+    },
+    {
+      "name": "toolbarEnd",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Named slot `toolbarEnd`."
+    },
+    {
+      "name": "toolbarStart",
+      "enabledBy": "layoutSlots",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Named slot `toolbarStart`."
+    }
+  ],
+  "dynamicSlots": [
+    {
+      "pattern": "${column.id}",
+      "source": "columns[].id",
+      "inheritedFrom": "GhostDataTable",
+      "bindingType": "GhostDataTableTableCellSlotProps<DataTableColumnRow<TColumn>, DataTableColumnValue<TColumn>>",
+      "props": [
+        {
+          "name": "column",
+          "type": "DataTableColumnDef<DataTableColumnRow<TColumn>>",
+          "description": "Definition of the cell's column."
+        },
+        {
+          "name": "getValue",
+          "type": "() => DataTableColumnValue<TColumn>",
+          "description": "Returns `DataTableTypedCellContext.value`."
+        },
+        {
+          "name": "row",
+          "type": "DataTableColumnRow<TColumn>",
+          "description": "The app's row record."
+        },
+        {
+          "name": "rowId",
+          "type": "DataTableRowId",
+          "description": "Stable row id from `getRowId`."
+        },
+        {
+          "name": "rowIndex",
+          "type": "number",
+          "description": "0-based index in the app's `data`."
+        },
+        {
+          "name": "value",
+          "type": "DataTableColumnValue<TColumn>",
+          "description": "This cell's value, read once from the column accessor."
+        }
+      ],
+      "description": "Slots of `GhostDataTableTable`: one optional cell slot per column id. With a `columns` array from `defineDataTableColumns`, each slot's `value` is typed from its column; otherwise slot names are any string and `value` is `unknown`."
     }
   ],
   "exposed": [

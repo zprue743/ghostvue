@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostInlineAlert. Adds variant and tone visual props plus data-themed scoping.",
   "summary": "Styled inline alert with variants and tones.",
+  "relations": {
+    "family": "inline-alert",
+    "root": "GhostInlineAlert",
+    "wraps": {
+      "name": "GhostInlineAlert",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "variant",
@@ -29,16 +37,19 @@
   "slots": [
     {
       "name": "actions",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional action controls."
     },
     {
       "name": "message",
+      "receivesBindings": false,
       "props": [],
       "description": "Primary supporting copy."
     },
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional heading text."
     }

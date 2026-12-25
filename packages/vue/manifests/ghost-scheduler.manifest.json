@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostScheduler",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps; countsAsOverlap can narrow which events count, for example to those on one resource, and eventAttrs marks each event for application CSS. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. The editor notes, without blocking, a draft that starts outside the visible range. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
   "summary": "Headless timeline and agenda for timed appointments, with Reschedule and dragging.",
+  "relations": {
+    "family": "scheduler",
+    "root": "GhostScheduler"
+  },
+  "typeParameters": [
+    {
+      "name": "TEvent",
+      "constraint": "SchedulerEvent",
+      "description": "Inferred from `events`."
+    }
+  ],
   "props": [
     {
       "name": "countsAsOverlap",
@@ -152,11 +163,14 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Content when the range is invalid or no events intersect it."
     },
     {
       "name": "emptyDay",
+      "receivesBindings": true,
+      "bindingType": "SchedulerEmptyDaySlotProps",
       "props": [
         {
           "name": "date",
@@ -168,7 +182,45 @@
     },
     {
       "name": "event",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "SchedulerEventSlotProps<TEvent>",
+      "props": [
+        {
+          "name": "event",
+          "type": "TEvent",
+          "description": "The app's event record, unchanged."
+        },
+        {
+          "name": "overlaps",
+          "type": "readonly string[]",
+          "description": "Titles of the other shown events that overlap the shown times, as `countsAsOverlap` decides."
+        },
+        {
+          "name": "pending",
+          "type": "boolean",
+          "description": "`true` while a request for this event is outstanding."
+        },
+        {
+          "name": "preview",
+          "type": "SchedulerInterval | undefined",
+          "description": "Proposed times while this event is being dragged."
+        },
+        {
+          "name": "rescheduleError",
+          "type": "string | undefined",
+          "description": "The reason from a rejection that the editor did not show: one that arrived after the editor closed, or one that closed a pending editor because the event is no longer editable."
+        },
+        {
+          "name": "selected",
+          "type": "boolean | undefined",
+          "description": "Whether the event is selected; `undefined` when events cannot be selected."
+        },
+        {
+          "name": "view",
+          "type": "SchedulerView",
+          "description": "The view that renders the event."
+        }
+      ],
       "description": "Event content in both views. Default: `event.title`. In the timeline it\nmust not contain focusable content, because the row is the focus unit."
     }
   ],

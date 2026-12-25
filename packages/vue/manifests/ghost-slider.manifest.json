@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSlider",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless range input with APG slider semantics, optional two-thumb range mode, stepped keyboard interaction, and hidden form inputs. GhostSlider is the unstyled root; useGhostSlider owns the model.",
   "summary": "Drag or use arrow keys to pick a value or range.",
+  "relations": {
+    "family": "slider",
+    "root": "GhostSlider"
+  },
+  "typeParameters": [
+    {
+      "name": "Range",
+      "constraint": "boolean",
+      "description": "Inferred from `range`."
+    }
+  ],
   "props": [
     {
       "name": "defaultValue",
@@ -116,6 +127,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional inner content. Prefer aria-labelledby or an external label."
     }

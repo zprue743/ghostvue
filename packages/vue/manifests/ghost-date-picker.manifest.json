@@ -1,11 +1,21 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDatePicker",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless date-entry and selection root: strict ISO typed entry for a single date or inclusive range, an anchored modal calendar (APG Date Picker Dialog), separate drafts and committed CalendarDate values, native form serialization, validation, and reset.",
   "summary": "Type a date or pick one, or a range, from a calendar.",
+  "relations": {
+    "family": "date-picker",
+    "root": "GhostDatePicker",
+    "members": [
+      "GhostDatePickerInput",
+      "GhostDatePickerTrigger",
+      "GhostDatePickerContent",
+      "GhostDatePickerCalendar"
+    ]
+  },
   "props": [
     {
       "name": "defaultOpen",
@@ -210,6 +220,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
       "props": [
         {
           "name": "clear",

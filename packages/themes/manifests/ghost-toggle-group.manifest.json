@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostToggleGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed segmented GhostToggleGroup root with default elevation and layout styles.",
   "summary": "Styled toggle group with joined buttons.",
+  "relations": {
+    "family": "toggle-group",
+    "root": "GhostToggleGroup",
+    "wraps": {
+      "name": "GhostToggleGroup",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -21,6 +29,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Toggle group items."
     }

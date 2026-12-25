@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostToastTitle",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Primary line of a toast (div). Announced through the viewport live region, not by its own role.",
   "summary": "Main line of a notification.",
+  "relations": {
+    "family": "toast",
+    "root": "GhostToastProvider"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Toast heading text."
     }

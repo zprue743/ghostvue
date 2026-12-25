@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDrawerTitle",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Accessible heading for GhostDrawerContent. Registers its id on context so Content links via aria-labelledby automatically.",
   "summary": "Heading that names the drawer.",
+  "relations": {
+    "family": "drawer",
+    "root": "GhostDrawer"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Heading text."
     }

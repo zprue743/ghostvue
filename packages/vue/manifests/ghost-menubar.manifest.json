@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostMenubar",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Horizontal menubar with a single top-level Tab stop and support for nested action menus.",
   "summary": "Row of menus like File and Edit in a desktop app.",
+  "relations": {
+    "family": "menubar",
+    "root": "GhostMenubar",
+    "members": [
+      "GhostMenubarMenu",
+      "GhostMenubarTrigger",
+      "GhostMenubarContent",
+      "GhostMenubarItem",
+      "GhostMenubarGroup",
+      "GhostMenubarLabel",
+      "GhostMenubarSeparator",
+      "GhostMenubarCheckboxItem",
+      "GhostMenubarRadioGroup",
+      "GhostMenubarRadioItem"
+    ]
+  },
   "props": [
     {
       "name": "as",
@@ -28,6 +44,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Triggers and their menus."
     }

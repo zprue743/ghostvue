@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostQueryBuilder",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless editor for a saved, grouped filter: a tree of conditions and nested AND/OR groups with NOT on a whole group, built from GhostSelect, GhostRadioGroup, GhostCheckbox, GhostInput, GhostNumberInput and GhostDatePicker. Edits change only the draft; Apply validates it and emits a frozen, JSON-serializable expression with an increasing revision, and an invalid draft keeps the last applied expression. Restored filters keep unknown or retired fields in place with an explanation until the user repairs or removes them. Ships choice, yes/no, date, text and number value editors that offer only the operators of their field type, with \"From\" and \"To\" controls for ranges, and the `value` slot for app-supplied editors. `0` and `false` are ordinary values, and a cleared input removes the value.",
   "summary": "Editor for saved filters with grouped AND/OR conditions.",
+  "relations": {
+    "family": "query-builder",
+    "root": "GhostQueryBuilder"
+  },
+  "typeParameters": [
+    {
+      "name": "Fields",
+      "constraint": "readonly GhostQueryField[]",
+      "description": "Inferred from `fields`."
+    }
+  ],
   "props": [
     {
       "name": "applyDefault",
@@ -79,17 +90,114 @@
   "slots": [
     {
       "name": "actions",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostQueryActionsSlotProps<Fields>",
+      "props": [
+        {
+          "name": "applied",
+          "type": "{ readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' | 'or'; readonly not: boolean; readonly children: readonly (any | GhostQueryDeepReadonly<GhostQueryRuleForField<Fields[number]>>)[]; }; } | null",
+          "description": "Last applied expression, or `null` before the first Apply."
+        },
+        {
+          "name": "appliedIssues",
+          "type": "readonly GhostQueryIssue[]",
+          "description": "Issues of `applied` against the current `fields`."
+        },
+        {
+          "name": "apply",
+          "type": "(options?: { focus?: boolean; }) => GhostQueryApplyResult<Fields>",
+          "description": "Validates the draft and applies it, or shows its issues."
+        },
+        {
+          "name": "clear",
+          "type": "() => void",
+          "description": "Replaces the draft with an empty root group. Does not apply."
+        },
+        {
+          "name": "dirty",
+          "type": "boolean",
+          "description": "`true` when the draft differs from `applied`."
+        },
+        {
+          "name": "issues",
+          "type": "readonly GhostQueryIssue[]",
+          "description": "Current blocking issues of the draft, in document order."
+        },
+        {
+          "name": "reset",
+          "type": "() => void",
+          "description": "Replaces the draft with the applied expression."
+        },
+        {
+          "name": "revision",
+          "type": "number",
+          "description": "Revision of `applied`; `0` before the first Apply."
+        }
+      ],
       "description": "Renders after the root group, typically Apply, Reset and the app's Save button."
     },
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Renders inside an empty root group, before its Add condition button."
     },
     {
       "name": "value",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostQueryValueSlotProps<Fields>",
+      "props": [
+        {
+          "name": "controlProps",
+          "type": "GhostQueryValueControlProps",
+          "description": "Bindings for the editor's labelled control(s)."
+        },
+        {
+          "name": "DefaultEditor",
+          "type": "Component",
+          "description": "Renders the built-in editor for this rule."
+        },
+        {
+          "name": "field",
+          "type": "Extract<Fields[number], { id: Fields[number]['id']; }>",
+          "description": "The app's field definition."
+        },
+        {
+          "name": "fieldId",
+          "type": "Fields[number]['id']",
+          "description": "Top-level discriminant: TypeScript does not narrow on `field.id`."
+        },
+        {
+          "name": "fieldType",
+          "type": "Extract<Fields[number], { id: Fields[number]['id']; }>['type']",
+          "description": "Type of the rule's field, such as `text` or `number`."
+        },
+        {
+          "name": "operator",
+          "type": "string",
+          "description": "The rule's operator, which takes a value for this slot to render."
+        },
+        {
+          "name": "rule",
+          "type": "{ readonly kind: 'rule'; readonly id: string; readonly field: string | null; readonly operator: string | null; readonly value?: string | number | boolean | readonly string[] | { readonly start: string; readonly end: string; } | { readonly min: number; readonly max: number; } | { readonly start: string | null; readonly end: string | null; } | { readonly min: number | null; readonly max: number | null; } | { readonly kind: 'stored'; readonly raw: unknown; }; }",
+          "description": "The draft rule. Read-only; propose changes with `setValue`."
+        },
+        {
+          "name": "setPending",
+          "type": "(message: null | string) => void",
+          "description": "Reports text the editor holds but has not committed yet. While set, Apply reports `value-pending` with this message on the rule."
+        },
+        {
+          "name": "setValue",
+          "type": "(value: GhostQueryDraftValueForField<Extract<Fields[number], { id: Fields[number]['id']; }>> | undefined) => void",
+          "description": "Proposes a new draft value for this field only; `undefined` removes it. Never applies."
+        },
+        {
+          "name": "value",
+          "type": "{ readonly kind: 'stored'; readonly raw: unknown; } | GhostQueryDeepReadonly<GhostQueryDraftValueForField<Extract<Fields[number], { id: Fields[number]['id']; }>>> | undefined",
+          "description": "Current draft value, possibly incomplete, stored or absent."
+        }
+      ],
       "description": "Replaces the value editor of every rule that has a usable field and an operator that takes a value."
     }
   ],

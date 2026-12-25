@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostKbd",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless native kbd for inline keyboard-shortcut display. useGhostKbd owns key-token labels and SSR-safe platform detection; GhostKbd is the thin unstyled element. Themed keycap chrome lives on @ghostvue/themes.",
   "summary": "Shows keyboard shortcuts, matching the reader's platform.",
+  "relations": {
+    "family": "kbd",
+    "root": "GhostKbd"
+  },
   "props": [
     {
       "name": "keys",
@@ -29,6 +33,13 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Key content. When keys is omitted, this is the entire kbd contents. When keys is set, this is appended after a plus separator as extra combination content."
+    },
+    {
+      "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Key content. When keys is omitted, this is the entire kbd contents. When keys is set, this is appended after a plus separator as extra combination content."
     }
