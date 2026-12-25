@@ -103,7 +103,7 @@ GhostVue only configures it, with `dataValue: 'ghost-mode'`, so that it writes
 
 ### `links` {#links}
 
-`links: true` installs a [link resolver](../components/config-provider-spec.md#links)
+`links: true` installs a [link resolver](/specs/config-provider#links)
 for the application that returns `NuxtLink`. It therefore cannot ship before the
 config provider.
 
