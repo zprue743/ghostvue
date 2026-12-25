@@ -22,10 +22,13 @@
     cursor: pointer;
     display: inline-grid;
     flex: none;
+    /* The box size is in em, so the track sets it here. On ::before it would
+       follow the check mark's smaller font size and shrink. */
+    grid-template: var(--_ghost-checkbox-box) / var(--_ghost-checkbox-box);
     inline-size: var(--_ghost-checkbox-hit);
     margin: 0;
     padding: 0;
-    place-items: center;
+    place-content: center;
     position: relative;
     vertical-align: middle;
   }
@@ -44,12 +47,12 @@
     content: '';
     display: grid;
     grid-area: 1 / 1;
-    block-size: var(--_ghost-checkbox-box);
+    block-size: 100%;
     /* Unchecked has no mark. These only give the mixed bar a width to grow from
        and the check a color to fade from, so it arrives with the fill. */
     background-size: 0 var(--ghost-action-spinner-width);
     color: transparent;
-    inline-size: var(--_ghost-checkbox-box);
+    inline-size: 100%;
     place-items: center;
     /* Release: the box springs back as the check lands. Only the painted box
        scales, so the hit target and its neighbors stay still. */
