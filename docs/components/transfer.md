@@ -173,9 +173,9 @@ Select on these attributes instead of element structure. They are stable public 
 | `sourceLabel`  | `string`                                    | Required | Visible heading and accessible name of the source list.                  |
 | `targetLabel`  | `string`                                    | Required | Visible heading and accessible name of the target list.                  |
 
-| Slot   | Slot props | Description                                                              |
-| ------ | ---------- | ------------------------------------------------------------------------ |
-| `item` | —          | Content of an option. Must not contain links, buttons or other controls. |
+| Slot   | Slot props                                                  | Description                                                              |
+| ------ | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `item` | `item: TItem`, `marked: boolean`, `side: GhostTransferSide` | Content of an option. Must not contain links, buttons or other controls. |
 
 <!-- @generated docs-api:vue/ghost-transfer end -->
 

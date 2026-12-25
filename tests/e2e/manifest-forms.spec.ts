@@ -80,6 +80,11 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
     await form.getByRole('textbox').fill('2026-01-09')
     await form.getByRole('textbox').press('Tab')
   },
+  async GhostEditable(form) {
+    await form.locator('[data-part=trigger]').click()
+    await form.getByRole('textbox').fill('c')
+    await form.getByRole('textbox').press('Enter')
+  },
   async GhostFileUpload(form) {
     await form.locator('[data-part=picker]').setInputFiles({
       name: 'c.txt',
@@ -90,6 +95,9 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
   async GhostNumberInput(form) {
     await form.getByRole('spinbutton').fill('7')
     await form.getByRole('spinbutton').press('Tab')
+  },
+  async GhostRating(form) {
+    await form.getByRole('radio').nth(2).check()
   },
   async GhostSelect(form, page) {
     await form.getByRole('combobox').click()
@@ -105,6 +113,10 @@ const changes: Record<string, (form: Locator, page: Page) => Promise<void>> = {
   async GhostTagsInput(form) {
     await form.getByRole('textbox').fill('c')
     await form.getByRole('textbox').press('Enter')
+  },
+  async GhostTransfer(form) {
+    await form.getByRole('option', { name: 'b' }).click()
+    await form.getByRole('button', { name: /^Add/ }).click()
   },
 }
 for (const name of ['GhostInput', 'GhostTextarea'])

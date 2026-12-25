@@ -63,7 +63,9 @@ export interface GhostTransferProps<
 export interface GhostTransferItemSlotProps<
   TItem extends GhostTransferItem = GhostTransferItem,
 > {
+  /** The item of this option. */
   item: TItem
+  /** The list it is in: `source` or `target`. */
   side: GhostTransferSide
   /** Whether the next move takes the item, unless a filter hides it. */
   marked: boolean

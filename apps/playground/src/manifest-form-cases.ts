@@ -12,6 +12,7 @@ import {
   GhostComboboxOption,
   GhostDatePicker,
   GhostDatePickerInput,
+  GhostEditable,
   GhostFileUpload,
   GhostFileUploadTrigger,
   GhostInput,
@@ -19,6 +20,7 @@ import {
   GhostRadioCard,
   GhostRadioGroup,
   GhostRadioGroupItem,
+  GhostRating,
   GhostSelect,
   GhostSelectContent,
   GhostSelectOption,
@@ -28,6 +30,7 @@ import {
   GhostSwitch,
   GhostTagsInput,
   GhostTextarea,
+  GhostTransfer,
 } from '@ghostvue/vue'
 
 /**
@@ -126,6 +129,12 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
   GhostCheckboxGroup: group(GhostCheckboxGroup, GhostCheckbox, 'group'),
   GhostCombobox: combobox,
   GhostDatePicker: datePicker,
+  GhostEditable: {
+    component: GhostEditable,
+    props: { label: 'Control' },
+    initial: 'a',
+    other: 'b',
+  },
   GhostFileUpload: {
     component: GhostFileUpload,
     initial: [new File(['a'], 'a.txt')],
@@ -147,6 +156,7 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
   GhostRadioCard: group(GhostRadioGroup, GhostRadioCard, 'item'),
   GhostRadioGroup: group(GhostRadioGroup, GhostRadioGroupItem, 'group'),
   GhostRadioGroupItem: group(GhostRadioGroup, GhostRadioGroupItem, 'item'),
+  GhostRating: { component: GhostRating, props: label, initial: 1, other: 2 },
   GhostSelect: select,
   'GhostSelect multiple': {
     ...select,
@@ -172,5 +182,14 @@ export const manifestFormCases: Readonly<Record<string, ManifestFormCase>> = {
     props: label,
     initial: 'a',
     other: 'b',
+  },
+  GhostTransfer: {
+    component: GhostTransfer,
+    props: {
+      ...label,
+      items: options.map((value) => ({ value, label: value })),
+    },
+    initial: ['a'],
+    other: ['b'],
   },
 }

@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostRating",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Collects a score on a scale of up to ten steps with native radios, or shows one as a single named image, including fractions such as 3.5. Works in native forms. Name it with aria-label or aria-labelledby.",
   "summary": "Star rating that collects or shows a score.",
+  "relations": {
+    "family": "rating",
+    "root": "GhostRating"
+  },
   "props": [
     {
       "name": "clearable",
@@ -104,6 +108,8 @@
   "slots": [
     {
       "name": "item",
+      "receivesBindings": true,
+      "bindingType": "GhostRatingItemSlotProps",
       "props": [
         {
           "name": "fill",
@@ -143,6 +149,28 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the checked radio, else the first. Does nothing when read-only."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST192",
+    "GHOST193"
   ],
   "styling": {
     "parts": [

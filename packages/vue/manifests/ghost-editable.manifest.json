@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostEditable",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Shows a short text that turns into a text field in place, for example a page title or the name of a saved view. Enter or leaving the field saves, Escape restores, and the draft never mixes with the value. Can wait for Save and Cancel buttons instead, and works in native forms.",
   "summary": "Text that turns into a text field in place.",
+  "relations": {
+    "family": "editable",
+    "root": "GhostEditable"
+  },
   "props": [
     {
       "name": "commitOn",
@@ -136,6 +140,7 @@
   "slots": [
     {
       "name": "display",
+      "receivesBindings": true,
       "props": [
         {
           "name": "value",
@@ -177,6 +182,26 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the edit button or the field."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "span"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
   ],
   "styling": {
     "parts": [

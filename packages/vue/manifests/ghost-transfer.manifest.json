@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTransfer",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Assigns items by moving them between two visible lists, such as available and granted permissions. Marks, filters and focus survive a move, a screen reader hears its result, and the target values work with v-model and native forms. Name it with aria-label or aria-labelledby.",
   "summary": "Two lists that assign items by moving them.",
+  "relations": {
+    "family": "transfer",
+    "root": "GhostTransfer"
+  },
+  "typeParameters": [
+    {
+      "name": "TItem",
+      "constraint": "GhostTransferItem",
+      "description": "Inferred from `items`."
+    }
+  ],
   "props": [
     {
       "name": "defaultValue",
@@ -107,7 +118,25 @@
   "slots": [
     {
       "name": "item",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostTransferItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "item",
+          "type": "TItem",
+          "description": "The item of this option."
+        },
+        {
+          "name": "marked",
+          "type": "boolean",
+          "description": "Whether the next move takes the item, unless a filter hides it."
+        },
+        {
+          "name": "side",
+          "type": "GhostTransferSide",
+          "description": "The list it is in: `source` or `target`."
+        }
+      ],
       "description": "Content of an option. Must not contain links, buttons or other controls."
     }
   ],
@@ -124,6 +153,27 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the source list, or the target list when the source is empty."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST194"
   ],
   "styling": {
     "parts": [

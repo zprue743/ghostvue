@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostTransfer",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around the @ghostvue/vue GhostTransfer. Puts the lists side by side when the component is wide enough and stacks them otherwise, with the GhostListbox, GhostInput and GhostButton recipes.",
   "summary": "Styled pair of lists that assigns items by moving them.",
+  "relations": {
+    "family": "transfer",
+    "root": "GhostTransfer",
+    "wraps": {
+      "name": "GhostTransfer",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -21,11 +29,13 @@
   "slots": [
     {
       "name": "item",
+      "receivesBindings": true,
+      "bindingType": "GhostTransferItemSlotProps<TItem>",
       "props": [
         {
           "name": "item",
           "type": "TItem",
-          "description": "The item, with your own fields."
+          "description": "The item of this option."
         },
         {
           "name": "marked",
@@ -34,8 +44,8 @@
         },
         {
           "name": "side",
-          "type": "'source' | 'target'",
-          "description": "The list the item is in."
+          "type": "GhostTransferSide",
+          "description": "The list it is in: `source` or `target`."
         }
       ],
       "description": "Content of an option. Must not contain links, buttons or other controls."
