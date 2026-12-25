@@ -37,4 +37,13 @@ export function evaluateContrast(
   pairs?: readonly ContrastPair[],
 ): ContrastResult[]
 
+/** Share of the action tone in soft Button and Badge text. */
+export const SOFT_TEXT_TONE_SHARE: number
+
+/** Contrast of composed soft Button and Badge text in every state. */
+export function evaluateSoftContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+  toneShare?: number,
+): ContrastResult[]
+
 export function formatContrastReport(results: ContrastResult[]): string

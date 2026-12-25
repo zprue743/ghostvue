@@ -18,12 +18,24 @@ import GhostDrawerContent from './GhostDrawerContent.vue'
 import GhostDrawerOverlay from './GhostDrawerOverlay.vue'
 import GhostDrawerTitle from './GhostDrawerTitle.vue'
 import GhostDrawerTrigger from './GhostDrawerTrigger.vue'
+import GhostDropdownMenu from './GhostDropdownMenu.vue'
+import GhostDropdownMenuContent from './GhostDropdownMenuContent.vue'
+import GhostDropdownMenuItem from './GhostDropdownMenuItem.vue'
+import GhostDropdownMenuTrigger from './GhostDropdownMenuTrigger.vue'
 import GhostHoverCard from './GhostHoverCard.vue'
 import GhostHoverCardContent from './GhostHoverCardContent.vue'
 import GhostHoverCardTrigger from './GhostHoverCardTrigger.vue'
+import GhostMenubar from './GhostMenubar.vue'
+import GhostMenubarContent from './GhostMenubarContent.vue'
+import GhostMenubarItem from './GhostMenubarItem.vue'
+import GhostMenubarMenu from './GhostMenubarMenu.vue'
+import GhostMenubarTrigger from './GhostMenubarTrigger.vue'
 import GhostPopover from './GhostPopover.vue'
 import GhostPopoverContent from './GhostPopoverContent.vue'
 import GhostPopoverTrigger from './GhostPopoverTrigger.vue'
+import GhostSubmenu from './GhostSubmenu.vue'
+import GhostSubmenuContent from './GhostSubmenuContent.vue'
+import GhostSubmenuTrigger from './GhostSubmenuTrigger.vue'
 
 let computePositionOverride:
   | ((
@@ -483,5 +495,149 @@ describe('other approved hosts retain their surface through the exit', () => {
     expect(content?.hasAttribute('inert')).toBe(true)
     await finishExits()
     expect(query('.ghost-hover-card-content')).toBeNull()
+  })
+})
+
+describe('menu exits', () => {
+  const CLOSED_MENU = '[role="menu"][data-state="closed"]'
+
+  function mountMenu() {
+    const open = ref(true)
+    const submenuOpen = ref<boolean>()
+    mountAttached(
+      defineComponent({
+        setup: () => () =>
+          h(
+            GhostDropdownMenu,
+            {
+              open: open.value,
+              'onUpdate:open': (value: boolean) => (open.value = value),
+            },
+            () => [
+              h(GhostDropdownMenuTrigger, () => 'Actions'),
+              h(
+                GhostDropdownMenuContent,
+                {
+                  class: 'root-menu',
+                  style: { pointerEvents: 'auto' },
+                },
+                () => [
+                  h(GhostDropdownMenuItem, { value: 'delete' }, () => 'Delete'),
+                  h(
+                    GhostSubmenu,
+                    {
+                      'onUpdate:open': (value: boolean) =>
+                        (submenuOpen.value = value),
+                    },
+                    () => [
+                      h(GhostSubmenuTrigger, { value: 'share' }, () => 'Share'),
+                      h(GhostSubmenuContent, { class: 'child-menu' }, () =>
+                        h(
+                          GhostDropdownMenuItem,
+                          { value: 'link' },
+                          () => 'Link',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
+      }),
+    )
+    return { open, submenuOpen }
+  }
+
+  it('is inert and ignores the pointer over a consumer style while it exits, then unmounts', async () => {
+    const { open } = mountMenu()
+    await flushPromises()
+    const menu = query('.root-menu')
+    expect(menu?.hasAttribute('inert')).toBe(false)
+    animatedSelector = CLOSED_MENU
+    open.value = false
+    await flushPromises()
+    expectExiting(menu)
+    expect(menu?.hasAttribute('inert')).toBe(true)
+    await finishExits()
+    expect(query('.root-menu')).toBeNull()
+  })
+
+  it('unmounts in the close flush without motion', async () => {
+    const { open } = mountMenu()
+    await flushPromises()
+    open.value = false
+    await nextTick()
+    expect(query('.root-menu')).toBeNull()
+  })
+
+  it('closes its submenu with it, and reopens without it on the same node', async () => {
+    const { open, submenuOpen } = mountMenu()
+    await flushPromises()
+    query('[data-part="sub-trigger"]')?.click()
+    await flushPromises()
+    expect(query('.child-menu')?.getAttribute('data-state')).toBe('open')
+    const menu = query('.root-menu')
+    animatedSelector = CLOSED_MENU
+    open.value = false
+    await flushPromises()
+    expectExiting(menu)
+    expectExiting(query('.child-menu'))
+    expect(submenuOpen.value).toBe(false)
+
+    open.value = true
+    await flushPromises()
+    await finishExits()
+    expect(query('.root-menu')).toBe(menu)
+    expect(menu?.getAttribute('data-state')).toBe('open')
+    expect(menu?.hasAttribute('inert')).toBe(false)
+    expect(query('.child-menu')).toBeNull()
+  })
+
+  it('drops a menubar menu that another one replaces, even mid-exit', async () => {
+    const active = ref<string | null>('file')
+    mountAttached(
+      defineComponent({
+        setup: () => () =>
+          h(GhostMenubar, () =>
+            ['file', 'edit'].map((name) =>
+              h(
+                GhostMenubarMenu,
+                {
+                  key: name,
+                  open: active.value === name,
+                  'onUpdate:open': (value: boolean) => {
+                    if (value) active.value = name
+                    else if (active.value === name) active.value = null
+                  },
+                },
+                () => [
+                  h(GhostMenubarTrigger, () => name),
+                  h(GhostMenubarContent, { class: `${name}-menu` }, () =>
+                    h(GhostMenubarItem, { value: name }, () => name),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      }),
+    )
+    await flushPromises()
+    animatedSelector = CLOSED_MENU
+    active.value = 'edit'
+    await flushPromises()
+    expect(query('.file-menu')).toBeNull()
+
+    active.value = null
+    await flushPromises()
+    expectExiting(query('.edit-menu'))
+    active.value = 'file'
+    await flushPromises()
+    expect(query('.edit-menu')).toBeNull()
+    // The replaced menu does not come back when the bar closes.
+    active.value = null
+    await flushPromises()
+    expect(query('.edit-menu')).toBeNull()
+    expectExiting(query('.file-menu'))
   })
 })
