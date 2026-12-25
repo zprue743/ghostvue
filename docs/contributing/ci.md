@@ -121,6 +121,20 @@ The `changes` job classifies pull request diffs via
   changed only spec approval evidence, skipped heavy jobs, and left stale
   manifests for [#606](https://github.com/zprue743/ghostvue/pull/606) to
   regenerate.
+- On that skip path the `docs-check` job runs the Vitest files that read docs
+  pages and that a prose edit can break, and `verify` fails unless it passes.
+  The job installs dependencies and runs the tests without building packages;
+  the tests themselves take about 6 seconds. The list is `docsCheckTestFiles`
+  in `scripts/ci-heavy-integration-tests.mjs`: `docs-english-copy`,
+  `component-specs`, `ghost-codes-docs`, `docs-hosting` and `llms-txt`. On
+  every other run `verify-unit` runs them and `docs-check` is skipped. When a
+  new test reads docs pages and needs no build, add it to that list so
+  docs-only PRs run it too. To run the check locally:
+
+  ```bash
+  pnpm exec vitest run $(node scripts/vitest-ci-args.mjs docs-check)
+  ```
+
 - Docs, showcase, and example PRs (`e2e_scope=docs`) scope `browser-shard` to
   `docs-*.spec.ts`, `examples*.spec.ts`, and any other spec that opens a docs
   page (it uses the `docsUrl` fixture or serves `apps/docs/.vitepress/dist`),

@@ -28,3 +28,22 @@ export const ciBuildCoveredIntegrationTestFiles = [
   'tests/integration/consumer-packed-smoke.test.ts',
   'tests/integration/ai-agents-guide-stdio.test.ts',
 ]
+
+/**
+ * Tests that read docs pages and that a prose-only docs edit can break. A
+ * docs-only pull request skips `verify-unit` (see
+ * `isHeavySkipEligible` in scripts/lib/ci-changed-paths.js), so the CI
+ * `docs-check` job runs these on that path instead and gates `verify`. On
+ * every other run they stay in `verify-unit`, so none may be listed above.
+ *
+ * Add a test here when a prose-only edit to a docs page can make it fail, for
+ * example one that scans every page or compares a page with generated output.
+ * Tests here must not need a package build.
+ */
+export const docsCheckTestFiles = [
+  'tests/integration/docs-english-copy.test.ts',
+  'tests/integration/component-specs.test.ts',
+  'tests/integration/ghost-codes-docs.test.ts',
+  'tests/integration/docs-hosting.test.ts',
+  'tests/integration/llms-txt.test.ts',
+]

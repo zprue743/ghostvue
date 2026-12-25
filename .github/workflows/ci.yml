@@ -36,6 +36,29 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: node scripts/ci-changed-paths.mjs
 
+  # Docs-only PRs (`skip_heavy`) skip `verify-unit`, which holds the tests
+  # that read docs pages, so a prose edit could pass review and turn master
+  # red. This job runs that short list on the skip path only; on every other
+  # run `verify-unit` covers them. The list lives in
+  # scripts/ci-heavy-integration-tests.mjs (`docsCheckTestFiles`).
+  docs-check:
+    needs: changes
+    if: success() && needs.changes.outputs.skip_heavy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          run_install: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Run docs tests
+        run: pnpm exec vitest run --reporter=default $(node scripts/vitest-ci-args.mjs docs-check)
+
   # Static checks run on the supported Node floor (22); Node 24 runtime
   # compatibility is exercised by `verify-unit-node24` on master pushes,
   # merge groups, weekly runs, and runtime/CI config PRs.
@@ -396,6 +419,7 @@ jobs:
     needs:
       [
         changes,
+        docs-check,
         verify-static,
         verify-unit,
         verify-unit-node24,
@@ -416,7 +440,12 @@ jobs:
           exit 1
       - name: Skip heavy verify (eligible path-only PR)
         if: needs.changes.outputs.skip_heavy == 'true'
-        run: echo "Heavy verify skipped for eligible path-only changes."
+        run: |
+          if [[ "${{ needs.docs-check.result }}" != "success" ]]; then
+            echo "Required partition docs-check finished as: ${{ needs.docs-check.result }}"
+            exit 1
+          fi
+          echo "Heavy verify skipped for eligible path-only changes; docs-check passed."
       - name: Require successful parallel verify jobs
         if: needs.changes.outputs.skip_heavy != 'true'
         run: |
