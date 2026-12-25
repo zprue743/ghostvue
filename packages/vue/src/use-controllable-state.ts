@@ -1,6 +1,7 @@
 import {
   computed,
   shallowRef,
+  toRaw,
   toValue,
   watch,
   type MaybeRefOrGetter,
@@ -23,13 +24,8 @@ export interface UseControllableStateOptions<Value> {
    */
   allowControlledUndefined?: boolean
   /**
-   * Treat the first switch from uncontrolled to controlled as a `v-model`
-   * binding receiving this state's own write, without reporting GHOST001,
-   * when the newly defined `prop()` equals the last value this state passed
-   * to `onChange` before the switch. For roots that pick a value themselves
-   * (for example during setup), where a `v-model` bound to an empty ref is
-   * the only correct starting point. Rendering and write behavior are
-   * unchanged; any other switch still warns.
+   * @deprecated Has no effect. A parent that applies this state's own write to
+   * an empty `v-model` no longer reports GHOST001 for any state.
    */
   allowControlledAdoption?: boolean
 }
@@ -99,11 +95,10 @@ export function useControllableState<Value>(
       const proposed = pendingChange
       pendingChange = undefined
       if (
-        options.allowControlledAdoption &&
         controlled &&
         !wasControlled &&
         proposed !== undefined &&
-        Object.is(readProp(), proposed.value)
+        isSameWrite(readProp(), proposed.value)
       ) {
         // The parent applied this state's own write: the `v-model` binding
         // existed from the start and only now carries a value, so the
@@ -126,12 +121,26 @@ export function useControllableState<Value>(
       if (!isControlled.value) {
         internal.value = next
       }
-      if (options.allowControlledAdoption) {
+      if (process.env.NODE_ENV !== 'production') {
         pendingChange = { value: next }
       }
       options.onChange?.(next)
     },
   })
+}
+
+/**
+ * A `ref` returns an emitted array as a reactive proxy, and several roots emit
+ * a copy of the array they keep, so arrays compare by their raw items.
+ */
+function isSameWrite(applied: unknown, written: unknown): boolean {
+  const a = toRaw(applied)
+  const b = toRaw(written)
+  if (!Array.isArray(a) || !Array.isArray(b)) return Object.is(a, b)
+  return (
+    a.length === b.length &&
+    a.every((item, index) => Object.is(toRaw(item), toRaw(b[index])))
+  )
 }
 
 function readSeed<Value>(
