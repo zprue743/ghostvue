@@ -180,6 +180,28 @@ describe('source import boundaries', () => {
     20_000,
   )
 
+  it.each(["import { ref } from 'vue'", "import './focus.js'"])(
+    'rejects `%s` in the windowing math',
+    async (statement) => {
+      const entry = 'packages/vue/src/virtual-window.ts'
+      await writeFile(
+        resolve(workspace, 'packages/vue/src/focus.js'),
+        'export const focus = true\n',
+      )
+      await writeFile(
+        resolve(workspace, entry),
+        `${statement}\nexport const start = 0\n`,
+      )
+      const check = execFileAsync(process.execPath, [checker, workspace])
+      await expect(check).rejects.toHaveProperty('code', 1)
+      await expect(check).rejects.toHaveProperty(
+        'stderr',
+        expect.stringContaining(`[virtual-window-no-imports] ${entry} -> `),
+      )
+    },
+    20_000,
+  )
+
   it('keeps imports from fixture entries out of the boundary graph', async () => {
     await cp(
       resolve(fixtureRoot, 'cases/good.js'),

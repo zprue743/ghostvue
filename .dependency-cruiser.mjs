@@ -41,6 +41,16 @@ const config = {
       },
     },
     {
+      name: 'virtual-window-no-imports',
+      severity: 'error',
+      comment:
+        'The windowing math for long lists runs without Vue or a browser, so it imports nothing; focus and measuring belong to the composables that call it (docs/plans/shared-row-virtualization.md, section 8).',
+      from: {
+        path: '^packages/vue/src/virtual-window\\.ts$',
+      },
+      to: {},
+    },
+    {
       name: 'vue-no-themes',
       severity: 'error',
       comment:

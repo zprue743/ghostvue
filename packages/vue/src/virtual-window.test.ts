@@ -1,3 +1,5 @@
+/** @vitest-environment node */
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -261,6 +263,19 @@ describe('computeVirtualWindow (fixed mode)', () => {
       overscan: 5,
     })
     expect(nonAligned.visibleEnd - nonAligned.visibleStart).toBe(11)
+  })
+
+  it('mounts more or fewer items after a resize and keeps the place', () => {
+    const at = (viewportSize: number) =>
+      computeVirtualWindow({
+        index,
+        bodyOffset: 4000,
+        viewportSize,
+        overscan: 5,
+      })
+    expect(at(400)).toMatchObject({ start: 95, visibleStart: 100, end: 115 })
+    expect(at(800)).toMatchObject({ start: 95, visibleStart: 100, end: 125 })
+    expect(at(120)).toMatchObject({ start: 95, visibleStart: 100, end: 108 })
   })
 
   it('returns an empty window for an empty set', () => {
