@@ -1166,6 +1166,31 @@ describe('useGhostForm', () => {
       wrapper.unmount()
     })
 
+    it('is about the value it was set for, also right after an edit', async () => {
+      const { form, wrapper, values } = mountAccount()
+      await form.submit()
+      const [guest] = values.guests
+      if (!guest) throw new Error('missing guest')
+
+      // The app corrects the values and reports on them in one go.
+      values.email = 'ada@example.org'
+      guest.name = 'Edsger'
+      form.setFieldErrors('email', ['Taken.'])
+      form.setFieldErrors('guests', ['A guest is already registered.'])
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({
+        email: ['Taken.'],
+        guests: ['A guest is already registered.'],
+      })
+      expect(form.isFieldDirty('email')).toBe(true)
+
+      values.email = 'free@example.com'
+      guest.name = 'Barbara'
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({})
+      wrapper.unmount()
+    })
+
     it('is answered by a change below its path', async () => {
       const { form, wrapper, values } = mountAccount()
       await form.submit()

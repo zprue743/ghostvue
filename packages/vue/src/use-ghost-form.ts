@@ -538,6 +538,8 @@ export function useGhostForm<
     mountedCount: number
     stop: WatchStopHandle
     baseline: unknown
+    /** The value the app's errors are about; another one answers them. */
+    judged: unknown
   }
 
   const pathTrackers = new Map<string, PathTracker>()
@@ -549,12 +551,14 @@ export function useGhostForm<
     }
   }
 
-  function onPathValueChanged(path: string): void {
+  function onPathValueChanged(path: string, isJudged: boolean): void {
     if (isResetting() || isUnmounted) {
       return
     }
-    for (const [key, error] of appErrors.value) {
-      if (path === key || path.startsWith(`${key}.`)) error.isAnswered = true
+    if (!isJudged) {
+      for (const [key, error] of appErrors.value) {
+        if (path === key || path.startsWith(`${key}.`)) error.isAnswered = true
+      }
     }
     if (!dirtyPaths.value.has(path)) {
       const next = new Set(dirtyPaths.value)
@@ -600,7 +604,9 @@ export function useGhostForm<
         if (!hasTrackedPathChanged(next, prev)) {
           return
         }
-        onPathValueChanged(path)
+        const isJudged = !hasTrackedPathChanged(next, tracker.judged)
+        tracker.judged = next
+        onPathValueChanged(path, isJudged)
       },
     )
     const tracker: PathTracker = {
@@ -608,6 +614,7 @@ export function useGhostForm<
       mountedCount: fromMountedField ? 1 : 0,
       stop,
       baseline,
+      judged: readTrackedPathValue(toValue(options.values), segments),
     }
     pathTrackers.set(path, tracker)
     return tracker
@@ -675,6 +682,15 @@ export function useGhostForm<
         issues: messages.map((message) => ({ message, ...path })),
         isAnswered: false,
       })
+      // The watcher of an edit made just before this has yet to run.
+      for (const [tracked, tracker] of pathTrackers) {
+        if (tracked === key || tracked.startsWith(`${key}.`)) {
+          tracker.judged = readTrackedPathValue(
+            toValue(options.values),
+            tracker.segments,
+          )
+        }
+      }
     }
     appErrors.value = next
   }
