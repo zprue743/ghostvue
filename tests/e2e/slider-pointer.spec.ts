@@ -151,6 +151,63 @@ test('GhostSlider ignores the pointer and keys inside a disabled fieldset @cross
   await expectValues(slider, [60])
 })
 
+test('GhostSlider in a disabled fieldset is no Tab stop until the fieldset is enabled @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoFixture(page, playgroundUrl)
+  const slider = page.getByTestId('slider-disabled-fieldset')
+  const thumb = slider.getByRole('slider')
+  await expect(thumb).toHaveAttribute('aria-disabled', 'true')
+  await expect(thumb).toHaveAttribute('tabindex', '-1')
+
+  await page
+    .getByRole('group', { name: 'Disabled group' })
+    .evaluate((fieldset: HTMLFieldSetElement) => {
+      fieldset.disabled = false
+    })
+  await expect(thumb).not.toHaveAttribute('aria-disabled')
+  await expect(thumb).toHaveAttribute('tabindex', '0')
+  await clickTrack(page, slider, 0.3)
+  await expectValues(slider, [30])
+})
+
+test('GhostSlider pulls apart thumbs that share a value in either direction @cross-browser', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await gotoFixture(page, playgroundUrl)
+  const slider = page.getByTestId('slider-stacked')
+  const updates = page.getByTestId('updates-stacked')
+  const low = slider.getByRole('slider').nth(0)
+  const high = slider.getByRole('slider').nth(1)
+
+  // A press without movement picks no thumb. The high one is on top.
+  await clickTrack(page, slider, 0.5)
+  await expect(high).toBeFocused()
+  await expect(updates).toHaveText('[]')
+
+  await dragTrack(page, slider, 0.5, 0.3)
+  await expectValues(slider, [30, 50])
+  await expect(low).toBeFocused()
+
+  // Back together, then up from the stacked pair.
+  await dragTrack(page, slider, 0.3, 0.9)
+  await expectValues(slider, [50, 50])
+  await expect(low).toBeFocused()
+  await dragTrack(page, slider, 0.5, 0.7)
+  await expectValues(slider, [50, 70])
+  await expect(high).toBeFocused()
+
+  // Together at the maximum, where only the low thumb can move.
+  await dragTrack(page, slider, 0.7, 1.05)
+  await dragTrack(page, slider, 0.5, 1.05)
+  await expectValues(slider, [100, 100])
+  await dragTrack(page, slider, 1, 0.8)
+  await expectValues(slider, [80, 100])
+  await expect(low).toBeFocused()
+})
+
 test('themed GhostSlider keeps track presses, fill presses and thumb drags', async ({
   page,
   playgroundUrl,

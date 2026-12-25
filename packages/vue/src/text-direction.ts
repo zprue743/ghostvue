@@ -65,6 +65,8 @@ export interface UseTextDirectionReturn {
 export function useTextDirection(
   root: MaybeRefOrGetter<HTMLElement | null | undefined>,
   explicit?: MaybeRefOrGetter<TextDirection | undefined>,
+  /** Another inherited attribute to read at the same times, with one observer. */
+  also?: { attribute: string; read: () => void },
 ): UseTextDirectionReturn {
   const inherited = shallowRef<TextDirection>()
   const configured = useConfigField('dir')
@@ -87,11 +89,15 @@ export function useTextDirection(
       if (!element) {
         return
       }
-      read()
+      const readAll = () => {
+        read()
+        also?.read()
+      }
+      readAll()
       if (typeof MutationObserver !== 'function') {
         return
       }
-      const observer = new MutationObserver(read)
+      const observer = new MutationObserver(readAll)
       const observed = new Set<Element>([element.ownerDocument.documentElement])
       for (
         let current: Element | null = element;
@@ -101,7 +107,9 @@ export function useTextDirection(
         observed.add(current)
       }
       for (const target of observed) {
-        observer.observe(target, { attributes: true, attributeFilter: ['dir'] })
+        observer.observe(target, {
+          attributeFilter: also ? ['dir', also.attribute] : ['dir'],
+        })
       }
       onCleanup(() => {
         observer.disconnect()

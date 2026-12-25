@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
 
 import { waitForFormResetDeferral } from './form-reset'
@@ -193,6 +194,81 @@ describe('GhostSlider', () => {
     expect(thumb.attributes('aria-valuenow')).toBe('11')
   })
 
+  it('shows and announces a disabled fieldset, also a nested one', async () => {
+    const disabled = ref(true)
+    const wrapper = mount(
+      defineComponent(
+        () => () =>
+          h('fieldset', { disabled: disabled.value }, [
+            h('legend', 'Sound'),
+            h('fieldset', [
+              h(GhostSlider, {
+                range: true,
+                name: 'low',
+                'aria-label': 'Volume',
+              }),
+            ]),
+          ]),
+      ),
+      { attachTo: document.body },
+    )
+    const states = () =>
+      wrapper
+        .findAll('[role="slider"]')
+        .map((thumb) => [
+          thumb.attributes('tabindex'),
+          thumb.attributes('aria-disabled'),
+        ])
+    const off = [
+      ['-1', 'true'],
+      ['-1', 'true'],
+    ]
+    const on = [
+      ['0', undefined],
+      ['0', undefined],
+    ]
+    await nextTick()
+    expect(states()).toEqual(off)
+    // The browser leaves the inputs out of the form data by its own rules.
+    expect(
+      wrapper.get<HTMLInputElement>('input[type="hidden"]').element.disabled,
+    ).toBe(false)
+    disabled.value = false
+    await flushPromises()
+    expect(states()).toEqual(on)
+    disabled.value = true
+    await flushPromises()
+    expect(states()).toEqual(off)
+    wrapper.unmount()
+  })
+
+  it('hydrates in a disabled fieldset without mismatches', async () => {
+    const app = () =>
+      createSSRApp({
+        render: () =>
+          h('fieldset', { disabled: true }, [
+            h(GhostSlider, { 'aria-label': 'Volume' }),
+          ]),
+      })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(app())
+    document.body.append(container)
+    const thumb = container.querySelector('[role="slider"]')
+    expect(thumb?.getAttribute('aria-disabled')).toBeNull()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const instance = app()
+    instance.mount(container)
+    await nextTick()
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+    expect(thumb?.getAttribute('aria-disabled')).toBe('true')
+    instance.unmount()
+    container.remove()
+    warn.mockRestore()
+    error.mockRestore()
+  })
+
   it.each([
     [
       'its slot holds a disabled control',
@@ -212,6 +288,9 @@ describe('GhostSlider', () => {
     ],
   ])('still changes when %s', async (_case, render) => {
     const thumb = mount(defineComponent(() => render)).get('[role="slider"]')
+    await nextTick()
+    expect(thumb.attributes('tabindex')).toBe('0')
+    expect(thumb.attributes('aria-disabled')).toBeUndefined()
     await thumb.trigger('keydown', { key: 'ArrowRight' })
     expect(thumb.attributes('aria-valuenow')).toBe('11')
   })
@@ -432,6 +511,100 @@ describe('GhostSlider', () => {
     await nextTick()
     expect(thumb.attributes('aria-valuenow')).toBe('80')
     wrapper.unmount()
+  })
+
+  describe('thumbs that share a value', () => {
+    type Part = 'track' | 'low' | 'high'
+    function setupRange(defaultValue: readonly [number, number]) {
+      const onUpdate = vi.fn()
+      const wrapper = mount(GhostSlider<true>, {
+        attachTo: document.body,
+        props: { range: true, defaultValue, 'onUpdate:modelValue': onUpdate },
+        attrs: { 'aria-label': 'Price' },
+      })
+      const parts = {
+        track: wrapper.get('[data-part="track"]').element,
+        low: wrapper.findAll('[role="slider"]')[0]?.element as HTMLElement,
+        high: wrapper.findAll('[role="slider"]')[1]?.element as HTMLElement,
+      }
+      // One pixel per unit.
+      parts.track.getBoundingClientRect = () => new DOMRect(0, 0, 100, 8)
+      let captured: Element = parts.low
+      for (const thumb of [parts.low, parts.high]) {
+        thumb.setPointerCapture = () => {
+          captured = thumb
+        }
+        thumb.releasePointerCapture = vi.fn()
+      }
+      const send = (target: Element, type: string, clientX: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, { clientX, bubbles: true, pointerId: 1 }),
+        )
+      return {
+        onUpdate,
+        parts,
+        press: (part: Part, x: number) => send(parts[part], 'pointerdown', x),
+        move: (x: number) => send(captured, 'pointermove', x),
+        release: (x: number) => send(captured, 'pointerup', x),
+        done: () => {
+          wrapper.unmount()
+        },
+      }
+    }
+
+    it.each<[Part, number, number, [number, number], 'low' | 'high']>([
+      ['track', 20, 60, [20, 60], 'high'],
+      ['track', 20, 10, [10, 20], 'low'],
+      ['low', 20, 60, [20, 60], 'high'],
+      ['high', 20, 10, [10, 20], 'low'],
+      ['low', 0, 30, [0, 30], 'high'],
+      ['high', 0, 30, [0, 30], 'high'],
+      ['low', 100, 70, [70, 100], 'low'],
+      ['high', 100, 70, [70, 100], 'low'],
+    ])(
+      'from the %s, both at %i, a press moved to %i gives %j',
+      async (part, shared, to, expected, focused) => {
+        const slider = setupRange([shared, shared])
+        slider.press(part, shared)
+        await nextTick()
+        // Nothing moves until the pointer reaches another value.
+        expect(slider.onUpdate).not.toHaveBeenCalled()
+        expect(document.activeElement).toBe(
+          slider.parts[part === 'high' ? 'high' : 'low'],
+        )
+        slider.move(to)
+        await nextTick()
+        expect(slider.onUpdate.mock.calls).toEqual([[expected]])
+        expect(document.activeElement).toBe(slider.parts[focused])
+        slider.release(to)
+        slider.done()
+      },
+    )
+
+    it('takes a track press beside the pair at once', async () => {
+      const slider = setupRange([20, 20])
+      slider.press('track', 60)
+      await nextTick()
+      expect(slider.onUpdate.mock.calls).toEqual([[[20, 60]]])
+      expect(document.activeElement).toBe(slider.parts.high)
+      // The picked thumb keeps the drag, and stops at the other one.
+      slider.move(5)
+      await nextTick()
+      expect(slider.onUpdate).toHaveBeenLastCalledWith([20, 20])
+      expect(document.activeElement).toBe(slider.parts.high)
+      slider.done()
+    })
+
+    it('leaves a drag that started apart with its thumb', async () => {
+      const slider = setupRange([20, 60])
+      slider.press('low', 20)
+      slider.move(60)
+      slider.move(80)
+      await nextTick()
+      expect(slider.onUpdate.mock.calls).toEqual([[[60, 60]]])
+      expect(document.activeElement).toBe(slider.parts.low)
+      slider.done()
+    })
   })
 
   it('flips horizontal arrows in rtl', async () => {
