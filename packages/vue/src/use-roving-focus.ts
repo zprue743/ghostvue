@@ -208,6 +208,7 @@ function handleRovingKey(
     orientation,
     dir,
     loop,
+    document.activeElement === root,
   )
   if (nextIndex === undefined) {
     return undefined
@@ -230,6 +231,7 @@ function nextEnabledIndex(
   orientation: RovingOrientation,
   dir: TextDirection,
   loop: boolean,
+  fromContainer: boolean,
 ): number | undefined {
   if (key === 'Home') {
     return 0
@@ -241,6 +243,12 @@ function nextEnabledIndex(
   const delta = movementDelta(key, orientation, dir)
   if (delta === undefined) {
     return undefined
+  }
+
+  // With focus on the container no item is current yet, so the first arrow
+  // enters at the tab stop instead of stepping past it.
+  if (fromContainer) {
+    return currentIndex
   }
 
   const candidate = currentIndex + delta

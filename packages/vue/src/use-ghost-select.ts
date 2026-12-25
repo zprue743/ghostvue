@@ -18,6 +18,7 @@ import type {
   UseGhostSelectOptions,
 } from './ghost-select'
 import { isImeComposing } from './is-ime-composing'
+import { useRemovedOptionLabels } from './removed-option-labels'
 import { sortByDocumentOrder } from './sort-by-document-order'
 import { trackReactiveReads } from './track-reactive-reads'
 import { findTypeaheadMatch } from './typeahead-match'
@@ -226,10 +227,12 @@ export function useGhostSelect(
   const optionRegistry = shallowReactive(
     new Map<string, GhostSelectOptionRecord>(),
   )
-  // Survives unregistration so the selected label outlives a filtered option.
-  const optionLabels = shallowReactive(new Map<string, string>())
   const registryVersion = shallowRef(0)
   const labelVersion = shallowRef(0)
+  // The selected label outlives a filtered option.
+  const removedLabels = useRemovedOptionLabels(registryVersion, () =>
+    [...selectedValues.value].concat(toValue(options.defaultValue) ?? []),
+  )
 
   let typeaheadQuery = ''
   let typeaheadTimer: ReturnType<typeof setTimeout> | undefined
@@ -238,24 +241,20 @@ export function useGhostSelect(
     registryVersion.value += 1
   }
 
-  function setLabel(value: string, textValue: string): void {
-    optionLabels.set(value, textValue)
-    labelVersion.value += 1
-  }
-
   function registerOption(
     value: string,
     textValue: string,
     optionDisabled: boolean,
     getElement: () => HTMLElement | null,
   ): void {
-    setLabel(value, textValue)
     optionRegistry.set(value, {
       value,
       textValue,
       disabled: optionDisabled,
       getElement,
     })
+    removedLabels.delete(value)
+    labelVersion.value += 1
     bumpRegistry()
   }
 
@@ -273,21 +272,24 @@ export function useGhostSelect(
     if (!record || record.textValue === textValue) {
       return
     }
-    setLabel(value, textValue)
     optionRegistry.set(value, { ...record, textValue })
+    labelVersion.value += 1
     bumpRegistry()
   }
 
   /**
    * Removes an option from the live registry (keyboard focus, typeahead)
    * without touching the selection. Conditional or filtered option lists
-   * unmount options routinely; the selected value and its cached label in
-   * `optionLabels` must survive so form data and `GhostSelectValue` never
+   * unmount options routinely; the selected value and its label in
+   * `removedLabels` must survive so form data and `GhostSelectValue` never
    * change without a user action or an `update:modelValue` event. Only user
    * selection, native form reset, or the parent's controlled value change it.
    */
   function unregisterOption(value: string): void {
-    if (optionRegistry.delete(value)) {
+    const record = toRaw(optionRegistry).get(value)
+    if (record) {
+      removedLabels.set(value, record.textValue)
+      optionRegistry.delete(value)
       bumpRegistry()
     }
   }
@@ -387,7 +389,7 @@ export function useGhostSelect(
   }
 
   function getOptionText(value: string): string | undefined {
-    return optionRegistry.get(value)?.textValue ?? optionLabels.get(value)
+    return optionRegistry.get(value)?.textValue ?? removedLabels.get(value)
   }
 
   function handleTypeahead(event: KeyboardEvent): void {
