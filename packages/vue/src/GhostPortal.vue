@@ -14,6 +14,7 @@ import {
 } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { useConfigField } from './ghost-config-provider'
 import {
   ghostPortalRaiseKey,
   ghostPortalSettledKey,
@@ -23,18 +24,26 @@ import {
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
   defineProps<{
-    /** Target CSS selector or DOM element to teleport children into. */
-    to?: GhostPortalTarget
+    /**
+     * Target CSS selector or DOM element to teleport children into. When not
+     * set, the nearest `GhostConfigProvider` decides, then `'body'`.
+     */
+    to?: GhostPortalTarget | undefined
     /** Render slot content inline instead of teleporting. */
     disabled?: boolean
     /** Defer target lookup until after the current mount or update cycle. */
     defer?: boolean
   }>(),
   {
-    to: 'body',
+    to: undefined,
     disabled: false,
     defer: false,
   },
+)
+
+const configured = useConfigField('portalTo', () => props.to)
+const target = computed(() =>
+  configured.value === undefined ? 'body' : configured.value,
 )
 
 // Keep SSR and initial hydration inline until mount so Teleport never touches
@@ -51,9 +60,9 @@ const mounted = shallowRef(false)
 const resolvedTarget = shallowRef<Element | null>(null)
 let warnedSelector: string | undefined
 
-function resolveTarget(to: GhostPortalTarget | undefined): void {
+function resolveTarget(to: GhostPortalTarget): void {
   if (typeof to !== 'string') {
-    resolvedTarget.value = to ?? null
+    resolvedTarget.value = to
     return
   }
   const element = document.querySelector(to)
@@ -74,20 +83,17 @@ function resolveTarget(to: GhostPortalTarget | undefined): void {
 // count, exactly as for Teleport. With `defer`, the lookup waits for the
 // mounted tree, which onMounted sees.
 onBeforeMount(() => {
-  if (!props.defer) resolveTarget(props.to)
+  if (!props.defer) resolveTarget(target.value)
 })
 
 onMounted(() => {
-  if (props.defer) resolveTarget(props.to)
+  if (props.defer) resolveTarget(target.value)
   mounted.value = true
 })
 
-watch(
-  () => props.to,
-  (to) => {
-    if (mounted.value) resolveTarget(to)
-  },
-)
+watch(target, (to) => {
+  if (mounted.value) resolveTarget(to)
+})
 
 // Portals with one target stack in body order, so a portal must land after
 // the one that contains it: a list opened from a dialog has the dialog's
@@ -159,7 +165,9 @@ provide(ghostPortalRaiseKey, undefined)
 // the slot it reserved at mount, which a nested portal reserves before the
 // portal around it, and which does not exist when the selector matched nothing.
 const teleportTarget = computed(
-  () => destination.value ?? (typeof props.to === 'string' ? props.to : 'body'),
+  () =>
+    destination.value ??
+    (typeof target.value === 'string' ? target.value : 'body'),
 )
 </script>
 

@@ -255,6 +255,9 @@ The components on this page also set `[aria-selected]`; you can select on them t
 
 ## API
 
+Inside a [config provider](./config-provider.md), the direction follows the provider until
+the component mounts and can read its own.
+
 See the [generated component references](/reference/) for props, emits, slots,
 exposed members, and styling hooks.
 

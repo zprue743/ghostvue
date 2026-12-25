@@ -58,7 +58,11 @@ export interface GhostCalendarProps {
   minValue?: CalendarDate
   maxValue?: CalendarDate
   isDateDisabled?: (date: CalendarDate) => boolean
-  locale?: string
+  /**
+   * Locale for dates. When not set, the nearest `GhostConfigProvider` decides,
+   * then `'en-US'`.
+   */
+  locale?: string | undefined
   weekStartsOn?: number
   visibleMonth?: CalendarDate | undefined
   defaultVisibleMonth?: CalendarDate | undefined

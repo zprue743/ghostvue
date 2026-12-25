@@ -493,9 +493,9 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   now?: ZonedDateTime | undefined
   /**
    * `Intl` locale for text. Explicit so server and client format identically.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * Parses the editor's Start time text into a time, or `undefined` when it
    * cannot. Supply it together with `formatTime`. Defaults to an English
@@ -518,9 +518,9 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   /**
    * Teleport target for the editor and its pickers, so they can render
    * inside a theme scope.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
   /** Overrides for labels, descriptions and announcements. */
   messages?: Partial<SchedulerMessages> | undefined
 }

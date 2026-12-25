@@ -9,7 +9,9 @@ import {
   watch,
 } from 'vue'
 
+import { readConsumerDataAttrs } from './consumer-data-attrs'
 import { logGhostCode } from './dev-codes'
+import { useConfigLocale } from './ghost-config-provider'
 import type {
   GhostDatePickerError,
   GhostDatePickerSlotProps,
@@ -20,7 +22,6 @@ import type {
   GhostSchedulerProps,
   GhostSchedulerSlots,
   SchedulerEvent,
-  SchedulerEventAttrs,
   SchedulerEventId,
   SchedulerExposed,
   SchedulerView,
@@ -112,11 +113,11 @@ const props = withDefaults(
     selectedInterval: undefined,
     snapMinutes: 15,
     now: undefined,
-    locale: 'en-US',
+    locale: undefined,
     parseTime: undefined,
     formatTime: undefined,
     headingLevel: 3,
-    portalTo: 'body',
+    portalTo: undefined,
     messages: undefined,
   },
 )
@@ -126,6 +127,7 @@ const emit = defineEmits<GhostSchedulerEmits>()
 defineSlots<GhostSchedulerSlots<TEvent>>()
 
 const attrs = useAttrs()
+const resolvedLocale = useConfigLocale(props)
 const baseId = useGhostId('ghost-scheduler')
 const root = useTemplateRef<HTMLElement>('root')
 const surface = useTemplateRef<HTMLElement>('surface')
@@ -168,7 +170,7 @@ const scheduler = useSchedulerController<TEvent>({
   selectedEvents: () => props.selectedEvents,
   selectionMode: () => props.selectionMode,
   snapMinutes: () => props.snapMinutes,
-  locale: () => props.locale,
+  locale: () => resolvedLocale.value,
   parseTime: () => props.parseTime,
   formatTime: () => props.formatTime,
   messages: () => props.messages,
@@ -318,32 +320,27 @@ const PROTECTED_DATA =
  * so a drag preview, a pending request or a rejection does not change it.
  */
 function consumerAttrs(entry: SchedulerEntry<TEvent>): Record<string, unknown> {
-  const accepted: Record<string, unknown> = {}
-  let supplied: SchedulerEventAttrs | undefined
-  try {
-    supplied = props.eventAttrs?.(entry.event)
-  } catch (error) {
-    if (process.env.NODE_ENV !== 'production') {
-      warnOnce('attrs-threw', () => {
-        logGhostCode('GHOST110', { id: entry.id, error: errorText(error) })
-      })
-    }
-  }
-  for (const [name, value] of Object.entries(supplied ?? {})) {
-    // HTML stores attribute names in ASCII lower case.
-    const stored = name.toLowerCase()
-    if (name === 'class') accepted[name] = value
-    else if (!stored.startsWith('data-') || PROTECTED_DATA.test(stored)) {
-      if (process.env.NODE_ENV !== 'production') {
-        warnOnce(`attrs:${stored}`, () => {
-          logGhostCode('GHOST109', { name })
-        })
-      }
-    } else if (value === true) accepted[stored] = ''
-    else if (typeof value === 'string' || typeof value === 'number')
-      accepted[stored] = String(value)
-  }
-  return accepted
+  return readConsumerDataAttrs(
+    () => props.eventAttrs?.(entry.event),
+    PROTECTED_DATA,
+    process.env.NODE_ENV === 'production'
+      ? undefined
+      : {
+          dropped: (name, stored) => {
+            warnOnce(`attrs:${stored}`, () => {
+              logGhostCode('GHOST109', { name })
+            })
+          },
+          threw: (error) => {
+            warnOnce('attrs-threw', () => {
+              logGhostCode('GHOST110', {
+                id: entry.id,
+                error: errorText(error),
+              })
+            })
+          },
+        },
+  )
 }
 
 /*
@@ -693,7 +690,7 @@ if (process.env.NODE_ENV !== 'production') {
       [
         props.parseTime !== undefined,
         props.formatTime !== undefined,
-        props.locale,
+        resolvedLocale.value,
       ] as const,
     ([hasParse, hasFormat, locale]) => {
       if (hasParse !== hasFormat) {
@@ -1061,7 +1058,7 @@ defineExpose<SchedulerExposed>({
             <GhostDatePicker
               :key="pickerKey"
               :model-value="scheduler.editor.value.date"
-              :locale="props.locale"
+              :locale="resolvedLocale"
               :format-hint="text.dateFormatHint"
               :validation-message="pickerMessage"
               :disabled="pendingOpen"

@@ -26,9 +26,8 @@
     {
       "name": "portalTo",
       "type": "GhostPortalTarget",
-      "default": "body",
       "required": false,
-      "description": "Teleport target passed to `GhostPortal` when `portal` is `true`.",
+      "description": "Teleport target passed to `GhostPortal` when `portal` is `true`. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.",
       "deprecated": false
     }
   ],
@@ -92,6 +91,6 @@
   "spec": {
     "path": "docs/components/command-palette-spec.md",
     "status": "approved",
-    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270."
+    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. On 2026-12-25 zprue743 approved the pages, shortcuts and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
   }
 }

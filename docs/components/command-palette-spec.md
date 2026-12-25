@@ -19,7 +19,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270.'
+  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. On 2026-12-25 zprue743 approved the pages, shortcuts and long lists amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
 manifests:
   - packages/vue/manifests/ghost-command-palette.manifest.json
   - packages/vue/manifests/ghost-command-palette-trigger.manifest.json
@@ -80,6 +80,10 @@ command registry and no built-in fuzzy search.
 **Dependencies:** [GhostDialog specification](/specs/dialog) (GHO-28),
 [GhostCombobox specification](/specs/combobox) (GHO-32), and
 [ADR 0012: Modal overlays](../adr/0012-modal-overlays.md).
+
+> **Amendment (approved 2026-12-25):** patterns for nested pages, a shortcut and
+> long lists, with no new API. See
+> [Pages, shortcuts and long lists](#pages-and-shortcuts-amendment).
 
 ## Purpose and user problems
 
@@ -676,3 +680,154 @@ implemented. No breaking changes to Dialog or Combobox.
 10. **C10 — `command` payload:** `{ id }` only; `textValue` is for AT/labels, not
     the event. **Reason:** Handlers key off stable ids. _Approved by Zac, Nov
     22, 2026._
+
+## Pages, shortcuts and long lists (approved) {#pages-and-shortcuts-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-25 for 0.9.0.** It adds no API. It
+> records patterns for the docs and what `GhostCommandPalette` will not do in 0.9.0.
+
+Nested pages, a shortcut and long lists work with the parts that ship. What is missing
+is a worked example of each, because the details are easy to get wrong.
+
+### Nested pages {#palette-pages}
+
+The app keeps the page and renders its items. Choosing an item either moves to a page or
+runs a command.
+
+```vue
+<script setup lang="ts">
+const open = ref(false)
+const query = ref('')
+const page = ref<'home' | 'theme'>('home')
+
+function goTo(next: 'home' | 'theme') {
+  page.value = next
+  query.value = ''
+}
+
+function onCommand({ id }: GhostCommandPaletteCommandPayload) {
+  if (id === 'theme') return goTo('theme')
+  run(id) // the app's own function
+  open.value = false
+}
+
+function onKeydown(event: KeyboardEvent) {
+  // 229 is how WebKit reports the key that ends an IME composition.
+  if (event.isComposing || event.keyCode === 229) return
+  if (event.key !== 'Backspace' || event.repeat) return
+  if (query.value !== '' || page.value === 'home') return
+  event.preventDefault()
+  goTo('home')
+}
+
+watch(open, (isOpen) => {
+  if (isOpen) page.value = 'home'
+})
+
+const messages = {
+  results: (count: number) =>
+    page.value === 'home'
+      ? `${count} results`
+      : `Choose a theme, ${count} results`,
+}
+</script>
+
+<template>
+  <GhostCommandPalette
+    v-model:open="open"
+    v-model:search="query"
+    :close-on-select="false"
+    :messages="messages"
+    @command="onCommand"
+  >
+    <!-- the usual parts: title, breadcrumb, input with @keydown="onKeydown", list -->
+  </GhostCommandPalette>
+</template>
+```
+
+- **`:close-on-select="false"`**, and the app closes the palette after a real command.
+- **Backspace** goes back one page only when the text was already empty. A held key does
+  not: it would delete the text and then leave the page.
+- **Escape** closes the palette from every page. That does not change.
+- **Breadcrumb.** A [`GhostBreadcrumb`](/specs/breadcrumb) or a Back button goes between
+  the title and the input. It calls the default slot's `focusInput()` after changing the
+  page, because the pressed button may be gone. Backspace alone is not enough: touch
+  users and people who do not know it need the button.
+- **Focus** stays in the input when a page changes from the list. Give items on
+  different pages different ids, so no item of the new page starts highlighted.
+- **The page's name.** The default announcement gives only a count, and two pages with
+  the same count sound the same. Put the page in `messages.results`, as above, and keep
+  the breadcrumb visible. A changed `placeholder` is not enough, because screen readers
+  may not read it while focus stays in the input.
+- **Opening again** starts at the first page. The app resets the page when `open`
+  becomes `true`.
+
+| Must hold                                                                           | Would break it                                      | Evidence                                                                                     |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Entering a page empties the text, keeps focus in the input and shows only its items | Focus on `body`, or the old text filtering the page | Playwright on the example                                                                    |
+| Backspace deletes the last letter first. The next press goes back                   | One press does both                                 | Playwright on the example                                                                    |
+| Holding Backspace stops at the empty text                                           | The user lands on the first page                    | Vue test with `repeat`                                                                       |
+| A breadcrumb press by pointer and by keyboard returns focus to the input            | Focus on `body`, and arrow keys do nothing          | Playwright on the example                                                                    |
+| Closing on a nested page returns focus to where it was before opening               | Focus on `body`                                     | Playwright on the example                                                                    |
+| Entering a page announces its name, also when both pages have as many items         | The same "3 results available" twice, or nothing    | Vue test of the live region, and a manual NVDA and VoiceOver check recorded with the example |
+
+### Shortcut {#palette-shortcut}
+
+The palette still adds no listener. When [`useGhostHotkeys`](/plans/hotkeys) ships, the
+example uses it instead of its own listener:
+
+```ts
+useGhostHotkeys([
+  {
+    keys: ['mod', 'j'],
+    handler: () => palette.value?.open(),
+    allowInEditable: true,
+  },
+])
+```
+
+The hotkeys contract, not this one, decides which handler answers when two views use the
+same keys. An open modal palette blocks the shortcuts behind it, so a second press does
+not open a second palette. Until it ships, the current example stays. The example
+binds Mod+J because the docs search owns Mod+K.
+
+| Must hold                                                                    | Would break it                            | Evidence                           |
+| ---------------------------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| With two palettes on a page, the shortcut opens one                          | Both open                                 | Playwright, with the hotkeys build |
+| The shortcut opens from a text field, and Escape returns focus to that field | The shortcut is ignored, or focus is lost | Playwright on the example          |
+
+### Long lists {#palette-long-lists}
+
+[C9](#resolved-decisions) stays: no `virtualized` prop. The [Performance](#performance)
+section recommends a virtualizer in the app. The docs would stop doing so, because
+`End`, wrapping and the announced count cover only the mounted items, as in the
+[combobox](/specs/combobox#virtualized-wording). Cap each group instead, and put the
+count in its `GhostCommandPaletteLabel`, such as "Files, 8 of 50". The label names the
+group, so a screen reader hears it too, which it would not with loose text after the
+items. An app that wants a "Show all" row uses an item that opens a page. The existing
+example caps one list of 2,000 commands at 50 and puts the count in a paragraph. It
+would be rewritten with two groups and the count in their labels.
+
+| Must hold                                                        | Would break it                             | Evidence                            |
+| ---------------------------------------------------------------- | ------------------------------------------ | ----------------------------------- |
+| Every command can be reached by typing                           | A command past the cap has no route        | Playwright on the rewritten example |
+| Arrow keys move through grouped, capped items in the order shown | The count is a stop, or a group is skipped | Playwright on the rewritten example |
+
+### Not added {#palette-not-added}
+
+- **An `items` prop.** Groups, icons, shortcuts and descriptions are markup today. A
+  prop would need a slot for each of them.
+- **Fuzzy search and ranking.** Still a non-goal. A ranking library is one line in the
+  app's computed list, and the order of a product's commands is the product's choice.
+- **Page and breadcrumb parts.** The state is one `ref`. Parts would fix one shape of
+  navigation and one animation for every app.
+- **Rendering only a window of a long list.** A palette with more results than a person
+  reads needs a better query, not more rows.
+
+### Compatibility {#pages-and-shortcuts-compatibility}
+
+None. No product code changes. Roles, names, keys and focus stay as specified above. The
+sentence under [Performance](#performance) that recommends a virtualizer in the app is
+replaced by [Long lists](#palette-long-lists), and so is the example that
+[C9](#resolved-decisions) mentions.

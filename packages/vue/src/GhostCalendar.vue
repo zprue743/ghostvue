@@ -13,6 +13,7 @@ import {
   type GhostCalendarSelectionMode,
   type GhostCalendarValue,
 } from './ghost-calendar'
+import { useConfigLocale } from './ghost-config-provider'
 import { applyCalendarFocusTabStops } from './sync-calendar-focus-tab-stops'
 import { useGhostCalendar } from './use-ghost-calendar'
 import { useGhostVisuallyHidden } from './use-ghost-visually-hidden'
@@ -36,7 +37,11 @@ const props = withDefaults(
     minValue?: CalendarDate | undefined
     maxValue?: CalendarDate | undefined
     isDateDisabled?: ((date: CalendarDate) => boolean) | undefined
-    locale?: string
+    /**
+     * Locale for dates. When not set, the nearest `GhostConfigProvider` decides,
+     * then `'en-US'`.
+     */
+    locale?: string | undefined
     weekStartsOn?: number | undefined
     visibleMonth?: CalendarDate | undefined
     defaultVisibleMonth?: CalendarDate | undefined
@@ -51,7 +56,7 @@ const props = withDefaults(
     minValue: undefined,
     maxValue: undefined,
     isDateDisabled: undefined,
-    locale: 'en-US',
+    locale: undefined,
     weekStartsOn: undefined,
     visibleMonth: undefined,
     defaultVisibleMonth: undefined,
@@ -85,6 +90,8 @@ const FOCUSABLE_CELL_CONTROL =
 const gridElement = shallowRef<HTMLElement | null>(null)
 const liveRegion = useGhostVisuallyHidden()
 
+const resolvedLocale = useConfigLocale(props)
+
 const calendar = useGhostCalendar({
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
@@ -92,7 +99,7 @@ const calendar = useGhostCalendar({
   minValue: () => props.minValue,
   maxValue: () => props.maxValue,
   isDateDisabled: () => props.isDateDisabled,
-  locale: () => props.locale,
+  locale: resolvedLocale,
   weekStartsOn: () => props.weekStartsOn,
   visibleMonth: () => props.visibleMonth,
   defaultVisibleMonth: () => props.defaultVisibleMonth,

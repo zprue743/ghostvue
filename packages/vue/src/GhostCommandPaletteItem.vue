@@ -69,6 +69,9 @@ function getElement(): HTMLElement | null {
 const owner = createRegistrationOwner(context.registerItem)
 let registeredId: string | null = null
 let mounted = false
+// A parent can remove this item before the tick after its mount. Registering then
+// would leave an item that nothing removes and the keyboard can run.
+let unmounted = false
 
 function register(id: string): void {
   if (process.env.NODE_ENV !== 'production' && context.isItemRegistered(id)) {
@@ -124,13 +127,16 @@ watch(
 // text is rendered before the fallback text value is read.
 onMounted(() => {
   void nextTick(() => {
-    mounted = true
-    syncRegistration()
+    if (!unmounted) {
+      mounted = true
+      syncRegistration()
+    }
   })
 })
 
 onUnmounted(() => {
   mounted = false
+  unmounted = true
   unregister()
 })
 

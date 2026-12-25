@@ -27,8 +27,11 @@ const props = withDefaults(
       closeOnOutsideClick?: boolean
       /** Teleport content through `GhostPortal` when `true`, or render inline when `false`. */
       portal?: boolean
-      /** Teleport target passed to `GhostPortal` when `portal` is `true`. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Teleport target when `portal` is `true`. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
       /** Gates the first focus-scope activation of each opening. */
       focusReady?: boolean
       /** Resolves the element focused on open; defaults to the command input. */
@@ -42,7 +45,7 @@ const props = withDefaults(
     closeOnEscape: undefined,
     closeOnOutsideClick: true,
     portal: true,
-    portalTo: 'body',
+    portalTo: undefined,
     focusReady: true,
     initialFocus: undefined,
     returnFocus: undefined,

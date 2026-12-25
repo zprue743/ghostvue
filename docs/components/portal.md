@@ -21,8 +21,9 @@ the same component state, moves back into the list item.
 
 `to` takes a CSS selector, an element, or `null`:
 
-- **Default (`'body'`).** The content is appended to `<body>`. This is what
-  the overlay components do, and it always resolves.
+- **Default (`'body'`).** The content is appended to `<body>`, unless a
+  [config provider](./config-provider.md#portal-target) sets another target.
+  This is what the overlay components do, and `body` always resolves.
 - **A selector.** The element must be in the document when the portal
   renders. When the target is rendered later in the same template, as the
   tray is in the example, set `defer` so the lookup waits until the current
@@ -113,6 +114,9 @@ because the content keeps that component's scope attribute.
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `to` follows the provider's
+`portalTo`.
+
 See the [generated component references](/reference/) for the full contract
 and executable examples.
 
@@ -120,11 +124,11 @@ and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-portal.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type                | Default  | Description                                                                                                      |
-| ---------- | ------------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
-| `defer`    | `boolean`           | `false`  | Defer target lookup until after the current mount or update cycle so targets rendered later in the tree resolve. |
-| `disabled` | `boolean`           | `false`  | Render slot content inline instead of teleporting.                                                               |
-| `to`       | `GhostPortalTarget` | `"body"` | Target CSS selector, DOM element, or null (disables teleportation) to teleport children into after mount.        |
+| Prop       | Type                | Default | Description                                                                                                                                                                       |
+| ---------- | ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defer`    | `boolean`           | `false` | Defer target lookup until after the current mount or update cycle so targets rendered later in the tree resolve.                                                                  |
+| `disabled` | `boolean`           | `false` | Render slot content inline instead of teleporting.                                                                                                                                |
+| `to`       | `GhostPortalTarget` | —       | Target CSS selector, DOM element, or null (disables teleportation) to teleport children into after mount. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
 
 | Slot      | Slot props | Description                                                                                                      |
 | --------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 
+import { waitForAnimationsToSettle } from '../support/animations'
 import { expectNoAxeViolations } from '../support/axe'
 import { expect, playgroundTest as test } from '../support/playground'
 import {
@@ -433,6 +434,9 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await page.keyboard.press('Enter')
     const dialog = editor(page)
     await expect(dialog).toBeVisible()
+    // The dialog moves while it opens, and the two boxes below are read in
+    // separate frames.
+    await waitForAnimationsToSettle(page, '[data-scheduler-part="editor"]')
     const input = dialog.getByRole('textbox', { name: 'Date' })
     const trigger = dialog.getByRole('button', { name: 'Choose date' })
     const inputBox = await input.boundingBox()

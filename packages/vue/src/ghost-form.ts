@@ -371,7 +371,9 @@ export interface GhostFormExposed<
   readonly clearErrors: (path?: GhostFormFieldPath<TValues>) => void
   /**
    * Sets explicit field error messages (for example from a 422 API response)
-   * and marks `path` revealed. Empty `messages` clears `path`.
+   * and marks `path` revealed. They stay until a check runs after the value at
+   * `path` changed, or an explicit check includes `path`. Empty `messages`
+   * clears `path`.
    */
   readonly setFieldErrors: (
     path: GhostFormFieldPath<TValues> | (string & {}),
@@ -379,7 +381,8 @@ export interface GhostFormExposed<
   ) => void
   /**
    * Sets explicit form-level error messages (for example from a 409 or 500
-   * API response). An empty array clears `formErrors`.
+   * API response). They stay until the next `submit()` or `validate()`. An
+   * empty array clears `formErrors`.
    */
   readonly setFormErrors: (messages: readonly string[]) => void
 }

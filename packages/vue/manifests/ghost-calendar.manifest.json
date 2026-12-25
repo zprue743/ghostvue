@@ -39,9 +39,8 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "BCP 47 locale for month, weekday, and full-date labels, and for the default week start.",
+      "description": "BCP 47 locale for month, weekday, and full-date labels, and for the default week start. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {

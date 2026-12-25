@@ -123,9 +123,9 @@ export interface GhostPopoverContentProps {
   portal?: boolean
   /**
    * Teleport target passed to {@link GhostPortal} when `portal` is `true`.
-   * @default 'body'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
    */
-  portalTo?: GhostPortalTarget
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostPopoverClose}. */

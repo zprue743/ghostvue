@@ -242,6 +242,12 @@ interface PartitionedIssues {
   readonly allIssues: readonly StandardSchemaV1.Issue[]
 }
 
+interface AppError {
+  readonly issues: readonly StandardSchemaV1.Issue[]
+  /** The value it describes changed, so the next check clears it. */
+  isAnswered: boolean
+}
+
 function resolveIssuePath(issue: StandardSchemaV1.Issue): string | null {
   if (!issue.path || issue.path.length === 0) {
     return null
@@ -269,19 +275,6 @@ function getOwnPathValue<T>(
   key: string,
 ): T | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined
-}
-
-function omitRecordKey<T>(
-  record: Readonly<Record<string, T>>,
-  keyToRemove: string,
-): Record<string, T> {
-  const next = createPathRecord<T>()
-  for (const [key, value] of Object.entries(record)) {
-    if (key !== keyToRemove) {
-      next[key] = value
-    }
-  }
-  return next
 }
 
 function partitionIssues(
@@ -378,18 +371,23 @@ export function useGhostForm<
   const instance = getCurrentInstance()
   const element = shallowRef<HTMLFormElement | null>(null)
 
-  const committedFieldErrors =
-    shallowRef<Record<string, readonly string[]>>(createPathRecord())
-  const committedFieldIssues =
-    shallowRef<Record<string, readonly StandardSchemaV1.Issue[]>>(
-      createPathRecord(),
-    )
-  const committedFormErrors = shallowRef<readonly string[]>([])
-  const committedFormIssues = shallowRef<readonly StandardSchemaV1.Issue[]>([])
-  const committedIssues = shallowRef<readonly StandardSchemaV1.Issue[]>([])
+  // The latest schema result (or `initialIssues`), limited to revealed paths.
+  const schemaErrors = shallowRef(partitionIssues(options.initialIssues ?? []))
+  // Errors the app set itself, by path ('' for the form). A schema result says
+  // nothing about them, so they are a layer of their own that a check only
+  // clears once the user has answered them.
+  const appErrors = shallowRef<ReadonlyMap<string, AppError>>(new Map())
+  const committed = computed(() =>
+    appErrors.value.size === 0
+      ? schemaErrors.value
+      : partitionIssues([
+          ...schemaErrors.value.allIssues,
+          ...[...appErrors.value.values()].flatMap((error) => error.issues),
+        ]),
+  )
 
   // Control errors (date picker spec FE4) are a separate layer from schema and
-  // imperative errors: the control owns them, so `clearErrors`,
+  // app errors: the control owns them, so `clearErrors`,
   // `setFieldErrors`, and `setFormErrors` never touch them, and reads merge
   // them per FE2 instead of storing them.
   interface ControlSourceEntry {
@@ -462,7 +460,7 @@ export function useGhostForm<
   }
 
   function mergedFieldErrors(path: string): readonly string[] {
-    const formMessages = getOwnPathValue(committedFieldErrors.value, path) ?? []
+    const formMessages = getOwnPathValue(committed.value.byPath, path) ?? []
     const errors = controlErrorsByPath.value.get(path)
     return errors ? resolveFieldMessages(formMessages, errors) : formMessages
   }
@@ -489,9 +487,6 @@ export function useGhostForm<
   const submitCount = computed(() => submitCountState.value)
 
   const revealedPaths = new Set<string>()
-  // Server errors reported while a validation that began before them is still
-  // running, by path ('' for the form). Its result must not erase them.
-  const lateErrors = new Map<string, readonly string[]>()
   const touchedPaths = shallowRef<ReadonlySet<string>>(new Set())
   const dirtyPaths = shallowRef<ReadonlySet<string>>(new Set())
 
@@ -530,18 +525,12 @@ export function useGhostForm<
     activeResetHolds.delete(hold)
   }
 
-  // Seed initialIssues synchronously during setup without invoking validate().
-  if (options.initialIssues && options.initialIssues.length > 0) {
-    const partitioned = partitionIssues(options.initialIssues)
-    for (const path of Object.keys(partitioned.byPath)) {
+  // `initialIssues` count as a submit, without invoking validate().
+  if (schemaErrors.value.allIssues.length > 0) {
+    for (const path of Object.keys(schemaErrors.value.byPath)) {
       revealedPaths.add(path)
     }
     hasSubmittedState.value = true
-    committedFieldErrors.value = partitioned.byPath
-    committedFieldIssues.value = partitioned.issuesByPath
-    committedFormErrors.value = partitioned.formErrors
-    committedFormIssues.value = partitioned.formIssues
-    committedIssues.value = partitioned.allIssues
   }
 
   interface PathTracker {
@@ -549,6 +538,8 @@ export function useGhostForm<
     mountedCount: number
     stop: WatchStopHandle
     baseline: unknown
+    /** The value last compared with; another one answers the app's errors. */
+    judged: unknown
   }
 
   const pathTrackers = new Map<string, PathTracker>()
@@ -557,6 +548,19 @@ export function useGhostForm<
     const currentValues = toValue(options.values)
     for (const tracker of pathTrackers.values()) {
       tracker.baseline = readPathValue(currentValues, tracker.segments)
+    }
+  }
+
+  /** Lets an edit answer the app's errors on its path and on those above it. */
+  function answerAppErrors(path: string, tracker: PathTracker): void {
+    const value = readTrackedPathValue(
+      toValue(options.values),
+      tracker.segments,
+    )
+    if (!hasTrackedPathChanged(value, tracker.judged)) return
+    tracker.judged = value
+    for (const [key, error] of appErrors.value) {
+      if (path === key || path.startsWith(`${key}.`)) error.isAnswered = true
     }
   }
 
@@ -608,6 +612,7 @@ export function useGhostForm<
         if (!hasTrackedPathChanged(next, prev)) {
           return
         }
+        answerAppErrors(path, tracker)
         onPathValueChanged(path)
       },
     )
@@ -616,6 +621,7 @@ export function useGhostForm<
       mountedCount: fromMountedField ? 1 : 0,
       stop,
       baseline,
+      judged: readTrackedPathValue(toValue(options.values), segments),
     }
     pathTrackers.set(path, tracker)
     return tracker
@@ -624,7 +630,7 @@ export function useGhostForm<
   for (const initialPath of discoverInitialPaths(toValue(options.values))) {
     ensurePathTracked(initialPath, false)
   }
-  for (const issuePath of Object.keys(committedFieldErrors.value)) {
+  for (const issuePath of Object.keys(schemaErrors.value.byPath)) {
     ensurePathTracked(issuePath, false)
   }
 
@@ -641,15 +647,6 @@ export function useGhostForm<
     }
   }
 
-  function rebuildCommittedIssues(): void {
-    const ordered: StandardSchemaV1.Issue[] = []
-    for (const list of Object.values(committedFieldIssues.value)) {
-      ordered.push(...list)
-    }
-    ordered.push(...committedFormIssues.value)
-    committedIssues.value = ordered
-  }
-
   function applyPartitionedResult(
     partitioned: PartitionedIssues,
     revealAll: boolean,
@@ -658,38 +655,45 @@ export function useGhostForm<
       for (const path of Object.keys(partitioned.byPath)) {
         revealedPaths.add(path)
       }
-      committedFieldErrors.value = partitioned.byPath
-      committedFieldIssues.value = partitioned.issuesByPath
-      committedFormErrors.value = partitioned.formErrors
-      committedFormIssues.value = partitioned.formIssues
-      committedIssues.value = partitioned.allIssues
+      schemaErrors.value = partitioned
       return
     }
+    // Schema form errors stay hidden until a submit.
+    schemaErrors.value = partitionIssues(
+      partitioned.allIssues.filter((issue) =>
+        revealedPaths.has(resolveIssuePath(issue) ?? ''),
+      ),
+    )
+  }
 
-    const nextFieldErrors = createPathRecord<readonly string[]>()
-    const nextFieldIssues =
-      createPathRecord<readonly StandardSchemaV1.Issue[]>()
-    const nextIssues: StandardSchemaV1.Issue[] = []
+  function dropAppErrors(errors: Iterable<AppError>): void {
+    const dropped = new Set(errors)
+    if (dropped.size === 0) return
+    appErrors.value = new Map(
+      [...appErrors.value].filter(([, error]) => !dropped.has(error)),
+    )
+  }
 
-    for (const path of revealedPaths) {
-      const msgs = getOwnPathValue(partitioned.byPath, path)
-      const pathIssues = getOwnPathValue(partitioned.issuesByPath, path)
-      if (msgs && msgs.length > 0 && pathIssues && pathIssues.length > 0) {
-        nextFieldErrors[path] = msgs
-        nextFieldIssues[path] = pathIssues
-        nextIssues.push(...pathIssues)
-      }
+  /** Replaces every error at `key` ('' for the form) with the app's own. */
+  function setAppError(key: string, messages: readonly string[]): void {
+    // An edit made just before this answers earlier errors, not this one. Its
+    // watcher has yet to run.
+    for (const [path, tracker] of pathTrackers) answerAppErrors(path, tracker)
+    schemaErrors.value = partitionIssues(
+      schemaErrors.value.allIssues.filter(
+        (issue) => (resolveIssuePath(issue) ?? '') !== key,
+      ),
+    )
+    const next = new Map(appErrors.value)
+    next.delete(key)
+    if (messages.length > 0) {
+      const path = key ? { path: key.split('.') } : {}
+      next.set(key, {
+        issues: messages.map((message) => ({ message, ...path })),
+        isAnswered: false,
+      })
     }
-
-    // Preserve imperative form-level errors set before first submit when
-    // partial field validation runs, since schema formErrors are hidden until submit.
-    if (committedFormIssues.value.length > 0) {
-      nextIssues.push(...committedFormIssues.value)
-    }
-
-    committedFieldErrors.value = nextFieldErrors
-    committedFieldIssues.value = nextFieldIssues
-    committedIssues.value = nextIssues
+    appErrors.value = next
   }
 
   function executeValidation():
@@ -707,7 +711,10 @@ export function useGhostForm<
     partitioned?: PartitionedIssues
   }> {
     const runId = ++validationEpoch
-    lateErrors.clear()
+    // Errors set, or answered, while this check runs wait for the next one.
+    const answered = [...appErrors.value.values()].filter(
+      (error) => error.isAnswered,
+    )
     let rawResult:
       | StandardSchemaV1.Result<TOutput>
       | Promise<StandardSchemaV1.Result<TOutput>>
@@ -750,10 +757,7 @@ export function useGhostForm<
       ensurePathTracked(path, false)
     }
     applyPartitionedResult(partitioned, revealAll || hasSubmitted.value)
-    for (const [path, messages] of [...lateErrors]) {
-      if (path) setFieldErrors(path, messages)
-      else setFormErrors(messages)
-    }
+    dropAppErrors(answered)
 
     return {
       aborted: false,
@@ -768,6 +772,7 @@ export function useGhostForm<
 
   async function validate(): Promise<GhostFormValidateResult<TOutput>> {
     hasSubmittedState.value = true
+    dropAppErrors(appErrors.value.values())
     markControlsAttempted()
     const outcome = await runValidationPass(true)
     if (outcome.aborted || !outcome.result) {
@@ -792,6 +797,8 @@ export function useGhostForm<
     const key = path
     ensurePathTracked(key, false)
     revealedPaths.add(key)
+    const appError = appErrors.value.get(key)
+    if (appError) dropAppErrors([appError])
     markControlsAttempted(key)
     const outcome = await runValidationPass(hasSubmitted.value)
     if (outcome.aborted || !outcome.partitioned) {
@@ -821,13 +828,13 @@ export function useGhostForm<
     isSubmittingState.value = true
     hasSubmittedState.value = true
     submitCountState.value += 1
+    dropAppErrors(appErrors.value.values())
     // Reveal control errors that wait for a validation attempt (uncommitted
     // drafts, required) without committing drafts. `novalidate` suppresses the
     // native `invalid` event that would otherwise do this.
     markControlsAttempted()
 
     const runId = ++validationEpoch
-    lateErrors.clear()
     let rawResult:
       | StandardSchemaV1.Result<TOutput>
       | Promise<StandardSchemaV1.Result<TOutput>>
@@ -901,7 +908,7 @@ export function useGhostForm<
       const invalidPayload: GhostFormInvalidPayload<TValues> = {
         issues: submitIssues,
         fieldErrors: fieldErrors.value,
-        formErrors: committedFormErrors.value,
+        formErrors: formErrors.value,
         values: currentValues,
         event,
       }
@@ -964,14 +971,12 @@ export function useGhostForm<
           return
         }
         setFieldErrors(path, messages)
-        if (path && isValidatingState.value) lateErrors.set(path, messages)
       },
       setFormErrors(messages): void {
         if (!isCurrentSubmit(currentSubmitId)) {
           return
         }
         setFormErrors(messages)
-        if (isValidatingState.value) lateErrors.set('', messages)
       },
       reset(): void {
         if (!isCurrentSubmit(currentSubmitId)) {
@@ -1011,11 +1016,8 @@ export function useGhostForm<
   }
 
   function clearAllErrorsState(): void {
-    committedFieldErrors.value = createPathRecord()
-    committedFieldIssues.value = createPathRecord()
-    committedFormErrors.value = []
-    committedFormIssues.value = []
-    committedIssues.value = []
+    schemaErrors.value = partitionIssues([])
+    appErrors.value = new Map()
   }
 
   function resetCoreState(): void {
@@ -1054,15 +1056,7 @@ export function useGhostForm<
       clearAllErrorsState()
       return
     }
-    const key = path
-    lateErrors.delete(key)
-    if (!Object.hasOwn(committedFieldErrors.value, key)) {
-      return
-    }
-    committedFieldErrors.value = omitRecordKey(committedFieldErrors.value, key)
-    committedFieldIssues.value = omitRecordKey(committedFieldIssues.value, key)
-
-    rebuildCommittedIssues()
+    if (path) setAppError(path, [])
   }
 
   function setFieldErrors(
@@ -1074,44 +1068,12 @@ export function useGhostForm<
       return
     }
     ensurePathTracked(key, false)
-    lateErrors.delete(key)
-
-    if (messages.length === 0) {
-      committedFieldErrors.value = omitRecordKey(
-        committedFieldErrors.value,
-        key,
-      )
-      committedFieldIssues.value = omitRecordKey(
-        committedFieldIssues.value,
-        key,
-      )
-    } else {
-      revealedPaths.add(key)
-      const segments = key.split('.')
-      const nextFieldErrors = createPathRecord<readonly string[]>()
-      Object.assign(nextFieldErrors, committedFieldErrors.value)
-      nextFieldErrors[key] = [...messages]
-      committedFieldErrors.value = nextFieldErrors
-
-      const nextFieldIssues =
-        createPathRecord<readonly StandardSchemaV1.Issue[]>()
-      Object.assign(nextFieldIssues, committedFieldIssues.value)
-      nextFieldIssues[key] = messages.map((message) => ({
-        message,
-        path: segments,
-      }))
-      committedFieldIssues.value = nextFieldIssues
-    }
-
-    rebuildCommittedIssues()
+    if (messages.length > 0) revealedPaths.add(key)
+    setAppError(key, messages)
   }
 
   function setFormErrors(messages: readonly string[]): void {
-    lateErrors.delete('')
-    const nextMessages = [...messages]
-    committedFormErrors.value = nextMessages
-    committedFormIssues.value = nextMessages.map((message) => ({ message }))
-    rebuildCommittedIssues()
+    setAppError('', messages)
   }
 
   function touchField(path: GhostFormFieldPath<TValues>): void {
@@ -1165,7 +1127,8 @@ export function useGhostForm<
   function getFieldIssues(
     path: GhostFormFieldPath<TValues>,
   ): readonly StandardSchemaV1.Issue[] {
-    const schemaIssues = getOwnPathValue(committedFieldIssues.value, path) ?? []
+    const schemaIssues =
+      getOwnPathValue(committed.value.issuesByPath, path) ?? []
     const controlIssues = controlIssuesFor(path)
     return controlIssues.length > 0
       ? [...schemaIssues, ...controlIssues]
@@ -1241,26 +1204,25 @@ export function useGhostForm<
     () => {
       const controlPaths = controlErrorsByPath.value
       if (controlPaths.size === 0) {
-        return committedFieldErrors.value
+        return committed.value.byPath
       }
       const merged = createPathRecord<readonly string[]>()
-      Object.assign(merged, committedFieldErrors.value)
+      Object.assign(merged, committed.value.byPath)
       for (const path of controlPaths.keys()) {
         merged[path] = mergedFieldErrors(path)
       }
       return merged
     },
   )
-  const formErrors = computed(() => committedFormErrors.value)
+  const formErrors = computed(() => committed.value.formErrors)
   const issues = computed<readonly StandardSchemaV1.Issue[]>(() =>
     controlErrorsByPath.value.size === 0
-      ? committedIssues.value
-      : [...committedIssues.value, ...collectControlIssues()],
+      ? committed.value.allIssues
+      : [...committed.value.allIssues, ...collectControlIssues()],
   )
   const isInvalid = computed(
     () =>
-      committedFormErrors.value.length > 0 ||
-      Object.keys(committedFieldErrors.value).length > 0 ||
+      committed.value.allIssues.length > 0 ||
       controlErrorsByPath.value.size > 0,
   )
   const isValid = computed(() => !isInvalid.value)

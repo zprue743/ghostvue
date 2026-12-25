@@ -201,6 +201,8 @@ The components on this page also set `[aria-selected]`; you can select on them t
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider.
+
 See the [specification](/specs/calendar). Generated manifest data lives under
 `packages/vue/manifests/ghost-calendar.manifest.json` and themed
 `packages/themes/manifests/ghost-calendar.manifest.json`.
@@ -215,7 +217,7 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 | `defaultVisibleMonth` | `CalendarDate`                      | —          | Initial displayed month when `visibleMonth` is omitted. Defaults to the selected date's month, else January 2024; `today` does not affect it.                                                |
 | `disabled`            | `boolean`                           | `false`    | Disables the whole calendar: every date and the month buttons are natively disabled and grid keys are ignored.                                                                               |
 | `isDateDisabled`      | `((date: CalendarDate) => boolean)` | —          | Marks extra dates unavailable. They stay focusable, carry `aria-disabled="true"`, and cannot be selected. Must be pure.                                                                      |
-| `locale`              | `string`                            | `"en-US"`  | BCP 47 locale for month, weekday, and full-date labels, and for the default week start.                                                                                                      |
+| `locale`              | `string`                            | —          | BCP 47 locale for month, weekday, and full-date labels, and for the default week start. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.                             |
 | `maxValue`            | `CalendarDate`                      | —          | Latest selectable date. Later dates are natively disabled and keyboard moves stop at it.                                                                                                     |
 | `minValue`            | `CalendarDate`                      | —          | Earliest selectable date. Earlier dates are natively disabled and keyboard moves stop at it.                                                                                                 |
 | `modelValue`          | `GhostCalendarValue \| null`        | —          | Controlled selection: a `CalendarDate` in `single` mode or `{ start, end }` in `range` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`. |

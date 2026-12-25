@@ -43,8 +43,11 @@ export interface GhostNumberInputProps extends /* @vue-ignore */ Omit<
    */
   step?: number
 
-  /** `Intl.NumberFormat` locale; runtime default when omitted. */
-  locale?: string
+  /**
+   * `Intl.NumberFormat` locale. When not set, the nearest `GhostConfigProvider`
+   * decides, then the runtime default.
+   */
+  locale?: string | undefined
 
   /** `Intl.NumberFormat` options. @default {} */
   formatOptions?: GhostNumberInputFormatOptions
