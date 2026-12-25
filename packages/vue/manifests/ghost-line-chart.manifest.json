@@ -4,7 +4,7 @@
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines, bands and marked points draw a labelled limit, range or event behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
   "props": [
     {
@@ -112,11 +112,27 @@
       "deprecated": false
     },
     {
+      "name": "referenceBands",
+      "type": "readonly LineChartReferenceBand[]",
+      "default": "[]",
+      "required": false,
+      "description": "Horizontal bands between two y values, such as a normal range. Drawn\nbehind the reference lines and named in the same places. A fixed `yDomain`\ncuts a band to the part inside it.",
+      "deprecated": false
+    },
+    {
       "name": "referenceLines",
       "type": "readonly LineChartReferenceLine[]",
       "default": "[]",
       "required": false,
       "description": "Horizontal lines at y values, such as a limit, in array order. Drawn\nbehind the series and named in the summary and the table caption only;\nthey are not data. A line outside a fixed `yDomain` is not drawn.",
+      "deprecated": false
+    },
+    {
+      "name": "referencePoints",
+      "type": "readonly LineChartReferencePoint[]",
+      "default": "[]",
+      "required": false,
+      "description": "Vertical lines at points, such as an incident, by point key. Drawn behind\nthe series and named in the summary and the table caption only.",
       "deprecated": false
     },
     {
@@ -267,6 +283,22 @@
         "description": "The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index."
       },
       {
+        "name": "reference-band",
+        "description": "Group of one referenceBands entry: a faint fill and a line at each end. A fixed yDomain cuts it to the part inside. Carries data-reference-index."
+      },
+      {
+        "name": "reference-band-label",
+        "description": "The band's label, placed as the label of a reference line at the band's upper end. Carries data-reference-index."
+      },
+      {
+        "name": "reference-point",
+        "description": "Vertical dotted line at a referencePoints entry, behind the series. Carries data-reference-index."
+      },
+      {
+        "name": "reference-point-label",
+        "description": "The marked point's label, at the top of the plot beside its line. Carries data-reference-index."
+      },
+      {
         "name": "area",
         "description": "Fill between one line run and zero, before every series. Rendered only with area, and not when a fixed yDomain leaves zero out. Carries data-series-index."
       },
@@ -335,6 +367,14 @@
         "description": "Reference line text (messages.referenceLineSummary) after the table caption. Rendered only with reference lines."
       },
       {
+        "name": "caption-reference-bands",
+        "description": "Reference band text (messages.referenceBandSummary) after the table caption. Rendered only with reference bands."
+      },
+      {
+        "name": "caption-reference-points",
+        "description": "Marked point text (messages.referencePointSummary) after the table caption. Rendered only with marked points."
+      },
+      {
         "name": "table-button",
         "description": "Native button (tabindex=\"-1\") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext."
       },
@@ -366,7 +406,7 @@
       },
       {
         "name": "data-reference-index",
-        "description": "On reference-line and reference-label: 0-based position in referenceLines after dropped entries."
+        "description": "On the reference parts of the drawing: 0-based position in referenceLines, referenceBands or referencePoints after dropped entries."
       },
       {
         "name": "data-missing",
@@ -643,6 +683,7 @@
   "examples": [
     "line-chart/read-only",
     "line-chart/limit-line",
+    "line-chart/bands-and-marks",
     "line-chart/irregular-dates",
     "line-chart/area-and-step",
     "line-chart/weekly-closures",

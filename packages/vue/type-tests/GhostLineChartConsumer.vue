@@ -184,6 +184,28 @@ markUsed(writeLimits, unlabelled, textValue)
     area
   />
 
+  <GhostLineChart
+    label="Bands and marks"
+    :points="points"
+    :series="series"
+    :reference-bands="[{ from: 2, to: 6, label: 'Normal' }]"
+    :reference-points="[{ pointKey: '2027-W01', label: 'Outage' }]"
+    :messages="{
+      referenceBandSummary: (bands) =>
+        bands.map((entry) => entry.fromText + entry.band.label).join(),
+      referencePointSummary: (marks) =>
+        marks.map((entry) => entry.mark.label + entry.point.label).join(),
+    }"
+  />
+
+  <!-- @vue-expect-error a band needs both ends. -->
+  <GhostLineChart
+    label="Open band"
+    :points="points"
+    :series="series"
+    :reference-bands="[{ from: 2, label: 'Normal' }]"
+  />
+
   <!-- @vue-expect-error smooth curves are not drawn. -->
   <GhostLineChart
     label="Bad curve"

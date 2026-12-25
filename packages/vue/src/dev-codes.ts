@@ -705,6 +705,13 @@ export const ghostCodes = {
       'GhostLineChart yDomain [{low}, {high}] leaves zero out, so area draws no fill: a fill shows how far a value is above or below zero. Include zero in yDomain, or remove area.',
     relatedDocs: './components/line-chart.md',
   },
+  GHOST121: {
+    level: 'warn',
+    title: 'GhostLineChart reference band or marked point dropped',
+    message:
+      'GhostLineChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.',
+    relatedDocs: './components/line-chart.md',
+  },
   // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',

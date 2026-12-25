@@ -2183,6 +2183,8 @@ Markers, dashes, cells and names stay the same with both.
 
 ### Bands and marked points {#line-chart-additions-marks}
 
+**Implemented** in 0.9.0.
+
 They follow the approved [reference
 lines](#line-chart-reference-lines-amendment): decoration in the drawing, text once
 in the summary and once in the table caption, no legend item, cell or readout row.

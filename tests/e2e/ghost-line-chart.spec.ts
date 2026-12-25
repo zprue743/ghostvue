@@ -18,6 +18,7 @@ import {
 
 const CHART = 'Weekly issue closures by team'
 const RELEASES = 'Open bugs at each release'
+const RESPONSE = 'Response time, in milliseconds'
 const W1 = 'Platform, Week 1, Jan 4 to Jan 10: 4'
 const W4 = 'Platform, Week 4, Jan 25 to Jan 31: 6'
 const W3_MISSING = 'Platform, Week 3, Jan 18 to Jan 24: No data'
@@ -1200,6 +1201,84 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('bands and marks: keys pass only the values, and the texts are stated twice', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/bands-and-marks',
+    )
+    const grid = preview.getByRole('grid', { name: RESPONSE })
+    const toggle = preview.locator('[data-part="table-toggle"]')
+    await toggle.focus()
+    for (const [key, name] of [
+      ['Shift+Tab', 'Response time, Week 1: 212'],
+      ['End', 'Response time, Week 12: 149'],
+      ['Home', 'Response time, Week 1: 212'],
+      ['ArrowRight', 'Response time, Week 2: 198'],
+      ['ArrowRight', 'Response time, Week 3: 224'],
+      ['ArrowRight', 'Response time, Week 4: 219'],
+      ['ArrowRight', 'Response time, Week 5, database outage: 463'],
+      ['ArrowDown', 'Response time, Week 5, database outage: 463'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(cell(grid, name), key).toBeFocused()
+    }
+    const texts =
+      'Reference band: Normal from 100 to 250. Marked points: Outage at Week 5, New cache at Week 6, Version 5 at Week 12.'
+    await expect(grid).toHaveAccessibleDescription(new RegExp(`${texts}$`))
+    await page.keyboard.press('Tab')
+    await expect(toggle).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(preview.getByRole('caption')).toHaveText(
+      `${RESPONSE}, exact values ${texts}`,
+    )
+    await page.keyboard.press('Tab')
+    await expect(preview.locator(':focus')).toHaveCount(0)
+  })
+
+  test('forced colors: a band keeps its end lines and marks the forced text color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/bands-and-marks',
+    )
+    const strokes = (selector: string) =>
+      preview.locator(selector).evaluateAll((lines) =>
+        lines.map((line) => {
+          const { stroke, strokeOpacity } = getComputedStyle(line)
+          return `${stroke} ${strokeOpacity}`
+        }),
+      )
+    const forced = 'rgb(255, 255, 255) 1'
+    expect(await strokes('[data-part="reference-band"] line')).toEqual([
+      forced,
+      forced,
+    ])
+    expect(await strokes('[data-part="reference-point"]')).toEqual([
+      forced,
+      forced,
+      forced,
+    ])
+  })
+
+  test('axe: bands and marks with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/bands-and-marks', { mode })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      await expectNoAxeViolations(page)
+    }
+  })
+
   test('axe: irregular dates with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,
@@ -1270,6 +1349,78 @@ test.describe('GhostLineChart roles @cross-browser @component:GhostLineChart', (
       await page.mouse.move(middle + 4, box.y + box.height / 2)
       await expect(heading).toHaveText('Feb 22')
       await page.mouse.move(0, 0)
+    }
+  })
+
+  test('bands and marks: drawn at their values and points, and no label touches another', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 960, height: 800 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/bands-and-marks',
+    )
+    const grid = preview.getByRole('grid', { name: RESPONSE })
+    const box = async (target: Locator) => {
+      const rect = await target.boundingBox()
+      if (!rect) throw new Error('Not rendered')
+      return rect
+    }
+    const marks = preview.locator('[data-part="reference-point"]')
+    const labels = preview.locator('[data-part="reference-point-label"]')
+    // The second size is a resize of the same page.
+    for (const width of [960, 375]) {
+      await page.setViewportSize({ width, height: 800 })
+      const targets = [
+        'Response time, Week 5, database outage: 463',
+        'Response time, Week 6: 341',
+        'Response time, Week 12: 149',
+      ]
+      for (const [i, name] of targets.entries()) {
+        await expect
+          .poll(
+            async () => {
+              const mark = await box(marks.nth(i))
+              const value = await center(cell(grid, name))
+              return Math.abs(mark.x + mark.width / 2 - value.x)
+            },
+            `${name} at ${String(width)}`,
+          )
+          .toBeLessThan(1)
+      }
+
+      // 100 and 250, measured from the values 158 and 463.
+      const low = (await center(cell(grid, 'Response time, Week 10: 158'))).y
+      const high = (await center(cell(grid, targets[0] ?? ''))).y
+      const yOf = (value: number) =>
+        low + ((high - low) * (value - 158)) / (463 - 158)
+      const band = await box(
+        preview.locator('[data-part="reference-band"] rect'),
+      )
+      expect(Math.abs(band.y - yOf(250))).toBeLessThan(1)
+      expect(Math.abs(band.y + band.height - yOf(100))).toBeLessThan(1)
+
+      const region = await box(grid)
+      const rects = [
+        await box(labels.nth(0)),
+        await box(labels.nth(1)),
+        await box(labels.nth(2)),
+      ]
+      rects.forEach((a, i) => {
+        expect(a.x).toBeGreaterThanOrEqual(region.x)
+        expect(a.x + a.width).toBeLessThanOrEqual(region.x + region.width)
+        for (const b of rects.slice(i + 1)) {
+          const apart =
+            a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            Math.abs(a.y - b.y) >= 14
+          expect(apart, `labels at ${String(width)}`).toBe(true)
+        }
+      })
+      // Week 12 is the last point, so its label is before the line.
+      await expect(labels.nth(2)).toHaveAttribute('text-anchor', 'end')
     }
   })
 

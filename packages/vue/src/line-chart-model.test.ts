@@ -16,6 +16,7 @@ import {
   inspectAt,
   keepReferenceLines,
   layoutReferenceLines,
+  layoutReferencePoints,
   moveForKey,
   niceStep,
   observationAt,
@@ -536,6 +537,132 @@ describe('reference lines', () => {
     expect(layoutAt([0, 6], [line(4)]).scale).toEqual(
       layoutAt([0, 6], []).scale,
     )
+  })
+
+  describe('bands', () => {
+    const band = (from: number, to: number, label = 'Normal') => ({
+      from,
+      to,
+      label,
+    })
+    /** One unit per pixel: the value 0 is at y 280 and 228 at y 52. */
+    const frame = createFrame({
+      width: 640,
+      height: 320,
+      geometry: DEFAULT_GEOMETRY,
+      dir: 'ltr',
+      directLabels: true,
+      pointCount: 6,
+      domain: [0, 228],
+    })
+    const place = (
+      fixed: boolean,
+      bands: readonly ReturnType<typeof band>[],
+      lines: readonly LineChartReferenceLine[] = [],
+    ) =>
+      layoutReferenceLines(
+        lines,
+        { fixed, domain: [0, 228], ticks: [] },
+        frame,
+        bands,
+      )
+
+    it('spans both ends, with a line at each and the label above the upper one', () => {
+      expect(place(false, [band(20, 80)])).toEqual([
+        {
+          index: 0,
+          label: 'Normal',
+          y: 200,
+          labelY: 188,
+          band: { height: 60, ends: [200, 260] },
+        },
+      ])
+    })
+
+    it('is cut to a fixed domain, without a line at the cut', () => {
+      expect(
+        place(true, [band(100, 400), band(-50, 30), band(-9, 999)]).map(
+          (entry) => [entry.y, entry.band],
+        ),
+      ).toEqual([
+        [52, { height: 128, ends: [180] }],
+        [250, { height: 30, ends: [250] }],
+        [52, { height: 228, ends: [] }],
+      ])
+    })
+
+    it('is not drawn when no part of it is inside, and keeps the index of others', () => {
+      expect(
+        place(true, [band(228, 300), band(-5, 0), band(0, 228)]).map(
+          (entry) => entry.index,
+        ),
+      ).toEqual([2])
+    })
+
+    it('keeps its label clear of the label of a line', () => {
+      const [limit, normal] = place(false, [band(20, 80)], [line(84)])
+      expect(limit?.labelY).toBe(184)
+      expect(normal?.labelY).toBe(212)
+    })
+  })
+
+  describe('marked points', () => {
+    /** Region 40 to 544; six points from 52 to 532, 96 apart. */
+    const frame = (dir: 'ltr' | 'rtl' = 'ltr') =>
+      createFrame({
+        width: 640,
+        height: 320,
+        geometry: DEFAULT_GEOMETRY,
+        dir,
+        directLabels: true,
+        pointCount: 6,
+        domain: [0, 1],
+      })
+    const place = (
+      at: readonly number[],
+      widths: readonly number[],
+      dir: 'ltr' | 'rtl' = 'ltr',
+    ) =>
+      layoutReferencePoints(
+        at.map((pointIndex) => ({ label: 'Outage', pointIndex })),
+        widths,
+        frame(dir),
+      ).map(({ x, labelX, labelY, anchor }) => [x, labelX, labelY, anchor])
+
+    it('puts a label after its line, and before it at the end of the plot', () => {
+      expect(place([0, 5], [60, 60])).toEqual([
+        [52, 56, 48, 'start'],
+        [532, 528, 48, 'end'],
+      ])
+      expect(place([0, 5], [60, 60], 'rtl')).toEqual([
+        [588, 584, 48, 'end'],
+        [108, 112, 48, 'start'],
+      ])
+    })
+
+    it('stays on the end side when the label fits on neither', () => {
+      expect(place([1], [900])).toEqual([[148, 152, 48, 'start']])
+    })
+
+    it('moves a label down for each earlier one it would touch', () => {
+      // Labels of 150 pixels at points 96 apart: each reaches the next two.
+      expect(place([0, 1, 2], [150, 150, 150]).map((row) => row[2])).toEqual([
+        48, 64, 48,
+      ])
+      expect(place([0, 1, 2], [250, 250, 250]).map((row) => row[2])).toEqual([
+        48, 64, 80,
+      ])
+      // Array order decides, not the order along the axis.
+      expect(place([1, 0], [150, 150]).map((row) => row[2])).toEqual([48, 64])
+    })
+
+    it('puts every label in the first line on the end side before it is measured', () => {
+      expect(place([4, 5, 5], [])).toEqual([
+        [436, 440, 48, 'start'],
+        [532, 536, 48, 'start'],
+        [532, 536, 48, 'start'],
+      ])
+    })
   })
 
   it('keeps integer ticks on integer data with a fractional reference value', () => {

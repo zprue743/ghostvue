@@ -3,7 +3,14 @@
   lang="ts"
   generic="TSeries extends LineChartSeries, TPoint extends LineChartPoint"
 >
-import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
+import {
+  computed,
+  onMounted,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type CSSProperties,
+} from 'vue'
 
 import { asMeasured, percent, slotKey, type ChartIndex } from './chart-model'
 import { logGhostCode } from './dev-codes'
@@ -34,8 +41,10 @@ import {
   inspectAt,
   isOpenMarker,
   isValidDomain,
+  keepReferenceBands,
   keepReferenceLines,
   layoutReferenceLines,
+  layoutReferencePoints,
   linePath,
   markerPath,
   observationAt,
@@ -88,6 +97,8 @@ const props = withDefaults(
     curve: 'linear',
     area: false,
     referenceLines: () => [],
+    referenceBands: () => [],
+    referencePoints: () => [],
     formatValue: undefined,
     locale: undefined,
     dir: undefined,
@@ -138,6 +149,17 @@ const placement = computed(() =>
 const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
 
 const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
+const referenceBands = computed(() => keepReferenceBands(props.referenceBands))
+const referencePoints = computed(() => {
+  const { points, pointPosition } = index.value
+  return props.referencePoints.flatMap((mark) => {
+    const pointIndex = pointPosition.get(mark.pointKey) ?? -1
+    const point = points[pointIndex]
+    return point && mark.label.trim() !== ''
+      ? [{ mark, label: mark.label, point, pointIndex }]
+      : []
+  })
+})
 
 // ---- Size, geometry and direction ------------------------------------------------------
 
@@ -173,12 +195,13 @@ const frame = computed(() => {
     0,
     height - withTitles.readoutBandHeight - withTitles.xAxisHeight,
   )
-  const scale = computeYScale(
-    index.value.values,
-    props.yDomain,
-    regionHeight,
-    referenceLines.value,
-  )
+  const scale = computeYScale(index.value.values, props.yDomain, regionHeight, [
+    ...referenceLines.value,
+    ...referenceBands.value.flatMap(({ from, to }) => [
+      { value: from },
+      { value: to },
+    ]),
+  ])
   const layout = createFrame({
     width,
     height,
@@ -281,12 +304,32 @@ const anyActivatable = computed(() =>
 )
 
 /* The drawing is aria-hidden, so this is the only text the lines have. */
-const referenceText = computed(() => {
+const referenceTexts = computed(() => {
+  const messages = text.value
   const lines = referenceLines.value.map((line) => ({
     line,
     valueText: formatNumber(line.value),
   }))
-  return lines.length > 0 && text.value.referenceLineSummary(lines)
+  const bands = referenceBands.value.map((band) => ({
+    band,
+    fromText: formatNumber(band.from),
+    toText: formatNumber(band.to),
+  }))
+  const marks = referencePoints.value
+  return [
+    lines.length > 0 && {
+      part: 'lines',
+      text: messages.referenceLineSummary(lines),
+    },
+    bands.length > 0 && {
+      part: 'bands',
+      text: messages.referenceBandSummary(bands),
+    },
+    marks.length > 0 && {
+      part: 'points',
+      text: messages.referencePointSummary(marks),
+    },
+  ].filter((entry) => entry !== false)
 })
 
 const summaryText = computed(() =>
@@ -296,7 +339,7 @@ const summaryText = computed(() =>
       points: index.value.points,
     }),
     anyActivatable.value && text.value.activateHint,
-    referenceText.value,
+    ...referenceTexts.value.map((entry) => entry.text),
   ]
     .filter(Boolean)
     .join(' '),
@@ -309,6 +352,25 @@ const openedKey = computed(() =>
 )
 
 // ---- Drawing ---------------------------------------------------------------------------
+
+/* Widths of the drawn labels of the marked points, which decide their side and
+ * line. Empty on the server and in the first render. */
+const markWidths = shallowRef<readonly number[]>([])
+
+function measureMarks(): void {
+  const labels =
+    plotRef.value?.querySelectorAll<SVGTextElement>(
+      '[data-part="reference-point-label"]',
+    ) ?? []
+  const widths = Array.from(labels, (label) =>
+    // Not in a test DOM. Unlike a box on the page, free of any transform.
+    'getComputedTextLength' in label ? label.getComputedTextLength() : 0,
+  )
+  if (String(widths) !== String(markWidths.value)) markWidths.value = widths
+}
+
+onMounted(measureMarks)
+watch([referencePoints, size, geometry], measureMarks, { flush: 'post' })
 
 const drawing = computed(() => {
   const { layout, scale } = frame.value
@@ -391,6 +453,13 @@ const drawing = computed(() => {
         return []
       })
     : []
+  const references = layoutReferenceLines(
+    referenceLines.value,
+    scale,
+    layout,
+    referenceBands.value,
+  )
+
   const placed = placeDirectLabels(
     labelInputs,
     DIRECT_LABEL_LINE_HEIGHT,
@@ -428,7 +497,15 @@ const drawing = computed(() => {
         }
       : undefined,
     labelAnchor: rtl ? 'end' : 'start',
-    references: layoutReferenceLines(referenceLines.value, scale, layout),
+    references: references.filter(({ band }) => !band),
+    bands: references.flatMap(({ band, ...rest }) =>
+      band ? [{ ...rest, ...band }] : [],
+    ),
+    marks: layoutReferencePoints(
+      referencePoints.value,
+      markWidths.value,
+      layout,
+    ),
     referenceLabelX: px(
       rtl
         ? regionRight - REFERENCE_LABEL_GAP
@@ -620,6 +697,39 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    () => props.referenceBands,
+    (bands) => {
+      bands.forEach((band, position) => {
+        if (keepReferenceBands([band]).length > 0) return
+        logGhostCode('GHOST121', {
+          prop: 'referenceBands',
+          position: String(position),
+          problem: isValidDomain([band.from, band.to])
+            ? 'an empty label'
+            : `ends that are not two finite numbers in order (from ${String(band.from)} to ${String(band.to)})`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
+    [() => props.referencePoints, index],
+    ([marks, { pointPosition }]) => {
+      marks.forEach((mark, position) => {
+        const known = pointPosition.has(mark.pointKey)
+        if (known && mark.label.trim() !== '') return
+        logGhostCode('GHOST121', {
+          prop: 'referencePoints',
+          position: String(position),
+          problem: known
+            ? 'an empty label'
+            : `the unknown point key "${mark.pointKey}"`,
+        })
+      })
+    },
+    { immediate: true },
+  )
+  watch(
     [referenceLines, () => props.yDomain],
     ([lines, domain]) => {
       if (!isValidDomain(domain)) return
@@ -772,6 +882,40 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             :y2="drawing.baselineY"
             stroke="currentColor"
           />
+          <template v-for="band in drawing.bands" :key="band.index">
+            <g data-part="reference-band" :data-reference-index="band.index">
+              <rect
+                :x="drawing.region.left"
+                :y="band.y"
+                :width="drawing.region.width"
+                :height="band.height"
+                fill="currentColor"
+                fill-opacity="0.08"
+              />
+              <!-- They show the band where a faint fill does not. -->
+              <line
+                v-for="end in band.ends"
+                :key="end"
+                :x1="drawing.region.left"
+                :x2="drawing.regionRight"
+                :y1="end"
+                :y2="end"
+                stroke="currentColor"
+                stroke-width="1"
+              />
+            </g>
+            <text
+              data-part="reference-band-label"
+              :data-reference-index="band.index"
+              :x="drawing.referenceLabelX"
+              :y="px(band.labelY)"
+              :text-anchor="drawing.labelAnchor"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ band.label }}
+            </text>
+          </template>
           <!-- Before every line, so no fill covers another series. -->
           <template v-for="entry in drawing.series" :key="entry.key">
             <path
@@ -809,6 +953,30 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               fill="currentColor"
             >
               {{ reference.label }}
+            </text>
+          </template>
+          <template v-for="(mark, markIndex) in drawing.marks" :key="markIndex">
+            <line
+              data-part="reference-point"
+              :data-reference-index="markIndex"
+              :x1="mark.x"
+              :x2="mark.x"
+              :y1="drawing.region.top"
+              :y2="drawing.regionBottom"
+              stroke="currentColor"
+              stroke-width="1"
+              stroke-dasharray="2 4"
+            />
+            <text
+              data-part="reference-point-label"
+              :data-reference-index="markIndex"
+              :x="px(mark.labelX)"
+              :y="px(mark.labelY)"
+              :text-anchor="mark.anchor"
+              dominant-baseline="middle"
+              fill="currentColor"
+            >
+              {{ mark.label }}
             </text>
           </template>
           <g
@@ -965,10 +1133,13 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
       <table v-if="tableShown" :id="tableId" data-part="table">
         <caption>
           {{
-            text.tableCaption(label) + (referenceText ? ' ' : '')
-          }}<span v-if="referenceText" data-part="caption-reference-lines">{{
-            referenceText
-          }}</span>
+            text.tableCaption(label)
+          }}<template v-for="entry in referenceTexts" :key="entry.part"
+            >{{ ' '
+            }}<span :data-part="`caption-reference-${entry.part}`">{{
+              entry.text
+            }}</span></template
+          >
         </caption>
         <thead>
           <tr>

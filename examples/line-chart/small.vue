@@ -158,12 +158,12 @@ const trends = [
   font-weight: 600;
 }
 
-/* A reference line is not a series, so it takes a neutral text color. */
-.line-chart-demo [data-part='reference-line'],
-.line-chart-demo [data-part='reference-label'] {
+/* Reference lines, bands and marked points are not series, so they take a
+ * neutral text color. */
+.line-chart-demo [data-reference-index] {
   color: var(--ghost-text-muted, GrayText);
 }
-.line-chart-demo [data-part='reference-label'] {
+.line-chart-demo text[data-reference-index] {
   font-size: 0.75rem;
 }
 
@@ -203,8 +203,7 @@ const trends = [
  * series apart. */
 @media (forced-colors: active) {
   .line-chart-demo [data-series-index],
-  .line-chart-demo [data-part='reference-line'],
-  .line-chart-demo [data-part='reference-label'] {
+  .line-chart-demo [data-reference-index] {
     color: CanvasText;
   }
   .line-chart-demo [data-part='tick'],
@@ -302,7 +301,7 @@ const trends = [
   font-weight: 600;
   text-align: start;
 }
-.line-chart-demo [data-part='caption-reference-lines'] {
+.line-chart-demo [data-part^='caption-reference-'] {
   display: block;
   font-weight: 400;
 }

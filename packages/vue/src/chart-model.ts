@@ -483,7 +483,13 @@ export function summaryText(
 
 /** English defaults that read the same in both charts. */
 export const sharedChartMessages: Readonly<
-  Omit<LineChartMessages, 'summary' | 'referenceLineSummary'>
+  Omit<
+    LineChartMessages,
+    | 'summary'
+    | 'referenceLineSummary'
+    | 'referenceBandSummary'
+    | 'referencePointSummary'
+  >
 > = {
   noData: 'No data',
   cellName: (observation, valueText) =>

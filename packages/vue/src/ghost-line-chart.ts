@@ -82,6 +82,46 @@ export interface LineChartReferenceLineText {
   readonly valueText: string
 }
 
+/**
+ * A band across the plot between two y values, such as a normal range. Like a
+ * reference line it is not data: it is drawn behind the series and named in
+ * the summary and the table caption only. Read by reference.
+ */
+export interface LineChartReferenceBand {
+  /** Lower end, in the units of the series values. Finite and below `to`. */
+  readonly from: number
+  /** Upper end. Finite. */
+  readonly to: number
+  /** Plain text, not empty. "Normal" */
+  readonly label: string
+}
+
+/** One reference band and its formatted ends. */
+export interface LineChartReferenceBandText {
+  readonly band: LineChartReferenceBand
+  /** `formatValue(band.from)`, called without an observation. */
+  readonly fromText: string
+  /** `formatValue(band.to)`, called without an observation. */
+  readonly toText: string
+}
+
+/**
+ * A vertical line at one point, such as an incident. Not data, as a reference
+ * line. Read by reference.
+ */
+export interface LineChartReferencePoint {
+  /** Key of the point in `points`. */
+  readonly pointKey: LineChartPointKey
+  /** Plain text, not empty. "Outage" */
+  readonly label: string
+}
+
+/** One reference point and the record it marks. */
+export interface LineChartReferencePointText {
+  readonly mark: LineChartReferencePoint
+  readonly point: LineChartPoint
+}
+
 /** Identifies one observation slot: a series at a point. */
 export interface LineChartPointRef {
   readonly seriesKey: LineChartSeriesKey
@@ -192,6 +232,19 @@ export interface LineChartMessages {
    * lines "Reference lines: Capacity at 8, Minimum at 2."
    */
   referenceLineSummary: (lines: readonly LineChartReferenceLineText[]) => string
+  /**
+   * Text for the reference bands, placed after the reference lines in the
+   * summary and the caption. "Reference band: Normal from 2 to 6."; with two
+   * bands "Reference bands: …, …."
+   */
+  referenceBandSummary: (bands: readonly LineChartReferenceBandText[]) => string
+  /**
+   * Text for the marked points, placed after the bands. "Marked point: Outage
+   * at Week 4."; with two marks "Marked points: …, …."
+   */
+  referencePointSummary: (
+    marks: readonly LineChartReferencePointText[],
+  ) => string
   /** First column header when `xLabel` is not set. "Point" */
   pointColumn: string
   /**
@@ -286,6 +339,19 @@ export interface GhostLineChartProps<
    * @default []
    */
   referenceLines?: readonly LineChartReferenceLine[]
+  /**
+   * Horizontal bands between two y values, such as a normal range. Drawn
+   * behind the reference lines and named in the same places. A fixed `yDomain`
+   * cuts a band to the part inside it.
+   * @default []
+   */
+  referenceBands?: readonly LineChartReferenceBand[]
+  /**
+   * Vertical lines at points, such as an incident, by point key. Drawn behind
+   * the series and named in the summary and the table caption only.
+   * @default []
+   */
+  referencePoints?: readonly LineChartReferencePoint[]
   /**
    * Text for cells, readout, table, y ticks and reference lines.
    * `observation` is `undefined` for ticks and reference lines. Defaults to
