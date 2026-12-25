@@ -961,6 +961,14 @@ GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12.
 
 Related: [./components/pin-input.md#api](./components/pin-input.md#api)
 
+## GHOST172
+
+**Warning:** GhostFieldset without a name
+
+GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.
+
+Related: [./components/fieldset.md#name-the-group](./components/fieldset.md#name-the-group)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190

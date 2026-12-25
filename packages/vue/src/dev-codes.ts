@@ -849,6 +849,13 @@ export const ghostCodes = {
       'GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.',
     relatedDocs: './components/pin-input.md#api',
   },
+  GHOST172: {
+    level: 'warn',
+    title: 'GhostFieldset without a name',
+    message:
+      'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
+    relatedDocs: './components/fieldset.md#name-the-group',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',

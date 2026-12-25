@@ -80,7 +80,8 @@
     "input-group",
     "tag",
     "password-input",
-    "pin-input"
+    "pin-input",
+    "fieldset"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",
@@ -426,7 +427,8 @@
     "ghost-input-group.css",
     "ghost-tag.css",
     "ghost-password-input.css",
-    "ghost-pin-input.css"
+    "ghost-pin-input.css",
+    "ghost-fieldset.css"
   ],
   "themesOptInCssRecipes": [
     "ghost-board.css",

@@ -75,6 +75,21 @@ label. The default `associate="reference"` sets `for` to the generated control i
 
 ## Group related fields
 
+Use [`GhostFieldset`](./fieldset.md) for fields that belong together, such as an
+address. It names the group, links the group's hint and error, and shows errors
+that belong to the whole group in a `GhostForm`.
+
+```vue
+<GhostFieldset name="billing">
+  <template #legend>Billing address</template>
+  <GhostField name="billing.city">…</GhostField>
+</GhostFieldset>
+```
+
+### Use a native fieldset
+
+A plain `<fieldset>` works too. You then link the messages yourself, as here:
+
 <GhostExample id="field/billing-address" />
 
 The **Billing address** legend names the native fieldset. Each input keeps its own label and hint. Open **Example settings** to disable the section or show a group or city error. **Save address** displays the entries from the native form. Disabling the fieldset preserves typed values and omits them from submission. An enabled control inside its first legend still participates.
