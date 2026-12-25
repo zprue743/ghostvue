@@ -1444,8 +1444,10 @@ approval of any implementation.
   that colors series or axis text another way sets them to `CanvasText`
   under forced colors, as the examples do. Every series then resolves to the
   same system color, so the markers and dashes carry the distinction there.
-  (Corrected 2026-12-24, pending maintainer approval: this said every series
-  resolves to the same system color whether or not a stylesheet colors it.
+  (Corrected 2026-12-24 in
+  [PR #1026](https://github.com/zprue743/ghostvue/pull/1026), approved that day
+  on behalf of @zprue743 under the maintainer's delegation for 0.8.0: this
+  said every series resolves to the same system color whether or not a stylesheet colors it.
   A Chromium check with `forcedColors: 'active'` showed that series and tick
   colors set by a stylesheet are kept.) In print, strokes and
   markers are foreground and print without background graphics. Only the focus
