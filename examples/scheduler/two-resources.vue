@@ -139,6 +139,18 @@ async function requestReschedule(
   grid-template-columns: minmax(0, 1fr);
 }
 
+/*
+ * Taller hours, so a two-hour session in a quarter of the column shows its
+ * overlap text whole, and no height limit, so the day does not scroll.
+ */
+.two-resources [data-ghost-scheduler] {
+  --ghost-scheduler-hour-size: 4.5rem;
+}
+
+.two-resources [data-part='timeline'] {
+  max-block-size: none;
+}
+
 .two-resources__toolbar {
   display: flex;
 }
