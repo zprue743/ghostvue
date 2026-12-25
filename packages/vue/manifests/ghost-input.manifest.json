@@ -97,6 +97,26 @@
       "description": "Moves focus to the native input when it is mounted and not disabled."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "input"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

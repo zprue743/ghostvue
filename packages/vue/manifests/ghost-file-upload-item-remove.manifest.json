@@ -41,6 +41,26 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostFileUploadItem"
+        ],
+        "required": true,
+        "description": "The file this part belongs to."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

@@ -103,6 +103,26 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "span"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTreeItem"
+        ],
+        "required": true,
+        "description": "The item this part belongs to."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

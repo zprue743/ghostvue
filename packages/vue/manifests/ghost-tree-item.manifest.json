@@ -114,6 +114,26 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "li"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTree"
+        ],
+        "required": true,
+        "description": "Expanded and selected items, and arrow keys."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

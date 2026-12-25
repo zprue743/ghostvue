@@ -2,9 +2,13 @@
  * Checks that need more than one manifest, or a manifest and its source.
  *
  * The schema validates one document at a time, so `pnpm manifests` runs these
- * after it: relationships, additive field versions, slot bindings, and props a
- * themed wrapper changes.
+ * after it: relationships, additive field versions, slot bindings, props a
+ * themed wrapper changes, and behavior records.
  */
+import {
+  loadBehaviorSources,
+  validateBehaviorRecords,
+} from './component-manifest-behavior.js'
 import {
   loadSpecFamilies,
   validateAdditiveFields,
@@ -27,11 +31,12 @@ import { readPublicValueExportNames } from './component-registries.js'
  * @returns {Promise<string[]>}
  */
 export async function validateRepositoryContracts(repositoryRoot, entries) {
-  const [families, exported, examples, wrappers] = await Promise.all([
+  const [families, exported, examples, wrappers, behavior] = await Promise.all([
     loadSpecFamilies(repositoryRoot),
     readPublicValueExportNames(repositoryRoot),
     readExampleSources(repositoryRoot),
     readThemedWrappers(repositoryRoot),
+    loadBehaviorSources(repositoryRoot),
   ])
   return [
     ...validateManifestRelations(entries, { families, exported }),
@@ -39,5 +44,6 @@ export async function validateRepositoryContracts(repositoryRoot, entries) {
     ...validateSlotBindings(entries),
     ...validateSlotUsages(entries, examples),
     ...validateWrapperProps(entries, wrappers),
+    ...validateBehaviorRecords(entries, behavior),
   ]
 }

@@ -29,6 +29,26 @@
       "description": "`null` while the list is empty (the list is not rendered)."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "ul"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostFileUpload"
+        ],
+        "required": true,
+        "description": "Selected files and limits."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

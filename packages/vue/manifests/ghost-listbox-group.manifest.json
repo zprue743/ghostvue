@@ -38,6 +38,29 @@
       "description": "Exposed property `element`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostListbox"
+        ],
+        "required": true,
+        "description": "Options, selection and the active option."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST032",
+    "GHOST033"
+  ],
   "styling": {
     "parts": [
       {

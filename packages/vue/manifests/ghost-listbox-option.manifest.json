@@ -94,6 +94,26 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostListbox"
+        ],
+        "required": true,
+        "description": "Options, selection and the active option."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

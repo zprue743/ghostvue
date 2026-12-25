@@ -71,6 +71,33 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDropdownMenu"
+        ],
+        "required": true,
+        "description": "Open state and the trigger."
+      },
+      {
+        "names": [
+          "GhostDropdownMenuRadioGroup"
+        ],
+        "required": true,
+        "description": "The selected value."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

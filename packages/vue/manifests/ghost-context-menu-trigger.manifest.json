@@ -81,6 +81,26 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "span"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostContextMenu"
+        ],
+        "required": true,
+        "description": "Open state and pointer position."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

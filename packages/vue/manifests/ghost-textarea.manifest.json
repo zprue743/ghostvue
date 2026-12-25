@@ -120,6 +120,27 @@
       "description": "Focuses the native textarea when it is mounted and enabled. No-op before mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "textarea"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST029"
+  ],
   "styling": {
     "parts": [
       {

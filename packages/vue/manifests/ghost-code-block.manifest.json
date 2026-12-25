@@ -158,6 +158,22 @@
       "description": "Root element; `null` before mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST035",
+    "GHOST036"
+  ],
   "styling": {
     "parts": [
       {

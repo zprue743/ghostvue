@@ -29,6 +29,18 @@
       "description": "The native `tr` after mount, or null before mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "tr"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

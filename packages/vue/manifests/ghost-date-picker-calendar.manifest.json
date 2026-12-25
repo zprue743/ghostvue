@@ -22,6 +22,25 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDatePicker"
+        ],
+        "required": true,
+        "description": "Date value, open state and limits."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [],
     "states": [],

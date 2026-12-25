@@ -71,6 +71,28 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCommandPalette"
+        ],
+        "required": true,
+        "description": "Open state, search text and the active item."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST012"
+  ],
   "styling": {
     "parts": [
       {

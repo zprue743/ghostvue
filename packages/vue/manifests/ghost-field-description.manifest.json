@@ -50,6 +50,26 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "p"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostField"
+        ],
+        "required": true,
+        "description": "Ids, description and invalid state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

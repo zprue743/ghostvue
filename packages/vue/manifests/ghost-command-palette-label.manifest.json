@@ -50,6 +50,33 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCommandPalette"
+        ],
+        "required": true,
+        "description": "Open state, search text and the active item."
+      },
+      {
+        "names": [
+          "GhostCommandPaletteGroup"
+        ],
+        "required": false,
+        "description": "The group this label names."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

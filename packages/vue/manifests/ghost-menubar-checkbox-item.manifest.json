@@ -93,6 +93,28 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostMenubarMenu"
+        ],
+        "required": false,
+        "description": "Closes the menu after a choice."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

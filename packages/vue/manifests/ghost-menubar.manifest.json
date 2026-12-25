@@ -57,6 +57,18 @@
       "description": "Rendered DOM element, or `null` before mount."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

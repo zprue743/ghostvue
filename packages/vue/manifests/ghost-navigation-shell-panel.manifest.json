@@ -84,6 +84,28 @@
       "description": "Focuses the nav element."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "nav"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostNavigationShell"
+        ],
+        "required": true,
+        "description": "Width and open state."
+      }
+    ],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {

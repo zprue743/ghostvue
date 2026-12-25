@@ -61,6 +61,26 @@
       "description": "Focuses the rendered host element; accepts native `FocusOptions`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "h2"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCalendar"
+        ],
+        "required": true,
+        "description": "Visible month, selection and focused date."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

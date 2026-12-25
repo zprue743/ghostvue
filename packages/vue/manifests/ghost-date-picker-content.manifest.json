@@ -114,6 +114,28 @@
       "description": "Focuses the dialog surface."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDatePicker"
+        ],
+        "required": true,
+        "description": "Date value, open state and limits."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {

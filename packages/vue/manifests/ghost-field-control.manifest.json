@@ -51,6 +51,25 @@
       "description": "Always `null`: the bridge renders no element of its own."
     }
   ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostField"
+        ],
+        "required": true,
+        "description": "Ids, description and invalid state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [],
     "states": [],

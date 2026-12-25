@@ -163,6 +163,33 @@
       "description": "Focuses the trigger."
     }
   ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "exceptions": [
+      {
+        "when": "multiple",
+        "emptySubmission": "omitted"
+      }
+    ],
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST019",
+    "GHOST124"
+  ],
   "styling": {
     "parts": [
       {

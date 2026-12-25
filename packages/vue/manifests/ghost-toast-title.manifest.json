@@ -29,6 +29,26 @@
       "description": "The rendered element, or `null` before mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostToast"
+        ],
+        "required": true,
+        "description": "The message this part belongs to."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

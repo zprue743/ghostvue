@@ -76,6 +76,26 @@
       "description": "Region host after mount."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostToastProvider"
+        ],
+        "required": true,
+        "description": "The list of messages."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

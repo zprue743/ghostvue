@@ -56,6 +56,27 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostMenubar"
+        ],
+        "required": true,
+        "description": "The menus and arrow keys between them."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [],
     "states": [],

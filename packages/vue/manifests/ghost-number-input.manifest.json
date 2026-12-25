@@ -153,6 +153,27 @@
       "description": "Steps the value up once, clamped to `max`. Does nothing while disabled or read-only."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "span",
+    "attributesPart": "input"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-string",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

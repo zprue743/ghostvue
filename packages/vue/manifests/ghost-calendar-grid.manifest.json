@@ -103,6 +103,26 @@
       "description": "Focuses the roving date (the grid's tab stop), or the grid itself before a cell renders."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCalendar"
+        ],
+        "required": true,
+        "description": "Visible month, selection and focused date."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

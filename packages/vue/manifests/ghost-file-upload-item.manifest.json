@@ -37,6 +37,26 @@
       "description": "Exposed property `element`."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "li"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostFileUpload"
+        ],
+        "required": true,
+        "description": "Selected files and limits."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

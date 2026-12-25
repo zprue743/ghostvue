@@ -49,6 +49,33 @@
       "description": "Toast root after mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostToastProvider"
+        ],
+        "required": true,
+        "description": "The list of messages."
+      },
+      {
+        "names": [
+          "GhostToastViewport"
+        ],
+        "required": false,
+        "description": "Pause, focus return and message order."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

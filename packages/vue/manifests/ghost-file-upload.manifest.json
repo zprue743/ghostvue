@@ -219,6 +219,34 @@
       "description": "Opens the native picker; call inside a user gesture."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "hidden-input",
+    "externalOwner": true,
+    "emptySubmission": "empty-file",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostField"
+        ],
+        "required": false,
+        "description": "Ids, description and invalid state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

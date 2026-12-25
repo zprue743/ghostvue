@@ -402,6 +402,42 @@
       "description": "Scrolls a row of the windowed set into view and mounts it. Returns\n`false` without scrolling when the id is not in the set."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "table"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDataTable"
+        ],
+        "required": true,
+        "description": "Rows, columns and table state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST057",
+    "GHOST058",
+    "GHOST059",
+    "GHOST060",
+    "GHOST061",
+    "GHOST062",
+    "GHOST063",
+    "GHOST064",
+    "GHOST065",
+    "GHOST066",
+    "GHOST067",
+    "GHOST068",
+    "GHOST069",
+    "GHOST070",
+    "GHOST071"
+  ],
   "styling": {
     "parts": [
       {

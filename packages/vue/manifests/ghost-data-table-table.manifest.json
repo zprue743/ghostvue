@@ -109,6 +109,26 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "table"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDataTable"
+        ],
+        "required": true,
+        "description": "Rows, columns and table state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

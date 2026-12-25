@@ -89,6 +89,21 @@
       "description": "Scrolls the root to its maximum `scrollTop`. With `stickToBottom`\neffective, it first sets `stuck` to `true` so following resumes. No-op\nbefore mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST028"
+  ],
   "styling": {
     "parts": [
       {

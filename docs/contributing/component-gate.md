@@ -29,7 +29,9 @@ predecessor. Do not start markup to stand in for an unresolved design.
    file exists, run `pnpm manifests:write` so props, emits, slots, and
    exposed types are derived from source; keep descriptions, the short
    catalog `summary`, accessibility, styling hooks, and examples as prose in
-   that file. `pnpm manifests` is
+   that file, and record its
+   [behavior](../architecture/component-manifest.md#behavior): `host`, `form`,
+   `setup` and `warnings`. `pnpm manifests` is
    part of `pnpm verify`. Do not invent a parallel shape. The docs page's
    props, events, and slots tables are generated from the manifest: run
    `pnpm docs:api:write` after it changes (`pnpm docs:api` checks them).

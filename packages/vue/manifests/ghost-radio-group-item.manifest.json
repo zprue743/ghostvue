@@ -50,6 +50,32 @@
       "description": "Focuses the radio input without checking it."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "input"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostRadioGroup"
+        ],
+        "required": true,
+        "description": "Selected value, name and disabled state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

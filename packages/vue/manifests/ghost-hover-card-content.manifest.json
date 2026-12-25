@@ -111,6 +111,28 @@
       "description": "Focuses the rendered card element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostHoverCard"
+        ],
+        "required": true,
+        "description": "Open state and delays."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {

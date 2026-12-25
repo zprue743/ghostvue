@@ -148,6 +148,25 @@
       "description": "Moves the tab stop and DOM focus to the option with `value` and scrolls\nit into view (`block: 'nearest'`) unless `options.preventScroll` is set.\nReturns `false` when that option is not mounted or is disabled. Never\nchanges the selection."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST030",
+    "GHOST031",
+    "GHOST034",
+    "GHOST037",
+    "GHOST038"
+  ],
   "styling": {
     "parts": [
       {

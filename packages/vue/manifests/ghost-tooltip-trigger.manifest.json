@@ -72,6 +72,26 @@
       "description": "Focuses the rendered trigger element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTooltip"
+        ],
+        "required": true,
+        "description": "Open state and delays."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

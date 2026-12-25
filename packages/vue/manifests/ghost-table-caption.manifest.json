@@ -29,6 +29,26 @@
       "description": "The native `caption` after mount, or null before mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "caption"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTable"
+        ],
+        "required": false,
+        "description": "The caption id, which names the scroll region."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

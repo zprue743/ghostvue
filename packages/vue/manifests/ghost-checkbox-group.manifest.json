@@ -102,6 +102,28 @@
       "description": "Focuses the first enabled checked member in DOM order, else the first enabled member."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "fieldset"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": false,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST015",
+    "GHOST018"
+  ],
   "styling": {
     "parts": [
       {

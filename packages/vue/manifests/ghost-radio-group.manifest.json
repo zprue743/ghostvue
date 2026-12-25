@@ -113,6 +113,26 @@
       "description": "Focuses the checked enabled radio, else the first enabled radio; accepts native `FocusOptions`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "fieldset"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": false,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

@@ -73,6 +73,37 @@
       "description": "Focuses the native checkbox when it is mounted and enabled. No-op before mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "input"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCheckboxGroup"
+        ],
+        "required": false,
+        "description": "Selected values, name and disabled state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST015",
+    "GHOST016",
+    "GHOST017"
+  ],
   "styling": {
     "parts": [
       {

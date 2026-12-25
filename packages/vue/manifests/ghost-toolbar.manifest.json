@@ -80,6 +80,18 @@
       "description": "Focuses the current roving Tab stop, else the first enabled item; the root itself is never focused."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

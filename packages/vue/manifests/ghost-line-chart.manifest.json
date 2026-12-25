@@ -217,6 +217,27 @@
       "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST112",
+    "GHOST113",
+    "GHOST114",
+    "GHOST115",
+    "GHOST116",
+    "GHOST117",
+    "GHOST118"
+  ],
   "styling": {
     "parts": [
       {

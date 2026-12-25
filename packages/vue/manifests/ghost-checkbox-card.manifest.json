@@ -69,6 +69,37 @@
       "description": "The inner checkbox input after mount, or `null` before mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "label",
+    "attributesPart": "root"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": false,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCheckboxGroup"
+        ],
+        "required": true,
+        "description": "Selected values, name and disabled state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST015",
+    "GHOST016",
+    "GHOST017"
+  ],
   "styling": {
     "parts": [
       {

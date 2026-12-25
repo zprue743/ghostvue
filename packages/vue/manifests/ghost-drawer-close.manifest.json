@@ -65,6 +65,26 @@
       "description": "Focuses the resolved close element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDrawer"
+        ],
+        "required": true,
+        "description": "Open state, side and the accessible name."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

@@ -65,6 +65,26 @@
       "description": "Focuses the segment without selecting it."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSegmentedControl"
+        ],
+        "required": true,
+        "description": "The selected value and item order."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

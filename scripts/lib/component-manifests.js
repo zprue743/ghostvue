@@ -23,6 +23,7 @@ import ts from 'typescript'
 import { parse as parseSfc } from 'vue/compiler-sfc'
 import { createChecker } from 'vue-component-meta'
 
+import { BEHAVIOR_FIELDS } from './component-manifest-behavior.js'
 import {
   deriveRelations,
   loadSpecFamilies,
@@ -52,9 +53,6 @@ const SLOT_PROP_NAME = /^[A-Za-z][A-Za-z0-9]*$/
 const SLOT_NAME = /^(default|[a-z][A-Za-z0-9]*)$/
 const EXPOSED_NAME = /^[a-z][A-Za-z0-9]*$/
 const UPDATE_EVENT = /^update:([a-z][A-Za-z0-9]*)$/
-
-/** Handwritten 1.3.0 records of how the component behaves at run time. */
-const BEHAVIOR_FIELDS = ['host', 'form', 'setup', 'warnings']
 
 const STUB_ACCESSIBILITY = {
   role: 'generic',

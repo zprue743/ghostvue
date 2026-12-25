@@ -186,6 +186,27 @@
       "description": "Opens Move to… for the card, as its button does, so an app menu or\nshortcut can start a move. `initial` preselects a destination column and\noptionally a placement; it is validated like a suggestion and still\nneeds confirmation. `false` when the card is not shown, is not movable,\n`requestMove` is not bound, or a dialog is already open."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "region"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST051",
+    "GHOST052",
+    "GHOST053",
+    "GHOST054",
+    "GHOST055",
+    "GHOST056",
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {

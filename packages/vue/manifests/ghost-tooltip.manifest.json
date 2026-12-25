@@ -83,6 +83,29 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTooltipProvider"
+        ],
+        "required": false,
+        "description": "Delays shared by several tooltips."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST124",
+    "GHOST160"
+  ],
   "styling": {
     "parts": [],
     "states": [],

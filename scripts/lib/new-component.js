@@ -130,6 +130,15 @@ function manifest(
         description: 'Root element after mount; null before mount.',
       },
     ],
+    // A themed wrapper inherits these from the headless manifest.
+    ...(packageName === '@ghostvue/vue'
+      ? {
+          host: { kind: 'native', element: 'div' },
+          form: { control: 'none' },
+          setup: { providers: [], portal: 'never' },
+          warnings: [],
+        }
+      : {}),
     styling: {
       parts: [{ name: 'root', description: 'Neutral content container.' }],
       states: [],

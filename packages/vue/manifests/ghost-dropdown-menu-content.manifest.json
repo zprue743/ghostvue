@@ -105,6 +105,28 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDropdownMenu"
+        ],
+        "required": true,
+        "description": "Open state and the trigger."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {

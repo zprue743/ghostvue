@@ -38,6 +38,26 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostAccordion"
+        ],
+        "required": true,
+        "description": "Which items are open, and arrow keys between triggers."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

@@ -100,6 +100,28 @@
       "description": "Root grouping element after mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostForm"
+        ],
+        "required": false,
+        "description": "Submit state and errors by field name."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST125"
+  ],
   "styling": {
     "parts": [
       {

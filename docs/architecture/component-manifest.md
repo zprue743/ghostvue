@@ -202,6 +202,66 @@ and on the slots type. `pnpm manifests` also compares every slot that a
 runnable example destructures with the manifest, and fails when the manifest
 lacks the binding.
 
+## Behavior
+
+Since schemaVersion `1.3.0`, four fields say how a component behaves in a page.
+Every `@ghostvue/vue` manifest has them. They are written by hand, like
+`accessibility`, and kept when the file is regenerated.
+
+| Field      | Holds                                                                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `host`     | Whether the root is `native`, `polymorphic`, `dynamic` or `renderless`, its element, and the part that gets attributes                     |
+| `form`     | How the control submits, whether an outside form can own it, what an empty value submits, and what a reset does with and without `v-model` |
+| `setup`    | Provider components, and when the component renders in a portal                                                                            |
+| `warnings` | The `GHOST…` development warnings the component can report                                                                                 |
+
+A themed manifest inherits all four from the headless manifest unless it
+records its own. `GhostDataTable` records its own `host`: the headless root
+renders no element and the themed one renders a `div`.
+
+**Host.** `element` is the root element of a native host, and the default one
+of a polymorphic host. A tool that sees `as` bound to an expression must treat
+the host as unknown. `dynamic` and `renderless` have no `element`, so a tool
+has nothing to assume. A component without a single root, such as
+`GhostSwitch` with its hidden input, records the element that native
+attributes land on. The `ghost-themed-scope` element around a themed component
+is not its host.
+
+**Form.** `control: "none"` states that nothing is submitted, and then no
+other field is allowed. Otherwise `externalOwner`, `emptySubmission` and
+`reset` are required. `reset` has two values, because controls differ: with
+`v-model`, `GhostInput` asks for its default value and `GhostDatePicker` keeps
+the current one. `exceptions` holds a prop that changes the empty value, such
+as `multiple` on `GhostSelect`. An item or card records what it submits through
+its group.
+
+**Setup.** Each provider entry is one role, and any one of its `names` fills
+it: `GhostSubmenu` needs one of four menu content components. A role that is
+not `required` only adds behavior: `GhostTooltip` takes shared delays from a
+`GhostTooltipProvider`. `portal` is `never`, `opt-in`, `default` or
+`conditional`; the last is for a component such as `GhostNavigationShellPanel`,
+which uses a portal only when narrow.
+
+**Warnings.** The list has the codes that the component, or a composable or
+helper it uses, can report about how a consumer uses it. A code that only an
+internal part could report, for example the dialog inside `GhostBoard`, is left
+out.
+
+These checks compare the records with the component:
+
+| Records           | Check and CI job                                                                                         | Fails when                                                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All four          | `pnpm manifests`, `verify-static`                                                                        | a headless manifest lacks one of them                                                                                                                                                               |
+| `host`            | `tests/integration/component-manifest-hosts.test.ts` renders every example, `verify-unit`                | the rendered element differs, a native attribute lands on another part than recorded, or a component is never rendered                                                                              |
+| `form`            | `tests/e2e/manifest-forms.spec.ts`, `browser`, one case for each component whose `control` is not `none` | submitted data for an empty value or an outside form, or a reset with and without `v-model`, differs                                                                                                |
+| `setup.providers` | The host test mounts each component alone; `pnpm manifests` checks the names                             | a component mounts without a provider recorded as required, throws for one that is not recorded, or a name is not a public component                                                                |
+| `setup.portal`    | `pnpm manifests`                                                                                         | the record is `never` and a module it imports has `GhostPortal`, or the other way around                                                                                                            |
+| `warnings`        | `pnpm manifests`                                                                                         | a code is not in the public list; no module that the component imports, directly or through another module of the package, uses the code; the component's own file uses a code that is not recorded |
+
+A component that starts to submit a value needs a case in
+`apps/playground/src/manifest-form-cases.ts`. A part that no example renders
+needs a mount in the host test.
+
 ## Status
 
 `status` is the component's stability level. The
@@ -394,44 +454,10 @@ attw on the packed tarballs, which include `dist/manifest.json`.
 independently reviewed in
 [#1107](https://github.com/zprue743/ghostvue/pull/1107).
 
-The schemas have every field below. The [family](#family-and-relationships)
-and [slot](#slots-and-type-parameters) fields are in use. The other fields
-are not recorded yet: a manifest without `host`, `form`, `setup` or `warnings`,
-or a collection without the new fields, says nothing about them.
-
-### Host, form, setup and warnings {#proposed-fields}
-
-| Field      | Holds                                                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `host`     | Whether the root is `native`, `polymorphic`, `dynamic` or `renderless`, its element, and the part that gets attributes                     |
-| `form`     | How the control submits, whether an outside form can own it, what an empty value submits, and what a reset does with and without `v-model` |
-| `setup`    | Provider components, and when the component renders in a portal                                                                            |
-| `warnings` | The `GHOST…` development warnings the component can report                                                                                 |
-
-Example records are in `tests/fixtures/component-manifests/valid/`. A themed
-manifest inherits all four from the headless manifest unless it records its
-own.
-
-**Host.** `element` is the root element of a native host, and the default one
-of a polymorphic host. A tool that sees `as` bound to an expression must treat
-the host as unknown. `dynamic` and `renderless` have no `element`, so a tool
-has nothing to assume. Without `host`, nothing is known.
-
-**Form.** `control: "none"` states that nothing is submitted, and then no
-other field is allowed. Otherwise `externalOwner`, `emptySubmission` and
-`reset` are required. `reset` has two values, because controls differ: with
-`v-model`, `GhostInput` asks for its default value and `GhostDatePicker` keeps
-the current one. `exceptions` holds a prop that changes the empty value, such
-as `multiple` on `GhostSelect`.
-
-**Setup.** Each provider entry is one role, and any one of its `names` fills
-it: `GhostSubmenu` needs one of four menu content components. `portal` is
-`never`, `opt-in`, `default` or `conditional`; the last is for a component such
-as `GhostNavigationShellPanel`, which uses a portal only when narrow.
-
-**Who writes them.** These four are written by hand, like `accessibility`, and
-kept when the file is regenerated. Tests compare them with the running
-component.
+The schemas have every field below. The [family](#family-and-relationships),
+[slot](#slots-and-type-parameters) and [behavior](#behavior) fields of a
+manifest are in use. The collection fields are not recorded yet, and a
+collection without them says nothing about them.
 
 ### New collection fields {#proposed-collection}
 
@@ -484,18 +510,16 @@ in load order, and `requires` lists the files one recipe needs, in order.
 | Unknown keys are errors                                                         | `invalid/unknown-key.json`                                 |
 | Collection records use real specifiers, known scopes and complete signatures    | `collection/invalid/`                                      |
 
-A schema cannot compare two files or run a component. The families and slot
-sections above list what `pnpm manifests` compares. The tasks that add the
-other fields bring these checks. Each case is a fixture that is seen to fail:
+A schema cannot compare two files or run a component. The families, slots and
+behavior sections above list the checks for those fields. The tasks that add
+the other fields bring these checks. Each case is a fixture that is seen to
+fail:
 
-| Task                       | Check and CI job                                                                                     | Must fail when                                                                                                                                                                                                                                  |
-| -------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Host                       | Mounted test, `verify-unit`                                                                          | the rendered root differs from `element`, or a native attribute lands on another part than recorded                                                                                                                                             |
-| Form                       | Browser test, `browser`, one case for each component whose `control` is not `none`                   | submitted data for an empty value or an outside form, or a reset with and without `v-model`, differs from `form`                                                                                                                                |
-| Warnings                   | `pnpm manifests`, `verify-static`                                                                    | a code is not in the public list; no module that the component imports, directly or through another module of the package, uses the code; the component's own file uses a code that is not recorded                                             |
-| Stylesheets and setup      | `pnpm published-exports` for the collection, `verify-build`; mounted test for `setup`, `verify-unit` | the order puts calendar after date picker, drawer after navigation shell, table after data grid or field after scheduler; the link condition is lost; a stylesheet is not published; a component mounts without a provider recorded as required |
-| Composables and exports    | `pnpm published-exports`, `verify-build`                                                             | a public composable or component is missing; a private helper is listed; a signature or member differs from the type declarations                                                                                                               |
-| Native attribute lint rule | ESLint plugin tests, `verify-unit`                                                                   | a dynamic or bound `as` host is reported as a known element                                                                                                                                                                                     |
+| Task                       | Check and CI job                                            | Must fail when                                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stylesheets                | `pnpm published-exports` for the collection, `verify-build` | the order puts calendar after date picker, drawer after navigation shell, table after data grid or field after scheduler; the link condition is lost; a stylesheet is not published |
+| Composables and exports    | `pnpm published-exports`, `verify-build`                    | a public composable or component is missing; a private helper is listed; a signature or member differs from the type declarations                                                   |
+| Native attribute lint rule | ESLint plugin tests, `verify-unit`                          | a dynamic or bound `as` host is reported as a known element                                                                                                                         |
 
 ### Left out {#proposed-left-out}
 

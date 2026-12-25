@@ -49,6 +49,30 @@
     }
   ],
   "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDropdownMenuContent",
+          "GhostContextMenuContent",
+          "GhostMenubarContent",
+          "GhostSubmenuContent"
+        ],
+        "required": true,
+        "description": "The menu this submenu opens from."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [],
     "states": [],

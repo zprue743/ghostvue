@@ -78,6 +78,24 @@
       "description": "Moves real DOM focus to the cell with these IDs in navigation mode and\nmakes it the `Tab` stop. Discards an open draft without emitting and\nnever opens the editor. Returns `false` when the cell does not exist."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "table"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST020",
+    "GHOST021",
+    "GHOST022",
+    "GHOST023",
+    "GHOST024"
+  ],
   "styling": {
     "parts": [
       {

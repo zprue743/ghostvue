@@ -50,6 +50,26 @@
       "description": "Calls `focus()` on the tab list element itself. The list has no `tabindex`, so this moves focus only when the consumer makes the host focusable; to focus the selected tab, use the `GhostTabsTrigger` ref."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTabs"
+        ],
+        "required": true,
+        "description": "The selected tab and orientation."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

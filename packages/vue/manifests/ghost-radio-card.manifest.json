@@ -72,6 +72,33 @@
       "description": "The inner radio input after mount, or `null` before mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "label",
+    "attributesPart": "item"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostRadioGroup"
+        ],
+        "required": true,
+        "description": "Selected value, name and disabled state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

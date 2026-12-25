@@ -197,6 +197,20 @@
       "description": "Focuses the current roving tab stop item, if any."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "ul"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001"
+  ],
   "styling": {
     "parts": [
       {

@@ -309,7 +309,7 @@
       "properties": {
         "control": {
           "type": "string",
-          "description": "native: the root is a form control. hidden-input: the component renders hidden inputs that submit its value. none: nothing is submitted.",
+          "description": "native: a visible native control submits, such as the root of an input or the items of a radio group. hidden-input: the component renders hidden inputs that submit its value. none: nothing is submitted.",
           "enum": ["native", "hidden-input", "none"]
         },
         "externalOwner": {

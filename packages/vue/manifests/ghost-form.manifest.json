@@ -296,6 +296,18 @@
       "description": "Marks `path` revealed, runs schema validation, updates only revealed\npaths, and resolves with `path`'s resulting issues."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "form"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

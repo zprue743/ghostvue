@@ -47,6 +47,26 @@
       "description": "Focuses the button."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostToast"
+        ],
+        "required": true,
+        "description": "The message this part belongs to."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

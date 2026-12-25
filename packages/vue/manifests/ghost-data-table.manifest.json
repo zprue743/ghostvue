@@ -662,6 +662,20 @@
       "description": "Cycles the sort of one column, like its sort button. With `enableMultiSort` and `multi` set to `true`, adds the column as a secondary sort, flips it, or removes it."
     }
   ],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST044"
+  ],
   "styling": {
     "parts": [],
     "states": [],

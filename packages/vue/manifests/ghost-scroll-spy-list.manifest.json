@@ -38,6 +38,26 @@
       "description": "Exposed property `element`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "ol"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostScrollSpy"
+        ],
+        "required": true,
+        "description": "The active section."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {
