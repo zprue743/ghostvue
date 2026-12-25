@@ -80,18 +80,25 @@ test('TagsInput commits a delimiter that an on-screen keyboard types @cross-brow
   const entry = page.getByRole('textbox', { name: 'Skills' })
   await entry.focus()
 
-  // `insertText` sends input events without key events, like Android keyboards.
-  await page.keyboard.insertText('Nuxt')
+  // Android keyboards send an `insertText` input event without a usable key.
+  // Playwright's `keyboard.insertText` does that too, except in Firefox, where
+  // it runs an IME composition, which must not add tags.
+  const type = (text: string) =>
+    page.evaluate((value) => {
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the only way to get this input event in every engine.
+      document.execCommand('insertText', false, value)
+    }, text)
+  await type('Nuxt')
   await expect(entry).toHaveValue('Nuxt')
-  await page.keyboard.insertText(',')
+  await type(',')
   await expect(
     page.getByRole('button', { name: 'Remove Nuxt', exact: true }),
   ).toBeVisible()
   await expect(entry).toHaveValue('')
   await expect(entry).toBeFocused()
 
-  await page.keyboard.insertText('Vue')
-  await page.keyboard.insertText(',')
+  await type('Vue')
+  await type(',')
   await expect(entry).toHaveValue('Vue')
   await expect(page.getByRole('status')).toHaveText('Vue already exists.')
 })
