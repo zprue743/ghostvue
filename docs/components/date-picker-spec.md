@@ -781,12 +781,11 @@ sets `maxValue` to today and `minValue` to 120 years earlier.
 ### Not now {#date-picker-not-now}
 
 - **Segments for day, month and year.** They stay a non-goal. The date picker
-  and the proposed [time picker](/specs/time-picker) and
+  and the approved [time picker](/specs/time-picker) and
   [date-time picker](/specs/date-time-picker) are text fields: one Tab stop
   each, with paste and a phone keyboard. Segments need three stops for each
   date, six for a range, and their own rules for paste, deletion and screen
-  readers. If the open question in the time picker contract is answered with
-  segments, all three are reviewed together.
+  readers. A later change to segments would cover all three together.
 - **Two months in the dialog.** Seven 44 px columns already fill a 320 px phone.
   A wide page can use the
   [two-calendar recipe](/specs/calendar#calendar-two-months) without a dialog.

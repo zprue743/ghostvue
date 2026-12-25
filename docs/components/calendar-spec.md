@@ -588,7 +588,7 @@ and `ref` would unwrap the class and lose its type.
 
 `selectionMode` stays the only name for the mode. `multiple` and `type` are not
 added as aliases, by the
-[proposed shared conventions](../standards/public-api.md#convention-selection).
+[shared conventions](../standards/public-api.md#convention-selection).
 
 ### Month and year choice {#calendar-month-year}
 
@@ -737,12 +737,16 @@ VoiceOver in Safari and on iOS.
 - `InstanceType<typeof GhostCalendar>` stops resolving for the headless export,
   as it did for `GhostSlider`. `GhostCalendarExposed` replaces it. The Changeset
   says so.
-- The two selects take their names from `aria-label`, like the family's buttons,
-  and not from a `messages` prop as the proposed conventions ask of new
-  components. Review when the calendar gets `messages`.
+- The two selects take their names from `aria-label`, like the family's buttons.
+  This is an exception to the
+  [messages convention](../standards/public-api.md#convention-messages), which
+  asks for one `messages` prop: the calendar has none yet, and two of its parts
+  alone would work differently from the rest. Review when it gets one.
 
 ### Choices this approval settles
 
 1. Native selects for month and year.
 2. Two months and week numbers stay out of the component.
 3. Multiple dates exist in the calendar only.
+4. The selects are named with `aria-label`, as an exception to the messages
+   convention.

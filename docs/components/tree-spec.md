@@ -451,7 +451,7 @@ keeps its wide types.
 
 `selectionMode` stays the only name for the mode. `multiple` and `type` are not
 added as aliases: by the
-[proposed shared conventions](../standards/public-api.md#convention-selection),
+[shared conventions](../standards/public-api.md#convention-selection),
 a collection uses `selectionMode`.
 
 ### Checkbox rows {#tree-checkbox-rows}
@@ -536,7 +536,7 @@ Each becomes a runnable example with a browser test. None adds an export.
 
 - **A tree from an `items` prop.** It would be a second way to write every tree.
   A recursive component of about fifteen lines does it, and
-  [`GhostTreeSelect`](/specs/tree-select) proposes `items` where a field needs
+  [`GhostTreeSelect`](/specs/tree-select) takes `items` where a field needs
   the data.
 - **Dragging rows.** Drop targets between and inside rows, branches that open
   while hovering, scrolling at the edges and refusal need the shared drag
