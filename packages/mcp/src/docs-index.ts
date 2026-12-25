@@ -157,32 +157,49 @@ function componentNames({ section, title, link }: DocsPage): string[][] {
 }
 
 /**
- * Terms for the components a query names: each name term plus the words of
- * the name. Whole-word matching alone cannot find them, because `DataTable`
- * is not a word of a page titled `Data table`. At each word the longest name
- * wins, so `data table` does not also name `Table`.
+ * Name terms of the components a query names. Whole-word matching alone
+ * cannot find them, because `DataTable` is not a word of a page titled
+ * `Data table`. At each word the longest name wins, so `data table` does not
+ * also name `Table`.
  */
-function namedComponentTerms(index: DocsIndex, query: string): string[] {
+function namedComponents(index: DocsIndex, query: string): string[] {
   const words = extractWords(query)
   // One extra word allows for a separate `ghost`, as in `ghost-data-table`.
   const longestName =
     1 +
     Math.max(0, ...Array.from(index.componentNames.values(), (n) => n.length))
-  const terms: string[] = []
+  const names: string[] = []
   let start = 0
   while (start < words.length) {
     let next = start + 1
     for (let end = start + longestName; end > start; end -= 1) {
       const name = nameTerm(words.slice(start, end))
-      const nameWords = index.componentNames.get(name)
-      if (nameWords === undefined) continue
-      terms.push(name, ...nameWords)
+      if (!index.componentNames.has(name)) continue
+      names.push(name)
       next = end
       break
     }
     start = next
   }
-  return terms
+  return names
+}
+
+/**
+ * Terms one page is scored on: the query's own, and on the page of a named
+ * component also the name and its words, which its title holds. Every other
+ * page is scored on the query alone, so naming `GhostInput` does not bring in
+ * each page that says “input”.
+ */
+function termsFor(
+  index: DocsIndex,
+  page: IndexedPage,
+  queryTerms: readonly string[],
+  names: readonly string[],
+): readonly string[] {
+  const own = names.filter((name) => page.termFrequency.has(name))
+  if (own.length === 0) return queryTerms
+  const words = own.flatMap((name) => index.componentNames.get(name) ?? [])
+  return [...new Set([...queryTerms, ...own, ...words])]
 }
 
 /**
@@ -374,15 +391,16 @@ export function searchDocsIndex(
 ): DocsHit[] {
   const words = tokenizeQuery(options.query)
   if (words.length === 0) return []
-  const terms = [
-    ...new Set([...words, ...namedComponentTerms(index, options.query)]),
-  ]
+  const names = namedComponents(index, options.query)
   return index.pages
     .filter(
       (page) =>
         options.section === undefined || page.page.section === options.section,
     )
-    .map((page) => ({ page, score: scorePage(index, page, terms) }))
+    .map((page) => ({
+      page,
+      score: scorePage(index, page, termsFor(index, page, words, names)),
+    }))
     .filter(({ score }) => score > 0)
     .sort(
       (left, right) =>

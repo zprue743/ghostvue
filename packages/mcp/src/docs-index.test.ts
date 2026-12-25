@@ -289,6 +289,15 @@ describe('a query that names a component', () => {
     expect(scores).toEqual([...scores].sort((a, b) => b - a))
   })
 
+  it('leaves pages that only share a word of the name out', () => {
+    // `GhostDataTable` is one word, so the guides that say “data” and “table”
+    // are no more relevant to it than to any other identifier.
+    expect(search(pages, 'GhostDataTable').map((hit) => hit.link)).toEqual([
+      '/components/data-table',
+      '/adr/0014',
+    ])
+  })
+
   it('leaves the scores of other queries alone', () => {
     const plain = pages.map((entry) => ({
       ...entry,

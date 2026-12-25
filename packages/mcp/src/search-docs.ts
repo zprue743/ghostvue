@@ -98,9 +98,9 @@ export interface SearchDocsToolOptions {
  * `assetsDirectory`.
  *
  * Matching is by exact term after lowercasing; there is no stemming or typo
- * tolerance in v1. A component name also matches that component's page. A query whose every token is shorter than two characters
- * matches nothing and returns no hits rather than an error, because it is a
- * valid, non-empty query.
+ * tolerance in v1. A component name also matches that component's page. A
+ * query whose every token is shorter than two characters matches nothing and
+ * returns no hits rather than an error, because it is a valid, non-empty query.
  */
 export function createSearchDocsTool(
   options: SearchDocsToolOptions,
