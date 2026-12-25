@@ -1002,6 +1002,12 @@ as the record of what was considered.
   `/* ghostvue-shared-sheet: <16 hex digits> (@ghostvue/themes <version>) */`.
   Built-in difference sheets carry no stamp, since they ship with their shared
   sheet.
+- The measurements above predate 0.9.0. Every sheet, full or difference, now
+  declares a color that varies by mode once with both values instead of
+  repeating it in each light and dark mode rule (see
+  [theme and mode switching](../architecture/tokens.md#theme-and-mode-switching)).
+  Computed token values did not change. Current sizes are in the
+  [default theme guide](../themes/default.md#several-palettes).
 - Production minifiers (Vite's, in `pnpm consumer:packed`) drop or shorten
   the order statement when a file's own blocks already establish the same
   order. The packed check therefore judges which sublayer is named first
