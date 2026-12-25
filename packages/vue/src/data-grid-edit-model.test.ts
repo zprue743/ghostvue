@@ -717,3 +717,198 @@ describe('useDataGridEditModel: application feedback', () => {
     expect(model.editingCell.value).toEqual(buildEstimate)
   })
 })
+
+describe('useDataGridEditModel: reopening from draftText', () => {
+  const rejected = (draftText?: string): DataGridCellError =>
+    draftText === undefined
+      ? { ...buildEstimate, message: 'Build estimate not saved.' }
+      : { ...buildEstimate, message: 'Build estimate not saved.', draftText }
+
+  it('opens with exactly the entry draftText, including empty and spaced text', () => {
+    const { model, cellErrors } = createGrid()
+    for (const text of ['12', '', '  12 ']) {
+      cellErrors.value = [rejected(text)]
+      model.openEditor(buildEstimate)
+      expect(model.draftText.value).toBe(text)
+      model.cancelEdit()
+    }
+  })
+
+  it('opens from toDraftText without draftText, and uses it verbatim with one', () => {
+    const { model, cellErrors } = createGrid([build], {
+      columns: [
+        {
+          id: 'estimate',
+          header: 'Estimate',
+          accessorKey: 'estimate',
+          editable: true,
+          toDraftText: (value) => `${String(value)} d`,
+        },
+      ],
+    })
+    cellErrors.value = [rejected()]
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('3 d')
+    model.cancelEdit()
+    cellErrors.value = [{ ...rejected(), draftText: undefined }]
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('3 d')
+    model.cancelEdit()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('12')
+  })
+
+  it('uses the first matching entry', () => {
+    const { model, cellErrors } = createGrid()
+    cellErrors.value = [
+      {
+        rowId: 'test',
+        columnId: 'estimate',
+        message: 'Other.',
+        draftText: 'x',
+      },
+      rejected(),
+      rejected('12'),
+    ]
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('3')
+    model.cancelEdit()
+    cellErrors.value = [rejected('12'), rejected('99')]
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('12')
+  })
+
+  it('proposes an untouched reopened draft once, with the stored previousValue', () => {
+    const { model, cellErrors, requests } = createGrid()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    const request = model.submitEdit()
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '12',
+      },
+    ])
+    expect(request).toBe(requests[0])
+    expect(model.submitEdit()).toBeNull()
+  })
+
+  it('proposes a draft edited back to the stored text only in a draftText session', () => {
+    const { model, cellErrors, requests } = createGrid()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    model.setDraftText('3')
+    model.submitEdit()
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '3',
+      },
+    ])
+    // The same edit in a session without draftText proposes nothing (E4).
+    cellErrors.value = [rejected()]
+    model.openEditor(buildEstimate)
+    model.setDraftText('4')
+    model.setDraftText('3')
+    expect(model.submitEdit()).toBeNull()
+    expect(requests).toHaveLength(1)
+  })
+
+  it('treats draftText equal to the stored text like any other opening', () => {
+    const { model, cellErrors, requests } = createGrid()
+    cellErrors.value = [rejected('3')]
+    model.openEditor(buildEstimate)
+    expect(model.submitEdit()).toBeNull()
+    expect(requests).toEqual([])
+  })
+
+  it('an external value change discards a draft opened from draftText', async () => {
+    const { model, data, cellErrors, requests } = createGrid()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    data.value = [design, { ...build, estimate: 4 }, test]
+    await nextTick()
+    expect(model.editingCell.value).toBeNull()
+    expect(model.submitEdit()).toBeNull()
+    expect(requests).toEqual([])
+  })
+
+  it('a fresh row object with the same value keeps a draft opened from draftText', async () => {
+    const { model, data, cellErrors } = createGrid()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    data.value = [design, { ...build }, test]
+    await nextTick()
+    expect(model.draftText.value).toBe('12')
+  })
+
+  it('reads the entry once: changing or removing it leaves the open draft alone', async () => {
+    const { model, cellErrors, requests } = createGrid()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    model.setDraftText('1')
+    cellErrors.value = [rejected('99')]
+    await nextTick()
+    expect(model.draftText.value).toBe('1')
+    cellErrors.value = []
+    await nextTick()
+    expect(model.draftText.value).toBe('1')
+    expect(model.editingCell.value).toEqual(buildEstimate)
+    // The session keeps the text it opened with, so the stored text still
+    // counts as changed after the entry is gone.
+    model.setDraftText('3')
+    expect(model.submitEdit()?.draftText).toBe('3')
+    expect(requests).toHaveLength(1)
+  })
+
+  it('an entry added while editing does not change the draft or the session', async () => {
+    const { model, cellErrors } = createGrid()
+    model.openEditor(buildEstimate)
+    cellErrors.value = [rejected('12')]
+    await nextTick()
+    expect(model.draftText.value).toBe('3')
+    // Reopening the cell already being edited keeps its draft.
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('3')
+    expect(model.submitEdit()).toBeNull()
+  })
+
+  it('reopens from draftText again after a discard, and from the value after removal', () => {
+    const { model, cellErrors } = createGrid()
+    cellErrors.value = [rejected('12')]
+    model.openEditor(buildEstimate)
+    model.setDraftText('15')
+    model.cancelEdit()
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('12')
+    model.cancelEdit()
+    cellErrors.value = [rejected()]
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('3')
+    model.cancelEdit()
+    cellErrors.value = []
+    model.openEditor(buildEstimate)
+    expect(model.draftText.value).toBe('3')
+  })
+
+  it('read-only and missing cells ignore draftText', () => {
+    const locked: Task = { ...build, locked: true }
+    const { model, cellErrors } = createGrid([design, locked])
+    cellErrors.value = [
+      rejected('12'),
+      { rowId: 'gone', columnId: 'estimate', message: 'Gone.', draftText: '1' },
+    ]
+    expect(model.getCellError(buildEstimate)).toBe('Build estimate not saved.')
+    expect(model.openEditor(buildEstimate)).toBe(false)
+    expect(model.openEditor({ rowId: 'gone', columnId: 'estimate' })).toBe(
+      false,
+    )
+    expect(model.editingCell.value).toBeNull()
+    expect(model.draftText.value).toBe('')
+  })
+})

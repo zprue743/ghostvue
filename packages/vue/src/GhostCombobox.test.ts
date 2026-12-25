@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { GhostComboboxValue } from './ghost-combobox'
@@ -1168,5 +1168,232 @@ describe('GhostCombobox', () => {
     expect(wrapper.get('[role="option"]').attributes('aria-selected')).toBe(
       'false',
     )
+  })
+
+  describe('input text after the value changes without a selection', () => {
+    async function setup(props: Record<string, unknown> = {}) {
+      const value = ref<string | undefined>(undefined)
+      const onSearch = vi.fn()
+      const wrapper = mountAttached(
+        defineComponent({
+          setup: () => () =>
+            h(
+              GhostCombobox,
+              {
+                modelValue: value.value,
+                'onUpdate:modelValue': (next: GhostComboboxValue) => {
+                  value.value = typeof next === 'string' ? next : undefined
+                },
+                'onUpdate:search': onSearch,
+                ...props,
+              },
+              {
+                default: () => [
+                  h(GhostComboboxInput, { 'aria-label': 'Fruit' }),
+                  h(GhostComboboxContent, { portal: false }, () =>
+                    ['Apple', 'Banana'].map((label) =>
+                      h(
+                        GhostComboboxOption,
+                        { key: label, value: label.toLowerCase() },
+                        () => label,
+                      ),
+                    ),
+                  ),
+                ],
+              },
+            ),
+        }),
+      )
+      await flushPromises()
+      const input = wrapper.get<HTMLInputElement>('[role="combobox"]')
+      async function pickFirst(): Promise<void> {
+        input.element.focus()
+        await input.trigger('keydown', { key: 'ArrowDown' })
+        await input.trigger('keydown', { key: 'Enter' })
+        await flushPromises()
+      }
+      await pickFirst()
+      expect(value.value).toBe('apple')
+      expect(input.element.value).toBe('Apple')
+      onSearch.mockClear()
+      return { value, onSearch, input, pickFirst }
+    }
+
+    it('empties when the parent clears the selection', async () => {
+      const { value, onSearch, input } = await setup()
+      value.value = undefined
+      await flushPromises()
+      expect(input.element.value).toBe('')
+      expect(onSearch.mock.calls).toEqual([['']])
+    })
+
+    it('empties when the user deselects the option', async () => {
+      const { value, input, pickFirst } = await setup({ allowDeselect: true })
+      await pickFirst()
+      expect(value.value).toBeUndefined()
+      expect(input.element.value).toBe('')
+    })
+
+    it('shows the new label, closed and open, when the parent picks another option', async () => {
+      const { value, input } = await setup()
+      value.value = 'banana'
+      await flushPromises()
+      expect(input.element.value).toBe('Banana')
+      await input.trigger('click')
+      expect(input.attributes('aria-expanded')).toBe('true')
+      expect(input.element.value).toBe('Banana')
+    })
+
+    it('leaves the query a form reset restored, even when it equals the old label', async () => {
+      const { value, input } = await setup({ defaultSearch: 'Apple' })
+      const form = document.createElement('form')
+      form.id = 'reset-owner'
+      input.element.before(form)
+      input.element.setAttribute('form', form.id)
+      form.reset()
+      await waitForFormResetDeferral()
+      await flushPromises()
+      expect(value.value).toBeUndefined()
+      expect(input.element.value).toBe('Apple')
+      form.remove()
+    })
+
+    it('keeps a query the user is typing', async () => {
+      const { value, onSearch, input } = await setup()
+      await input.setValue('ban')
+      onSearch.mockClear()
+      value.value = undefined
+      await flushPromises()
+      expect(input.element.value).toBe('ban')
+      expect(onSearch).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('option label changes in place', () => {
+    // Stands in for async text: only this child re-renders, so the option's
+    // own update hooks never run.
+    const AsyncLabel = defineComponent({
+      props: { source: { type: Object as () => Ref<string>, required: true } },
+      setup: (props) => () => h('span', props.source.value),
+    })
+
+    function mountLabelFixture(
+      renderLabel: (label: Ref<string>) => unknown,
+      textValue?: Ref<string | undefined>,
+    ) {
+      const label = ref('Apple')
+      const value = ref<string | undefined>()
+      const wrapper = mountAttached(
+        defineComponent({
+          setup: () => () =>
+            h('form', [
+              h(
+                GhostCombobox,
+                {
+                  modelValue: value.value,
+                  'onUpdate:modelValue': (next: GhostComboboxValue) => {
+                    value.value = typeof next === 'string' ? next : undefined
+                  },
+                  name: 'fruit',
+                },
+                () => [
+                  h(GhostComboboxInput, { 'aria-label': 'Fruit' }),
+                  h(GhostComboboxContent, { portal: false }, () =>
+                    h(
+                      GhostComboboxOption,
+                      { value: 'a', textValue: textValue?.value },
+                      () => renderLabel(label),
+                    ),
+                  ),
+                ],
+              ),
+            ]),
+        }),
+      )
+      const input = wrapper.get<HTMLInputElement>('[role="combobox"]')
+      return {
+        label,
+        value,
+        input,
+        option: () => wrapper.get('[role="option"]'),
+        formValue: () => new FormData(wrapper.get('form').element).get('fruit'),
+        async selectWithKeyboard() {
+          input.element.focus()
+          await input.trigger('click')
+          await input.trigger('keydown', { key: 'ArrowDown' })
+          expect(input.attributes('aria-activedescendant')).toBe(
+            wrapper.get('[role="option"]').attributes('id'),
+          )
+          await input.trigger('keydown', { key: 'Enter' })
+          await flushPromises()
+        },
+      }
+    }
+
+    it.each([
+      ['slot text', (label: Ref<string>) => label.value],
+      [
+        'text resolved inside a child component',
+        (label: Ref<string>) => h(AsyncLabel, { source: label }),
+      ],
+    ])('selects the current label after %s changes', async (_, renderLabel) => {
+      const fixture = mountLabelFixture(renderLabel)
+      await flushPromises()
+      const mountedOption = fixture.option().element
+
+      fixture.label.value = 'Pomme'
+      await flushPromises()
+      expect(fixture.option().element).toBe(mountedOption)
+      expect(fixture.option().text()).toBe('Pomme')
+
+      await fixture.selectWithKeyboard()
+      expect(document.activeElement).toBe(fixture.input.element)
+      expect(fixture.input.element.value).toBe('Pomme')
+      expect(fixture.value.value).toBe('a')
+      expect(fixture.formValue()).toBe('a')
+
+      await fixture.input.trigger('click')
+      expect(fixture.input.attributes('aria-expanded')).toBe('true')
+      await fixture.input.trigger('keydown', { key: 'Escape' })
+      expect(fixture.input.attributes('aria-expanded')).toBe('false')
+      expect(fixture.input.element.value).toBe('Pomme')
+    })
+
+    it('updates the closed input when the selected option is relabelled', async () => {
+      const fixture = mountLabelFixture((label) => label.value)
+      await flushPromises()
+      await fixture.selectWithKeyboard()
+      expect(fixture.input.element.value).toBe('Apple')
+
+      fixture.label.value = 'Pomme'
+      await flushPromises()
+      expect(fixture.input.element.value).toBe('Pomme')
+      expect(fixture.formValue()).toBe('a')
+    })
+
+    it('keeps an explicit textValue ahead of rendered text, and follows the text once it is removed', async () => {
+      const textValue = ref<string | undefined>('Fruit A')
+      const fixture = mountLabelFixture((label) => label.value, textValue)
+      await flushPromises()
+
+      fixture.label.value = 'Pomme'
+      await flushPromises()
+      await fixture.selectWithKeyboard()
+      expect(fixture.input.element.value).toBe('Fruit A')
+
+      textValue.value = undefined
+      await flushPromises()
+      expect(fixture.input.element.value).toBe('Pomme')
+
+      fixture.label.value = 'Red apple'
+      await flushPromises()
+      expect(fixture.input.element.value).toBe('Red apple')
+
+      textValue.value = 'Fruit A'
+      await flushPromises()
+      fixture.label.value = 'Green apple'
+      await flushPromises()
+      expect(fixture.input.element.value).toBe('Fruit A')
+    })
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, provide, type FunctionalComponent } from 'vue'
+import { computed, inject, provide, watch, type FunctionalComponent } from 'vue'
 
 import GhostSelect from './GhostSelect.vue'
 import GhostSelectContent from './GhostSelectContent.vue'
@@ -167,6 +167,18 @@ function setValue(value: GhostQueryDraftValue | undefined): void {
 function setPending(message: string | null): void {
   ctx.setPending(props.rule.id, message)
 }
+
+/*
+ * Only a mounted editor can hold uncommitted text. Read-only rendering or a
+ * field that becomes unavailable unmounts the editor, and a custom one may
+ * not clear its message on the way out, so the rule does.
+ */
+watch(
+  () => editable.value && takesValue.value,
+  (hasEditor) => {
+    if (!hasEditor) setPending(null)
+  },
+)
 
 /*
  * The `value` slot is the root's slot, rendered here per rule. Its bindings

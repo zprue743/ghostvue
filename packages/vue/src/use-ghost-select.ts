@@ -20,6 +20,7 @@ import type {
 import { isImeComposing } from './is-ime-composing'
 import { sortByDocumentOrder } from './sort-by-document-order'
 import { trackReactiveReads } from './track-reactive-reads'
+import { findTypeaheadMatch } from './typeahead-match'
 import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
@@ -132,6 +133,9 @@ export function useGhostSelect(
     )
   }
 
+  // `allowControlledUndefined`: a form reset without a `defaultValue` emits
+  // `undefined`. A `v-model` parent that accepts it must clear the selection,
+  // not fall back to the last value, which kept submitting the old option.
   const singleState = initialMultiple
     ? null
     : useControllableState<string | undefined>({
@@ -146,6 +150,7 @@ export function useGhostSelect(
         onChange: (next) => {
           options.onValueChange?.(next)
         },
+        allowControlledUndefined: true,
       })
 
   const multipleState = initialMultiple
@@ -226,9 +231,8 @@ export function useGhostSelect(
   const registryVersion = shallowRef(0)
   const labelVersion = shallowRef(0)
 
-  let typeaheadString = ''
+  let typeaheadQuery = ''
   let typeaheadTimer: ReturnType<typeof setTimeout> | undefined
-  let typeaheadMatchIndex = 0
 
   function bumpRegistry(): void {
     registryVersion.value += 1
@@ -403,40 +407,28 @@ export function useGhostSelect(
       return
     }
 
-    const searchBase = typeaheadString + event.key
-    const search = searchBase.toLowerCase()
+    const query = typeaheadQuery + event.key
     const enabled = enabledOptionsInOrder()
-    const matches = enabled.filter((entry) =>
-      entry.textValue.toLowerCase().startsWith(search),
+    const match = findTypeaheadMatch(
+      enabled,
+      query,
+      enabled.find((entry) =>
+        entry.getElement()?.contains(document.activeElement),
+      ),
+      (entry) => entry.textValue,
     )
-    if (matches.length === 0) {
+    // A key that matches nothing is dropped, so the next one can still match.
+    if (!match) {
       return
     }
 
     event.preventDefault()
-    if (typeaheadString !== searchBase.slice(0, -1)) {
-      typeaheadMatchIndex = 0
-    }
-    if (
-      typeaheadString.length > 0 &&
-      searchBase.startsWith(typeaheadString) &&
-      matches.length > 1
-    ) {
-      typeaheadMatchIndex = (typeaheadMatchIndex + 1) % matches.length
-    } else {
-      typeaheadMatchIndex = 0
-    }
-    typeaheadString = searchBase
+    typeaheadQuery = query
     globalThis.clearTimeout(typeaheadTimer)
     typeaheadTimer = globalThis.setTimeout(() => {
-      typeaheadString = ''
-      typeaheadMatchIndex = 0
+      typeaheadQuery = ''
     }, TYPEAHEAD_MS)
-
-    const match = matches[typeaheadMatchIndex]
-    if (match) {
-      focusOptionByValue(match.value)
-    }
+    focusOptionByValue(match.value)
   }
 
   function baseFormInput(

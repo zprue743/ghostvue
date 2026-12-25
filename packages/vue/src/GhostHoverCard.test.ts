@@ -93,6 +93,116 @@ describe('ghost-hover-card helpers', () => {
   })
 })
 
+describe('focus when the card closes', () => {
+  function mountCard(root: Record<string, unknown> = {}) {
+    const updates: boolean[] = []
+    let close = (): void => undefined
+    const wrapper = mountAttached(
+      defineComponent({
+        setup: () => () => [
+          h(
+            GhostHoverCard,
+            {
+              openDelay: 300,
+              closeDelay: 0,
+              'onUpdate:open': (open: boolean) => updates.push(open),
+              ...root,
+            },
+            {
+              default: (slot: { close: () => void }) => {
+                close = slot.close
+                return [
+                  h(GhostHoverCardTrigger, { id: 'trigger' }, () => 'Anchor'),
+                  h(GhostHoverCardContent, null, () =>
+                    h('button', { id: 'inside' }, 'Follow'),
+                  ),
+                ]
+              },
+            },
+          ),
+          h('button', { id: 'elsewhere' }, 'Elsewhere'),
+        ],
+      }),
+    )
+    return {
+      wrapper,
+      updates,
+      close: () => {
+        close()
+      },
+    }
+  }
+
+  async function openAndEnter(): Promise<void> {
+    document.querySelector<HTMLElement>('#trigger')?.focus()
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    document.querySelector<HTMLElement>('#inside')?.focus()
+    expect(document.activeElement?.id).toBe('inside')
+  }
+
+  it.each(['Escape', 'close()'])(
+    'returns it from the card to the trigger on %s, and stays closed',
+    async (via) => {
+      const { updates, close } = mountCard()
+      await openAndEnter()
+      if (via === 'Escape') {
+        pressKey('Escape')
+      } else {
+        close()
+      }
+      await flushPromises()
+      expect(document.activeElement?.id).toBe('trigger')
+      vi.advanceTimersByTime(1000)
+      await flushPromises()
+      expect(updates).toEqual([true, false])
+      expect(document.querySelector('#inside')).toBeNull()
+    },
+  )
+
+  it('does not move it on an outside press, or from anywhere else', async () => {
+    const { close } = mountCard()
+    await openAndEnter()
+    const trigger = document.querySelector<HTMLElement>('#trigger')
+    const focused = vi.fn()
+    trigger?.addEventListener('focus', focused)
+    pointerDown(document.body)
+    await flushPromises()
+    expect(document.querySelector('#inside')).toBeNull()
+    expect(focused).not.toHaveBeenCalled()
+
+    trigger?.dispatchEvent(new PointerEvent('pointerenter'))
+    vi.advanceTimersByTime(300)
+    await flushPromises()
+    expect(document.querySelector('#inside')).not.toBeNull()
+    document.querySelector<HTMLElement>('#elsewhere')?.focus()
+    close()
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('elsewhere')
+  })
+
+  it('closes the card when the element that has it is removed', async () => {
+    const { updates } = mountCard()
+    await openAndEnter()
+    // Only Chromium reports this with a `focusout`. jsdom does not.
+    document.querySelector('#inside')?.remove()
+    await flushPromises()
+    vi.advanceTimersByTime(1)
+    await flushPromises()
+    expect(updates).toEqual([true, false])
+  })
+
+  it('does not move it while a controlled parent keeps the card open', async () => {
+    const { updates } = mountCard({ open: true })
+    await flushPromises()
+    document.querySelector<HTMLElement>('#inside')?.focus()
+    pressKey('Escape')
+    await flushPromises()
+    expect(updates).toEqual([false])
+    expect(document.activeElement?.id).toBe('inside')
+  })
+})
+
 describe('GhostHoverCard', () => {
   it('opens after delay on pointer/focus and wires dialog semantics', async () => {
     const wrapper = mountAttached(
@@ -1082,5 +1192,177 @@ describe('GhostHoverCard', () => {
     vi.advanceTimersByTime(200)
     await flushPromises()
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  })
+})
+
+describe('GhostHoverCardTrigger and taps', () => {
+  const LinkComponent = defineComponent({
+    setup(_, { slots }) {
+      return () => h('a', { href: '#component' }, slots['default']?.())
+    },
+  })
+
+  function mountTrigger(props: Record<string, unknown>): HTMLElement {
+    mountAttached(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              GhostHoverCard,
+              { openDelay: 100, closeDelay: 50 },
+              {
+                default: () => [
+                  h(
+                    GhostHoverCardTrigger,
+                    { id: 'hc-tap-trigger', ...props },
+                    () => 'Anchor',
+                  ),
+                  h(GhostHoverCardContent, { id: 'hc-tap-content' }, () =>
+                    h('button', { id: 'hc-tap-inside' }, 'Inside'),
+                  ),
+                ],
+              },
+            )
+        },
+      }),
+    )
+    const element = document.getElementById('hc-tap-trigger')
+    if (!element) throw new Error('missing trigger')
+    return element
+  }
+
+  function pointer(type: string, target: Element, pointerType: string): void {
+    target.dispatchEvent(
+      new PointerEvent(type, { bubbles: type === 'pointerdown', pointerType }),
+    )
+  }
+
+  /** The events of a press that touches down for `duration`, then focuses. */
+  function tap(target: HTMLElement, pointerType: string, duration = 0): void {
+    pointer('pointerenter', target, pointerType)
+    pointer('pointerdown', target, pointerType)
+    vi.advanceTimersByTime(duration)
+    pointer('pointerleave', target, pointerType)
+    focusFrom(target, false)
+  }
+
+  /** jsdom has no input modality, so say whether the focus is visible. */
+  function focusFrom(target: HTMLElement, visible: boolean): void {
+    const matches = Element.prototype.matches.bind(target)
+    vi.spyOn(target, 'matches').mockImplementation((selector) =>
+      selector === ':focus-visible' ? visible : matches(selector),
+    )
+    target.focus()
+    expect(document.activeElement).toBe(target)
+  }
+
+  async function isOpenAfter(ms: number): Promise<boolean> {
+    vi.advanceTimersByTime(ms)
+    await flushPromises()
+    return (
+      document
+        .getElementById('hc-tap-trigger')
+        ?.getAttribute('aria-expanded') === 'true'
+    )
+  }
+
+  const hosts = [
+    { host: 'a link', props: { as: 'a', href: '#link' } },
+    { host: 'a component that renders a link', props: { as: LinkComponent } },
+    {
+      host: 'a shared link',
+      props: { as: 'a', href: '#link', triggerValue: 'one' },
+    },
+  ]
+
+  for (const { host, props } of hosts) {
+    it.each(['touch', 'pen'])(
+      `keeps the card closed after a %s tap on ${host}`,
+      async (pointerType) => {
+        tap(mountTrigger(props), pointerType)
+        expect(await isOpenAfter(1000)).toBe(false)
+      },
+    )
+
+    it(`does not count a finger that rests on ${host} as hover`, async () => {
+      const trigger = mountTrigger(props)
+      pointer('pointerenter', trigger, 'touch')
+      expect(await isOpenAfter(1000)).toBe(false)
+    })
+
+    it(`opens for keyboard focus after a tap on ${host}`, async () => {
+      const trigger = mountTrigger(props)
+      tap(trigger, 'touch')
+      trigger.blur()
+      focusFrom(trigger, true)
+      expect(await isOpenAfter(100)).toBe(true)
+    })
+
+    it(`follows a mouse over ${host} that a tap left focused`, async () => {
+      const trigger = mountTrigger(props)
+      tap(trigger, 'touch')
+      pointer('pointerenter', trigger, 'mouse')
+      expect(await isOpenAfter(100)).toBe(true)
+      pointer('pointerleave', trigger, 'mouse')
+      expect(await isOpenAfter(50)).toBe(false)
+    })
+  }
+
+  it('still opens a link that had keyboard focus before the tap', async () => {
+    const trigger = mountTrigger({ as: 'a', href: '#link' })
+    focusFrom(trigger, true)
+    tap(trigger, 'touch')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it.each(hosts)(
+    'closes when a tap on $host takes focus out of its card',
+    async ({ props }) => {
+      const trigger = mountTrigger(props)
+      focusFrom(trigger, true)
+      expect(await isOpenAfter(100)).toBe(true)
+      document.getElementById('hc-tap-inside')?.focus()
+      expect(await isOpenAfter(1000)).toBe(true)
+      tap(trigger, 'touch')
+      expect(await isOpenAfter(49)).toBe(true)
+      expect(await isOpenAfter(1)).toBe(false)
+    },
+  )
+
+  it('opens for a pen that hovers a link', async () => {
+    pointer('pointerenter', mountTrigger({ as: 'a', href: '#link' }), 'pen')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it('opens for the focus of a mouse click on a link', async () => {
+    const trigger = mountTrigger({ as: 'a', href: '#link' })
+    tap(trigger, 'touch')
+    trigger.blur()
+    tap(trigger, 'mouse')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it.each([
+    { host: 'a button', props: {} },
+    { host: 'an a without an href', props: { as: 'a' } },
+  ])('opens after a tap on $host', async ({ props }) => {
+    tap(mountTrigger(props), 'touch')
+    expect(await isOpenAfter(100)).toBe(true)
+  })
+
+  it('still calls consumer listeners for a tap on a link', () => {
+    const calls: string[] = []
+    const listener = (event: Event) => calls.push(event.type)
+    tap(
+      mountTrigger({
+        as: 'a',
+        href: '#link',
+        onPointerenter: listener,
+        onPointerdown: listener,
+        onFocusin: listener,
+      }),
+      'touch',
+    )
+    expect(calls).toEqual(['pointerenter', 'pointerdown', 'focusin'])
   })
 })

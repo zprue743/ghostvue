@@ -599,6 +599,34 @@ export const ghostCodes = {
       "GhostScheduler requestReschedule for event \"{id}\" {problem}. The move is treated as rejected with messages.requestFailed. Return { status: 'accepted' } or { status: 'rejected', message }.",
     relatedDocs: './components/scheduler.md',
   },
+  GHOST107: {
+    level: 'warn',
+    title: 'GhostScheduler countsAsOverlap threw',
+    message:
+      'GhostScheduler countsAsOverlap threw ({error}). A pair it throws for counts as overlapping. Later errors in the same layout are not logged.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST108: {
+    level: 'warn',
+    title: 'GhostScheduler countsAsOverlap did not return a boolean',
+    message:
+      'GhostScheduler countsAsOverlap returned {answer}. Only false removes an overlap, so the pair counts as overlapping. Return true or false, and do not make the function async.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST109: {
+    level: 'warn',
+    title: 'GhostScheduler eventAttrs name dropped',
+    message:
+      'GhostScheduler eventAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-resource; the scheduler keeps its own data-* names, and style, ARIA attributes and listeners are never taken.',
+    relatedDocs: './components/scheduler.md',
+  },
+  GHOST110: {
+    level: 'warn',
+    title: 'GhostScheduler eventAttrs threw',
+    message:
+      'GhostScheduler eventAttrs threw for event "{id}" ({error}). The event renders without those attributes. Later errors are not logged.',
+    relatedDocs: './components/scheduler.md',
+  },
   // Reserved range GHOST112–GHOST121: GhostLineChart
   GHOST112: {
     level: 'warn',
@@ -633,6 +661,20 @@ export const ghostCodes = {
     title: 'GhostLineChart yDomain cannot be used',
     message:
       'GhostLineChart yDomain [{low}, {high}] is not two finite numbers with the first below the second, so the automatic domain is used.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST117: {
+    level: 'warn',
+    title: 'GhostLineChart reference line dropped',
+    message:
+      'GhostLineChart referenceLines[{position}] has {problem}, so it is dropped: the line is not drawn and is not in the summary or the table caption.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST118: {
+    level: 'warn',
+    title: 'GhostLineChart reference line outside yDomain',
+    message:
+      'GhostLineChart reference line "{label}" at {value} is outside yDomain [{low}, {high}], so it is not drawn; the summary and the table caption still state it. Only the first such line is reported.',
     relatedDocs: './components/line-chart.md',
   },
   // Reserved range GHOST122–GHOST122: GhostTabs
@@ -726,6 +768,22 @@ export const ghostCodes = {
       'GhostBarChart has {count} fill patterns, and series "{series}" repeats one. Use at most {count} series, or set pattern on the series, so that each can be matched to the legend without color.',
     relatedDocs: './components/bar-chart.md',
   },
+  // Reserved range GHOST160–GHOST160: Shared hover triggers
+  GHOST160: {
+    level: 'warn',
+    title: 'Several triggers in one root without triggerValue',
+    message:
+      '{component} has more than one trigger, and at least one has no triggerValue, so the content cannot tell which trigger it is about. Give every trigger in the root a triggerValue, or give each trigger its own {component}.',
+    relatedDocs: './components/hover-card.md#shared',
+  },
+  // Reserved range GHOST161–GHOST161: GhostButton
+  GHOST161: {
+    level: 'warn',
+    title: 'GhostButton without an accessible name',
+    message:
+      'GhostButton has no accessible name, so screen readers announce it only as a button: {markup} Put text in the default slot. For an icon-only button, pass aria-label or add GhostVisuallyHidden text next to the icon; content with aria-hidden="true" does not count.',
+    relatedDocs: './components/button.md#icon-only-actions',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
@@ -790,6 +848,13 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // GhostBarChart (docs/components/bar-chart-spec.md).
   { component: 'GhostBarChart', first: 'GHOST150', last: 'GHOST159' },
+  {
+    component: 'Shared hover triggers',
+    first: 'GHOST160',
+    last: 'GHOST160',
+  },
+  // A button without an accessible name (docs/components/button.md#icon-only-actions).
+  { component: 'GhostButton', first: 'GHOST161', last: 'GHOST161' },
 ]
 
 /**

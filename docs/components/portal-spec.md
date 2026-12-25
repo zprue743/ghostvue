@@ -91,11 +91,23 @@ Target rules:
   appears later; changing `to` looks the new value up. A changed `to` that
   matches nothing also keeps or moves the content inline and logs
   `GHOST123`.
-- Several portals with the same target append in mount order.
+- Several portals with the same target append in the order they move into it,
+  and each move goes to the end of the target. A portal nested in another one
+  moves after it, so it stacks above its container at an equal `z-index`. This
+  holds when both mount in the same render, and when the container is disabled
+  and enabled again or changes target: the nested content moves with it and
+  then after it. Enabling a portal again after
+  `disabled` also moves it to the end. Portals that become free to move in the
+  same update move in setup order, whatever else changes in that update: a
+  backdrop stays under its dialog when the app opens it in its mounted hook.
+- A dialog keeps its portals while it is closed, so its root moves them to the
+  end of the target each time it opens, backdrop first. The last dialog or
+  drawer to open is on top, wherever it is declared. Internal: the portal gets
+  a new `<Teleport>` while its slot renders nothing.
 
 ## State model
 
-`GhostPortal` tracks a client-only `mounted` boolean initialized to `false` and set to `true` in `onMounted`, and the resolved target element. The target is resolved when Vue's `<Teleport>` would look it up: just before mount without `defer`, at mount with `defer`, and whenever `to` changes after mount. An element is used as is, `null` resolves to nothing, and a selector resolves through `document.querySelector`. Teleportation is disabled whenever `disabled` is `true`, `!mounted`, or no target resolved. Before mount the internal `<Teleport>` receives `to` (or `'body'` when `to` is nullish) so it has a valid target prop while disabled; after mount it receives the resolved element, so enabling it never moves content into a target `<Teleport>` failed to resolve.
+`GhostPortal` tracks a client-only `mounted` boolean initialized to `false` and set to `true` in `onMounted`, and the resolved target element. The target is resolved when Vue's `<Teleport>` would look it up: just before mount without `defer`, at mount with `defer`, and whenever `to` changes after mount. An element is used as is, `null` resolves to nothing, and a selector resolves through `document.querySelector`. Teleportation is disabled whenever `disabled` is `true`, `!mounted`, no target resolved, or the portal is nested in one that has not settled yet. A portal is settled while it is mounted and no move of its own or of a portal around it is pending; nested portals read this through an internal injection and move later in the same tick. The first move, and each move after the portal around it settles, renders synchronously from a post-flush callback ordered by component id, not with the regular render queue, which updates a portal early when its parent changes in the same flush. While disabled, the internal `<Teleport>` receives `to` when it is a selector and `'body'` otherwise, so it has a valid target prop. While enabled it receives the resolved element. The two always differ, so every enable is a target change that appends to the end of the target and never uses a target `<Teleport>` failed to resolve.
 
 ## Accessibility contract
 
@@ -105,7 +117,7 @@ Teleporting changes DOM order. Teleported content is read by assistive technolog
 
 ## Rendering and customization
 
-Renders only `<Teleport :to="teleportTarget" :disabled="teleportDisabled" :defer="defer"><slot /></Teleport>` with no extra wrapper elements; Vue leaves its `teleport start` / `teleport end` comment anchors at the declaring position. Consumers customize destination and inline fallback via `to`, `disabled`, and `defer`. There are no styling hooks: no class, `data-part`, or `data-state`.
+Renders only `<Teleport :to="teleportTarget" :disabled="!destination" :defer="defer"><slot /></Teleport>` with no extra wrapper elements; Vue leaves its `teleport start` / `teleport end` comment anchors at the declaring position. Consumers customize destination and inline fallback via `to`, `disabled`, and `defer`. There are no styling hooks: no class, `data-part`, or `data-state`.
 
 ## Environment behavior
 
@@ -113,7 +125,7 @@ During SSR and initial client hydration (`mounted === false`), teleportation is 
 
 ## Performance
 
-Constant-time wrapper around Vue `<Teleport>` with a single `shallowRef(false)` and two computed booleans.
+Constant-time wrapper around Vue `<Teleport>` with a few shallow refs and computeds, two watchers, one post-flush effect, and two injections.
 
 ## Composition
 
@@ -123,7 +135,7 @@ Shared overlay primitive in `@ghostvue/vue` composed by `GhostDialog`, `GhostPop
 
 Covered by `packages/vue/src/GhostPortal.test.ts` and `packages/vue/src/overlay-ssr.test.ts` for SSR inline rendering without `document` queries, default `body` teleportation after mount, `disabled` / `to={null}` inline rendering, `defer`, and unmount cleanup.
 
-`GhostPortal.test.ts` also covers a selector target that matches nothing (with and without `defer`), a target rendered later without `defer`, a `to` change to and from an unresolved selector, and re-enabling after the first selector failed: each keeps the content inline without throwing and logs `GHOST123` once. The registered `portal/activity-tray` example runs in the shared example accessibility and visual suites, and `tests/e2e/portal.spec.ts` checks it moves its notice into the tray and back inline with `disabled`. The overlay components' browser suites exercise `GhostPortal` through `portal` / `portalTo`.
+`GhostPortal.test.ts` also covers a selector target that matches nothing (with and without `defer`), a target rendered later without `defer`, a `to` change to and from an unresolved selector, and re-enabling after the first selector failed: each keeps the content inline without throwing and logs `GHOST123` once. It covers the order of a portal nested in one that mounts in the same render (selector and element targets), in one that is disabled and enabled again, and in one that changes target with it, plus the move to the end on re-enable; `tests/e2e/board-recipe.spec.ts` and `tests/e2e/scheduler-recipe.spec.ts` check that a list and a calendar opened from a themed dialog are above it. The registered `portal/activity-tray` example runs in the shared example accessibility and visual suites, and `tests/e2e/portal.spec.ts` checks it moves its notice into the tray and back inline with `disabled`. The overlay components' browser suites exercise `GhostPortal` through `portal` / `portalTo`.
 
 ## Documentation plan
 

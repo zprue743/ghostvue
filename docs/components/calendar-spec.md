@@ -302,6 +302,12 @@ dropped. Other attributes and listeners fall through.
 - `minValue` / `maxValue` are hard bounds: those dates cannot receive focus and
   keyboard moves stop at the bound. Month and year moves (`PageUp` /
   `PageDown`, with or without `Shift`) that would pass a bound land on it.
+- Years 0001–9999 are the supported range and act as built-in bounds with or
+  without `minValue` / `maxValue`: keys stop at 0001-01-01 and 9999-12-31, and
+  the navigation buttons do nothing past January 0001 and December 9999. The
+  padding date before 0001-01-01 is rendered but natively disabled. No date
+  exists after 9999-12-31, so the last week of December 9999 can have fewer
+  than seven cells.
 - `isDateDisabled` marks **unavailable** dates: they remain focusable, expose
   `aria-disabled`, and cannot be selected (React Aria / APG unavailable dates).
 - Outside-month padding days are not selectable (`aria-disabled`) but remain
@@ -356,11 +362,12 @@ computed CSS `direction`, read on each key press. `GhostCalendar` has no `dir`
 prop, so set `dir` on the grid or a wrapper.
 
 Keyboard moves land on every in-bounds calendar day, including unavailable dates.
-Only `minValue` / `maxValue` stop them, for every key in the table. Month changes
+Only `minValue` / `maxValue` and the supported years 0001–9999 stop them, for
+every key in the table. Month changes
 announce the new month label; month-sized moves clamp to the length of the
 target month (e.g. Jan 31 + 1 month → last day of February). After a move
-that changes the month, focus lands on the new date once the new grid has
-rendered (two animation frames later).
+that changes the month, focus lands on the new date as soon as the new grid
+has rendered, so the next key of a fast repeat still reaches the grid.
 
 ### Focus behavior
 
@@ -424,6 +431,9 @@ are natively disabled, and a cell rendered with a non-button `as` gets
 - Pass explicit `today` for stable today highlighting in SSR and tests.
 - No `document`/`window` during setup; grid keyboard listeners attach in
   `onMounted`.
+- Date labels name the calendar day itself, independent of the client time
+  zone. Years below 100 include the era ("January 1 AD"), so the year is not
+  read as a day of the month.
 - `Intl` and `@internationalized/date` are pure; locale and pinned dates are
   deterministic. With no `visibleMonth`, `defaultVisibleMonth`, or initial
   selection, the calendar shows January 2024 on both server and client (see
@@ -474,6 +484,10 @@ are natively disabled, and a cell rendered with a non-button `as` gets
   `Shift`) at `minValue` / `maxValue`; and a month with no in-bounds date.
 - Unit: the fallback tab stop, and a single month announcement with a heading
   mounted.
+- Unit (`calendar-date-limits.test.ts`): complete, weekday-aligned grids,
+  labels, keys, and navigation buttons at 0001-01-01 and 9999-12-31, and a
+  `GhostDatePicker` that opens and selects there. E2e: the same limits with
+  real focus.
 - Unit: `#cell` content keeps the cell `aria-label`; `accessibleLabel` equals
   it and `formattedDate` stays the same value.
 

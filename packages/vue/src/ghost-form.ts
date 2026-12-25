@@ -157,7 +157,9 @@ export interface GhostFormSubmitPayload<TOutput, TValues> {
   /**
    * Registers an asynchronous post-validation mutation on `<GhostForm>`
    * `@submit` listeners so `isSubmitting`, `isPending`, `aria-busy`, and
-   * duplicate-submit protection remain active until `promise` settles.
+   * duplicate-submit protection remain active until `promise` settles. With
+   * several promises they stay active until every one settles, even after one
+   * rejects; `submit()` then rejects with the first failure.
    */
   readonly waitUntil: (promise: PromiseLike<unknown>) => void
   /** Imperative server-error helper scoped to the active form submission. */

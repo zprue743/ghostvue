@@ -38,7 +38,8 @@ export interface DataGridColumnDef<TData> {
   /** Whether a body cell opens the editor. Evaluated per row. @default false */
   editable?: boolean | ((row: TData, rowId: DataTableRowId) => boolean)
   /**
-   * Text the editor opens with. Also the baseline for "changed" (E4) and for
+   * Text the editor opens with, unless the cell's `cellErrors` entry carries
+   * `draftText`. Always the baseline for "changed" (E4) and for
    * external-change invalidation (E7). Must be pure and deterministic.
    * @default value == null ? '' : String(value)
    */
@@ -47,12 +48,24 @@ export interface DataGridColumnDef<TData> {
   editorLabel?: (context: DataGridEditorLabelContext<TData>) => string
   /** `inputmode` for the editor; affects the touch keyboard only. @default 'text' */
   editorInputMode?: DataGridEditorInputMode
+  /**
+   * Inline alignment of this column's header and body cells. Reflected as
+   * `data-align` on those cells; the grid itself applies no style, and the
+   * data grid recipe turns it into `text-align`. `start` and `end` follow the
+   * grid's direction, so `end` is the right edge in LTR and the left edge in
+   * RTL. Changes appearance only, never reading order or semantics.
+   * @default undefined (no `data-align`; cells keep the inherited alignment)
+   */
+  align?: DataGridColumnAlign | undefined
   /** Opaque consumer metadata; the grid never reads it. */
   meta?: Record<string, unknown>
 }
 
 /** Touch keyboard hint for a column's editor. */
 export type DataGridEditorInputMode = 'text' | 'numeric' | 'decimal'
+
+/** Inline alignment of a column's header and body cells, in logical terms. */
+export type DataGridColumnAlign = 'start' | 'end'
 
 export interface DataGridCellContext<TData> {
   row: TData
@@ -90,6 +103,18 @@ export interface DataGridEditRequest {
 export interface DataGridCellError extends DataGridCellKey {
   /** Complete, localized sentence. Shown visibly and announced once. */
   message: string
+  /**
+   * Text the editor opens with while this entry is present, usually the
+   * rejected `DataGridEditRequest.draftText`. Read only when the editor opens,
+   * used exactly as given (not trimmed, not passed through `toDraftText`), and
+   * never announced. When absent, the editor opens from the current value.
+   *
+   * Building entries with `{ ...request, message }` copies the request's
+   * `draftText` into the entry; list `rowId`, `columnId`, and `message`
+   * instead to keep reopening from the current value.
+   * @default undefined
+   */
+  draftText?: string | undefined
 }
 
 export interface UseGhostDataGridOptions<TData> {
@@ -138,7 +163,8 @@ export interface GhostDataGridProps<TData> {
   getRowId: DataTableGetRowId<TData>
   /**
    * App-controlled messages shown on cells; the grid never adds or clears
-   * entries.
+   * entries. An entry's optional `draftText` is the text its editor reopens
+   * with.
    * @default []
    */
   cellErrors?: readonly DataGridCellError[]

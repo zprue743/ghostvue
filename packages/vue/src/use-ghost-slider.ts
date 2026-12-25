@@ -78,6 +78,27 @@ function resolveStep(step: number | undefined): number {
   return step
 }
 
+/** Decimal places in the shortest decimal form of `value`. */
+function decimalPlaces(value: number): number {
+  const [mantissa = '', exponent = '0'] = String(value).split('e')
+  const fraction = mantissa.split('.')[1] ?? ''
+  return Math.max(0, fraction.length - Number(exponent))
+}
+
+/**
+ * Removes floating-point noise such as `0.30000000000000004` from a point on
+ * the step grid. A sum of `min` and whole steps has no more decimals than those
+ * two, so rounding to that many keeps every digit before the decimal point: a
+ * fixed count of significant digits would drop single units from integers as
+ * large as millisecond timestamps. An operand with more than 12 decimals is
+ * itself a computed value (`1 / 3`, `0.1 + 0.2`) whose decimals are noise, so
+ * it falls back to 12 significant digits.
+ */
+function roundToGrid(value: number, min: number, step: number): number {
+  const places = Math.max(decimalPlaces(min), decimalPlaces(step))
+  return Number(places > 12 ? value.toPrecision(12) : value.toFixed(places))
+}
+
 function snapValue(
   value: number,
   min: number,
@@ -88,7 +109,7 @@ function snapValue(
   const steps = Math.round((clamped - min) / step)
   const snapped = min + steps * step
   // Floating-point guard: clamp again after arithmetic.
-  return Math.min(max, Math.max(min, Number(snapped.toPrecision(12))))
+  return Math.min(max, Math.max(min, roundToGrid(snapped, min, step)))
 }
 
 function valuesEqual(a: GhostSliderValue, b: GhostSliderValue): boolean {
@@ -213,20 +234,37 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     }
   })
 
-  function setThumbValue(index: 0 | 1, rawNext: number): void {
-    if (isDisabled.value) return
+  /** The whole model after moving one thumb, snapped and kept in order. */
+  function valueWithThumb(index: 0 | 1, rawNext: number): GhostSliderValue {
     const { min, max } = bounds.value
     const snapped = snapValue(rawNext, min, max, step.value)
-    if (!isRange.value) {
-      value.value = snapped
-      return
-    }
+    if (!isRange.value) return snapped
     const [low, high] = value.value as readonly [number, number]
-    if (index === 0) {
-      value.value = [Math.min(snapped, high), high] as const
-    } else {
-      value.value = [low, Math.max(snapped, low)] as const
+    return index === 0
+      ? [Math.min(snapped, high), high]
+      : [low, Math.max(snapped, low)]
+  }
+
+  /**
+   * Also true inside `<fieldset disabled>`, except in its first `<legend>`. The
+   * thumbs are not form controls, so the browser does not disable them, and the
+   * slot may hold other form controls, so no input speaks for the slider.
+   */
+  function ignoresInput(): boolean {
+    if (isDisabled.value) return true
+    const root = toValue(options.root)
+    let fieldset = root?.closest('fieldset[disabled]')
+    while (fieldset) {
+      const legend = fieldset.querySelector(':scope > legend')
+      if (!legend?.contains(root ?? null)) return true
+      fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
     }
+    return false
+  }
+
+  function setThumbValue(index: 0 | 1, rawNext: number): void {
+    if (isDisabled.value) return
+    value.value = valueWithThumb(index, rawNext)
   }
 
   function largeStep(): number {
@@ -265,7 +303,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   function onThumbKeydown(index: 0 | 1, event: KeyboardEvent): void {
-    if (isDisabled.value || event.defaultPrevented) return
+    if (ignoresInput() || event.defaultPrevented) return
     const move = movementForKey(event.key)
     if (move === undefined) return
     event.preventDefault()
@@ -401,7 +439,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     event: PointerEvent,
     captureTarget?: HTMLElement,
   ): void {
-    if (isDisabled.value || event.button !== 0) return
+    if (ignoresInput() || event.button !== 0) return
     const fromEvent = event.currentTarget
     const target =
       captureTarget ??
@@ -412,14 +450,19 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       target.setPointerCapture(event.pointerId)
     }
 
-    const onMove = (moveEvent: PointerEvent): void => {
-      setThumbValue(
-        index,
-        positionFromPointer(moveEvent.clientX, moveEvent.clientY),
-      )
+    // A controlled value stays the same until the parent's update renders, and
+    // for good when the parent declines it. Comparing with the last request
+    // keeps pointer jitter within one step from repeating it.
+    let requested: GhostSliderValue | undefined
+    const moveTo = ({ clientX, clientY }: PointerEvent): void => {
+      if (ignoresInput()) return
+      const next = valueWithThumb(index, positionFromPointer(clientX, clientY))
+      if (requested !== undefined && valuesEqual(requested, next)) return
+      requested = next
+      value.value = next
     }
     const onUp = (): void => {
-      target.removeEventListener('pointermove', onMove)
+      target.removeEventListener('pointermove', moveTo)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
       if (typeof target.releasePointerCapture === 'function') {
@@ -430,28 +473,29 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
         }
       }
     }
-    target.addEventListener('pointermove', onMove)
+    target.addEventListener('pointermove', moveTo)
     target.addEventListener('pointerup', onUp)
     target.addEventListener('pointercancel', onUp)
-    setThumbValue(index, positionFromPointer(event.clientX, event.clientY))
+    moveTo(event)
   }
 
   function onTrackPointerDown(event: PointerEvent): void {
-    if (isDisabled.value || event.button !== 0) return
+    if (ignoresInput() || event.button !== 0) return
     const next = positionFromPointer(event.clientX, event.clientY)
     const index: 0 | 1 = (() => {
       if (!isRange.value) return 0
       const [low, high] = value.value as readonly [number, number]
       return Math.abs(next - low) <= Math.abs(next - high) ? 0 : 1
     })()
-    setThumbValue(index, next)
     const thumb = thumbElement(index)
     if (thumb) {
+      // Starting the drag also applies the pressed position. Setting it here
+      // too would emit the same update twice.
       startPointerDrag(index, event, thumb)
-      // preventDefault on the drag target blocks implicit focus; move focus manually.
-      focusThumb(index)
-      return
+    } else {
+      setThumbValue(index, next)
     }
+    // preventDefault on the drag target blocks implicit focus; move focus manually.
     focusThumb(index)
   }
 
@@ -470,7 +514,9 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   const rangeProps = computed((): GhostSliderRangeProps => ({
     'data-part': 'range',
     'aria-hidden': 'true',
-    style: rangeFillStyle(),
+    // The fill is a sibling painted over the track. Presses must fall through
+    // to the track, with or without a theme.
+    style: { ...rangeFillStyle(), pointerEvents: 'none' },
   }))
 
   const thumbProps = computed((): GhostSliderThumbProps[] => {

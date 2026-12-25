@@ -71,9 +71,17 @@ to `Main navigation`. `--ghost-navigation-shell-rail-size` on the shell sets the
 width of the rail, `16rem` by default. An element placed directly in the shell,
 such as a banner, spans both columns.
 
+If you import from `@ghostvue/themes/components`, load
+`@ghostvue/themes/recipes/drawer.css` as well as `navigation-shell.css`. Without
+it, the narrow layout's drawer has no styles and opens at the end of the page
+instead of over it. See
+[opt-in theme CSS](../themes/default.md#opt-in-theme-css).
+
 ## Vue Router and Nuxt {#routers}
 
-The shell needs no router setup. While the drawer is open it closes when:
+The shell needs no router setup. In Nuxt, put it in a layout and use `NuxtLink`
+and `<slot />` in place of `RouterLink` and `RouterView`. While the drawer is
+open it closes when:
 
 - a click or `Enter` follows a link in the panel, including the link to the page
   the user is already on;

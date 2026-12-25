@@ -15,6 +15,7 @@ import {
   type GhostTabsContentElement,
   type GhostTabsContentExposed,
 } from './ghost-tabs'
+import { createRegistrationOwner } from './registration-owner'
 import { trackReactiveReads } from './track-reactive-reads'
 import { useGhostId } from './use-ghost-id'
 
@@ -59,6 +60,9 @@ const triggerId = computed(() => {
 })
 const active = computed(() => context.isSelected(props.value))
 
+const owner = createRegistrationOwner(context.registerPanel)
+owner.claim(props.value)
+
 watch(
   panelId,
   (id) => {
@@ -70,15 +74,18 @@ watch(
 watch(
   () => props.value,
   (value, previous) => {
-    if (previous) {
+    if (owner.release(previous)) {
       context.unregisterPanel(previous)
     }
+    owner.claim(value)
     context.registerPanel(value, panelId.value)
   },
 )
 
 onUnmounted(() => {
-  context.unregisterPanel(props.value)
+  if (owner.release(props.value)) {
+    context.unregisterPanel(props.value)
+  }
 })
 
 const contentAttrs = computed(() => {

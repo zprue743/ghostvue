@@ -1,5 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
+import {
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  onMounted,
+  ref,
+  shallowRef,
+} from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -136,6 +144,135 @@ describe('GhostPortal', () => {
         .find('[data-testid="inline"]')
         .exists(),
     ).toBe(true)
+  })
+
+  describe('order of portals that share a target', () => {
+    /** Mounts a portal inside a portal in one pass, as an already-open dialog holding a list does. */
+    function mountNested(initialTo: string | HTMLElement) {
+      const to = shallowRef(initialTo)
+      const outerDisabled = ref(false)
+      const innerDisabled = ref(false)
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            return () =>
+              h('section', [
+                h(
+                  GhostPortal,
+                  { to: to.value, disabled: outerDisabled.value },
+                  {
+                    default: () =>
+                      h('div', { 'data-order': 'outer' }, [
+                        h(
+                          GhostPortal,
+                          { to: to.value, disabled: innerDisabled.value },
+                          {
+                            default: () => h('div', { 'data-order': 'inner' }),
+                          },
+                        ),
+                      ]),
+                  },
+                ),
+                h(
+                  GhostPortal,
+                  { to: to.value },
+                  { default: () => h('div', { 'data-order': 'sibling' }) },
+                ),
+              ])
+          },
+        }),
+        { attachTo: document.body },
+      )
+      attached.push(wrapper)
+      return { wrapper, to, outerDisabled, innerDisabled }
+    }
+
+    function orderIn(target: Element) {
+      return [...target.querySelectorAll(':scope > [data-order]')].map((el) =>
+        el.getAttribute('data-order'),
+      )
+    }
+
+    it.each(['body', 'a selector', 'an element'])(
+      'places a nested portal after the one that contains it when both mount together in %s',
+      async (kind) => {
+        const tray = document.createElement('div')
+        tray.id = 'tray'
+        document.body.append(tray)
+        const target = kind === 'body' ? document.body : tray
+        const { wrapper } = mountNested(
+          kind === 'an element' ? tray : kind === 'body' ? 'body' : '#tray',
+        )
+        await flushPromises()
+
+        expect(orderIn(target)).toEqual(['outer', 'sibling', 'inner'])
+
+        wrapper.unmount()
+        attached.length = 0
+        expect(orderIn(target)).toEqual([])
+        expect(tray.childNodes).toHaveLength(0)
+      },
+    )
+
+    it('leaves nothing behind when it is removed before its first move', async () => {
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            const shown = ref(true)
+            onMounted(() => {
+              shown.value = false
+            })
+            return () =>
+              shown.value
+                ? h(GhostPortal, () => h('div', { 'data-order': 'gone' }))
+                : null
+          },
+        }),
+        { attachTo: document.body },
+      )
+      attached.push(wrapper)
+      await flushPromises()
+      expect(document.querySelector('[data-order]')).toBeNull()
+    })
+
+    it('moves a portal to the end of the target each time it is enabled', async () => {
+      const { innerDisabled } = mountNested('body')
+      await flushPromises()
+
+      innerDisabled.value = true
+      await flushPromises()
+      expect(orderIn(document.body)).toEqual(['outer', 'sibling'])
+
+      innerDisabled.value = false
+      await flushPromises()
+      expect(orderIn(document.body)).toEqual(['outer', 'sibling', 'inner'])
+    })
+
+    it('keeps a nested portal after its container when the container is disabled and enabled again', async () => {
+      const { wrapper, outerDisabled } = mountNested('body')
+      await flushPromises()
+
+      outerDisabled.value = true
+      await flushPromises()
+      expect(orderIn(document.body)).toEqual(['sibling', 'inner'])
+      expect(orderIn(wrapper.get('section').element)).toEqual(['outer'])
+
+      outerDisabled.value = false
+      await flushPromises()
+      expect(orderIn(document.body)).toEqual(['sibling', 'outer', 'inner'])
+    })
+
+    it('keeps a nested portal after its container when both change target together', async () => {
+      const tray = document.createElement('div')
+      document.body.append(tray)
+      const { to } = mountNested('body')
+      await flushPromises()
+
+      to.value = tray
+      await flushPromises()
+      expect(orderIn(document.body)).toEqual([])
+      expect(orderIn(tray)).toEqual(['outer', 'sibling', 'inner'])
+    })
   })
 
   describe('selector target that does not resolve on first render', () => {

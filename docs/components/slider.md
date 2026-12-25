@@ -96,6 +96,9 @@ In range mode, each thumb is its own slider with constrained min/max. Arrow keys
 adjust the focused thumb; RTL flips horizontal arrows. See
 [slider-spec.md](/specs/slider) for the full contract.
 
+A disabled `fieldset` around a slider blocks changes too, but its thumbs still
+look enabled and stay in the tab order. Pass `disabled` to the slider as well.
+
 ## Advanced: headless composition {#advanced-headless-composition}
 
 For teams that bring their own design system, the headless `GhostSlider` from
@@ -156,15 +159,15 @@ and replace only the parts your design needs.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component     | Hook                                         | Description                                                                                               |
-| ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GhostSlider` | `data-part="root"`                           | Track container; native attributes fall through here.                                                     |
-| `GhostSlider` | `data-part="rail"`                           | Positioned wrapper around the track, range, and thumbs.                                                   |
-| `GhostSlider` | `data-part="track"`                          | Full axis span; pointer press moves the nearest thumb.                                                    |
-| `GhostSlider` | `data-part="range"`                          | Selected interval or fill from min to the value.                                                          |
-| `GhostSlider` | `data-part="thumb"`                          | role=slider handle, one per value. Carries aria-valuenow, and aria-disabled while the slider is disabled. |
-| `GhostSlider` | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present.                                                         |
-| `GhostSlider` | `data-thumb-index`: `0`, `1`                 | On each thumb: 0 for the only or lower thumb, 1 for the upper thumb in range mode. Always present.        |
+| Component     | Hook                                         | Description                                                                                                  |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GhostSlider` | `data-part="root"`                           | Track container; native attributes fall through here.                                                        |
+| `GhostSlider` | `data-part="rail"`                           | Positioned wrapper around the track, range, and thumbs.                                                      |
+| `GhostSlider` | `data-part="track"`                          | Full axis span; pointer press moves the nearest thumb.                                                       |
+| `GhostSlider` | `data-part="range"`                          | Selected interval or fill from min to the value. Ignores pointer events, so a press on it reaches the track. |
+| `GhostSlider` | `data-part="thumb"`                          | role=slider handle, one per value. Carries aria-valuenow, and aria-disabled while the slider is disabled.    |
+| `GhostSlider` | `data-orientation`: `horizontal`, `vertical` | Resolved orientation on the root. Always present.                                                            |
+| `GhostSlider` | `data-thumb-index`: `0`, `1`                 | On each thumb: 0 for the only or lower thumb, 1 for the upper thumb in range mode. Always present.           |
 
 <!-- @generated docs-api:styling/ghost-slider end -->
 

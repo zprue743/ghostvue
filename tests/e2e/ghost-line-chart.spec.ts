@@ -816,6 +816,243 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('forced colors: series, axis text and the opened value use the forced text color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // The page is pinned to the light theme while the contrast theme is dark.
+    // The browser does not replace colors set on SVG parts, and the palette's
+    // own forced mapping does not reach colors an app sets, so the examples'
+    // shared stylesheet sets them to CanvasText under forced colors.
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/weekly-closures',
+      'light',
+    )
+    const grid = preview.getByRole('grid', { name: CHART })
+    await expect(preview.locator('[data-part="drawing"]')).not.toHaveAttribute(
+      'viewBox',
+      '0 0 640 320',
+    )
+    // The app's own series colors, as the guide invites.
+    await preview.locator('.line-chart-demo').evaluate((element) => {
+      ;['#1d4ed8', '#b45309', '#047857', '#7e22ce'].forEach((color, index) => {
+        element.style.setProperty(
+          `--line-chart-demo-series-${String(index)}`,
+          color,
+        )
+      })
+    })
+    const chart = preview.locator('[data-ghost-line-chart]')
+    const forcedText = await chart.evaluate(
+      (element) => getComputedStyle(element).color,
+    )
+    // Light text on the dark contrast theme's Canvas, not the light theme's.
+    expect(forcedText).toBe('rgb(255, 255, 255)')
+
+    const colorOf = (part: Locator, property: 'color' | 'fill' | 'stroke') =>
+      part.evaluate(
+        (element, name) => getComputedStyle(element).getPropertyValue(name),
+        property,
+      )
+    const series1 = preview.locator(
+      '[data-part="series"][data-series-index="1"]',
+    )
+    for (const [label, part, property] of [
+      ['line', series1.locator('[data-part="line"]').first(), 'stroke'],
+      ['marker', series1.locator('[data-part="marker"]').first(), 'fill'],
+      [
+        'direct label',
+        preview.locator('[data-part="direct-label"][data-series-index="1"]'),
+        'fill',
+      ],
+      ['tick', preview.locator('[data-part="tick"]').first(), 'fill'],
+      [
+        'axis title',
+        preview.locator('[data-part="axis-title"]').first(),
+        'fill',
+      ],
+    ] as const) {
+      await expect(part, label).toBeAttached()
+      expect(await colorOf(part, property), label).toBe(forcedText)
+    }
+
+    // Marker shape and dash still tell the series apart.
+    const cues = await preview
+      .locator('[data-part="series"]')
+      .evaluateAll((groups) =>
+        groups.map(
+          (group) =>
+            `${group.getAttribute('data-marker') ?? ''}/${group.getAttribute('data-dash') ?? ''}`,
+        ),
+      )
+    expect(cues.length).toBeGreaterThan(1)
+    expect(new Set(cues).size).toBe(cues.length)
+
+    // The opened value's ring is a box-shadow, which forced colors drops; the
+    // stylesheet draws an outline in the forced text color instead.
+    await focusCell(page, grid, ['ArrowRight', 'ArrowRight', 'ArrowRight'])
+    await expect(cell(grid, W4)).toBeFocused()
+    await page.keyboard.press('Enter')
+    await preview.getByRole('button', { name: 'Back to chart' }).click()
+    await expect(cell(grid, W4)).toHaveAttribute('data-opened', '')
+    await page.keyboard.press('ArrowRight')
+    await expect(cell(grid, W4)).not.toBeFocused()
+    const opened = await cell(grid, W4).evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        outlineColor: style.outlineColor,
+        outlineStyle: style.outlineStyle,
+        outlineWidth: Number.parseFloat(style.outlineWidth),
+      }
+    })
+    expect(opened.outlineStyle).toBe('solid')
+    expect(opened.outlineWidth).toBeGreaterThanOrEqual(2)
+    expect(opened.outlineColor).toBe(forcedText)
+  })
+
+  test('reference line keys: the same stops as the chart without a limit, and the table adds none', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const example of [
+      'line-chart/read-only',
+      'line-chart/limit-line',
+    ] as const) {
+      const preview = await waitForExamplePreview(page, playgroundUrl, example)
+      const grid = preview.getByRole('grid', { name: CHART })
+      const toggle = preview.locator('[data-part="table-toggle"]')
+      const readout = preview.locator('[data-part="readout"]')
+      const press = async (steps: readonly (readonly [string, string])[]) => {
+        for (const [key, name] of steps) {
+          await page.keyboard.press(key)
+          await expect(cell(grid, name), `${example} ${key}`).toBeFocused()
+        }
+      }
+
+      await toggle.focus()
+      await press([
+        ['Shift+Tab', 'Platform, Week 1: 4'],
+        ['ArrowLeft', 'Platform, Week 1: 4'],
+        ['ArrowRight', 'Platform, Week 2: 5'],
+        ['ArrowRight', 'Platform, Week 3: No data'],
+        ['ArrowDown', 'Design, Week 3: 3'],
+        ['ArrowDown', 'Design, Week 3: 3'],
+        ['ArrowUp', 'Platform, Week 3: No data'],
+        ['ArrowLeft', 'Platform, Week 2: 5'],
+        ['End', 'Platform, Week 12: 12'],
+        ['Home', 'Platform, Week 1: 4'],
+        ['Control+End', 'Design, Week 12: 6'],
+        ['Control+Home', 'Platform, Week 1: 4'],
+        ['Enter', 'Platform, Week 1: 4'],
+      ])
+      await expect(preview.locator('[data-part="status"]')).toHaveText(
+        'Platform, Week 1 cannot be opened.',
+      )
+      await expect(readout).toBeVisible()
+      await press([['Escape', 'Platform, Week 1: 4']])
+      await expect(readout).toHaveCount(0)
+
+      // The plot and the disclosure button are the only Tab stops, with the
+      // table closed and open.
+      await page.keyboard.press('Tab')
+      await expect(toggle).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      await press([['Shift+Tab', 'Platform, Week 1: 4']])
+      await page.keyboard.press('Tab')
+      await expect(toggle).toBeFocused()
+      await page.keyboard.press('Tab')
+      await expect(preview.locator(':focus')).toHaveCount(0)
+    }
+  })
+
+  test('reference line: described once by the grid and once in the caption, and visible when narrow', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 800 })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/limit-line',
+    )
+    const text = 'Reference line: Capacity at 8.'
+    const grid = preview.getByRole('grid', { name: CHART })
+    await expect(grid).toHaveAccessibleDescription(
+      new RegExp(`inspect values\\. ${text}$`),
+    )
+    await preview.getByRole('button', { name: 'Show exact values' }).click()
+    await expect(
+      preview.getByRole('table', { name: `${CHART}, exact values ${text}` }),
+    ).toBeVisible()
+
+    await expect(preview.locator('[data-ghost-line-chart]')).toHaveAttribute(
+      'data-layout',
+      'narrow',
+    )
+    const label = preview.locator('[data-part="reference-label"]')
+    await expect(label).toBeVisible()
+    await expect(label).toHaveText('Capacity')
+    // Inside the plotting region, which the grid layer covers.
+    const labelBox = await label.boundingBox()
+    const gridBox = await grid.boundingBox()
+    if (!labelBox || !gridBox) throw new Error('Plot not rendered')
+    expect(labelBox.x).toBeGreaterThanOrEqual(gridBox.x)
+    expect(labelBox.y).toBeGreaterThanOrEqual(gridBox.y)
+    expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(
+      gridBox.y + gridBox.height,
+    )
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true)
+  })
+
+  test('forced colors: the reference line keeps its label, its dash and the forced text color', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    // Light theme, dark contrast theme: see the series test above.
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/limit-line',
+      'light',
+    )
+    const line = preview.locator('[data-part="reference-line"]')
+    const label = preview.locator('[data-part="reference-label"]')
+    await expect(label).toBeVisible()
+    await expect(label).toHaveText('Capacity')
+    const styleOf = (part: Locator) =>
+      part.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return {
+          color: style.color,
+          stroke: style.stroke,
+          fill: style.fill,
+          dash: style.strokeDasharray,
+        }
+      })
+    const { color: forcedText } = await styleOf(
+      preview.locator('[data-ghost-line-chart]'),
+    )
+    expect(forcedText).toBe('rgb(255, 255, 255)')
+    expect(await styleOf(line)).toMatchObject({
+      color: forcedText,
+      stroke: forcedText,
+      dash: '12px, 4px',
+    })
+    expect(await styleOf(label)).toMatchObject({
+      color: forcedText,
+      fill: forcedText,
+    })
+  })
+
   test('axe: dashboard with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,
@@ -826,6 +1063,17 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
       await expectNoAxeViolations(page)
     }
     await axeScan(page, playgroundUrl, 'line-chart/read-only')
+  })
+
+  test('axe: reference line with the table closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/limit-line', { mode })
+      await page.getByRole('button', { name: 'Show exact values' }).click()
+      await expectNoAxeViolations(page)
+    }
   })
 })
 

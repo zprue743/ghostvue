@@ -95,6 +95,31 @@ describe('@ghostvue/themes recipes/layout.css', () => {
     expect(unionMembers('GhostLayoutGap')).toEqual(['sm', 'md', 'lg'])
   })
 
+  it('stretches with auto-fit only on a grid that opts in', () => {
+    const fit = rules.filter((rule) =>
+      rule.declarations.some((line) => line.includes('auto-fit')),
+    )
+    expect(fit.map((rule) => rule.selector.replace(/\s+/g, ''))).toEqual([
+      ":where([data-layout='grid'][data-layout-fit]:not([data-layout-fit='false']))",
+    ])
+    // Zero specificity on both, so the modifier wins by source order alone.
+    const fill = rules.findIndex((rule) =>
+      rule.declarations.some((line) => line.includes('auto-fill')),
+    )
+    expect(fill).toBeGreaterThanOrEqual(0)
+    expect(
+      rules.findIndex((rule) =>
+        rule.declarations.some((line) => line.includes('auto-fit')),
+      ),
+    ).toBeGreaterThan(fill)
+    // Same tracks, so the two modes differ only in the unused ones.
+    expect(fit[0]?.declarations).toEqual(
+      rules[fill]?.declarations
+        .filter((line) => line.startsWith('grid-template-columns'))
+        .map((line) => line.replace('auto-fill', 'auto-fit')),
+    )
+  })
+
   it('reads gaps from space.stack.* and declares no tokens', () => {
     const gapValues = rules
       .flatMap((rule) => rule.declarations)

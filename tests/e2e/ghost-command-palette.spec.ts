@@ -286,6 +286,48 @@ test.describe('GhostCommandPalette', { tag }, () => {
     await axe(page)
   })
 
+  test('command-palette/virtualized: the list scrolls with the keyboard highlight, not the pointer @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'command-palette/virtualized',
+    )
+    await page.getByRole('button', { name: 'Find a record' }).click()
+    const input = page.getByRole('combobox')
+    const listbox = page.getByRole('listbox')
+    const option = (name: string) =>
+      page.getByRole('option', { name, exact: true })
+    const scrollTop = () => listbox.evaluate((element) => element.scrollTop)
+
+    await page.keyboard.press('End')
+    await expectActive(page, input, 'Open record 0050')
+    await expect(option('Open record 0050')).toBeInViewport({ ratio: 0.9 })
+    // Wraps to the first option, back at the top.
+    await page.keyboard.press('ArrowDown')
+    await expectActive(page, input, 'Open record 0001')
+    await expect(option('Open record 0001')).toBeInViewport({ ratio: 0.9 })
+    for (let index = 0; index < 20; index++) {
+      await page.keyboard.press('ArrowDown')
+    }
+    await expectActive(page, input, 'Open record 0021')
+    await expect(option('Open record 0021')).toBeInViewport({ ratio: 0.9 })
+    await expect(input).toBeFocused()
+
+    // Highlighting a clipped option by pointer leaves the list still.
+    const before = await listbox.evaluate((element) => {
+      element.scrollTop += 10
+      return element.scrollTop
+    })
+    const box = await listbox.boundingBox()
+    if (!box) throw new Error('The list is not laid out')
+    await page.mouse.move(box.x + 20, box.y + box.height - 4)
+    await page.mouse.move(box.x + 24, box.y + box.height - 4)
+    expect(await scrollTop()).toBe(before)
+  })
+
   test('modal palette keeps a nested portaled popover usable and stays open (C4, ADR 0012)', async ({
     page,
     playgroundUrl,

@@ -79,4 +79,49 @@ describe('themed GhostProgress', () => {
       wrapper.get('[role="progressbar"]').attributes('data-tone'),
     ).toBeUndefined()
   })
+
+  it('marks an active determinate bar without changing its value or ARIA', () => {
+    const props = { value: 40, label: 'Building images', valueText: 'Step 2' }
+    const still = mount(GhostProgress, { props })
+    const moving = mount(GhostProgress, { props: { ...props, active: true } })
+    const attributesOf = (wrapper: typeof still) =>
+      wrapper.get('[role="progressbar"]').attributes()
+
+    expect(attributesOf(still)).not.toHaveProperty('data-active')
+    expect(attributesOf(moving)).toEqual({
+      ...attributesOf(still),
+      'data-active': '',
+    })
+    expect(moving.get('[data-part="indicator"]').attributes('style')).toBe(
+      still.get('[data-part="indicator"]').attributes('style'),
+    )
+  })
+
+  it.each([
+    ['unknown', { value: null }],
+    ['omitted', {}],
+    ['not finite', { value: Number.NaN }],
+    ['at max', { value: 4, max: 4 }],
+    ['above max', { value: 9, max: 4 }],
+    ['at the fallback for an invalid max', { value: 100, max: 0 }],
+  ])('omits the active hook while the value is %s', (_, value) => {
+    const wrapper = mount(GhostProgress, {
+      props: { label: 'Export', active: true, ...value },
+    })
+
+    expect(wrapper.get('[role="progressbar"]').attributes()).not.toHaveProperty(
+      'data-active',
+    )
+  })
+
+  it('drops the active hook when the value reaches max', async () => {
+    const wrapper = mount(GhostProgress, {
+      props: { label: 'Export', active: true, value: 3, max: 4 },
+    })
+    const root = wrapper.get('[role="progressbar"]')
+
+    expect(root.attributes()).toHaveProperty('data-active')
+    await wrapper.setProps({ value: 4 })
+    expect(root.attributes()).not.toHaveProperty('data-active')
+  })
 })

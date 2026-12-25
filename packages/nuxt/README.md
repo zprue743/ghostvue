@@ -33,10 +33,20 @@ export default defineNuxtConfig({
   modules: ['@ghostvue/nuxt'],
   ghostvue: {
     components: 'themed',
-    css: ['calm'],
+    // The base stylesheet, then the palette.
+    css: ['default', 'calm'],
+  },
+  app: {
+    head: {
+      htmlAttrs: { class: 'ghost-theme', 'data-ghost-theme': 'calm' },
+    },
   },
 })
 ```
+
+Keep the theme attributes on `<html>`: dialogs, menus, tooltips and toasts
+teleport to `<body>`, so they are unstyled when the attributes are on an element
+inside the app.
 
 ## Documentation
 

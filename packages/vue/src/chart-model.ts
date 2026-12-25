@@ -99,11 +99,15 @@ export function indexChart<
   pointsInput: readonly TPoint[],
 ): ChartIndex<TSeries, TPoint> {
   const issues: ChartInputIssue[] = []
+  // Issues only feed development warnings, so production bundles drop them.
+  const report = (issue: ChartInputIssue) => {
+    if (process.env.NODE_ENV !== 'production') issues.push(issue)
+  }
   const points: TPoint[] = []
   const pointPosition = new Map<LineChartPointKey, number>()
   for (const point of pointsInput) {
     if (pointPosition.has(point.key)) {
-      issues.push({ kind: 'duplicate-point', key: point.key })
+      report({ kind: 'duplicate-point', key: point.key })
       continue
     }
     pointPosition.set(point.key, points.length)
@@ -115,28 +119,25 @@ export function indexChart<
   const values: (number | undefined)[][] = []
   for (const entry of seriesInput) {
     if (seriesPosition.has(entry.key)) {
-      issues.push({ kind: 'duplicate-series', key: entry.key })
+      report({ kind: 'duplicate-series', key: entry.key })
       continue
     }
     seriesPosition.set(entry.key, series.length)
     series.push(entry)
     const row = new Array<number | undefined>(points.length).fill(undefined)
-    const seen = new Set<LineChartPointKey>()
     for (const measured of entry.values) {
       const position = pointPosition.get(measured.pointKey)
       if (position === undefined) {
-        issues.push({
+        report({
           kind: 'unknown-point',
           seriesKey: entry.key,
           pointKey: measured.pointKey,
         })
         continue
       }
-      if (
-        typeof measured.value !== 'number' ||
-        !Number.isFinite(measured.value)
-      ) {
-        issues.push({
+      // Also false for a value that is not a number, such as untyped text.
+      if (!Number.isFinite(measured.value)) {
+        report({
           kind: 'non-finite',
           seriesKey: entry.key,
           pointKey: measured.pointKey,
@@ -144,16 +145,16 @@ export function indexChart<
         })
         continue
       }
-      if (seen.has(measured.pointKey)) {
-        issues.push({
+      if (row[position] !== undefined) {
+        report({
           kind: 'duplicate-value',
           seriesKey: entry.key,
           pointKey: measured.pointKey,
         })
         continue
       }
-      seen.add(measured.pointKey)
-      row[position] = measured.value
+      // Adding 0 turns -0, as in a negated count of 0, into 0.
+      row[position] = measured.value + 0
     }
     values.push(row)
   }
@@ -288,8 +289,9 @@ export function computeScale(
     high = fixedDomain[1]
     if (!Number.isInteger(low) || !Number.isInteger(high)) integers = false
   } else {
-    low = Math.min(0, min === Infinity ? 0 : min)
-    high = Math.max(0, max === -Infinity ? 0 : max)
+    // With no values the extent is infinite the other way, which leaves 0.
+    low = Math.min(0, min)
+    high = Math.max(0, max)
     if (high === low) high = low + 1
   }
 
@@ -329,8 +331,7 @@ export function tickIndices(
   step: number,
   minSpacing: number,
 ): number[] {
-  if (pointCount <= 0) return []
-  if (pointCount === 1) return [0]
+  // Without a step there is one point at most, and only the first gets a tick.
   const every =
     step > 0 ? Math.max(1, Math.ceil(minSpacing / step - 1e-9)) : pointCount
   const indices: number[] = []
@@ -408,15 +409,11 @@ export function slotStop(
   }
 }
 
-export type ChartMove =
-  | 'next-point'
-  | 'previous-point'
-  | 'next-series'
-  | 'previous-series'
-  | 'first-point'
-  | 'last-point'
-  | 'first-slot'
-  | 'last-slot'
+/**
+ * Steps along the series and the point axis. Moves stop at the edges, so an
+ * infinite step reaches the first or last position.
+ */
+export type ChartMove = readonly [seriesStep: number, pointStep: number]
 
 /** Logical move for a key, or `undefined` when the key is not handled. */
 export function moveForKey(
@@ -424,19 +421,20 @@ export function moveForKey(
   ctrlKey: boolean,
   dir: LineChartDirection,
 ): ChartMove | undefined {
+  const right = dir === 'rtl' ? -1 : 1
   switch (key) {
     case 'ArrowRight':
-      return dir === 'rtl' ? 'previous-point' : 'next-point'
+      return [0, right]
     case 'ArrowLeft':
-      return dir === 'rtl' ? 'next-point' : 'previous-point'
+      return [0, -right]
     case 'ArrowDown':
-      return 'next-series'
+      return [1, 0]
     case 'ArrowUp':
-      return 'previous-series'
+      return [-1, 0]
     case 'Home':
-      return ctrlKey ? 'first-slot' : 'first-point'
+      return [ctrlKey ? -Infinity : 0, -Infinity]
     case 'End':
-      return ctrlKey ? 'last-slot' : 'last-point'
+      return [ctrlKey ? Infinity : 0, Infinity]
     default:
       return undefined
   }
@@ -445,32 +443,15 @@ export function moveForKey(
 /** Applies a move; stops at edges. */
 export function applyMove(
   slot: ChartSlot,
-  move: ChartMove,
+  [seriesStep, pointStep]: ChartMove,
   seriesCount: number,
   pointCount: number,
 ): ChartSlot {
-  const lastSeries = seriesCount - 1
-  const lastPoint = pointCount - 1
-  switch (move) {
-    case 'next-point':
-      return { ...slot, pointIndex: Math.min(lastPoint, slot.pointIndex + 1) }
-    case 'previous-point':
-      return { ...slot, pointIndex: Math.max(0, slot.pointIndex - 1) }
-    case 'next-series':
-      return {
-        ...slot,
-        seriesIndex: Math.min(lastSeries, slot.seriesIndex + 1),
-      }
-    case 'previous-series':
-      return { ...slot, seriesIndex: Math.max(0, slot.seriesIndex - 1) }
-    case 'first-point':
-      return { ...slot, pointIndex: 0 }
-    case 'last-point':
-      return { ...slot, pointIndex: lastPoint }
-    case 'first-slot':
-      return { seriesIndex: 0, pointIndex: 0 }
-    case 'last-slot':
-      return { seriesIndex: lastSeries, pointIndex: lastPoint }
+  const stop = (index: number, count: number) =>
+    Math.max(0, Math.min(count - 1, index))
+  return {
+    seriesIndex: stop(slot.seriesIndex + seriesStep, seriesCount),
+    pointIndex: stop(slot.pointIndex + pointStep, pointCount),
   }
 }
 
@@ -501,25 +482,26 @@ export function summaryText(
 }
 
 /** English defaults that read the same in both charts. */
-export const sharedChartMessages: Readonly<Omit<LineChartMessages, 'summary'>> =
-  {
-    noData: 'No data',
-    cellName: (observation, valueText) =>
-      `${observation.series.label}, ${pointText(observation.point)}: ${valueText}`,
-    activateHint: 'Press Enter to open a value.',
-    noDataToOpen: (observation) =>
-      `No data for ${observation.series.label}, ${observation.point.label}. There is nothing to open.`,
-    notOpenable: (observation) =>
-      `${observation.series.label}, ${observation.point.label} cannot be opened.`,
-    showTable: 'Show exact values',
-    hideTable: 'Hide exact values',
-    tableCaption: (label) => `${label}, exact values`,
-    pointColumn: 'Point',
-    tableButtonContext: (observation) =>
-      `, ${observation.series.label}, ${observation.point.label}`,
-    legendLabel: 'Series',
-    empty: 'No data to chart',
-  }
+export const sharedChartMessages: Readonly<
+  Omit<LineChartMessages, 'summary' | 'referenceLineSummary'>
+> = {
+  noData: 'No data',
+  cellName: (observation, valueText) =>
+    `${observation.series.label}, ${pointText(observation.point)}: ${valueText}`,
+  activateHint: 'Press Enter to open a value.',
+  noDataToOpen: (observation) =>
+    `No data for ${observation.series.label}, ${observation.point.label}. There is nothing to open.`,
+  notOpenable: (observation) =>
+    `${observation.series.label}, ${observation.point.label} cannot be opened.`,
+  showTable: 'Show exact values',
+  hideTable: 'Hide exact values',
+  tableCaption: (label) => `${label}, exact values`,
+  pointColumn: 'Point',
+  tableButtonContext: (observation) =>
+    `, ${observation.series.label}, ${observation.point.label}`,
+  legendLabel: 'Series',
+  empty: 'No data to chart',
+}
 
 /**
  * One chart's defaults over the shared ones. Annotate module-level calls as

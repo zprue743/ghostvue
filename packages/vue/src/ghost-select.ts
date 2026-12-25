@@ -57,7 +57,10 @@ export interface GhostSelectProps<
   /** Enables multiple-value selection in `string[]`. Read once at setup. @default false */
   // The SFC compiler needs the explicit boolean to cast a bare attribute to true.
   multiple?: Multiple & boolean
-  /** Controlled selected value. `undefined` is uncontrolled. */
+  /**
+   * Controlled selected value. An initial `undefined` is uncontrolled. In
+   * single mode, a later `undefined` clears the selection.
+   */
   modelValue?: GhostSelectValueInput<Multiple> | undefined
   /**
    * Initial value when uncontrolled. Native form reset restores it in

@@ -135,6 +135,20 @@ describe('GhostDiff', () => {
     expect(line.getAttribute('translate')).toBe('no')
   })
 
+  it('gives a blank line a break to select, so copying keeps the line', () => {
+    const wrapper = mountDiff(
+      { before: '', after: 'a\n\n  \n' },
+      { slots: { line: ({ line }: { line: GhostDiffLine }) => line.text } },
+    )
+    const texts = wrapper.findAll('[data-part="text"]')
+    expect(texts.map((text) => text.element.textContent)).toEqual([
+      'a',
+      '',
+      '  ',
+    ])
+    expect(texts.map((text) => text.findAll('br').length)).toEqual([0, 1, 0])
+  })
+
   it('wraps long lines and says so on the root with wrap', async () => {
     const wrapper = mountDiff()
     expect(wrapper.attributes('data-wrap')).toBeUndefined()
@@ -166,6 +180,21 @@ describe('GhostDiff', () => {
       { change: 'added', text: 'five', beforeLine: null, afterLine: 5 },
     ])
     expect(wrapper.findAll('code > mark')).toHaveLength(2)
+  })
+
+  it('keeps each text in its own direction, whatever surrounds it', () => {
+    const isolated = (wrapper: Wrapper) =>
+      wrapper.findAll('bdi').map((text) => text.text())
+    expect(isolated(mountDiff({ title: '.gitignore' }))).toEqual([
+      '.gitignore',
+      '1 added, 1 removed',
+      '1 unchanged line',
+      '1 unchanged line',
+    ])
+    expect(isolated(mountDiff({ before: 'a\r\n', after: 'a\n' }))).toEqual([
+      'No changed lines',
+      '1 line differs only in its line ending.',
+    ])
   })
 
   it('merges messages over the defaults and follows a reactive object', async () => {

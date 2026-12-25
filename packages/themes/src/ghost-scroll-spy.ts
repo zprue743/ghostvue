@@ -24,8 +24,14 @@ const GhostScrollSpyComponent = defineComponent({
       default: 'nav',
     },
     label: { type: String, default: 'Page sections' },
-    modelValue: { type: String, default: undefined },
-    defaultValue: { type: String, default: undefined },
+    modelValue: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    defaultValue: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     orientation: {
       type: String as PropType<GhostScrollSpyOrientation>,
       default: 'vertical',

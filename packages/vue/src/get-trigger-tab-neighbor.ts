@@ -21,23 +21,28 @@ import { getActiveFocusTrap } from './use-focus-scope'
  *   surface's own exit, so nesting follows the inline order too.
  * - A named native radio group is one stop (see `getTabbableElements`).
  *
- * Returns `null` when no stop exists in that direction (or `trigger` is not a
- * Tab stop itself), leaving the browser's default.
+ * Returns `null` when no stop exists in that direction, leaving the browser's
+ * default. So does a `trigger` that is not a Tab stop itself, unless
+ * `fromPosition` asks for the stops around its place in the document.
  */
 export function getTriggerTabNeighbor(
   trigger: HTMLElement,
   backward: boolean,
   surfaces: readonly HTMLElement[],
+  fromPosition = false,
 ): HTMLElement | null {
   const trap = getActiveFocusTrap(trigger)
   const stops = getTabbableElements(trap?.root ?? trigger.ownerDocument).filter(
     (stop) => !surfaces.some((surface) => surface.contains(stop)),
   )
   const index = stops.indexOf(trigger)
-  if (index < 0) {
+  if (index < 0 && !fromPosition) {
     return null
   }
-  const neighbor = stops[index + (backward ? -1 : 1)]
+  const neighbor =
+    index < 0
+      ? getStopAround(trigger, stops, backward)
+      : stops[index + (backward ? -1 : 1)]
 
   const enclosing = findTabRoutedLayer(trigger)
   if (enclosing && !(neighbor && enclosing.element.contains(neighbor))) {
@@ -53,4 +58,26 @@ export function getTriggerTabNeighbor(
     return (backward ? stops.at(-1) : stops[0]) ?? null
   }
   return null
+}
+
+/**
+ * The stop before or after a `trigger` that is not one itself. Stops inside
+ * `trigger` count as before, since a surface belongs after the whole trigger.
+ * Stops with a positive `tabindex` come first in `stops` and have no place in
+ * document order.
+ */
+function getStopAround(
+  trigger: HTMLElement,
+  stops: readonly HTMLElement[],
+  backward: boolean,
+): HTMLElement | undefined {
+  const isAfter = (stop: HTMLElement): boolean =>
+    !trigger.contains(stop) &&
+    (trigger.compareDocumentPosition(stop) &
+      Node.DOCUMENT_POSITION_FOLLOWING) !==
+      0
+  const inOrder = stops.filter((stop) => stop.tabIndex <= 0)
+  return backward
+    ? inOrder.filter((stop) => !isAfter(stop)).at(-1)
+    : inOrder.find(isAfter)
 }

@@ -1029,7 +1029,8 @@ export function useGanttController(options: GanttControllerOptions) {
   )
 
   watch(
-    [hierarchy, () => options.taskErrors(), taskStateSignature],
+    // A copy, so entries added to a reactive array in place are seen too.
+    [hierarchy, () => [...options.taskErrors()], taskStateSignature],
     ([current, errors]) => {
       const byTask = new Map<GanttTaskId, string[]>()
       const add = (id: GanttTaskId, message: string) => {

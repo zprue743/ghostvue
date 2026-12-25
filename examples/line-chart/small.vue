@@ -158,6 +158,15 @@ const trends = [
   font-weight: 600;
 }
 
+/* A reference line is not a series, so it takes a neutral text color. */
+.line-chart-demo [data-part='reference-line'],
+.line-chart-demo [data-part='reference-label'] {
+  color: var(--ghost-text-muted, GrayText);
+}
+.line-chart-demo [data-part='reference-label'] {
+  font-size: 0.75rem;
+}
+
 /* The focused cell's own box is the focus indicator: a ring around the
  * marker, or a column band for a missing value. */
 .line-chart-demo [data-part='cell'] {
@@ -183,9 +192,29 @@ const trends = [
   box-shadow: 0 0 0 2px currentColor;
 }
 /* Forced colors removes box-shadows and replaces backgrounds, which would
- * leave the focused cell with no indicator; draw it as a system-color
- * outline instead. */
+ * leave the opened and the focused cell with no indicator; draw them as
+ * system-color outlines instead. The focus outline comes second so it wins
+ * on a focused opened cell.
+ *
+ * The browser does not replace colors set on SVG parts, so a series color
+ * the app sets, a fallback hex color or a muted tick fill would stay on the
+ * forced background with too little contrast. Every series, reference line
+ * and axis text uses the forced text color; marker shape and dash tell
+ * series apart. */
 @media (forced-colors: active) {
+  .line-chart-demo [data-series-index],
+  .line-chart-demo [data-part='reference-line'],
+  .line-chart-demo [data-part='reference-label'] {
+    color: CanvasText;
+  }
+  .line-chart-demo [data-part='tick'],
+  .line-chart-demo [data-part='axis-title'] {
+    fill: CanvasText;
+  }
+  .line-chart-demo [data-part='cell'][data-opened] {
+    box-shadow: none;
+    outline: 2px solid CanvasText;
+  }
   .line-chart-demo [data-part='cell'][data-focus-visible] {
     box-shadow: none;
     outline: 2px solid Highlight;
@@ -272,6 +301,10 @@ const trends = [
 .line-chart-demo [data-part='table'] caption {
   font-weight: 600;
   text-align: start;
+}
+.line-chart-demo [data-part='caption-reference-lines'] {
+  display: block;
+  font-weight: 400;
 }
 .line-chart-demo [data-part='table'] :is(th, td) {
   border-block-end: 1px solid var(--ghost-border-default, GrayText);

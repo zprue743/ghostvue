@@ -14,12 +14,12 @@
     "export { default as GhostHoverCardTrigger } from './GhostHoverCardTrigger.vue'",
     "export { default as GhostHoverCardContent } from './GhostHoverCardContent.vue'",
     "export { useGhostHoverCard } from './use-ghost-hover-card'",
-    "export {\n  ghostHoverCardContextKey,\n  hoverCardFocusStaysInside,\n  resolveHoverCardHtmlElement,\n  type GhostHoverCardContentElement,\n  type GhostHoverCardContentExposed,\n  type GhostHoverCardContentProps,\n  type GhostHoverCardContext,\n  type GhostHoverCardFlipOptions,\n  type GhostHoverCardOffsetOptions,\n  type GhostHoverCardPadding,\n  type GhostHoverCardPlacement,\n  type GhostHoverCardProps,\n  type GhostHoverCardShiftOptions,\n  type GhostHoverCardSlotProps,\n  type GhostHoverCardStrategy,\n  type GhostHoverCardTriggerElement,\n  type GhostHoverCardTriggerExposed,\n  type GhostHoverCardTriggerProps,\n  type UseGhostHoverCardOptions,\n  type UseGhostHoverCardReturn,\n} from './ghost-hover-card'"
+    "export {\n  ghostHoverCardContextKey,\n  hoverCardFocusStaysInside,\n  resolveHoverCardHtmlElement,\n  type GhostHoverCardContentElement,\n  type GhostHoverCardContentExposed,\n  type GhostHoverCardContentProps,\n  type GhostHoverCardContentSlotProps,\n  type GhostHoverCardContext,\n  type GhostHoverCardFlipOptions,\n  type GhostHoverCardOffsetOptions,\n  type GhostHoverCardPadding,\n  type GhostHoverCardPlacement,\n  type GhostHoverCardProps,\n  type GhostHoverCardShiftOptions,\n  type GhostHoverCardSlotProps,\n  type GhostHoverCardStrategy,\n  type GhostHoverCardTriggerElement,\n  type GhostHoverCardTriggerExposed,\n  type GhostHoverCardTriggerProps,\n  type UseGhostHoverCardOptions,\n  type UseGhostHoverCardReturn,\n} from './ghost-hover-card'"
   ],
   "themesBarrel": [
     "export {\n  GhostHoverCard,\n  type GhostHoverCardSlotProps,\n} from './ghost-hover-card'",
     "export {\n  GhostHoverCardTrigger,\n  type GhostHoverCardTriggerElement,\n  type GhostHoverCardTriggerExposed,\n} from './ghost-hover-card-trigger'",
-    "export {\n  GhostHoverCardContent,\n  type GhostHoverCardContentElement,\n  type GhostHoverCardContentExposed,\n  type GhostHoverCardFlipOptions,\n  type GhostHoverCardOffsetOptions,\n  type GhostHoverCardPlacement,\n  type GhostHoverCardShiftOptions,\n  type GhostHoverCardStrategy,\n} from './ghost-hover-card-content'"
+    "export {\n  GhostHoverCardContent,\n  type GhostHoverCardContentElement,\n  type GhostHoverCardContentExposed,\n  type GhostHoverCardContentSlotProps,\n  type GhostHoverCardFlipOptions,\n  type GhostHoverCardOffsetOptions,\n  type GhostHoverCardPlacement,\n  type GhostHoverCardShiftOptions,\n  type GhostHoverCardStrategy,\n} from './ghost-hover-card-content'"
   ],
   "examples": [
     {
@@ -38,6 +38,12 @@
       "id": "hover-card/touch",
       "title": "Reachable by touch",
       "description": "Link previews on hover and focus, with the same details in a popover that opens on a tap.",
+      "layer": "themed"
+    },
+    {
+      "id": "hover-card/shared",
+      "title": "One card for many links",
+      "description": "A strip of 24 linked cells that share one card, which moves with the pointer and with focus.",
       "layer": "themed"
     }
   ]

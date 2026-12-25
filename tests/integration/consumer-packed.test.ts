@@ -349,6 +349,66 @@ const passingMount: MountObservation = {
     afterTab: { focused: 'popover-after', expanded: 'true' },
     afterShiftTab: { focused: 'popover-trigger', expanded: 'true' },
   },
+  navigationShell: {
+    wide: { menuButton: false, links: ['Install', 'Guides'], inDialog: false },
+    narrow: { menuButton: true, links: [], inDialog: false },
+    opened: { menuButton: true, links: ['Install', 'Guides'], inDialog: true },
+    portal: { teleported: true, theme: 'calm', themed: true },
+    afterLink: {
+      menuButton: true,
+      links: [],
+      inDialog: false,
+      hash: '#guides',
+    },
+    wideAgain: {
+      menuButton: false,
+      links: ['Install', 'Guides'],
+      inDialog: false,
+    },
+  },
+  diff: {
+    themed: true,
+    label: 'Changes in deploy.yaml',
+    changes: [
+      'removed|8||tls: off',
+      'added||8|tls: on',
+      'added||9|health: /ready',
+    ],
+    gaps: 1,
+    action: 'Accept',
+  },
+  icons: {
+    path: {
+      themed: true,
+      tag: 'svg',
+      paths: 2,
+      strokeWidth: '1.5',
+      hidden: 'true',
+    },
+    slot: { tag: 'SPAN', role: 'img', hidden: null },
+  },
+  barChart: {
+    cells: [
+      'Open, Scan 1: 9, total 12',
+      'Open, Scan 2: 4, total 4, incomplete',
+      'Fixed, Scan 1: 3, total 12',
+      'Fixed, Scan 2: No data, total 4, incomplete',
+    ],
+    tabStops: 1,
+    bars: 3,
+    focusAfterArrow: 'Open, Scan 2: 4, total 4, incomplete',
+    activations: ['open scan-1: 9'],
+    table: [
+      'Scan|Open|Fixed|Total',
+      'Scan 1|9, Open, Scan 1|3, Fixed, Scan 1|12',
+      'Scan 2|4, Open, Scan 2|No data|4, incomplete',
+    ],
+  },
+  linkTriggers: {
+    hoverCard: { tag: 'A', href: '#ada', role: null, tabindex: null },
+    tooltip: { tag: 'A', href: '#release', role: null, tabindex: null },
+  },
+  dropzoneClicks: { byDefault: 1, dropOnly: 0 },
   errors: [],
 }
 
@@ -443,7 +503,10 @@ describe('componentRecipeCssProblems', () => {
     '.ghost-select-trigger[data-themed][data-size=sm]{}',
     '.ghost-toggle-group[data-orientation=vertical]{}',
     ".ghost-segmented-control[data-themed][data-orientation='vertical']{}",
+    '.ghost-navigation-shell-panel[data-themed][data-shell-layout=wide]{}',
     ':where(.ghost-prose)>p{}',
+    ':where(.ghost-theme .ghost-diff){}',
+    ':where(.ghost-theme .ghost-icon){}',
   ].join('')
 
   it('accepts tone, size, and prose rules', () => {
@@ -478,6 +541,19 @@ describe('componentRecipeCssProblems', () => {
       'no `.ghost-progress[data-tone=success]` recipe rule',
       'no `.ghost-tabs-list[data-size=sm]` recipe rule',
       'no `.ghost-prose` rule; the prose styles were dropped',
+    ])
+  })
+
+  it('reports dropped diff and navigation shell recipes', () => {
+    expect(
+      componentRecipeCssProblems(
+        complete
+          .replace('.ghost-navigation-shell-panel', '.ghost-shell-x')
+          .replace('.ghost-diff', '.ghost-diff-x'),
+      ),
+    ).toEqual([
+      'no `.ghost-navigation-shell-panel[data-shell-layout=wide]` recipe rule',
+      'no `.ghost-diff` rule; the diff recipe was dropped',
     ])
   })
 })
@@ -810,6 +886,124 @@ describe('viteAppMountProblems', () => {
         'an empty required multiple GhostCombobox submitted',
       ),
       expect.stringContaining('did not submit both chosen labels'),
+    ])
+  })
+
+  it('reports a shell without a drawer that keeps it open, and an unthemed drawer', () => {
+    const rail = {
+      menuButton: false,
+      links: ['Install', 'Guides'],
+      inDialog: false,
+    }
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        // The layout never followed the window, so no drawer ever opened.
+        navigationShell: {
+          wide: rail,
+          narrow: rail,
+          opened: rail,
+          portal: null,
+          afterLink: { ...rail, hash: '#guides' },
+          wideAgain: rail,
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining('did not open the same links in a drawer'),
+      expect.stringContaining('drawer is not a themed part'),
+      expect.stringContaining('did not navigate and close it'),
+    ])
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        navigationShell: {
+          ...passingMount.navigationShell,
+          // Widening the window left the drawer's menu button behind.
+          wideAgain: { menuButton: true, links: [], inDialog: false },
+        },
+      }),
+    ).toEqual([expect.stringContaining('did not show its links as a rail')])
+  })
+
+  it('reports a diff that hides its changes or loses its theme', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        diff: {
+          themed: false,
+          label: null,
+          changes: ['removed|8||tls: off'],
+          gaps: 0,
+          action: null,
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining('themed, named table with its action'),
+      expect.stringContaining('did not mark the changed lines'),
+    ])
+  })
+
+  it('reports an icon that loses its artwork or hides its name', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        icons: {
+          path: {
+            themed: false,
+            tag: 'svg',
+            paths: 0,
+            strokeWidth: '2',
+            hidden: null,
+          },
+          slot: { tag: 'SPAN', role: null, hidden: 'true' },
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining('did not draw its paths'),
+      expect.stringContaining('did not expose its slot content'),
+    ])
+  })
+
+  it('reports a bar chart that drops a missing value, the keyboard, or the table', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        barChart: {
+          cells: ['Open, Scan 1: 9'],
+          tabStops: 4,
+          bars: 4,
+          focusAfterArrow: null,
+          activations: [],
+          table: [],
+        },
+      }),
+    ).toEqual([
+      expect.stringContaining('name every value, the missing one included'),
+      expect.stringContaining('did not activate on Enter'),
+      expect.stringContaining('values table did not list every value'),
+    ])
+  })
+
+  it('reports link triggers turned into buttons and a drop-only zone that opens the picker', () => {
+    expect(
+      viteAppMountProblems({
+        ...passingMount,
+        // 0.7.0 gave both link triggers a button role and a tabindex.
+        linkTriggers: {
+          hoverCard: { tag: 'A', href: '#ada', role: 'button', tabindex: '0' },
+          tooltip: {
+            tag: 'A',
+            href: '#release',
+            role: 'button',
+            tabindex: '0',
+          },
+        },
+        dropzoneClicks: { byDefault: 1, dropOnly: 1 },
+      }),
+    ).toEqual([
+      expect.stringContaining('GhostHoverCardTrigger rendered as a link'),
+      expect.stringContaining('GhostTooltipTrigger rendered as a link'),
+      expect.stringContaining('not with click-to-open off'),
     ])
   })
 

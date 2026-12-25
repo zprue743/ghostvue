@@ -44,6 +44,8 @@
   ) {
     inset: auto;
     max-block-size: none;
+    /* The base width follows the window; in flow the container can be narrower. */
+    max-inline-size: 100%;
     position: static;
     z-index: auto;
   }
@@ -232,6 +234,38 @@
     );
   }
 
+  /* Status tones paint the checked status fg/bg pair itself, as GhostInlineAlert
+     does. They follow the generic toned rule because they replace its tint. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-toast-viewport
+      > .ghost-toast[data-tone='success'],
+    .ghost-toast[data-themed][data-tone='success']
+  ) {
+    --_ghost-toast-tone-color: var(--ghost-status-success-fg);
+    --_ghost-toast-tone-contrast: var(--ghost-status-success-bg);
+    --_ghost-toast-tone-border: var(--ghost-status-success-fg);
+    --_ghost-toast-background: var(--ghost-status-success-bg);
+    --_ghost-toast-border-color: var(--ghost-status-success-border);
+    --_ghost-toast-color: var(--ghost-status-success-fg);
+    --_ghost-toast-description-color: var(--ghost-status-success-fg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-toast-viewport
+      > .ghost-toast[data-tone='warning'],
+    .ghost-toast[data-themed][data-tone='warning']
+  ) {
+    --_ghost-toast-tone-color: var(--ghost-status-warning-fg);
+    --_ghost-toast-tone-contrast: var(--ghost-status-warning-bg);
+    --_ghost-toast-tone-border: var(--ghost-status-warning-fg);
+    --_ghost-toast-background: var(--ghost-status-warning-bg);
+    --_ghost-toast-border-color: var(--ghost-status-warning-border);
+    --_ghost-toast-color: var(--ghost-status-warning-fg);
+    --_ghost-toast-description-color: var(--ghost-status-warning-fg);
+  }
+
   :where(
     .ghost-theme .ghost-toast-viewport > .ghost-toast[data-variant='solid'],
     .ghost-themed-scope
@@ -252,6 +286,22 @@
 
   :where(.ghost-toast[data-themed][data-variant='solid'][data-tone='danger']) {
     --_ghost-toast-fill: var(--ghost-gradient-action-danger);
+  }
+
+  /* Themes define gradients only for action tones, so status tones stay flat. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-toast-viewport
+      > .ghost-toast:is(
+        [data-tone='success'],
+        [data-tone='warning']
+      )[data-variant='solid'],
+    .ghost-toast[data-themed]:is(
+        [data-tone='success'],
+        [data-tone='warning']
+      )[data-variant='solid']
+  ) {
+    --_ghost-toast-fill: none;
   }
 
   @keyframes ghost-toast-enter {

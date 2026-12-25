@@ -12,7 +12,7 @@
       "type": "readonly DataGridCellError[]",
       "default": "[]",
       "required": false,
-      "description": "App-controlled messages shown on cells; the grid never adds or clears\nentries.",
+      "description": "App-controlled messages shown on cells; the grid never adds or clears\nentries. An entry's optional draftText is the text its editor reopens\nwith.",
       "deprecated": false
     },
     {
@@ -125,6 +125,19 @@
           "true"
         ],
         "description": "On cells with a cellErrors entry."
+      },
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On header and body cells: the column's id, exactly as given."
+      },
+      {
+        "name": "data-align",
+        "values": [
+          "start",
+          "end"
+        ],
+        "description": "On header and body cells of a column that sets align."
       }
     ]
   },
@@ -165,6 +178,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: untouched Tab on the reopened text proposes it again and leaves the grid",
               "package": "@ghostvue/vue"
             }
           ],
@@ -315,6 +333,11 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › IME: composing Enter and Escape belong to the IME; the next Enter proposes once",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
+              "package": "@ghostvue/vue"
             }
           ],
           "F2": [
@@ -326,6 +349,11 @@
             {
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › estimate walkthrough: navigation, Escape, unchanged, accept, reject, Tab, outside press",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
               "package": "@ghostvue/vue"
             }
           ],
@@ -344,6 +372,11 @@
               "spec": "tests/e2e/ghost-data-grid.spec.ts",
               "title": "GhostDataGrid @component:GhostDataGrid › IME: composing Enter and Escape belong to the IME; the next Enter proposes once",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-grid.spec.ts",
+              "title": "GhostDataGrid @component:GhostDataGrid › rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up",
+              "package": "@ghostvue/vue"
             }
           ]
         }
@@ -360,6 +393,7 @@
   },
   "examples": [
     "data-grid/basic",
+    "data-grid/column-layout",
     "data-grid/estimate-editor",
     "data-grid/locked-rows",
     "data-grid/rejected-edit",

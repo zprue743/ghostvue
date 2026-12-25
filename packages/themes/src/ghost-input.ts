@@ -16,7 +16,10 @@ const GhostInputComponent = defineComponent({
   name: 'GhostInput',
   inheritAttrs: false,
   props: {
-    modelValue: { type: String, default: undefined },
+    modelValue: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     defaultValue: { type: String, default: '' },
     type: { type: String as PropType<GhostInputType>, default: 'text' },
     disabled: { type: Boolean, default: false },

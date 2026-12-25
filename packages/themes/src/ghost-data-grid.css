@@ -45,6 +45,30 @@
     }
 
     /*
+     * `align` on a column definition. The header and the values take the same
+     * edge; `start` only matters without the table recipe, where browsers
+     * center header cells. The editor inherits the cell's edge and the error
+     * sentence below resets it.
+     */
+    &
+      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='columnheader'], [data-part='cell']):where(
+        [data-align='start']
+      ) {
+      text-align: start;
+    }
+
+    &
+      > :where(.ghost-table-head, .ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='columnheader'], [data-part='cell']):where(
+        [data-align='end']
+      ) {
+      text-align: end;
+    }
+
+    /*
      * Focus ring on the focused cell, on the editing cell while its editor
      * has focus (so focus never seems to vanish when the editor opens), and on
      * the table itself when an empty grid makes it the Tab stop. The negative
@@ -71,7 +95,9 @@
      * taller. It deliberately does not use the `ghost-input` recipe, whose
      * control height and border would grow the row. A zero inline size with
      * a 100% minimum fills the cell without adding the input's intrinsic
-     * width to the column, so the columns do not shift when it opens.
+     * width to the column, so the columns do not shift when it opens. Its text
+     * keeps the cell's alignment, so it opens on the edge of the value it
+     * replaces.
      */
     &
       > :where(.ghost-table-body)
@@ -92,6 +118,7 @@
       min-inline-size: 100%;
       outline: none;
       padding: 0;
+      text-align: inherit;
     }
 
     /*
@@ -114,6 +141,27 @@
       );
     }
 
+    /*
+     * The other half of that collapsed border lies in the cell before it. That
+     * cell gives the width back too; otherwise its column would ask for more
+     * room and every column would move when an error appears.
+     */
+    &
+      > :where(.ghost-table-body)
+      > :where(.ghost-table-row)
+      > :where([data-part='cell']:has(+ [data-part='cell'][data-invalid])) {
+      padding-inline-end: calc(
+        var(--ghost-space-inset-md) - var(--ghost-focus-ring-width) / 2
+      );
+    }
+
+    /*
+     * The sentence is usually the widest content in its column. It takes the
+     * cell's width the way the editor does, so adding or removing an error
+     * never moves the columns; the row grows instead, and an unbroken URL or
+     * ID breaks rather than overflow. It is prose, so it stays start-aligned
+     * under an end-aligned number.
+     */
     &
       > :where(.ghost-table-body)
       > :where(.ghost-table-row)
@@ -122,7 +170,11 @@
       color: var(--ghost-text-danger);
       display: block;
       font-size: var(--ghost-type-size-xs);
+      inline-size: 0;
       margin-block-start: var(--ghost-space-gap-xs);
+      min-inline-size: 100%;
+      overflow-wrap: anywhere;
+      text-align: start;
     }
 
     /*

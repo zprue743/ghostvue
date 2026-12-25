@@ -124,6 +124,22 @@ Importing from `@ghostvue/themes` loads `default.css`, styling
 panel. The themed `GhostDropdownMenuContent` sets `data-themed` so portaled
 menus pick up tokens outside a `.ghost-theme` host.
 
+### Long menus {#long-menus}
+
+A menu with more items than fit on its side of the trigger is capped to that room
+and scrolls, and so are its submenus. The keys keep the focused item in view and
+never scroll the page.
+
+Without a theme, the content gives your CSS the same two hooks. Scroll only a
+menu that needs it, because a scrolling menu can cut off what sticks out of it:
+
+```css
+.my-menu[data-overflow='vertical'] {
+  max-block-size: var(--ghost-menu-available-height);
+  overflow: auto;
+}
+```
+
 ## Advanced: headless composition
 
 Teams that bring their own design system can import the same parts from
@@ -152,26 +168,28 @@ item, and turns the trigger's marker on `[data-state="open"]`.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component                       | Hook                        | Description                                                                                   |
-| ------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| `GhostDropdownMenuCheckboxItem` | `data-part="checkbox-item"` | The dropdown menu item element with role=menuitemcheckbox.                                    |
-| `GhostDropdownMenuCheckboxItem` | `data-state="checked"`      | The item is checked.                                                                          |
-| `GhostDropdownMenuCheckboxItem` | `data-state="unchecked"`    | The item is not checked.                                                                      |
-| `GhostDropdownMenuCheckboxItem` | `data-disabled` (presence)  | Present while the item is disabled, independent of the checked data-state.                    |
-| `GhostDropdownMenuContent`      | `data-part="content"`       | The role=menu surface. It renders only while the menu is open.                                |
-| `GhostDropdownMenuContent`      | `data-state="open"`         | Always set while the content is rendered; the content unmounts when the menu closes.          |
-| `GhostDropdownMenuGroup`        | `data-part="group"`         | The role=group element around related items.                                                  |
-| `GhostDropdownMenuItem`         | `data-part="item"`          | The dropdown menu item element with role=menuitem.                                            |
-| `GhostDropdownMenuItem`         | `data-disabled` (presence)  | Present while the item is disabled; absent otherwise.                                         |
-| `GhostDropdownMenuLabel`        | `data-part="label"`         | Non-focusable heading for a section of the menu.                                              |
-| `GhostDropdownMenuRadioGroup`   | `data-part="radio-group"`   | The role=group element around radio items that share one value.                               |
-| `GhostDropdownMenuRadioItem`    | `data-part="radio-item"`    | The dropdown menu item element with role=menuitemradio.                                       |
-| `GhostDropdownMenuRadioItem`    | `data-state="checked"`      | The item is the selected value of its radio group. data-state is absent otherwise.            |
-| `GhostDropdownMenuRadioItem`    | `data-disabled` (presence)  | Present while the item or its radio group is disabled, independent of the checked data-state. |
-| `GhostDropdownMenuSeparator`    | `data-part="separator"`     | Line between sections of the menu; role=separator, or role=none when decorative.              |
-| `GhostDropdownMenuTrigger`      | `data-part="trigger"`       | The element that opens the menu; aria-expanded mirrors the open state.                        |
-| `GhostDropdownMenuTrigger`      | `data-state="open"`         | The menu is open.                                                                             |
-| `GhostDropdownMenuTrigger`      | `data-state="closed"`       | The menu is closed.                                                                           |
+| Component                       | Hook                                | Description                                                                                                                          |
+| ------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostDropdownMenuCheckboxItem` | `data-part="checkbox-item"`         | The dropdown menu item element with role=menuitemcheckbox.                                                                           |
+| `GhostDropdownMenuCheckboxItem` | `data-state="checked"`              | The item is checked.                                                                                                                 |
+| `GhostDropdownMenuCheckboxItem` | `data-state="unchecked"`            | The item is not checked.                                                                                                             |
+| `GhostDropdownMenuCheckboxItem` | `data-disabled` (presence)          | Present while the item is disabled, independent of the checked data-state.                                                           |
+| `GhostDropdownMenuContent`      | `data-part="content"`               | The role=menu surface. It renders only while the menu is open.                                                                       |
+| `GhostDropdownMenuContent`      | `data-state="open"`                 | Always set while the content is rendered; the content unmounts when the menu closes.                                                 |
+| `GhostDropdownMenuContent`      | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then. |
+| `GhostDropdownMenuContent`      | `--ghost-menu-available-height`     | Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it.     |
+| `GhostDropdownMenuGroup`        | `data-part="group"`                 | The role=group element around related items.                                                                                         |
+| `GhostDropdownMenuItem`         | `data-part="item"`                  | The dropdown menu item element with role=menuitem.                                                                                   |
+| `GhostDropdownMenuItem`         | `data-disabled` (presence)          | Present while the item is disabled; absent otherwise.                                                                                |
+| `GhostDropdownMenuLabel`        | `data-part="label"`                 | Non-focusable heading for a section of the menu.                                                                                     |
+| `GhostDropdownMenuRadioGroup`   | `data-part="radio-group"`           | The role=group element around radio items that share one value.                                                                      |
+| `GhostDropdownMenuRadioItem`    | `data-part="radio-item"`            | The dropdown menu item element with role=menuitemradio.                                                                              |
+| `GhostDropdownMenuRadioItem`    | `data-state="checked"`              | The item is the selected value of its radio group. data-state is absent otherwise.                                                   |
+| `GhostDropdownMenuRadioItem`    | `data-disabled` (presence)          | Present while the item or its radio group is disabled, independent of the checked data-state.                                        |
+| `GhostDropdownMenuSeparator`    | `data-part="separator"`             | Line between sections of the menu; role=separator, or role=none when decorative.                                                     |
+| `GhostDropdownMenuTrigger`      | `data-part="trigger"`               | The element that opens the menu; aria-expanded mirrors the open state.                                                               |
+| `GhostDropdownMenuTrigger`      | `data-state="open"`                 | The menu is open.                                                                                                                    |
+| `GhostDropdownMenuTrigger`      | `data-state="closed"`               | The menu is closed.                                                                                                                  |
 
 The components on this page also set `[aria-expanded]`, `[aria-checked]`; you can select on them too.
 
@@ -251,6 +269,8 @@ Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
   toggle on either key without dismissing; `Escape` closes and returns focus to the
   trigger; `Tab` and `Shift+Tab` close and move to the stop after or before the
   trigger. Keys owned by an active IME composition are left to the input method.
+  Typeahead matches the item text without `aria-hidden="true"` content, such as a
+  check mark, and a space typed within a query is part of it.
 - **Name:** The trigger names the menu. Pass `aria-label` or `aria-labelledby` to
   `GhostDropdownMenuContent` to override it.
 - **Dismissal:** Outside pointer and `Escape` use `useDismissableLayer` with the

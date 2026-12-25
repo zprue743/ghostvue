@@ -51,6 +51,10 @@ unresolvedQuestions: []
 This specification records the shared interaction contract for
 [#413](https://github.com/zprue743/ghostvue/issues/413).
 
+> **Amendment (approved 2026-12-24):** submenus longer than the window, and
+> submenus of a menu that scrolls, are specified in the shared
+> [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
+
 ## Purpose and user problems
 
 An application can group related commands, such as export formats, into a

@@ -54,6 +54,9 @@ position. Slot content remains rendered so the button keeps the same accessible
 name. The application still owns the asynchronous operation, errors,
 cancellation, and any success or failure announcement.
 
+The headless button sets the same attributes but draws no ring. To draw one
+with your own CSS, copy the [headless loading example](#headless-loading).
+
 ## Icon-only actions
 
 Icon-only buttons require an accessible name. Hide decorative icon content from
@@ -67,6 +70,12 @@ their accessible name from the slot. You can also forward `aria-labelledby` or
 `aria-describedby`, or compose with `GhostVisuallyHidden` when the name should
 be translated as content.
 
+In development, a button that renders without a name logs
+[`GHOST161`](../warnings.md#ghost161) once, with its markup so you can find it.
+Text, `aria-label`, `aria-labelledby`, `title`, an image's `alt`, and a
+`<label>` all count as a name; content with `aria-hidden="true"` does not. The
+check runs after the button mounts and is not part of production builds.
+
 GhostButton ships no icons and has no icon prop or icon slot. Put your own icon
 component or SVG in the default slot and add `data-part="icon"` so the themed
 wrapper sizes it with `--ghost-action-icon-size`; it inherits the button color
@@ -79,8 +88,13 @@ replaces the themed default loading ring. See
 
 <GhostExample id="button/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props exist
-only on this wrapper; see its [generated reference](/reference/themes/ghost-button).
+Importing `GhostButton` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/button.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper; see its [generated
+reference](/reference/themes/ghost-button).
 
 Themed size, padding, gap, radius, and type come from density, spacing, and
 roundness tokens. A medium button at comfortable density is 36px tall, with a
@@ -152,6 +166,16 @@ treatment. You own visible focus indication, contrast, and touch target size.
 For an icon-only unstyled button, set `data-icon-only` yourself; the themed
 `iconOnly` prop sets the same hook.
 
+### Loading {#headless-loading}
+
+<GhostExample id="button/headless-loading" />
+
+The unstyled button draws nothing while it is loading, so the ring here is a
+`::before` on `[data-state='loading']`. Press **Save changes** to see it start
+and stop. The label stays visible beside the ring, so the button keeps its name
+and width. With reduced motion the ring fades instead of spinning, and in forced
+colors it uses `ButtonText`.
+
 ### Composable
 
 <GhostExample id="button/composable" />
@@ -181,9 +205,11 @@ loading, it sets `data-state="disabled"`.
 
 ```css
 .ghost-button[data-state='loading'] {
-  /* Applies only while the action is pending. */
+  cursor: progress;
 }
 ```
+
+[Loading](#headless-loading) uses the same hook to draw a ring.
 
 These hooks are the stable styling API (see the
 [styling hook contract](../architecture/styling.md#styling-hooks)), so utility

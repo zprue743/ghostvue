@@ -15,7 +15,10 @@ const GhostPaginationComponent = defineComponent({
   name: 'GhostPagination',
   inheritAttrs: false,
   props: {
-    modelValue: { type: Number, default: undefined },
+    modelValue: {
+      type: Number as PropType<number | undefined>,
+      default: undefined,
+    },
     defaultPage: { type: Number, default: 1 },
     pageCount: { type: Number, required: true },
     siblingCount: { type: Number, default: 1 },
@@ -24,7 +27,7 @@ const GhostPaginationComponent = defineComponent({
     disabled: { type: Boolean, default: false },
     ariaLabel: { type: String, default: 'Pagination' },
     getPageLabel: {
-      type: Function as PropType<(page: number) => string>,
+      type: Function as PropType<((page: number) => string) | undefined>,
       default: undefined,
     },
     previousLabel: { type: String, default: 'Previous page' },

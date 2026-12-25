@@ -15,7 +15,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation."
+  evidence: "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034."
 manifests:
   - packages/vue/manifests/ghost-combobox.manifest.json
   - packages/vue/manifests/ghost-combobox-input.manifest.json
@@ -63,6 +63,9 @@ maintainer's standing approval for reviewed specs, after the independent review
 of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghostvue/pull/890)
 and the fix of its blocking defect in [PR #894](https://github.com/zprue743/ghostvue/pull/894);
 recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
+
+> **Amendment (approved 2026-12-24):** the open list's height and scroll
+> position are specified in the [List height amendment](#list-height-amendment).
 
 ## Purpose and user problems
 
@@ -229,7 +232,9 @@ The `search` event reports queries the consumer should act on: it fires when
 the user types and when [focus departure](#focus-departure) resets the query.
 Selecting an option in single mode writes the option's label into the query,
 and a form reset writes `defaultSearch`; both emit `update:search` only, with
-no `search` event and no new `requestId`.
+no `search` event and no new `requestId`. The same applies when a single
+selection is deselected, or cleared or replaced by the parent, while the query
+still holds its label: the query becomes the new label, or `''`.
 
 #### Form reset
 
@@ -604,3 +609,52 @@ selected value, each sharing the same `name` (native `<select multiple>`
 semantics), so values containing commas are submitted without encoding
 ambiguity; a single empty mirror is rendered when nothing is selected, and it
 carries the required validation.
+
+## List height amendment (approved) {#list-height-amendment}
+
+> [!IMPORTANT]
+> **Approved on 2026-12-24** on behalf of @zprue743, under the maintainer's
+> delegation of pull request decisions for 0.8.0, in
+> [PR #1034](https://github.com/zprue743/ghostvue/pull/1034).
+> It covers `GhostComboboxContent` in `@ghostvue/vue` and `@ghostvue/themes`. It
+> follows the select's
+> [List size and position amendment](/specs/select#list-size-and-position-amendment).
+
+### Problem
+
+The themed list was capped to the window height, not to the room beside the
+input, so a long list ran off the window. DOM focus stays in the input, so
+nothing scrolled the list and the keys moved the active option out of view.
+
+### Contract {#list-height-contract}
+
+- **Available height.** While the list is open and positioned, the content
+  carries `--ghost-combobox-available-height` in its inline style: the pixels
+  between its edge at the input and the end of the window, or of the clipping
+  ancestor, on the side it opened on. It follows scroll and resize, is removed
+  on close, and is public API. The headless part sets no size itself.
+- **Themed size.** The recipe caps the list at that height. Width and placement
+  do not change.
+- **Keyboard.** `ArrowUp`, `ArrowDown`, `Home` and `End` scroll the list by the
+  least that shows the active option. A list that a key opened shows the option
+  that key moved to.
+- **Pointer.** Hovering or pressing an option never scrolls the list.
+- **Resize.** An active option that was visible stays visible. A list the user
+  scrolled away from it stays where it is.
+- **The page** never scrolls for any of this.
+
+### Implementation acceptance cases {#list-height-acceptance-cases}
+
+Browser cases use 50 options (`tests/e2e/menu-overflow.spec.ts`).
+
+1. With the input near the top and near the bottom of the window, the list is
+   inside the window, clear of the input, and scrolls.
+2. The keys above keep the active option visible, also right after they open the
+   list and after a resize. The page does not scroll.
+3. A press on a half-clipped option selects that option.
+4. App CSS can cap the list without a theme. The property is gone after close.
+
+### Compatibility
+
+`@ghostvue/vue` and `@ghostvue/themes`, minor. One inline custom property on the
+open content. Roles, names, keys, props, events and types do not change.

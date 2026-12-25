@@ -17,6 +17,12 @@ import {
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
+import {
+  sameResource,
+  twoResourceEvents,
+  twoResourceRange,
+  type ResourceEvent,
+} from '../test-fixtures/scheduler'
 import GhostScheduler from './GhostScheduler.vue'
 import type {
   SchedulerEvent,
@@ -284,6 +290,32 @@ async function openEditor(id: string): Promise<void> {
   key(target, 'Enter')
   await settle()
 }
+
+/** The two-telescope fixture, with the given scheduler props. */
+function mountResources(
+  props: Record<string, unknown>,
+  options: HarnessOptions = {},
+): Harness {
+  return mountScheduler({
+    events: twoResourceEvents(),
+    range: twoResourceRange,
+    ...options,
+    attrs: props,
+  })
+}
+
+const resourceIds = ['n1', 's1', 'n2', 's2']
+const lanesOf = (id: string) => {
+  const style = must(row(id)).style
+  return [
+    style.getPropertyValue('--ghost-scheduler-lane'),
+    style.getPropertyValue('--ghost-scheduler-lanes'),
+  ].join(' / ')
+}
+const overlapsOf = (id: string) =>
+  q('[data-part="overlaps"]', must(row(id) ?? item(id)))?.textContent.trim()
+const overlappingIds = () =>
+  qa('[data-overlapping]').map((element) => element.dataset['eventId'])
 
 async function typeTime(text: string): Promise<void> {
   const input = timeInput()
@@ -1635,6 +1667,746 @@ describe('GhostScheduler', () => {
     })
   })
 
+  describe('draft outside the visible range', () => {
+    const june9 = (time: string) => chicago(`2027-06-09T${time}`, '-05:00')
+    const OVERNIGHT: SchedulerInterval = {
+      start: june8('18:00'),
+      end: june9('06:00'),
+    }
+    const appointment = (
+      id: string,
+      title: string,
+      start: ZonedDateTime,
+      end: ZonedDateTime,
+      editable = false,
+    ): Appointment => ({ id, title, start, end, editable })
+    const overnightFixture = (...extra: Appointment[]): Appointment[] => [
+      appointment('batch', 'Batch run', june9('01:15'), june9('02:15'), true),
+      appointment('handover', 'Handover', june9('05:30'), june9('06:00')),
+      ...extra,
+    ]
+    const mountOvernight = (options: HarnessOptions = {}) =>
+      mountScheduler({
+        range: OVERNIGHT,
+        events: overnightFixture(),
+        ...options,
+      })
+    const note = () => q('[data-scheduler-part="draft-outside-range"]')
+    const noteText = () =>
+      note()?.querySelector('[data-part="message"]')?.textContent.trim()
+    const describedParts = () =>
+      (saveButton()?.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) =>
+          document.getElementById(id)?.getAttribute('data-scheduler-part'),
+        )
+    const LATE =
+      'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.'
+
+    /** Types without leaving the field, as before `Enter`. */
+    async function typeTimeOnly(text: string): Promise<void> {
+      const input = must(timeInput())
+      input.focus()
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+    }
+
+    /** Every text the editor's status element takes, in order. */
+    function recordStatus(): string[] {
+      const seen: string[] = []
+      const status = must(q('[data-part="status"]', must(editor())))
+      const observer = new MutationObserver(() => {
+        const text = status.textContent.trim()
+        if (seen[seen.length - 1] !== text) seen.push(text)
+      })
+      observer.observe(status, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
+      return seen
+    }
+
+    it('shows on Start time blur, not while typing, and clears on a fix', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      expect(note()).toBeNull()
+      const seen = recordStatus()
+      await typeTimeOnly('10:15 PM')
+      expect(note()).toBeNull()
+      expect(seen).toEqual([])
+      await typeTime('10:15 PM')
+      expect(noteText()).toBe(LATE)
+      expect(note()?.dataset['tone']).toBe('warning')
+      expect(note()?.hasAttribute('role')).toBe(false)
+      expect(describedParts()).toEqual(['ends-at', 'draft-outside-range'])
+      expect(seen).toEqual([LATE])
+      for (const input of [must(dateInput()), must(timeInput())]) {
+        expect(input.getAttribute('aria-invalid')).not.toBe('true')
+        expect(input.getAttribute('aria-describedby') ?? '').not.toContain(
+          must(note()).id,
+        )
+      }
+      // Leaving the field again changes nothing and says nothing.
+      await typeTime('10:15 PM')
+      expect(seen).toEqual([LATE])
+      await typeDate('2027-06-08')
+      expect(note()).toBeNull()
+      expect(seen).toEqual([LATE, ''])
+      expect(describedParts()).toEqual(['ends-at'])
+    })
+
+    it.each([
+      ['2027-06-09', '5:30 AM', false],
+      ['2027-06-09', '6:00 AM', true],
+      ['2027-06-08', '5:30 PM', true],
+      ['2027-06-08', '6:00 PM', false],
+    ])('a start on %s at %s is outside: %s', async (date, time, outside) => {
+      mountOvernight()
+      await openEditor('batch')
+      await typeDate(date)
+      await typeTime(time)
+      expect(note() !== null).toBe(outside)
+    })
+
+    it('stays away from the authoritative start of a clipped event', async () => {
+      mountOvernight({
+        events: overnightFixture(
+          appointment('setup', 'Setup', june8('17:00'), june8('19:00'), true),
+        ),
+      })
+      await openEditor('setup')
+      expect(note()).toBeNull()
+      await typeTime('4:00 PM')
+      expect(noteText()).toBe(
+        'Starts Tuesday, June 8 at 4:00 PM, outside the times shown.',
+      )
+      await typeTime('5:00 PM')
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('')
+    })
+
+    it.each(['', '2:30 AM'])(
+      'clears when the draft stops naming one instant (%j)',
+      async (text) => {
+        mountOvernight()
+        await openEditor('batch')
+        // Clocks go forward from 2:00 AM to 3:00 AM on this date.
+        await typeDate('2027-03-14')
+        expect(note()).not.toBeNull()
+        await typeTime(text)
+        expect(note()).toBeNull()
+        expect(editorStatus()).toBe('')
+      },
+    )
+
+    it('sends the same request as without the note', async () => {
+      const requests: SchedulerRequest[] = []
+      for (const range of [
+        OVERNIGHT,
+        { start: june8('18:00'), end: june9('23:30') },
+      ]) {
+        const harness = mountOvernight({ range })
+        await openEditor('batch')
+        await typeTime('10:15 PM')
+        expect(note() !== null).toBe(range === OVERNIGHT)
+        await save()
+        expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+        requests.push(must(harness.deferred[0]).request)
+        harness.wrapper.unmount()
+        mounted.pop()
+      }
+      const plain = (request: SchedulerRequest | undefined) =>
+        JSON.stringify(must(request))
+      expect(plain(requests[0])).toBe(plain(requests[1]))
+    })
+
+    it('stands beside the overlap note for a clipped proposal, whose acceptance announces moved', async () => {
+      const harness = mountOvernight({
+        events: overnightFixture(
+          appointment('intake', 'Intake', june8('18:00'), june8('18:30')),
+        ),
+      })
+      await openEditor('batch')
+      await typeDate('2027-06-08')
+      await typeTime('5:30 PM')
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent,
+      ).toContain('Overlaps Intake.')
+      expect(describedParts()).toEqual([
+        'ends-at',
+        'draft-overlaps',
+        'draft-outside-range',
+      ])
+      await save()
+      const { request, resolve } = must(harness.deferred[0])
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'batch' ? { ...event, ...request.proposed } : event,
+      )
+      resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toMatch(/^Batch run moved to .*Overlaps Intake\.$/)
+    })
+
+    it('stands beside the overlap note for a draft wholly outside the range', async () => {
+      mountOvernight({
+        events: overnightFixture(
+          appointment('audit', 'Audit', june9('04:00'), june9('23:30')),
+        ),
+      })
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      expect(noteText()).toBe(LATE)
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent,
+      ).toContain('Overlaps Audit.')
+    })
+
+    it('stays while pending, through an optimistic update, and returns after a rejection', async () => {
+      const harness = mountOvernight({
+        // Keeps the event shown at its requested time.
+        range: { start: june8('18:00'), end: june9('06:00') },
+        events: overnightFixture(
+          appointment('setup', 'Setup', june8('18:00'), june8('20:00'), true),
+        ),
+      })
+      await openEditor('setup')
+      await typeTime('5:00 PM')
+      const early =
+        'Starts Tuesday, June 8 at 5:00 PM, outside the times shown.'
+      const seen = recordStatus()
+      await save()
+      expect(saveButton()?.textContent).toContain('Rescheduling…')
+      expect(noteText()).toBe(early)
+      const original = harness.events.value
+      const { request, resolve } = must(harness.deferred[0])
+      harness.events.value = original.map((event) =>
+        event.id === 'setup' ? { ...event, ...request.proposed } : event,
+      )
+      await settle()
+      expect(noteText()).toBe(early)
+      // Entering Pending and the optimistic update announce nothing.
+      expect(seen).toEqual([])
+      harness.events.value = original
+      resolve({ status: 'rejected', message: 'Booked.' })
+      await settle()
+      expect(noteText()).toBe(early)
+      expect(editorStatus()).toBe('Booked.')
+      expect(describedParts()).toEqual([
+        'ends-at',
+        'draft-outside-range',
+        'reschedule-error',
+      ])
+      // A later fix leaves the reason in the status element.
+      await typeTime('6:30 PM')
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('Booked.')
+    })
+
+    it('shows, without announcing, when a pending editor is reopened', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      await save()
+      must(cancelButton()).click()
+      await settle()
+      expect(editor()).toBeNull()
+      await openEditor('batch')
+      expect(noteText()).toBe(LATE)
+      expect(editorStatus()).toBe('')
+    })
+
+    it('announces with Enter in Start time while the request is outstanding', async () => {
+      const harness = mountOvernight()
+      await openEditor('batch')
+      await typeTimeOnly('10:15 PM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(noteText()).toBe(LATE)
+      expect(editorStatus()).toBe(LATE)
+    })
+
+    it('announces only the outcome when it settles in the same tick', async () => {
+      let outcome: SchedulerOutcome = { status: 'rejected', message: 'Booked.' }
+      const harness: Harness = mountOvernight({
+        requestReschedule: (request) => {
+          if (outcome.status === 'accepted') {
+            harness.events.value = harness.events.value.map((event) =>
+              event.id === request.eventId
+                ? { ...event, ...request.proposed }
+                : event,
+            )
+          }
+          return outcome
+        },
+      })
+      await openEditor('batch')
+      await typeTimeOnly('10:15 PM')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(noteText()).toBe(LATE)
+      expect(editorStatus()).toBe('Booked.')
+      outcome = { status: 'accepted' }
+      await typeTimeOnly('10:30 PM')
+      await save()
+      expect(editor()).toBeNull()
+      expect(rootStatus()).toBe('Batch run moved. It is no longer shown.')
+    })
+
+    it('announces the first occurrence choice only, and never leaves the earlier text', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      const seen = recordStatus()
+      // 1:15 AM is repeated that day too, so the draft names no instant yet.
+      await typeDate('2027-11-07')
+      expect(note()).toBeNull()
+      const radios = () => [
+        ...document.querySelectorAll<HTMLInputElement>(
+          '[data-scheduler-part="occurrence-field"] input[type="radio"]',
+        ),
+      ]
+      await typeTime('1:30 AM')
+      expect(note()).toBeNull()
+      must(radios()[0]).click()
+      await settle()
+      const first =
+        'Starts Sunday, November 7 at 1:30 AM (UTC-5, first), outside the times shown.'
+      expect(noteText()).toBe(first)
+      expect(seen).toEqual([first])
+      must(radios()[1]).click()
+      await settle()
+      expect(noteText()).toBe(
+        'Starts Sunday, November 7 at 1:30 AM (UTC-6, second), outside the times shown.',
+      )
+      expect(seen).toEqual([first, ''])
+    })
+
+    it('announces a changed text after a field commit', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      const seen = recordStatus()
+      await typeTime('10:15 PM')
+      await typeDate('2027-06-10')
+      expect(seen.filter((text) => text !== '')).toEqual([
+        LATE,
+        'Starts Thursday, June 10 at 10:15 PM, outside the times shown.',
+      ])
+    })
+
+    it('follows range, zone and event changes silently, and leaves other messages alone', async () => {
+      const harness = mountOvernight()
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      expect(editorStatus()).toBe(LATE)
+      harness.timeZone.value = 'America/New_York'
+      await settle()
+      expect(noteText()).toBe(
+        'Starts Wednesday, June 9 at 11:15 PM, outside the times shown.',
+      )
+      expect(editorStatus()).toBe('')
+      harness.range.value = { start: june8('18:00'), end: june9('23:30') }
+      await settle()
+      expect(note()).toBeNull()
+      expect(editorStatus()).toBe('')
+      harness.scheduler().announce('Saved elsewhere.')
+      await settle()
+      harness.range.value = OVERNIGHT
+      await settle()
+      expect(note()).not.toBeNull()
+      expect(editorStatus()).toBe('Saved elsewhere.')
+      // The event moves to the draft's own start: Save would send nothing.
+      harness.range.value = { start: june8('18:00'), end: june9('06:00') }
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'batch'
+          ? { ...event, start: june9('02:15'), end: june9('03:15') }
+          : event,
+      )
+      await settle()
+      expect(note()).not.toBeNull()
+      expect(editorStatus()).toBe(
+        'Batch run changed to Wednesday, June 9 at 3:15 AM to Wednesday, June 9 at 4:15 AM. Review the new start and save again.',
+      )
+    })
+
+    it('announces a day chosen in the calendar once the editor is interactive again', async () => {
+      mountOvernight()
+      await openEditor('batch')
+      const status = must(q('[data-part="status"]', must(editor())))
+      const inertAtWrite: boolean[] = []
+      new MutationObserver(() => {
+        if (status.textContent.trim() !== '') {
+          inertAtWrite.push(status.closest('[inert]') !== null)
+        }
+      }).observe(status, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      })
+      must(
+        q('[data-scheduler-part="date-field"] [data-part="trigger"]'),
+      ).click()
+      await settle()
+      expect(status.closest('[inert]')).not.toBeNull()
+      const day = must(
+        qa('[data-ghost-date-picker][role="dialog"] button').find(
+          (button) => button.textContent.trim() === '10',
+        ),
+      )
+      day.click()
+      await vi.waitFor(() => {
+        expect(editorStatus()).toBe(
+          'Starts Thursday, June 10 at 1:15 AM, outside the times shown.',
+        )
+      })
+      expect(q('[data-ghost-date-picker][role="dialog"]')).toBeNull()
+      expect(inertAtWrite).toEqual([false])
+    })
+
+    it('uses the draftOutsideRange override', async () => {
+      const draftOutsideRange = vi.fn(
+        (proposed: SchedulerInterval) =>
+          `Hors plage : ${proposed.start.toString()}`,
+      )
+      mountOvernight({ messages: { draftOutsideRange } })
+      await openEditor('batch')
+      await typeTime('10:15 PM')
+      expect(noteText()).toBe(
+        'Hors plage : 2027-06-09T22:15:00-05:00[America/Chicago]',
+      )
+    })
+  })
+
+  describe('overlap predicate', () => {
+    it('narrows the lanes, the Overlaps text and the slot to the pairs that count', () => {
+      const slot = vi.fn((props: { event: ResourceEvent }) => props.event.title)
+      mountResources(
+        { countsAsOverlap: sameResource },
+        { slots: { event: slot } },
+      )
+      expect(resourceIds.map(lanesOf)).toEqual([
+        '0 / 2',
+        '0 / 1',
+        '1 / 2',
+        '0 / 1',
+      ])
+      expect(resourceIds.map(overlapsOf)).toEqual([
+        'Overlaps North calibration',
+        '',
+        'Overlaps North deep field',
+        '',
+      ])
+      expect(overlappingIds()).toEqual(['n1', 'n2'])
+      // The row description starts with the same Overlaps cell.
+      const described = must(row('n1')).getAttribute('aria-describedby')
+      expect(q(`#${CSS.escape(must(described))}`)?.textContent.trim()).toBe(
+        'Overlaps North calibration',
+      )
+      expect(
+        slot.mock.calls.map(([props]) => [
+          props.event.id,
+          (props as unknown as { overlaps: string[] }).overlaps,
+        ]),
+      ).toEqual([
+        ['n1', ['North calibration']],
+        ['s1', []],
+        ['n2', ['North deep field']],
+        ['s2', []],
+      ])
+    })
+
+    it('narrows the agenda overlaps line', () => {
+      mountResources({ countsAsOverlap: sameResource }, { view: 'agenda' })
+      expect(resourceIds.map(overlapsOf)).toEqual([
+        'Overlaps North calibration',
+        undefined,
+        'Overlaps North deep field',
+        undefined,
+      ])
+      expect(overlappingIds()).toEqual(['n1', 'n2'])
+    })
+
+    it('names only the pairs that count in the draft note and the acceptance', async () => {
+      const harness = mountResources({ countsAsOverlap: sameResource })
+      await openEditor('s2')
+      await typeTime('10:00 AM')
+      expect(
+        q('[data-scheduler-part="draft-overlaps"]')?.textContent.trim(),
+      ).toBe('Overlaps South comet watch.')
+      await save()
+      const { request, resolve } = must(harness.deferred[0])
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 's2' ? { ...event, ...request.proposed } : event,
+      )
+      resolve({ status: 'accepted' })
+      await settle()
+      expect(rootStatus()).toBe(
+        'South survey moved to 10:00 AM to 11:00 AM. Overlaps South comet watch.',
+      )
+      expect(document.activeElement).toBe(row('s2'))
+    })
+
+    it('has no draft note when no intersecting event counts', async () => {
+      mountResources({ countsAsOverlap: () => false })
+      await openEditor('s2')
+      await typeTime('10:00 AM')
+      expect(q('[data-scheduler-part="ends-at"]')).not.toBeNull()
+      expect(q('[data-scheduler-part="draft-overlaps"]')).toBeNull()
+    })
+
+    it('follows a replaced predicate without moving focus or announcing', async () => {
+      const props = shallowReactive<Record<string, unknown>>({})
+      mountResources(props)
+      const focused = must(row('s1'))
+      focused.focus()
+      expect(resourceIds.map(lanesOf)).toEqual([
+        '0 / 2',
+        '1 / 2',
+        '1 / 2',
+        '0 / 2',
+      ])
+      props['countsAsOverlap'] = sameResource
+      await settle()
+      expect(lanesOf('s1')).toBe('0 / 1')
+      expect(overlapsOf('s1')).toBe('')
+      expect(row('s1')).toBe(focused)
+      expect(document.activeElement).toBe(focused)
+      expect(rootStatus()).toBe('')
+    })
+
+    it('follows a reactive field the predicate and the attributes read', async () => {
+      const events = twoResourceEvents().map((event) => shallowReactive(event))
+      mountResources(
+        {
+          countsAsOverlap: sameResource,
+          eventAttrs: (event: ResourceEvent) => ({
+            'data-resource': event.resource,
+          }),
+        },
+        { events },
+      )
+      const focused = must(row('s1'))
+      focused.focus()
+      Object.assign(must(events[1]), { resource: 'north' })
+      await settle()
+      expect(resourceIds.map(lanesOf)).toEqual([
+        '0 / 2',
+        '1 / 2',
+        '1 / 2',
+        '0 / 1',
+      ])
+      expect(overlapsOf('n1')).toBe(
+        'Overlaps South comet watch and North calibration',
+      )
+      expect(focused.dataset['resource']).toBe('north')
+      expect(document.activeElement).toBe(focused)
+      expect(rootStatus()).toBe('')
+    })
+
+    it('counts every pair and warns when the predicate throws or answers no boolean', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const props = shallowReactive<Record<string, unknown>>({
+        countsAsOverlap: () => {
+          throw new Error('No resource')
+        },
+      })
+      mountResources(props)
+      expect(overlapsOf('s2')).toBe('Overlaps North calibration')
+      expect(warn.mock.calls.flat()).toEqual([
+        expect.stringMatching(/GHOST107.*threw \(No resource\)/),
+      ])
+      warn.mockClear()
+      props['countsAsOverlap'] = () => Promise.resolve(false)
+      await settle()
+      props['countsAsOverlap'] = () => undefined
+      await settle()
+      expect(overlapsOf('s2')).toBe('Overlaps North calibration')
+      expect(warn.mock.calls.flat()).toEqual([
+        expect.stringMatching(/GHOST108.*returned a promise/),
+      ])
+    })
+  })
+
+  describe('event attributes', () => {
+    it.each(['timeline', 'agenda'] as const)(
+      'renders class and data attributes on the event root only, in the %s',
+      async (view) => {
+        const classes: Record<string, unknown> = {
+          n1: 'north',
+          s1: ['south', 'watch'],
+          n2: { north: true, hidden: false },
+        }
+        mountResources(
+          {
+            eventAttrs: (event: ResourceEvent) =>
+              event.id === 's2'
+                ? undefined
+                : {
+                    class: classes[event.id],
+                    'data-resource': event.resource,
+                    'data-priority': 2,
+                    'data-shared': true,
+                    'data-hold': false,
+                    'data-owner': null,
+                    'data-note': undefined,
+                  },
+          },
+          { view },
+        )
+        const root = (id: string) => must(row(id) ?? item(id))
+        expect(resourceIds.map((id) => root(id).className)).toEqual([
+          'north',
+          'south watch',
+          'north',
+          '',
+        ])
+        expect(root('n1').dataset).toMatchObject({
+          resource: 'north',
+          priority: '2',
+          shared: '',
+          eventId: 'n1',
+        })
+        for (const name of ['data-hold', 'data-owner', 'data-note']) {
+          expect(root('n1').hasAttribute(name)).toBe(false)
+        }
+        expect(root('s2').hasAttribute('data-resource')).toBe(false)
+
+        if (view === 'timeline') await openEditor('n1')
+        expect(qa('[data-resource]')).toEqual(
+          ['n1', 's1', 'n2'].map((id) => root(id)),
+        )
+      },
+    )
+
+    it('renders nothing on the empty row', () => {
+      const eventAttrs = vi.fn(() => ({ 'data-resource': 'north' }))
+      mountResources({ eventAttrs }, { events: [] })
+      expect(eventAttrs).not.toHaveBeenCalled()
+      expect(q('[data-resource]')).toBeNull()
+    })
+
+    it('keeps the attributes through a pending request and a rejection', async () => {
+      const seen = new Set<unknown>()
+      const events = twoResourceEvents()
+      const harness = mountResources(
+        {
+          eventAttrs: (event: ResourceEvent) => {
+            if (event.id === 's2') seen.add(event)
+            return { class: 'telescope', 'data-resource': event.resource }
+          },
+        },
+        { events },
+      )
+      const marks = () => [
+        must(row('s2')).className,
+        must(row('s2')).dataset['resource'],
+      ]
+      await openEditor('s2')
+      await typeTime('10:00 AM')
+      await save()
+      expect(must(row('s2')).hasAttribute('data-pending')).toBe(true)
+      expect(marks()).toEqual(['telescope', 'south'])
+      cancelButton()?.click()
+      await settle()
+      must(harness.deferred[0]).resolve({
+        status: 'rejected',
+        message: 'The dome is closed then.',
+      })
+      await settle()
+      expect(must(row('s2')).hasAttribute('data-reschedule-error')).toBe(true)
+      expect(marks()).toEqual(['telescope', 'south'])
+      // It gets the record as supplied throughout.
+      expect([...seen]).toEqual([events[3]])
+
+      harness.events.value = events.map((event) => ({
+        ...event,
+        resource: 'north',
+      }))
+      await settle()
+      expect(marks()).toEqual(['telescope', 'north'])
+    })
+
+    it.each(['timeline', 'agenda'] as const)(
+      'drops every protected name with one warning each and keeps its own values, in the %s',
+      (view) => {
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const base = mountResources({}, { view })
+        // Without the IDs, which differ between two schedulers.
+        const markup = () =>
+          must(
+            q('[data-ghost-scheduler] > :is([role="grid"], [role="region"])'),
+          ).outerHTML.replace(/v-\d+(-\d+)*/g, '')
+        const expected = markup()
+        base.wrapper.unmount()
+        document.body.innerHTML = ''
+
+        const onClick = vi.fn()
+        const attributes: Record<string, unknown> = {
+          id: 'mine',
+          role: 'button',
+          tabindex: 5,
+          style: 'color: red',
+          title: 'Mine',
+          hidden: true,
+          inert: true,
+          draggable: true,
+          lang: 'fr',
+          dir: 'rtl',
+          'aria-label': 'Mine',
+          onClick,
+          'data-part': 'mine',
+          'data-scheduler-part': 'mine',
+          'data-event-id': 'mine',
+          'data-editable': false,
+          'data-selected': true,
+          'data-pending': true,
+          'data-reschedule-error': true,
+          'data-overlapping': true,
+          'data-clipped-start': true,
+          'data-clipped-end': true,
+          'data-state': 'previewing',
+          'data-repeated': true,
+          'data-direction': 'back',
+          'data-view': 'mine',
+          'data-day': 'mine',
+          'data-ghost-scheduler': true,
+          'data-scheduler-editor': 'mine',
+          'data-Pending': true,
+        }
+        mountResources({ eventAttrs: () => attributes }, { view })
+        expect(markup()).toBe(expected)
+        must(row('n1') ?? item('n1')).click()
+        expect(onClick).not.toHaveBeenCalled()
+        // data-Pending is data-pending, so it adds no second warning.
+        const names = Object.keys(attributes).slice(0, -1)
+        expect(
+          warn.mock.calls.map(
+            ([message]) =>
+              /GHOST109.*returned "([^"]+)"/.exec(String(message))?.[1],
+          ),
+        ).toEqual(names)
+      },
+    )
+
+    it('renders an event whose attributes throw without them, and logs one error', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      mountResources({
+        eventAttrs: (event: ResourceEvent) => {
+          if (event.resource === 'south') throw new Error('No color')
+          return { 'data-resource': event.resource }
+        },
+      })
+      expect(qa('[data-part="row"]').map((r) => r.dataset['resource'])).toEqual(
+        ['north', undefined, 'north', undefined],
+      )
+      expect(warn.mock.calls.flat()).toEqual([
+        expect.stringMatching(/GHOST110.*event "s1" \(No color\)/),
+      ])
+    })
+  })
+
   describe('changes while editing', () => {
     it('rewrites an untouched draft on another change, so Save calls nothing', async () => {
       const harness = mountScheduler()
@@ -1734,7 +2506,10 @@ describe('GhostScheduler', () => {
       await settle()
       expect(editor()).not.toBeNull()
       expect(rootStatus()).toBe('')
-      expect(editorStatus()).toBe('')
+      // Only the note of the date commit; the move itself is not announced.
+      expect(editorStatus()).toBe(
+        'Starts Wednesday, June 9 at 9:00 AM, outside the times shown.',
+      )
       // The next row is removed meanwhile; recovery skips it.
       harness.events.value = harness.events.value.filter(
         (event) => event.id !== 'standup',
@@ -1896,6 +2671,29 @@ describe('GhostScheduler', () => {
       expect(document.activeElement).toBe(row('lunch'))
     })
 
+    it('keeps focus on the event in the agenda when its focused button goes away', async () => {
+      const harness = mountScheduler({
+        view: 'agenda',
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Agenda' },
+      })
+      const events = dayFixture().map((event) => shallowReactive({ ...event }))
+      harness.events.value = events
+      await settle()
+      const rescheduleButton = (id: string) =>
+        q('[data-part="reschedule-button"]', must(item(id)))
+      // Made read-only in place: no time changed, only the button is removed.
+      must(rescheduleButton('standup')).focus()
+      must(events.find((event) => event.id === 'standup')).editable = false
+      await settle()
+      expect(rescheduleButton('standup')).toBeNull()
+      expect(document.activeElement).toBe(item('standup'))
+      // The whole scheduler made read-only.
+      must(rescheduleButton('review')).focus()
+      harness.bound.value = false
+      await settle()
+      expect(document.activeElement).toBe(item('review'))
+    })
+
     it('does not move focus when focus is outside the scheduler', async () => {
       const harness = mountScheduler()
       const outside = document.createElement('button')
@@ -1961,7 +2759,7 @@ describe('GhostScheduler', () => {
       expect(trigger.getAttribute('aria-label')).toBe('Choisir la date')
       trigger.click()
       await settle()
-      const dialog = must(q('[data-ghost-date-picker]'))
+      const dialog = must(q('[role="dialog"][data-ghost-date-picker]'))
       expect(dialog.getAttribute('aria-label')).toBe('Choisir une date')
       expect(dialog.textContent).toContain('Mois précédent')
       expect(dialog.textContent).toContain('Mois suivant')
@@ -2038,6 +2836,7 @@ describe('GhostScheduler', () => {
           rescheduleButton: 'Replanifier',
           moved: (event) => `${event.title} déplacé.`,
           endsAt: () => 'Fin bientôt.',
+          draftOutsideRange: () => 'Début hors des heures affichées.',
           editorCurrent: () => 'Actuellement.',
           editorTitle: (event) => `Replanifier ${event.title}`,
         },
@@ -2054,6 +2853,12 @@ describe('GhostScheduler', () => {
       await openEditor('workshop')
       expect(timeInput()?.value).toBe('9 h 00')
       await typeDate('2027-06-09')
+      expect(
+        q(
+          '[data-scheduler-part="draft-outside-range"] [data-part="message"]',
+        )?.textContent.trim(),
+      ).toBe('Début hors des heures affichées.')
+      expect(editorStatus()).toBe('Début hors des heures affichées.')
       await save()
       expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
       expect(
@@ -2146,6 +2951,44 @@ describe('GhostScheduler', () => {
         expect(warnings).toEqual([])
         expect(warn.mock.calls.flat().join(' ')).not.toContain('Hydration')
         expect(document.activeElement).toBe(document.body)
+        expect(host.innerHTML).toBe(serverHtml)
+        client.unmount()
+      },
+    )
+
+    it.each(['timeline', 'agenda'] as const)(
+      'hydrates the %s with an overlap predicate and event attributes',
+      async (view) => {
+        const Page = defineComponent({
+          setup: () => () =>
+            h(GhostScheduler<ResourceEvent>, {
+              'aria-label': 'Telescopes',
+              events: twoResourceEvents(),
+              range: twoResourceRange,
+              timeZone: CHICAGO,
+              view,
+              countsAsOverlap: sameResource,
+              requestReschedule: () => ({ status: 'accepted' as const }),
+              eventAttrs: (event: ResourceEvent) => ({
+                class: ['telescope', event.resource],
+                'data-resource': event.resource,
+                'data-shared': event.resource === 'both',
+                'data-booked': true,
+              }),
+            }),
+        })
+        const host = document.createElement('div')
+        document.body.append(host)
+        host.innerHTML = await renderToString(createSSRApp(Page))
+        const serverHtml = host.innerHTML
+        expect(serverHtml).toContain('data-resource="south"')
+        const warn = vi
+          .spyOn(console, 'warn')
+          .mockImplementation(() => undefined)
+        const client = createSSRApp(Page)
+        client.mount(host)
+        await settle()
+        expect(warn).not.toHaveBeenCalled()
         expect(host.innerHTML).toBe(serverHtml)
         client.unmount()
       },
@@ -2394,6 +3237,37 @@ describe('GhostScheduler direct dragging', () => {
     // The click that ends a drag does not reveal or refocus anything.
     body('workshop').click()
     expect(rootStatus()).toBe('')
+  })
+
+  it('follows the overlap predicate in the preview, keeps every lane and the event attributes', async () => {
+    const countsAsOverlap = vi.fn(sameResource)
+    const events = twoResourceEvents()
+    mountForDrag({
+      events,
+      range: twoResourceRange,
+      attrs: {
+        countsAsOverlap,
+        eventAttrs: (event: ResourceEvent) => ({
+          'data-resource': event.resource,
+        }),
+      },
+    })
+    const lanes = resourceIds.map(lanesOf)
+    countsAsOverlap.mockClear()
+    // South survey from 11:00 to 10:00 AM.
+    const pointerId = await startDrag('s2', -60)
+    expect(timeText('s2')).toBe('10:00 AM to 11:00 AM, 1 hour')
+    expect(overlapsCell('s2')).toBe('Overlaps South comet watch')
+    expect(resourceIds.map(lanesOf)).toEqual(lanes)
+    expect(body('s2').dataset['resource']).toBe('south')
+    // The moved record comes first, with its authoritative times.
+    for (const [moved] of countsAsOverlap.mock.calls) {
+      expect(moved).toBe(events[3])
+    }
+    expect(countsAsOverlap.mock.calls.map(([, other]) => other.id)).toEqual(
+      expect.arrayContaining(['n1', 's1', 'n2']),
+    )
+    await release(pointerId, -60)
   })
 
   it('makes the same request as the editor for the same start', async () => {

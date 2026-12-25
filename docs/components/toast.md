@@ -210,13 +210,59 @@ with `:limit="3"`.
   content; see [Custom rendering](#custom-rendering).
 - **Variant and tone:** the themed `GhostToast` takes `variant`
   (`'surface'` default, or `'solid'`) and `tone` (`'neutral'`, `'accent'`,
-  `'danger'`). Without `tone`, `type: 'error'` toasts use `danger` and others
-  `neutral`. Defaults omit `data-variant` and `data-tone`, as on
-  `GhostInlineAlert`.
+  `'danger'`, `'success'`, `'warning'`). Without `tone`, `type: 'error'` toasts
+  use `danger` and others `neutral`. Defaults omit `data-variant` and
+  `data-tone`, as on `GhostInlineAlert`. See [Status tones](#status-tones).
 - **Appearance:** portaled toasts get token values from the nearest
   `data-ghost-theme` (or `.ghost-theme`) ancestor, usually `<html>`, as other
   portaled themed surfaces do. On this site the stack follows the light or dark
   appearance you pick.
+
+### Status tones {#status-tones}
+
+<GhostExample id="toast/status-tones" />
+
+`tone` picks a color, not a status. The title and description say what
+happened. Choose the tone that matches the copy:
+
+- `neutral` for informational toasts.
+- `success` for completed or healthy states.
+- `warning` for degraded states, or ones that need attention soon.
+- `danger` for failures. `type: 'error'` picks it for you.
+- `accent` for brand emphasis only.
+
+Do not use `accent` to mean success. It follows the brand color, so it turns
+purple in Vibrant and is close to `neutral` in Mono. `success` and `warning`
+take their colors from the `--ghost-status-success-*` and
+`--ghost-status-warning-*` tokens, as on
+[`GhostInlineAlert`](./inline-alert.md#status-tones), so a toast and an alert
+about the same outcome match. The `solid` variant swaps the status foreground
+and background and has no gradient. There is no `info` tone; use `neutral`.
+
+A toast record has no tone, and `success` and `warning` are never picked for
+you. Choose them where you render the themed `GhostToast`: in the viewport's
+`toast` slot. The example keeps a map from toast id to tone. It writes the entry
+before it calls `toast()`, so the first render already has the tone, and removes
+it in `onDismiss`, which runs however the toast leaves. Toasts without an entry
+keep the default tone.
+
+Tone does not keep a toast on screen or make it urgent. A `warning` toast still
+dismisses itself after 8 seconds unless you make it persist: give it an
+`action`, as the example does, or pass `duration: null`.
+
+```ts
+tones.set('storage', 'warning')
+toast({
+  id: 'storage',
+  title: 'Storage almost full',
+  duration: null, // stays until dismissed
+  onDismiss: () => tones.delete('storage'),
+})
+```
+
+Announcement still follows [`urgency`](#urgency). Keep `tone` and `type`
+consistent: a `success` tone on a `type: 'error'` toast is allowed, but it
+stays on screen like any other error.
 
 ### Inline region {#inline-region}
 
@@ -381,6 +427,7 @@ Select on these attributes instead of element structure. They are stable public 
 | Component               | Hook                              | Description                                                                            |
 | ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
 | `GhostToast`            | `data-part="root"`                | Toast root, also marked data-ghost-toast.                                              |
+| `GhostToast`            | `data-type`: `error`              | On error toasts (`type: 'error'`); omitted for default toasts.                         |
 | `GhostToastAction`      | `data-part="action"`              | Action button.                                                                         |
 | `GhostToastClose`       | `data-part="close"`               | Dismiss button.                                                                        |
 | `GhostToastDescription` | `data-part="description"`         | Toast description.                                                                     |
@@ -413,10 +460,10 @@ Select on these attributes instead of element structure. They are stable public 
 
 `@ghostvue/themes` adds these to the headless `GhostToast` API, which it forwards:
 
-| Prop      | Type                                | Default     | Description                                                                                                           |
-| --------- | ----------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------- |
-| `variant` | `'surface' \| 'solid'`              | `"surface"` | Visual treatment. The default omits data-variant.                                                                     |
-| `tone`    | `'neutral' \| 'accent' \| 'danger'` | —           | Semantic color intent. When unset, type 'error' maps to danger and other records to neutral. Neutral omits data-tone. |
+| Prop      | Type                                                          | Default     | Description                                                                                                                                                                                                                                                                        |
+| --------- | ------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'surface' \| 'solid'`                                        | `"surface"` | Visual treatment. The default omits data-variant.                                                                                                                                                                                                                                  |
+| `tone`    | `'neutral' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | —           | Semantic color intent. When unset, type 'error' maps to danger and other records to neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone. |
 
 <!-- @generated docs-api:themes/ghost-toast end -->
 

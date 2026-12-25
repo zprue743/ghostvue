@@ -1,9 +1,10 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostTooltipContent as GhostUnstyledTooltipContent,
   type GhostTooltipContentElement,
   type GhostTooltipContentExposed,
+  type GhostTooltipContentSlotProps,
   type GhostTooltipFlipOptions,
   type GhostTooltipOffsetOptions,
   type GhostTooltipPlacement,
@@ -53,6 +54,10 @@ const GhostTooltipContentComponent = defineComponent({
       default: 'body',
     },
   },
+  // Mirrors the headless slot so themed templates infer the same slot props.
+  slots: Object as SlotsType<{
+    default?: (slotProps: GhostTooltipContentSlotProps) => unknown
+  }>,
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostTooltipContentExposed | null>(null)
 
@@ -103,6 +108,7 @@ export const GhostTooltipContent =
 export type {
   GhostTooltipContentElement,
   GhostTooltipContentExposed,
+  GhostTooltipContentSlotProps,
   GhostTooltipFlipOptions,
   GhostTooltipOffsetOptions,
   GhostTooltipPlacement,

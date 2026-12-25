@@ -37,3 +37,68 @@ test('GhostNumberInput submits the machine value for de-DE display', async ({
 
   await expectNoAxeViolations(page)
 })
+
+test.describe('GhostNumberInput without an edit', () => {
+  test.beforeEach(async ({ page, playgroundUrl }) => {
+    await page.goto(`${playgroundUrl}/number-input-focus.html`)
+  })
+
+  test('keeps full precision when tabbing through and pressing Enter', async ({
+    page,
+  }) => {
+    const readonlyRate = page.getByRole('spinbutton', {
+      name: 'Read-only rate',
+    })
+    const rate = page.getByRole('spinbutton', { name: 'Rate', exact: true })
+    const quantity = page.getByRole('spinbutton', { name: 'Quantity' })
+    await expect(readonlyRate).toHaveValue('13%')
+    await expect(rate).toHaveValue('13%')
+
+    await page.keyboard.press('Tab')
+    await expect(readonlyRate).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await page.keyboard.press('Tab')
+    await expect(rate).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(quantity).toBeFocused()
+
+    // Enter commits any typed text, then submits the form.
+    await page.keyboard.press('Shift+Tab')
+    await expect(rate).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('submitted')).toHaveText(
+      'readonlyRate="0.126" rate="0.126" quantity="4"',
+    )
+    await expect(page.getByTestId('updates')).toHaveText('')
+    await expect(rate).toHaveValue('13%')
+    await expectNoAxeViolations(page)
+  })
+
+  test('keeps an external update that arrives during focus', async ({
+    page,
+  }) => {
+    const quantity = page.getByRole('spinbutton', { name: 'Quantity' })
+    const save = page.getByRole('button', { name: 'Save' })
+    await quantity.focus()
+    await page.getByTestId('form').evaluate((form) => {
+      form.dispatchEvent(new CustomEvent('external-update', { detail: 18 }))
+    })
+    await expect(quantity).toHaveValue('18')
+    await expect(quantity).toBeFocused()
+
+    await page.keyboard.press('Tab')
+    await expect(save).toBeFocused()
+    await expect(quantity).toHaveValue('18')
+    await page.keyboard.press('Enter')
+    await expect(page.getByTestId('submitted')).toHaveText(
+      'readonlyRate="0.126" rate="0.126" quantity="18"',
+    )
+    await expect(page.getByTestId('updates')).toHaveText('')
+
+    // A real edit still commits on blur.
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.type('25')
+    await page.keyboard.press('Tab')
+    await expect(page.getByTestId('updates')).toHaveText('quantity=25')
+  })
+})

@@ -466,6 +466,14 @@ describe('useGhostDatePicker focus and month', () => {
       }).api.initialFocusDate.value?.toString(),
     ).toBe('2026-11-20')
   })
+
+  it('clamps the January 2024 fallback when only a bound is given', () => {
+    const focusDate = (options: UseGhostDatePickerOptions) =>
+      setup(options).api.initialFocusDate.value?.toString()
+    expect(focusDate({ minValue: d(2026, 5, 9) })).toBe('2026-05-09')
+    expect(focusDate({ maxValue: d(2010, 3, 4) })).toBe('2010-03-04')
+    expect(focusDate({})).toBe('2024-01-01')
+  })
 })
 
 describe('useGhostDatePicker form reset', () => {

@@ -27,11 +27,13 @@ import {
   type GhostSelectShiftOptions,
   type GhostSelectStrategy,
 } from './ghost-select'
+import { fitAvailableHeight } from './fit-available-height'
 import { isFocusable } from './get-tabbable-elements'
 import { getTriggerTabNeighbor } from './get-trigger-tab-neighbor'
 import { isImeComposing } from './is-ime-composing'
+import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
-import { useFloating } from './use-floating'
+import { useFloatingWithMiddleware } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useRovingFocus } from './use-roving-focus'
 
@@ -97,7 +99,22 @@ onUnmounted(() => {
   context.setContentId(null)
 })
 
-const floating = useFloating(
+function focusedOption(): HTMLElement | null {
+  const active = document.activeElement
+  const listbox = listboxRef.value
+  return active instanceof HTMLElement &&
+    active !== listbox &&
+    listbox?.contains(active)
+    ? active
+    : null
+}
+
+// Public hook on the open content, like the available height below (select
+// spec, "List size and position amendment"), so an app's own CSS can size the
+// list like the theme does.
+const triggerWidthProperty = '--ghost-select-trigger-width'
+
+const floating = useFloatingWithMiddleware(
   () => context.triggerElement.value,
   contentElement,
   {
@@ -107,6 +124,19 @@ const floating = useFloating(
     shift: () => props.shift,
     strategy: () => props.strategy,
   },
+  fitAvailableHeight({
+    property: '--ghost-select-available-height',
+    activeItem: focusedOption,
+    onFit(surface, _availableHeight, { reference }) {
+      surface.style.setProperty(
+        triggerWidthProperty,
+        `${String(reference.width)}px`,
+      )
+    },
+    onCleanup(surface) {
+      surface.style.removeProperty(triggerWidthProperty)
+    },
+  }),
 )
 
 const shouldRestoreFocus = shallowRef(true)
@@ -171,6 +201,12 @@ watch(
     }
     if (positioned && focusTarget.value !== el) {
       focusTarget.value = el
+      // Focus moves with `preventScroll` to keep the page still, and a list
+      // open at mount takes no focus, so bring the option into view here.
+      const option = resolveInitialOption()
+      if (option) {
+        revealInContainer(option, el, 'center')
+      }
     }
   },
   { immediate: true, flush: 'post' },
@@ -189,13 +225,9 @@ function resolveInitialOption(): HTMLElement | null {
   if (!listbox) {
     return null
   }
-  const active = document.activeElement
-  if (
-    active instanceof HTMLElement &&
-    active !== listbox &&
-    listbox.contains(active)
-  ) {
-    return active
+  const focused = focusedOption()
+  if (focused) {
+    return focused
   }
   const enabled = [
     ...listbox.querySelectorAll<HTMLElement>(
@@ -232,6 +264,21 @@ onUnmounted(() => {
 })
 
 useRovingFocus(listboxRef, { orientation: 'vertical', loop: true })
+
+/*
+ * Arrow keys, Home, End and typeahead also focus with `preventScroll`, so the
+ * list follows them here. This listens on the surface, after the listbox's
+ * own handlers have moved focus, and not to `focusin`: `End` on the last
+ * option moves no focus but must still show it, and a pointer press moves
+ * focus but must not move the list, or the release would miss the option.
+ */
+function onSurfaceKeydown(event: KeyboardEvent): void {
+  const option = focusedOption()
+  const surface = contentElement.value
+  if (option && surface && event.defaultPrevented) {
+    revealInContainer(option, surface, 'nearest')
+  }
+}
 
 /*
  * Tab and Shift+Tab leave the open list for the stop after or before the
@@ -374,6 +421,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       :is="as"
       ref="host"
       v-bind="{ ...contentAttrs, ...consumerScopeAttrs() }"
+      @keydown="onSurfaceKeydown"
     >
       <div ref="listbox" v-bind="listboxAttrs" @keydown="onListboxKeydown">
         <slot />

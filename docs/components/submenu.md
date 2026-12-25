@@ -86,6 +86,11 @@ It renders next to its trigger by default. Set `portal` on
 `portal-to` to choose the destination. A portaled child keeps the same name,
 focus entry, and focus return, and a click in it does not dismiss its parents.
 
+A child taller than the window is capped to it and scrolls. A parent that scrolls
+because it is [too long](/components/dropdown-menu#long-menus) does not cut off
+its child, unless your own CSS puts `transform`, `filter`, `backdrop-filter` or
+`contain` on that parent. Set `portal` then.
+
 With a mouse, hovering a trigger opens its child after a short delay without
 moving focus, and the child stays open while the pointer crosses the gap. Touch
 and pen open it with a press.
@@ -112,13 +117,15 @@ decorative arrow from assistive technology.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component             | Hook                      | Description                                                                          |
-| --------------------- | ------------------------- | ------------------------------------------------------------------------------------ |
-| `GhostSubmenuContent` | `data-part="sub-content"` | Floating child menu surface.                                                         |
-| `GhostSubmenuContent` | `data-state="open"`       | Always set while the child menu is rendered; it unmounts when the child menu closes. |
-| `GhostSubmenuTrigger` | `data-part="sub-trigger"` | Button that opens the child menu.                                                    |
-| `GhostSubmenuTrigger` | `data-state="open"`       | The child menu is open.                                                              |
-| `GhostSubmenuTrigger` | `data-state="closed"`     | The child menu is closed.                                                            |
+| Component             | Hook                                | Description                                                                                                                          |
+| --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostSubmenuContent` | `data-part="sub-content"`           | Floating child menu surface.                                                                                                         |
+| `GhostSubmenuContent` | `data-state="open"`                 | Always set while the child menu is rendered; it unmounts when the child menu closes.                                                 |
+| `GhostSubmenuContent` | `data-overflow`: `none`, `vertical` | Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then. |
+| `GhostSubmenuContent` | `--ghost-menu-available-height`     | Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it.     |
+| `GhostSubmenuTrigger` | `data-part="sub-trigger"`           | Button that opens the child menu.                                                                                                    |
+| `GhostSubmenuTrigger` | `data-state="open"`                 | The child menu is open.                                                                                                              |
+| `GhostSubmenuTrigger` | `data-state="closed"`               | The child menu is closed.                                                                                                            |
 
 The components on this page also set `[aria-expanded]`; you can select on them too.
 

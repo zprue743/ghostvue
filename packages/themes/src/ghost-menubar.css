@@ -25,6 +25,21 @@
     padding: var(--ghost-space-inset-2xs);
     z-index: 50;
 
+    /*
+     * Only a menu longer than the room on its side scrolls. Scrolling clips
+     * an inline submenu whose parent is a containing block, so the others
+     * stay as they are. The padding keeps the focus ring clear of the edge.
+     */
+    &:where([data-overflow='vertical']) {
+      max-block-size: var(--ghost-menu-available-height);
+      overflow: auto;
+      scroll-padding-block: var(--ghost-space-inset-2xs);
+
+      & > * {
+        flex-shrink: 0;
+      }
+    }
+
     & > :where([data-part='label']),
     & > :where([role='group']) > :where([data-part='label']) {
       color: var(--ghost-text-muted);

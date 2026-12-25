@@ -21,6 +21,7 @@ import {
   nextTick,
   onMounted,
   onUnmounted,
+  provide,
   shallowRef,
   toValue,
   useAttrs,
@@ -35,7 +36,11 @@ import {
 import { logGhostCode } from './dev-codes'
 import { isFocusable } from './get-tabbable-elements'
 import type { GhostDialogContentRole, GhostDialogContext } from './ghost-dialog'
-import type { GhostPortalTarget } from './ghost-portal'
+import {
+  ghostPortalRaiseKey,
+  type GhostPortalRaiser,
+  type GhostPortalTarget,
+} from './ghost-portal'
 import { useControllableState } from './use-controllable-state'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFocusScope } from './use-focus-scope'
@@ -44,10 +49,14 @@ import { useGhostPresence } from './use-ghost-presence'
 import { useInertOthers } from './use-inert-others'
 import { useScrollLock } from './use-scroll-lock'
 
+interface DialogPortal extends GhostPortalRaiser {
+  /** The part's host element, `null` while the part renders nothing. */
+  readonly surface: () => HTMLElement | null
+}
+
 /**
  * Context shared by every compound dialog part. Structurally identical to the
- * public `GhostDialogContext` plus the internal `openedAtMount` flag used by
- * non-modal autofocus.
+ * public `GhostDialogContext` plus the internal state the parts share.
  */
 export type DialogPartsContext = GhostDialogContext & {
   openedAtMount: Ref<boolean>
@@ -57,6 +66,8 @@ export type DialogPartsContext = GhostDialogContext & {
    * positioning (still `visibility: hidden`) unmounts immediately.
    */
   skipExitPresence?: () => boolean
+  /** Internal: the overlay and content parts' portals, in setup order. */
+  portals?: Set<DialogPortal>
 }
 
 /** Ref contract every part exposes through `defineExpose`. */
@@ -158,6 +169,18 @@ export function createDialogPartsContext(
     }
   })
 
+  // Portals stack in document order, and a dialog keeps its portals while
+  // closed, so one declared before another would open behind it. They move to
+  // the end of their target on each opening, backdrop first. This watcher runs
+  // before the root renders, so the parts are still empty. While one is still
+  // fading out neither moves, or the two would swap.
+  const portals = new Set<DialogPortal>()
+  watch(state.isOpen, (open) => {
+    if (open && [...portals].every((portal) => !portal.surface())) {
+      portals.forEach((portal) => portal.raise?.())
+    }
+  })
+
   const customTriggerId = shallowRef<string | null>(null)
   const customContentId = shallowRef<string | null>(null)
   const customTitleId = shallowRef<string | null>(null)
@@ -192,6 +215,7 @@ export function createDialogPartsContext(
     overlayElement,
     contentElement,
     openedAtMount,
+    portals,
     setTriggerElement(element) {
       triggerElement.value = element
     },
@@ -416,6 +440,8 @@ export function useDialogTriggerPart(
       ) {
         element.value.focus({ preventScroll: true })
       }
+      // With several triggers, the last one to register holds this until then.
+      context.setTriggerElement(element.value)
       context.toggle()
     })
 
@@ -498,6 +524,21 @@ export function useDialogClosePart(
   }
 }
 
+/** Lets the root move the portal this part renders; see `portals`. */
+function useRaisedPortal(
+  context: DialogPartsContext,
+  hostRef: Readonly<ShallowRef<unknown>>,
+): void {
+  const portal: DialogPortal = {
+    surface: () => resolveDialogHtmlElement(hostRef.value),
+  }
+  provide(ghostPortalRaiseKey, portal)
+  context.portals?.add(portal)
+  onUnmounted(() => {
+    context.portals?.delete(portal)
+  })
+}
+
 /** Overlay part: modal-only backdrop that stays non-inert while open. */
 export function useDialogOverlayPart(
   context: DialogPartsContext,
@@ -505,6 +546,7 @@ export function useDialogOverlayPart(
   options: { extraAttrs?: ExtraAttrs } = {},
 ) {
   const attrs = useAttrs()
+  useRaisedPortal(context, hostRef)
   const visible = computed(() => context.isOpen.value && context.isModal.value)
   // The backdrop stays mounted while its own exit fade runs; `visible` (logical
   // state) still drives background inert registration so isolation releases
@@ -691,6 +733,8 @@ export function useDialogContentPart(
   } = {},
 ) {
   const attrs = useAttrs()
+
+  useRaisedPortal(context, hostRef)
 
   // Logical `isOpen` drives focus, dismissal, scroll lock and background inert
   // (all released immediately on close); presence only retains the DOM node

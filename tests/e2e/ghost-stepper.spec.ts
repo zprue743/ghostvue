@@ -27,6 +27,7 @@ const EXAMPLES = [
   'stepper/basic',
   'stepper/vertical',
   'stepper/status-only',
+  'stepper/running-job',
   'stepper/custom-indicator',
 ] as const satisfies readonly GhostExampleId[]
 
@@ -146,6 +147,50 @@ test.describe('GhostStepper @component:GhostStepper', () => {
     await expect(list.locator('[aria-current="step"]')).toContainText(
       'Step 3 of 4, Payment',
     )
+  })
+
+  test('running job: the current step spins, says so in text, and the status line follows the job', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, 'stepper/running-job')
+    const list = page.getByRole('list', { name: 'Publish steps' })
+    const items = list.getByRole('listitem')
+    const spinner = list.locator('.ghost-spinner')
+    // Scoped to the example: the spinner's own status role is aria-hidden.
+    const status = page.getByRole('status')
+    const button = page.getByRole('button', { name: 'Finish step' })
+
+    await expect(items.nth(0)).toContainText('Install packages, Completed')
+    await expect(items.nth(2)).toContainText('Step 3 of 4, Run tests')
+    await expect(items.nth(2)).toContainText('Running now')
+    await expect(items.nth(2).locator('.ghost-spinner')).toBeVisible()
+    await expect(spinner).toHaveCount(1)
+    await expect(status).toHaveText('Step 3 of 4 is running')
+
+    // The ring takes the filled indicator's text color, not its fill.
+    const colors = await spinner.evaluate((element) => {
+      const indicator = element.closest('[data-part="indicator"]')
+      return {
+        ring: getComputedStyle(element).color,
+        text: indicator && getComputedStyle(indicator).color,
+        fill: indicator && getComputedStyle(indicator).backgroundColor,
+      }
+    })
+    expect(colors.ring).toBe(colors.text)
+    expect(colors.ring).not.toBe(colors.fill)
+
+    await button.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Step 4 of 4 is running')
+    await expect(items.nth(2)).toContainText('Run tests, Completed')
+    await expect(items.nth(3).locator('.ghost-spinner')).toBeVisible()
+
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('All 4 steps finished')
+    await expect(spinner).toHaveCount(0)
+    await expect(list).not.toContainText('Running now')
+    await expect(page.getByRole('button', { name: 'Run again' })).toBeFocused()
   })
 
   test('booking wizard: validation blocks a forward move, Next moves after a valid step, focus lands on the heading', async ({

@@ -140,9 +140,9 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     })
     await page.keyboard.press('ControlOrMeta+C')
     const copied = await page.evaluate(() => navigator.clipboard.readText())
-    const content = (text: string[]) =>
-      text.map((line) => line.trim()).filter(Boolean)
-    expect(content(copied.split('\n'))).toEqual(content(lines))
+    // Exact text: indentation and blank lines have to survive too.
+    expect(lines).toContain('')
+    expect(copied.replace(/\n$/, '').split('\n')).toEqual(lines)
   })
 
   test('reports a change of line endings instead of saying nothing', async ({
@@ -171,6 +171,37 @@ test.describe('GhostDiff @component:GhostDiff', () => {
     const text = await row.locator('[data-part="content"]').boundingBox()
     if (!number || !text) throw new Error('The row is not laid out')
     expect(number.x).toBeLessThan(text.x)
+  })
+
+  test('keeps the file name and the counts readable on a right-to-left page @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoPlayground(page, playgroundUrl)
+    const diff = page.getByTestId('diff-rtl')
+    // Both start with a character that has no direction of its own, so the
+    // page would move it to the other end.
+    for (const [part, text] of [
+      ['title', '.config.yml'],
+      ['summary', '1 added, 1 removed'],
+    ] as const) {
+      const element = diff.locator(`[data-part="${part}"]`)
+      await expect(element).toHaveText(text)
+      const [first, last] = await element.evaluate((root) => {
+        const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        let node = texts.nextNode() as Text
+        // Vue marks the ends of a slot with empty text nodes.
+        while (node.data === '') node = texts.nextNode() as Text
+        const left = (index: number) => {
+          const range = document.createRange()
+          range.setStart(node, index)
+          range.setEnd(node, index + 1)
+          return range.getBoundingClientRect().left
+        }
+        return [left(0), left(node.data.length - 1)] as const
+      })
+      expect(first, part).toBeLessThan(last)
+    }
   })
 
   for (const mode of ['light', 'dark'] as const) {

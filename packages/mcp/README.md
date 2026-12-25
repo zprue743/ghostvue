@@ -20,7 +20,7 @@ Node 22 or later is required. Register the server with your agent host; for
 Claude Code:
 
 ```bash
-claude mcp add ghostvue -- npx -y -p @ghostvue/mcp ghostvue-mcp
+claude mcp add ghostvue -- npx -y -p @ghostvue/mcp@0.7.0 ghostvue-mcp
 ```
 
 Hosts that read an `mcpServers` JSON file (Cursor, Claude Desktop) take:
@@ -30,14 +30,14 @@ Hosts that read an `mcpServers` JSON file (Cursor, Claude Desktop) take:
   "mcpServers": {
     "ghostvue": {
       "command": "npx",
-      "args": ["-y", "-p", "@ghostvue/mcp", "ghostvue-mcp"]
+      "args": ["-y", "-p", "@ghostvue/mcp@0.7.0", "ghostvue-mcp"]
     }
   }
 }
 ```
 
 Pin the same version as the `@ghostvue/vue` and `@ghostvue/themes` packages
-in your app (for example `@ghostvue/mcp@0.2.0`) so the manifests and tokens
+in your app (for example `@ghostvue/mcp@0.7.0`) so the manifests and tokens
 match the components you use.
 
 `ghostvue-mcp --help` prints this setup and the tool names, and
@@ -72,11 +72,13 @@ contract is the
 
 ### Published contents
 
-Only `dist/` is published (plus `package.json`, this README, and the license):
+Only `dist/` and the changelog are published (plus `package.json`, this
+README, and the license):
 
 - `dist/bin.js`: the `ghostvue-mcp` executable, and `dist/index.js` with its
   type declarations.
 - `dist/assets/`: the offline asset bundle described below.
+- `CHANGELOG.md`: what changed in each version, with migration notes.
 
 No file in the tarball points back into the monorepo, so the server works
 without network access once the package is installed. `pnpm mcp:packed`

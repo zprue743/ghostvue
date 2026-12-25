@@ -325,10 +325,37 @@ describe('GhostSelect focus and typeahead follow DOM order', () => {
     options.value = toOptions(['banana', 'cherry', 'blueberry'])
     await settle()
 
-    await openWith(wrapper, 'ArrowDown')
+    // From the last option, so the search wraps to the start of the list.
+    await openWith(wrapper, 'ArrowUp')
+    expect(focusedValue()).toBe('blueberry')
     const listbox = wrapper.get('[data-part="listbox"]').element
     pressKey(listbox, 'b')
     await settle()
     expect(focusedValue()).toBe('banana')
+  })
+
+  async function typeInto(values: string[], keys: string) {
+    const wrapper = mountAttached(selectFixture(toOptions(values)).component)
+    await settle()
+    await openWith(wrapper, 'ArrowDown')
+    const visited: (string | null | undefined)[] = []
+    for (const key of keys) {
+      pressKey(document.activeElement ?? document.body, key)
+      await settle()
+      visited.push(focusedValue())
+    }
+    return visited
+  }
+
+  it('stays on a typeahead match while more of its label is typed', async () => {
+    expect(
+      await typeInto(['austria', 'belgium', 'benin', 'brazil'], 'bel'),
+    ).toEqual(['belgium', 'belgium', 'belgium'])
+  })
+
+  it('cycles through the matches when one letter is repeated', async () => {
+    expect(
+      await typeInto(['austria', 'belgium', 'benin', 'brazil'], 'bbbb'),
+    ).toEqual(['belgium', 'benin', 'brazil', 'belgium'])
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import type { GhostFormSubmitPayload, StandardSchemaV1 } from './ghost-form'
 import { useGhostForm } from './use-ghost-form'
@@ -586,6 +586,221 @@ describe('useGhostForm', () => {
     expect(await s3).toEqual({ status: 'aborted' })
     expect(form.isSubmitting.value).toBe(false)
     wrapper.unmount()
+  })
+
+  describe('when one submission tracks several pieces of work', () => {
+    /**
+     * Mounts a form whose first submit tracks `save` and `other`; every later
+     * submit has nothing to wait for unless `onLaterSubmit` adds some.
+     */
+    function mountTrackedForm(
+      trackWork: (
+        payload: GhostFormSubmitPayload<ProfileOutput, ProfileInput>,
+        work: { save: Promise<undefined>; other: Promise<undefined> },
+      ) => Promise<undefined> | undefined,
+      onLaterSubmit?: () => Promise<undefined>,
+    ) {
+      const save = createDeferred<undefined>()
+      const other = createDeferred<undefined>()
+      const values = reactive<ProfileInput>({
+        displayName: 'Ada Lovelace',
+        supportEmail: 'ada@example.com',
+        seatLimit: '25',
+        billing: { postalCode: 'EC1A 1BB' },
+        webhooks: [],
+      })
+      let calls = 0
+      const onSubmit = vi.fn(
+        (payload: GhostFormSubmitPayload<ProfileOutput, ProfileInput>) => {
+          calls += 1
+          return calls === 1
+            ? trackWork(payload, { save: save.promise, other: other.promise })
+            : onLaterSubmit?.()
+        },
+      )
+      const { form, wrapper } = mountComposable(() =>
+        useGhostForm({ schema: createSyncProfileSchema(), values, onSubmit }),
+      )
+      return { form, wrapper, onSubmit, save, other }
+    }
+
+    const trackingStyles = [
+      {
+        name: 'two waitUntil promises',
+        track: (
+          { waitUntil }: GhostFormSubmitPayload<ProfileOutput, ProfileInput>,
+          work: { save: Promise<undefined>; other: Promise<undefined> },
+        ) => {
+          waitUntil(work.save)
+          waitUntil(work.other)
+          return undefined
+        },
+      },
+      {
+        name: 'a waitUntil promise and a returned promise',
+        track: (
+          { waitUntil }: GhostFormSubmitPayload<ProfileOutput, ProfileInput>,
+          work: { save: Promise<undefined>; other: Promise<undefined> },
+        ) => {
+          waitUntil(work.save)
+          return work.other
+        },
+      },
+    ]
+    const completionOrders = [
+      { fails: 'other', pending: 'save' },
+      { fails: 'save', pending: 'other' },
+    ] as const
+
+    for (const { name, track } of trackingStyles) {
+      for (const { fails, pending } of completionOrders) {
+        it(`stays busy after ${fails} fails until ${pending} settles, with ${name}`, async () => {
+          const tracked = mountTrackedForm(track)
+          const { form, wrapper, onSubmit } = tracked
+          const failure = new Error(`${fails} failed`)
+          const settled = vi.fn()
+          const first = form.submit().catch((error: unknown) => error)
+          void first.then(settled)
+          expect(onSubmit).toHaveBeenCalledOnce()
+
+          tracked[fails].reject(failure)
+          await flushPromises()
+
+          expect(form.isSubmitting.value).toBe(true)
+          expect(form.isPending.value).toBe(true)
+          expect(form.formProps.value['aria-busy']).toBe('true')
+          expect(settled).not.toHaveBeenCalled()
+          expect(await form.submit()).toEqual({ status: 'ignored' })
+          expect(onSubmit).toHaveBeenCalledOnce()
+          expect(form.submitCount.value).toBe(1)
+
+          tracked[pending].resolve(undefined)
+          expect(await first).toBe(failure)
+          expect(form.isSubmitting.value).toBe(false)
+          expect(form.isPending.value).toBe(false)
+          expect(form.formProps.value['aria-busy']).toBeUndefined()
+
+          expect((await form.submit()).status).toBe('submitted')
+          expect(onSubmit).toHaveBeenCalledTimes(2)
+          wrapper.unmount()
+        })
+      }
+    }
+
+    // Vitest fails the run on an unhandled rejection, so these cases also
+    // prove that later failures stay handled.
+    it('reports the failure that happened first and swallows later ones', async () => {
+      const { form, wrapper, save, other } = mountTrackedForm(
+        ({ waitUntil }, work) => {
+          waitUntil(work.save)
+          waitUntil(work.other)
+          return undefined
+        },
+      )
+      const original = new Error('other failed first')
+      const first = form.submit().catch((error: unknown) => error)
+
+      other.reject(original)
+      await flushPromises()
+      save.reject(new Error('save failed later'))
+
+      expect(await first).toBe(original)
+      expect(form.isSubmitting.value).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('handles work that is registered late and fails before earlier work settles', async () => {
+      const late = createDeferred<undefined>()
+      let register: ((promise: Promise<unknown>) => void) | undefined
+      const { form, wrapper, save } = mountTrackedForm(
+        ({ waitUntil }, work) => {
+          register = waitUntil
+          return work.save
+        },
+      )
+      const failure = new Error('late work failed')
+      const first = form.submit().catch((error: unknown) => error)
+
+      register?.(late.promise)
+      late.reject(failure)
+      // A macrotask, because Node reports unhandled rejections between tasks.
+      await new Promise((resolve) => setTimeout(resolve))
+      expect(form.isSubmitting.value).toBe(true)
+
+      save.resolve(undefined)
+      expect(await first).toBe(failure)
+      expect(form.isSubmitting.value).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('stays busy for registered work when the handler then throws', async () => {
+      const failure = new Error('handler threw')
+      const { form, wrapper, onSubmit, save } = mountTrackedForm(
+        ({ waitUntil }, work) => {
+          waitUntil(work.save)
+          throw failure
+        },
+      )
+      const first = form.submit().catch((error: unknown) => error)
+      await flushPromises()
+
+      expect(form.isSubmitting.value).toBe(true)
+      expect(await form.submit()).toEqual({ status: 'ignored' })
+      expect(onSubmit).toHaveBeenCalledOnce()
+
+      save.resolve(undefined)
+      expect(await first).toBe(failure)
+      expect(form.isSubmitting.value).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('ignores late completions of a reset submit while a newer submit is saving', async () => {
+      const newerSave = createDeferred<undefined>()
+      const { form, wrapper, onSubmit, save, other } = mountTrackedForm(
+        ({ waitUntil }, work) => {
+          waitUntil(work.save)
+          waitUntil(work.other)
+          return undefined
+        },
+        () => newerSave.promise,
+      )
+      const cancelled = form.submit()
+      form.reset()
+      expect(form.isSubmitting.value).toBe(false)
+
+      const newer = form.submit()
+      expect(onSubmit).toHaveBeenCalledTimes(2)
+
+      other.reject(new Error('cancelled work failed'))
+      await flushPromises()
+      expect(form.isSubmitting.value).toBe(true)
+      save.resolve(undefined)
+      expect(await cancelled).toEqual({ status: 'aborted' })
+      expect(form.isSubmitting.value).toBe(true)
+      expect(await form.submit()).toEqual({ status: 'ignored' })
+
+      newerSave.resolve(undefined)
+      expect((await newer).status).toBe('submitted')
+      expect(form.isSubmitting.value).toBe(false)
+      wrapper.unmount()
+    })
+
+    it('aborts without reporting a failure when unmounted mid-save', async () => {
+      const { form, wrapper, save, other } = mountTrackedForm(
+        ({ waitUntil }, work) => {
+          waitUntil(work.save)
+          return work.other
+        },
+      )
+      const cancelled = form.submit()
+      wrapper.unmount()
+      expect(form.isSubmitting.value).toBe(false)
+
+      other.reject(new Error('cancelled work failed'))
+      save.reject(new Error('cancelled save failed'))
+      expect(await cancelled).toEqual({ status: 'aborted' })
+      expect(form.isSubmitting.value).toBe(false)
+    })
   })
 
   it('recovers from validator rejections while preserving the submit lock during background rejections', async () => {

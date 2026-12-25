@@ -623,4 +623,31 @@ describe('GhostSegmentedControl', () => {
         .attributes('data-indicator-visible'),
     ).toBe('true')
   })
+
+  it('keeps the selected segment as the Tab stop after the segments remount', async () => {
+    const key = ref(0)
+    const wrapper = mount(
+      () =>
+        h(
+          GhostSegmentedControl,
+          { modelValue: 'b', 'aria-label': 'Test segments' },
+          () =>
+            h('div', { key: key.value }, [
+              h(GhostSegmentedControlItem, { value: 'a' }, () => 'A'),
+              h(GhostSegmentedControlItem, { value: 'b' }, () => 'B'),
+            ]),
+        ),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    await flushPromises()
+
+    key.value += 1
+    await flushPromises()
+
+    expect(items(wrapper).map((item) => item.attributes('tabindex'))).toEqual([
+      '-1',
+      '0',
+    ])
+  })
 })

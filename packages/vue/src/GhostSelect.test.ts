@@ -452,6 +452,136 @@ describe('GhostSelect', () => {
     expect(emitted).toEqual(['a', 'b'])
   })
 
+  describe('native reset without a defaultValue', () => {
+    function mountRegionForm(options: {
+      initial?: string
+      bound: boolean
+      accept?: (next: string | undefined) => boolean
+    }) {
+      const region = ref(options.initial)
+      const emitted: (string | undefined)[] = []
+      const wrapper = mountAttached(
+        defineComponent({
+          setup() {
+            return () =>
+              h('form', null, [
+                h(
+                  GhostSelect<false>,
+                  {
+                    ...(options.bound ? { modelValue: region.value } : {}),
+                    name: 'region',
+                    required: true,
+                    placeholder: 'Choose a region',
+                    'onUpdate:modelValue': (next: string | undefined) => {
+                      emitted.push(next)
+                      if (options.accept?.(next) ?? true) region.value = next
+                    },
+                  },
+                  () => [
+                    h(GhostSelectTrigger, { 'aria-label': 'Region' }, () =>
+                      h(GhostSelectValue),
+                    ),
+                    h(GhostSelectContent, { portal: false }, () =>
+                      ['us-east', 'eu-west'].map((value) =>
+                        h(GhostSelectOption, { value }, () => value),
+                      ),
+                    ),
+                  ],
+                ),
+              ])
+          },
+        }),
+      )
+      const form = wrapper.get('form').element
+      return {
+        region,
+        emitted,
+        read: () => ({
+          text: wrapper.get('[data-part="value"]').text(),
+          submitted: new FormData(form).get('region'),
+          valid: form.checkValidity(),
+        }),
+        async choose(value: string) {
+          await wrapper.get('[data-part="trigger"]').trigger('click')
+          await flushPromises()
+          await wrapper.get(`[data-value="${value}"]`).trigger('click')
+          await flushPromises()
+        },
+        async reset() {
+          form.reset()
+          await waitForFormResetDeferral()
+          await nextTick()
+        },
+      }
+    }
+
+    const cleared = { text: 'Choose a region', submitted: '', valid: false }
+
+    it('clears a controlled select once the parent accepts, and can select again', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const fixture = mountRegionForm({ initial: 'us-east', bound: true })
+      expect(fixture.read()).toEqual({
+        text: 'us-east',
+        submitted: 'us-east',
+        valid: true,
+      })
+
+      await fixture.reset()
+      expect(fixture.region.value).toBeUndefined()
+      expect(fixture.read()).toEqual(cleared)
+
+      await fixture.choose('us-east')
+      expect(fixture.region.value).toBe('us-east')
+      expect(fixture.read()).toEqual({
+        text: 'us-east',
+        submitted: 'us-east',
+        valid: true,
+      })
+      expect(fixture.emitted).toEqual([undefined, 'us-east'])
+      expect(warn).not.toHaveBeenCalled()
+      warn.mockRestore()
+    })
+
+    it('clears a v-model that started empty and was then filled by the user', async () => {
+      // Starting from an empty ref reports GHOST001; only the reset matters here.
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+      const fixture = mountRegionForm({ bound: true })
+      await fixture.choose('eu-west')
+      expect(fixture.region.value).toBe('eu-west')
+
+      await fixture.reset()
+      expect(fixture.region.value).toBeUndefined()
+      expect(fixture.read()).toEqual(cleared)
+      warn.mockRestore()
+    })
+
+    it('stays on the parent value when a controlled parent declines the reset', async () => {
+      const fixture = mountRegionForm({
+        initial: 'us-east',
+        bound: true,
+        accept: (next) => next !== undefined,
+      })
+
+      await fixture.reset()
+      expect(fixture.emitted).toEqual([undefined])
+      expect(fixture.region.value).toBe('us-east')
+      expect(fixture.read()).toEqual({
+        text: 'us-east',
+        submitted: 'us-east',
+        valid: true,
+      })
+    })
+
+    it('clears an uncontrolled select', async () => {
+      const fixture = mountRegionForm({ bound: false })
+      await fixture.choose('eu-west')
+      expect(fixture.read().submitted).toBe('eu-west')
+
+      await fixture.reset()
+      expect(fixture.read()).toEqual(cleared)
+    })
+  })
+
   it('typeahead focuses the next matching option', async () => {
     const wrapper = mountAttached(selectFixture())
     const trigger = wrapper.get('[data-part="trigger"]')

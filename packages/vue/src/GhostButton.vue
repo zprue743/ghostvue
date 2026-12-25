@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue'
+import { nextTick, onMounted, useTemplateRef } from 'vue'
 
+import { warnUnnamedButton } from './button-name-diagnostic'
 import type { GhostButtonExposed, GhostButtonType } from './ghost-button'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostButton } from './use-ghost-button'
@@ -28,6 +29,17 @@ const { rootProps } = useGhostButton({
 })
 
 const element = useTemplateRef<HTMLButtonElement>('element')
+
+if (process.env.NODE_ENV !== 'production') {
+  onMounted(async () => {
+    // A parent can add the name from its own mounted hook, for example a label
+    // that depends on client-only state. The first tick lets those hooks run
+    // and the second waits for the update they queue.
+    await nextTick()
+    await nextTick()
+    if (element.value) warnUnnamedButton(element.value)
+  })
+}
 
 defineExpose<GhostButtonExposed>({
   get element() {

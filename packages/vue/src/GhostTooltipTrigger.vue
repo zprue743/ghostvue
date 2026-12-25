@@ -6,6 +6,7 @@
 import {
   computed,
   inject,
+  onBeforeUnmount,
   onUnmounted,
   useAttrs,
   useTemplateRef,
@@ -21,6 +22,8 @@ import {
   type GhostTooltipTriggerExposed,
 } from './ghost-tooltip'
 import { isNativeLinkHost } from './hover-trigger-host'
+import type { GhostSharedTrigger } from './shared-hover-triggers'
+import { useGhostId } from './use-ghost-id'
 
 defineOptions({
   inheritAttrs: false,
@@ -35,6 +38,9 @@ const {
   // in the manifest and docs API table.
   // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment
   disabled = false,
+  // Explicit, because `vue/require-default-prop` asks for one.
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment
+  triggerValue = undefined,
 } = defineProps<
   {
     // `| GhostTooltipTriggerElement` keeps `h(Component, props)` and `mount()`
@@ -45,7 +51,13 @@ const {
     as?: TTarget | GhostTooltipTriggerElement
     /** Prevents scheduling show on hover or focus when `true`. A native link trigger (`as="a"` with an `href`) still navigates. */
     disabled?: boolean
-  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+    /** Lets several triggers share one tooltip, and says what it is about while this trigger is active. Reaches the content slot as `value`. Whether it is set is read once, at setup. */
+    triggerValue?: string | undefined
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'button',
+    'as' | 'disabled' | 'triggerValue'
+  >
 >()
 
 const injected = inject(ghostTooltipContextKey)
@@ -53,6 +65,9 @@ if (!injected) {
   throw new Error('GhostTooltipTrigger must be used inside GhostTooltip')
 }
 const context = injected
+
+// Read once: a trigger does not change between sharing and being the only one.
+const shared = triggerValue === undefined ? undefined : context.sharedTriggers
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -63,36 +78,67 @@ const isNativeButtonTag = computed(() => as === 'button')
 const isComponentHost = computed(() => typeof as !== 'string')
 const isLinkHost = computed(() => isNativeLinkHost(as, attrs['href']))
 
+const defaultTriggerId = shared
+  ? useGhostId('ghost-tooltip-trigger')
+  : context.defaultTriggerId
+
 const triggerId = computed(() => {
   const custom = attrs['id']
   return typeof custom === 'string' && custom.length > 0
     ? custom
-    : context.defaultTriggerId.value
+    : defaultTriggerId.value
 })
 
-context.setTriggerRegistered(true)
-
-watch(
-  triggerId,
-  (id) => {
-    context.setTriggerId(id === context.defaultTriggerId.value ? null : id)
-  },
-  { immediate: true },
-)
-
-watch(
+const sharedTrigger: GhostSharedTrigger = {
+  id: triggerId,
   element,
-  (el) => {
-    context.setTriggerElement(el)
-  },
-  { immediate: true, flush: 'post' },
-)
+  value: () => triggerValue,
+}
 
-onUnmounted(() => {
-  context.setTriggerElement(null)
-  context.setTriggerId(null)
-  context.setTriggerRegistered(false)
-})
+if (shared) {
+  shared.register(sharedTrigger)
+  watch(
+    () => disabled,
+    (isDisabled) => {
+      if (isDisabled) shared.release(sharedTrigger)
+    },
+  )
+  // Before the host leaves the document, so the tooltip closes in the same flush.
+  onBeforeUnmount(() => {
+    shared.unregister(sharedTrigger)
+  })
+} else {
+  context.setTriggerRegistered(true)
+
+  watch(
+    triggerId,
+    (id) => {
+      context.setTriggerId(id === context.defaultTriggerId.value ? null : id)
+    },
+    { immediate: true },
+  )
+
+  watch(
+    element,
+    (el) => {
+      context.setTriggerElement(el)
+    },
+    { immediate: true, flush: 'post' },
+  )
+
+  onUnmounted(() => {
+    context.setTriggerElement(null)
+    context.setTriggerId(null)
+    context.setTriggerRegistered(false)
+  })
+}
+
+// A computed of its own, so that a move re-renders two triggers and not all.
+const isActive = computed(
+  () =>
+    context.isOpen.value &&
+    (shared === undefined || shared.activeTrigger.value === sharedTrigger),
+)
 
 const triggerAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
@@ -117,15 +163,15 @@ const triggerAttrs = computed(() => {
   const customTabindex = attrs['tabindex']
   const describedBy = mergeTooltipDescribedBy(
     attrs['aria-describedby'],
-    context.contentId.value,
-    context.isOpen.value,
+    isActive.value ? context.contentId.value : '',
+    isActive.value,
   )
 
   const base: Record<string, unknown> = {
     ...rest,
     id: triggerId.value,
     'data-part': 'trigger',
-    'data-state': context.isOpen.value ? 'open' : 'closed',
+    'data-state': isActive.value ? 'open' : 'closed',
   }
 
   if (describedBy !== undefined) {
@@ -135,10 +181,16 @@ const triggerAttrs = computed(() => {
   if (isNativeButtonTag.value) {
     base['type'] = customType ?? 'button'
     base['disabled'] = disabled
+    if (customTabindex !== undefined) {
+      base['tabindex'] = customTabindex
+    }
   } else if (isComponentHost.value) {
     base['disabled'] = disabled
     if (customType !== undefined) {
       base['type'] = customType
+    }
+    if (customTabindex !== undefined) {
+      base['tabindex'] = customTabindex
     }
   } else if (isLinkHost.value) {
     // No `aria-disabled` either: a disabled trigger only stops the tooltip,
@@ -180,7 +232,11 @@ function handlePointerEnter(event: PointerEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  context.notifyTriggerPointerEnter()
+  if (shared) {
+    shared.pointerEnter(sharedTrigger)
+  } else {
+    context.notifyTriggerPointerEnter()
+  }
 }
 
 function handlePointerLeave(event: PointerEvent): void {
@@ -188,7 +244,11 @@ function handlePointerLeave(event: PointerEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  context.notifyTriggerPointerLeave()
+  if (shared) {
+    shared.pointerLeave(sharedTrigger)
+  } else {
+    context.notifyTriggerPointerLeave()
+  }
 }
 
 function handleFocusIn(event: FocusEvent): void {
@@ -199,7 +259,11 @@ function handleFocusIn(event: FocusEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  context.notifyTriggerFocusIn()
+  if (shared) {
+    shared.focusIn(sharedTrigger, event.relatedTarget)
+  } else {
+    context.notifyTriggerFocusIn()
+  }
 }
 
 function handleFocusOut(event: FocusEvent): void {
@@ -212,7 +276,11 @@ function handleFocusOut(event: FocusEvent): void {
   if (el && next instanceof Node && el.contains(next)) {
     return
   }
-  context.notifyTriggerFocusOut()
+  if (shared) {
+    shared.focusOut(sharedTrigger, event.relatedTarget)
+  } else {
+    context.notifyTriggerFocusOut()
+  }
 }
 
 defineExpose<GhostTooltipTriggerExposed>({

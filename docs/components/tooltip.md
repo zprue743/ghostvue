@@ -42,6 +42,46 @@ provider and waits the 700 ms default.
 imported from `@ghostvue/vue` even when the tooltips come from
 `@ghostvue/themes`.
 
+## One tooltip for many triggers {#shared}
+
+The columns of a chart show one tooltip at a time, so they need only one. Put
+every trigger in the same `GhostTooltip` and give each a `triggerValue`. The
+content slot receives the `value` of the trigger the tooltip is open for:
+
+```vue
+<GhostTooltip :delay-duration="150">
+  <GhostTooltipTrigger
+    v-for="month in months"
+    :key="month.id"
+    :trigger-value="month.id"
+    :aria-label="`${month.label}: ${month.total} findings`"
+    class="column"
+    @click="openMonth(month.id)"
+  />
+  <GhostTooltipContent v-slot="{ value }">
+    <MonthTotals :month-id="value" />
+  </GhostTooltipContent>
+</GhostTooltip>
+```
+
+Give `.column` a size and draw the bar inside it, as the example does. Without
+styles, each trigger is a small empty button.
+
+<GhostExample id="tooltip/shared" />
+
+The first tip waits `delayDuration`. After that it follows the pointer and
+keyboard focus from column to column at once, and it closes `closeDelay` after
+both have left. A clicked column keeps focus but does not pull the tip back.
+
+Each column is a button because it does something when pressed, and its name
+carries the total, so the tooltip only adds detail. Marks that do nothing on a
+click should not become buttons for the sake of a tooltip. `GhostLineChart` has
+its own readout and does not need this.
+
+`triggerValue`, the content slot's `value` and the root slot's `activeValue`
+work as they do for a [shared hover card](./hover-card.md#shared). Inside a
+`GhostTooltipProvider` the shared tooltip counts as one tooltip.
+
 ## Escape and other overlays
 
 An open tooltip joins the shared overlay layer stack for `Escape` only. When a
@@ -112,9 +152,9 @@ exposed members, styling hooks, CSS variables, and executable examples.
 | `disableHoverableContent` | `boolean` | `false` | When `true`, hides immediately on pointer/focus leave.                    |
 | `open`                    | `boolean` | —       | Controlled open state. Omit for uncontrolled mode.                        |
 
-| Slot      | Slot props      | Description                        |
-| --------- | --------------- | ---------------------------------- |
-| `default` | `open: boolean` | Tooltip trigger and content parts. |
+| Slot      | Slot props                                          | Description                        |
+| --------- | --------------------------------------------------- | ---------------------------------- |
+| `default` | `activeValue: string \| undefined`, `open: boolean` | Tooltip trigger and content parts. |
 
 <!-- @generated docs-api:vue/ghost-tooltip end -->
 
@@ -130,7 +170,7 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 Supports `delayDuration`, `closeDelay`, and `disableHoverableContent`.
 Emits `update:open` with `(open: boolean)`. The default slot receives
-`{ open: boolean }`.
+`{ open: boolean, activeValue: string | undefined }`.
 
 `GhostTooltip` renders no element, so `class`, `style` and other attributes on
 it have nowhere to go and are dropped. Put them on `GhostTooltipTrigger` or
@@ -150,12 +190,16 @@ and `Enter` follows it. Other tags, including an `a` without an `href`, get
 `role="button"`. `disabled` stops the tooltip but not the link; leave out `href`
 to remove the link too.
 
+`triggerValue` lets [several triggers share one tooltip](#shared). Whether it is
+set is read once, when the trigger is created.
+
 ### `GhostTooltipContent`
 
 Keeps `visibility: hidden` until `useFloating().isPositioned` resolves. Sets
 `role="tooltip"`, `data-part="content"`, `data-state="open"`, and
-`data-placement`. Must not contain focusable descendants. Exposes
-`{ element, focus, blur }`.
+`data-placement`. Must not contain focusable descendants. The default slot
+receives `{ value: string | undefined }`, the `triggerValue` of the trigger the
+tooltip is open for. Exposes `{ element, focus, blur }`.
 
 ## Accessibility
 

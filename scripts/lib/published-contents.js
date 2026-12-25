@@ -23,6 +23,8 @@ const rootReadme = /^README(\.md|\.markdown|\.txt)?$/i
  *
  * - No test files (see {@link testFile}).
  * - A root README, so the npm page is not blank.
+ * - A root `CHANGELOG.md`, so migration notes can be read offline. npm does not
+ *   pack it by default; each package lists it in `files`.
  * - Every `.map` file either embeds all of its sources (`sourcesContent`) or
  *   names sources that are themselves in the tarball. A map that points at
  *   `src/` files the package does not ship only produces broken links in
@@ -49,6 +51,10 @@ export function packedContentProblems({ name, files, readText }) {
 
   if (!files.some((file) => rootReadme.test(file))) {
     problems.push(`${name} tarball has no README`)
+  }
+
+  if (!present.has('CHANGELOG.md')) {
+    problems.push(`${name} tarball has no CHANGELOG.md`)
   }
 
   for (const file of files.filter((path) => path.endsWith('.map'))) {

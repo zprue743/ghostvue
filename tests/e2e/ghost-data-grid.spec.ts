@@ -270,6 +270,165 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await expect(details).toHaveValue('design')
   })
 
+  test('rejected draft text: reopen from draftText, Escape, fix, retry, press to open, give up', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(
+      `${playgroundUrl}/examples.html?id=${encodeURIComponent('data-grid/rejected-edit')}`,
+    )
+    const grid = page.getByRole('grid', { name: 'Estimates with validation' })
+    await expect(grid).toBeVisible()
+    const row = (name: string) =>
+      grid.getByRole('row').filter({
+        has: page.getByRole('rowheader', { name, exact: true }),
+      })
+    const designTask = row('Design').getByRole('rowheader')
+    const buildEstimate = row('Build').getByRole('gridcell')
+    const editor = grid.getByRole('textbox')
+    const requests = page.getByText(/Requests: \d/)
+    const message = 'Build estimate not saved: enter 1 to 10 days.'
+    const announcements = page.getByRole('status').filter({ hasText: message })
+    const selection = () =>
+      editor.evaluate((input: HTMLInputElement) => [
+        input.selectionStart,
+        input.selectionEnd,
+      ])
+
+    // 1. Reach Build's Estimate, propose 12, and get it rejected with the
+    // typed text handed back as draftText.
+    await page.getByRole('link', { name: 'All examples' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(designTask).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('End')
+    await expect(buildEstimate).toBeFocused()
+    await expect(buildEstimate).toHaveText('3')
+    await page.keyboard.press('Enter')
+    await expect(editor).toBeFocused()
+    await page.keyboard.type('12')
+    await page.keyboard.press('Enter')
+    await expect(buildEstimate).toBeFocused()
+    await expect(requests).toHaveText(
+      'Requests: 1. Last: "12", previous value 3.',
+    )
+    await expect(buildEstimate).toHaveAttribute('data-invalid', 'true')
+    await expect(buildEstimate).toContainText('3')
+    await expect(buildEstimate).toHaveAccessibleDescription(message)
+    await expect(announcements).toHaveCount(1)
+
+    // 2. Enter reopens from the rejected text, wholly selected and invalid;
+    // Escape returns to the cell, which still shows 3, without a request.
+    await page.keyboard.press('Enter')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveAccessibleName('Estimate, Build')
+    await expect(editor).toHaveValue('12')
+    expect(await selection()).toEqual([0, 2])
+    await expect(editor).toHaveAttribute('aria-invalid', 'true')
+    await expect(editor).toHaveAccessibleDescription(message)
+    await expectNoAxeViolations(page, { include: '[role="grid"]' })
+    await page.keyboard.press('Escape')
+    await expect(buildEstimate).toBeFocused()
+    await expect(editor).toHaveCount(0)
+    await expect(buildEstimate).toContainText('3')
+    await expect(requests).toHaveText(
+      'Requests: 1. Last: "12", previous value 3.',
+    )
+
+    // 3. F2 opens with 12 again; End and Backspace fix the typo to 1, which
+    // the application accepts, removing the entry.
+    await page.keyboard.press('F2')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue('12')
+    expect(await selection()).toEqual([0, 2])
+    await page.keyboard.press('End')
+    expect(await selection()).toEqual([2, 2])
+    await page.keyboard.press('Backspace')
+    await expect(editor).toHaveValue('1')
+    await page.keyboard.press('Enter')
+    await expect(buildEstimate).toBeFocused()
+    await expect(requests).toHaveText(
+      'Requests: 2. Last: "1", previous value 3.',
+    )
+    await expect(buildEstimate).toHaveText('1')
+    await expect(buildEstimate).not.toHaveAttribute('data-invalid')
+
+    // 4. Without an entry, Enter opens from the current value.
+    await page.keyboard.press('Enter')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue('1')
+    await expect(editor).not.toHaveAttribute('aria-invalid')
+    await page.keyboard.press('Escape')
+    await expect(buildEstimate).toBeFocused()
+
+    // 5. Reject 12 again; a completed press on the focused cell opens the
+    // editor with 12 wholly selected, as Enter does.
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('12')
+    await page.keyboard.press('Enter')
+    await expect(buildEstimate).toBeFocused()
+    await expect(requests).toHaveText(
+      'Requests: 3. Last: "12", previous value 1.',
+    )
+    await expect(buildEstimate).toHaveAttribute('data-invalid', 'true')
+    await buildEstimate.click()
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue('12')
+    expect(await selection()).toEqual([0, 2])
+    await expect(editor).toHaveAttribute('aria-invalid', 'true')
+
+    // 6. Give up: typing the stored value over the selection proposes once,
+    // and the application removes the entry. The next untouched Enter is an
+    // ordinary unchanged draft and proposes nothing.
+    await page.keyboard.type('1')
+    await page.keyboard.press('Enter')
+    await expect(buildEstimate).toBeFocused()
+    await expect(requests).toHaveText(
+      'Requests: 4. Last: "1", previous value 1.',
+    )
+    await expect(buildEstimate).toHaveText('1')
+    await expect(buildEstimate).not.toHaveAttribute('data-invalid')
+    await page.keyboard.press('Enter')
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue('1')
+    await page.keyboard.press('Enter')
+    await expect(buildEstimate).toBeFocused()
+    await expect(requests).toHaveText(
+      'Requests: 4. Last: "1", previous value 1.',
+    )
+  })
+
+  test('rejected draft text: untouched Tab on the reopened text proposes it again and leaves the grid', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.goto(
+      `${playgroundUrl}/examples.html?id=${encodeURIComponent('data-grid/rejected-edit')}`,
+    )
+    const grid = page.getByRole('grid', { name: 'Estimates with validation' })
+    const buildEstimate = grid
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name: 'Build' }) })
+      .getByRole('gridcell')
+    const editor = grid.getByRole('textbox')
+    const requests = page.getByText(/Requests: \d/)
+    await buildEstimate.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('12')
+    await page.keyboard.press('Enter')
+    await expect(requests).toHaveText(
+      'Requests: 1. Last: "12", previous value 3.',
+    )
+    await page.keyboard.press('Enter')
+    await expect(editor).toHaveValue('12')
+    await page.keyboard.press('Tab')
+    await expect(editor).toHaveCount(0)
+    await expect(grid.locator(':focus')).toHaveCount(0)
+    await expect(requests).toHaveText(
+      'Requests: 2. Last: "12", previous value 3.',
+    )
+  })
+
   test('navigation keys: Tab entry and exit, arrows at every boundary, Home, End, Ctrl+Home, Ctrl+End', async ({
     page,
     playgroundUrl,
@@ -853,6 +1012,37 @@ test.describe('GhostDataGrid @component:GhostDataGrid', () => {
     await page.getByRole('button', { name: 'Go to Test estimate' }).click()
     await expect(gridCell(grid, 'Test', 'Estimate')).toBeFocused()
   })
+
+  test(
+    'pointer: selecting draft text with a drag that ends on the cell padding keeps the editor',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const { grid, requests } = await openReference(page, playgroundUrl)
+      const editor = grid.getByRole('textbox')
+      const buildEstimate = gridCell(grid, 'Build', 'Estimate')
+      await buildEstimate.dblclick()
+      await expect(editor).toBeFocused()
+      await page.keyboard.type('678')
+
+      const input = await editor.boundingBox()
+      const box = await buildEstimate.boundingBox()
+      if (!input || !box) throw new Error('missing boxes')
+      // The padding must be wide enough to release on, or this proves nothing.
+      expect(input.x - box.x).toBeGreaterThan(2)
+      const middle = input.y + input.height / 2
+      await page.mouse.move(input.x + input.width - 2, middle)
+      await page.mouse.down()
+      await page.mouse.move(input.x + 4, middle)
+      await page.mouse.move(box.x + 2, middle)
+      await page.mouse.up()
+
+      await expect(editor).toBeFocused()
+      await expect(editor).toHaveValue('678')
+      await page.keyboard.type('9')
+      await page.keyboard.press('Enter')
+      await expect(requests).toContainText('"draftText":"9"')
+    },
+  )
 
   test('Escape in the editor leaves an enclosing dialog open; Escape in navigation closes it', async ({
     page,

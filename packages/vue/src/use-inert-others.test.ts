@@ -272,4 +272,45 @@ describe('useInertOthers', () => {
     expect(app.hasAttribute('inert')).toBe(false)
     expect(customTarget.hasAttribute('inert')).toBe(false)
   })
+
+  it('keeps the upper modal interactive when a lower one moves in the DOM', async () => {
+    const target = appendToBody('<div id="target"></div>')
+    const lower = appendToBody('<div role="dialog">Lower</div>')
+    const upper = appendToBody('<div role="dialog">Upper</div>')
+    mountInert(lower)
+    const upperWrapper = mountInert(upper)
+    expect(upper.closest('[inert]')).toBeNull()
+    expect(lower.closest('[inert]')).toBe(lower)
+
+    target.append(lower)
+    await Promise.resolve()
+    expect(upper.closest('[inert]')).toBeNull()
+    expect(lower.closest('[inert]')).not.toBeNull()
+
+    // Out of the document and back, as when its target is replaced.
+    lower.remove()
+    await Promise.resolve()
+    document.body.append(lower)
+    await Promise.resolve()
+    expect(upper.closest('[inert]')).toBeNull()
+
+    upperWrapper.unmount()
+    expect(lower.closest('[inert]')).toBeNull()
+  })
+
+  it('isolates the page again when a modal inside it closes above another one', () => {
+    const page = appendToBody('<div><main>Page</main></div>')
+    const lower = appendToBody('<div role="dialog">Lower</div>')
+    mountInert(lower)
+    expect(page.hasAttribute('inert')).toBe(true)
+
+    const upper = document.createElement('div')
+    page.append(upper)
+    const upperWrapper = mountInert(upper)
+    expect(upper.closest('[inert]')).toBeNull()
+
+    upperWrapper.unmount()
+    expect(page.hasAttribute('inert')).toBe(true)
+    expect(lower.closest('[inert]')).toBeNull()
+  })
 })

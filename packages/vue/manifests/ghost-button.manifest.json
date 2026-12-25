@@ -138,6 +138,7 @@
   },
   "examples": [
     "button/basic",
+    "button/headless-loading",
     "button/composable",
     "button/ref"
   ],

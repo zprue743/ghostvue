@@ -1,6 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
+import { defineComponent, h, nextTick, reactive, ref, type Ref } from 'vue'
 
 import GhostDataGrid from './GhostDataGrid.vue'
 import type {
@@ -285,6 +285,137 @@ describe('GhostDataGrid semantics', () => {
   })
 })
 
+describe('GhostDataGrid column hooks', () => {
+  const headerCells = () => [
+    ...document.querySelectorAll('[data-part="columnheader"]'),
+  ]
+  const bodyRows = () => [...document.querySelectorAll('tbody tr')]
+  const hooks = (cells: Iterable<Element>) =>
+    [...cells].map((cell) => [
+      cell.getAttribute('data-column-id'),
+      cell.getAttribute('data-align'),
+    ])
+  /** The same hooks on the header row and on every body row. */
+  const expectHooks = (expected: [string, string | null][]) => {
+    expect(hooks(headerCells())).toEqual(expected)
+    expect(bodyRows()).toHaveLength(TASKS.length)
+    for (const row of bodyRows()) {
+      expect(hooks(row.children)).toEqual(expected)
+    }
+  }
+
+  it('puts the raw column ID on every header and body cell, and nowhere else', async () => {
+    mountGrid({
+      cellErrors: [
+        { rowId: 'build', columnId: 'estimate', message: 'Not saved.' },
+      ],
+    })
+    expectHooks([
+      ['task', null],
+      ['owner', null],
+      ['estimate', null],
+    ])
+    expect(query('[role="rowheader"]').getAttribute('data-column-id')).toBe(
+      'task',
+    )
+
+    await key(query('tbody tr:nth-child(2) td:last-child'), 'Enter')
+    expect(editorInput().hasAttribute('data-column-id')).toBe(false)
+    expect(
+      query('[data-part="cell-error"]').hasAttribute('data-column-id'),
+    ).toBe(false)
+    // Only the header and body cells: 3 columns by 1 + 3 rows.
+    expect(document.querySelectorAll('[data-column-id]')).toHaveLength(12)
+  })
+
+  it('leaves the empty cell without hooks', () => {
+    mountGrid({
+      data: [],
+      columns: [{ ...TASK_COLUMN, align: 'end' }],
+    })
+    expect(hooks(headerCells())).toEqual([['task', 'end']])
+    expect(hooks([query('[data-part="empty"]')])).toEqual([[null, null]])
+  })
+
+  it('round-trips an ID with spaces, quotes and markup characters', () => {
+    const id = ` unit "price" <b>'&amp;' `
+    mountGrid({ columns: [TASK_COLUMN, { ...OWNER_COLUMN, id }] })
+    expectHooks([
+      ['task', null],
+      [id, null],
+    ])
+  })
+
+  it('reflects start and end only', () => {
+    // An untyped caller: the type rejects these values.
+    const untyped = (align: unknown) =>
+      ({ ...OWNER_COLUMN, id: String(align), align }) as DataGridColumnDef<Task>
+    mountGrid({
+      columns: [
+        { ...TASK_COLUMN, align: 'start' },
+        { ...ESTIMATE_COLUMN, align: 'end' },
+        { ...OWNER_COLUMN, align: undefined },
+        untyped('right'),
+        untyped('center'),
+        untyped(''),
+        untyped(null),
+      ],
+    })
+    expectHooks([
+      ['task', 'start'],
+      ['estimate', 'end'],
+      ['owner', null],
+      ['right', null],
+      ['center', null],
+      ['', null],
+      ['null', null],
+    ])
+  })
+
+  it('moves and updates both hooks with their column', async () => {
+    const estimate = Object.freeze({
+      ...ESTIMATE_COLUMN,
+      align: 'end',
+    } as const)
+    const initial = Object.freeze([TASK_COLUMN, OWNER_COLUMN, estimate])
+    const { columns } = mountGrid({ columns: initial })
+    expectHooks([
+      ['task', null],
+      ['owner', null],
+      ['estimate', 'end'],
+    ])
+
+    columns.value = Object.freeze([estimate, TASK_COLUMN, OWNER_COLUMN])
+    await settle()
+    expectHooks([
+      ['estimate', 'end'],
+      ['task', null],
+      ['owner', null],
+    ])
+
+    const inserted = Object.freeze({
+      id: 'name-copy',
+      header: 'Name',
+      accessorKey: 'name',
+      align: 'start',
+    } as const)
+    columns.value = Object.freeze([
+      TASK_COLUMN,
+      inserted,
+      Object.freeze({ ...estimate, align: undefined }),
+      OWNER_COLUMN,
+    ])
+    await settle()
+    expectHooks([
+      ['task', null],
+      ['name-copy', 'start'],
+      ['estimate', null],
+      ['owner', null],
+    ])
+    expect(initial).toEqual([TASK_COLUMN, OWNER_COLUMN, estimate])
+  })
+})
+
 describe('GhostDataGrid navigation', () => {
   it('moves real focus with the arrow keys and stops at the boundaries', async () => {
     mountGrid()
@@ -557,6 +688,24 @@ describe('GhostDataGrid editing', () => {
     expect(requests).toEqual([])
   })
 
+  it('selecting text that ends on the cell padding keeps the draft', async () => {
+    const { requests } = mountGrid()
+    await openBuildEstimate()
+    await type('8')
+    // The browser sends the click of such a drag to the cell itself.
+    const press = { bubbles: true, cancelable: true, button: 0 }
+    editorInput().dispatchEvent(new MouseEvent('mousedown', press))
+    cell('Build', 'Estimate').dispatchEvent(new MouseEvent('click', press))
+    await settle()
+    expect(editorInput().value).toBe('8')
+    expect(document.activeElement).toBe(editor())
+
+    // A press that begins on the padding is outside the editor (E5).
+    await click(cell('Build', 'Estimate'))
+    expect(editor()).toBeNull()
+    expect(requests).toEqual([])
+  })
+
   it('keeps focus on the edited cell after an accepted reorder', async () => {
     mountGrid({
       onEditRequest: (request, harness) => {
@@ -613,6 +762,341 @@ describe('GhostDataGrid editing', () => {
     expect(editorInput().value).toBe('3')
     expect(editorInput().getAttribute('aria-invalid')).toBe('true')
     expect(editorInput().getAttribute('aria-describedby')).toBe(describedBy)
+  })
+})
+
+describe('GhostDataGrid reopening from draftText', () => {
+  const MESSAGE = 'Build estimate not saved: enter 1 to 10 days.'
+  const buildError = (draftText?: string): DataGridCellError =>
+    draftText === undefined
+      ? { rowId: 'build', columnId: 'estimate', message: MESSAGE }
+      : { rowId: 'build', columnId: 'estimate', message: MESSAGE, draftText }
+
+  /* Rejects every proposal and hands its text back, as the guide shows. */
+  function mountRejecting() {
+    return mountGrid({
+      onEditRequest: (request, harness) => {
+        harness.cellErrors.value = Object.freeze([
+          Object.freeze({
+            rowId: request.rowId,
+            columnId: request.columnId,
+            message: MESSAGE,
+            draftText: request.draftText,
+          }),
+        ])
+      },
+    })
+  }
+
+  async function reject(text: string) {
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type(text)
+    await key(editorInput(), 'Enter')
+    await settle()
+  }
+
+  const selection = () => [
+    editorInput().selectionStart,
+    editorInput().selectionEnd,
+  ]
+
+  it('Enter, F2 and a second press open the rejected text wholly selected', async () => {
+    mountRejecting()
+    await reject('12')
+    const target = cell('Build', 'Estimate')
+    expect(document.activeElement).toBe(target)
+    expect(target.textContent).toMatch(/^\s*3 /)
+
+    await key(target, 'Enter')
+    expect(document.activeElement).toBe(editorInput())
+    expect(editorInput().value).toBe('12')
+    expect(selection()).toEqual([0, 2])
+    expect(editorInput().getAttribute('aria-invalid')).toBe('true')
+    const describedBy = required(
+      editorInput().getAttribute('aria-describedby'),
+      'aria-describedby',
+    )
+    expect(byId(describedBy).textContent.trim()).toBe(MESSAGE)
+    await key(editorInput(), 'Escape')
+
+    await key(target, 'F2')
+    expect(editorInput().value).toBe('12')
+    expect(selection()).toEqual([0, 2])
+    await key(editorInput(), 'Escape')
+
+    await click(target)
+    expect(document.activeElement).toBe(editorInput())
+    expect(editorInput().value).toBe('12')
+    expect(selection()).toEqual([0, 2])
+  })
+
+  it('Enter on the untouched reopened text proposes it again, once', async () => {
+    const { requests } = mountRejecting()
+    await reject('12')
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(2)
+    expect(requests[1]).toEqual({
+      rowId: 'build',
+      columnId: 'estimate',
+      previousValue: 3,
+      draftText: '12',
+    })
+    expect(document.activeElement).toBe(cell('Build', 'Estimate'))
+  })
+
+  it('Tab on the untouched reopened text proposes it again, once', async () => {
+    const { requests } = mountRejecting()
+    await reject('12')
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await key(editorInput(), 'Tab')
+    byId('after').focus()
+    await settle()
+    expect(requests).toHaveLength(2)
+    expect(requests[1]).toEqual({
+      rowId: 'build',
+      columnId: 'estimate',
+      previousValue: 3,
+      draftText: '12',
+    })
+  })
+
+  it('retyping the stored value gives up on the rejected text with one proposal', async () => {
+    const { requests, cellErrors } = mountGrid({
+      cellErrors: [buildError('12')],
+      onEditRequest: (request, harness) => {
+        // Text that parses to the stored value: remove the entry, skip the save.
+        if (Number(request.draftText) === request.previousValue) {
+          harness.cellErrors.value = []
+        }
+      },
+    })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+    await type('3')
+    await key(editorInput(), 'Enter')
+    await settle()
+    expect(requests).toEqual([
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        previousValue: 3,
+        draftText: '3',
+      },
+    ])
+    expect(cellErrors.value).toEqual([])
+    expect(target.hasAttribute('data-invalid')).toBe(false)
+    expect(document.activeElement).toBe(target)
+    // Without the entry the next opening is an ordinary E4 session.
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('3')
+    await key(editorInput(), 'Enter')
+    expect(requests).toHaveLength(1)
+  })
+
+  it('reads the entry once: later changes leave the value and selection alone', async () => {
+    const { cellErrors } = mountGrid({ cellErrors: [buildError('12')] })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    const input = editorInput()
+    await type('125')
+    input.setSelectionRange(1, 2)
+
+    cellErrors.value = [
+      {
+        rowId: 'build',
+        columnId: 'estimate',
+        message: 'Changed.',
+        draftText: '99',
+      },
+    ]
+    await settle()
+    expect(editorInput()).toBe(input)
+    expect(input.value).toBe('125')
+    expect(selection()).toEqual([1, 2])
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(
+      byId(
+        required(input.getAttribute('aria-describedby'), 'describedby'),
+      ).textContent.trim(),
+    ).toBe('Changed.')
+
+    cellErrors.value = []
+    await settle()
+    expect(input.value).toBe('125')
+    expect(selection()).toEqual([1, 2])
+    expect(input.hasAttribute('aria-invalid')).toBe(false)
+    expect(input.hasAttribute('aria-describedby')).toBe(false)
+
+    cellErrors.value = [buildError('77')]
+    await settle()
+    expect(input.value).toBe('125')
+    expect(selection()).toEqual([1, 2])
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('an entry that arrives while the editor is open does not replace the draft', async () => {
+    const { cellErrors } = mountGrid()
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type('8')
+    cellErrors.value = [buildError('12')]
+    await settle()
+    expect(editorInput().value).toBe('8')
+    expect(editorInput().getAttribute('aria-invalid')).toBe('true')
+  })
+
+  it('after focusCell or an outside press discards, the next opening starts from draftText', async () => {
+    const { grid, requests } = mountGrid({ cellErrors: [buildError('12')] })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type('15')
+    required(grid.value, 'grid').focusCell({
+      rowId: 'build',
+      columnId: 'estimate',
+    })
+    await settle()
+    expect(editor()).toBeNull()
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+
+    await type('15')
+    await click(cell('Test', 'Owner'))
+    expect(editor()).toBeNull()
+    target.focus()
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+    expect(requests).toEqual([])
+  })
+
+  it('Escape emits nothing and leaves cellErrors and data unchanged', async () => {
+    const errors = Object.freeze([Object.freeze(buildError('12'))])
+    const { requests, cellErrors, data } = mountGrid({ cellErrors: errors })
+    const target = cell('Build', 'Estimate')
+    target.focus()
+    await key(target, 'Enter')
+    await type('15')
+    await key(editorInput(), 'Escape')
+    expect(document.activeElement).toBe(target)
+    expect(target.textContent).toMatch(/^\s*3 /)
+    expect(requests).toEqual([])
+    expect(cellErrors.value).toBe(errors)
+    expect(cellErrors.value[0]).toEqual(buildError('12'))
+    expect(data.value).toBe(TASKS)
+    await key(target, 'Enter')
+    expect(editorInput().value).toBe('12')
+  })
+
+  it('announces a new entry with draftText once; changing only draftText announces nothing', async () => {
+    const { cellErrors } = mountGrid()
+    const status = query('[data-part="status"]')
+    cellErrors.value = [buildError('12')]
+    await settle()
+    expect(status.textContent.trim()).toBe(MESSAGE)
+    expect(status.textContent).not.toContain('12')
+
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver((records) => changes.push(...records))
+    observer.observe(status, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    cellErrors.value = [buildError('99')]
+    await settle()
+    cellErrors.value = [buildError()]
+    await settle()
+    observer.disconnect()
+    expect(changes).toEqual([])
+    expect(status.textContent.trim()).toBe(MESSAGE)
+  })
+})
+
+describe('GhostDataGrid hydration', () => {
+  it('hydrates column hooks with a special-character ID without a mismatch', async () => {
+    const { createSSRApp } = await import('vue')
+    const { renderToString } = await import('vue/server-renderer')
+    const id = `unit "price" <b>'&amp;'`
+    const app = () =>
+      createSSRApp({
+        render: () =>
+          h(
+            GhostDataGrid<Task>,
+            {
+              'aria-label': 'Sprint tasks',
+              data: TASKS,
+              columns: [TASK_COLUMN, { ...ESTIMATE_COLUMN, id, align: 'end' }],
+              getRowId: (task: Task) => task.id,
+            },
+            { empty: () => 'No tasks.' },
+          ),
+      })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(app())
+    document.body.append(container)
+    const cells = () =>
+      [...container.querySelectorAll('[data-align="end"]')].map((cell) =>
+        cell.getAttribute('data-column-id'),
+      )
+    // The header cell and one cell per row, already in the server markup.
+    expect(cells()).toEqual([id, id, id, id])
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const instance = app()
+    instance.mount(container)
+    await nextTick()
+    expect([...warn.mock.calls, ...error.mock.calls]).toEqual([])
+    expect(cells()).toEqual([id, id, id, id])
+    instance.unmount()
+  })
+
+  it('hydrates an entry with draftText without warnings or an editor', async () => {
+    const { createSSRApp } = await import('vue')
+    const { renderToString } = await import('vue/server-renderer')
+    const app = () =>
+      createSSRApp({
+        render: () =>
+          h(
+            GhostDataGrid<Task>,
+            {
+              'aria-label': 'Sprint tasks',
+              data: TASKS,
+              columns: COLUMNS,
+              getRowId: (task: Task) => task.id,
+              cellErrors: [
+                {
+                  rowId: 'build',
+                  columnId: 'estimate',
+                  message: 'Build estimate not saved.',
+                  draftText: '12',
+                },
+              ],
+            },
+            { empty: () => 'No tasks.' },
+          ),
+      })
+    const container = document.createElement('div')
+    container.innerHTML = await renderToString(app())
+    document.body.append(container)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const instance = app()
+    instance.mount(container)
+    await nextTick()
+    const logged = [...warn.mock.calls, ...error.mock.calls].map((call) =>
+      String(call[0]),
+    )
+    expect(logged).toEqual([])
+    expect(container.querySelector('input')).toBeNull()
+    instance.unmount()
   })
 })
 
@@ -741,6 +1225,61 @@ describe('GhostDataGrid updates and recovery', () => {
     expect(editor()).toBeNull()
     expect(document.activeElement).toBe(cell('Test', 'Estimate'))
     expect(requests).toEqual([])
+  })
+
+  it('leaves focus where the app moved it in the same update', async () => {
+    const { data } = mountGrid({
+      onEditRequest: () => {
+        void nextTick(() => {
+          byId('after').focus()
+        })
+      },
+    })
+    // Removing the focused row, then focusing an undo button.
+    cell('Test', 'Owner').focus()
+    data.value = data.value.filter((task) => task.id !== 'test')
+    await nextTick()
+    byId('after').focus()
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+
+    // Submitting an edit whose handler moves focus on.
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    await key(editorInput(), 'Enter')
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+  })
+
+  it('discards an open draft when the app moves focus out during an update (E5)', async () => {
+    const { data, requests } = mountGrid()
+    cell('Build', 'Estimate').focus()
+    await key(cell('Build', 'Estimate'), 'Enter')
+    await type('8')
+    // Another row changes, so the edited cell and its editor survive.
+    data.value = data.value.filter((task) => task.id !== 'test')
+    void nextTick(() => {
+      byId('after').focus()
+    })
+    await settle()
+    await settle()
+    expect(document.activeElement).toBe(byId('after'))
+    expect(editor()).toBeNull()
+    expect(requests).toEqual([])
+    expect(tabbable()).toEqual([cell('Build', 'Estimate')])
+  })
+
+  it('focusCell moves focus into the grid for a row added in the same tick', async () => {
+    const tasks = reactive([DESIGN])
+    const { grid } = mountGrid({ data: tasks })
+    byId('after').focus()
+    tasks.push(BUILD)
+    expect(grid.value?.focusCell({ rowId: 'build', columnId: 'owner' })).toBe(
+      true,
+    )
+    await settle()
+    expect(document.activeElement).toBe(cell('Build', 'Owner'))
   })
 
   it('removing the last row leaves a named, focusable empty grid', async () => {

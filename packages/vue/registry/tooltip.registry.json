@@ -14,12 +14,12 @@
     "export { default as GhostTooltipTrigger } from './GhostTooltipTrigger.vue'",
     "export { default as GhostTooltipContent } from './GhostTooltipContent.vue'",
     "export { useGhostTooltip } from './use-ghost-tooltip'",
-    "export {\n  ghostTooltipContextKey,\n  mergeTooltipDescribedBy,\n  resolveTooltipHtmlElement,\n  type GhostTooltipContentElement,\n  type GhostTooltipContentExposed,\n  type GhostTooltipContentProps,\n  type GhostTooltipContext,\n  type GhostTooltipFlipOptions,\n  type GhostTooltipOffsetOptions,\n  type GhostTooltipPadding,\n  type GhostTooltipPlacement,\n  type GhostTooltipProps,\n  type GhostTooltipShiftOptions,\n  type GhostTooltipSlotProps,\n  type GhostTooltipStrategy,\n  type GhostTooltipTriggerElement,\n  type GhostTooltipTriggerExposed,\n  type GhostTooltipTriggerProps,\n  type UseGhostTooltipOptions,\n  type UseGhostTooltipReturn,\n} from './ghost-tooltip'"
+    "export {\n  ghostTooltipContextKey,\n  mergeTooltipDescribedBy,\n  resolveTooltipHtmlElement,\n  type GhostTooltipContentElement,\n  type GhostTooltipContentExposed,\n  type GhostTooltipContentProps,\n  type GhostTooltipContentSlotProps,\n  type GhostTooltipContext,\n  type GhostTooltipFlipOptions,\n  type GhostTooltipOffsetOptions,\n  type GhostTooltipPadding,\n  type GhostTooltipPlacement,\n  type GhostTooltipProps,\n  type GhostTooltipShiftOptions,\n  type GhostTooltipSlotProps,\n  type GhostTooltipStrategy,\n  type GhostTooltipTriggerElement,\n  type GhostTooltipTriggerExposed,\n  type GhostTooltipTriggerProps,\n  type UseGhostTooltipOptions,\n  type UseGhostTooltipReturn,\n} from './ghost-tooltip'"
   ],
   "themesBarrel": [
     "export { GhostTooltip, type GhostTooltipSlotProps } from './ghost-tooltip'",
     "export {\n  GhostTooltipTrigger,\n  type GhostTooltipTriggerElement,\n  type GhostTooltipTriggerExposed,\n} from './ghost-tooltip-trigger'",
-    "export {\n  GhostTooltipContent,\n  type GhostTooltipContentElement,\n  type GhostTooltipContentExposed,\n  type GhostTooltipFlipOptions,\n  type GhostTooltipOffsetOptions,\n  type GhostTooltipPlacement,\n  type GhostTooltipShiftOptions,\n  type GhostTooltipStrategy,\n  type GhostPortalTarget,\n} from './ghost-tooltip-content'"
+    "export {\n  GhostTooltipContent,\n  type GhostTooltipContentElement,\n  type GhostTooltipContentExposed,\n  type GhostTooltipContentSlotProps,\n  type GhostTooltipFlipOptions,\n  type GhostTooltipOffsetOptions,\n  type GhostTooltipPlacement,\n  type GhostTooltipShiftOptions,\n  type GhostTooltipStrategy,\n  type GhostPortalTarget,\n} from './ghost-tooltip-content'"
   ],
   "examples": [
     {
@@ -32,6 +32,12 @@
       "id": "tooltip/themed",
       "title": "Dashboard action tips",
       "description": "Deploy actions and a metric help button whose tooltips open on hover or keyboard focus, share provider timing, and hide on Escape.",
+      "layer": "themed"
+    },
+    {
+      "id": "tooltip/shared",
+      "title": "One tooltip for chart columns",
+      "description": "Six chart columns that share one tooltip. Each column is a button that selects its month.",
       "layer": "themed"
     }
   ]

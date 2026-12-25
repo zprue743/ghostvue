@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270.'
+  evidence: 'Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. The status tone amendment was approved on 2026-12-24 under the 0.8.0 pull request decisions that zprue743 delegated, with the proposed option for both review questions, recorded in PR #996: https://github.com/zprue743/ghostvue/pull/996.'
 manifests:
   - packages/vue/manifests/ghost-toast-provider.manifest.json
   - packages/vue/manifests/ghost-toast-viewport.manifest.json
@@ -73,6 +73,13 @@ overflow queue).
 remain interactive during modal background inert),
 [`GhostInlineAlert` specification](/specs/inline-alert) (inline vs global
 feedback boundary), [accessibility standard](../standards/accessibility.md).
+
+> **Amendment (approved 2026-12-24, implemented for 0.8.0):** the themed
+> `GhostToast` `tone` gains `success` and `warning`, painted from the existing
+> `--ghost-status-*` tokens as on `GhostInlineAlert`. Tone stays visual only:
+> `type` still decides persistence and `urgency` still decides the live
+> region. The headless API does not change. See the
+> [Status tone amendment](#toast-status-tone-amendment).
 
 ## Purpose and user problems
 
@@ -447,7 +454,9 @@ Headless customization uses:
 Headless ships **no** enter/exit motion in v1. Themed `@ghostvue/themes`
 `GhostToast` (same release train as headless — see [Resolved decisions](#resolved-decisions))
 passes behavioral props through and adds `data-themed`, `data-variant`, and
-`data-tone` consistent with `GhostInlineAlert` / `GhostEmptyState`. Themed stack
+`data-tone` consistent with `GhostInlineAlert` / `GhostEmptyState`. The themed
+tones are `accent`, `neutral`, `danger`, `success`, and `warning`; the last two
+come from the [Status tone amendment](#toast-status-tone-amendment). Themed stack
 chrome adds **enter-only** animation via motion tokens, disabled under
 `prefers-reduced-motion`. In-place `update()` / duplicate `id` merges keep the
 toast root **key** stable so enter animation does not replay.
@@ -628,3 +637,344 @@ New exports only; no breaking changes. Changeset required when packages publish.
    via motion tokens with `prefers-reduced-motion` off; in-place updates keep the
    key so animation does not replay. **Reason:** Motion stays in the styled layer.
    _Approved by Zac, Nov 22, 2026._
+
+## Status tone amendment (approved) {#toast-status-tone-amendment}
+
+> [!IMPORTANT]
+> **Approved on 2026-12-24** under the 0.8.0 pull request decisions that
+> the maintainer @zprue743 delegated, with the proposed option for both
+> [review questions](#toast-status-tone-questions). The approval covers the
+> text in [PR #996](https://github.com/zprue743/ghostvue/pull/996). In short:
+> the themed `GhostToast` `tone` accepts `success` and `warning` beside
+> `accent`, `neutral`, and `danger`, painted from the existing
+> `--ghost-status-*` tokens and following the `GhostInlineAlert` rule that
+> tone is visual only. It changes nothing in `@ghostvue/vue`.
+
+### Problem {#toast-status-tone-problem}
+
+App-builder feedback on `0.7.0` asks for toasts that look like the rest of
+the status vocabulary. A "Changes saved" toast and a "Storage almost full"
+toast can only be `neutral`, `accent`, or `danger` today. `accent` follows the
+brand color, so a success toast turns purple in Vibrant and is close to
+`neutral` in Mono, and a warning toast either looks like ordinary copy or
+borrows `danger`, which says something failed. `GhostBadge`,
+[`GhostInlineAlert`](/specs/inline-alert#status-tone-amendment), and
+[`GhostProgress`](/specs/progress#status-tone-amendment) already take
+`success` and `warning` for the same reason, and a toast that reports the
+same outcome as an alert on the page should be able to use the same tone.
+
+### Decisions this amendment keeps {#toast-status-tone-precedent}
+
+- **No `info` tone.** Informational toasts keep `neutral`, as decided for
+  `GhostBadge`, `GhostInlineAlert`, and `GhostProgress` in
+  [PR #729](https://github.com/zprue743/ghostvue/pull/729).
+- **No status tones on Button, Switch, Spinner, or Link.** The same PR
+  kept `GhostButton`, `GhostSwitch`, `GhostSpinner`, and `GhostLink` at
+  `accent`, `neutral`, and `danger`; see the
+  [Button](/specs/button), [Switch](/specs/switch), [Spinner](/specs/spinner),
+  and [Link](/specs/link) specs. A toast reports a state, so it belongs with
+  the components that take status tones. This amendment does not reopen that
+  decision; the action and close buttons inside a toast gain no tone.
+- **No new tokens.** The tones read the existing status tokens, exactly as
+  `GhostInlineAlert` does, with no per-component tokens.
+
+### Public API {#toast-status-tone-api}
+
+Themed `GhostToast` in `@ghostvue/themes` only:
+
+| Prop   | Type                                                          | Default                                                      | Contract                                                                                                            |
+| ------ | ------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `'neutral' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | unset: `type: 'error'` maps to `danger`, others to `neutral` | Semantic color intent, independent of `variant`. Visual only: it never changes persistence, announcement, or roles. |
+
+- The exported `GhostToastTone` type gains `success` and `warning`. The
+  new tones render `data-tone="success"` and `data-tone="warning"` on the
+  toast root. `neutral` still omits `data-tone`.
+- **Default unchanged.** When `tone` is unset, the wrapper still picks it
+  from the record's `type`: `danger` for `'error'`, `neutral` otherwise. No
+  record maps to `success` or `warning` by itself; the consumer always
+  chooses them.
+- **Headless unchanged.** `GhostToastType` stays `'default' | 'error'` and
+  `GhostToastUrgency` stays `'default' | 'urgent'` in `@ghostvue/vue`.
+  `GhostToastOptions`, `GhostToastRecord`, the headless manifests, and the
+  `data-type` hook do not change. The themed `GhostToastViewport` gains no
+  prop.
+- **Unknown values.** A JavaScript caller that passes another value, such as
+  `'info'`, gets it as `data-tone` with no warning, as today. No tone rule
+  matches it, so the generic toned rule tints it with the `neutral` colors;
+  the type is the guard.
+
+### Choosing a tone per toast {#toast-status-tone-route}
+
+Records carry no tone, so a consumer who calls `toast()` picks the tone where
+the themed `GhostToast` is rendered: in the viewport's `toast` slot (or the
+`default` slot). Without a slot, the themed viewport renders each record with
+the default tone from `type`, so `success` and `warning` are reachable only
+through a slot. The docs show the supported pattern, which keys the tone by
+the toast's id in application state:
+
+```vue
+<script setup lang="ts">
+import { shallowReactive } from 'vue'
+import type {
+  GhostToastId,
+  GhostToastTone,
+  UseGhostToastReturn,
+} from '@ghostvue/themes'
+
+// Tone per toast id. Written before toast() so the first render already has
+// it; removed in onDismiss so the map does not grow.
+const tones = shallowReactive(new Map<GhostToastId, GhostToastTone>())
+
+function showSaved({ toast }: UseGhostToastReturn) {
+  tones.set('save-status', 'success')
+  toast({
+    id: 'save-status',
+    title: 'Changes saved',
+    onDismiss: () => tones.delete('save-status'),
+  })
+}
+</script>
+
+<template>
+  <GhostToastViewport>
+    <template #toast="{ toast }">
+      <GhostToast :toast="toast" :tone="tones.get(toast.id)">
+        <!-- title, description, action, close as in Custom rendering -->
+      </GhostToast>
+    </template>
+  </GhostToastViewport>
+</template>
+```
+
+- `tones.get()` returns `undefined` for toasts the app did not tone, so they
+  keep the default from `type`. A queued toast picks up its tone when it is
+  promoted, because the entry is written before `toast()`.
+- `onDismiss` runs for every way a toast leaves the store, including
+  provider disposal, so the map entry is always removed. During SSR,
+  `toast()` is a no-op, so the pattern belongs in client event handlers, as
+  every `toast()` call already does.
+- Changing a tone later is a write to the app's map, not an `update()` call.
+  The viewport keys the root by id, so the element is patched in place and
+  the enter animation does not replay (decision T7). A tone change is not
+  announced.
+- A themed viewport option that maps a record to a tone, so the default
+  content can use status tones without a slot, was considered and left out;
+  see [Review questions](#toast-status-tone-question-route).
+
+### Tone is visual only {#toast-status-tone-behavior}
+
+The [duration resolution](#imperative-options-ghosttoastoptions) and
+[single-announcement behavior](#semantics-and-relationships) above apply
+unchanged to every tone:
+
+- **Persistence stays on `type` and `action`.** A `tone="warning"` toast with
+  `type: 'default'` and no action still auto-dismisses after the resolved
+  duration (8 seconds by default). To keep a warning on screen, the consumer
+  passes `duration: null` or `0`, adds an action, or uses `type: 'error'` when
+  it really is an error. A `tone="success"` toast on a `type: 'error'`
+  record still persists. The wrapper does not warn about such combinations;
+  the docs say to keep tone and `type` consistent.
+- **Announcement stays on `urgency`.** A `success` or `warning` toast is
+  announced politely unless `urgency: 'urgent'`, and urgent output still
+  goes only to the assertive region. Tone never selects a live region and is
+  not part of the announced string.
+- **No role or name.** Tone sets no `role`, `aria-*` attribute, or hidden
+  text. The visible root stays a plain container (no `role="alert"` or
+  `role="status"`), and the headless `data-type` hook still reflects only
+  `type`.
+- **Color is supplementary.** The title and description must say what
+  happened ("Changes saved", "Storage almost full"); a toast reads the same
+  with color removed. The toast gains no icon part.
+
+### Token mapping {#toast-status-tone-tokens}
+
+`accent`, `neutral`, and `danger` keep their action-tone colors and the
+existing soft tint. `success` and `warning` read the status tokens directly,
+the same pair `GhostInlineAlert` uses for its `soft` and `solid` variants:
+
+| Variant   | Title and description text | Fill                       | Border                         | Gradient fill |
+| --------- | -------------------------- | -------------------------- | ------------------------------ | ------------- |
+| `surface` | `--ghost-status-<tone>-fg` | `--ghost-status-<tone>-bg` | `--ghost-status-<tone>-border` | none          |
+| `solid`   | `--ghost-status-<tone>-bg` | `--ghost-status-<tone>-fg` | `--ghost-status-<tone>-fg`     | none          |
+
+`<tone>` is `success` or `warning`.
+
+- **Description.** The `surface` description uses the status `fg`, not
+  `--ghost-text-muted`, because the checked contrast pair is
+  `status.<tone>.fg` on `status.<tone>.bg`.
+- **Surface fill.** The status `bg` replaces the OKLab mix the existing tones
+  use. Mixing `status.<tone>.fg` into `elevation.3.bg` would need a new,
+  unchecked contrast pair; the status pair is already checked by
+  `pnpm contrast`.
+- **Solid.** `solid` swaps the `fg` and `bg` pair, so it keeps the same ratio.
+  The solid base rule sets an action gradient; status tones turn it off,
+  because themes define gradients only for action tones.
+- **Elevation.** Radius, shadow (`--ghost-elevation-3-shadow` and
+  `-highlight`), padding, layout, motion, and stack placement do not change.
+- **Action and close.** They already use `color: inherit`, and the action
+  border and the default close icon stroke are `currentColor`, so all take
+  the toast's text color. Their hover mix (`currentColor` at
+  `--ghost-state-mix-soft`) and the focus indicator are unchanged. Other
+  controls a consumer renders in a slot, such as a `GhostButton`, keep their
+  own colors, as they do in the shipped tones; the docs use the toast's own
+  action and close parts.
+- **Wiring.** As today, the recipe sets tone colors only through the private
+  `--_ghost-toast-*` properties inside `@layer ghostvue-theme` with zero
+  specificity, so consumer CSS still wins and the forced-colors block below
+  still overrides every tone.
+
+### Contrast {#toast-status-tone-contrast}
+
+**Basis.** WCAG 2 relative-luminance contrast, computed from the compiled
+light and dark tokens of the four flagship palettes (default, Calm, Vibrant,
+Mono) with the same token compiler and `culori` contrast function that
+`pnpm contrast` uses. Hover fills composite `currentColor` at 12%
+(`state.mix.soft`) over the toast fill in sRGB. Text needs at least 4.5:1;
+borders and focus indicators of the controls need at least 3:1.
+
+**Token values.** The status tokens are shared, not palette-specific: they
+live in `palettes/shared.css`, and none of the four flagships overrides them.
+Every palette therefore has the same values in each mode:
+
+| Mode  | Tone      | `fg`      | `bg`      | `border`  |
+| ----- | --------- | --------- | --------- | --------- |
+| light | `success` | `#006029` | `#f5fcf6` | `#d1eed6` |
+| light | `warning` | `#873b00` | `#fff9f5` | `#ffdfce` |
+| dark  | `success` | `#9feeb3` | `#05220f` | `#045227` |
+| dark  | `warning` | `#fed98e` | `#261a00` | `#5c4300` |
+
+**Results** (identical in all four palettes, because the pairs involve only
+status tokens and the focus tokens, which are also shared):
+
+| Pair                                                                 | Light `success` | Light `warning` | Dark `success` | Dark `warning` |
+| -------------------------------------------------------------------- | --------------- | --------------- | -------------- | -------------- |
+| Text, action label, close icon, outline-action border (`fg` on `bg`) | 7.44            | 7.58            | 12.36          | 12.62          |
+| Action or close label on its hover fill, `surface`                   | 6.14            | 6.25            | 9.22           | 9.32           |
+| Action or close label on its hover fill, `solid`                     | 5.62            | 5.74            | 9.86           | 10.01          |
+| Focus outline (`focus.ring.color`) on the `surface` fill             | 17.12           | 17.11           | 16.91          | 17.07          |
+| Focus halo (`focus.ring.contrast`) on the `solid` fill               | 7.76            | 7.91            | 13.05          | 13.20          |
+
+- **Text.** Every text pair meets AA in both variants and both modes. The
+  `fg` on `bg` pair is already a required pair in `pnpm contrast`, so a
+  token change that broke it would fail that check.
+- **Focus on `solid`.** The outer outline (`focus.ring.color`) on the solid
+  status fill is only 1.35 to 2.30:1. The existing two-color indicator
+  carries it: the halo (`focus.ring.contrast`, drawn between the button and
+  the outline) is at least 7.76:1 against the fill, and outline against halo
+  is 17.85:1. This is the same treatment, and the same limitation, as the
+  shipped solid `accent`, `neutral`, and `danger` toasts, whose outline is
+  1.00 to 2.93:1 against their fills. This amendment keeps it unchanged.
+- **Toast edge.** The `surface` fill is close to the page (1.04 to 1.11:1),
+  and the status border is 1.24 to 2.02:1 against the page. The toast is not
+  a control, so WCAG requires no edge contrast; the elevation shadow still
+  outlines it, as for the shipped `neutral` toast, whose fill matches a light
+  page exactly.
+- **Telling the tones apart.** `success` and `warning` differ in hue, not
+  lightness (about 1.0:1 between them), in every palette, including Mono,
+  whose status tokens are the shared ones. Color is supplementary, so this
+  is acceptable; the text carries the meaning.
+- **Custom themes.** A theme built with `defineTheme` can change the status
+  seeds. The toast then depends on the same `status.<tone>.fg` and `bg` pair
+  that `GhostBadge` and `GhostInlineAlert` already require at AA.
+
+### Forced colors {#toast-status-tone-forced-colors}
+
+Unchanged. Under `forced-colors: active` the existing block paints every
+toast root with `Canvas` fill, `CanvasText` text and border, no gradient, and
+no shadow, and the description with `CanvasText`; action and close use
+`ButtonText`, and the focus outline uses `Highlight`. The block targets the
+toast root, not a tone, so `success` and `warning` render exactly like the
+other tones. Tones are not distinguishable in forced colors, by design: the
+title and description carry the meaning. The build must keep the new tone
+rules before the forced-colors block (the themed integration test already
+checks the source order for the existing rules) and must not set `color`,
+`background-color`, or `border-color` on a tone selector directly.
+
+Print is also unchanged: the themed viewport is hidden in print.
+
+### What does not change {#toast-status-tone-unchanged}
+
+Provider, viewport, store, queue, limit, timers, pause reasons, Escape and
+focus return, the keyed stack, both announcers, `announceUpdate`, SSR,
+the default tone mapping, `accent`, `neutral`, and `danger`, the `variant`
+values, and the `data-type` hook.
+
+### Implementation acceptance cases {#toast-status-tone-acceptance}
+
+The build adds:
+
+1. **Wrapper (unit).** `tone="success"` and `tone="warning"` render the
+   matching `data-tone` on a `type: 'default'` and on a `type: 'error'`
+   record; an explicit tone wins over the `type` default; `neutral` and an
+   unset tone on a default record render none. A type test accepts both new
+   tones and rejects `tone="info"`.
+2. **Tone is visual only (unit).** For each new tone, a `type: 'default'`
+   toast still auto-dismisses after the resolved duration, a
+   `type: 'error'` toast still persists, and a default-urgency show writes
+   only the polite announcer while an urgent one writes only the assertive
+   announcer. The root has no `role`, and `data-type` follows only `type`.
+3. **Token wiring (integration).** `ghost-toast.css` maps each new tone and
+   variant to the status tokens in the table, reads no action-tone token for
+   them, turns the solid gradient off, and keeps the tone rules before the
+   forced-colors block.
+4. **Contrast (browser).** For each new tone, both variants, light and dark,
+   and all four flagships, a browser check measures the rendered title,
+   description, action label, and close label (at least 4.5:1), the
+   outline-action border (opaque and at least 3:1), and the focused action's
+   indicator: on `surface` the outline, on `solid` the halo, at least 3:1
+   against the fill. `pnpm contrast` keeps passing.
+5. **Distinct tones in Mono.** In Mono, light and dark, `neutral`, `success`,
+   `warning`, and `danger` surface toasts side by side resolve to different
+   fills. `success` and `warning` text differ from each other and from the
+   surface text color that `neutral` and `danger` share.
+6. **Forced colors (browser).** With forced colors emulated, both new tones
+   in both variants render `Canvas` and `CanvasText` with no background image.
+7. **Defaults unchanged.** Existing tones, the `type` default, the
+   registered toast examples, and their visual baselines render as before.
+8. **Docs, manifest, and baselines.** The themed manifest records the new
+   tone values and hooks, `pnpm docs:api:write` updates the API table, a
+   registered example shows the slot pattern above with a success and a
+   warning toast, and new visual baselines come from
+   `pnpm test:visual:docker`.
+
+### Documentation plan {#toast-status-tone-docs}
+
+- `docs/components/toast.md` lists the new tones, explains which to pick
+  (`success` for completed or healthy, `warning` for degraded or needs
+  attention soon, `danger` for failures) and that `accent` does not mean
+  success, and shows the slot pattern.
+- It says plainly that tone does not keep a toast on screen or make it
+  urgent, and shows how to persist a warning (`duration: null` or an action).
+- A `@ghostvue/themes` Changeset.
+
+### Compatibility {#toast-status-tone-compatibility}
+
+Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
+`type` default, omitted-attribute behavior, and `@ghostvue/vue` are
+unchanged. Code that exhaustively switches over `GhostToastTone` sees two new
+members, as with the matching `GhostInlineAlertTone` change. Removing a tone,
+or adding one not listed here, requires compatibility review.
+
+### Review questions {#toast-status-tone-questions}
+
+Both questions were settled as proposed on 2026-12-24. Each lists the approved
+option first, with the alternative considered.
+
+#### A tone for the default viewport content {#toast-status-tone-question-route}
+
+- **Approved:** no new API. Status tones are chosen in the `toast` or
+  `default` slot, keyed by toast id in app state.
+- **Alternative:** a themed `GhostToastViewport` prop such as
+  `toneFor?: (record) => GhostToastTone | undefined`, so the default content
+  can show status tones without a slot. Observable consequence: one more
+  themed prop, still no headless change, and apps without slots get status
+  tones. It can be added later without breaking anything.
+
+#### Warn about contradictory tone and type {#toast-status-tone-question-warning}
+
+- **Approved:** no warning. `tone="success"` on a `type: 'error'` record is
+  allowed and persists; the docs advise against it.
+- **Alternative:** a development warning when `success` is set on an error
+  record. Observable consequence: noisier console for apps that deliberately
+  restyle an error, and a behavior rule attached to a visual prop, which the
+  InlineAlert precedent avoids.

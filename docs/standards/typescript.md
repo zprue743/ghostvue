@@ -68,7 +68,7 @@ Each failure group has a fixture in `packages/themes/type-tests-strict/`:
 | 2. Props for a component `as` target (`:as="RouterLink" to="/settings"`)                   | `PolymorphicAs.vue`         | Passes for links, triggers and overlay close parts (see [Polymorphic `as`](#polymorphic-as)) |
 | 3. `v-model` onto a narrower ref than the emitted union                                    | `ModelUnions.vue`           | Passes (see [`v-model` unions](#v-model-unions-group-3))                                     |
 | 4. `data-gradient` and `data-material` on plain elements and components                    | `UtilityAttributes.vue`     | Passes                                                                                       |
-| 5. Opt-in `data-layout`, `data-layout-gap` and `--ghost-layout-min`                        | `LayoutAttributes.vue`      | Passes                                                                                       |
+| 5. Opt-in `data-layout`, `data-layout-gap`, `data-layout-fit` and `--ghost-layout-min`     | `LayoutAttributes.vue`      | Passes                                                                                       |
 
 `AllComponents.ts` checks groups 1 and 4 for every component exported from
 `@ghostvue/vue` and `@ghostvue/themes`, so a new component that does not admit
@@ -178,8 +178,8 @@ camelizes `data-testid` to `dataTestid` before matching it against props.
   ones.
 - The [layout utilities](../themes/layout.md#typing) are typed only for apps
   that reference the types-only `@ghostvue/themes/layout` entry. It adds
-  `data-layout` and `data-layout-gap` with closed value sets, so unknown
-  values are errors, and `--ghost-layout-min` to Vue's `CSSProperties`.
+  `data-layout`, `data-layout-gap` and `data-layout-fit` with closed value
+  sets, so unknown values are errors, and `--ghost-layout-min` to Vue's `CSSProperties`.
 - For other data attributes, consumers either set
   `vueCompilerOptions.dataAttributes: ["data-*"]`, which skips checking them on
   elements and components, or augment `GhostCustomAttributes` in

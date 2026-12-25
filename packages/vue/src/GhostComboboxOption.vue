@@ -2,8 +2,8 @@
 import {
   computed,
   inject,
+  onBeforeUnmount,
   onMounted,
-  onUnmounted,
   useAttrs,
   useTemplateRef,
   watch,
@@ -50,13 +50,9 @@ const optionId = useGhostId('ghost-combobox-option')
 
 const element = computed(() => resolveComboboxHtmlElement(hostRef.value))
 
-const resolvedTextValue = computed(() => {
-  if (props.textValue) {
-    return props.textValue
-  }
-  const el = element.value
-  return el?.textContent.trim() ?? props.value
-})
+function resolveTextValue(): string {
+  return props.textValue ?? element.value?.textContent.trim() ?? props.value
+}
 
 function getElement(): HTMLElement | null {
   return element.value
@@ -65,7 +61,7 @@ function getElement(): HTMLElement | null {
 const registered = { value: false }
 
 function syncRegistration(): void {
-  const text = props.textValue ?? resolvedTextValue.value
+  const text = resolveTextValue()
   const optionDisabled = props.disabled
   if (!registered.value) {
     context.registerOption(
@@ -82,17 +78,54 @@ function syncRegistration(): void {
   context.setOptionDisabled(props.value, optionDisabled)
 }
 
+/*
+ * A `v-for` keyed by index reuses this instance for another option, so `value`
+ * can change in place. The old value leaves before the update and the new one
+ * registers after it: options that swap values would otherwise remove each
+ * other's fresh record.
+ */
 watch(
-  () => props.disabled,
-  () => {
-    syncRegistration()
+  () => props.value,
+  (_value, previous) => {
+    context.unregisterOption(previous)
+    registered.value = false
   },
 )
 
 watch(
-  [resolvedTextValue, () => props.textValue],
+  () => props.disabled,
   () => {
+    if (registered.value) {
+      syncRegistration()
+    }
+  },
+)
+
+/*
+ * DOM text is not reactive, so without `textValue` the registered label has to
+ * be re-read when the rendered text changes in place (a locale switch, or text
+ * resolved by a component inside the slot, which never updates this one).
+ */
+watch(
+  [element, () => props.textValue, () => props.value],
+  ([el, textValue], _previous, onCleanup) => {
     syncRegistration()
+    if (
+      !el ||
+      textValue !== undefined ||
+      typeof MutationObserver !== 'function'
+    ) {
+      return
+    }
+    const observer = new MutationObserver(syncRegistration)
+    observer.observe(el, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    })
+    onCleanup(() => {
+      observer.disconnect()
+    })
   },
   { flush: 'post' },
 )
@@ -103,7 +136,8 @@ onMounted(() => {
   })
 })
 
-onUnmounted(() => {
+// Before the update's registrations, which may hand this value to another option.
+onBeforeUnmount(() => {
   context.unregisterOption(props.value)
 })
 

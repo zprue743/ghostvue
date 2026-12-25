@@ -44,7 +44,9 @@ rather than adjusted.
 
 The picker never reads the client clock. Pass `today` for "today" styling
 and as the focus fallback when the picker opens empty; otherwise an empty
-picker opens on `defaultVisibleMonth`, then January 2024. Computing `today`
+picker opens on `defaultVisibleMonth`, then January 2024. When the date that
+would take focus there is outside `minValue` or `maxValue`, the picker opens on
+the month of that bound instead. Computing `today`
 on the server and passing it down keeps SSR and hydration identical:
 
 ```ts

@@ -15,6 +15,7 @@ import {
   type GhostSegmentedControlItemElement,
   type GhostSegmentedControlItemExposed,
 } from './ghost-segmented-control'
+import { createRegistrationOwner } from './registration-owner'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({
@@ -65,6 +66,9 @@ const itemId = computed(() => {
 
 const itemDisabled = computed(() => props.disabled || group.groupDisabled.value)
 
+const owner = createRegistrationOwner(group.registerItem)
+owner.claim(props.value)
+
 // Synchronous registration keeps indicator CSS variables correct during SSR.
 group.registerItem(props.value, itemDisabled.value)
 
@@ -82,15 +86,18 @@ watch(
 watch(
   () => props.value,
   (value, previous) => {
-    if (previous) {
+    if (owner.release(previous)) {
       group.unregisterItem(previous)
     }
+    owner.claim(value)
     group.registerItem(value, itemDisabled.value)
   },
 )
 
 onUnmounted(() => {
-  group.unregisterItem(props.value)
+  if (owner.release(props.value)) {
+    group.unregisterItem(props.value)
+  }
 })
 
 const pressed = computed(() => group.isPressed(props.value))

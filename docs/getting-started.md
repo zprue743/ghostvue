@@ -10,6 +10,9 @@ in a few minutes. If you bring your own design system, skip to
 > releases may include breaking API changes. Check the
 > [release notes](https://github.com/zprue743/ghostvue/releases) before upgrading.
 
+Each installed package also includes its release notes, in
+`node_modules/@ghostvue/<package>/CHANGELOG.md`.
+
 ## Install
 
 Install both packages. `@ghostvue/vue` holds the accessible behavior and
@@ -31,6 +34,12 @@ host on `<html>` covers them too. Importing from
 `@ghostvue/themes` already loads the base stylesheet, in development and in
 production builds, so you do not need a separate
 `@ghostvue/themes/default.css` import.
+
+The exception is an app that loads its routes on demand. There the base
+stylesheet arrives with the first route that uses a themed component, and routes
+before it keep the browser's font and background. Add
+`import '@ghostvue/themes/default.css'` above the flagship import in `main.ts` so
+that every route has it.
 
 ```ts
 // main.ts
@@ -225,9 +234,10 @@ Named imports stay the primary API, and the steps above work unchanged in
 any Vue 3.5 app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
 `Ghost*` components and `useGhost*` composables from `@ghostvue/vue` and adds
 no CSS by default. To get the themed result from this guide through
-auto-imports, opt in with `components: 'themed'` and `css: ['calm']` under the
-module's `ghostvue` key and give the `<html>` element the same
-`class="ghost-theme"` and `data-ghost-theme="calm"` host as above.
+auto-imports, opt in with `components: 'themed'` and
+`css: ['default', 'calm']` under the module's `ghostvue` key and give the
+`<html>` element the same `class="ghost-theme"` and `data-ghost-theme="calm"`
+host as above.
 Other Vite apps can use `GhostVueResolver()` from `@ghostvue/vue/resolver`
 with `unplugin-vue-components`. See [Nuxt and auto-imports](/auto-imports).
 
@@ -266,7 +276,8 @@ are part of your program:
   file that imports from it brings them in. An app that imports components
   only from `@ghostvue/themes/components` or `@ghostvue/vue` needs the first
   reference below.
-- `data-layout`, `data-layout-gap` and `--ghost-layout-min` from the
+- `data-layout`, `data-layout-gap`, `data-layout-fit` and
+  `--ghost-layout-min` from the
   [layout utilities](/themes/layout#typing) are opt-in and need the second
   reference.
 

@@ -125,7 +125,14 @@ export interface UseGhostRadioGroupReturn {
     getElement: () => HTMLInputElement | null,
   ) => void
   setItemDisabled: (value: string, disabled: boolean) => void
-  unregisterItem: (value: string) => void
+  /**
+   * Pass the `getElement` the item registered with, so that an item which no
+   * longer owns the value cannot remove the one that does.
+   */
+  unregisterItem: (
+    value: string,
+    getElement?: () => HTMLInputElement | null,
+  ) => void
   restoreItemDom: (value: string) => void
   applyFormReset: () => void
   registryVersion: Ref<number>
@@ -146,7 +153,14 @@ export interface GhostRadioGroupContext {
     getElement: () => HTMLInputElement | null,
   ) => void
   setItemDisabled: (value: string, disabled: boolean) => void
-  unregisterItem: (value: string) => void
+  /**
+   * Pass the `getElement` the item registered with, so that an item which no
+   * longer owns the value cannot remove the one that does.
+   */
+  unregisterItem: (
+    value: string,
+    getElement?: () => HTMLInputElement | null,
+  ) => void
   restoreItemDom: (value: string) => void
   registryVersion: Ref<number>
 }

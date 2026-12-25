@@ -210,12 +210,18 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST104'
       | 'GHOST105'
       | 'GHOST106'
+      | 'GHOST107'
+      | 'GHOST108'
+      | 'GHOST109'
+      | 'GHOST110'
       // Reserved range GHOST112–GHOST121: GhostLineChart
       | 'GHOST112'
       | 'GHOST113'
       | 'GHOST114'
       | 'GHOST115'
       | 'GHOST116'
+      | 'GHOST117'
+      | 'GHOST118'
       // Reserved range GHOST122–GHOST122: GhostTabs
       | 'GHOST122'
       // Reserved range GHOST123–GHOST123: GhostPortal
@@ -235,6 +241,10 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST153'
       | 'GHOST154'
       | 'GHOST155'
+      // Reserved range GHOST160–GHOST160: Shared hover triggers
+      | 'GHOST160'
+      // Reserved range GHOST161–GHOST161: GhostButton
+      | 'GHOST161'
     >()
   })
 

@@ -13,6 +13,7 @@ import { ghostTooltipContextKey } from './ghost-tooltip'
 import { ghostTooltipProviderContextKey } from './ghost-tooltip-provider'
 import { useGhostTooltip } from './use-ghost-tooltip'
 import { warnRenderlessRootAttrs } from './renderless-root-attrs'
+import { useSharedHoverTriggers } from './shared-hover-triggers'
 
 // GhostTooltip renders no element of its own, so Vue has nowhere to put
 // fallthrough attributes. Turning inheritAttrs off replaces Vue's generic
@@ -67,7 +68,11 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  default(props: { open: boolean }): unknown
+  default(props: {
+    open: boolean
+    /** The active trigger's `triggerValue` while the tooltip is open. */
+    activeValue: string | undefined
+  }): unknown
 }>()
 
 const {
@@ -83,6 +88,20 @@ const {
     emit('update:open', next)
   },
 })
+
+// Triggers with a `triggerValue` share the tooltip through `shared`. The timers
+// and flags below serve the one trigger without one, and are idle otherwise.
+const shared = useSharedHoverTriggers({
+  component: 'GhostTooltip',
+  defaultTriggerId,
+  isOpen,
+  open,
+  close,
+  openDelay: resolveScheduleOpenDelay,
+  closeDelay: resolveCloseDelay,
+  movesAtOnce: true,
+})
+const { activeValue, anchor } = shared
 
 let openTimer: ReturnType<typeof setTimeout> | null = null
 let closeTimer: ReturnType<typeof setTimeout> | null = null
@@ -116,6 +135,10 @@ function resolveScheduleOpenDelay(viaPointer: boolean): number {
   return resolvedDelayDuration.value
 }
 
+function resolveCloseDelay(): number {
+  return props.disableHoverableContent ? 0 : props.closeDelay
+}
+
 watch(
   isOpen,
   (nextOpen, previousOpen) => {
@@ -146,6 +169,9 @@ function scheduleOpen(viaPointer: boolean): void {
 }
 
 function cancelClose(): void {
+  if (shared.hasTriggers()) {
+    shared.cancelClose()
+  }
   clearCloseTimer()
 }
 
@@ -158,16 +184,19 @@ function maybeScheduleClose(): void {
     return
   }
   clearCloseTimer()
-  const delay = props.disableHoverableContent ? 0 : props.closeDelay
   closeTimer = setTimeout(() => {
     closeTimer = null
     if (!shouldRemainOpen()) {
       close()
     }
-  }, delay)
+  }, resolveCloseDelay())
 }
 
 function hideImmediate(): void {
+  if (shared.hasTriggers()) {
+    shared.hide()
+    return
+  }
   clearOpenTimer()
   clearCloseTimer()
   if (isOpen.value) {
@@ -199,11 +228,19 @@ function notifyContentPointerEnter(): void {
   if (props.disableHoverableContent) {
     return
   }
+  if (shared.hasTriggers()) {
+    shared.contentPointerEnter()
+    return
+  }
   contentPointer.value = true
   cancelClose()
 }
 
 function notifyContentPointerLeave(): void {
+  if (shared.hasTriggers()) {
+    shared.contentPointerLeave()
+    return
+  }
   contentPointer.value = false
   maybeScheduleClose()
 }
@@ -226,10 +263,7 @@ onUnmounted(() => {
 // dismissable-layer stack (escape-only), not by a document listener here, so
 // a tooltip above a dialog or popover closes alone on the first `Escape`.
 
-const customTriggerId = shallowRef<string | null>(null)
 const customContentId = shallowRef<string | null>(null)
-const triggerRegistered = shallowRef(false)
-const triggerElement = shallowRef<HTMLElement | null>(null)
 
 provide(ghostTooltipContextKey, {
   isOpen,
@@ -249,19 +283,9 @@ provide(ghostTooltipContextKey, {
   notifyContentPointerLeave,
   defaultTriggerId,
   defaultContentId,
-  triggerId: computed(() => customTriggerId.value ?? defaultTriggerId.value),
+  ...anchor,
+  sharedTriggers: shared.context,
   contentId: computed(() => customContentId.value ?? defaultContentId.value),
-  triggerRegistered,
-  triggerElement,
-  setTriggerElement(element) {
-    triggerElement.value = element
-  },
-  setTriggerId(id) {
-    customTriggerId.value = id
-  },
-  setTriggerRegistered(registered) {
-    triggerRegistered.value = registered
-  },
   setContentId(id) {
     customContentId.value = id
   },
@@ -269,5 +293,5 @@ provide(ghostTooltipContextKey, {
 </script>
 
 <template>
-  <slot :open="isOpen" />
+  <slot :open="isOpen" :active-value="activeValue" />
 </template>

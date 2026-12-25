@@ -20,6 +20,7 @@ import type {
   GhostSchedulerProps,
   GhostSchedulerSlots,
   SchedulerEvent,
+  SchedulerEventAttrs,
   SchedulerEventId,
   SchedulerExposed,
   SchedulerView,
@@ -103,6 +104,8 @@ const props = withDefaults(
   >(),
   {
     view: 'timeline',
+    countsAsOverlap: undefined,
+    eventAttrs: undefined,
     requestReschedule: undefined,
     selectedEvents: undefined,
     selectionMode: 'single',
@@ -127,11 +130,40 @@ const baseId = useGhostId('ghost-scheduler')
 const root = useTemplateRef<HTMLElement>('root')
 const surface = useTemplateRef<HTMLElement>('surface')
 
+/* Runs a development warning once per key for this scheduler. */
+const warned = new Set<string>()
+function warnOnce(key: string, report: () => void): void {
+  if (warned.has(key)) return
+  warned.add(key)
+  report()
+}
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : 'not an Error'
+
 const scheduler = useSchedulerController<TEvent>({
   events: () => props.events,
   timeZone: () => props.timeZone,
   range: () => props.range,
   view: () => props.view,
+  countsAsOverlap: () => props.countsAsOverlap,
+  onOverlapProblem:
+    process.env.NODE_ENV === 'production'
+      ? undefined
+      : (problem) => {
+          if ('error' in problem) {
+            logGhostCode('GHOST107', { error: errorText(problem.error) })
+            return
+          }
+          warnOnce('overlap-answer', () => {
+            const { answer } = problem
+            logGhostCode('GHOST108', {
+              answer:
+                answer instanceof Promise
+                  ? 'a promise'
+                  : `a value of type ${typeof answer}`,
+            })
+          })
+        },
   requestReschedule: () => props.requestReschedule,
   selectedEvents: () => props.selectedEvents,
   selectionMode: () => props.selectionMode,
@@ -149,6 +181,8 @@ const scheduler = useSchedulerController<TEvent>({
     const state = fieldElement('date')?.dataset['schedulerDateState']
     return state === 'unreadable' || state === 'unconfirmed'
   },
+  calendarOpen: () =>
+    fieldElement('date')?.dataset['schedulerDateOpen'] !== undefined,
 })
 
 const text = scheduler.messages
@@ -272,6 +306,47 @@ function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
 }
 
 /*
+ * The names an application cannot set through `eventAttrs`: anything but
+ * `class` and `data-*`, and the scheduler's own `data-*` names, on any part
+ * (spec "Protected attributes").
+ */
+const PROTECTED_DATA =
+  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|repeated|direction|view|day)$)/
+
+/*
+ * `eventAttrs` for an event's root element. It gets the record as supplied,
+ * so a drag preview, a pending request or a rejection does not change it.
+ */
+function consumerAttrs(entry: SchedulerEntry<TEvent>): Record<string, unknown> {
+  const accepted: Record<string, unknown> = {}
+  let supplied: SchedulerEventAttrs | undefined
+  try {
+    supplied = props.eventAttrs?.(entry.event)
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'production') {
+      warnOnce('attrs-threw', () => {
+        logGhostCode('GHOST110', { id: entry.id, error: errorText(error) })
+      })
+    }
+  }
+  for (const [name, value] of Object.entries(supplied ?? {})) {
+    // HTML stores attribute names in ASCII lower case.
+    const stored = name.toLowerCase()
+    if (name === 'class') accepted[name] = value
+    else if (!stored.startsWith('data-') || PROTECTED_DATA.test(stored)) {
+      if (process.env.NODE_ENV !== 'production') {
+        warnOnce(`attrs:${stored}`, () => {
+          logGhostCode('GHOST109', { name })
+        })
+      }
+    } else if (value === true) accepted[stored] = ''
+    else if (typeof value === 'string' || typeof value === 'number')
+      accepted[stored] = String(value)
+  }
+  return accepted
+}
+
+/*
  * Listeners of an event body with a drag target. Others get none, so touch
  * over them stays passive.
  */
@@ -311,6 +386,9 @@ const editorCurrentId = computed(() => `${baseId.value}-editor-current`)
 const editorZoneId = computed(() => `${baseId.value}-editor-zone`)
 const endsAtId = computed(() => `${baseId.value}-ends-at`)
 const draftOverlapsId = computed(() => `${baseId.value}-draft-overlaps`)
+const draftOutsideRangeId = computed(
+  () => `${baseId.value}-draft-outside-range`,
+)
 const rejectionId = computed(() => `${baseId.value}-rejection`)
 const occurrenceLabelId = computed(() => `${baseId.value}-occurrence-label`)
 
@@ -328,6 +406,8 @@ const saveDescribedBy = computed(() => {
   const ids: string[] = []
   if (endsAtText.value !== undefined) ids.push(endsAtId.value)
   if (draftOverlapsText.value !== undefined) ids.push(draftOverlapsId.value)
+  if (scheduler.draftNote.value !== undefined)
+    ids.push(draftOutsideRangeId.value)
   if (scheduler.editor.value?.error !== undefined) ids.push(rejectionId.value)
   return ids.length > 0 ? ids.join(' ') : undefined
 })
@@ -506,6 +586,23 @@ function onEditorSubmit(event: Event): void {
 }
 
 /*
+ * A press on Save or Cancel leaves focus in the field. Losing it on the press
+ * would commit the draft, and a note that appears above the buttons moves
+ * them out from under the pointer, so the release would miss and the click
+ * be lost. The click commits the field instead, by moving focus to Save
+ * before the form submits. `detail` is 0 for the click a browser dispatches
+ * on Save for `Enter` in a field, which keeps focus where it is.
+ */
+function onActionMousedown(event: MouseEvent): void {
+  event.preventDefault()
+}
+function onSaveClick(event: MouseEvent): void {
+  if (event.detail > 0 && event.currentTarget instanceof HTMLElement) {
+    event.currentTarget.focus()
+  }
+}
+
+/*
  * Enter in the Date field's text input, with its calendar closed, commits
  * the field and then acts as Save (spec "Typed times"). The picker cancels
  * the form's implicit submission when it commits edited text, so Save runs
@@ -531,12 +628,6 @@ function onOccurrenceKeydown(event: KeyboardEvent): void {
 // ---- Development diagnostics ----------------------------------------------------------
 
 if (process.env.NODE_ENV !== 'production') {
-  const warned = new Set<string>()
-  const warnOnce = (key: string, report: () => void) => {
-    if (warned.has(key)) return
-    warned.add(key)
-    report()
-  }
   onMounted(() => {
     if (!attrs['aria-label'] && !attrs['aria-labelledby']) {
       warnOnce('name', () => {
@@ -717,6 +808,7 @@ defineExpose<SchedulerExposed>({
         <div
           v-for="entry in layout.entries"
           :key="entry.id"
+          v-bind="consumerAttrs(entry)"
           role="row"
           data-part="row"
           :data-event-id="entry.id"
@@ -852,6 +944,7 @@ defineExpose<SchedulerExposed>({
             <li
               v-for="entry in day.entries"
               :key="entry.id"
+              v-bind="consumerAttrs(entry)"
               tabindex="-1"
               data-part="item"
               :data-event-id="entry.id"
@@ -1092,6 +1185,15 @@ defineExpose<SchedulerExposed>({
             <template #message>{{ draftOverlapsText }}</template>
           </GhostInlineAlert>
           <GhostInlineAlert
+            v-if="scheduler.draftNote.value !== undefined"
+            :id="draftOutsideRangeId"
+            announce="off"
+            data-tone="warning"
+            data-scheduler-part="draft-outside-range"
+          >
+            <template #message>{{ scheduler.draftNote.value }}</template>
+          </GhostInlineAlert>
+          <GhostInlineAlert
             v-if="scheduler.editor.value.error !== undefined"
             :id="rejectionId"
             announce="off"
@@ -1105,12 +1207,15 @@ defineExpose<SchedulerExposed>({
             :loading="pendingOpen"
             :aria-describedby="saveDescribedBy"
             data-scheduler-part="save"
+            @mousedown="onActionMousedown"
+            @click="onSaveClick"
             >{{ pendingOpen ? text.pending : text.save }}</GhostButton
           >
           <GhostButton
             type="button"
             data-scheduler-part="cancel"
             data-tone="neutral"
+            @mousedown="onActionMousedown"
             @click="scheduler.dismissEditor()"
             >{{ pendingOpen ? text.close : text.cancel }}</GhostButton
           >

@@ -77,6 +77,31 @@ drops a column; it defaults to `16rem`. Set it on the grid itself:
 In a container narrower than the minimum, the grid keeps one full-width column
 instead of overflowing.
 
+### Filling the row {#fit}
+
+When a grid has fewer items than columns that fit, the empty columns keep their
+space, so items in every grid on a page line up at the same width. For a row of
+a few tiles, that leaves a hole at the end. Add `data-layout-fit` to stretch
+the items across the row instead:
+
+```html
+<ul data-layout="grid" data-layout-fit style="--ghost-layout-min: 12rem">
+  <li>Open: 24</li>
+  <li>Overdue: 3</li>
+  <li>Due today: 5</li>
+  <li>Closed: 118</li>
+</ul>
+```
+
+Items still wrap when the row gets too narrow for them, down to one column.
+Once they wrap, the grid looks the same with or without the attribute, so a
+last row that is not full keeps its empty columns. A single item stretches to
+the full width; leave the attribute off a list that can shrink to one or two
+items if they would look too wide.
+
+In Vue you can bind it to a boolean (`:data-layout-fit="isSummary"`); `false`
+turns it off. It has no effect on `stack` or `inline`.
+
 ## Nesting
 
 Layouts nest without leaking into each other:
@@ -125,8 +150,8 @@ no type for. The utilities ship opt-in types in the types-only
 /// <reference types="@ghostvue/themes/layout" />
 ```
 
-It adds `data-layout` and `data-layout-gap` to plain elements and GhostVue
-components, with completion for their values. Any other value, such as
+It adds `data-layout`, `data-layout-gap` and `data-layout-fit` to plain elements
+and GhostVue components, with completion for their values. Any other value, such as
 `data-layout="row"`, is a type error, because the stylesheet would not match
 it. It also adds `--ghost-layout-min` to Vue's `CSSProperties`, so
 `:style="{ '--ghost-layout-min': '12rem' }"` type-checks. Apps that do not

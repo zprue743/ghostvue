@@ -27,8 +27,12 @@ put "On" / "Off" in the accessible name; the name must stay stable while
 
 <GhostExample id="switch/themed" />
 
-Importing the themed component loads the default stylesheet. Visual props
-exist only on this wrapper:
+Importing `GhostSwitch` from `@ghostvue/themes` loads every style it needs. If
+you import it from `@ghostvue/themes/components`, also import a palette,
+`@ghostvue/themes/base.css`, and `@ghostvue/themes/recipes/switch.css`. See
+[which import each recipe needs](/themes/default#recipe-imports).
+
+Visual props exist only on the themed wrapper:
 
 <!-- @generated docs-api:themes/ghost-switch begin -->
 
@@ -48,7 +52,8 @@ it lines up with a `GhostButton` of the same size, and paints a smaller
 track proportioned from `--ghost-control-size-*-font` (16, 20 and 24px tall
 for `sm`, `md` and `lg` at comfortable density). The on fill uses
 `--ghost-action-primary-*` (or the matching tone) and
-`--ghost-gradient-action-*`. Off uses `--ghost-border-default`. There are
+`--ghost-gradient-action-*`. Off uses `--ghost-border-strong`, which
+keeps the track at 3:1 or more against the canvas and the thumb. There are
 no per-component tokens.
 
 You can also import the stylesheet and wrap unstyled switches in

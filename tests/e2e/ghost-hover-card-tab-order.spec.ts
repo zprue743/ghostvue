@@ -73,6 +73,44 @@ for (const variant of [
     )
 
     playgroundTest(
+      'Escape in the card returns focus to the trigger and the card stays closed @cross-browser',
+      async ({ page, playgroundUrl }) => {
+        await gotoFixture(page, playgroundUrl)
+        const { trigger, after, content, first } = parts(page)
+
+        await trigger.focus()
+        await expect(content).toBeVisible()
+        await page.keyboard.press('Tab')
+        await expect(first).toBeFocused()
+
+        await page.keyboard.press('Escape')
+        await expect(trigger).toBeFocused()
+        await expect(content).toHaveCount(0)
+        await page.waitForTimeout(PAST_CLOSE_DELAY)
+        await expect(content).toHaveCount(0)
+        await page.keyboard.press('Tab')
+        await expect(after).toBeFocused()
+      },
+    )
+
+    playgroundTest(
+      'the card closes after its focused link is removed @cross-browser',
+      async ({ page, playgroundUrl }) => {
+        await gotoFixture(page, playgroundUrl)
+        const { trigger, content, first } = parts(page)
+
+        await trigger.focus()
+        await expect(content).toBeVisible()
+        await page.keyboard.press('Tab')
+        await expect(first).toBeFocused()
+        await first.evaluate((element) => {
+          element.remove()
+        })
+        await expect(content).toHaveCount(0)
+      },
+    )
+
+    playgroundTest(
       'Tab from the last stop reaches the stop after the trigger and the card closes after closeDelay @cross-browser',
       async ({ page, playgroundUrl }) => {
         await gotoFixture(page, playgroundUrl)

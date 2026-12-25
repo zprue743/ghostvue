@@ -85,16 +85,23 @@ export interface DataGridEditModel<TData> {
   setActiveCell: (cell: DataGridCellKey) => boolean
   /**
    * Opens the editor on `cell` (default: the active cell) and makes it active.
-   * The draft starts from the cell's current value, never from an earlier
-   * rejected draft (E6). Returns `false` for a missing or read-only cell.
+   * The draft starts from the `draftText` of the cell's first `cellErrors`
+   * entry when that is a string, read once at opening; otherwise from the
+   * cell's current value through `toDraftText` (E6). The grid itself never
+   * remembers a rejected draft. Returns `false` for a missing or read-only
+   * cell.
    */
   openEditor: (cell?: DataGridCellKey) => boolean
   /** Replaces the draft while editing; ignored in navigation mode. */
   setDraftText: (text: string) => void
   /**
    * Closes the editor, then emits one request when the draft differs from the
-   * opening text (E3, E4). Returns the request, or `null` when nothing was
-   * emitted (unchanged draft or navigation mode).
+   * stored value's text, `toDraftText(previousValue, row)` (E3, E4). In a
+   * session opened from an entry's `draftText`, a draft that differs from
+   * that opening text counts as changed too, so an untouched reopened draft
+   * proposes again and retyping the stored value proposes once. Returns the
+   * request, or `null` when nothing was emitted (unchanged draft or
+   * navigation mode).
    */
   submitEdit: () => DataGridEditRequest | null
   /** Closes the editor without emitting (`Escape`, focus loss). */
@@ -106,6 +113,12 @@ interface EditSession {
   previousValue: unknown
   /** `toDraftText(previousValue, row)` at opening: the E4 and E7 baseline. */
   baselineText: string
+  /**
+   * The entry's `draftText` the session opened from, or `undefined` when it
+   * opened from the current value. A draft that differs from it is changed
+   * as well (Rejected draft text amendment, refining E4).
+   */
+  openingText: string | undefined
 }
 
 /** Snapshot of the edited cell that invalidation compares against. */
@@ -240,12 +253,18 @@ export function useDataGridEditModel<TData>(
       : defaultToDraftText(value)
   }
 
-  const getCellError = (cell: DataGridCellKey): string | undefined => {
+  /* The first matching entry wins, for the message and for `draftText`. */
+  const findCellError = (
+    cell: DataGridCellKey,
+  ): DataGridCellError | undefined => {
     // Entries for cells that no longer exist are ignored (spec: Async behavior).
     if (!hasCell(cell)) return undefined
     const errors = toValue(options.cellErrors) ?? []
-    return errors.find((error) => sameCell(cell, error))?.message
+    return errors.find((error) => sameCell(cell, error))
   }
+
+  const getCellError = (cell: DataGridCellKey): string | undefined =>
+    findCellError(cell)?.message
 
   const closeEditor = () => {
     session.value = null
@@ -355,9 +374,17 @@ export function useDataGridEditModel<TData>(
     const key = { rowId: target.rowId, columnId: target.columnId }
     const previousValue = getValue(key)
     const baselineText = toDraftTextFor(key, previousValue)
+    /*
+     * Read once (spec: Rejected draft text amendment, Reopen rule): later
+     * changes to the entry never touch the open draft. The text is used as
+     * given, and `''` counts as present. The baselines above still come from
+     * the stored value, so invalidation and "changed" keep measuring it.
+     */
+    const stored = findCellError(key)?.draftText
+    const openingText = typeof stored === 'string' ? stored : undefined
     activeCell.value = key
-    session.value = { cell: key, previousValue, baselineText }
-    draftText.value = baselineText
+    session.value = { cell: key, previousValue, baselineText, openingText }
+    draftText.value = openingText ?? baselineText
     return true
   }
 
@@ -374,7 +401,10 @@ export function useDataGridEditModel<TData>(
     // Close first (E3) so a handler that replaces or reorders `data`
     // synchronously runs against navigation mode, not an open draft.
     closeEditor()
-    if (text === current.baselineText) return null
+    const unchanged =
+      text === current.baselineText &&
+      (current.openingText === undefined || text === current.openingText)
+    if (unchanged) return null
     const request: DataGridEditRequest = Object.freeze({
       rowId: current.cell.rowId,
       columnId: current.cell.columnId,

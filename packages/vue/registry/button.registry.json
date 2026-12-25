@@ -31,6 +31,12 @@
       "layer": "headless"
     },
     {
+      "id": "button/headless-loading",
+      "title": "Headless loading",
+      "description": "Loading ring drawn with your own CSS from data-state, with reduced-motion and forced-colors forms.",
+      "layer": "headless"
+    },
+    {
       "id": "button/composable",
       "title": "Composable",
       "description": "Same contract as GhostButton, applied to a native host.",

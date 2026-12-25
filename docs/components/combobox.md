@@ -57,6 +57,10 @@ Filtering or replacing results never clears the selection. A selected value whos
 option is no longer rendered stays selected, keeps submitting with the form, and
 keeps its last known label; no `update:modelValue` is emitted.
 
+In single mode the input shows the selected option's label. When your code
+clears or replaces the value, or the user deselects the option, the input text
+follows and `update:search` is emitted. Text the user is still typing stays.
+
 ## Forms and reset
 
 <GhostExample id="combobox/review-request-form" />
@@ -101,7 +105,19 @@ The themed input shows a muted placeholder, a stronger border on hover, the
 token focus ring for keyboard focus and while the list is open, a danger
 border with `aria-invalid`, and the disabled action tokens. None of these
 states change the control's size. The list is capped to the viewport width and
-long option text wraps.
+long option text wraps. A long list is also capped to the room on the side of the
+input it opened on, and the arrow keys, `Home` and `End` scroll it to the active
+option.
+
+While the list is open, `GhostComboboxContent` sets the height it has as a custom
+property that your own CSS can read, with or without a theme:
+
+```css
+.my-combobox-list {
+  max-block-size: min(20rem, var(--ghost-combobox-available-height));
+  overflow: auto;
+}
+```
 
 ## Advanced: headless composition {#advanced-headless-composition}
 
@@ -137,24 +153,25 @@ empty state, and the stale-response guard, with no visual loading row. The headl
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component              | Hook                          | Description                                                                                                                                                                    |
-| ---------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GhostCombobox`        | `data-part="announcer"`       | Visually hidden polite live region that announces the result count, loading and empty results while the list is open.                                                          |
-| `GhostComboboxContent` | `data-part="content"`         | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed; data-placement names the resolved side while open.                              |
-| `GhostComboboxContent` | `data-part="listbox"`         | The role=listbox element inside the content that holds the options; the input and trigger aria-controls name it. It drops the role while open with no options and not loading. |
-| `GhostComboboxContent` | `data-state="open"`           | The listbox is open and positioned.                                                                                                                                            |
-| `GhostComboboxContent` | `data-state="closed"`         | The listbox is closed; the content is hidden.                                                                                                                                  |
-| `GhostComboboxEmpty`   | `data-part="empty"`           | Empty message, shown only while the list is open, not loading and has no options.                                                                                              |
-| `GhostComboboxGroup`   | `data-part="group"`           | The role=group element; a GhostComboboxLabel inside it names the group.                                                                                                        |
-| `GhostComboboxInput`   | `data-part="input"`           | The role=combobox text input that keeps focus while the highlight moves.                                                                                                       |
-| `GhostComboboxInput`   | `data-state="open"`           | The listbox is open.                                                                                                                                                           |
-| `GhostComboboxInput`   | `data-state="closed"`         | The listbox is closed.                                                                                                                                                         |
-| `GhostComboboxLabel`   | `data-part="label"`           | Visible name of the enclosing GhostComboboxGroup.                                                                                                                              |
-| `GhostComboboxOption`  | `data-part="option"`          | The role=option element.                                                                                                                                                       |
-| `GhostComboboxOption`  | `data-state="checked"`        | The option is selected; wins over active and disabled.                                                                                                                         |
-| `GhostComboboxOption`  | `data-state="active"`         | The option is highlighted (aria-activedescendant) and not selected.                                                                                                            |
-| `GhostComboboxOption`  | `data-state="disabled"`       | The option is disabled and neither selected nor highlighted.                                                                                                                   |
-| `GhostComboboxOption`  | `data-highlighted` (presence) | Present while the option is highlighted, whether or not it is selected.                                                                                                        |
+| Component              | Hook                                | Description                                                                                                                                                                    |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GhostCombobox`        | `data-part="announcer"`             | Visually hidden polite live region that announces the result count, loading and empty results while the list is open.                                                          |
+| `GhostComboboxContent` | `data-part="content"`               | Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed; data-placement names the resolved side while open.                              |
+| `GhostComboboxContent` | `data-part="listbox"`               | The role=listbox element inside the content that holds the options; the input and trigger aria-controls name it. It drops the role while open with no options and not loading. |
+| `GhostComboboxContent` | `data-state="open"`                 | The listbox is open and positioned.                                                                                                                                            |
+| `GhostComboboxContent` | `data-state="closed"`               | The listbox is closed; the content is hidden.                                                                                                                                  |
+| `GhostComboboxContent` | `--ghost-combobox-available-height` | Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it.        |
+| `GhostComboboxEmpty`   | `data-part="empty"`                 | Empty message, shown only while the list is open, not loading and has no options.                                                                                              |
+| `GhostComboboxGroup`   | `data-part="group"`                 | The role=group element; a GhostComboboxLabel inside it names the group.                                                                                                        |
+| `GhostComboboxInput`   | `data-part="input"`                 | The role=combobox text input that keeps focus while the highlight moves.                                                                                                       |
+| `GhostComboboxInput`   | `data-state="open"`                 | The listbox is open.                                                                                                                                                           |
+| `GhostComboboxInput`   | `data-state="closed"`               | The listbox is closed.                                                                                                                                                         |
+| `GhostComboboxLabel`   | `data-part="label"`                 | Visible name of the enclosing GhostComboboxGroup.                                                                                                                              |
+| `GhostComboboxOption`  | `data-part="option"`                | The role=option element.                                                                                                                                                       |
+| `GhostComboboxOption`  | `data-state="checked"`              | The option is selected; wins over active and disabled.                                                                                                                         |
+| `GhostComboboxOption`  | `data-state="active"`               | The option is highlighted (aria-activedescendant) and not selected.                                                                                                            |
+| `GhostComboboxOption`  | `data-state="disabled"`             | The option is disabled and neither selected nor highlighted.                                                                                                                   |
+| `GhostComboboxOption`  | `data-highlighted` (presence)       | Present while the option is highlighted, whether or not it is selected.                                                                                                        |
 
 The components on this page also set `[aria-expanded]`, `[aria-selected]`; you can select on them too.
 

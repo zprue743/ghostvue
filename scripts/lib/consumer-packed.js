@@ -143,6 +143,8 @@ const componentRecipeSelectors = [
   // on a group), so an older themes package lays out nothing.
   ['ghost-toggle-group', 'data-orientation', 'vertical'],
   ['ghost-segmented-control', 'data-orientation', 'vertical'],
+  // 0.8.0: the shell's rail. Its layout is only an attribute in the DOM.
+  ['ghost-navigation-shell-panel', 'data-shell-layout', 'wide'],
 ]
 
 /**
@@ -165,6 +167,12 @@ export function componentRecipeCssProblems(css) {
   }
   if (!hasClassRule(css, 'ghost-prose')) {
     problems.push('no `.ghost-prose` rule; the prose styles were dropped')
+  }
+  if (!hasClassRule(css, 'ghost-diff')) {
+    problems.push('no `.ghost-diff` rule; the diff recipe was dropped')
+  }
+  if (!hasClassRule(css, 'ghost-icon')) {
+    problems.push('no `.ghost-icon` rule; the icon recipe was dropped')
   }
   return problems
 }
@@ -473,6 +481,12 @@ export function cssTransferSize(stylesheets) {
  *   toggleVertical?: ToggleVerticalObservation
  *   comboboxField?: ComboboxFieldObservation
  *   popoverTab?: PopoverTabObservation
+ *   navigationShell?: NavigationShellObservation
+ *   diff?: DiffObservation
+ *   icons?: IconsObservation
+ *   barChart?: BarChartObservation
+ *   linkTriggers?: LinkTriggersObservation
+ *   dropzoneClicks?: DropzoneClicksObservation
  *   errors?: string[]
  * }} MountObservation
  */
@@ -593,6 +607,86 @@ export function cssTransferSize(stylesheets) {
  *   afterTab?: PopoverFocusObservation
  *   afterShiftTab?: PopoverFocusObservation
  * }} PopoverTabObservation
+ */
+
+/**
+ * The shell at one moment: its menu button, the rendered links, and whether
+ * they sit in a dialog (the drawer).
+ *
+ * @typedef {{
+ *   menuButton?: boolean
+ *   links?: (string | null)[]
+ *   inDialog?: boolean
+ * }} ShellStateObservation
+ */
+
+/**
+ * @typedef {{
+ *   wide?: ShellStateObservation
+ *   narrow?: ShellStateObservation
+ *   opened?: ShellStateObservation
+ *   portal?: { teleported?: boolean, theme?: string | null, themed?: boolean } | null
+ *   afterLink?: ShellStateObservation & { hash?: string }
+ *   wideAgain?: ShellStateObservation
+ * }} NavigationShellObservation
+ */
+
+/**
+ * `changes` lists each changed row as `change|before line|after line|text`.
+ *
+ * @typedef {{
+ *   themed?: boolean
+ *   label?: string | null
+ *   changes?: string[]
+ *   gaps?: number | null
+ *   action?: string | null
+ * }} DiffObservation
+ */
+
+/**
+ * @typedef {{
+ *   path?: {
+ *     themed?: boolean
+ *     tag?: string | null
+ *     paths?: number | null
+ *     strokeWidth?: string | null
+ *     hidden?: string | null
+ *   }
+ *   slot?: { tag?: string | null, role?: string | null, hidden?: string | null }
+ * }} IconsObservation
+ */
+
+/**
+ * @typedef {{
+ *   cells?: (string | null)[]
+ *   tabStops?: number
+ *   bars?: number | null
+ *   focusAfterArrow?: string | null
+ *   activations?: (string | null)[]
+ *   table?: string[]
+ * }} BarChartObservation
+ */
+
+/**
+ * @typedef {{
+ *   tag?: string
+ *   href?: string | null
+ *   role?: string | null
+ *   tabindex?: string | null
+ * }} LinkTriggerObservation
+ */
+
+/**
+ * @typedef {{
+ *   hoverCard?: LinkTriggerObservation | null
+ *   tooltip?: LinkTriggerObservation | null
+ * }} LinkTriggersObservation
+ */
+
+/**
+ * How often a click on each dropzone's text opened the file picker.
+ *
+ * @typedef {{ byDefault?: number | null, dropOnly?: number | null }} DropzoneClicksObservation
  */
 
 /**
@@ -1331,6 +1425,130 @@ function focusRecipeMountProblems(result) {
 }
 
 /**
+ * Checks for the 0.8.0 components and fixes in
+ * `vite-app/src/ShellRecipes.vue`: the navigation shell's rail and drawer,
+ * the diff's rows, the icons, the bar chart's cells, keyboard, activation and values
+ * table, link triggers that stay links, and a dropzone that only takes drops.
+ *
+ * @param {MountObservation} result
+ * @returns {string[]}
+ */
+function shellRecipeMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  /** @param {boolean} condition @param {string} message */
+  const expect = (condition, message) => {
+    if (!condition) problems.push(message)
+  }
+  const shell = result.navigationShell
+  const links = ['Install', 'Guides']
+  /** @param {ShellStateObservation | undefined} state */
+  const isRail = (state) =>
+    state?.menuButton === false &&
+    state.inDialog === false &&
+    same(state.links, links)
+  /** @param {ShellStateObservation | undefined} state */
+  const isClosedDrawer = (state) =>
+    state?.menuButton === true && same(state.links, [])
+  expect(
+    isRail(shell?.wide) && isRail(shell?.wideAgain),
+    `a wide GhostNavigationShell did not show its links as a rail without a menu button (${JSON.stringify({ wide: shell?.wide, wideAgain: shell?.wideAgain })})`,
+  )
+  expect(
+    isClosedDrawer(shell?.narrow) &&
+      shell?.opened?.inDialog === true &&
+      same(shell.opened.links, links),
+    `a narrow GhostNavigationShell did not open the same links in a drawer from its menu button (${JSON.stringify({ narrow: shell?.narrow, opened: shell?.opened })})`,
+  )
+  expect(
+    shell?.portal?.teleported === true &&
+      shell.portal.themed === true &&
+      shell.portal.theme === FIXTURE_PALETTE,
+    `the GhostNavigationShell drawer is not a themed part under the ${FIXTURE_PALETTE} palette host (${JSON.stringify(shell?.portal)})`,
+  )
+  expect(
+    isClosedDrawer(shell?.afterLink) && shell?.afterLink?.hash === '#guides',
+    `following a link in the GhostNavigationShell drawer did not navigate and close it (${JSON.stringify(shell?.afterLink)})`,
+  )
+
+  const diff = result.diff
+  expect(
+    diff?.themed === true &&
+      diff.label === 'Changes in deploy.yaml' &&
+      diff.action === 'Accept',
+    `GhostDiff did not render a themed, named table with its action (${JSON.stringify(diff)})`,
+  )
+  expect(
+    same(diff?.changes, [
+      'removed|8||tls: off',
+      'added||8|tls: on',
+      'added||9|health: /ready',
+    ]) && diff?.gaps === 1,
+    `GhostDiff did not mark the changed lines and skip the unchanged ones (${JSON.stringify({ changes: diff?.changes, gaps: diff?.gaps })})`,
+  )
+
+  const icons = result.icons
+  expect(
+    icons?.path?.themed === true &&
+      icons.path.tag === 'svg' &&
+      icons.path.paths === 2 &&
+      icons.path.strokeWidth === '1.5' &&
+      icons.path.hidden === 'true',
+    `GhostIcon did not draw its paths as a themed, decorative svg (${JSON.stringify(icons?.path)})`,
+  )
+  expect(
+    icons?.slot?.tag === 'SPAN' &&
+      icons.slot.role === 'img' &&
+      icons.slot.hidden === null,
+    `a named GhostIcon did not expose its slot content as an image (${JSON.stringify(icons?.slot)})`,
+  )
+
+  const chart = result.barChart
+  expect(
+    same(chart?.cells, [
+      'Open, Scan 1: 9, total 12',
+      'Open, Scan 2: 4, total 4, incomplete',
+      'Fixed, Scan 1: 3, total 12',
+      'Fixed, Scan 2: No data, total 4, incomplete',
+    ]) && chart?.bars === 3,
+    `GhostBarChart did not draw three bars and name every value, the missing one included (${JSON.stringify({ cells: chart?.cells, bars: chart?.bars })})`,
+  )
+  expect(
+    chart?.tabStops === 1 &&
+      chart.focusAfterArrow === 'Open, Scan 2: 4, total 4, incomplete' &&
+      same(chart.activations, ['open scan-1: 9']),
+    `GhostBarChart did not activate on Enter and move with ArrowRight from one tab stop (${JSON.stringify({ tabStops: chart?.tabStops, focusAfterArrow: chart?.focusAfterArrow, activations: chart?.activations })})`,
+  )
+  expect(
+    same(chart?.table, [
+      'Scan|Open|Fixed|Total',
+      'Scan 1|9, Open, Scan 1|3, Fixed, Scan 1|12',
+      'Scan 2|4, Open, Scan 2|No data|4, incomplete',
+    ]),
+    `the GhostBarChart values table did not list every value and total (${JSON.stringify(chart?.table)})`,
+  )
+
+  for (const [name, link, href] of /** @type {const} */ ([
+    ['GhostHoverCardTrigger', result.linkTriggers?.hoverCard, '#ada'],
+    ['GhostTooltipTrigger', result.linkTriggers?.tooltip, '#release'],
+  ])) {
+    expect(
+      link?.tag === 'A' &&
+        link.href === href &&
+        link.role === null &&
+        link.tabindex === null,
+      `${name} rendered as a link lost its native role or tab stop (${JSON.stringify(link)})`,
+    )
+  }
+  expect(
+    result.dropzoneClicks?.byDefault === 1 &&
+      result.dropzoneClicks.dropOnly === 0,
+    `a click on GhostFileUploadDropzone should open the picker by default and not with click-to-open off (${JSON.stringify(result.dropzoneClicks)})`,
+  )
+  return problems
+}
+
+/**
  * Mount and Field/Input checks both fixture pages share.
  *
  * @param {MountObservation} result
@@ -1472,6 +1690,7 @@ export function viteAppMountProblems(result) {
   problems.push(...ganttMountProblems(result))
   problems.push(...boardMountProblems(result))
   problems.push(...focusRecipeMountProblems(result))
+  problems.push(...shellRecipeMountProblems(result))
   return [...problems, ...runtimeErrorProblems(result)]
 }
 

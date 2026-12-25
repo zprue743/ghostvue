@@ -3,6 +3,7 @@ import { shallowRef } from 'vue'
 
 import {
   CalendarDate,
+  GhostButton,
   GhostDatePicker,
   GhostDatePickerContent,
   GhostDatePickerInput,
@@ -23,7 +24,9 @@ const today = new CalendarDate(2026, 11, 17)
 <template>
   <div class="ghost-theme">
     <GhostDialog>
-      <GhostDialogTrigger>Schedule reminder</GhostDialogTrigger>
+      <GhostDialogTrigger :as="GhostButton" variant="outline">
+        Schedule reminder
+      </GhostDialogTrigger>
       <GhostDialogOverlay />
       <GhostDialogContent>
         <GhostDialogTitle>Schedule reminder</GhostDialogTitle>
@@ -35,7 +38,7 @@ const today = new CalendarDate(2026, 11, 17)
             <GhostDatePickerContent />
           </GhostDatePicker>
         </span>
-        <GhostDialogClose class="reminder-dialog__done">
+        <GhostDialogClose :as="GhostButton" class="reminder-dialog__done">
           Done
         </GhostDialogClose>
       </GhostDialogContent>

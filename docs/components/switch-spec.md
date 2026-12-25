@@ -372,7 +372,7 @@ tokens):
 - `--ghost-action-primary-*` / `--ghost-action-neutral-*` /
   `--ghost-action-danger-*` and `--ghost-gradient-action-*` for the on
   track
-- `--ghost-border-default` for the off track
+- `--ghost-border-strong` for the off track
 - `--ghost-action-disabled-*` for disabled
 - `--ghost-focus-ring-*` and `--ghost-state-layer-*` for focus, hover, and
   press
@@ -393,6 +393,16 @@ label font, in line with common design systems (roughly 16px tall for small
 and 20 to 24px for default switches). Layout does not move: a switch still
 occupies the same row height as a `GhostButton` of the same size. The
 `size`, `tone`, and `data-*` API is unchanged.
+
+### Off track contrast amendment
+
+The off track first used `--ghost-border-default`. In light mode that token
+is under 2:1 against the canvas and the thumb, below the 3:1 minimum for
+the parts that identify a control and its state (WCAG 1.4.11). The off track
+now uses `--ghost-border-strong`, which is at least 4:1 on the canvas in
+every shipped palette and mode. An enabled off switch is also easier to tell
+from a disabled one. The thumb, the on track, disabled colors, and the
+forced-colors mapping are unchanged.
 
 ## Environment behavior
 

@@ -1,9 +1,10 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostHoverCardContent as GhostUnstyledHoverCardContent,
   type GhostHoverCardContentElement,
   type GhostHoverCardContentExposed,
+  type GhostHoverCardContentSlotProps,
   type GhostHoverCardFlipOptions,
   type GhostHoverCardOffsetOptions,
   type GhostHoverCardPlacement,
@@ -57,6 +58,10 @@ const GhostHoverCardContentComponent = defineComponent({
       default: 'body',
     },
   },
+  // Mirrors the headless slot so themed templates infer the same slot props.
+  slots: Object as SlotsType<{
+    default?: (slotProps: GhostHoverCardContentSlotProps) => unknown
+  }>,
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostHoverCardContentExposed | null>(null)
 
@@ -106,6 +111,7 @@ export const GhostHoverCardContent =
 export type {
   GhostHoverCardContentElement,
   GhostHoverCardContentExposed,
+  GhostHoverCardContentSlotProps,
   GhostHoverCardFlipOptions,
   GhostHoverCardOffsetOptions,
   GhostHoverCardPlacement,

@@ -58,7 +58,12 @@
   "slots": [],
   "exposed": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "sort-button",
+        "description": "Native button in each sortable header cell. The sort direction is set on its header cell (`aria-sort`, `data-sort`)."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

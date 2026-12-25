@@ -6,9 +6,22 @@ import {
   toTimeZone,
   type ZonedDateTime,
 } from '@internationalized/date'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { SchedulerEvent, SchedulerMessages } from './ghost-scheduler'
+import {
+  performanceEvents,
+  performanceRange,
+  sameResource,
+  twoResourceEvents,
+  twoResourceRange,
+  type ResourceEvent,
+} from '../test-fixtures/scheduler'
+import type {
+  SchedulerEvent,
+  SchedulerInterval,
+  SchedulerMessages,
+  SchedulerOverlapPredicate,
+} from './ghost-scheduler'
 import {
   buildRequest,
   classifyTypedTime,
@@ -26,11 +39,14 @@ import {
   isSchedulerOutcome,
   layoutSchedule,
   nextSelection,
+  overlapRelation,
+  overlapsWith,
   recoveryTarget,
   rememberPosition,
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  startsOutsideRange,
   usesTwentyFourHourClock,
   wallClockInstants,
 } from './scheduler-model'
@@ -298,6 +314,342 @@ describe('scheduler model', () => {
         '2027-06-09',
         '2027-06-10',
       ])
+    })
+
+    it.each([
+      ['one day', '9999-12-31T08:00', ['9999-12-31']],
+      [
+        'several days',
+        '9999-12-29T08:00',
+        ['9999-12-29', '9999-12-30', '9999-12-31'],
+      ],
+    ])(
+      'lists each agenda day once when %s ends on 9999-12-31',
+      (_name, start, days) => {
+        // Adding a day to the last date `CalendarDate` can hold returns the
+        // same date. A test timeout cannot interrupt a synchronous loop that
+        // waits for a later one, so fail once the calls exceed any real need.
+        // The original runs with the spied instance through `Reflect.apply`.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const add = CalendarDate.prototype.add
+        let calls = 0
+        const spy = vi
+          .spyOn(CalendarDate.prototype, 'add')
+          .mockImplementation(function (this: CalendarDate, duration) {
+            calls += 1
+            if (calls > 45) throw new Error('Agenda day loop stalled')
+            return Reflect.apply(add, this, [duration])
+          })
+        try {
+          const layout = layoutSchedule(
+            [],
+            {
+              start: zoned(`${start}+00:00[UTC]`),
+              end: zoned('9999-12-31T18:00+00:00[UTC]'),
+            },
+            'UTC',
+          )
+          expect(layout.days.map((day) => day.key)).toEqual(days)
+        } finally {
+          spy.mockRestore()
+        }
+      },
+    )
+  })
+
+  describe('overlap relation', () => {
+    /** Event ID, lane, lane count and overlap titles, in display order. */
+    const rows = <TEvent extends SchedulerEvent>(
+      events: readonly TEvent[],
+      range: SchedulerInterval,
+      counts?: SchedulerOverlapPredicate<TEvent>,
+    ) =>
+      layoutSchedule(events, range, CHICAGO, counts).entries.map((entry) => [
+        entry.id,
+        entry.lane,
+        entry.lanes,
+        entry.overlaps,
+      ])
+
+    const block = (id: string, start: string, end: string): SchedulerEvent => ({
+      id,
+      title: id.toUpperCase(),
+      start: june8(start),
+      end: june8(end),
+    })
+
+    /** Most events that share one instant. */
+    const mostAtOnce = (events: readonly SchedulerEvent[]) =>
+      Math.max(
+        ...events.map(
+          (event) =>
+            events.filter(
+              (other) =>
+                ms(other.start) <= ms(event.start) &&
+                ms(other.end) > ms(event.start),
+            ).length,
+        ),
+      )
+
+    const deploy: SchedulerEvent = {
+      id: 'deploy',
+      title: 'Night deploy',
+      start: chicago('2027-03-14T01:00', '-06:00'),
+      end: chicago('2027-03-14T03:30', '-05:00'),
+    }
+    const backup: SchedulerEvent = {
+      id: 'backup',
+      title: 'Backup',
+      start: chicago('2027-11-07T00:30', '-05:00'),
+      end: chicago('2027-11-07T01:30', '-06:00'),
+    }
+
+    it.each<[string, SchedulerEvent[], SchedulerInterval]>([
+      ['day', dayEvents, dayRange],
+      ['spring', [deploy, { ...deploy, id: 'second' }], springRange],
+      ['fall', [backup, { ...backup, id: 'second' }], fallRange],
+      ['performance', performanceEvents(), performanceRange],
+    ])(
+      'lays out the %s fixture the same with no predicate and one that always counts',
+      (_name, events, range) => {
+        const plain = rows(events, range)
+        expect(plain).toHaveLength(events.length)
+        expect(rows(events, range, overlapRelation(undefined))).toEqual(plain)
+        expect(
+          rows(
+            events,
+            range,
+            overlapRelation(() => true),
+          ),
+        ).toEqual(plain)
+      },
+    )
+
+    it('keeps six lanes in every cluster of the performance fixture', () => {
+      const layout = layoutSchedule(
+        performanceEvents(),
+        performanceRange,
+        CHICAGO,
+      )
+      expect(layout.entries.map((entry) => entry.lane)).toEqual(
+        layout.entries.map((_, index) => index % 6),
+      )
+      expect(new Set(layout.entries.map((entry) => entry.lanes))).toEqual(
+        new Set([6]),
+      )
+    })
+
+    it('lays out two resources together without a predicate and apart with one', () => {
+      expect(rows(twoResourceEvents(), twoResourceRange)).toEqual([
+        ['n1', 0, 2, ['South comet watch', 'North calibration']],
+        ['s1', 1, 2, ['North deep field']],
+        ['n2', 1, 2, ['North deep field', 'South survey']],
+        ['s2', 0, 2, ['North calibration']],
+      ])
+      expect(rows(twoResourceEvents(), twoResourceRange, sameResource)).toEqual(
+        [
+          ['n1', 0, 2, ['North calibration']],
+          ['s1', 0, 1, []],
+          ['n2', 1, 2, ['North deep field']],
+          ['s2', 0, 1, []],
+        ],
+      )
+    })
+
+    it('asks once per intersecting pair, the earlier event in display order first', () => {
+      const asked: string[] = []
+      rows([...twoResourceEvents()].reverse(), twoResourceRange, (a, b) => {
+        asked.push(`${a.id} ${b.id}`)
+        return sameResource(a, b)
+      })
+      expect(asked).toEqual(['n1 s1', 'n1 n2', 'n2 s2'])
+    })
+
+    it('uses one answer for both events of an asymmetric predicate', () => {
+      expect(
+        rows(twoResourceEvents(), twoResourceRange, (a) => a.id === 'n1'),
+      ).toEqual([
+        ['n1', 0, 2, ['South comet watch', 'North calibration']],
+        ['s1', 1, 2, ['North deep field']],
+        ['n2', 1, 2, ['North deep field']],
+        ['s2', 0, 1, []],
+      ])
+    })
+
+    it('joins both resources through an event that overlaps each', () => {
+      const maintenance: ResourceEvent = {
+        id: 'maintenance',
+        title: 'Maintenance',
+        resource: 'both',
+        start: june8('10:00'),
+        end: june8('10:15'),
+      }
+      const events = [...twoResourceEvents(), maintenance]
+      const expected = [
+        ['n1', 0, 2, ['Maintenance', 'North calibration']],
+        ['s1', 0, 2, ['Maintenance']],
+        ['maintenance', 1, 2, ['North deep field', 'South comet watch']],
+        ['n2', 1, 2, ['North deep field']],
+        ['s2', 0, 1, []],
+      ]
+      expect(rows(events, twoResourceRange, sameResource)).toEqual(expected)
+      expect(
+        rows([...events].reverse(), twoResourceRange, sameResource),
+      ).toEqual(expected)
+    })
+
+    it('can need more lanes than events that all overlap one another', () => {
+      const events = [
+        block('a', '09:00', '11:00'),
+        block('b', '09:00', '11:00'),
+        block('c', '09:00', '12:00'),
+        block('d', '10:00', '13:00'),
+      ]
+      const pairs = new Set(['a d', 'b c', 'c d'])
+      const counts = (a: SchedulerEvent, b: SchedulerEvent) =>
+        pairs.has(`${a.id} ${b.id}`)
+      expect(rows(events, dayRange, counts)).toEqual([
+        ['a', 0, 3, ['D']],
+        ['b', 0, 3, ['C']],
+        ['c', 1, 3, ['B', 'D']],
+        ['d', 2, 3, ['A', 'C']],
+      ])
+      expect(rows(events, dayRange, counts)).toEqual(
+        rows(events, dayRange, counts),
+      )
+    })
+
+    it('keeps overlapping events in different lanes, within the events that share an instant', () => {
+      // A small seeded generator, so a failure repeats.
+      let seed = 7
+      const next = (limit: number) => {
+        seed = (seed * 48_271) % 2_147_483_647
+        return seed % limit
+      }
+      for (let run = 0; run < 200; run += 1) {
+        const events = Array.from({ length: 12 }, (_, index) => {
+          const start = dayRange.start.add({ minutes: next(36) * 15 })
+          return {
+            id: String(index),
+            title: String(index),
+            start,
+            end: start.add({ minutes: (1 + next(12)) * 15 }),
+          }
+        })
+        const answers = Array.from({ length: 144 }, () => next(2) === 0)
+        const counts = (a: SchedulerEvent, b: SchedulerEvent) =>
+          answers[Number(a.id) * 12 + Number(b.id)] === true
+
+        const plain = layoutSchedule(events, dayRange, CHICAGO).entries
+        const narrowed = layoutSchedule(
+          events,
+          dayRange,
+          CHICAGO,
+          counts,
+        ).entries
+        for (const entries of [plain, narrowed]) {
+          // Groups by walking the overlap titles, which are the IDs here.
+          const groupOf = (id: string) => {
+            const group = new Set([id])
+            for (const member of group) {
+              const entry = must(entries.find((other) => other.id === member))
+              for (const title of entry.overlaps) group.add(title)
+            }
+            return entries.filter((entry) => group.has(entry.id))
+          }
+          for (const entry of entries) {
+            const group = groupOf(entry.id)
+            const lanes = 1 + Math.max(...group.map((other) => other.lane))
+            const most = mostAtOnce(group.map((other) => other.event))
+            expect(entry.lanes).toBe(lanes)
+            if (entries === plain) expect(entry.lanes).toBe(most)
+            else expect(entry.lanes).toBeLessThanOrEqual(most)
+            for (const title of entry.overlaps) {
+              const other = must(group.find((member) => member.id === title))
+              expect(other.lane).not.toBe(entry.lane)
+              expect(other.overlaps).toContain(entry.id)
+            }
+          }
+        }
+      }
+    })
+
+    it('counts a pair for any answer but false, and reports what it cannot use', () => {
+      const report = vi.fn()
+      const answer = (value: unknown) =>
+        rows(
+          twoResourceEvents(),
+          twoResourceRange,
+          overlapRelation(() => value as boolean, report),
+        )
+      const plain = rows(twoResourceEvents(), twoResourceRange)
+      expect(answer(undefined)).toEqual(plain)
+      expect(answer(0)).toEqual(plain)
+      expect(answer(true)).toEqual(plain)
+      expect(report.mock.calls.map(([problem]) => problem as unknown)).toEqual([
+        ...Array.from({ length: 3 }, () => ({ answer: undefined })),
+        ...Array.from({ length: 3 }, () => ({ answer: 0 })),
+      ])
+      report.mockClear()
+      expect(answer(false).map((row) => row[3])).toEqual([[], [], [], []])
+      expect(report).not.toHaveBeenCalled()
+    })
+
+    it('counts a pair the predicate throws for, and reports the first error of a layout', () => {
+      const report = vi.fn()
+      const error = new Error('No resource')
+      const layOut = () =>
+        rows(
+          twoResourceEvents(),
+          twoResourceRange,
+          overlapRelation(() => {
+            throw error
+          }, report),
+        )
+      expect(layOut()).toEqual(rows(twoResourceEvents(), twoResourceRange))
+      expect(report.mock.calls).toEqual([[{ error }]])
+      layOut()
+      expect(report).toHaveBeenCalledTimes(2)
+    })
+
+    it('asks about a proposed interval with the moved record first, as supplied', () => {
+      const events = twoResourceEvents()
+      const layout = layoutSchedule(
+        events,
+        twoResourceRange,
+        CHICAGO,
+        sameResource,
+      )
+      const moved = must(events[3])
+      const counts = vi.fn(sameResource)
+      const start = ms(june8('10:00'))
+      const end = ms(june8('11:00'))
+      expect(overlapsWith(layout, moved, start, end, counts)).toEqual([
+        'South comet watch',
+      ])
+      expect(counts.mock.calls).toEqual([
+        [moved, events[0]],
+        [moved, events[1]],
+        [moved, events[2]],
+      ])
+      expect(overlapsWith(layout, moved, start, end)).toEqual([
+        'North deep field',
+        'South comet watch',
+        'North calibration',
+      ])
+    })
+
+    it('gives the same lanes and text in every runtime time zone', () => {
+      const inZone = (zone: string) => {
+        setTimeZone(zone)
+        return [
+          rows(twoResourceEvents(), twoResourceRange, sameResource),
+          rows(performanceEvents(), performanceRange, sameResource),
+        ]
+      }
+      const losAngeles = inZone('America/Los_Angeles')
+      expect(inZone('Pacific/Kiritimati')).toEqual(losAngeles)
+      expect(inZone('Pacific/Pago_Pago')).toEqual(losAngeles)
     })
   })
 
@@ -880,6 +1232,34 @@ describe('scheduler model', () => {
       )
     })
 
+    it('names the start of a draft outside the range, with its date', () => {
+      const note = (start: ZonedDateTime, f: ReturnType<typeof format>) =>
+        defaultSchedulerMessages.draftOutsideRange(
+          { start, end: start.add({ hours: 1 }) },
+          f,
+        )
+      const overnight = {
+        start: june8('18:00'),
+        end: chicago('2027-06-09T06:00', '-05:00'),
+      }
+      const late = chicago('2027-06-09T22:15', '-05:00')
+      expect(note(late, format(overnight))).toBe(
+        'Starts Wednesday, June 9 at 10:15 PM, outside the times shown.',
+      )
+      expect(note(chicago('2027-11-07T01:30', '-06:00'), format())).toBe(
+        'Starts Sunday, November 7 at 1:30 AM (UTC-6, second), outside the times shown.',
+      )
+      const british = createSchedulerFormat({
+        locale: 'en-GB',
+        timeZone: CHICAGO,
+        messages: resolveSchedulerMessages(undefined, 'en-GB'),
+        range: overnight,
+      })
+      expect(note(late, british)).toMatch(
+        /^Starts Wednesday,? 9 June at 22:15, outside the times shown\.$/,
+      )
+    })
+
     it.each(['America/Los_Angeles', 'Pacific/Kiritimati', 'Pacific/Pago_Pago'])(
       'computes identical layout and text with TZ=%s',
       (tz) => {
@@ -1118,6 +1498,32 @@ describe('scheduler model', () => {
         )
       },
     )
+  })
+
+  describe('starts outside the range', () => {
+    const overnight = {
+      start: june8('18:00'),
+      end: chicago('2027-06-09T06:00', '-05:00'),
+    }
+
+    it('is outside before the start and from the exclusive end', () => {
+      const layout = layoutSchedule([], overnight, CHICAGO)
+      const outside = (value: ZonedDateTime) =>
+        startsOutsideRange(layout, ms(value))
+      expect(outside(june8('17:59'))).toBe(true)
+      expect(outside(june8('18:00'))).toBe(false)
+      expect(outside(chicago('2027-06-09T05:59', '-05:00'))).toBe(false)
+      expect(outside(chicago('2027-06-09T06:00', '-05:00'))).toBe(true)
+      // The same instants written in UTC give the same answers.
+      expect(outside(zoned('2027-06-08T23:00+00:00[UTC]'))).toBe(false)
+      expect(outside(zoned('2027-06-09T11:00+00:00[UTC]'))).toBe(true)
+    })
+
+    it('is never outside an invalid range', () => {
+      const inverted = { start: overnight.end, end: overnight.start }
+      const layout = layoutSchedule([], inverted, CHICAGO)
+      expect(startsOutsideRange(layout, ms(june8('12:00')))).toBe(false)
+    })
   })
 
   describe('requests, outcomes, recovery and selection', () => {

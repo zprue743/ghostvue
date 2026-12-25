@@ -27,10 +27,10 @@ import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { isFocusable } from './get-tabbable-elements'
-import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useGhostMenuRoot } from './use-ghost-menu-root'
 import { focusFirstMenuItem } from './use-ghost-menu-collection'
+import { useMenuFloating } from './use-menu-floating'
 
 defineOptions({
   inheritAttrs: false,
@@ -103,7 +103,7 @@ onUnmounted(() => {
   context.setContentId(null)
 })
 
-const floating = useFloating(
+const floating = useMenuFloating(
   () => context.virtualReference.value,
   contentElement,
   {
@@ -113,6 +113,7 @@ const floating = useFloating(
     shift: () => props.shift,
     strategy: () => props.strategy,
   },
+  () => level,
 )
 
 // In descendant mode (composite trigger amendment) the menu is for an element

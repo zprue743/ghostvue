@@ -89,9 +89,8 @@ is how **Clear dates** works in the studio example.
 
 `locale` drives the `Intl` labels for the month heading, weekday header, and
 day names, and the first day of the week (Sunday for `en-US`, Monday for
-`en-GB`). Browsers that do not report a locale's week start fall back to
-Sunday, so set `week-starts-on` (0 = Sunday) when the layout must match a
-region everywhere. The example does this for each office.
+`en-GB`). Set `week-starts-on` (0 = Sunday) when the layout must not depend on
+the locale. The example does this for each office.
 
 The calendar does not translate your own copy. In a translated app, pass
 localized `aria-label` values to `GhostCalendarPrevButton` and
@@ -277,4 +276,5 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 Keyboard support on the grid includes arrow keys (day/week), Home/End (week
 boundaries), Page Up/Down (month), and Shift+Page Up/Down (year); Enter or
 Space selects the focused date. The grid is a single Tab stop: the focused
-date uses roving `tabindex`. See [the calendar specification](/specs/calendar#keyboard-interaction-on-grid-with-focus-inside).
+date uses roving `tabindex`. Dates run from 0001-01-01 to 9999-12-31; keys and
+the month buttons stop there even without `minValue` / `maxValue`. See [the calendar specification](/specs/calendar#keyboard-interaction-on-grid-with-focus-inside).

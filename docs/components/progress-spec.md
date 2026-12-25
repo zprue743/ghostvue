@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015.'
 manifests:
   - packages/vue/manifests/ghost-progress.manifest.json
   - packages/themes/manifests/ghost-progress.manifest.json
@@ -48,6 +48,10 @@ unresolvedQuestions:
 # GhostProgress specification
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
+
+> **Amendment (approved 2026-12-24 by @zprue743):** an `active` prop on the
+> themed `GhostProgress`, for a bar that has a value while work continues, is
+> specified in the [Active motion amendment](#active-motion-amendment).
 
 ## Purpose and user problems
 
@@ -295,7 +299,7 @@ parallel styling-hooks contract (GHO-38 remains undecided):
 Visual values in the recipe come from existing `--ghost-*` tokens. There are
 no per-component progress tokens:
 
-- track fill `--ghost-border-default`
+- track fill `--ghost-border-muted` (see [Track contrast](#track-contrast))
 - indicator `--ghost-action-primary-bg` / `neutral` / `danger`
 - thickness `--ghost-track-thickness-sm` / `md` / `lg` (4 / 6 / 8px). These
   are painted-thickness tokens, independent of density: layout gaps such as
@@ -324,6 +328,18 @@ loaded. Token values inherit from the nearest `.ghost-theme` /
 `[data-ghost-theme]`. There is no `pt` passthrough object.
 
 Forced colors map the track to `Canvas` and the fill to `Highlight`.
+
+### Track contrast {#track-contrast}
+
+The fill's end against the track is what shows the value (WCAG 2.2 SC 1.4.11).
+The track reads `--ghost-border-muted`, so the resting fill has at least 3:1
+against it in all five tones, in light and dark, in the four flagships. The
+lowest is `danger` in dark mode, at about 3.2:1. It read
+`--ghost-border-default` until 2026-12-24; on that token, dark `accent` and
+`danger` were only about 2.1 to 2.4:1. The change was made under the freedom
+@zprue743 gave on 2026-12-24 to choose polish work for 0.8.0. Values, roles, and
+geometry do not change. The indeterminate reduced-motion pulse is not covered;
+see the open question in the frontmatter.
 
 ## Environment behavior
 
@@ -483,30 +499,30 @@ Themed `GhostProgress` in `@ghostvue/themes` only:
 Progress has no `variant`, and its indicator is a filled shape with no text.
 It takes the color that `GhostBadge` `solid` uses as its fill:
 
-| Tone      | Indicator fill              | Track                    |
-| --------- | --------------------------- | ------------------------ |
-| `success` | `--ghost-status-success-fg` | `--ghost-border-default` |
-| `warning` | `--ghost-status-warning-fg` | `--ghost-border-default` |
+| Tone      | Indicator fill              | Track                  |
+| --------- | --------------------------- | ---------------------- |
+| `success` | `--ghost-status-success-fg` | `--ghost-border-muted` |
+| `warning` | `--ghost-status-warning-fg` | `--ghost-border-muted` |
 
 - No new tokens and no per-component tokens. `accent`, `neutral`, and `danger`
   keep their action-tone fills.
 - `--ghost-status-<tone>-bg` is not used: it is a pale tint for text
   backgrounds and does not stand out from the track.
-- The track, thickness, and indeterminate translation do not change. The
+- The thickness and indeterminate translation do not change. The
   indeterminate bar uses the same tone fill.
 - **Reduced-motion pulse.** The pulse lowers the indicator's opacity to
   `--ghost-action-spinner-opacity` (0.35) at its trough. A status fill at that
-  opacity over `--ghost-border-default` is only about 1.6 to 1.8:1 in the four
+  opacity over the track is only about 1.7 to 2.2:1 in the four
   flagships, below the 3:1 this amendment requires. For `success` and
   `warning`, the pulse trough is raised to an opacity of 0.8, so every frame
-  stays at least 3:1. In the four flagships, 3:1 needs at least 0.71 to 0.76,
+  stays at least 3:1. In the four flagships, 3:1 needs at least 0.52 to 0.67,
   so 0.8 leaves a margin. The value is a private recipe property with a comment
   that gives this reason, not a new public token. The pulse keeps the same
   period, easing, and full-opacity peak, so it still pulses in step with
   `GhostSpinner`.
 - **Existing tones are out of scope.** `accent`, `neutral`, and `danger` keep
-  the current 0.35 trough. At that trough their fills are only about 1.3 to
-  2.0:1 against the track in the four flagships. That is an existing gap, not
+  the current 0.35 trough. At that trough their fills are only about 1.5 to
+  2.1:1 against the track in the four flagships. That is an existing gap, not
   something this amendment introduces or fixes. It is recorded as a separate
   non-blocking question in this spec's frontmatter.
 - Forced colors are unchanged: the track is `Canvas` and the fill is
@@ -592,3 +608,102 @@ Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
 `accent` default, and omitted-attribute behavior are unchanged, and
 `@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
 here, requires compatibility review.
+
+## Active motion amendment (approved) {#active-motion-amendment}
+
+> [!IMPORTANT]
+> **Approved by @zprue743 on 2026-12-24**, in a general go-ahead that took the
+> recommended option on open decisions. The text and its implementation merged
+> in [PR #1015](https://github.com/zprue743/ghostvue/pull/1015). This amendment
+> adds a boolean `active` prop to the themed `GhostProgress` in
+> `@ghostvue/themes`.
+
+### Why active motion
+
+Consumer feedback: with a value, the fill is still between updates, so a long
+step looks stuck. The only motion the recipe has is the indeterminate sweep,
+and dropping a known value to get it would hide how far the task has gone. The
+app that reported this wrote its own bar and animation.
+
+### Contract
+
+Themed `GhostProgress` only:
+
+| Prop     | Type      | Default | Contract                                                                                               |
+| -------- | --------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `active` | `boolean` | `false` | Moves the fill between value updates. No effect while the bar is indeterminate or complete (`>= max`). |
+
+- **Hook.** The root carries `data-active=""` while `active` is true, the value
+  is known, and the clamped value is below the resolved `max`. The wrapper
+  omits it otherwise, so the attribute always means "moving now", and a bar
+  that reaches `max` stops without the app changing the prop.
+- **Visual only.** `role`, `data-state`, the ARIA value attributes, the
+  accessible name, and the fill's inline `inline-size` do not change. There is
+  no `aria-busy` and no announcement.
+- **Text.** Movement does not say what is happening. The consumer still says it
+  in the label, `valueText`, or visible copy.
+- **When to set it.** The consumer sets `active` while work runs and clears it
+  when work is paused or has failed. The component does not detect a stall.
+- **At zero.** The motion is inside the fill, so a bar at `0` shows none. While
+  there is no first value to report, use the indeterminate fallback.
+- **Headless.** `@ghostvue/vue` does not change: no prop, type, or manifest
+  change. A headless app sets its own attribute through fallthrough and draws
+  its own motion; the guide shows how. The headless indeterminate example gains
+  a sweep and a reduced-motion pulse in consumer CSS. The headless layer still
+  ships no stylesheet.
+
+### Motion
+
+- A soft band crosses the fill from inline-start to inline-end, clipped to the
+  fill, on the indicator's `::after`. It adds no element or text. It reads the
+  same direction property as the indeterminate sweep, so it is mirrored under
+  `dir="rtl"`.
+- One crossing takes two `--ghost-action-spinner-duration` periods, slower than
+  the indeterminate sweep, so the two do not look alike. It scales with
+  `--ghost-motion-intensity`; at `0` the band rests outside the fill and the bar
+  looks as it does without `active`.
+- The band is `--ghost-text-default` at its shoulders and an equal mix of that
+  color and the track at its center, at half opacity. Text color alone would
+  not show on a fill of the same color, such as the Mono accent in light mode,
+  and a lighter band alone would push several fills below 3:1. No new tokens.
+- Under `prefers-reduced-motion: reduce`, nothing travels. The same band stays
+  in place across the fill and pulses once per spinner period.
+- Forced colors keep the `Canvas` track and `Highlight` fill, and draw the band
+  from `CanvasText`.
+
+### Contrast
+
+At every point of the band and on every frame, moving or pulsing, the fill
+keeps at least 3:1 against the track in every tone, in light and dark, in the
+four flagships.
+
+### Implementation acceptance cases {#active-motion-acceptance-cases}
+
+1. **Wrapper (unit).** `active` renders `data-active` on a determinate bar
+   below `max`, and renders none by default, while indeterminate, or at or
+   above `max`. ARIA attributes and the fill's `inline-size` are the same with
+   and without it.
+2. **Motion (browser).** The band moves from inline-start to inline-end of the
+   fill in LTR and RTL, in every tone and size, and the track and fill boxes do
+   not change.
+3. **Reduced motion (browser).** The band does not travel and its opacity
+   pulses. At the peak, every sampled point of the fill meets the
+   [contrast rule](#contrast) in every tone, in light and dark, in all four
+   flagships.
+4. **Forced colors (browser).** The band is drawn from system colors and the
+   fill stays `Highlight`.
+5. **Headless example (browser).** The indeterminate example travels in LTR and
+   RTL, and pulses in place under reduced motion.
+6. **Defaults unchanged.** Bars without `active` render as before.
+
+### Documentation plan
+
+`docs/components/progress.md` shows `active` in a runnable example whose text
+names the current step and whose motion stops on pause, and gives the CSS a
+headless app needs for the same effect. A `@ghostvue/themes` Changeset.
+
+### Compatibility
+
+Additive for `@ghostvue/themes` (minor Changeset). `@ghostvue/vue` is
+untouched. Removing the prop or hook, changing the default, or adding ARIA to
+the active state requires compatibility review.

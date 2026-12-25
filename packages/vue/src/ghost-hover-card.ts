@@ -8,6 +8,7 @@ import type {
 } from 'vue'
 
 import type { GhostPortalTarget } from './ghost-portal'
+import type { GhostSharedTriggers } from './shared-hover-triggers'
 import { resolvePopoverHtmlElement } from './ghost-popover'
 
 /** Valid `as` targets for {@link GhostHoverCardTrigger}. */
@@ -81,6 +82,19 @@ export interface GhostHoverCardProps {
 export interface GhostHoverCardSlotProps {
   open: boolean
   close: () => void
+  /**
+   * The active trigger's `triggerValue` while the card is open, otherwise
+   * `undefined`. For marking the active trigger outside the card.
+   */
+  activeValue: string | undefined
+}
+
+/** Props passed to the {@link GhostHoverCardContent} default slot. */
+export interface GhostHoverCardContentSlotProps {
+  /**
+   * The active trigger's `triggerValue`. `undefined` when the trigger has none.
+   */
+  value: string | undefined
 }
 
 /** Props for {@link GhostHoverCardTrigger}. */
@@ -95,6 +109,12 @@ export interface GhostHoverCardTriggerProps {
    * @default false
    */
   disabled?: boolean
+  /**
+   * Lets several triggers share one card, and says what it is about while this
+   * trigger is active. Reaches the content slot as `value`.
+   * @default undefined
+   */
+  triggerValue?: string | undefined
 }
 
 /** Props for {@link GhostHoverCardContent}. */
@@ -198,6 +218,12 @@ export interface GhostHoverCardContext {
   setTriggerId: (id: string | null) => void
   setTriggerRegistered: (registered: boolean) => void
   setContentId: (id: string | null) => void
+  /**
+   * Where triggers with a `triggerValue` report. Optional so that a context
+   * provided by an app keeps type-checking; without it such a trigger acts as
+   * the only one.
+   */
+  sharedTriggers?: GhostSharedTriggers
 }
 
 export const ghostHoverCardContextKey: InjectionKey<GhostHoverCardContext> =

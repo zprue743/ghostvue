@@ -12,6 +12,8 @@
  *   scale, `md` when the attribute is absent. No new tokens, so palettes and
  *   `data-ghost-density` apply.
  * - `--ghost-layout-min`: the grid track minimum, set on the grid itself.
+ * - `data-layout-fit`: a grid with fewer items than tracks stretches them
+ *   across the row (auto-fit) instead of leaving the last tracks empty.
  *
  * Selectors match only the three documented values, so an element whose
  * `data-layout` means something else (GhostLineChart's `wide` and `narrow`
@@ -39,6 +41,16 @@
     display: grid;
     grid-template-columns: repeat(
       auto-fill,
+      minmax(min(var(--ghost-layout-min, 16rem), 100%), 1fr)
+    );
+  }
+
+  /* auto-fit collapses the tracks no item reaches, so the 1fr maximums of the
+     rest share the whole row. Once the items wrap, both modes match. Vue
+     renders `:data-layout-fit="false"` as the string, which means off. */
+  :where([data-layout='grid'][data-layout-fit]:not([data-layout-fit='false'])) {
+    grid-template-columns: repeat(
+      auto-fit,
       minmax(min(var(--ghost-layout-min, 16rem), 100%), 1fr)
     );
   }

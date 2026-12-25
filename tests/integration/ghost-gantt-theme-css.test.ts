@@ -118,6 +118,7 @@ describe('@ghostvue/themes recipes/gantt.css', () => {
     for (const name of [
       '--ghost-gantt-day-width',
       '--ghost-gantt-row-height',
+      '--ghost-gantt-task-width',
     ]) {
       expect(declarations.some((line) => line.startsWith(`${name}:`))).toBe(
         false,

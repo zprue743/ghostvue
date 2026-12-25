@@ -1,6 +1,13 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createSSRApp, defineComponent, h, nextTick, shallowRef } from 'vue'
+import {
+  createSSRApp,
+  defineComponent,
+  h,
+  nextTick,
+  reactive,
+  shallowRef,
+} from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import { waitForFormResetDeferral } from './form-reset'
@@ -570,6 +577,28 @@ describe('query builder value editors: date', () => {
       ].map((input) => input.value)
     expect(values('Condition 1')).toEqual(['2026-12-01', ''])
     expect(values('Condition 2')).toEqual(['2026-12-01', '2026-12-15'])
+  })
+
+  it('drops pending text when read-only rendering unmounts the editor', async () => {
+    const props = reactive({
+      readonly: false,
+      defaultExpression: expression(rule('r-1', 'dueDate', 'on', '2026-12-01')),
+    })
+    const { exposed } = mountBuilder(props)
+    const input = () =>
+      inputIn(ruleNamed('Condition 1'), '[data-part="value"] input')
+    await typeAndBlur(input(), '2026-1')
+    expect(exposed.issues.map((issue) => issue.code)).toEqual(['value-pending'])
+
+    props.readonly = true
+    await settle()
+    expect(exposed.issues).toEqual([])
+
+    // The remounted editor shows the kept date, so Apply must accept it.
+    props.readonly = false
+    await settle()
+    expect(input().value).toBe('2026-12-01')
+    expect(exposed.apply().ok).toBe(true)
   })
 
   it('drops pending text without warnings when its condition is removed', async () => {

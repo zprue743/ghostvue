@@ -4,9 +4,23 @@
   "name": "GhostScheduler",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
+  "description": "Headless scheduler for timed, app-owned appointments, shown in one labeled, app-selected time zone as a timeline (a grid on an elapsed-time axis, so a clock-change day is 23 or 25 hours tall and a repeated hour appears twice with its offsets) or a compact agenda of headed days. Overlapping events sit side by side in lanes and each row says what it overlaps; countsAsOverlap can narrow which events count, for example to those on one resource, and eventAttrs marks each event for application CSS. Editable events offer a Reschedule action in both views that opens a modal editor with Date and Start time fields; a typed time that occurs twice needs an explicit occurrence and one that does not occur is explained. Editable timeline events can also be dragged with a pointer or touch (a 4 px move, or a 500 ms hold), with wall-clock snapping, overlap feedback at the preview times and edge auto-scroll inside the timeline. The editor notes, without blocking, a draft that starts outside the visible range. Save, or a drop, calls requestReschedule once with the original and proposed intervals in the display zone, keeping the elapsed duration, and the application answers accepted, after applying the move to its records, or rejected with a reason that stays visible. The scheduler never books, sorts, clones or mutates events, keeps focus on an event by ID, and announces outcomes through a polite status element.",
   "summary": "Headless timeline and agenda for timed appointments, with Reschedule and dragging.",
   "props": [
+    {
+      "name": "countsAsOverlap",
+      "type": "SchedulerOverlapPredicate<TEvent>",
+      "required": false,
+      "description": "Narrows which events overlap. Called for each pair of shown events whose\ntimes intersect; return `false` when the pair does not count, for example\nbecause the events belong to different resources. Drives the timeline\nlanes and every overlap text and announcement. Define it once: a new\nfunction on every render recomputes the layout every time. Without it,\nevery intersecting pair overlaps.",
+      "deprecated": false
+    },
+    {
+      "name": "eventAttrs",
+      "type": "((event: TEvent) => SchedulerEventAttrs | undefined)",
+      "required": false,
+      "description": "Adds a `class` and `data-*` attributes to each shown event's root\nelement, the timeline row or the agenda item, for application CSS. Called\nduring render, on the server too, so it must be pure. Any other name, and\nthe scheduler's own `data-*` names, are dropped.",
+      "deprecated": false
+    },
     {
       "name": "events",
       "type": "readonly TEvent[]",
@@ -218,7 +232,7 @@
       },
       {
         "name": "row",
-        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane and --ghost-scheduler-lanes. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part."
+        "description": "A timeline event row (role=\"row\"), the roving focus target, positioned by --ghost-scheduler-offset, --ghost-scheduler-length, --ghost-scheduler-lane and --ghost-scheduler-lanes. An editable, non-pending row is also the drag target, with behavioral touch-action and user-select inline styles. The empty grid's row also uses this part. An event row also carries the class and data-* attributes from eventAttrs."
       },
       {
         "name": "event",
@@ -234,7 +248,7 @@
       },
       {
         "name": "overlaps",
-        "description": "The Overlaps cell or line: the titles of other shown events that overlap."
+        "description": "The Overlaps cell or line: the titles of the other shown events that overlap, as countsAsOverlap decides."
       },
       {
         "name": "event-details",
@@ -270,7 +284,7 @@
       },
       {
         "name": "item",
-        "description": "An agenda event <li> (tabindex=\"-1\" for programmatic focus only)."
+        "description": "An agenda event <li> (tabindex=\"-1\" for programmatic focus only). It also carries the class and data-* attributes from eventAttrs."
       },
       {
         "name": "empty-day",
@@ -322,7 +336,7 @@
       },
       {
         "name": "--ghost-scheduler-lanes",
-        "description": "Set on rows: the number of lanes in the event's overlap group."
+        "description": "Set on rows: the lane count of the event's overlap group."
       }
     ],
     "attributes": [
@@ -367,7 +381,7 @@
       {
         "name": "data-overlapping",
         "values": [],
-        "description": "Present on events that overlap another shown event."
+        "description": "Present on events that overlap another shown event, as countsAsOverlap decides."
       },
       {
         "name": "data-clipped-start",
@@ -406,6 +420,7 @@
           "occurrence-field",
           "ends-at",
           "draft-overlaps",
+          "draft-outside-range",
           "reschedule-error",
           "save",
           "cancel"
@@ -462,6 +477,16 @@
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
@@ -473,6 +498,11 @@
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › agenda: Tab order through the region and Reschedule buttons, and a keyboard reschedule",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
               "package": "@ghostvue/vue"
             }
           ],
@@ -490,6 +520,11 @@
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
               "package": "@ghostvue/vue"
             }
           ],
@@ -510,12 +545,22 @@
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
+              "package": "@ghostvue/vue"
             }
           ],
           "End": [
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
               "package": "@ghostvue/vue"
             }
           ],
@@ -538,12 +583,22 @@
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
+              "package": "@ghostvue/vue"
             }
           ],
           "PageUp": [
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › timeline keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End, Page keys",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
               "package": "@ghostvue/vue"
             }
           ],
@@ -566,6 +621,16 @@
             {
               "spec": "tests/e2e/ghost-scheduler.spec.ts",
               "title": "GhostScheduler @component:GhostScheduler › repeated and skipped typed times: occurrence choice with arrow keys and Enter, and the gap explanation",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › overnight range: a draft outside the times shown is noted, never blocked",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-scheduler.spec.ts",
+              "title": "GhostScheduler @component:GhostScheduler › two resources: time order across both halves, and overlaps on one resource only",
               "package": "@ghostvue/vue"
             }
           ],
@@ -614,6 +679,8 @@
   },
   "examples": [
     "scheduler/team-calendar",
+    "scheduler/overnight-shift",
+    "scheduler/two-resources",
     "scheduler/read-only-day",
     "scheduler/clock-change-week"
   ],

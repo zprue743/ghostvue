@@ -27,7 +27,12 @@
   ],
   "exposed": [],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "label",
+        "description": "Non-focusable heading for a section of the menu."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },

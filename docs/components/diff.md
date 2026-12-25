@@ -40,8 +40,18 @@ of one line and receives `line`, with its `text`, its `change` and its number in
 each text. A highlighter needs the whole file to get tokens right, so highlight
 `before` and `after` once each and pick the line by number:
 
-- a removed line is `beforeTokens[line.beforeLine - 1]`;
-- any other line is `afterTokens[line.afterLine - 1]`.
+- a removed line has an `afterLine` of `null`, so use its `beforeLine`;
+- any other line has an `afterLine`.
+
+```ts
+import type { GhostDiffLine } from '@ghostvue/themes'
+
+function tokensOf(line: GhostDiffLine) {
+  return line.afterLine === null
+    ? beforeTokens[(line.beforeLine ?? 0) - 1]
+    : afterTokens[line.afterLine - 1]
+}
+```
 
 Render `line.text` while an async highlighter loads, and whenever the tokens you
 hold were made from an earlier text. Render the same characters as `line.text`.

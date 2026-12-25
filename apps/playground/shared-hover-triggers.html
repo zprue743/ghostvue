@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shared hover trigger fixture</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      // Unused by the headless fixture. Every playground page imports the
+      // default theme beside Vue so Rollup keeps it in the shared chunk; see
+      // overlay-tab-order.html.
+      import '@ghostvue/themes/default.css'
+      import SharedHoverTriggersFixture from './src/SharedHoverTriggersFixture.vue'
+
+      createApp(SharedHoverTriggersFixture).mount('#app')
+    </script>
+  </body>
+</html>

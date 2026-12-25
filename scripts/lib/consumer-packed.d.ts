@@ -181,6 +181,12 @@ export interface MountObservation {
   toggleVertical?: ToggleVerticalObservation
   comboboxField?: ComboboxFieldObservation
   popoverTab?: PopoverTabObservation
+  navigationShell?: NavigationShellObservation
+  diff?: DiffObservation
+  icons?: IconsObservation
+  barChart?: BarChartObservation
+  linkTriggers?: LinkTriggersObservation
+  dropzoneClicks?: DropzoneClicksObservation
   errors?: string[]
 }
 
@@ -277,6 +283,70 @@ export interface PopoverTabObservation {
   portaled?: boolean
   afterTab?: PopoverFocusObservation
   afterShiftTab?: PopoverFocusObservation
+}
+
+export interface ShellStateObservation {
+  menuButton?: boolean
+  links?: (string | null)[]
+  inDialog?: boolean
+}
+
+export interface NavigationShellObservation {
+  wide?: ShellStateObservation
+  narrow?: ShellStateObservation
+  opened?: ShellStateObservation
+  portal?: {
+    teleported?: boolean
+    theme?: string | null
+    themed?: boolean
+  } | null
+  afterLink?: ShellStateObservation & { hash?: string }
+  wideAgain?: ShellStateObservation
+}
+
+export interface DiffObservation {
+  themed?: boolean
+  label?: string | null
+  changes?: string[]
+  gaps?: number | null
+  action?: string | null
+}
+
+export interface IconsObservation {
+  path?: {
+    themed?: boolean
+    tag?: string | null
+    paths?: number | null
+    strokeWidth?: string | null
+    hidden?: string | null
+  }
+  slot?: { tag?: string | null; role?: string | null; hidden?: string | null }
+}
+
+export interface BarChartObservation {
+  cells?: (string | null)[]
+  tabStops?: number
+  bars?: number | null
+  focusAfterArrow?: string | null
+  activations?: (string | null)[]
+  table?: string[]
+}
+
+export interface LinkTriggerObservation {
+  tag?: string
+  href?: string | null
+  role?: string | null
+  tabindex?: string | null
+}
+
+export interface LinkTriggersObservation {
+  hoverCard?: LinkTriggerObservation | null
+  tooltip?: LinkTriggerObservation | null
+}
+
+export interface DropzoneClicksObservation {
+  byDefault?: number | null
+  dropOnly?: number | null
 }
 
 export interface QueryBuilderStep {

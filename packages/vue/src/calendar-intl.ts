@@ -1,21 +1,39 @@
 import type { CalendarDate } from '@internationalized/date'
 
-import { CalendarDate as CalendarDateValue } from '@internationalized/date'
+import {
+  CalendarDate as CalendarDateValue,
+  getDayOfWeek,
+} from '@internationalized/date'
 
-/** ECMA `weekInfo.firstDay` (1=Mon … 7=Sun) to Sunday-based 0–6. */
+interface LocaleWeekData {
+  firstDay?: number
+}
+
+/**
+ * The locale's first day of the week, Sunday-based (0–6). `Intl.Locale` reports
+ * it from `getWeekInfo()`, or from a `weekInfo` property in older engines. An
+ * engine with neither gets the date library's table, which is keyed by region,
+ * so a tag such as `de` or `zh-Hant-TW` is reduced to its language and region.
+ */
 export function resolveLocaleWeekStart(locale: string): number {
   try {
     const localeValue = new Intl.Locale(locale) as Intl.Locale & {
-      weekInfo?: { firstDay?: number }
+      getWeekInfo?: () => LocaleWeekData
+      weekInfo?: LocaleWeekData
     }
-    const firstDay = localeValue.weekInfo?.firstDay
+    const firstDay = (localeValue.getWeekInfo?.() ?? localeValue.weekInfo)
+      ?.firstDay
     if (firstDay !== undefined) {
-      return firstDay === 7 ? 0 : firstDay
+      // ECMA counts 1 = Monday … 7 = Sunday.
+      return firstDay % 7
     }
+    const { language, region } = localeValue.maximize()
+    const sunday = new CalendarDateValue(2024, 1, 7)
+    return (7 - getDayOfWeek(sunday, `${language}-${region ?? ''}`)) % 7
   } catch {
-    // Locales without weekInfo fall back to Sunday.
+    // An invalid locale tag falls back to Sunday.
+    return 0
   }
-  return 0
 }
 
 /** Weekday labels for the column header row (short, locale-aware). */
@@ -35,26 +53,46 @@ export function formatWeekdayLabels(
   return labels
 }
 
+/**
+ * Format the calendar day itself, independent of the client time zone.
+ * `new Date(year, …)` and `Date.UTC` read years 0–99 as 1900–1999, so the year
+ * is set separately. A year below 100 is shown with its era: "January 1" alone
+ * reads as a day of the month, and 1 BC pads the grid of January of year 1.
+ */
+function formatDay(
+  date: CalendarDate,
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): string {
+  const isBc = date.era === 'BC'
+  const day = new Date(0)
+  // ISO years count 1 BC as year 0.
+  day.setUTCFullYear(isBc ? 1 - date.year : date.year, date.month - 1, date.day)
+  return new Intl.DateTimeFormat(locale, {
+    ...options,
+    ...(isBc || date.year < 100 ? { era: 'short' } : {}),
+    timeZone: 'UTC',
+  }).format(day)
+}
+
 export function formatMonthYearLabel(
   month: CalendarDate,
   locale: string,
 ): string {
-  const js = new Date(month.year, month.month - 1, 1)
-  return new Intl.DateTimeFormat(locale, {
+  return formatDay(month.set({ day: 1 }), locale, {
     month: 'long',
     year: 'numeric',
-  }).format(js)
+  })
 }
 
 export function formatCalendarDateLabel(
   date: CalendarDate,
   locale: string,
 ): string {
-  const js = new Date(date.year, date.month - 1, date.day)
-  return new Intl.DateTimeFormat(locale, {
+  return formatDay(date, locale, {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
-  }).format(js)
+  })
 }

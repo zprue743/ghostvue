@@ -181,6 +181,8 @@ same rules cover a capped slice (as in the example) and a scroll virtualizer:
 - The keyboard highlight, `aria-activedescendant`, and the result-count
   announcement only cover mounted items. Unmounting the highlighted item clears
   the highlight; it never emits `command`.
+- The list scrolls to the highlight as you move it with the keyboard. A pointer
+  highlight never scrolls it.
 - Say how many matches are hidden in your own text outside the list, and keep
   the query narrowing the results.
 

@@ -45,6 +45,9 @@ trapped focus scopes, `inert` sibling sets, and scroll locks cleanly. Pressing
 `Escape` dismisses only the innermost open dialog and restores focus and
 isolation back to the outer dialog.
 
+The dialog that opened last is on top, wherever it is declared. A confirmation
+can sit next to the dialog that opens it, before or after it.
+
 Revoking the link disables the **Revoke link** button that opened the
 confirmation, so focus cannot return to it. The confirmation passes
 `returnFocus` to send focus to **Done** instead. While the link is active,

@@ -1,5 +1,5 @@
 import { CalendarDate } from '@internationalized/date'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { resolveLocaleWeekStart } from './calendar-intl'
 import {
@@ -50,4 +50,59 @@ describe('calendar date math', () => {
     expect(weeks[0]?.[0]?.toString()).toBe('2024-05-27')
     expect(gridFor('en-GB', 0)[0]?.[0]?.toString()).toBe('2024-05-26')
   })
+})
+
+describe('resolveLocaleWeekStart', () => {
+  // Engines expose week data as `getWeekInfo()` (current Chromium and Safari),
+  // as the older `weekInfo` property, or not at all.
+  const NativeLocale = Intl.Locale
+
+  function stubLocale(api: 'method' | 'property' | 'none', firstDay = 1) {
+    // Not a subclass: the native prototype carries one of the two APIs, and
+    // the date library looks for `getWeekInfo` with `in`.
+    class StubLocale {
+      constructor(private readonly tag: string) {
+        if (api === 'method') {
+          Object.assign(this, { getWeekInfo: () => ({ firstDay }) })
+        } else if (api === 'property') {
+          Object.assign(this, { weekInfo: { firstDay } })
+        }
+      }
+      maximize() {
+        return new NativeLocale(this.tag).maximize()
+      }
+    }
+    vi.stubGlobal('Intl', { ...Intl, Locale: StubLocale })
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['method', 'property'] as const)(
+    'reads the week data an engine reports as a %s',
+    (api) => {
+      stubLocale(api, 1)
+      expect(resolveLocaleWeekStart('en-GB')).toBe(1)
+      stubLocale(api, 7)
+      expect(resolveLocaleWeekStart('en-US')).toBe(0)
+      stubLocale(api, 6)
+      expect(resolveLocaleWeekStart('ar-EG')).toBe(6)
+    },
+  )
+
+  it.each([
+    ['en-US', 0],
+    ['en-GB', 1],
+    ['de', 1],
+    ['zh-Hant-TW', 0],
+    ['sr-Latn-RS', 1],
+    ['ar-EG', 6],
+  ])(
+    'uses the region when the engine reports no week data (%s)',
+    (tag, day) => {
+      stubLocale('none')
+      expect(resolveLocaleWeekStart(tag)).toBe(day)
+    },
+  )
 })

@@ -860,17 +860,35 @@ export function useGhostForm<
     }
 
     const output = (resolved as StandardSchemaV1.SuccessResult<TOutput>).value
-    const pendingWaits: Promise<unknown>[] = []
+    const pendingWaits: Promise<void>[] = []
+    const failures: unknown[] = []
+    let isTracking = true
+
+    // Each promise gets its rejection handler on registration, not when the
+    // loop below reaches it: work added while an earlier batch is pending could
+    // otherwise reject first and surface as an unhandled rejection.
+    function trackWork(work: PromiseLike<unknown>): void {
+      pendingWaits.push(
+        Promise.resolve(work).then(
+          () => undefined,
+          (error: unknown) => {
+            failures.push(error)
+          },
+        ),
+      )
+    }
 
     const submitPayload: GhostFormSubmitPayload<TOutput, TValues> = {
       output,
       values: currentValues,
       event,
       waitUntil(promise: PromiseLike<unknown>): void {
-        if (!isCurrentSubmit(currentSubmitId)) {
+        // Once this submit has reported its result nothing would read a late
+        // failure, so leave that promise to the caller.
+        if (!isTracking || !isCurrentSubmit(currentSubmitId)) {
           return
         }
-        pendingWaits.push(Promise.resolve(promise))
+        trackWork(promise)
       },
       setFieldErrors(path, messages): void {
         if (!isCurrentSubmit(currentSubmitId)) {
@@ -895,25 +913,29 @@ export function useGhostForm<
     try {
       const returned = options.onSubmit?.(submitPayload)
       if (isThenable(returned)) {
-        pendingWaits.push(Promise.resolve(returned))
-      }
-      while (pendingWaits.length > 0) {
-        const batch = pendingWaits.splice(0, pendingWaits.length)
-        await Promise.all(batch)
+        trackWork(returned)
       }
     } catch (error) {
-      if (!isCurrentSubmit(currentSubmitId)) {
-        return { status: 'aborted' }
-      }
-      isSubmittingState.value = false
-      throw error
+      failures.push(error)
     }
+
+    // A failure does not end the wait: the other work (or work registered
+    // before the handler threw) may still be saving, and releasing the guard
+    // now would let a retry start a duplicate save.
+    while (pendingWaits.length > 0) {
+      await Promise.all(pendingWaits.splice(0, pendingWaits.length))
+    }
+    isTracking = false
 
     if (!isCurrentSubmit(currentSubmitId)) {
       return { status: 'aborted' }
     }
 
     isSubmittingState.value = false
+    if (failures.length > 0) {
+      // Failures are recorded as they happen, so the first is the original.
+      throw failures[0]
+    }
     return { status: 'submitted', output }
   }
 

@@ -1,8 +1,24 @@
 <script setup lang="ts">
-import { computed, onBeforeMount, onMounted, shallowRef, watch } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  inject,
+  onBeforeMount,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  queuePostFlushCb,
+  shallowRef,
+  watch,
+  watchPostEffect,
+} from 'vue'
 
 import { logGhostCode } from './dev-codes'
-import type { GhostPortalTarget } from './ghost-portal'
+import {
+  ghostPortalRaiseKey,
+  ghostPortalSettledKey,
+  type GhostPortalTarget,
+} from './ghost-portal'
 
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
@@ -33,14 +49,12 @@ const mounted = shallowRef(false)
 // warning. GhostPortal resolves the target itself at the same moment and keeps
 // the content inline, with a development warning, while nothing matches.
 const resolvedTarget = shallowRef<Element | null>(null)
-// Whether Teleport itself was left with that null target at mount.
-const teleportTargetMissing = shallowRef(false)
 let warnedSelector: string | undefined
 
-function resolveTarget(to: GhostPortalTarget | undefined): Element | null {
+function resolveTarget(to: GhostPortalTarget | undefined): void {
   if (typeof to !== 'string') {
     resolvedTarget.value = to ?? null
-    return resolvedTarget.value
+    return
   }
   const element = document.querySelector(to)
   resolvedTarget.value = element
@@ -52,13 +66,6 @@ function resolveTarget(to: GhostPortalTarget | undefined): Element | null {
     warnedSelector = to
     logGhostCode('GHOST123', { target: to })
   }
-  return element
-}
-
-function resolveMountTarget(): void {
-  // `to: null` reaches Teleport as 'body', which always resolves.
-  teleportTargetMissing.value =
-    resolveTarget(props.to) == null && props.to != null
 }
 
 // Without `defer`, Teleport looks the selector up while this component's
@@ -67,11 +74,11 @@ function resolveMountTarget(): void {
 // count, exactly as for Teleport. With `defer`, the lookup waits for the
 // mounted tree, which onMounted sees.
 onBeforeMount(() => {
-  if (!props.defer) resolveMountTarget()
+  if (!props.defer) resolveTarget(props.to)
 })
 
 onMounted(() => {
-  if (props.defer) resolveMountTarget()
+  if (props.defer) resolveTarget(props.to)
   mounted.value = true
 })
 
@@ -82,26 +89,87 @@ watch(
   },
 )
 
-const teleportDisabled = computed(
-  () => props.disabled || !mounted.value || resolvedTarget.value == null,
+// Portals with one target stack in body order, so a portal must land after
+// the one that contains it: a list opened from a dialog has the dialog's
+// z-index and would otherwise render behind it. When both move in one update
+// Vue moves the inner one first, because Teleport patches its children before
+// it moves them. A nested portal therefore stays inline, inside the content
+// that is moving, until the portal around it has settled: every pending move
+// is in the DOM, or it is known to stay inline.
+const containerSettled = inject(ghostPortalSettledKey, { value: true })
+const allowed = computed(() => mounted.value && containerSettled.value)
+const released = shallowRef(false)
+const canMove = computed(() => allowed.value && released.value)
+const destination = computed(() =>
+  props.disabled || !canMove.value ? null : resolvedTarget.value,
 )
-// Teleport gets `to` (or 'body' while `to` is null) so it has a valid prop
-// while disabled. Only when its own mount-time lookup failed does it get the
-// resolved element instead: a selector string equal to the one it failed on
-// would read as "same target" and move the content into null, while an
-// element always reads as a target change and is looked up again.
+// The first move, and each move after the portal around this one, renders here
+// and not with the next flush, in setup order (the `id`), so a backdrop lands
+// before its dialog. A flush gives no such order: when the app changes state in
+// its own mounted hook, Vue updates some portals early, from their parent, and
+// the rest later.
+let instance = getCurrentInstance()
+// A release can still be queued, and would render the slot into the target.
+onBeforeUnmount(() => {
+  instance = null
+})
+const release = Object.assign(
+  () => {
+    released.value = allowed.value
+    if (destination.value) instance?.update()
+  },
+  { id: instance?.uid ?? 0 },
+)
+watch(
+  allowed,
+  () => {
+    queuePostFlushCb(release)
+  },
+  { flush: 'sync' },
+)
+const placedIn = shallowRef<Element | null>(null)
+// Post flush, so the move is in the DOM. The nested portals it releases still
+// update in the same tick.
+watchPostEffect(() => {
+  placedIn.value = destination.value
+})
+provide(
+  ghostPortalSettledKey,
+  computed(() => canMove.value && placedIn.value === destination.value),
+)
+
+// A new key makes a new Teleport, which reserves its place at the end of the
+// target. Only called while the slot is empty, so nothing is remounted.
+const place = shallowRef(0)
+const raiser = inject(ghostPortalRaiseKey, undefined)
+if (raiser) {
+  raiser.raise = () => {
+    if (destination.value) {
+      place.value += 1
+      instance?.update()
+    }
+  }
+}
+// The portals in the slot are not the caller's to raise.
+provide(ghostPortalRaiseKey, undefined)
+
+// A selector while disabled, the resolved element while enabled: never the
+// same value for both, so Teleport sees a target change on every enable and
+// appends to the end of the target. With an unchanged target it would reuse
+// the slot it reserved at mount, which a nested portal reserves before the
+// portal around it, and which does not exist when the selector matched nothing.
 const teleportTarget = computed(
-  () =>
-    (teleportTargetMissing.value && mounted.value
-      ? resolvedTarget.value
-      : null) ??
-    props.to ??
-    'body',
+  () => destination.value ?? (typeof props.to === 'string' ? props.to : 'body'),
 )
 </script>
 
 <template>
-  <Teleport :to="teleportTarget" :disabled="teleportDisabled" :defer="defer">
+  <Teleport
+    :key="place"
+    :to="teleportTarget"
+    :disabled="!destination"
+    :defer="defer"
+  >
     <slot />
   </Teleport>
 </template>

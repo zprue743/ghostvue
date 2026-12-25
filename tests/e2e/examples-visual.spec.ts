@@ -167,6 +167,39 @@ test.describe('example visual baselines', { tag: '@visual' }, () => {
     }
   }
 
+  // Each telescope's half of the event column, and the lanes inside it, in
+  // both directions and on a phone. The loop above covers 1280px, light and
+  // dark, from left to right.
+  for (const { name, width, dir } of [
+    { name: '390', width: 390, dir: 'ltr' },
+    { name: 'rtl-1280', width: 1280, dir: 'rtl' },
+    { name: 'rtl-390', width: 390, dir: 'rtl' },
+  ] as const) {
+    test(`scheduler/two-resources matches ${name} snapshots in light and dark`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+
+      for (const mode of modes) {
+        const preview = await waitForExamplePreview(
+          page,
+          playgroundUrl,
+          'scheduler/two-resources',
+          { mode },
+        )
+        await page.evaluate((direction) => {
+          document.documentElement.dir = direction
+        }, dir)
+        await page.evaluate(() => document.fonts.ready)
+        await expect(preview).toHaveScreenshot(
+          `scheduler-two-resources-${name}-${mode}.png`,
+        )
+      }
+    })
+  }
+
   // GHO-222: closed themed panels must collapse to their trigger rows, with no
   // bordered strip of clipped body text, after a controlled Collapse all.
   for (const width of [390, 1280]) {

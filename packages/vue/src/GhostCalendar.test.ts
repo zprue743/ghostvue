@@ -595,6 +595,23 @@ describe('GhostCalendar', () => {
     expect(liveText && liveText.length > 0).toBe(true)
   })
 
+  it('keeps focus on a date through quick keys that change the month', async () => {
+    const wrapper = mountCalendar(() => ({
+      defaultValue: new CalendarDate(2024, 6, 15),
+    }))
+    const focusedDate = () =>
+      document.activeElement?.getAttribute('data-ghost-calendar-date')
+
+    const grid = wrapper.find('[data-part="grid"]').element
+    grid.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
+    // Only Vue's flush runs between the keys, as in a fast key repeat.
+    for (const iso of ['2024-07-15', '2024-08-15', '2024-09-15']) {
+      key(document.activeElement ?? document.body, 'PageDown')
+      await nextTick()
+      expect(focusedDate()).toBe(iso)
+    }
+  })
+
   it('announces a month change from one live region', async () => {
     const wrapper = mountCalendar(() => ({
       defaultValue: new CalendarDate(2024, 6, 15),

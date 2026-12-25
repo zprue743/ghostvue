@@ -2,6 +2,7 @@ import {
   useGhostDataGrid,
   type DataGridCellError,
   type DataGridCellKey,
+  type DataGridColumnAlign,
   type DataGridColumnDef,
   type DataTableRowId,
   type UseGhostDataGridReturn,
@@ -52,12 +53,59 @@ const columns: DataGridColumnDef<Task>[] = [
   { id: 'notes', header: 'Notes', editorInputMode: 'email' },
 ]
 
+// `align` is optional, takes the logical edges, and accepts a computed
+// `undefined` under `exactOptionalPropertyTypes`.
+const numeric = columns.length > 1
+const align: DataGridColumnAlign | undefined = numeric ? 'end' : undefined
+const aligned: DataGridColumnDef<Task>[] = [
+  { id: 'task', header: 'Task', align: 'start' },
+  { id: 'estimate', header: 'Estimate', align: 'end' },
+  { id: 'computed', header: 'Computed', align },
+  { id: 'none', header: 'None', align: undefined },
+  // @ts-expect-error align is logical: start or end, not right
+  { id: 'right', header: 'Right', align: 'right' },
+  // @ts-expect-error center is not supported
+  { id: 'center', header: 'Center', align: 'center' },
+]
+markUsed(aligned)
+
 // @ts-expect-error cellErrors entries require a message
 const missingMessage: DataGridCellError = {
   rowId: 'build',
   columnId: 'estimate',
 }
 markUsed(missingMessage)
+
+// `draftText` is optional, accepts an explicit `undefined` under
+// `exactOptionalPropertyTypes`, and reads back as `string | undefined`.
+const withDraftText: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+  draftText: '12',
+}
+const withoutDraftText: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+}
+const explicitUndefined: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+  draftText: undefined,
+}
+const readDraftText: string | undefined = withDraftText.draftText
+// @ts-expect-error draftText may be absent, so it is not always a string
+const requiredDraftText: string = withoutDraftText.draftText
+const wrongDraftText: DataGridCellError = {
+  rowId: 'build',
+  columnId: 'estimate',
+  message: 'Not saved.',
+  // @ts-expect-error draftText is text, not the parsed value
+  draftText: 12,
+}
+markUsed(explicitUndefined, readDraftText, requiredDraftText, wrongDraftText)
 
 const grid: UseGhostDataGridReturn<Task> = useGhostDataGrid<Task>({
   data: [] as readonly Task[],

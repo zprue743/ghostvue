@@ -101,9 +101,34 @@
     }
   ],
   "styling": {
-    "parts": [],
-    "states": [],
-    "cssProperties": []
+    "parts": [
+      {
+        "name": "content",
+        "description": "The role=menu surface, placed at the pointer or the trigger. It renders only while the menu is open."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Always set while the content is rendered; the content unmounts when the menu closes."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-menu-available-height",
+        "description": "Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "vertical"
+        ],
+        "description": "Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then."
+      }
+    ]
   },
   "accessibility": {
     "role": "menu",

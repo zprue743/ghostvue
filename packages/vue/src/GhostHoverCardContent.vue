@@ -2,6 +2,7 @@
 import {
   computed,
   inject,
+  nextTick,
   onUnmounted,
   useAttrs,
   useTemplateRef,
@@ -29,10 +30,18 @@ import { useBranchDismissableLayer } from './use-dismissable-layer'
 import { useFloating } from './use-floating'
 import { isLeavingTabSequence } from './use-focus-scope'
 import { useGhostPresence } from './use-ghost-presence'
+import { useMovedSurface } from './use-moved-surface'
 
 defineOptions({
   inheritAttrs: false,
 })
+
+defineSlots<{
+  default?: (props: {
+    /** The active trigger's `triggerValue`. Kept while the card closes. */
+    value: string | undefined
+  }) => unknown
+}>()
 
 const props = withDefaults(
   defineProps<
@@ -83,7 +92,8 @@ const hostRef = useTemplateRef('host')
 const presence = useGhostPresence({
   present: () => context.isOpen.value,
   element: () => resolveHoverCardHtmlElement(hostRef.value),
-  disabled: () => !isPositioned.value,
+  disabled: () =>
+    !isPositioned.value || context.sharedTriggers?.skipExit.value === true,
 })
 
 /** Mounted surface, live while `'open'` or `'exiting'`. */
@@ -141,8 +151,24 @@ const floating = useFloating(
   },
 )
 
+// `useFloating` reports a new anchor as not positioned until its coordinates
+// resolve, which is before the next paint. A card that moves between triggers
+// stays visible and focusable through that.
+const isMovedSurface = useMovedSurface(
+  () => context.sharedTriggers?.activeTrigger.value != null,
+  presentElement,
+  floating.isPositioned,
+)
+
 const isPositioned = computed(
-  () => !context.triggerRegistered.value || floating.isPositioned.value,
+  () =>
+    !context.triggerRegistered.value ||
+    floating.isPositioned.value ||
+    isMovedSurface.value,
+)
+
+const slotValue = computed(() =>
+  context.sharedTriggers?.activeTrigger.value?.value(),
 )
 
 /**
@@ -159,6 +185,14 @@ function tabExit(
   const trigger = context.triggerElement.value
   const content = contentElement.value
   if (!trigger || !content) return null
+  if (
+    context.sharedTriggers?.activeTrigger.value &&
+    !getTabbableElements(document).includes(trigger)
+  ) {
+    // A cell of a roving grid that the pointer opened. The card still sits
+    // right after it, between the stops on either side.
+    return getTriggerTabNeighbor(trigger, backward, [content, ...ignore], true)
+  }
   if (backward) {
     // A trigger disabled or hidden while the content stays open cannot take
     // focus; leave the key to the browser rather than swallow it.
@@ -170,7 +204,15 @@ function tabExit(
 function resolveTab(event: KeyboardEvent): HTMLElement | null {
   const trigger = context.triggerElement.value
   const content = contentElement.value
-  if (!props.portal || !trigger || !content || !trigger.isConnected) {
+  // Inline after its only trigger, the browser's own order is the right one.
+  // Inline among several, the card is after whichever trigger comes last.
+  const isInline = !props.portal
+  if (
+    (isInline && !context.sharedTriggers?.activeTrigger.value) ||
+    !trigger ||
+    !content ||
+    !trigger.isConnected
+  ) {
     return null
   }
   const active = document.activeElement
@@ -184,17 +226,57 @@ function resolveTab(event: KeyboardEvent): HTMLElement | null {
   if (active === trigger && !backward) {
     return stops[0] ?? null
   }
+  if (isInline && active instanceof HTMLElement && active !== document.body) {
+    // The active trigger is the only way in, so step over the card from
+    // anything else that is next to it in the document.
+    const next = getTriggerTabNeighbor(active, backward, [], true)
+    if (next && content.contains(next)) {
+      return getTriggerTabNeighbor(active, backward, [content], true)
+    }
+  }
   return null
 }
 
 useBranchDismissableLayer(contentElement, {
   tab: { resolve: resolveTab, exit: tabExit },
-  ignore: () => context.triggerElement.value,
+  ignore: () =>
+    context.sharedTriggers?.activeTrigger.value
+      ? context.sharedTriggers.elements()
+      : context.triggerElement.value,
   disableEscape: () => !context.closeOnEscape.value,
-  onDismiss: () => {
+  onDismiss: (reason) => {
+    // The press itself decides where focus goes.
+    returnsFocus = reason !== 'outside-pointer'
     context.hideImmediate()
+    void nextTick(() => {
+      returnsFocus = true
+    })
   },
 })
+
+// Focus inside a card that closes would drop to the body with it, so it goes
+// back to the trigger first. `sync`, while the card is still in the DOM.
+let returnsFocus = true
+watch(
+  () => context.isOpen.value,
+  (open) => {
+    const trigger = context.triggerElement.value
+    if (
+      !open &&
+      returnsFocus &&
+      trigger &&
+      isFocusable(trigger) &&
+      resolveHoverCardHtmlElement(hostRef.value)?.contains(
+        document.activeElement,
+      )
+    ) {
+      trigger.focus({ preventScroll: true })
+      // Focus on a trigger starts its `openDelay`. This cancels it.
+      context.hideImmediate()
+    }
+  },
+  { flush: 'sync' },
+)
 
 const hasExplicitLabel = computed(
   () =>
@@ -275,6 +357,7 @@ function handleFocusIn(event: FocusEvent): void {
   if (event.defaultPrevented) {
     return
   }
+  hasFocusInside = true
   context.notifyContentFocusIn()
 }
 
@@ -289,8 +372,27 @@ function handleFocusOut(event: FocusEvent): void {
   ) {
     return
   }
+  hasFocusInside = false
   context.notifyContentFocusOut(event.relatedTarget)
 }
+
+// Removing the focused element, such as a button that a click replaces, sends
+// `focusout` in Chromium only. Elsewhere the card would never close by itself.
+let hasFocusInside = false
+watch(contentElement, (element, _previous, onCleanup) => {
+  hasFocusInside = false
+  if (!element) return
+  const observer = new MutationObserver(() => {
+    if (hasFocusInside && !element.contains(document.activeElement)) {
+      hasFocusInside = false
+      context.notifyContentFocusOut(null)
+    }
+  })
+  observer.observe(element, { childList: true, subtree: true })
+  onCleanup(() => {
+    observer.disconnect()
+  })
+})
 
 const contentStyle = computed(() => [
   {
@@ -337,7 +439,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       @focusin="handleFocusIn"
       @focusout="handleFocusOut"
     >
-      <slot />
+      <slot :value="slotValue" />
     </component>
   </GhostPortal>
 </template>

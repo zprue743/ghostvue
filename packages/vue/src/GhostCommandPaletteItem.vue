@@ -20,6 +20,7 @@ import type {
   GhostCommandPaletteItemExposed,
 } from './ghost-command-palette'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { createRegistrationOwner } from './registration-owner'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
@@ -65,6 +66,7 @@ function getElement(): HTMLElement | null {
   return element.value
 }
 
+const owner = createRegistrationOwner(context.registerItem)
 let registeredId: string | null = null
 let mounted = false
 
@@ -79,14 +81,15 @@ function register(id: string): void {
     optionId.value,
     getElement,
   )
+  owner.claim(id)
   registeredId = id
 }
 
 function unregister(): void {
-  if (registeredId !== null) {
+  if (registeredId !== null && owner.release(registeredId)) {
     context.unregisterItem(registeredId)
-    registeredId = null
   }
+  registeredId = null
 }
 
 function syncRegistration(): void {

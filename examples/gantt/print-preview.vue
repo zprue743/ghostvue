@@ -325,6 +325,11 @@ const previewRange = computed(() => {
 })
 
 const page = computed(() => PAPERS[paper.value])
+/*
+ * The printed Task column, set on each printed chart so a wider column the app
+ * picks for the screen never cuts the timeline off the paper.
+ */
+const taskWidth = '10rem'
 // The Task, Dates and Dependencies columns (37rem) and two hairline borders.
 const timelineWidth = computed(() => page.value.width - 37 * remPx.value - 2)
 
@@ -607,7 +612,10 @@ ${hideDays}`
             </p>
             <GhostGantt
               :aria-label="`${title}, sheet ${index + 1} of ${sheets.length}`"
-              :style="{ '--ghost-gantt-day-width': `${dayWidth}px` }"
+              :style="{
+                '--ghost-gantt-day-width': `${dayWidth}px`,
+                '--ghost-gantt-task-width': taskWidth,
+              }"
               :locale="locale"
               :tasks="printTasks"
               :dependencies="dependencies"
@@ -642,6 +650,7 @@ ${hideDays}`
               <p class="gantt-print-page__caption">{{ printed.caption }}</p>
               <GhostGantt
                 :aria-label="printed.label"
+                :style="{ '--ghost-gantt-task-width': taskWidth }"
                 :locale="locale"
                 :tasks="printTasks"
                 :dependencies="dependencies"

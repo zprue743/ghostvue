@@ -56,26 +56,12 @@ import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
 const pendingStylingHooks = new Set([
   'GhostBadge',
   'GhostBarChart',
-  'GhostBoard',
   'GhostButton',
-  'GhostContextMenuCheckboxItem',
-  'GhostContextMenuItem',
-  'GhostContextMenuRadioItem',
   'GhostDataGrid',
-  'GhostDataTablePreset',
-  'GhostDataTableTable',
   'GhostFileUpload',
   'GhostGantt',
-  'GhostHoverCardTrigger',
   'GhostLineChart',
-  'GhostQueryBuilder',
   'GhostScheduler',
-  'GhostToast',
-  'GhostToastAction',
-  'GhostToastClose',
-  'GhostToastDescription',
-  'GhostToastTitle',
-  'GhostTooltipContent',
 ])
 
 interface Observation {
@@ -348,6 +334,73 @@ async function expandCollapsedControls(
 }
 
 /*
+ * Context menus, tooltips and hover cards do not open on click, so the expand
+ * pass never reaches their content. Each context menu trigger then receives
+ * one `contextmenu` event, and each tooltip and hover card trigger is focused
+ * once (the keyboard path to the same surface a hover opens). Their open delay
+ * runs on fake timers so the pass does not wait in real time; timers still
+ * pending when it ends, such as the previous surface's close delay, are
+ * dropped, which only leaves that surface open while the tree is walked.
+ */
+const contextMenuTriggers = new Set<unknown>([headless.GhostContextMenuTrigger])
+const focusOpenedTriggers = new Set<unknown>([
+  headless.GhostHoverCardTrigger,
+  headless.GhostTooltipTrigger,
+])
+
+/** Root elements of every mounted instance of the given components. */
+function rootElementsOf(
+  vnode: VNode | null | undefined,
+  types: ReadonlySet<unknown>,
+  found: HTMLElement[] = [],
+): HTMLElement[] {
+  if (!vnode) return found
+  if (vnode.component) {
+    const { type, vnode: own } = vnode.component
+    if (types.has(type) && own.el instanceof HTMLElement) found.push(own.el)
+    return rootElementsOf(vnode.component.subTree, types, found)
+  }
+  if (vnode.suspense) {
+    return rootElementsOf(vnode.suspense.activeBranch, types, found)
+  }
+  if (Array.isArray(vnode.children)) {
+    for (const child of vnode.children.flat()) {
+      if (isVNode(child)) rootElementsOf(child, types, found)
+    }
+  }
+  return found
+}
+
+async function openContextAndFocusOverlays(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const trigger of rootElementsOf(root.subTree, contextMenuTriggers)) {
+    trigger.dispatchEvent(
+      new MouseEvent('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+        clientX: 12,
+        clientY: 34,
+      }),
+    )
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+  for (const trigger of rootElementsOf(root.subTree, focusOpenedTriggers)) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      trigger.focus()
+      vi.runOnlyPendingTimers()
+    } finally {
+      vi.useRealTimers()
+    }
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+}
+
+/*
  * Some parts render only after a native `invalid` event, such as
  * GhostDatePickerContent's error summary, which appears when a required input
  * fails validation while the dialog is open. After the expand pass, each form
@@ -363,6 +416,133 @@ async function requestFormValidation(
   for (const form of forms) form.checkValidity()
   await flushPromises()
   walk(root.subTree, example)
+}
+
+/*
+ * Toasts appear only when consumer code calls `toast()`, usually from a
+ * button the example renders, so no generic pass reaches them. After the
+ * other passes, the buttons named here are clicked once each, in order, so
+ * the default and slotted toast parts render. `toast/persist-error` publishes
+ * from inside its dialog, which the expand pass has opened by then, and is the
+ * only headless example whose toast has an action.
+ */
+const toastPublishers: Readonly<Record<string, readonly string[]>> = {
+  'toast/basic': ['Save draft'],
+  'toast/persist-error': ['Publish'],
+  'toast/queue-overflow': ['Finish five builds'],
+  'toast-provider/export-queue': ['Export report'],
+  'toast-viewport/inline-section': ['Invite member'],
+}
+
+async function publishExampleToasts(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const label of toastPublishers[example] ?? []) {
+    const button = [
+      ...document.body.querySelectorAll<HTMLButtonElement>('button'),
+    ].find((element) => element.textContent.trim() === label)
+    if (!button) throw new Error(`${example} has no "${label}" button`)
+    button.click()
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+}
+
+/*
+ * Some parts render only partway through a task the example offers, such as
+ * a board card's move status while its move request is outstanding, so no
+ * generic pass reaches them. After the other passes, the steps named here run
+ * once each, in order, and the tree is walked after every step. Each step
+ * acts through the rendered DOM, the way a user would.
+ */
+type ExampleStep = () => void | Promise<void>
+
+function find(selector: string): HTMLElement {
+  const element = document.body.querySelector<HTMLElement>(selector)
+  if (!element) throw new Error(`No element matches ${selector}`)
+  return element
+}
+
+function click(selector: string): ExampleStep {
+  return () => {
+    find(selector).click()
+  }
+}
+
+/** Opens a GhostSelect from its trigger and clicks the option with `value`. */
+function choose(triggerSelector: string, value: string): ExampleStep {
+  return async () => {
+    const trigger = find(triggerSelector)
+    trigger.click()
+    await flushPromises()
+    const listbox = document.getElementById(
+      trigger.getAttribute('aria-controls') ?? '',
+    )
+    const option = listbox?.querySelector<HTMLElement>(
+      `[role="option"][data-value="${value}"]`,
+    )
+    if (!option) throw new Error(`${triggerSelector} has no option ${value}`)
+    option.click()
+  }
+}
+
+/** Clicks the first match until none is left, as removing items does. */
+function clickUntilGone(selector: string): ExampleStep {
+  return async () => {
+    for (let step = 0; step < maxExpandClicks; step += 1) {
+      const element = document.body.querySelector<HTMLElement>(selector)
+      if (!element) return
+      element.click()
+      await flushPromises()
+    }
+    throw new Error(`${selector} is still rendered`)
+  }
+}
+
+const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
+  /*
+   * Ask to move Crash on save to Done, then close the dialog while the request
+   * is outstanding: the card shows its pending move status.
+   */
+  'board/move-to': [
+    click('[data-part="move-button"]'),
+    choose('[data-board-part="column-field"] [role="combobox"]', 'done'),
+    click('[data-board-part="move-confirm"]'),
+    click('[data-board-part="move-cancel"]'),
+  ],
+  /*
+   * Changing Plan from "is" to "is any of" keeps the single choice, which the
+   * list editor cannot show, so it is printed as value text. This example
+   * uses the built-in editors; a value editor rendered from a consumer's
+   * `#value` slot belongs to that consumer.
+   */
+  'query-builder/themed-saved-filters': [
+    choose(
+      '[data-part="rule"] [data-part="operator"] [role="combobox"]',
+      'isAnyOf',
+    ),
+  ],
+  /*
+   * Removing every condition leaves the root empty. A new condition with no
+   * field then fails Apply, which shows its issue.
+   */
+  'query-builder/text-filter': [
+    clickUntilGone('[data-part="remove"]'),
+    click('[data-part="add-rule"]'),
+    click('button[type="submit"]'),
+  ],
+}
+
+async function runExampleSteps(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const step of exampleSteps[example] ?? []) {
+    await step()
+    await flushPromises()
+    walk(root.subTree, example)
+  }
 }
 
 const stylingBlocks = readStylingBlocks()
@@ -434,7 +614,10 @@ describe('manifest styling hooks match rendered hooks', () => {
       await flushPromises()
       walk(root.subTree, id)
       await expandCollapsedControls(root, id)
+      await openContextAndFocusOverlays(root, id)
       await requestFormValidation(root, id)
+      await publishExampleToasts(root, id)
+      await runExampleSteps(root, id)
     } finally {
       wrapper.unmount()
       warn.mockRestore()

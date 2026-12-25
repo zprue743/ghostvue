@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The opt-in `@ghostvue/themes/layout` types (env.d.ts): `data-layout`,
-// `data-layout-gap` and `--ghost-layout-min` on plain elements and on
-// components, with unknown values rejected.
+// `data-layout-gap`, `data-layout-fit` and `--ghost-layout-min` on plain
+// elements and on components, with unknown values rejected.
 // Nothing here imports the entry: importing its types would load the
 // augmentation by itself, and the fixture must fail if env.d.ts does not.
 import { ref } from 'vue'
@@ -10,6 +10,7 @@ import { GhostButton, GhostCard } from '../src/components'
 
 const layout = ref<'grid' | 'stack'>('grid')
 const gap = ref<'sm' | 'lg'>('lg')
+const fit = ref(true)
 </script>
 
 <template>
@@ -25,7 +26,15 @@ const gap = ref<'sm' | 'lg'>('lg')
     <ul data-layout="grid" :style="{ '--ghost-layout-min': '8rem' }">
       <li>Item</li>
     </ul>
+    <ul data-layout="grid" data-layout-fit>
+      <li>Item</li>
+    </ul>
+    <ul data-layout="grid" :data-layout-fit="fit">
+      <li>Item</li>
+    </ul>
   </section>
+  <GhostCard data-layout="grid" data-layout-fit />
+  <GhostCard data-layout="grid" :data-layout-fit="fit" />
   <GhostCard data-layout="stack" data-layout-gap="sm" />
   <GhostButton data-layout="inline">Upgrade</GhostButton>
 
@@ -37,6 +46,10 @@ const gap = ref<'sm' | 'lg'>('lg')
   <GhostCard data-layout="narrow" />
   <!-- @vue-expect-error `xs` is not a data-layout-gap value. -->
   <GhostCard data-layout="grid" data-layout-gap="xs" />
+  <!-- @vue-expect-error `auto` is not a data-layout-fit value. -->
+  <ul data-layout="grid" data-layout-fit="auto" />
+  <!-- @vue-expect-error `auto` is not a data-layout-fit value. -->
+  <GhostCard data-layout="grid" data-layout-fit="auto" />
   <!-- @vue-expect-error The track minimum is a CSS length string. -->
   <ul data-layout="grid" :style="{ '--ghost-layout-min': 12 }" />
 </template>

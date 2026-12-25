@@ -612,7 +612,9 @@ jobs:
       PLAYWRIGHT_BLOB_REPORT: '1'
       # Unique blob name so `browser` can merge this with the Chromium shards.
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-cross.zip
-    timeout-minutes: 10
+    # Passing runs took 6.5 to 10 min in December 2026, and one was cancelled at
+    # 10 min with no failures, so match the Chromium shards' headroom.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

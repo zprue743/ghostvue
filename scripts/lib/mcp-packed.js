@@ -34,15 +34,16 @@ export const MCP_TOOL_NAMES = Object.freeze([
 ])
 
 /**
- * npm always packs these root files whatever `files` says, so they are the
- * only allowed entries outside `dist/`.
+ * The only entries allowed outside `dist/`: the root files npm packs whatever
+ * `files` says, and the changelog that `files` lists.
  */
-const alwaysPackedFile =
-  /^package\/(package\.json|README(\.md)?|LICEN[SC]E(\.md)?)$/i
+const allowedRootFile =
+  /^package\/(package\.json|README(\.md)?|LICEN[SC]E(\.md)?|CHANGELOG\.md)$/i
 
-/** Entries the server cannot start without. */
+/** Entries the server cannot start without, and the offline release notes. */
 const requiredEntries = [
   'package/package.json',
+  'package/CHANGELOG.md',
   'package/dist/bin.js',
   'package/dist/index.js',
   'package/dist/index.d.ts',
@@ -51,7 +52,7 @@ const requiredEntries = [
 
 /**
  * Check `tar -tzf` entries against plan §4: published contents are `dist/`
- * only (plus the files npm always includes).
+ * and the changelog only (plus the files npm always includes).
  *
  * @param {readonly string[]} entries Tarball paths, e.g. `package/dist/bin.js`.
  * @returns {string[]} Problems; empty when the contents are allowed.
@@ -61,7 +62,7 @@ export function publishedContentProblems(entries) {
   const problems = []
   const files = entries.filter((entry) => !entry.endsWith('/'))
   for (const entry of files) {
-    if (entry.startsWith('package/dist/') || alwaysPackedFile.test(entry)) {
+    if (entry.startsWith('package/dist/') || allowedRootFile.test(entry)) {
       continue
     }
     problems.push(`${entry} is outside dist/`)
