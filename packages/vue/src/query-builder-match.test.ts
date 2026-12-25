@@ -5,12 +5,14 @@ import { parseIsoDate } from './date-picker-value'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryExpression,
+  GhostQueryPeriod,
 } from './ghost-query-builder'
 import { isIsoCalendarDate, matchQueryExpression } from './query-builder-match'
 import {
   defineQueryFields,
   validateQueryExpression,
 } from './query-builder-model'
+import { resolveQueryPeriod } from './query-builder-period'
 
 /*
  * matchQueryExpression against the spec's worked examples and reference
@@ -551,6 +553,68 @@ describe('compareText', () => {
 
   it('does not trim by default', () => {
     expect(matchesValue(rule('assignee', 'equals', 'ana'), ' ana')).toBe(false)
+  })
+})
+
+describe('during', () => {
+  const dueFields = defineQueryFields([
+    { id: 'due', label: 'Due', type: 'date', operators: ['on', 'during'] },
+    { id: 'open', label: 'Open', type: 'boolean' },
+  ])
+  const dueIn = (period: string, not = false) => {
+    const result = validateQueryExpression(
+      {
+        version: 1,
+        root: {
+          kind: 'group',
+          id: 'g',
+          combinator: 'and',
+          not,
+          children: [rule('open', 'is', true), rule('due', 'during', period)],
+        },
+      },
+      dueFields,
+    )
+    if (result.status !== 'valid') throw new Error('expected a valid filter')
+    return result.expression
+  }
+  const resolvePeriod = (period: GhostQueryPeriod) =>
+    resolveQueryPeriod(period, { today: '2026-12-25' })
+
+  it('includes both ends of the period', () => {
+    const matches = (due: unknown) =>
+      matchQueryExpression(
+        dueIn('last7Days'),
+        { open: true, due },
+        { resolvePeriod },
+      )
+    expect(
+      ['2026-12-18', '2026-12-19', '2026-12-25', '2026-12-26'].map(matches),
+    ).toEqual([false, true, true, false])
+    // Missing and wrong-typed values match nothing.
+    expect(
+      [undefined, null, '', '2026-12-25T09:00', new Date()].map(matches),
+    ).toEqual([false, false, false, false, false])
+  })
+
+  it('gives other records when the app passes another day', () => {
+    const filter = dueIn('today')
+    const record = { open: true, due: '2026-12-26' }
+    const on = (today: string) =>
+      matchQueryExpression(filter, record, {
+        resolvePeriod: (period) => resolveQueryPeriod(period, { today }),
+      })
+    expect([on('2026-12-25'), on('2026-12-26')]).toEqual([false, true])
+  })
+
+  it('throws without resolvePeriod, also under NOT and for a missing value', () => {
+    for (const not of [false, true]) {
+      for (const due of ['2026-12-25', undefined]) {
+        expect(() =>
+          matchQueryExpression(dueIn('today', not), { open: true, due }),
+        ).toThrow(TypeError)
+      }
+    }
   })
 })
 

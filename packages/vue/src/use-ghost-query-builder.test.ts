@@ -1458,3 +1458,74 @@ describe('partialOptions', () => {
     })
   })
 })
+
+describe('during', () => {
+  const fields = defineQueryFields([
+    {
+      id: 'due',
+      label: 'Due',
+      type: 'date',
+      operators: ['on', 'between', 'during', 'isMissing'],
+    },
+    { id: 'created', label: 'Created', type: 'date', operators: ['during'] },
+    { id: 'title', label: 'Title', type: 'text' },
+  ])
+  const start = (operator: string, value?: string) => {
+    const builder = useGhostQueryBuilder({ fields, createId: idQueue('r1') })
+    builder.addRule('root')
+    builder.setField('r1', 'due')
+    builder.setOperator('r1', operator)
+    if (value !== undefined) builder.setValue('r1', value)
+    return builder
+  }
+  const first = (builder: ReturnType<typeof start>) =>
+    builder.draft.value.root.children[0]
+
+  it('applies, saves and restores the period id', () => {
+    const builder = start('during', 'thisWeek')
+    expect(builder.apply().ok).toBe(true)
+    const saved = JSON.stringify(builder.applied.value)
+    expect(saved).toContain('"operator":"during","value":"thisWeek"')
+    const other = useGhostQueryBuilder({ fields })
+    expect(other.restore(JSON.parse(saved), { apply: true })).toMatchObject({
+      ok: true,
+      applied: true,
+    })
+    expect(JSON.stringify(other.applied.value)).toBe(saved)
+  })
+
+  it('clears the value and pending text on a change to or from during', () => {
+    const toPeriod = start('on', '2026-12-25')
+    toPeriod.setPending('r1', 'Finish the date.')
+    toPeriod.setOperator('r1', 'during')
+    expect(first(toPeriod)).toEqual({
+      kind: 'rule',
+      id: 'r1',
+      field: 'due',
+      operator: 'during',
+    })
+    expect(toPeriod.issues.value.map(({ code }) => code)).toEqual([
+      'value-required',
+    ])
+
+    const toDate = start('during', 'today')
+    toDate.setPending('r1', 'Choose a period.')
+    toDate.setOperator('r1', 'between')
+    expect(first(toDate)).not.toHaveProperty('value')
+    expect(toDate.issues.value.map(({ code }) => code)).toEqual([
+      'value-required',
+    ])
+  })
+
+  it('keeps a period on another date field with during', () => {
+    const builder = start('during', 'today')
+    builder.setField('r1', 'created')
+    expect(first(builder)).toMatchObject({ field: 'created', value: 'today' })
+  })
+
+  it('does not carry a value that is no period into another field', () => {
+    const builder = start('during', '2026-12-25')
+    builder.setField('r1', 'created')
+    expect(first(builder)).not.toHaveProperty('value')
+  })
+})

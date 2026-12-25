@@ -347,3 +347,50 @@ if (looseApplied) {
     looseApplied.root.children.map((child) => child.id)[0] ?? ''
   markUsed(field)
 }
+
+// `during` exists only where a field lists it, and takes a period.
+const periodFields = defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    operators: ['on', 'during'],
+    periods: ['today', 'thisWeek'],
+  },
+  { id: 'created', label: 'Created', type: 'date' },
+])
+const dueThisWeek: GhostQueryRule<typeof periodFields> = {
+  kind: 'rule',
+  id: 'a',
+  field: 'due',
+  operator: 'during',
+  // A saved period that the field no longer offers stays valid.
+  value: 'lastYear',
+}
+const dueOnPeriod: GhostQueryRule<typeof periodFields> = {
+  kind: 'rule',
+  id: 'b',
+  field: 'due',
+  operator: 'during',
+  // @ts-expect-error a date is not a period
+  value: '2026-12-25',
+}
+// @ts-expect-error the field does not list `during`
+const createdDuring: GhostQueryRule<typeof periodFields> = {
+  kind: 'rule',
+  id: 'c',
+  field: 'created',
+  operator: 'during',
+  value: 'today',
+}
+markUsed(periodFields, dueThisWeek, dueOnPeriod, createdDuring)
+
+defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    // @ts-expect-error not a period
+    periods: ['someday'],
+  },
+])

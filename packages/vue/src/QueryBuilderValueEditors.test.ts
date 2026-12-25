@@ -708,6 +708,110 @@ describe('query builder value editors: date', () => {
   })
 })
 
+describe('query builder value editors: period', () => {
+  const dueFields = (extra: Partial<GhostQueryField> = {}) =>
+    [
+      {
+        id: 'due',
+        label: 'Due',
+        type: 'date',
+        operators: ['on', 'during'],
+        periods: ['today', 'last7Days', 'thisWeek'],
+        ...extra,
+      },
+    ] as unknown as readonly GhostQueryField[]
+
+  it('offers the listed periods in a labelled select that starts empty', async () => {
+    const { exposed } = mountBuilder({ fields: dueFields() })
+    const added = await addRule('due', 'during')
+    expect(trigger(added, 'operator').textContent.trim()).toBe('is within')
+    const value = trigger(added, 'value')
+    expect(value.getAttribute('aria-labelledby')).toBe(
+      within(added, '[data-part="value"] > [data-part="label"]').id,
+    )
+    expect(value.textContent.trim()).toBe('')
+    expect(exposed.apply().ok).toBe(false)
+    await settle()
+    expect(document.activeElement).toBe(value)
+    expect(value.getAttribute('aria-invalid')).toBe('true')
+
+    expect(optionTexts(await open(value))).toEqual([
+      'today',
+      'the last 7 days',
+      'this week',
+    ])
+    await close(value)
+    await choose(value, 'last7Days')
+    expect(draftValue(exposed)).toBe('last7Days')
+    expect(value.textContent.trim()).toBe('the last 7 days')
+    expect(
+      within(added, '[data-part="remove"]').getAttribute('aria-label'),
+    ).toBe('Remove condition 1: Due is within the last 7 days')
+    expect(exposed.apply().ok).toBe(true)
+  })
+
+  it('swaps the editor and clears the value when the operator changes', async () => {
+    const { exposed } = mountBuilder({ fields: dueFields() })
+    const added = await addRule('due', 'on')
+    await typeAndBlur(inputIn(added, '[data-part="value"] input'), '2026-13-45')
+    await choose(trigger(added, 'operator'), 'during')
+    expect(draftValue(exposed)).toBe('absent')
+    // The half-typed date went with its editor and blocks nothing.
+    await choose(trigger(added, 'value'), 'today')
+    expect(exposed.apply().ok).toBe(true)
+    await choose(trigger(added, 'operator'), 'on')
+    expect(draftValue(exposed)).toBe('absent')
+    expect(inputIn(added, '[data-part="value"] input').value).toBe('')
+  })
+
+  it('keeps a saved period that the field no longer offers until it changes', async () => {
+    const { exposed } = mountBuilder({
+      fields: dueFields(),
+      defaultExpression: expression(rule('r-1', 'due', 'during', 'lastYear')),
+    })
+    await settle()
+    const value = trigger(ruleNamed('Condition 1'), 'value')
+    expect(value.textContent.trim()).toBe('last year')
+    expect(exposed.issues).toEqual([])
+    expect(optionTexts(await open(value))).toEqual([
+      'last year',
+      'today',
+      'the last 7 days',
+      'this week',
+    ])
+    await close(value)
+    await choose(value, 'today')
+    expect(optionTexts(await open(value))).not.toContain('last year')
+  })
+
+  it('prints a restored value that is no period next to an empty select', async () => {
+    mountBuilder({
+      fields: dueFields(),
+      defaultExpression: expression(rule('r-1', 'due', 'during', 'someday')),
+    })
+    await settle()
+    const condition = ruleNamed('Condition 1')
+    const value = trigger(condition, 'value')
+    const stored = within(condition, '[data-part="value-text"]')
+    expect(value.textContent.trim()).toBe('')
+    expect(stored.textContent).toBe('someday')
+    expect(value.getAttribute('aria-describedby')).toContain(stored.id)
+  })
+
+  it('takes its texts from messages, and prints them when read-only', async () => {
+    mountBuilder({
+      fields: dueFields(),
+      readonly: true,
+      messages: {
+        value: (value: unknown) => `period:${String(value)}`,
+      },
+      defaultExpression: expression(rule('r-1', 'due', 'during', 'today')),
+    })
+    await settle()
+    expect(ruleNamed('Condition 1').textContent).toContain('period:today')
+  })
+})
+
 describe('query builder value editors: missing, empty, zero and false', () => {
   it('keeps every value distinct through Apply and a save/restore round trip', async () => {
     const saved = expression(
@@ -969,7 +1073,17 @@ describe('query builder value editors: SSR and hydration', () => {
       rule('r-4', 'dueDate', 'between', { start: '2026-12-01', end: null }),
       rule('r-5', 'dueDate', 'on', '2026-12-01'),
       rule('r-6', 'estimate', 'equals', 0),
+      rule('r-7', 'replyDue', 'during', 'thisWeek'),
     )
+    const fields = defineQueryFields([
+      ...FIELDS,
+      {
+        id: 'replyDue',
+        label: 'Reply due',
+        type: 'date',
+        operators: ['during'],
+      },
+    ])
     const Page = defineComponent({
       setup() {
         return () =>
@@ -978,7 +1092,7 @@ describe('query builder value editors: SSR and hydration', () => {
             ...['one', 'two'].map((key) =>
               h(GhostQueryBuilder, {
                 key,
-                fields: FIELDS,
+                fields,
                 defaultExpression: saved,
                 'aria-labelledby': 'filter-heading',
                 onApply: () => {
@@ -993,6 +1107,7 @@ describe('query builder value editors: SSR and hydration', () => {
     document.body.append(host)
     host.innerHTML = await renderToString(createSSRApp(Page))
     expect(host.innerHTML).toContain('is no longer an option.')
+    expect(host.innerHTML).toContain('Reply due is within this week')
     const client = createSSRApp(Page)
     const warnings: string[] = []
     client.config.warnHandler = (message) => {

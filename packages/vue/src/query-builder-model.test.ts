@@ -860,3 +860,117 @@ describe('partialOptions', () => {
     expect(codes(person('is', 7))).toEqual(['value-invalid'])
   })
 })
+
+describe('during and periods', () => {
+  const dates = (extra: Record<string, unknown> = {}) =>
+    [
+      {
+        id: 'due',
+        label: 'Due',
+        type: 'date',
+        min: '2030-01-01',
+        operators: ['on', 'during'],
+        ...extra,
+      },
+    ] as unknown as readonly GhostQueryField[]
+  const due = (operator: string, ...value: [unknown?]) =>
+    expression(rule('r', 'due', operator, ...value))
+  const codes = (input: unknown, schema = dates()) =>
+    issuesOf(input, schema).map(({ code }) => code)
+
+  it('exists only on a field that lists it', () => {
+    expect(codes(due('during', 'today'))).toEqual([])
+    expect(
+      codes(due('during', 'today'), dates({ operators: undefined })),
+    ).toEqual(['operator-incompatible'])
+    const text = [
+      {
+        id: 'due',
+        label: 'Due',
+        type: 'text',
+        operators: ['equals', 'during'],
+      },
+    ] as unknown as readonly GhostQueryField[]
+    expect(analyzeQueryFields(text).byId.get('due')?.operators).toEqual([
+      'equals',
+    ])
+  })
+
+  it('keeps the period id, whatever the min and max of the field', () => {
+    const input = due('during', 'lastWeek')
+    const result = validateQueryExpression(input, dates())
+    expect(result.status === 'valid' && result.expression).toEqual(input)
+  })
+
+  it('requires a known period, and keeps periods and dates apart', () => {
+    expect(codes(due('during'))).toEqual(['value-required'])
+    for (const value of [
+      'lastFortnight',
+      'toString',
+      '',
+      '2030-01-01',
+      ['today'],
+      { start: '2030-01-01', end: '2030-01-02' },
+    ]) {
+      expect(codes(due('during', value))).toEqual(['value-invalid'])
+    }
+    expect(codes(due('on', 'today'))).toEqual(['value-invalid'])
+  })
+
+  it('still accepts a known period that the field does not offer', () => {
+    expect(
+      codes(due('during', 'lastYear'), dates({ periods: ['today'] })),
+    ).toEqual([])
+  })
+
+  it('offers every period in order, or the listed ones', () => {
+    const periods = (extra?: Record<string, unknown>) =>
+      analyzeQueryFields(dates(extra)).byId.get('due')?.periods
+    expect(periods()).toEqual([
+      'today',
+      'yesterday',
+      'tomorrow',
+      'last7Days',
+      'last30Days',
+      'next7Days',
+      'next30Days',
+      'lastWeek',
+      'thisWeek',
+      'nextWeek',
+      'lastMonth',
+      'thisMonth',
+      'nextMonth',
+      'lastQuarter',
+      'thisQuarter',
+      'lastYear',
+      'thisYear',
+    ])
+    expect(periods({ periods: ['thisMonth', 'today'] })).toEqual([
+      'thisMonth',
+      'today',
+    ])
+  })
+
+  it('drops unknown and repeated periods with a warning', () => {
+    const schema = analyzeQueryFields(
+      dates({ periods: ['today', 'someday', 'today', 7] }),
+    )
+    expect(schema.byId.get('due')).toMatchObject({
+      status: 'usable',
+      periods: ['today'],
+    })
+    expect(schema.warnings.map(({ problem }) => problem)).toEqual([
+      'period "someday" is unknown or repeated',
+      'period "today" is unknown or repeated',
+      'period 7 is unknown or repeated',
+    ])
+  })
+
+  it('makes a field without a valid period misconfigured', () => {
+    for (const periods of [[], ['someday'], 'today']) {
+      expect(codes(due('during', 'today'), dates({ periods }))).toEqual([
+        'field-misconfigured',
+      ])
+    }
+  })
+})

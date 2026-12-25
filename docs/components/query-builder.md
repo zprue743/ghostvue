@@ -72,6 +72,7 @@ empty text", "is not empty text") show no Value control.
 | `choice`   | is any of, is none of                                           | GhostSelect with `multiple`                                                        |
 | `boolean`  | is                                                              | [GhostRadioGroup](/components/radio-group) with Yes and No                         |
 | `date`     | is on, is before, is after                                      | [GhostDatePicker](/components/date-picker) bounded by the field's `min`/`max`      |
+| `date`     | is within, when the field [lists it](#periods)                  | GhostSelect with the field's periods                                               |
 | `date`     | is between                                                      | Two date pickers labelled From and To                                              |
 | `text`     | equals, does not equal, contains, does not contain, starts with | [GhostInput](/components/input)                                                    |
 | `number`   | comparisons                                                     | [GhostNumberInput](/components/number-input) with the field's `min`, `max`, `step` |
@@ -99,7 +100,8 @@ empty text", "is not empty text") show no Value control.
   [Load choices as people search](#loaded-choices).
 - **Operator changes** keep the editor and its value. A value that does not
   fit the new operator (one date after switching to "is between") is kept and
-  reported on Apply until the user replaces it.
+  reported on Apply until the user replaces it. A change to or from "is within"
+  clears it, because a date is not a [period](#periods).
 - **Values the editor cannot show**, such as a restored date that is not a
   real date or text saved on a number field, are kept and printed next to
   the editor (the `value-text` part, which also describes the control) with
@@ -110,6 +112,81 @@ empty text", "is not empty text") show no Value control.
 
 The Yes and No labels come from the `messages.value` formatter, and the From
 and To labels from `messages.rangeStart` and `messages.rangeEnd`.
+
+### Relative dates {#periods}
+
+A filter such as "due this week" should mean this week whenever someone opens
+it. Add `during` to the `operators` of a date field. It reads "is within", and
+its value is a period instead of a date:
+
+```ts
+const fields = defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    operators: ['during', 'on', 'between', 'isMissing'],
+    periods: ['today', 'thisWeek', 'nextWeek', 'thisMonth'],
+  },
+])
+```
+
+A field has `during` only when its `operators` list names it, so existing
+schemas do not change. `periods` picks and orders the choices; without it the
+select offers all of them. The field's `min` and `max` do not limit periods.
+
+The expression stores the period's name, for example
+`{ operator: 'during', value: 'thisWeek' }`. Whoever runs the filter turns it
+into dates with `resolveQueryPeriod`:
+
+```ts
+const today = '2026-12-25' // the current date in the user's time zone
+const resolvePeriod = (period: GhostQueryPeriod) =>
+  resolveQueryPeriod(period, { today })
+
+const visible = issues.filter((issue) =>
+  matchQueryExpression(applied, issue, { resolvePeriod }),
+)
+```
+
+- **You decide what today is.** It depends on a time zone that the builder and
+  your server cannot guess. Use one value for the whole run, so that every
+  record is compared with the same day.
+- **The filter does not run again by itself.** When the day changes, run it
+  again with the new date.
+- **Weeks start on Monday.** Pass `weekStartsOn`, from `0` (Sunday) to `6`, to
+  change that. It is not read from a locale, so a browser and a server agree.
+- **Records with a time.** Turn them into a calendar date in `getValue`, in the
+  same time zone as `today`.
+- **"Overdue" is not a period**, because it has no first day. Offer it as a
+  yes/no field that you compute in `getValue`.
+
+These are the dates for Friday 2026-12-25, both ends included:
+
+| Period        | Text             | First day  | Last day   |
+| ------------- | ---------------- | ---------- | ---------- |
+| `today`       | today            | 2026-12-25 | 2026-12-25 |
+| `yesterday`   | yesterday        | 2026-12-24 | 2026-12-24 |
+| `tomorrow`    | tomorrow         | 2026-12-26 | 2026-12-26 |
+| `last7Days`   | the last 7 days  | 2026-12-19 | 2026-12-25 |
+| `last30Days`  | the last 30 days | 2026-11-26 | 2026-12-25 |
+| `next7Days`   | the next 7 days  | 2026-12-25 | 2026-12-31 |
+| `next30Days`  | the next 30 days | 2026-12-25 | 2027-01-23 |
+| `lastWeek`    | last week        | 2026-12-14 | 2026-12-20 |
+| `thisWeek`    | this week        | 2026-12-21 | 2026-12-27 |
+| `nextWeek`    | next week        | 2026-12-28 | 2027-01-03 |
+| `lastMonth`   | last month       | 2026-11-01 | 2026-11-30 |
+| `thisMonth`   | this month       | 2026-12-01 | 2026-12-31 |
+| `nextMonth`   | next month       | 2027-01-01 | 2027-01-31 |
+| `lastQuarter` | last quarter     | 2026-07-01 | 2026-09-30 |
+| `thisQuarter` | this quarter     | 2026-10-01 | 2026-12-31 |
+| `lastYear`    | last year        | 2025-01-01 | 2025-12-31 |
+| `thisYear`    | this year        | 2026-01-01 | 2026-12-31 |
+
+`resolveQueryPeriod` throws a `RangeError` for an unknown period, a `today` that
+is not a `YYYY-MM-DD` calendar date, or a `weekStartsOn` outside `0` to `6`. To
+translate the texts, handle the period names in
+[`messages.value`](#messages). It receives them for date fields.
 
 ## Draft versus applied {#draft-applied}
 
@@ -135,8 +212,9 @@ the schema changed under it.
 <GhostExample id="query-builder/themed-saved-filters" />
 
 Pick a saved filter and press **Open filter**: the example calls
-`restore(saved, { apply: true })` and the ticket list updates. Open "Q3
-critical queue" to see a filter that needs [repair](#repair).
+`restore(saved, { apply: true })` and the ticket list updates. "Reply due this
+week" is saved with a [period](#periods) instead of dates. Open "Q3 critical
+queue" to see a filter that needs [repair](#repair).
 
 Save is a separate action from Apply. Store the `applied` expression, never
 the draft, so a saved filter always passed validation and matches the
@@ -229,7 +307,7 @@ It follows these rules:
 - Text compares case-insensitively by default (`toLowerCase()` on both
   sides, no trimming).
 
-Two options adapt it to your data:
+Three options adapt it to your data:
 
 - `getValue(record, fieldId)` reads a field's value. By default the matcher
   reads the record's own property named by the field id, so a field called
@@ -239,6 +317,11 @@ Two options adapt it to your data:
   and `startsWith` on two present strings, for example for a
   locale-aware or case-sensitive comparison. "Does not equal" and "does not
   contain" are always its complement, so they stay consistent.
+- `resolvePeriod(period)` returns the first and last date of a
+  [relative date](#periods). It is required when the expression has a `during`
+  rule: the matcher throws a `TypeError` when it reaches one without it.
+  Matching nothing would hide the mistake, and turn into every record under
+  NOT.
 
 ```ts
 // Records keep their values in a Map, and text compares exactly after
@@ -304,6 +387,19 @@ bare `status <> $1` inside a negated group would drop rows with a missing
 status. Wrapping each rule in `COALESCE(…, FALSE)` keeps both rules above: a
 comparison never matches a missing value, and NOT on a group is the exact
 complement.
+
+Translate a [`during`](#periods) rule like "is between". Resolve its period on
+the server, with the user's date and not the server's:
+
+```ts
+const { start, end } = resolveQueryPeriod(rule.value, { today })
+// Bind both: COALESCE(due BETWEEN $1 AND $2, FALSE)
+params.push(start, end)
+```
+
+A helper typed for any schema, with `GhostQueryExpression`, knows only the
+default operators. TypeScript rejects an expression that can hold `during` until
+the helper takes `GhostQueryExpression<typeof fields>`.
 
 Translate every operator explicitly and reject unknown ones. Validate the
 input on the server with `validateQueryExpression(input, fields)` before

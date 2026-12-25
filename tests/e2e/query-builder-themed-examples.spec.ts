@@ -308,6 +308,73 @@ test.describe('Themed saved filters example @component:GhostQueryBuilder', () =>
     ).toHaveText('Waiting (hours)')
   })
 
+  test('a saved period applies, changes and stays apart from dates @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    const root = page.getByRole('group', { name: 'Support queue' })
+    await openSaved(page, 'Reply due this week')
+    await expect(ticketKeys(page)).toHaveText(['SUP-411', 'SUP-412'])
+    const rule = rootRules(root).first()
+    const operator = rule.getByRole('combobox', { name: 'Operator' })
+    const period = rule.getByRole('combobox', { name: 'Value' })
+    await expect(operator).toHaveText('is within')
+    await expect(period).toHaveText('this week')
+
+    // One option down is next week. The results wait for Apply.
+    await press(period, 'ArrowDown')
+    await expect(page.getByRole('option')).toHaveText([
+      'today',
+      'tomorrow',
+      'this week',
+      'next week',
+    ])
+    await expect(page.getByRole('option', { name: 'this week' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(period).toBeFocused()
+    await expect(period).toHaveText('next week')
+    await expect(
+      rule.getByRole('button', {
+        name: 'Remove condition 1: Reply due is within next week',
+      }),
+    ).toBeVisible()
+    await expect(ticketKeys(page)).toHaveText(['SUP-411', 'SUP-412'])
+    const apply = root.getByRole('button', { name: 'Apply filter' })
+    await press(apply, 'Enter')
+    await expect(ticketKeys(page)).toHaveText(['SUP-410'])
+
+    // A period is no date: "is on" starts empty and blocks Apply.
+    await press(operator, 'ArrowDown')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(operator).toHaveText('is on')
+    await press(apply, 'Enter')
+    const date = rule.getByRole('textbox', { name: 'Value' })
+    await expect(date).toBeFocused()
+    await expect(date).toHaveValue('')
+    await expect(date).toHaveAttribute('aria-invalid', 'true')
+    await expect(ticketKeys(page)).toHaveText(['SUP-410'])
+  })
+
+  test('has no axe violations with the period list open', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, EXAMPLE_ID)
+    await openSaved(page, 'Reply due this week')
+    const root = page.getByRole('group', { name: 'Support queue' })
+    await press(
+      rootRules(root).first().getByRole('combobox', { name: 'Value' }),
+      'ArrowDown',
+    )
+    await expect(page.getByRole('option', { name: 'this week' })).toBeVisible()
+    await expectNoAxeViolations(page, {
+      include: ['.qb-saved', '[role="listbox"]'],
+    })
+  })
+
   test('blocks Apply for a retired field until the condition is removed', async ({
     page,
     playgroundUrl,
