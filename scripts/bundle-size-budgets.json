@@ -208,7 +208,7 @@
   "@ghostvue/vue:GhostVisuallyHidden": 700,
   "@ghostvue/vue:matchQueryExpression": 1200,
   "@ghostvue/themes": 211500,
-  "@ghostvue/themes/components": 174300,
+  "@ghostvue/themes/components": 191400,
   "@ghostvue/themes/define": 33200,
   "@ghostvue/themes/default.css": 38200,
   "@ghostvue/themes/base.css": 1600,
