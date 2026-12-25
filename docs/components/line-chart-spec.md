@@ -71,7 +71,7 @@ unresolvedQuestions: []
 > [0.9.0 additions](#line-chart-additions).
 
 > **Amendment (approved 2026-12-25, not implemented):** an opt-in stylesheet,
-> `@ghostvue/themes/recipes/line-chart.css`, makes a chart match its theme without
+> `recipes/line-chart.css`, makes a chart match its theme without
 > copied example CSS. See the
 > [themed recipe amendment](#line-chart-themed-recipe-amendment).
 
@@ -1576,8 +1576,8 @@ Without it an app copies about 200 lines of CSS from an example to make a chart 
 its theme. The [decision of 2026-12-16](#line-chart-themed-recipe-decision) held a
 stylesheet back until the themes had series colors. They have them since 2026-12-23.
 
-- **Files.** `@ghostvue/themes/recipes/line-chart.css` and
-  `@ghostvue/themes/recipes/bar-chart.css`. They are opt-in like the
+- **Files.** `recipes/line-chart.css` and `recipes/bar-chart.css`, which will ship in
+  `@ghostvue/themes`. They are opt-in like the
   [Gantt](/specs/gantt#gantt-themed-recipe-amendment) and
   [board](/specs/board#board-themed-recipe-amendment) recipes: not in `default.css`
   and not in the all-in import. Nothing changes for an app until it imports one.
