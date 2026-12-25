@@ -237,6 +237,8 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST155'
       // Reserved range GHOST160–GHOST160: Shared hover triggers
       | 'GHOST160'
+      // Reserved range GHOST161–GHOST161: GhostButton
+      | 'GHOST161'
     >()
   })
 

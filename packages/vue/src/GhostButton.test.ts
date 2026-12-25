@@ -1,9 +1,18 @@
-import { mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createSSRApp, defineComponent, h, nextTick, onMounted, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { describe, expect, it, vi } from 'vitest'
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest'
 
 import GhostButton from './GhostButton.vue'
+import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import type { GhostButtonExposed } from './ghost-button'
 
 describe('GhostButton', () => {
@@ -175,5 +184,181 @@ describe('GhostButton', () => {
     expect(html).toContain('type="submit"')
     expect(html).toContain('disabled')
     expect(html).not.toContain('aria-busy')
+  })
+})
+
+describe('GhostButton accessible name warning', () => {
+  const icon = () => h('svg', { 'aria-hidden': 'true' }, [h('path')])
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    warn.mockRestore()
+    document.body.innerHTML = ''
+  })
+
+  function nameWarnings(): string[] {
+    return warn.mock.calls
+      .map((args) => String(args[0]))
+      .filter((message) => message.includes('GHOST161'))
+  }
+
+  async function mountButton(
+    attrs: Record<string, unknown>,
+    content?: () => unknown,
+  ) {
+    mount(() => h(GhostButton, attrs, content && { default: content }), {
+      attachTo: document.body,
+    })
+    await flushPromises()
+  }
+
+  it('warns once, with the fix and the markup, for a nameless icon button', async () => {
+    const loading = ref(false)
+    mount(
+      () =>
+        h(GhostButton, { class: 'row-delete', loading: loading.value }, icon),
+      { attachTo: document.body },
+    )
+    await flushPromises()
+
+    expect(nameWarnings()).toHaveLength(1)
+    expect(nameWarnings()[0]).toContain('aria-label')
+    expect(nameWarnings()[0]).toContain('GhostVisuallyHidden')
+    expect(nameWarnings()[0]).toContain('row-delete')
+
+    loading.value = true
+    await flushPromises()
+    expect(nameWarnings()).toHaveLength(1)
+  })
+
+  it('shortens long markup in the message', async () => {
+    await mountButton({ 'data-long': 'x'.repeat(5000) }, icon)
+
+    expect(nameWarnings()).toHaveLength(1)
+    expect(nameWarnings()[0]?.length).toBeLessThan(800)
+  })
+
+  it.each<[string, Record<string, unknown>, (() => unknown)?]>([
+    ['no content', {}],
+    ['a blank aria-label', { 'aria-label': ' ' }, icon],
+    ['aria-hidden text', {}, () => h('span', { 'aria-hidden': 'true' }, 'x')],
+    ['hidden text', {}, () => h('span', { hidden: true }, 'Save')],
+    ['an image without alt text', {}, () => h('img', { alt: '' })],
+    ['alt on the button', { alt: 'Close' }, icon],
+    ['alt on an SVG', {}, () => h('svg', { alt: 'Close' })],
+    [
+      'SVG metadata',
+      {},
+      () => h('svg', [h('desc', 'Made in an editor'), h('style', '.a{}')]),
+    ],
+  ])('warns for %s', async (_case, attrs, content) => {
+    await mountButton(attrs, content)
+
+    expect(nameWarnings()).toHaveLength(1)
+  })
+
+  it.each<[string, Record<string, unknown>, (() => unknown)?]>([
+    ['text', {}, () => 'Save'],
+    ['nested text', {}, () => [icon(), h('span', 'Save')]],
+    ['aria-label', { 'aria-label': 'Close' }, icon],
+    ['aria-labelledby', { 'aria-labelledby': 'heading' }, icon],
+    ['title', { title: 'Close' }, icon],
+    [
+      'GhostVisuallyHidden text',
+      {},
+      () => [icon(), h(GhostVisuallyHidden, () => 'Close')],
+    ],
+    ['an image with alt text', {}, () => h('img', { alt: 'Close' })],
+    ['a labelled icon', {}, () => h('svg', { 'aria-label': 'Close' })],
+    ['an SVG title', {}, () => h('svg', [h('title', 'Close')])],
+    // Assistive technology never reaches these, so they need no name.
+    ['a hidden button', { 'aria-hidden': 'true' }, icon],
+  ])('stays silent for %s', async (_case, attrs, content) => {
+    await mountButton(attrs, content)
+
+    expect(nameWarnings()).toEqual([])
+  })
+
+  it('accepts a name from a wrapping or associated label', async () => {
+    mount(
+      () => [
+        h('label', ['Theme', h(GhostButton, icon)]),
+        h('label', { for: 'density' }, 'Density'),
+        h(GhostButton, { id: 'density' }, icon),
+      ],
+      { attachTo: document.body },
+    )
+    await flushPromises()
+    expect(nameWarnings()).toEqual([])
+
+    mount(() => h('label', [h(GhostButton, icon)]), {
+      attachTo: document.body,
+    })
+    await flushPromises()
+    expect(nameWarnings()).toHaveLength(1)
+  })
+
+  it('accepts text from an icon element with an open shadow root', async () => {
+    await mountButton({}, () =>
+      h('x-icon', {
+        onVnodeBeforeMount: (vnode: { el: unknown }) => {
+          const root = (vnode.el as HTMLElement).attachShadow({ mode: 'open' })
+          root.innerHTML = '<span>Close</span>'
+        },
+      }),
+    )
+
+    expect(nameWarnings()).toEqual([])
+  })
+
+  it('waits for a name that a parent adds when it mounts', async () => {
+    const Parent = defineComponent(() => {
+      const label = ref<string>()
+      onMounted(() => {
+        label.value = 'Use dark mode'
+      })
+      return () => h(GhostButton, { 'aria-label': label.value }, icon)
+    })
+    mount(Parent, { attachTo: document.body })
+    await flushPromises()
+
+    expect(nameWarnings()).toEqual([])
+  })
+
+  it('skips a button that is gone before the check', async () => {
+    const wrapper = mount(() => h(GhostButton, icon), {
+      attachTo: document.body,
+    })
+    wrapper.unmount()
+    await flushPromises()
+
+    expect(nameWarnings()).toEqual([])
+  })
+
+  it('logs nothing on the server and warns once after hydration', async () => {
+    const App = defineComponent(() => () => h(GhostButton, icon))
+    const html = await renderToString(createSSRApp(App))
+    await nextTick()
+    expect(warn).not.toHaveBeenCalled()
+
+    document.body.innerHTML = `<div id="app">${html}</div>`
+    const app = createSSRApp(App)
+    app.mount('#app')
+    await flushPromises()
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(nameWarnings()).toHaveLength(1)
+    app.unmount()
+  })
+
+  it('stays silent in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    await mountButton({}, icon)
+
+    expect(nameWarnings()).toEqual([])
   })
 })

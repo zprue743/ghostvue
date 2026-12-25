@@ -459,6 +459,37 @@ test.describe('Scheduler recipe @component:GhostScheduler', () => {
     await expect(dialog).toHaveCount(0)
   })
 
+  test('the calendar opens above the Reschedule dialog', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const root = await openRecipe(page, playgroundUrl)
+    await row(root, 'review').focus()
+    await page.keyboard.press('Enter')
+    const dialog = editor(page)
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Choose date' }).click()
+    const calendar = page.locator('[role="dialog"][data-ghost-date-picker]')
+    await expect(calendar).toBeVisible()
+    // The open calendar makes the editor inert, and hit testing skips inert
+    // content, so a click lands even on a calendar painted behind the editor.
+    // Both are body children, so z-index and then document order decide.
+    const painted = await calendar.evaluate((element) => {
+      const under = document.querySelector('[data-scheduler-part="editor"]')
+      if (!under) throw new Error('The editor is not rendered')
+      return {
+        siblings: element.parentElement === under.parentElement,
+        sameLayer:
+          getComputedStyle(element).zIndex === getComputedStyle(under).zIndex,
+        after: Boolean(
+          under.compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      }
+    })
+    expect(painted).toEqual({ siblings: true, sameLayer: true, after: true })
+  })
+
   test('RTL keeps the hour gutter at the inline start (the right edge)', async ({
     page,
     playgroundUrl,

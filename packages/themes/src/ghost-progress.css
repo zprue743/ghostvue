@@ -13,6 +13,7 @@
     --_ghost-progress-track: var(--ghost-border-default);
     --_ghost-progress-fill: var(--ghost-action-primary-bg);
     --_ghost-progress-size: var(--ghost-track-thickness-md);
+    --_ghost-progress-band: var(--ghost-text-default);
 
     background-color: var(--_ghost-progress-track);
     block-size: var(--_ghost-progress-size);
@@ -115,6 +116,62 @@
     --_ghost-progress-sweep-direction: -1;
   }
 
+  /*
+   * `active`: a band crosses the fill while the value stands still. The wrapper
+   * drops the hook at completion; `:not([data-state])` covers headless bars that
+   * set it themselves. Clipping here keeps the band inside the fill.
+   */
+  :where(
+    .ghost-theme
+      .ghost-progress[data-active]:not([data-state])
+      > [data-part='indicator'],
+    .ghost-themed-scope
+      .ghost-progress[data-active]:not([data-state])
+      > [data-part='indicator']
+  ) {
+    overflow: hidden;
+  }
+
+  /*
+   * Text color moves every fill away from the track, but cannot show on a fill
+   * that is already text-colored (Mono accent), so the core is half track. At
+   * half opacity each tone shows the band in every flagship, and no point of it
+   * is under 3:1 against the track unless the resting fill already is.
+   */
+  :where(
+    .ghost-theme
+      .ghost-progress[data-active]:not([data-state])
+      > [data-part='indicator'],
+    .ghost-themed-scope
+      .ghost-progress[data-active]:not([data-state])
+      > [data-part='indicator']
+  )::after {
+    /* Two spinner turns: slower than the unknown-value sweep, still in step. */
+    animation: ghost-progress-active
+      calc(2 * var(--ghost-action-spinner-duration))
+      var(--ghost-motion-easing-standard) infinite;
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--_ghost-progress-band),
+      color-mix(
+        in srgb,
+        var(--_ghost-progress-band),
+        var(--_ghost-progress-track)
+      ),
+      var(--_ghost-progress-band),
+      transparent
+    );
+    block-size: 100%;
+    content: '';
+    display: block;
+    opacity: 0.5;
+    /* Rests outside the fill, so a stopped animation leaves a plain bar. */
+    transform: translateX(
+      calc(var(--_ghost-progress-sweep-direction, 1) * -100%)
+    );
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :where(
       .ghost-theme
@@ -129,12 +186,36 @@
       inline-size: 100%;
       transform: none;
     }
+
+    :where(
+      .ghost-theme
+        .ghost-progress[data-active]:not([data-state])
+        > [data-part='indicator'],
+      .ghost-themed-scope
+        .ghost-progress[data-active]:not([data-state])
+        > [data-part='indicator']
+    )::after {
+      animation: ghost-progress-active-pulse
+        var(--ghost-action-spinner-duration) var(--ghost-motion-easing-standard)
+        infinite;
+      opacity: 0;
+      transform: none;
+    }
   }
 
   @media (forced-colors: active) {
     :where(.ghost-theme .ghost-progress, .ghost-themed-scope .ghost-progress) {
       --_ghost-progress-track: Canvas;
       --_ghost-progress-fill: Highlight;
+      --_ghost-progress-band: CanvasText;
+    }
+
+    /* Forced colors drop gradients; the band is already system colors here. */
+    :where(
+      .ghost-theme .ghost-progress[data-active] > [data-part='indicator'],
+      .ghost-themed-scope .ghost-progress[data-active] > [data-part='indicator']
+    )::after {
+      forced-color-adjust: none;
     }
   }
 
@@ -150,6 +231,20 @@
       transform: translateX(
         calc(var(--_ghost-progress-sweep-direction, 1) * 350%)
       );
+    }
+  }
+
+  @keyframes ghost-progress-active {
+    100% {
+      transform: translateX(
+        calc(var(--_ghost-progress-sweep-direction, 1) * 100%)
+      );
+    }
+  }
+
+  @keyframes ghost-progress-active-pulse {
+    50% {
+      opacity: 0.5;
     }
   }
 

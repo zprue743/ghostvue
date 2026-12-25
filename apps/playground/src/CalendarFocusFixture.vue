@@ -20,6 +20,11 @@ import {
 const today = new CalendarDate(2024, 8, 20)
 const selected = new CalendarDate(2024, 1, 31)
 const month = shallowRef(new CalendarDate(2024, 1, 1))
+/** First and last dates the calendar supports, each in its own calendar. */
+const limits = [
+  { name: 'First supported date', date: new CalendarDate(1, 1, 1) },
+  { name: 'Last supported date', date: new CalendarDate(9999, 12, 31) },
+]
 </script>
 
 <template>
@@ -41,6 +46,16 @@ const month = shallowRef(new CalendarDate(2024, 1, 1))
       <button type="button" @click="month = new CalendarDate(2024, 6, 1)">
         Show June
       </button>
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </section>
+  <section v-for="limit in limits" :key="limit.name" :aria-label="limit.name">
+    <GhostCalendar :default-value="limit.date">
+      <GhostCalendarHeader :aria-label="`${limit.name} navigation`">
+        <GhostCalendarPrevButton />
+        <GhostCalendarHeading />
+        <GhostCalendarNextButton />
+      </GhostCalendarHeader>
       <GhostCalendarGrid />
     </GhostCalendar>
   </section>
