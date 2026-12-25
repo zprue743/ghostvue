@@ -35,8 +35,20 @@
     text-align: center;
   }
 
-  /* Too narrow for both selects: the year and the next button go below. */
-  :where(.ghost-calendar-header):has(> .ghost-calendar-year-select) {
+  /*
+   * Too narrow for one row: the previous button stays with the first select
+   * and the next button with the second. The last select reserves the room of
+   * the button after it, so the two wrap together.
+   */
+  :where(
+    .ghost-theme .ghost-calendar-header,
+    .ghost-themed-scope .ghost-calendar-header,
+    .ghost-calendar-header[data-themed]
+  ):has(> :is(.ghost-calendar-month-select, .ghost-calendar-year-select)) {
+    --_ghost-calendar-next-room: calc(
+      var(--ghost-control-size-sm-min) + var(--ghost-space-gap-xs)
+    );
+
     flex-wrap: wrap;
   }
 
@@ -63,6 +75,17 @@
     min-block-size: var(--ghost-control-size-sm-min);
     min-inline-size: 0;
     padding-inline: var(--ghost-space-gap-xs);
+  }
+
+  :where(.ghost-calendar-month-select, .ghost-calendar-year-select):has(
+    + .ghost-calendar-next
+  ) {
+    margin-inline-end: var(--_ghost-calendar-next-room, 0);
+  }
+
+  :where(.ghost-calendar-month-select, .ghost-calendar-year-select)
+    + :where(.ghost-calendar-next) {
+    margin-inline-start: calc(-1 * var(--_ghost-calendar-next-room, 0px));
   }
 
   /* Compact icon buttons; the accessible name stays on `aria-label`. */
