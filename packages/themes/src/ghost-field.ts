@@ -1,4 +1,4 @@
-import { defineComponent, ref } from 'vue'
+import { defineComponent, ref, type PropType } from 'vue'
 
 import {
   GhostField as GhostUnstyledField,
@@ -10,11 +10,11 @@ const GhostFieldComponent = defineComponent({
   inheritAttrs: false,
   props: {
     id: {
-      type: String,
+      type: String as PropType<string | undefined>,
       default: undefined,
     },
     name: {
-      type: String,
+      type: String as PropType<string | undefined>,
       default: undefined,
     },
     disabled: {
@@ -22,7 +22,7 @@ const GhostFieldComponent = defineComponent({
       default: false,
     },
     invalid: {
-      type: Boolean,
+      type: Boolean as PropType<boolean | undefined>,
       default: undefined,
     },
     required: {

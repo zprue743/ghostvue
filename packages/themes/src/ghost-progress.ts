@@ -25,12 +25,15 @@ const GhostProgressComponent = defineComponent({
   inheritAttrs: false,
   props: {
     value: {
-      type: Number as PropType<number | null>,
+      type: Number as PropType<number | null | undefined>,
       default: undefined,
     },
     max: { type: Number, default: 100 },
-    label: { type: String, default: undefined },
-    valueText: { type: String, default: undefined },
+    label: { type: String as PropType<string | undefined>, default: undefined },
+    valueText: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     tone: { type: String as PropType<GhostProgressTone>, default: 'accent' },
     size: { type: String as PropType<GhostProgressSize>, default: 'md' },
     /**
