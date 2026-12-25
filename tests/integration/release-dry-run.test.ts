@@ -1,6 +1,6 @@
 /** @vitest-environment node */
 
-import { spawnSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
@@ -80,7 +80,7 @@ beforeEach(async () => {
       },
       type: 'module',
       exports: { '.': './dist/index.js' },
-      files: ['dist'],
+      files: ['dist', 'CHANGELOG.md'],
       publishConfig: { access: 'public', provenance: true },
       ...(directory === 'beta'
         ? { peerDependencies: { '@ghostvue/alpha': 'workspace:^' } }
@@ -141,6 +141,15 @@ describe('release dry run', () => {
         'utf8',
       ),
     ).toContain('First release.')
+    // The published copy carries the planned entry, not the checkout's
+    // changelog, which has none until the Changesets are applied.
+    const shippedChangelog = execFileSync(
+      'tar',
+      ['-xzOf', 'ghostvue-beta-0.1.0.tgz', 'package/CHANGELOG.md'],
+      { cwd: join(workspace, 'evidence', 'tarballs'), encoding: 'utf8' },
+    )
+    expect(shippedChangelog).toContain('## 0.1.0')
+    expect(shippedChangelog).toContain('First release.')
 
     const evidenceDir = join(workspace, 'evidence')
     await expect(
@@ -165,6 +174,19 @@ describe('release dry run', () => {
         expectVersion: '1.0.0',
       }),
     ).rejects.toThrow(/would release 0\.1\.0, expected 1\.0\.0/)
+  }, 120_000)
+
+  it('fails when a committed release has no changelog entry', async () => {
+    // A release PR has consumed the Changesets, so the committed changelog is
+    // what would ship.
+    await rm(join(workspace, '.changeset', 'first-release.md'))
+    await writeFile(
+      join(workspace, 'packages', 'alpha', 'CHANGELOG.md'),
+      '# @ghostvue/alpha\n\n## 0.0.0-old\n\nEarlier.\n',
+    )
+    await expect(
+      runReleaseDryRun({ root: workspace, packages, outDir: 'evidence' }),
+    ).rejects.toThrow('@ghostvue/alpha has no CHANGELOG.md entry for 0.0.0')
   }, 120_000)
 
   it('refuses to dry-run a source manifest that is no longer private', async () => {

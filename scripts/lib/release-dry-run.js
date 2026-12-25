@@ -678,6 +678,15 @@ export async function runReleaseDryRun(options) {
         join(stagedDirectory, 'package.json'),
         `${JSON.stringify(stagedManifest, null, 2)}\n`,
       )
+      // The checkout's changelog has no entry for a release that is still
+      // pending Changesets, so stage the planned one with the planned version.
+      const changelog = plan.get(name)?.changelog
+      if (!changelog?.split(/\r?\n/).includes(`## ${stagedManifest.version}`)) {
+        throw new Error(
+          `${name} has no CHANGELOG.md entry for ${String(stagedManifest.version)}`,
+        )
+      }
+      await writeFile(join(stagedDirectory, 'CHANGELOG.md'), changelog)
 
       const tarballDirectory = join(outDir, 'tarballs')
       const packed = parseNpmJson(
@@ -702,13 +711,7 @@ export async function runReleaseDryRun(options) {
         join(outDir, 'npm-publish-dry-run', `${directory}.json`),
         `${JSON.stringify(published, null, 2)}\n`,
       )
-      const changelog = plan.get(name)?.changelog
-      if (changelog) {
-        await writeFile(
-          join(outDir, 'changelogs', `${directory}.md`),
-          changelog,
-        )
-      }
+      await writeFile(join(outDir, 'changelogs', `${directory}.md`), changelog)
 
       const tarball = String(packed.filename)
       const tarballSha1 = await sha1(join(tarballDirectory, tarball))

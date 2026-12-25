@@ -469,8 +469,8 @@ publish authorization.
 `pnpm mcp:packed` (part of `pnpm verify:build`, and run by the release dry
 run) checks what a consumer would install:
 
-1. `pnpm pack` output holds only `dist/` plus `package.json`, the README, and
-   the license.
+1. `pnpm pack` output holds only `dist/` and `CHANGELOG.md` plus
+   `package.json`, the README, and the license.
 2. The tarball installed with `pnpm install --prod` into a scratch project
    stays at or under **18 MiB** of `node_modules`, not counting
    `dist/assets/`. Sizes are apparent bytes as `du -sb` reports them. The
@@ -482,8 +482,8 @@ run) checks what a consumer would install:
    `https://ghostvue.dev/schemas/v1/manifest.schema.json`.
 
 `pnpm published-exports` also checks that the `bin` file exists with a Node
-shebang and that `files` is `["dist"]`. Run `pnpm audit --prod` in
-`packages/mcp` before publishing.
+shebang and that `files` is `["dist", "CHANGELOG.md"]`. Run
+`pnpm audit --prod` in `packages/mcp` before publishing.
 
 ## Full contract
 

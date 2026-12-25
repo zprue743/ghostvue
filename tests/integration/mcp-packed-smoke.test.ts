@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 // same script in `verify-build` (`pnpm verify:build`), so this file is listed
 // in ciBuildCoveredIntegrationTestFiles.
 describe('packed @ghostvue/mcp', () => {
-  it('ships dist/ only, fits 18 MiB installed, and answers every tool over stdio', async () => {
+  it('ships dist/ and the changelog only, fits 18 MiB installed, and answers every tool over stdio', async () => {
     const before = new Set(
       (await readdir(tmpdir())).filter((name) =>
         name.startsWith('ghostvue-mcp-packed-'),

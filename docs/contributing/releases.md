@@ -73,10 +73,11 @@ only and refuses an entry marked `publishable: false`. For each package it:
    release versions and changelogs;
 3. packs the package with `pnpm pack`, which applies `files` and rewrites
    `workspace:^` to a caret range;
-4. stages the packed tree in a temporary directory, sets the planned version and
-   caret ranges on the planned internal versions (refusing any internal range
-   that packed to an exact pin), and removes `private` from that temporary copy
-   only;
+4. stages the packed tree in a temporary directory, sets the planned version,
+   changelog, and caret ranges on the planned internal versions (refusing any
+   internal range that packed to an exact pin), and removes `private` from that
+   temporary copy only; a changelog without an entry for that version fails the
+   run;
 5. runs `npm pack` and `npm publish --dry-run` on the staged copy and checks that
    both report the same sha1 as the tarball on disk.
 
