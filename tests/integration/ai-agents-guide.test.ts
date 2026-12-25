@@ -1,7 +1,8 @@
 /** @vitest-environment node */
 
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 
 import { Linter } from 'eslint'
 import vue from 'eslint-plugin-vue'
@@ -18,6 +19,11 @@ import {
   mentionedMcpToolNames,
   resolveMcpLaunch,
 } from '../../scripts/lib/ai-agents-guide.js'
+import {
+  findMcpVersionPins,
+  MCP_VERSION_PIN_PATHS,
+  syncMcpVersionPins,
+} from '../../scripts/sync-mcp-version-pins.mjs'
 
 // GHO-48: the consumer AI agents guide is copy-paste material, so its
 // snippets are checked against the real packages. These checks need no build;
@@ -29,7 +35,7 @@ const guide = await readFile(join(root, AI_AGENTS_GUIDE_PATH), 'utf8')
 const mcpPackageDirectory = join(root, 'packages/mcp')
 const mcpPackage = JSON.parse(
   await readFile(join(mcpPackageDirectory, 'package.json'), 'utf8'),
-) as { name: string; bin: Record<string, string> }
+) as { name: string; version: string; bin: Record<string, string> }
 const eslintPackage = JSON.parse(
   await readFile(join(root, 'packages/eslint-plugin/package.json'), 'utf8'),
 ) as { name: string }
@@ -62,7 +68,7 @@ describe('AI agents guide MCP snippets', () => {
     )
   })
 
-  it('launches the package bin, pinned to one version', () => {
+  it('launches the package bin, pinned to the package version', () => {
     const versions = new Set<string>()
     for (const snippet of snippets) {
       const launch = resolveMcpLaunch(snippet, pkg)
@@ -71,7 +77,7 @@ describe('AI agents guide MCP snippets', () => {
       )
       if (launch.pinnedVersion) versions.add(launch.pinnedVersion)
     }
-    expect([...versions]).toHaveLength(1)
+    expect([...versions]).toEqual([mcpPackage.version])
   })
 
   it('mentions exactly the tools the server registers', () => {
@@ -87,6 +93,76 @@ describe('AI agents guide MCP snippets', () => {
         Object.keys(tool.descriptor.inputSchema.properties ?? {}),
         tool.name,
       ).toContain('expectedGhostvueVersion')
+    }
+  })
+})
+
+describe('@ghostvue/mcp version pins', () => {
+  it.each(MCP_VERSION_PIN_PATHS)(
+    '%s pins the package version',
+    async (path) => {
+      const pins = findMcpVersionPins(await readFile(join(root, path), 'utf8'))
+      expect(pins.length).toBeGreaterThan(0)
+      expect(
+        [...new Set(pins)],
+        'run `node scripts/sync-mcp-version-pins.mjs` to update the examples',
+      ).toEqual([mcpPackage.version])
+    },
+  )
+
+  it('pins every launch command in the package README', async () => {
+    const readme = await readFile(
+      join(mcpPackageDirectory, 'README.md'),
+      'utf8',
+    )
+    const snippets = extractMcpLaunchSnippets(readme)
+    expect(snippets).toHaveLength(2)
+    for (const snippet of snippets) {
+      expect(resolveMcpLaunch(snippet, pkg).pinnedVersion).toBe(
+        mcpPackage.version,
+      )
+    }
+  })
+
+  it('runs after `pnpm changeset version`', async () => {
+    const { scripts } = JSON.parse(
+      await readFile(join(root, 'package.json'), 'utf8'),
+    ) as { scripts: Record<string, string> }
+    expect(scripts['postchangeset']).toBe(
+      'node scripts/sync-mcp-version-pins.mjs',
+    )
+  })
+
+  it('moves stale pins, prereleases included, to a raised version', async () => {
+    const workspace = await mkdtemp(join(tmpdir(), 'ghostvue-mcp-pins-'))
+    try {
+      const write = async (path: string, content: string) => {
+        await mkdir(dirname(join(workspace, path)), { recursive: true })
+        await writeFile(join(workspace, path), content)
+      }
+      const page = (version: string) =>
+        `"@ghostvue/mcp@${version}", \`@ghostvue/mcp@${version}\`. @ghostvue/mcp @ghostvue/vue@0.1.0\n`
+      const [current, stale, prerelease] = MCP_VERSION_PIN_PATHS as [
+        string,
+        string,
+        string,
+      ]
+      await write('packages/mcp/package.json', '{"version":"1.10.0"}')
+      await write(current, page('1.10.0'))
+      await write(stale, page('0.9.0'))
+      await write(prerelease, page('1.10.0-next.2'))
+
+      expect(await syncMcpVersionPins(workspace)).toEqual({
+        version: '1.10.0',
+        changed: [stale, prerelease],
+      })
+      for (const path of MCP_VERSION_PIN_PATHS) {
+        expect(await readFile(join(workspace, path), 'utf8')).toBe(
+          page('1.10.0'),
+        )
+      }
+    } finally {
+      await rm(workspace, { recursive: true, force: true })
     }
   })
 })
