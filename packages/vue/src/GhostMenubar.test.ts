@@ -99,8 +99,13 @@ function mountAttached(component: Parameters<typeof mount>[0]) {
   return wrapper
 }
 
-function pressKey(key: string, target: EventTarget = document): KeyboardEvent {
+function pressKey(
+  key: string,
+  target: EventTarget = document,
+  init: KeyboardEventInit = {},
+): KeyboardEvent {
   const event = new KeyboardEvent('keydown', {
+    ...init,
     key,
     bubbles: true,
     cancelable: true,
@@ -344,6 +349,41 @@ describe('GhostMenubar', () => {
     expect(editTrigger.getAttribute('aria-expanded')).toBe('true')
     expect(document.activeElement?.textContent).toBe('Show hidden')
   })
+
+  it.each([
+    ['Alt', { altKey: true }],
+    ['Control', { ctrlKey: true }],
+    ['Meta', { metaKey: true }],
+  ])(
+    'leaves %s with a horizontal key to the browser on triggers and in menus',
+    async (_, modifier) => {
+      stubFloatingPosition()
+      mountFileEditMenubar()
+      await flushPromises()
+      const [fileTrigger, editTrigger] = getMenubarTriggers()
+
+      editTrigger.focus()
+      for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+        const event = pressKey(key, editTrigger, modifier)
+        expect(event.defaultPrevented).toBe(false)
+        expect(document.activeElement).toBe(editTrigger)
+      }
+
+      fileTrigger.click()
+      await flushPromises()
+      const item = getHtmlPart('item')
+      for (const target of [fileTrigger, item]) {
+        target.focus()
+        for (const key of ['ArrowLeft', 'ArrowRight']) {
+          const event = pressKey(key, target, modifier)
+          await flushPromises()
+          expect(event.defaultPrevented).toBe(false)
+          expect(document.activeElement).toBe(target)
+          expect(fileTrigger.getAttribute('aria-expanded')).toBe('true')
+        }
+      }
+    },
+  )
 
   it('Tab from inside an open menu moves focus to the next tab stop after the menubar', async () => {
     stubFloatingPosition()

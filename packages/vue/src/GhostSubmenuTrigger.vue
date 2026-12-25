@@ -41,6 +41,10 @@ function handleKeydown(event: KeyboardEvent): void {
   if (
     event.key === forward &&
     !event.defaultPrevented &&
+    // Browser and system shortcuts, such as Alt+Right for forward.
+    !event.altKey &&
+    !event.ctrlKey &&
+    !event.metaKey &&
     !isImeComposing(event)
   ) {
     event.preventDefault()

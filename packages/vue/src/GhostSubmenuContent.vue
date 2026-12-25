@@ -90,6 +90,10 @@ function handleKeydown(event: KeyboardEvent): void {
   if (
     event.defaultPrevented ||
     isImeComposing(event) ||
+    // Browser and system shortcuts, such as Alt+Left for back.
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
     (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
   )
     return

@@ -55,6 +55,12 @@ playgroundTest.describe('GhostDropdownMenu keyboard', () => {
       await expect(byDate).toBeFocused()
       await page.keyboard.press('Home')
       await expect(edit).toBeFocused()
+
+      // Modified keys are browser and system shortcuts, not menu keys.
+      for (const shortcut of ['Control+End', 'Meta+ArrowDown']) {
+        await page.keyboard.press(shortcut)
+        await expect(edit).toBeFocused()
+      }
       await page.keyboard.press('s')
       await expect(hidden).toBeFocused()
 
