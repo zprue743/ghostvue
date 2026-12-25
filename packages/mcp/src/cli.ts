@@ -114,13 +114,13 @@ export async function runCli(options: CliOptions): Promise<number> {
 
     const tool = tools.find((candidate) => commandName(candidate) === argument)
     if (tool !== undefined) {
-      const args = parseCommandArgs(tool, rest)
-      if (args === 'help') {
+      const call = parseCommandArgs(tool, rest)
+      if (call === 'help') {
         await writeOutput(stdout, commandHelpText(binName, tool))
         return 0
       }
       const stamp = await loadGhostvueStamp(sources)
-      return await runCommand({ tool, args, stamp, stdout, stderr, log })
+      return await runCommand({ tool, call, stamp, stdout, stderr, log })
     }
 
     const isHelp = argument === '--help' || argument === '-h'

@@ -139,7 +139,12 @@ describe('ghostvue-mcp over stdio', () => {
           },
           greeting: 'Hello, Ada',
         },
-        content: [{ type: 'text', text: 'Greeted Ada.' }],
+        content: [
+          {
+            type: 'text',
+            text: expect.stringMatching(/^\{.*"Hello, Ada"\}$/) as string,
+          },
+        ],
       },
     })
 

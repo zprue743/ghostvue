@@ -160,12 +160,6 @@ describe('get_tokens', () => {
         },
       ],
     })
-    expect(result.content).toEqual([
-      {
-        type: 'text',
-        text: 'Token action.primary.bg (semantic color, --ghost-action-primary-bg).',
-      },
-    ])
   })
 
   it('does not treat a name as a prefix', async () => {
@@ -215,9 +209,6 @@ describe('get_tokens', () => {
         },
       ],
     })
-    expect(result.content).toEqual([
-      { type: 'text', text: 'Token color.blue.400 (primitive color).' },
-    ])
     const { tokens } = result.structuredContent as {
       tokens: Record<string, unknown>[]
     }
@@ -245,9 +236,6 @@ describe('get_tokens', () => {
       matchCount: 3,
       tokens: [{ name: 'action.primary.bg' }],
     })
-    expect(result.content).toEqual([
-      { type: 'text', text: '1 of 3 tokens under action.' },
-    ])
   })
 
   it('returns an empty list for a prefix with no matches', async () => {

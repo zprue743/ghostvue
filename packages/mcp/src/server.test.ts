@@ -82,15 +82,14 @@ describe('createGhostvueServer', () => {
     // Listing first makes the SDK client cache and enforce each outputSchema.
     await client.listTools()
 
-    await expect(
-      client.callTool({ name: 'find', arguments: { id: 'button' } }),
-    ).resolves.toEqual({
-      structuredContent: {
-        schemaVersion: '2.0.0',
-        ghostvue: stamp,
-        id: 'button',
-      },
-      content: [],
+    const result = await client.callTool({
+      name: 'find',
+      arguments: { id: 'button' },
+    })
+    expect(result.structuredContent).toEqual({
+      schemaVersion: '2.0.0',
+      ghostvue: stamp,
+      id: 'button',
     })
   })
 

@@ -2,6 +2,7 @@
   "about": "Largest MCP answers in UTF-8 bytes of the serialized structured result (docs/plans/mcp-compact-protocol.md, section 7). Raise a limit by hand, and say in the pull request which field needs it and how large the answer was before and after. Never update this file from a measurement.",
   "wholeResultFactor": 2.25,
   "responses": {
+    "tools/list per tool": 1800,
     "get_examples by component": 4096,
     "get_examples source allowance": 1024,
     "get_examples catalog page": 12288,

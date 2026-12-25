@@ -1,3 +1,5 @@
+import { type McpHandshake, type McpSession } from './mcp-packed.js'
+
 /** A `tools/call` result, as far as the contract checks read it. */
 export interface McpToolResult {
   content: { type: string; text?: string | undefined }[]
@@ -16,6 +18,14 @@ export interface McpResponseLimits {
   wholeResultFactor: number
   /** Bytes of the serialized structured result, per kind of answer. */
   responses: Record<string, number>
+}
+
+/** What to measure that no tool call lists. */
+export interface ResponseLimitSources {
+  /** The `tools/list` entries. */
+  tools: readonly { name: string }[]
+  /** Link of every bundled docs page. */
+  docsLinks: readonly string[]
 }
 
 export interface ResponseLimitReport {
@@ -44,11 +54,17 @@ export function jsonBytes(value: unknown): number
 export function checkResponseLimits(
   call: CallMcpTool,
   limits: McpResponseLimits,
-  /** Every bundled docs page, which no tool lists. */
-  docsLinks: readonly string[],
+  sources: ResponseLimitSources,
 ): Promise<ResponseLimitReport>
 
 export function checkContractMatrix(
   call: CallMcpTool,
   options: ContractMatrixOptions,
+): Promise<ContractMatrixReport>
+
+/** Opens a new session to the server under test. */
+export type OpenMcpSession = (handshake: McpHandshake) => Promise<McpSession>
+
+export function checkOlderHosts(
+  open: OpenMcpSession,
 ): Promise<ContractMatrixReport>

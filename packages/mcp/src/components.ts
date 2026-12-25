@@ -423,41 +423,25 @@ export function createComponentTools(
     name: 'list_components',
     title: 'List components',
     description:
-      'List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.',
+      'List GhostVue components, filtered by package, status or text. Read one with get_component.',
     input: {
-      package: z
-        .enum([...componentPackages, 'all'])
-        .default('all')
-        .describe('Restrict to one origin package.'),
+      package: z.enum([...componentPackages, 'all']).default('all'),
       status: z
         .array(z.enum(componentStatuses))
         .min(1)
         .optional()
-        .describe('Only manifests with one of these statuses. Default: all.'),
-      query: z
-        .string()
-        .optional()
-        .describe(
-          'Case-insensitive substring match on component name or description.',
-        ),
-      limit: z
-        .int()
-        .min(1)
-        .max(500)
-        .default(200)
-        .describe('Max rows returned.'),
+        .describe('Default: all.'),
+      query: z.string().optional().describe('Text in the name or description.'),
+      limit: z.int().min(1).max(500).default(200),
       cursor: z
         .string()
         .min(1)
         .optional()
-        .describe('Opaque nextCursor from a previous response.'),
+        .describe('nextCursor of the previous page.'),
     },
     output: {
       items: z.array(summarySchema),
-      nextCursor: z
-        .string()
-        .nullable()
-        .describe('Pass as cursor for the next page; null on the last page.'),
+      nextCursor: z.string().nullable().describe('null on the last page.'),
       totalApprox: z
         .int()
         .min(0)
@@ -527,7 +511,6 @@ export function createComponentTools(
           nextCursor: end < matches.length ? encodeCursor(end, key) : null,
           totalApprox: matches.length,
         },
-        summary: `Listed ${String(page.length)} of ${String(matches.length)} matching components.`,
       }
     },
   })
@@ -536,35 +519,25 @@ export function createComponentTools(
     name: 'get_component',
     title: 'Get component',
     description:
-      'Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits.',
+      'Read the manifest of one GhostVue component. Pass package "@ghostvue/themes" for a themed export; it comes with the headless manifest it inherits or shares.',
+    bareInput: 'name',
     input: {
-      name: z
-        .string()
-        .min(1)
-        .describe('Component name from its manifest, e.g. GhostButton.'),
+      name: z.string().min(1).describe('e.g. GhostButton'),
       package: componentPackageSchema
         .default('@ghostvue/vue')
-        .describe(
-          'Package the component is imported from; @ghostvue/themes for themed exports.',
-        ),
+        .describe('Package it is imported from.'),
     },
     output: {
       family: z.string(),
-      package: componentPackageSchema.describe(
-        'Package that owns the returned manifest. Differs from exportPackage when a themed export shares the headless manifest.',
-      ),
+      package: componentPackageSchema.describe('Owner of the manifest.'),
       relatedManifest: relatedManifestSchema.optional(),
       manifest: manifestOutputSchema.describe(
-        'The full component manifest; it conforms to the schema named by ghostvue.manifestSchemaId.',
+        'Follows the schema ghostvue.manifestSchemaId.',
       ),
-      exportPackage: componentPackageSchema.describe(
-        'The requested package, whose export this contract describes.',
-      ),
+      exportPackage: componentPackageSchema.describe('The requested package.'),
       importPaths: z
         .array(z.string())
-        .describe(
-          'Import specifiers that export this name from exportPackage; empty when exportPackage does not publicly export it.',
-        ),
+        .describe('Empty when exportPackage does not export it.'),
       inheritedManifest: z
         .strictObject({
           package: componentPackageSchema,
@@ -573,9 +546,7 @@ export function createComponentTools(
           manifest: manifestOutputSchema,
         })
         .optional()
-        .describe(
-          'For a themed manifest, the @ghostvue/vue manifest of the same name whose props, models, events, and slots the wrapper forwards.',
-        ),
+        .describe('Headless manifest whose API a themed one forwards.'),
     },
     handler: async (input) => {
       const catalog = await loadCatalog()
@@ -614,10 +585,6 @@ export function createComponentTools(
       // so one lookup answers how to use the themed component.
       const inherited =
         own !== undefined && headless !== undefined ? headless : undefined
-      const summaryOwner =
-        entry.package === input.package
-          ? entry.package
-          : `${input.package} export, ${entry.package} manifest`
       return {
         structuredContent: {
           family: entry.family,
@@ -637,7 +604,6 @@ export function createComponentTools(
             },
           }),
         },
-        summary: `${manifest.name} (${summaryOwner}, ${manifest.status}).`,
       }
     },
   })

@@ -13,5 +13,9 @@ unless you pass `audience: "contributor"` or `"all"`.
 `get_tokens` without a name or prefix lists the prefixes with their token counts,
 and suggests close prefixes when one has no tokens.
 
+Every answer repeats its data as text, for hosts that forward only text. The
+commands print one line of JSON, and `--pretty` indents it. Descriptions and
+output schemas in the tool list are shorter.
+
 The tool contract is now `2.0.0`: programs written for `1.0.0` can pass
 `detail: "full"` to keep the old answers.

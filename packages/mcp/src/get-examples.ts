@@ -197,13 +197,9 @@ export function createGetExamplesTool(
     name: 'get_examples',
     title: 'Get examples',
     description:
-      'Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.',
+      'Find and read runnable GhostVue examples. `component` lists its examples, `id` returns one with its .vue source. With neither, page through all.',
     input: {
-      id: z
-        .string()
-        .min(1)
-        .optional()
-        .describe('One example with its source, e.g. button/basic.'),
+      id: z.string().min(1).optional().describe('e.g. button/basic'),
       component: z
         .string()
         // The bare name only: `button/` or a full id would otherwise silently
@@ -213,26 +209,20 @@ export function createGetExamplesTool(
           'Must be a component name, e.g. GhostButton or button',
         )
         .optional()
-        .describe('Component to list, e.g. GhostButton or button.'),
+        .describe('e.g. GhostButton or button'),
       detail: detailInputSchema,
-      layer: exampleLayerSchema
-        .optional()
-        .describe('Only this layer. Default: both.'),
+      layer: exampleLayerSchema.optional().describe('Default: both.'),
       includeSource: z
         .boolean()
         .optional()
-        .describe(
-          'Default: true for id, false for component. The catalog never has source.',
-        ),
+        .describe('Default: true for id only.'),
       limit: z
         .number()
         .int()
         .min(1)
         .max(maxLimit)
         .optional()
-        .describe(
-          `Examples per page. Default ${String(defaultLimit)}, or about 4 KB for a component.`,
-        ),
+        .describe(`Default ${String(defaultLimit)}, or 4 KB for a component.`),
       cursor: z
         .string()
         .min(1)
@@ -242,11 +232,7 @@ export function createGetExamplesTool(
     output: {
       detail: detailOutputSchema,
       examples: z.array(exampleEntrySchema),
-      nextCursor: z
-        .string()
-        .nullable()
-        .optional()
-        .describe('Pass as cursor for the next page; absent on the last.'),
+      nextCursor: z.string().nullable().optional(),
     },
     handler: async (input, context) => {
       const { id, component, detail, layer } = input
@@ -348,19 +334,12 @@ export function createGetExamplesTool(
           ),
       )
 
-      const scope =
-        id !== undefined
-          ? `example ${id}`
-          : component !== undefined
-            ? `examples for ${component}`
-            : 'catalog examples (metadata only)'
       return {
         structuredContent: {
           detail,
           examples,
           ...(compact && nextCursor === null ? {} : { nextCursor }),
         },
-        summary: `${String(pageLength)} of ${String(matches.length)} ${scope}${withSource ? ' with source' : ''}.`,
       }
     },
   })

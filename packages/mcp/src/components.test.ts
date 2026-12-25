@@ -527,12 +527,6 @@ describe('get_component', () => {
       exportPackage: '@ghostvue/themes',
       importPaths: ['@ghostvue/themes', '@ghostvue/themes/components'],
     })
-    expect(result.content).toContainEqual({
-      type: 'text',
-      text: expect.stringContaining(
-        'GhostSelectValue (@ghostvue/themes export, @ghostvue/vue manifest, experimental).',
-      ) as unknown,
-    })
   })
 
   it('keeps importPaths empty for a manifest its package does not export', async () => {
@@ -772,7 +766,6 @@ describe('component tools over MCP', () => {
         minimum: 1,
         maximum: 500,
         default: 200,
-        description: 'Max rows returned.',
       })
       expect(listed[1]?.inputSchema.required).toEqual(['name'])
       expect(firstPage.isError).toBeUndefined()

@@ -42,6 +42,7 @@ import { fileURLToPath } from 'node:url'
 import {
   COMPACT_TOOLS,
   checkContractMatrix,
+  checkOlderHosts,
   checkResponseLimits,
 } from './lib/mcp-contract.js'
 import {
@@ -239,7 +240,12 @@ try {
     const limits = await checkResponseLimits(
       call,
       await contractFile('response-limits.json'),
-      docsPages.pages.map((page) => page.link),
+      {
+        tools: /** @type {{ name: string }[]} */ (
+          (await session.request('tools/list')).tools
+        ),
+        docsLinks: docsPages.pages.map((page) => page.link),
+      },
     )
     for (const [name, answer] of Object.entries(limits.measured)) {
       console.log(
@@ -250,14 +256,21 @@ try {
       outputSchemas: await contractFile('output-schemas-1.0.0.json'),
       tools: COMPACT_TOOLS,
     })
-    const contractProblems = [...limits.problems, ...matrix.problems]
+    const older = await checkOlderHosts((handshake) =>
+      openMcpSession({ ...launch, ...handshake }),
+    )
+    const contractProblems = [
+      ...limits.problems,
+      ...matrix.problems,
+      ...older.problems,
+    ]
     if (contractProblems.length) {
       throw new Error(
         `@ghostvue/mcp tool contract:\n- ${contractProblems.join('\n- ')}`,
       )
     }
     console.log(
-      `Response limits and ${String(matrix.passed.length)} compatibility cases passed.`,
+      `Response limits and ${String(matrix.passed.length + older.passed.length)} compatibility cases passed.`,
     )
   } finally {
     await session.close()

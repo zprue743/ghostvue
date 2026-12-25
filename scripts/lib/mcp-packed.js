@@ -216,7 +216,7 @@ function resultOf(response) {
  * Start an MCP stdio server and complete the handshake, as an MCP host would.
  * Close the session when done; the server exits when its stdin closes.
  *
- * @param {import('./mcp-packed.d.ts').McpLaunch} options
+ * @param {import('./mcp-packed.d.ts').McpLaunch & import('./mcp-packed.d.ts').McpHandshake} options
  * @returns {Promise<import('./mcp-packed.d.ts').McpSession>}
  */
 export async function openMcpSession(options) {
@@ -300,10 +300,15 @@ export async function openMcpSession(options) {
     clearTimeout(timer)
   }
 
+  /** @type {Pick<import('./mcp-packed.d.ts').McpSession, 'protocolVersion' | 'firstResponse'>} */
+  let started
   try {
+    const firstResponse = options.firstRequest
+      ? await request(options.firstRequest)
+      : undefined
     const initialized = resultOf(
       await request('initialize', {
-        protocolVersion: '2025-06-18',
+        protocolVersion: options.protocolVersion ?? '2025-06-18',
         capabilities: {},
         clientInfo: { name: 'ghostvue-mcp-packed-smoke', version: '0.0.0' },
       }),
@@ -311,6 +316,10 @@ export async function openMcpSession(options) {
     const serverInfo = /** @type {{ name?: string }} */ (initialized.serverInfo)
     if (serverInfo?.name !== 'ghostvue') {
       throw new Error(`Unexpected serverInfo: ${JSON.stringify(serverInfo)}`)
+    }
+    started = {
+      protocolVersion: String(initialized.protocolVersion),
+      ...(firstResponse ? { firstResponse } : {}),
     }
     child.stdin.write(
       `${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`,
@@ -320,6 +329,7 @@ export async function openMcpSession(options) {
     throw error
   }
   return {
+    ...started,
     request: async (method, params) => resultOf(await request(method, params)),
     close,
   }
@@ -419,7 +429,8 @@ export async function runMcpStdioSmoke(options) {
  * Run each recorded tool call again as a one-shot command
  * (`ghostvue-mcp get-component --name GhostButton`) and require the same
  * payload the server returned, so the two interfaces cannot drift in the
- * installed package. stdin stays open, as it does in a terminal: a command
+ * installed package. The output has to be one line, and `--pretty` has to print
+ * the same value. stdin stays open, as it does in a terminal: a command
  * that waited on it would time out.
  *
  * @param {{
@@ -440,18 +451,26 @@ export async function runMcpCommandSmoke(options) {
         `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`,
         String(value),
       ])
-      const { stdout } = await execFileAsync(
-        options.command,
-        [...(options.args ?? []), command, ...flags],
-        {
-          cwd: options.cwd,
-          env: options.env,
-          timeout: options.timeoutMs ?? 30_000,
-          maxBuffer: 64 * 1024 * 1024,
-        },
-      )
-      if (!isDeepStrictEqual(JSON.parse(stdout), structuredContent)) {
-        throw new Error(`${command} printed a different result than ${name}`)
+      for (const pretty of [[], ['--pretty']]) {
+        const { stdout } = await execFileAsync(
+          options.command,
+          [...(options.args ?? []), command, ...flags, ...pretty],
+          {
+            cwd: options.cwd,
+            env: options.env,
+            timeout: options.timeoutMs ?? 30_000,
+            maxBuffer: 64 * 1024 * 1024,
+          },
+        )
+        const run = [command, ...pretty].join(' ')
+        if (!isDeepStrictEqual(JSON.parse(stdout), structuredContent)) {
+          throw new Error(`${run} printed a different result than ${name}`)
+        }
+        if (stdout.trimEnd().includes('\n') !== pretty.length > 0) {
+          throw new Error(
+            `${run} printed ${pretty.length > 0 ? 'one line' : 'more than one line'}`,
+          )
+        }
       }
       return command
     }),

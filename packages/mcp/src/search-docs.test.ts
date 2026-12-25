@@ -121,12 +121,6 @@ describe('search_docs', () => {
         },
       ],
     })
-    expect(result.content).toEqual([
-      {
-        type: 'text',
-        text: '1 docs page, best first: /components/button',
-      },
-    ])
   })
 
   it('ranks the page titled with the term first', async () => {
@@ -204,9 +198,6 @@ describe('search_docs', () => {
     for (const query of ['tooltip', 'a b']) {
       const result = await callTool({ query })
       expect(hitsOf(result)).toEqual([])
-      expect(result.content).toEqual([
-        { type: 'text', text: 'No docs pages match.' },
-      ])
     }
   })
 

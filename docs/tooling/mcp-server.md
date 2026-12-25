@@ -19,14 +19,14 @@ working example source, see the
 
 <!-- Source: defineTool calls in packages/mcp/src and packages/mcp/src/contract.ts. Run pnpm docs:api:write after they change. -->
 
-| Tool              | Title             | Inputs                                                                   | Description                                                                                                                                                                                                                                                                                                        |
-| ----------------- | ----------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `get_component`   | Get component     | `name`, `package`                                                        | Return one full GhostVue component manifest, validated against the bundled manifest schema. Pass package "@ghostvue/themes" for a themed export; a themed compound part without its own manifest returns the @ghostvue/vue manifest it shares, and a themed manifest comes with the headless manifest it inherits. |
-| `get_doc`         | Get doc           | `link`, `cursor`                                                         | Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.                                                                                                                                                                             |
-| `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. Pass `component` to list its examples as metadata, then `id` to read one with its .vue source. With neither, page through the whole catalog.                                                                                                                             |
-| `get_tokens`      | Get design tokens | `name`, `detail`, `prefix`, `tier`, `includeValues`, `limit`             | Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes to choose from.                                                                                                                                                                                  |
-| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue component manifests as summary rows with optional package, status, and text filters. Use get_component for a full manifest.                                                                                                                                                                          |
-| `search_docs`     | Search docs       | `query`, `detail`, `audience`, `limit`, `section`                        | Search the GhostVue docs by whole words and get the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page.                                                                                                                              |
+| Tool              | Title             | Inputs                                                                   | Description                                                                                                                                                                       |
+| ----------------- | ----------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_component`   | Get component     | `name`, `package`                                                        | Read the manifest of one GhostVue component. Pass package "@ghostvue/themes" for a themed export; it comes with the headless manifest it inherits or shares.                      |
+| `get_doc`         | Get doc           | `link`, `cursor`                                                         | Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.                                            |
+| `get_examples`    | Get examples      | `id`, `component`, `detail`, `layer`, `includeSource`, `limit`, `cursor` | Find and read runnable GhostVue examples. `component` lists its examples, `id` returns one with its .vue source. With neither, page through all.                                  |
+| `get_tokens`      | Get design tokens | `name`, `detail`, `prefix`, `tier`, `includeValues`, `limit`             | Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes.                                                                |
+| `list_components` | List components   | `package`, `status`, `query`, `limit`, `cursor`                          | List GhostVue components, filtered by package, status or text. Read one with get_component.                                                                                       |
+| `search_docs`     | Search docs       | `query`, `detail`, `audience`, `limit`, `section`                        | Search the GhostVue docs by whole words for the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page. |
 
 Every tool also accepts `expectedGhostvueVersion`. Every successful payload carries tool contract `schemaVersion` `2.0.0` (`toolContractSchemaVersion`).
 
@@ -202,7 +202,13 @@ asset bundle in `dist/assets/`. A production install is about 16 MiB of
 size is the MCP SDK's HTTP stack, which a stdio server installs but never
 loads.
 
-Tool responses use MCP **structured content** (`structuredContent`) with a declared `outputSchema` per tool; each payload includes top-level `schemaVersion` (`2.0.0` for the GhostVue MCP tool contract) and a `ghostvue` stamp (`version`, `assetBundleId`, `manifestSchemaId`). Every tool accepts an optional `expectedGhostvueVersion`; when it differs from the server version, the call fails with `VERSION_MISMATCH` before doing any work. Details: [GHO-17 plan §5](../plans/gho-17-mcp-first-release.md).
+Tool responses use MCP **structured content** (`structuredContent`). Each payload includes top-level `schemaVersion` (`2.0.0` for the GhostVue MCP tool contract) and a `ghostvue` stamp (`version`, `assetBundleId`, `manifestSchemaId`). Every tool accepts an optional `expectedGhostvueVersion`; when it differs from the server version, the call fails with `VERSION_MISMATCH` before doing any work. Details: [GHO-17 plan §5](../plans/gho-17-mcp-first-release.md).
+
+The first and only text block holds the same data as one line of JSON, so a host
+that forwards only text loses nothing. Each tool's `outputSchema` declares the
+top-level fields and leaves nested objects open, to keep the tool list small.
+Hosts back to protocol `2024-10-07` are supported. A host that probes with
+`server/discover` gets "method not found" and can continue with `initialize`.
 
 ### Compact answers {#compact-answers}
 
@@ -244,7 +250,8 @@ There is one command per tool, with the same inputs and the same result:
   which can be given without its option name. Quote a value that contains spaces.
 - `ghostvue-mcp <command> --help` lists the options.
 
-stdout gets only the tool's structured content, as JSON. Errors go to stderr:
+stdout gets only the tool's structured content, as one line of JSON. Add
+`--pretty`, which takes no value, to indent it. Errors go to stderr:
 
 | Exit code | Meaning                                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------------------------- |

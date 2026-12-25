@@ -81,12 +81,16 @@ function commandCalls(path: string, markdown: string): DocumentedCall[] {
       )
       if (!command || !tool) continue
       const words = [...(command[2] ?? '').matchAll(/"([^"]*)"|(\S+)/g)]
-      const args = parseCommandArgs(
+      const parsed = parseCommandArgs(
         tool,
         words.map((word) => word[1] ?? word[2] ?? ''),
       )
-      if (args === 'help') continue
-      calls.push({ label: `${path}: ${line.trim()}`, name: tool.name, args })
+      if (parsed === 'help') continue
+      calls.push({
+        label: `${path}: ${line.trim()}`,
+        name: tool.name,
+        args: parsed.args,
+      })
     }
   }
   return calls

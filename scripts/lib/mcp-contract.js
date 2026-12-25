@@ -29,14 +29,32 @@ export function jsonBytes(value) {
  *
  * @param {import('./mcp-contract.d.ts').CallMcpTool} call
  * @param {import('./mcp-contract.d.ts').McpResponseLimits} limits
- * @param {readonly string[]} docsLinks Every bundled docs page, which no tool lists.
+ * @param {import('./mcp-contract.d.ts').ResponseLimitSources} sources
  * @returns {Promise<import('./mcp-contract.d.ts').ResponseLimitReport>}
  */
-export async function checkResponseLimits(call, limits, docsLinks) {
+export async function checkResponseLimits(call, limits, sources) {
   /** @type {string[]} */
   const problems = []
   /** @type {Record<string, { largest: number, count: number, request: string }>} */
   const measured = {}
+
+  /**
+   * @param {string} limitName
+   * @param {string} request
+   * @param {number} bytes
+   */
+  const record = (limitName, request, bytes) => {
+    const known = measured[limitName]
+    if (known === undefined || bytes > known.largest) {
+      measured[limitName] = {
+        largest: bytes,
+        count: (known?.count ?? 0) + 1,
+        request,
+      }
+    } else {
+      known.count += 1
+    }
+  }
 
   /**
    * Calls a tool and checks its size. `extra` is what the answer may hold on
@@ -68,22 +86,20 @@ export async function checkResponseLimits(call, limits, docsLinks) {
       ? Buffer.byteLength(result.content[0]?.text ?? '', 'utf8')
       : jsonBytes(payload)
 
-    const known = measured[limitName]
-    if (known === undefined || bytes - extraBytes > known.largest) {
-      measured[limitName] = {
-        largest: bytes - extraBytes,
-        count: (known?.count ?? 0) + 1,
-        request,
-      }
-    } else {
-      known.count += 1
-    }
-
+    record(limitName, request, bytes - extraBytes)
     if (bytes > limit) {
       problems.push(
         `${request} is ${String(bytes)} bytes, over the ${String(limit)} of "${limitName}".`,
       )
       return payload
+    }
+    // A host that forwards only text gives its model this block.
+    const [block, ...more] = result.content
+    if (
+      !isError &&
+      (more.length > 0 || block?.text !== JSON.stringify(payload))
+    ) {
+      problems.push(`${request} has text that is not its structured result.`)
     }
     const whole = jsonBytes(result)
     const wholeLimit = Math.floor(limit * limits.wholeResultFactor)
@@ -96,7 +112,7 @@ export async function checkResponseLimits(call, limits, docsLinks) {
   }
 
   // Source counts as the client receives it: a JSON string.
-  const sources = (/** @type {Record<string, any>} */ payload) => ({
+  const exampleSource = (/** @type {Record<string, any>} */ payload) => ({
     bytes: payload.examples.reduce(
       (/** @type {number} */ total, /** @type {{ source: string }} */ entry) =>
         total + jsonBytes(entry.source),
@@ -104,6 +120,18 @@ export async function checkResponseLimits(call, limits, docsLinks) {
     ),
     times: payload.examples.length,
   })
+
+  for (const tool of sources.tools) {
+    const name = 'tools/list per tool'
+    const bytes = jsonBytes(tool)
+    const limit = limits.responses[name] ?? 0
+    record(name, tool.name, bytes)
+    if (bytes > limit) {
+      problems.push(
+        `${tool.name} takes ${String(bytes)} bytes of the tool list, over ${String(limit)}.`,
+      )
+    }
+  }
 
   /** @type {string[]} */
   const exampleIds = []
@@ -120,7 +148,7 @@ export async function checkResponseLimits(call, limits, docsLinks) {
       'get_examples source allowance',
       'get_examples',
       { id },
-      sources,
+      exampleSource,
     )
   }
 
@@ -149,7 +177,7 @@ export async function checkResponseLimits(call, limits, docsLinks) {
       'get_examples source allowance',
       'get_examples',
       { ...args, includeSource: true },
-      sources,
+      exampleSource,
     )
   }
 
@@ -159,7 +187,7 @@ export async function checkResponseLimits(call, limits, docsLinks) {
   }
 
   // Every page to its end.
-  for (const link of docsLinks) {
+  for (const link of sources.docsLinks) {
     /** @type {string | undefined} */
     let cursor
     do {
@@ -301,7 +329,79 @@ export async function checkContractMatrix(call, { outputSchemas, tools }) {
         return undefined
       },
   }
+  return runCases(cases)
+}
 
+/**
+ * Hosts built before structured results, and hosts that expect a newer
+ * protocol without a handshake.
+ *
+ * @param {import('./mcp-contract.d.ts').OpenMcpSession} open
+ * @returns {Promise<import('./mcp-contract.d.ts').ContractMatrixReport>}
+ */
+export async function checkOlderHosts(open) {
+  /**
+   * What a session answers, read from the text alone.
+   *
+   * @param {import('./mcp-packed.d.ts').McpSession} session
+   */
+  const problemOf = async (session) => {
+    const { tools } = await session.request('tools/list')
+    if (!Array.isArray(tools) || tools.length === 0) return 'lists no tools'
+    const { content } =
+      /** @type {import('./mcp-contract.d.ts').McpToolResult} */ (
+        /** @type {unknown} */ (
+          await session.request('tools/call', {
+            name: 'get_examples',
+            arguments: { component: 'GhostSelect' },
+          })
+        )
+      )
+    const text = content[0]?.text ?? ''
+    try {
+      if (JSON.parse(text).examples.length > 0) return undefined
+    } catch {
+      // Reported below, like an answer without examples.
+    }
+    return `has no data in its text block: ${JSON.stringify(text.slice(0, 80))}`
+  }
+
+  const oldest = '2024-11-05'
+  const cases = {
+    [`a ${oldest} host gets that protocol and the data as text`]: async () => {
+      const session = await open({ protocolVersion: oldest })
+      try {
+        return session.protocolVersion === oldest
+          ? await problemOf(session)
+          : `was answered with ${session.protocolVersion}`
+      } finally {
+        await session.close()
+      }
+    },
+
+    'a host that tries server/discover first falls back to the handshake':
+      async () => {
+        const session = await open({ firstRequest: 'server/discover' })
+        try {
+          const { error } = /** @type {{ error?: { code?: number } }} */ (
+            session.firstResponse ?? {}
+          )
+          return error?.code === -32601
+            ? await problemOf(session)
+            : `was answered ${JSON.stringify(session.firstResponse)}`
+        } finally {
+          await session.close()
+        }
+      },
+  }
+  return runCases(cases)
+}
+
+/**
+ * @param {Record<string, () => Promise<string | undefined>>} cases
+ * @returns {Promise<import('./mcp-contract.d.ts').ContractMatrixReport>}
+ */
+async function runCases(cases) {
   /** @type {string[]} */
   const problems = []
   /** @type {string[]} */

@@ -43,8 +43,20 @@ export interface McpLaunch {
   timeoutMs?: number
 }
 
+/** How a host starts its session. */
+export interface McpHandshake {
+  /** Protocol version to ask for. Default `2025-06-18`. */
+  protocolVersion?: string
+  /** Method to call before `initialize`. */
+  firstRequest?: string
+}
+
 /** An initialized connection to a stdio server. */
 export interface McpSession {
+  /** Protocol version the server chose. */
+  protocolVersion: string
+  /** The whole JSON-RPC answer to `firstRequest`. */
+  firstResponse?: Record<string, unknown>
   /** Resolves to the JSON-RPC `result`; a JSON-RPC error rejects. */
   request(
     method: string,
@@ -53,7 +65,9 @@ export interface McpSession {
   close(): Promise<void>
 }
 
-export function openMcpSession(options: McpLaunch): Promise<McpSession>
+export function openMcpSession(
+  options: McpLaunch & McpHandshake,
+): Promise<McpSession>
 
 export function runMcpStdioSmoke(
   options: McpLaunch & {

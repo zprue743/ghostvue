@@ -82,7 +82,8 @@ export function createSearchDocsTool(
     name: 'search_docs',
     title: 'Search docs',
     description:
-      'Search the GhostVue docs by whole words and get the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page.',
+      'Search the GhostVue docs by whole words for the best pages, each with a snippet. Read a page with get_doc. A component name, such as `DataTable` or `data table`, finds its page.',
+    bareInput: 'query',
     input: {
       query: z
         .string()
@@ -141,13 +142,8 @@ export function createSearchDocsTool(
             contributorSections.has(page.section) ===
               (audience === 'contributor')),
       })
-      const scope = section === undefined ? '' : ` in ${section}`
       return {
         structuredContent: { detail, hits },
-        summary:
-          hits.length === 0
-            ? `No docs pages match${scope}.`
-            : `${String(hits.length)} docs page${hits.length === 1 ? '' : 's'}${scope}, best first: ${hits.map((hit) => hit.link).join(', ')}`,
       }
     },
   })

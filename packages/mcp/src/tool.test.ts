@@ -45,7 +45,6 @@ function createLookupTool(onRun: () => void = () => undefined) {
         default:
           return {
             structuredContent: { greeting: `Hello, ${name}`, limit },
-            summary: `Greeted ${name}.`,
           }
       }
     },
@@ -117,14 +116,11 @@ describe('defineTool', () => {
   it('stamps success payloads and applies input defaults', async () => {
     const { result } = await callLookup({ name: 'Ada' })
 
-    expect(result).toEqual({
-      structuredContent: {
-        schemaVersion: '2.0.0',
-        ghostvue: stamp,
-        greeting: 'Hello, Ada',
-        limit: 2,
-      },
-      content: [{ type: 'text', text: 'Greeted Ada.' }],
+    expect(result.structuredContent).toEqual({
+      schemaVersion: '2.0.0',
+      ghostvue: stamp,
+      greeting: 'Hello, Ada',
+      limit: 2,
     })
   })
 
@@ -217,22 +213,54 @@ describe('defineTool', () => {
     expect(logged).toEqual([expect.stringContaining('greeting')])
   })
 
-  it('omits text content when the handler gives no summary', async () => {
-    const tool = defineTool({
-      name: 'quiet',
-      title: 'Quiet',
-      description: 'No summary.',
-      input: {},
-      output: {},
-      handler: () => ({ structuredContent: {} }),
-    })
+  it('repeats the structured result as one line of text', async () => {
+    const { result } = await callLookup({ name: 'Ada "the first"\nLovelace' })
 
-    const result = await tool.call({}, { stamp }, () => undefined)
+    // A host that forwards only text gives its model the same data.
+    expect(result.content).toEqual([
+      { type: 'text', text: JSON.stringify(result.structuredContent) },
+    ])
+  })
 
-    expect(result.content).toEqual([])
-    expect(result.structuredContent).toEqual({
-      schemaVersion: '2.0.0',
-      ghostvue: stamp,
+  it('advertises the top level of a result and checks all of it', async () => {
+    const rows = z.array(z.strictObject({ name: z.string() }))
+    const tool = (value: unknown) =>
+      defineTool({
+        name: 'rows',
+        title: 'Rows',
+        description: 'Nested output.',
+        input: {},
+        output: {
+          rows: rows.describe('One per name.'),
+          index: z.record(z.string(), rows).optional(),
+          either: z.union([z.string(), z.strictObject({})]).optional(),
+        },
+        handler: () => ({
+          structuredContent: { rows: value as z.output<typeof rows> },
+        }),
+      })
+    const logged: string[] = []
+    const call = (value: unknown) =>
+      tool(value).call({}, { stamp }, (line) => logged.push(line))
+
+    expect(tool([]).descriptor.outputSchema).toMatchObject({
+      required: ['schemaVersion', 'ghostvue', 'rows'],
+      properties: {
+        rows: { type: 'array', description: 'One per name.' },
+        index: { type: 'object' },
+        either: {},
+      },
     })
+    // The shape of a row costs every session tokens and is left out.
+    expect(JSON.stringify(tool([]).descriptor.outputSchema)).not.toContain(
+      'additionalProperties":{',
+    )
+    expect(tool([]).descriptor.outputSchema?.properties?.['rows']).toEqual({
+      type: 'array',
+      description: 'One per name.',
+    })
+    expect((await call([{ name: 'a' }])).isError).toBeUndefined()
+    expect(envelopeOf(await call([{ nam: 'a' }])).code).toBe('INTERNAL')
+    expect(logged).toHaveLength(1)
   })
 })

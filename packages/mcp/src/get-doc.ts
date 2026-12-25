@@ -108,6 +108,7 @@ export function createGetDocTool(options: GetDocToolOptions): GhostvueTool {
     title: 'Get doc',
     description:
       'Read one docs page or section as Markdown, by the link search_docs returned. Add an #anchor from `headings` to read only that section.',
+    bareInput: 'link',
     input: {
       link: z
         .string()
@@ -211,7 +212,6 @@ export function createGetDocTool(options: GetDocToolOptions): GhostvueTool {
             ? {}
             : { nextCursor: encodeCursor(next, key) }),
         },
-        summary: `${page.title} (${ownLink})${next === undefined ? '' : ', continued with nextCursor'}.`,
       }
     },
   })

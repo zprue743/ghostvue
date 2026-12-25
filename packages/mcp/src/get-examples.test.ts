@@ -162,9 +162,6 @@ describe('get_examples', () => {
       detail: 'compact',
       examples: [{ ...buttonBasic, source: basicSource }],
     })
-    expect(result.content).toEqual([
-      { type: 'text', text: '1 of 1 example button/basic with source.' },
-    ])
   })
 
   it('omits source when includeSource is false', async () => {
@@ -393,12 +390,6 @@ describe('get_examples', () => {
     expect(idsOf(third)).toEqual(['dialog/basic'])
     expect(pageOf(first).nextCursor).toEqual(expect.any(String))
     expect(pageOf(third)).not.toHaveProperty('nextCursor')
-    expect(first.content).toEqual([
-      {
-        type: 'text',
-        text: '2 of 5 catalog examples (metadata only).',
-      },
-    ])
   })
 
   it('pages a component query and keeps source on later pages', async () => {

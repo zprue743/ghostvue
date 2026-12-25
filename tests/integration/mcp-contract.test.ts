@@ -9,8 +9,11 @@ import { toErrorResult } from '../../packages/mcp/src/errors'
 import {
   COMPACT_TOOLS,
   checkContractMatrix,
+  checkOlderHosts,
   checkResponseLimits,
   type CallMcpTool,
+  type OpenMcpSession,
+  type ResponseLimitSources,
 } from '../../scripts/lib/mcp-contract.js'
 import {
   createRepositoryMcpBundle,
@@ -32,11 +35,18 @@ const stamp = {
 let bundle: RepositoryMcpBundle
 let docsLinks: readonly string[]
 
+/** Enough to reach every limit, for the tests that break one answer. */
+let few: ResponseLimitSources
+
 beforeAll(async () => {
   bundle = await createRepositoryMcpBundle(process.cwd(), { docs: true })
   docsLinks = (await readDocsPages(bundle.assetsDirectory)).map(
     ({ link }) => link,
   )
+  few = {
+    tools: bundle.tools.slice(0, 1).map(({ descriptor }) => descriptor),
+    docsLinks: docsLinks.slice(0, 1),
+  }
 }, 60_000)
 
 afterAll(async () => {
@@ -49,6 +59,13 @@ const call: CallMcpTool = async (name, args) => {
   return await tool.call(args, { stamp }, () => undefined)
 }
 
+function toResult(payload: Record<string, unknown>) {
+  return {
+    structuredContent: payload,
+    content: [{ type: 'text', text: JSON.stringify(payload) }],
+  }
+}
+
 /** The real server, with one answer changed on its way out. */
 function changing(
   applies: (name: string, args: Record<string, unknown>) => boolean,
@@ -57,18 +74,17 @@ function changing(
   return async (name, args) => {
     const result = await call(name, args)
     return applies(name, args) && result.structuredContent
-      ? { ...result, structuredContent: change(result.structuredContent) }
+      ? toResult(change(result.structuredContent))
       : result
   }
 }
 
 describe('checkResponseLimits', () => {
   it('finds every answer within its limit', async () => {
-    const { problems, measured } = await checkResponseLimits(
-      call,
-      limits,
+    const { problems, measured } = await checkResponseLimits(call, limits, {
+      tools: bundle.tools.map(({ descriptor }) => descriptor),
       docsLinks,
-    )
+    })
 
     expect(problems).toEqual([])
     expect(Object.keys(measured).sort()).toEqual(
@@ -92,7 +108,7 @@ describe('checkResponseLimits', () => {
         (payload) => ({ ...payload, note: 'x'.repeat(5000) }),
       ),
       limits,
-      docsLinks,
+      few,
     )
 
     expect(problems).toEqual([
@@ -107,16 +123,53 @@ describe('checkResponseLimits', () => {
       async (name, args) => {
         const result = await call(name, args)
         return args['component'] === 'GhostSelect'
-          ? { ...result, content: [{ type: 'text', text: 'x'.repeat(9300) }] }
+          ? Object.assign({}, result, { _meta: { note: 'x'.repeat(9300) } })
           : result
       },
       limits,
-      docsLinks,
+      few,
     )
 
     expect(problems).toEqual([
       expect.stringMatching(
         /^get_examples \{"component":"GhostSelect"\} is \d+ bytes with its text block, over 9216\.$/,
+      ),
+    ])
+  }, 60_000)
+
+  it('reports text that is not the structured result', async () => {
+    const { problems } = await checkResponseLimits(
+      async (name, args) => {
+        const result = await call(name, args)
+        return args['component'] === 'GhostSelect'
+          ? { ...result, content: [{ type: 'text', text: '3 examples.' }] }
+          : result
+      },
+      limits,
+      few,
+    )
+
+    expect(problems).toEqual(
+      // Its list, and the same list with source.
+      [
+        '{"component":"GhostSelect"}',
+        '{"component":"GhostSelect","includeSource":true}',
+      ].map(
+        (args) =>
+          `get_examples ${args} has text that is not its structured result.`,
+      ),
+    )
+  }, 60_000)
+
+  it('names a tool that takes too much of the tool list', async () => {
+    const { problems } = await checkResponseLimits(call, limits, {
+      ...few,
+      tools: [{ name: `chatty${'x'.repeat(1800)}` }],
+    })
+
+    expect(problems).toEqual([
+      expect.stringMatching(
+        /^chattyx+ takes \d+ bytes of the tool list, over 1800\.$/,
       ),
     ])
   }, 60_000)
@@ -128,7 +181,7 @@ describe('checkResponseLimits', () => {
         ...limits,
         responses: { ...limits.responses, 'get_nothing page': 10 },
       },
-      docsLinks,
+      few,
     )
 
     expect(problems).toEqual(['"get_nothing page" has a limit but no request.'])
@@ -204,5 +257,57 @@ describe('checkContractMatrix', () => {
         /^a call pinned to another version .*INVALID_INPUT/,
       ),
     ])
+  })
+})
+
+describe('checkOlderHosts', () => {
+  /** A server that answers as the packed one does, with one thing changed. */
+  function hosts(broken: {
+    protocolVersion?: string
+    text?: string
+    firstResponse?: Record<string, unknown>
+  }): OpenMcpSession {
+    return ({ protocolVersion = '2025-06-18', firstRequest }) =>
+      Promise.resolve({
+        protocolVersion: broken.protocolVersion ?? protocolVersion,
+        ...(firstRequest === undefined
+          ? {}
+          : {
+              firstResponse: broken.firstResponse ?? {
+                error: { code: -32601, message: 'Method not found' },
+              },
+            }),
+        request: async (method, params) => {
+          if (method === 'tools/list') {
+            return { tools: bundle.tools.map(({ descriptor }) => descriptor) }
+          }
+          const { name, arguments: args } = params as {
+            name: string
+            arguments: Record<string, unknown>
+          }
+          const result = await call(name, args)
+          return broken.text === undefined
+            ? { ...result }
+            : { ...result, content: [{ type: 'text', text: broken.text }] }
+        },
+        close: () => Promise.resolve(),
+      })
+  }
+
+  it('accepts a server that serves both', async () => {
+    const { problems, passed } = await checkOlderHosts(hosts({}))
+
+    expect(problems).toEqual([])
+    expect(passed).toHaveLength(2)
+  })
+
+  it.each([
+    ['another protocol version', { protocolVersion: '2025-06-18' }, 1],
+    ['an empty text block', { text: '' }, 2],
+    ['an answered server/discover', { firstResponse: { result: {} } }, 1],
+  ])('reports %s', async (_what, broken, count) => {
+    const { problems } = await checkOlderHosts(hosts(broken))
+
+    expect(problems).toHaveLength(count)
   })
 })

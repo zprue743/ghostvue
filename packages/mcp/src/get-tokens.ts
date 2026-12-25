@@ -165,13 +165,9 @@ export function createGetTokensTool(
     name: 'get_tokens',
     title: 'Get design tokens',
     description:
-      'Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes to choose from.',
+      'Look up GhostVue design tokens with their CSS variables and values. Without `name` or `prefix`, list the prefixes.',
     input: {
-      name: z
-        .string()
-        .min(1)
-        .optional()
-        .describe('Exact token name, e.g. action.primary.bg.'),
+      name: z.string().min(1).optional().describe('e.g. action.primary.bg'),
       detail: detailInputSchema,
       prefix: z
         .string()
@@ -180,43 +176,26 @@ export function createGetTokensTool(
         // trailing dot would otherwise silently match nothing.
         .regex(/[^.]$/, 'Must not end with "."')
         .optional()
-        .describe('Tokens under this prefix, e.g. action.primary.'),
+        .describe('e.g. action.primary'),
       tier: tokenTierSchema.optional().describe('Default: both.'),
       includeValues: z
         .boolean()
         .default(true)
         .describe('false leaves out the values per mode.'),
-      limit: z
-        .number()
-        .int()
-        .min(1)
-        .max(maxLimit)
-        .default(defaultLimit)
-        .describe('Maximum tokens for a prefix.'),
+      limit: z.number().int().min(1).max(maxLimit).default(defaultLimit),
     },
     output: {
       detail: detailOutputSchema,
       catalog: catalogHeaderSchema,
-      prefixes: z
-        .record(z.string(), z.number().int().positive())
-        .optional()
-        .describe('Tokens per prefix, without name or prefix.'),
-      tokens: z
-        .array(tokenEntrySchema)
-        .optional()
-        .describe('Matching tokens. Omitted for a header-only request.'),
+      prefixes: z.record(z.string(), z.number().int().positive()).optional(),
+      tokens: z.array(tokenEntrySchema).optional(),
       matchCount: z
         .number()
         .int()
         .nonnegative()
         .optional()
-        .describe(
-          'Prefix queries only: tokens that matched before `limit` was applied.',
-        ),
-      suggestions: z
-        .array(z.string())
-        .optional()
-        .describe('Close prefixes when nothing matched.'),
+        .describe('Matches of a prefix, before `limit`.'),
+      suggestions: z.array(z.string()).optional(),
     },
     handler: async ({ name, prefix, detail, tier, includeValues, limit }) => {
       if (name !== undefined && prefix !== undefined) {
@@ -256,7 +235,6 @@ export function createGetTokensTool(
             catalog: header,
             tokens: [toEntry(token, includeValues)],
           },
-          summary: `Token ${name} (${token.tier} ${token.type}${token.cssVar === undefined ? '' : `, ${token.cssVar}`}).`,
         }
       }
 
@@ -281,7 +259,6 @@ export function createGetTokensTool(
             matchCount: matches.length,
             ...(suggestions.length === 0 ? {} : { suggestions }),
           },
-          summary: `${String(tokens.length)} of ${String(matches.length)} tokens under ${start}`,
         }
       }
 
@@ -291,7 +268,6 @@ export function createGetTokensTool(
           catalog: header,
           ...(detail === 'compact' ? { prefixes: countPrefixes(inTier) } : {}),
         },
-        summary: `Token catalog ${catalog.theme}: ${String(header.tokenCount)} tokens. Pass name or prefix to read entries.`,
       }
     },
   })
