@@ -126,9 +126,9 @@ renders overlays inline.
 
 | Field         | Read by                                                                                                       | Default without a provider                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `locale`      | Bar chart, Calendar, Date picker, Gantt, Line chart, Scheduler                                                | `'en-US'`                                                   |
+| `locale`      | Bar chart, Bullet chart, Calendar, Date picker, Gantt, Line chart, Pie chart, Scheduler, Sparkline            | `'en-US'`                                                   |
 | `locale`      | Number input                                                                                                  | The runtime's locale                                        |
-| `dir`         | Bar chart, Line chart, Slider and Tree, until they mount                                                      | `'ltr'`                                                     |
+| `dir`         | Bar chart, Line chart, Slider, Sparkline and Tree, until they mount                                           | `'ltr'`                                                     |
 | `dir`         | Every overlay below, on the surface it teleports                                                              | No attribute: the surface takes the direction of its target |
 | `portalTo`    | `GhostPortal`, and every menu, dialog, drawer, popover, hover card, tooltip, list and toast viewport it moves | `'body'`                                                    |
 | `messages`    | Every component with a `messages` prop, except the tag                                                        | English strings                                             |

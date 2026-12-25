@@ -87,9 +87,9 @@ export interface GhostBulletChartProps {
   formatValue?: ((value: number) => string) | undefined
   /**
    * Locale of the default formatter.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /** Text overrides, merged over the English defaults. */
   messages?: Partial<GhostBulletChartMessages> | undefined
 }

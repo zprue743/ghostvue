@@ -123,18 +123,21 @@ There is no observer and no listener, so a table can hold hundreds.
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,
+and so does the direction until the sparkline mounts.
+
 <!-- @generated docs-api:vue/ghost-sparkline begin -->
 
 <!-- Source: packages/vue/manifests/ghost-sparkline.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop          | Type                                       | Default   | Description                                                                                                                                |
-| ------------- | ------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `dir`         | `LineChartDirection`                       | —         | The first value is on the left, or on the right in `rtl`. When omitted, read from the computed `direction` once after mount.               |
-| `formatValue` | `((value: number) => string)`              | —         | Text for the values in the summary. When omitted, `Intl.NumberFormat` with `locale`.                                                       |
-| `label`       | `string`                                   | Required  | What the trend shows. Starts the accessible name.                                                                                          |
-| `locale`      | `string`                                   | `"en-US"` | Locale of the default formatter.                                                                                                           |
-| `messages`    | `Partial<GhostSparklineMessages>`          | —         | Text overrides, merged over the English defaults.                                                                                          |
-| `valueDomain` | `readonly [number, number]`                | —         | Bottom and top of the drawing. When omitted, the smallest and largest value, extended to include 0. Pass it to compare several sparklines. |
-| `values`      | `readonly (null \| number \| undefined)[]` | Required  | The values in order, evenly spaced. `null` and `undefined` are missing values, which leave a gap in the line.                              |
+| Prop          | Type                                       | Default  | Description                                                                                                                                |
+| ------------- | ------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `dir`         | `LineChartDirection`                       | —        | The first value is on the left, or on the right in `rtl`. When omitted, read from the computed `direction` once after mount.               |
+| `formatValue` | `((value: number) => string)`              | —        | Text for the values in the summary. When omitted, `Intl.NumberFormat` with `locale`.                                                       |
+| `label`       | `string`                                   | Required | What the trend shows. Starts the accessible name.                                                                                          |
+| `locale`      | `string`                                   | —        | Locale of the default formatter.                                                                                                           |
+| `messages`    | `Partial<GhostSparklineMessages>`          | —        | Text overrides, merged over the English defaults.                                                                                          |
+| `valueDomain` | `readonly [number, number]`                | —        | Bottom and top of the drawing. When omitted, the smallest and largest value, extended to include 0. Pass it to compare several sparklines. |
+| `values`      | `readonly (null \| number \| undefined)[]` | Required | The values in order, evenly spaced. `null` and `undefined` are missing values, which leave a gap in the line.                              |
 
 <!-- @generated docs-api:vue/ghost-sparkline end -->

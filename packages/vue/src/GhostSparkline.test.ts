@@ -4,6 +4,7 @@ import { createSSRApp, h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 import type { GhostSparklineProps } from './ghost-sparkline'
+import GhostConfigProvider from './GhostConfigProvider.vue'
 import GhostSparkline from './GhostSparkline.vue'
 
 afterEach(() => {
@@ -123,6 +124,28 @@ describe('GhostSparkline', () => {
       await wrapper.setProps({ dir: 'ltr' })
       expect(startsRight(wrapper.get('path').attributes('d'))).toBe(false)
       wrapper.unmount()
+    })
+
+    it('follows a config provider on the server, and the page once mounted', async () => {
+      const app = () =>
+        createSSRApp({
+          render: () =>
+            h(GhostConfigProvider, { dir: 'rtl' }, () =>
+              h(GhostSparkline, { label: 'Closures', values: [1, null, 2] }),
+            ),
+        })
+      const html = await renderToString(app())
+      expect(html.indexOf('M 96 ') < html.indexOf('M 0 ')).toBe(true)
+      const container = document.createElement('div')
+      container.innerHTML = html
+      document.body.append(container)
+      const instance = app()
+      instance.mount(container)
+      await nextTick()
+      const mounted = container.innerHTML
+      expect(mounted.indexOf('M 0 ') < mounted.indexOf('M 96 ')).toBe(true)
+      instance.unmount()
+      container.remove()
     })
 
     it.each([undefined, 'ltr', 'rtl'] as const)(

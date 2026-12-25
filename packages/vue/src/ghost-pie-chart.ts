@@ -64,9 +64,9 @@ export interface GhostPieChartProps {
   formatValue?: ((value: number) => string) | undefined
   /**
    * Locale of the default formatter and of the shares.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /** Text overrides, merged over the English defaults. */
   messages?: Partial<GhostPieChartMessages> | undefined
 }

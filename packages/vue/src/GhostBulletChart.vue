@@ -15,6 +15,7 @@ import type {
   GhostBulletChartProps,
   GhostBulletChartSlots,
 } from './ghost-bullet-chart'
+import { useConfigLocale } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
@@ -36,7 +37,7 @@ const props = withDefaults(
     max: undefined,
     details: 'visible',
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     messages: undefined,
   },
 )
@@ -48,7 +49,8 @@ const text = computed(() => ({
   ...defaultBulletChartMessages,
   ...props.messages,
 }))
-const numberFormat = computed(() => new Intl.NumberFormat(props.locale))
+const locale = useConfigLocale(props)
+const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
 const format = (value: number) =>
   props.formatValue
     ? props.formatValue(value)

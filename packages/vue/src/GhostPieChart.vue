@@ -5,6 +5,7 @@ import { shareText } from './chart-model'
 import { partFill, partIssues } from './chart-parts'
 import ChartPartSample from './ChartPartSample.vue'
 import { logGhostCode } from './dev-codes'
+import { useConfigLocale } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostPieChartProps, GhostPieChartSlots } from './ghost-pie-chart'
 import {
@@ -28,7 +29,7 @@ const props = withDefaults(
   {
     shape: 'donut',
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     messages: undefined,
   },
 )
@@ -40,9 +41,10 @@ const PATTERN_COUNT = 6
 
 const baseId = useGhostId('ghost-pie-chart')
 const text = computed(() => ({ ...defaultPieChartMessages, ...props.messages }))
-const numberFormat = computed(() => new Intl.NumberFormat(props.locale))
+const locale = useConfigLocale(props)
+const numberFormat = computed(() => new Intl.NumberFormat(locale.value))
 const percentFormat = computed(
-  () => new Intl.NumberFormat(props.locale, { style: 'percent' }),
+  () => new Intl.NumberFormat(locale.value, { style: 'percent' }),
 )
 const format = (value: number) =>
   props.formatValue

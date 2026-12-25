@@ -1,5 +1,5 @@
 import { roundSum } from './bar-chart-model'
-import { computeScale } from './chart-model'
+import { niceStep } from './chart-model'
 import {
   measuredTotal,
   partIssues,
@@ -70,6 +70,13 @@ function isAscending(ranges: readonly GhostBulletChartRange[]): boolean {
   return ranges.every(({ to }, i) => i === 0 || to > (ranges[i - 1]?.to ?? 0))
 }
 
+/** The first round step at or above `top`. */
+function scaleEnd(top: number, integers: boolean): number {
+  const step = niceStep(top / SCALE_STEPS, integers)
+  // The tolerance keeps a value that is on a step from getting one more.
+  return roundSum(Math.ceil(top / step - 1e-9) * step)
+}
+
 export function bulletChartModel(input: BulletChartInput): BulletChartModel {
   const segments = uniqueParts(input.segments)
   const values = segments.map(partValue)
@@ -88,16 +95,7 @@ export function bulletChartModel(input: BulletChartInput): BulletChartModel {
   ]
   const max = isScaleValue(input.max)
     ? input.max
-    : computeScale(
-        {
-          min: 0,
-          max: Math.max(...amounts),
-          integers: amounts.every(Number.isInteger),
-        },
-        undefined,
-        SCALE_STEPS,
-        1,
-      ).domain[1]
+    : scaleEnd(Math.max(...amounts) || 1, amounts.every(Number.isInteger))
 
   let end = 0
   const parts = segments.map((segment, i): BulletChartPart => {

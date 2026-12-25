@@ -2,6 +2,7 @@
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 
 import { logGhostCode } from './dev-codes'
+import { useConfigField, useConfigLocale } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { GhostSparklineProps } from './ghost-sparkline'
 import { isValidDomain } from './line-chart-model'
@@ -26,23 +27,27 @@ const props = withDefaults(
   {
     valueDomain: undefined,
     formatValue: undefined,
-    locale: 'en-US',
+    locale: undefined,
     dir: undefined,
     messages: undefined,
   },
 )
 
 const rootRef = useTemplateRef<HTMLElement>('root')
-// Server markup is LTR; the browser reads the computed direction after mount.
-const measuredRtl = shallowRef(false)
+// Server markup is LTR unless a config provider says otherwise; the browser reads
+// the computed direction after mount.
+const measuredDir = shallowRef<'ltr' | 'rtl'>()
+const configuredDir = useConfigField('dir')
 onMounted(() => {
   if (!props.dir && rootRef.value) {
-    measuredRtl.value = getComputedStyle(rootRef.value).direction === 'rtl'
+    measuredDir.value =
+      getComputedStyle(rootRef.value).direction === 'rtl' ? 'rtl' : 'ltr'
   }
 })
-const rtl = computed(() =>
-  props.dir ? props.dir === 'rtl' : measuredRtl.value,
+const rtl = computed(
+  () => (props.dir ?? measuredDir.value ?? configuredDir.value) === 'rtl',
 )
+const locale = useConfigLocale(props)
 
 const measured = computed(() => props.values.map(measuredValue))
 const runs = computed(() =>
@@ -50,7 +55,7 @@ const runs = computed(() =>
 )
 const summary = computed(() => {
   const format =
-    props.formatValue ?? ((value: number) => value.toLocaleString(props.locale))
+    props.formatValue ?? ((value: number) => value.toLocaleString(locale.value))
   return (props.messages?.summary ?? defaultSparklineSummary)(
     summarizeSparkline(props.label, measured.value, format),
   )

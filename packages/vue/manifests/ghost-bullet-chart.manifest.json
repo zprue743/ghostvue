@@ -32,7 +32,6 @@
     {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
       "description": "Locale of the default formatter.",
       "deprecated": false

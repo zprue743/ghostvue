@@ -161,6 +161,8 @@ are the same, and there is no observer.
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `locale` follows the provider.
+
 <!-- @generated docs-api:vue/ghost-bullet-chart begin -->
 
 <!-- Source: packages/vue/manifests/ghost-bullet-chart.manifest.json. Run pnpm docs:api:write after it changes. -->
@@ -170,7 +172,7 @@ are the same, and there is no observer.
 | `details`     | `'hidden' \| 'visible'`              | `"visible"` | `hidden` hides the table from view and keeps it for assistive technology. Only for an app that shows the same numbers itself.                                                          |
 | `formatValue` | `((value: number) => string)`        | —           | Text for every number. When omitted, `Intl.NumberFormat` with `locale`.                                                                                                                |
 | `label`       | `string`                             | Required    | The title. Rendered as the table's caption.                                                                                                                                            |
-| `locale`      | `string`                             | `"en-US"`   | Locale of the default formatter.                                                                                                                                                       |
+| `locale`      | `string`                             | —           | Locale of the default formatter.                                                                                                                                                       |
 | `max`         | `number`                             | —           | End of the scale, which starts at 0. It is not a limit and has no row: pass a capacity as `target`. When omitted, the largest of the total, the target and the last range, rounded up. |
 | `messages`    | `Partial<GhostBulletChartMessages>`  | —           | Text overrides, merged over the English defaults.                                                                                                                                      |
 | `ranges`      | `readonly GhostBulletChartRange[]`   | `"[]"`      | Shaded areas behind the bar, each up to its `to`. Ascending, three at most.                                                                                                            |

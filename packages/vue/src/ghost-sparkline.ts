@@ -45,9 +45,9 @@ export interface GhostSparklineProps {
   formatValue?: ((value: number) => string) | undefined
   /**
    * Locale of the default formatter.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /**
    * The first value is on the left, or on the right in `rtl`. When omitted,
    * read from the computed `direction` once after mount.
