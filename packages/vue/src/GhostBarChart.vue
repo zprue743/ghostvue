@@ -145,13 +145,17 @@ const totals = computed(() => {
 
 // ---- Layout ----------------------------------------------------------------------------
 
-const { size, geometry, dir } = useChartMeasurement({
+const { size, geometry, dir, measure } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
   defaultGeometry: DEFAULT_GEOMETRY,
   readGeometry: readBarChartGeometry,
 })
+
+// A stylesheet can set the axis sizes per `data-orientation`, and the plot can
+// keep its size, so no resize would report the change.
+watch(() => props.orientation, measure, { flush: 'post' })
 
 /* Room for an axis title, added to its axis area when one is set. */
 const TITLE_SIZE = 16

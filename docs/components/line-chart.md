@@ -549,7 +549,7 @@ after 5 warm-up runs). Local results on a 4 vCPU cloud container, Chromium
 | Keyboard handler          | 2.7 ms       | 6.4 ms     | 8 / 12 ms                     |
 | Keyboard frames           | p95 1        | max 1      | p95 2, max 3                  |
 | DOM elements              | 258 (closed) | 680 (open) | 600 / 1,400                   |
-| Bundle (gzip)             | 12,297 bytes | —          | review threshold 10,000 bytes |
+| Bundle (gzip)             | 12,378 bytes | —          | review threshold 10,000 bytes |
 
 The budgets are provisional until the script is re-run on the reference
 runner (GitHub-hosted `ubuntu-latest`), as the specification describes. CI

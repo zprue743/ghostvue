@@ -836,7 +836,8 @@ selected state, dependencies, and any error.
 - **Geometry variables.** `--ghost-gantt-day-width` and
   `--ghost-gantt-row-height` set the scale. Bars are positioned with integer
   day offsets multiplied by the day width in CSS, so markup contains no
-  measured pixels. In print only, the Gantt recipe also reads
+  measured pixels. The Gantt recipe also reads `--ghost-gantt-task-width`
+  ([geometry defaults](#gantt-recipe-contract)) and, in print only,
   `--ghost-gantt-window-start` and `--ghost-gantt-window-rows`
   ([row window](#gantt-print-window)).
 - **Narrow layouts.** The Task column is sticky at the inline start; the
@@ -1294,6 +1295,16 @@ recipe replaces that copy.
   app's. The recipe reads them as `var(--ghost-gantt-day-width, <density
 default>)` and `var(--ghost-gantt-row-height, <density default>)` and never
   declares them, so a value the app sets on the root or any ancestor wins.
+  (Updated 2026-12-24, additive: the recipe reads one more input the same way,
+  `--ghost-gantt-task-width`, the inline size of the Task column as a CSS
+  length. One input serves both layouts. Unset, the column stays `10rem`, or
+  `8rem` in the narrow layout. Set, the wide layout uses the value as is, and
+  the narrow layout caps it at half the chart's inline size or `8rem`,
+  whichever is larger, because the column is sticky there and a width chosen
+  for a wide page would otherwise cover the timeline on a phone. The list
+  width, the today line and the connectors follow the column in both layouts,
+  in `dir="rtl"` and in print. The [print preview](#gantt-print-preview) sets
+  its own `10rem`, so L stays 37rem.)
 - **Every state is visible.** `data-selected`, `data-state="previewing"`,
   `data-invalid`, `data-clipped-start`, `data-clipped-finish`,
   `data-dangling`, `data-kind` (milestone and summary rows), the `today`

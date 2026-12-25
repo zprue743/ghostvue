@@ -39,7 +39,7 @@ const GhostToggleGroupComponent = defineComponent({
       default: 'horizontal',
     },
     dir: {
-      type: String as PropType<'ltr' | 'rtl'>,
+      type: String as PropType<'ltr' | 'rtl' | undefined>,
       default: undefined,
     },
     as: {

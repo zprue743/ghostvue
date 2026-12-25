@@ -129,6 +129,8 @@ const TABLE_STYLE: CSSProperties = {
   '-webkit-user-select': 'none',
   userSelect: 'none',
 }
+// A blank line also holds a `<br>`: browsers leave a row with nothing to select
+// out of a copied selection, and the pasted text would miss that line.
 const textStyle = computed((): CSSProperties => ({
   '-webkit-user-select': 'text',
   userSelect: 'text',
@@ -301,10 +303,9 @@ defineExpose<GhostDiffExposed>({
               </td>
               <td data-part="content">
                 <code data-part="text" translate="no" :style="textStyle"
-                  ><slot name="line" :line="row.line">{{
-                    row.line.text
-                  }}</slot></code
-                >
+                  ><slot name="line" :line="row.line">{{ row.line.text }}</slot
+                  ><br v-if="row.line.text === ''"
+                /></code>
               </td>
             </tr>
           </template>

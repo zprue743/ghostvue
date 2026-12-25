@@ -26,9 +26,15 @@ function check(
 }
 
 describe('packedContentProblems', () => {
-  it('accepts a README and built files without maps or tests', () => {
+  it('accepts a README, a changelog, and built files without maps or tests', () => {
     expect(
-      check(['README.md', 'package.json', 'dist/index.js', 'dist/index.d.ts']),
+      check([
+        'README.md',
+        'CHANGELOG.md',
+        'package.json',
+        'dist/index.js',
+        'dist/index.d.ts',
+      ]),
     ).toEqual([])
   })
 
@@ -36,6 +42,7 @@ describe('packedContentProblems', () => {
     const problems = check(
       [
         'README.md',
+        'CHANGELOG.md',
         'dist/ghost-select.test.js',
         'dist/ghost-select.test.d.ts',
         'dist/nested/button.spec.js',
@@ -54,16 +61,25 @@ describe('packedContentProblems', () => {
   })
 
   it('requires a root README, not a nested one', () => {
-    expect(check(['package.json', 'dist/README.md'])).toEqual([
+    expect(check(['CHANGELOG.md', 'package.json', 'dist/README.md'])).toEqual([
       '@ghostvue/example tarball has no README',
+    ])
+  })
+
+  it('requires a root changelog, not a nested one', () => {
+    expect(check(['README.md', 'package.json', 'dist/CHANGELOG.md'])).toEqual([
+      '@ghostvue/example tarball has no CHANGELOG.md',
     ])
   })
 
   it('reports a map whose sources are neither shipped nor embedded', () => {
     expect(
-      check(['README.md', 'dist/rules/a.js', 'dist/rules/a.js.map'], {
-        'dist/rules/a.js.map': { sources: ['../../src/rules/a.ts'] },
-      }),
+      check(
+        ['README.md', 'CHANGELOG.md', 'dist/rules/a.js', 'dist/rules/a.js.map'],
+        {
+          'dist/rules/a.js.map': { sources: ['../../src/rules/a.ts'] },
+        },
+      ),
     ).toEqual([
       '@ghostvue/example source map dist/rules/a.js.map points at src/rules/a.ts, which the tarball does not include',
     ])
@@ -74,6 +90,7 @@ describe('packedContentProblems', () => {
       check(
         [
           'README.md',
+          'CHANGELOG.md',
           'src/a.ts',
           'dist/a.js.map',
           'dist/b.js.map',
@@ -93,7 +110,7 @@ describe('packedContentProblems', () => {
 
   it('reports absolute or URL sources that cannot resolve in the tarball', () => {
     expect(
-      check(['README.md', 'dist/a.js.map'], {
+      check(['README.md', 'CHANGELOG.md', 'dist/a.js.map'], {
         'dist/a.js.map': { sources: ['webpack://pkg/src/a.ts'] },
       }),
     ).toEqual([

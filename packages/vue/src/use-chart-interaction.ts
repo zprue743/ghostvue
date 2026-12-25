@@ -2,7 +2,9 @@ import {
   computed,
   nextTick,
   onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
+  onUpdated,
   shallowRef,
   watch,
   type ComputedRef,
@@ -70,6 +72,8 @@ export function useChartMeasurement<Geometry extends object>(
   size: ShallowRef<LineChartSize>
   geometry: ShallowRef<Geometry>
   dir: ComputedRef<LineChartDirection>
+  /** Measures at once, for a style change that no resize reports. */
+  measure: () => void
 } {
   const { elements } = options
   const size = shallowRef<LineChartSize>({
@@ -137,7 +141,7 @@ export function useChartMeasurement<Geometry extends object>(
     measureFrame = 0
   })
 
-  return { size, geometry, dir }
+  return { size, geometry, dir, measure }
 }
 
 function sameGeometry<Geometry extends object>(
@@ -228,7 +232,6 @@ export function useChartInteraction<
   TPoint extends LineChartPoint,
 >(options: UseChartInteractionOptions<TSeries, TPoint>) {
   const { index, elements } = options
-  const structure = () => options.pointRows?.() ?? false
 
   // ---- Tab stop and focus ----------------------------------------------------------------
 
@@ -255,7 +258,7 @@ export function useChartInteraction<
 
   /* Elements by slot key, and the reverse, kept by per-key ref callbacks. */
   const cellElements = new Map<string, HTMLElement>()
-  const cellSlots = new WeakMap<HTMLElement, { s: string; p: string }>()
+  const cellSlots = new WeakMap<HTMLElement, LineChartPointRef>()
   const tableButtons = new Map<string, HTMLElement>()
   const refCallbacks = new Map<string, (element: unknown) => void>()
 
@@ -272,7 +275,7 @@ export function useChartInteraction<
       callback = (element: unknown) => {
         if (element instanceof HTMLElement) {
           registry.set(key, element)
-          cellSlots.set(element, { s: seriesKey, p: pointKey })
+          cellSlots.set(element, { seriesKey, pointKey })
         } else {
           registry.delete(key)
         }
@@ -314,49 +317,70 @@ export function useChartInteraction<
     return tabStop.value ? renderedSlot(tabStop.value) : undefined
   }
 
+  /** Keys of the focused cell or table button. */
+  function focusedKeys(): LineChartPointRef | undefined {
+    const active = activeElement()
+    return active instanceof HTMLElement ? cellSlots.get(active) : undefined
+  }
+
   /*
-   * Data changes keep the Tab stop by keys (spec "Data changes"). When the plot
-   * or the empty state held focus, focus follows after the render, so the
-   * screen reader reads the moved cell, or the empty state says why. A structure
-   * change replaces every cell, and focus follows it the same way.
+   * Data changes keep the Tab stop by keys (spec "Data changes"). A structure
+   * change replaces every cell and keeps it the same way.
    */
-  let followFocus = false
   watch(
-    [index, structure],
+    [index, () => options.pointRows?.()],
     ([next]) => {
-      const active = activeElement()
-      followFocus =
-        active !== null &&
-        ((elements.grid.value?.contains(active) ?? false) ||
-          (elements.empty.value?.contains(active) ?? false))
       tabStop.value = repairTabStop(tabStop.value, next)
-      pointerSlot.value = undefined
+      // A resting pointer sends no event, so look again at where it is.
+      pointerSlot.value =
+        pointerSlot.value && lastMove && !isEmpty()
+          ? options.inspectAt(lastMove.x, lastMove.y)
+          : undefined
     },
     { flush: 'pre' },
   )
 
-  watch(
-    [index, structure],
-    ([next]) => {
-      renderedIndex = next
-      if (!followFocus) return
-      followFocus = false
-      if (next.series.length === 0 || next.points.length === 0) {
-        plotFocused.value = false
-        focusElement(elements.empty.value)
-        announce(options.messages().empty)
-        return
+  /*
+   * A cell or table button loses focus when a render moves or removes it. Focus
+   * then goes to the element in its place, so the screen reader reads it: a
+   * button that is gone (`activatable` and the table's open state can do that
+   * too, so this follows renders) falls back to its value's cell. Without data
+   * the empty state says why.
+   */
+  let focusBefore: { stop?: ChartTabStop; button: boolean } | undefined
+  onBeforeUpdate(() => {
+    const active = activeElement()
+    const keys = focusedKeys()
+    const slot = keys && renderedSlot(keys)
+    // Removing the focused cell sends `focusout`, which can render once more
+    // before the updated hook. Focus is gone by then, so keep the first answer.
+    if (slot) {
+      focusBefore = {
+        stop: stopAt(renderedIndex, slot),
+        button: !elements.grid.value?.contains(active),
       }
-      const slot = tabStopSlot()
-      if (
-        slot &&
-        activeElement() !== cellElements.get(tabStopKey.value ?? '')
-      ) {
-        focusSlot(slot)
-      }
-    },
-    { flush: 'post' },
-  )
+    } else if (elements.empty.value?.contains(active)) {
+      focusBefore = { button: false }
+    }
+  })
+  onUpdated(() => {
+    const before = focusBefore
+    focusBefore = undefined
+    renderedIndex = index.value
+    updatePressActivates()
+    if (!before || activeElement() !== document.body) return
+    const stop = repairTabStop(before.stop, renderedIndex)
+    if (!stop) {
+      plotFocused.value = false
+      focusElement(elements.empty.value)
+      announce(options.messages().empty)
+      return
+    }
+    const button =
+      before.button && tableButtons.get(slotKey(stop.seriesKey, stop.pointKey))
+    if (button) focusElement(button)
+    else focusSlot(stop)
+  })
 
   // ---- Announcements ---------------------------------------------------------------------
 
@@ -449,10 +473,10 @@ export function useChartInteraction<
     if (!slot) return
     plotFocused.value = true
     // Assistive technology can move focus to any cell; it becomes the Tab stop.
-    const rendered = renderedSlot({ seriesKey: slot.s, pointKey: slot.p })
+    const rendered = renderedSlot(slot)
     if (rendered) tabStop.value = stopAt(renderedIndex, rendered)
     focusVisibleKey.value = matchesFocusVisible(target)
-      ? slotKey(slot.s, slot.p)
+      ? slotKey(slot.seriesKey, slot.pointKey)
       : undefined
   }
 
@@ -475,7 +499,8 @@ export function useChartInteraction<
     readonly pointerType: string
     readonly startX: number
     readonly startY: number
-    readonly focused: ChartSlot | undefined
+    /** Keys of the focused cell; its position can change during the press. */
+    readonly focused: LineChartPointRef | undefined
     dragged: boolean
   }
 
@@ -484,6 +509,8 @@ export function useChartInteraction<
   let clickMarker:
     { pointerId: number; clientX: number; clientY: number } | undefined
   let pendingMove: { x: number; y: number; pointerType: string } | undefined
+  /* The move that `pointerSlot` was read from. */
+  let lastMove: typeof pendingMove
   let moveFrame = 0
 
   function toFrame(clientX: number, clientY: number): { x: number; y: number } {
@@ -499,17 +526,14 @@ export function useChartInteraction<
     }
   }
 
-  function focusedSlotNow(): ChartSlot | undefined {
-    const active = activeElement()
-    if (!(active instanceof HTMLElement)) return undefined
-    const slot = cellSlots.get(active)
-    return slot
-      ? renderedSlot({ seriesKey: slot.s, pointKey: slot.p })
-      : undefined
-  }
-
   function wouldActivate(x: number, y: number): boolean {
-    const resolved = options.resolvePress(x, y, focusedSlotNow(), false)
+    const focused = focusedKeys()
+    const resolved = options.resolvePress(
+      x,
+      y,
+      focused && renderedSlot(focused),
+      false,
+    )
     if (!resolved.inside) return false
     const measured = asMeasured(
       observationAt(renderedIndex, resolved.seriesIndex, resolved.pointIndex),
@@ -522,9 +546,18 @@ export function useChartInteraction<
     const move = pendingMove
     pendingMove = undefined
     if (!move || isEmpty()) return
+    lastMove = move
     pointerSlot.value = options.inspectAt(move.x, move.y)
-    pressActivates.value =
-      move.pointerType !== 'touch' && wouldActivate(move.x, move.y)
+    updatePressActivates()
+  }
+
+  function updatePressActivates(): void {
+    pressActivates.value = !!(
+      pointerSlot.value &&
+      lastMove &&
+      lastMove.pointerType !== 'touch' &&
+      wouldActivate(lastMove.x, lastMove.y)
+    )
   }
 
   function scheduleMove(event: PointerEvent): void {
@@ -546,7 +579,7 @@ export function useChartInteraction<
       pointerType: event.pointerType,
       startX: event.clientX,
       startY: event.clientY,
-      focused: focusedSlotNow(),
+      focused: focusedKeys(),
       dragged: false,
     }
   }
@@ -592,7 +625,7 @@ export function useChartInteraction<
     const resolved = options.resolvePress(
       point.x,
       point.y,
-      current.focused,
+      current.focused && renderedSlot(current.focused),
       touch,
     )
     const slot = {
@@ -669,7 +702,7 @@ export function useChartInteraction<
     if (!(target instanceof HTMLElement)) return
     const slot = cellSlots.get(target)
     if (!slot) return
-    const rendered = renderedSlot({ seriesKey: slot.s, pointKey: slot.p })
+    const rendered = renderedSlot(slot)
     if (!rendered) return
     // Screen-reader, voice-control and programmatic clicks act on their cell exactly.
     focusSlot(rendered)

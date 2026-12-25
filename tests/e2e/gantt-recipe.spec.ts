@@ -155,9 +155,10 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
         return [
           style.getPropertyValue('--ghost-gantt-day-width'),
           style.getPropertyValue('--ghost-gantt-row-height'),
+          style.getPropertyValue('--ghost-gantt-task-width'),
         ]
       }),
-    ).toEqual(['', ''])
+    ).toEqual(['', '', ''])
     const design = row(chart, 'Design').locator('[data-part="bar"]')
     // Comfortable fallback: one control height (32px) per day.
     await expect(design).toHaveCSS('width', '96px')
@@ -205,6 +206,100 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     })
     await expect(root).toHaveCSS('font-size', '20px')
     await expect(design).toHaveCSS('width', '120px')
+  })
+
+  // The Task input moves everything laid out after the list: header and row
+  // cells, the today line and the connectors. A plan where only the column
+  // grew would leave the last two behind.
+  const listLayout = (chart: Locator) =>
+    chart.evaluate((treegrid) => {
+      const rtl = getComputedStyle(treegrid).direction === 'rtl'
+      const outer = treegrid.getBoundingClientRect()
+      const part = (selector: string) => {
+        const element = treegrid.querySelector(selector)
+        if (!element) throw new Error(`${selector} is not rendered`)
+        const box = element.getBoundingClientRect()
+        return {
+          start: rtl ? outer.right - box.right : box.left - outer.left,
+          width: box.width,
+        }
+      }
+      return {
+        header: part('[data-part="header"] > [data-part="title"]').width,
+        task: part('[data-part="row"] > [data-part="title"]').width,
+        timeline: part('[data-part="row"] > [data-part="timeline"]').start,
+        today: part('[data-part="today"]').start,
+        connector: part('[data-part="connector"]').start,
+      }
+    })
+
+  for (const dir of [undefined, 'rtl'] as const) {
+    test(`--ghost-gantt-task-width widens the Task column and moves the timeline with it${dir ? ' in RTL' : ''}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const chart = await openRecipe(page, playgroundUrl, dir ? { dir } : {})
+      const before = await listLayout(chart)
+      expect(before.task).toBeCloseTo(160, 0)
+
+      // On an ancestor, then on the chart, which wins.
+      for (const [selector, width] of [
+        ['body', 256],
+        ['.release-plan-chart', 320],
+      ] as const) {
+        await page.addStyleTag({
+          content: `${selector} { --ghost-gantt-task-width: ${String(width)}px; }`,
+        })
+        const after = await listLayout(chart)
+        expect(after.header, selector).toBeCloseTo(width, 0)
+        expect(after.task, selector).toBeCloseTo(width, 0)
+        for (const key of ['timeline', 'today', 'connector'] as const) {
+          expect(after[key] - before[key], `${selector} ${key}`).toBeCloseTo(
+            width - 160,
+            0,
+          )
+        }
+      }
+    })
+  }
+
+  test('the narrow layout uses --ghost-gantt-task-width up to half the chart', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 900 })
+    const chart = await openRecipe(page, playgroundUrl)
+    const half =
+      (await page
+        .locator('[data-ghost-gantt]')
+        .evaluate((element) => element.getBoundingClientRect().width)) / 2
+    const before = await listLayout(chart)
+    expect(before.task).toBeCloseTo(128, 0)
+    expect(half).toBeGreaterThan(144)
+    // A smaller value, one under the cap, and one over it.
+    for (const [value, expected] of [
+      [96, 96],
+      [144, 144],
+      [320, half],
+    ] as const) {
+      await page.addStyleTag({
+        content: `body { --ghost-gantt-task-width: ${String(value)}px; }`,
+      })
+      const after = await listLayout(chart)
+      expect(after.task, String(value)).toBeCloseTo(expected, 0)
+      for (const key of ['timeline', 'today', 'connector'] as const) {
+        expect(after[key] - before[key], `${String(value)} ${key}`).toBeCloseTo(
+          expected - 128,
+          0,
+        )
+      }
+    }
+
+    // A chart narrower than 16rem keeps the 8rem default rather than half.
+    await page.addStyleTag({
+      content: '.release-plan-chart { inline-size: 200px; }',
+    })
+    expect((await listLayout(chart)).task).toBeCloseTo(128, 0)
   })
 
   test('connectors reach successors in later and earlier rows', async ({
@@ -578,6 +673,24 @@ test.describe('Gantt recipe visual references', { tag: '@visual' }, () => {
         `gantt-recipe-rtl-${String(width)}.png`,
       )
       await releasePreview(page)
+    })
+  }
+
+  for (const width of widths) {
+    test(`a wider Task column at ${String(width)}px matches snapshots`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      const chart = await openRecipe(page, playgroundUrl)
+      await page.addStyleTag({
+        content: '.release-plan-chart { --ghost-gantt-task-width: 16rem; }',
+      })
+      await expect(row(chart, 'Build')).toBeVisible()
+      await expect(page.locator('[data-ghost-gantt]')).toHaveScreenshot(
+        `gantt-recipe-task-width-${String(width)}.png`,
+      )
     })
   }
 

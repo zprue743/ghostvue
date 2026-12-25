@@ -56,13 +56,11 @@ import { exampleIdsFromModules, exampleLoader } from '../../examples/load'
 const pendingStylingHooks = new Set([
   'GhostBadge',
   'GhostBarChart',
-  'GhostBoard',
   'GhostButton',
   'GhostDataGrid',
   'GhostFileUpload',
   'GhostGantt',
   'GhostLineChart',
-  'GhostQueryBuilder',
   'GhostScheduler',
 ])
 
@@ -451,6 +449,102 @@ async function publishExampleToasts(
   }
 }
 
+/*
+ * Some parts render only partway through a task the example offers, such as
+ * a board card's move status while its move request is outstanding, so no
+ * generic pass reaches them. After the other passes, the steps named here run
+ * once each, in order, and the tree is walked after every step. Each step
+ * acts through the rendered DOM, the way a user would.
+ */
+type ExampleStep = () => void | Promise<void>
+
+function find(selector: string): HTMLElement {
+  const element = document.body.querySelector<HTMLElement>(selector)
+  if (!element) throw new Error(`No element matches ${selector}`)
+  return element
+}
+
+function click(selector: string): ExampleStep {
+  return () => {
+    find(selector).click()
+  }
+}
+
+/** Opens a GhostSelect from its trigger and clicks the option with `value`. */
+function choose(triggerSelector: string, value: string): ExampleStep {
+  return async () => {
+    const trigger = find(triggerSelector)
+    trigger.click()
+    await flushPromises()
+    const listbox = document.getElementById(
+      trigger.getAttribute('aria-controls') ?? '',
+    )
+    const option = listbox?.querySelector<HTMLElement>(
+      `[role="option"][data-value="${value}"]`,
+    )
+    if (!option) throw new Error(`${triggerSelector} has no option ${value}`)
+    option.click()
+  }
+}
+
+/** Clicks the first match until none is left, as removing items does. */
+function clickUntilGone(selector: string): ExampleStep {
+  return async () => {
+    for (let step = 0; step < maxExpandClicks; step += 1) {
+      const element = document.body.querySelector<HTMLElement>(selector)
+      if (!element) return
+      element.click()
+      await flushPromises()
+    }
+    throw new Error(`${selector} is still rendered`)
+  }
+}
+
+const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
+  /*
+   * Ask to move Crash on save to Done, then close the dialog while the request
+   * is outstanding: the card shows its pending move status.
+   */
+  'board/move-to': [
+    click('[data-part="move-button"]'),
+    choose('[data-board-part="column-field"] [role="combobox"]', 'done'),
+    click('[data-board-part="move-confirm"]'),
+    click('[data-board-part="move-cancel"]'),
+  ],
+  /*
+   * Changing Plan from "is" to "is any of" keeps the single choice, which the
+   * list editor cannot show, so it is printed as value text. This example
+   * uses the built-in editors; a value editor rendered from a consumer's
+   * `#value` slot belongs to that consumer.
+   */
+  'query-builder/themed-saved-filters': [
+    choose(
+      '[data-part="rule"] [data-part="operator"] [role="combobox"]',
+      'isAnyOf',
+    ),
+  ],
+  /*
+   * Removing every condition leaves the root empty. A new condition with no
+   * field then fails Apply, which shows its issue.
+   */
+  'query-builder/text-filter': [
+    clickUntilGone('[data-part="remove"]'),
+    click('[data-part="add-rule"]'),
+    click('button[type="submit"]'),
+  ],
+}
+
+async function runExampleSteps(
+  root: ComponentInternalInstance,
+  example: string,
+): Promise<void> {
+  for (const step of exampleSteps[example] ?? []) {
+    await step()
+    await flushPromises()
+    walk(root.subTree, example)
+  }
+}
+
 const stylingBlocks = readStylingBlocks()
 
 function drift(name: string): string[] {
@@ -523,6 +617,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       await openContextAndFocusOverlays(root, id)
       await requestFormValidation(root, id)
       await publishExampleToasts(root, id)
+      await runExampleSteps(root, id)
     } finally {
       wrapper.unmount()
       warn.mockRestore()

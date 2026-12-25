@@ -10,6 +10,9 @@ in a few minutes. If you bring your own design system, skip to
 > releases may include breaking API changes. Check the
 > [release notes](https://github.com/zprue743/ghostvue/releases) before upgrading.
 
+Each installed package also includes its release notes, in
+`node_modules/@ghostvue/<package>/CHANGELOG.md`.
+
 ## Install
 
 Install both packages. `@ghostvue/vue` holds the accessible behavior and

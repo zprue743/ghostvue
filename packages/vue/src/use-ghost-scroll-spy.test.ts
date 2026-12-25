@@ -108,13 +108,11 @@ function mockScrollport(
     get: () => layout.clientHeight,
   })
   container.scrollTo = vi.fn((options?: ScrollToOptions | number) => {
-    if (typeof options === 'number') {
-      scrollTop = options
-      return
-    }
-    if (options && typeof options.top === 'number') {
-      scrollTop = options.top
-    }
+    const top = typeof options === 'number' ? options : options?.top
+    if (top === undefined) return
+    // Browsers clamp a programmatic scroll to the scrollable range.
+    const end = layout.scrollHeight - layout.clientHeight
+    scrollTop = Math.min(Math.max(top, 0), end)
   })
   container.getBoundingClientRect = () => rectForTop(0)
 
@@ -218,6 +216,60 @@ function mountContainerHarness(
   attached.push(wrapper)
 
   return { wrapper, container, setScrollTop, scrollSpy }
+}
+
+/**
+ * Mounts a spy that observes the viewport, its default scroll container.
+ * `scrollY` is the page position the browser restored before mount.
+ */
+function mountWindowHarness(options: {
+  beforeFirst: 'first' | 'none'
+  layout?: ScrollportLayout
+  scrollY?: number
+}): {
+  wrapper: ReturnType<typeof mount>
+  setScrollY: (value: number) => Promise<void>
+} {
+  const layout = options.layout ?? heroLayout
+  let scrollY = options.scrollY ?? 0
+  vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY)
+  vi.stubGlobal('innerHeight', layout.clientHeight)
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockImplementation(
+    () => layout.scrollHeight,
+  )
+  for (const [id, offset] of Object.entries(layout.sectionOffsets)) {
+    const section = document.createElement('section')
+    section.id = id
+    section.getBoundingClientRect = () => rectForTop(offset - scrollY)
+    document.body.append(section)
+  }
+
+  const wrapper = mount(
+    () =>
+      h(
+        GhostScrollSpy,
+        { beforeFirst: options.beforeFirst, historyMode: 'none' },
+        () =>
+          h(GhostScrollSpyList, null, () =>
+            Object.keys(layout.sectionOffsets).map((target) =>
+              h(GhostScrollSpyItem, { key: target, target }, () =>
+                h(GhostScrollSpyLink, { target }, () => target),
+              ),
+            ),
+          ),
+      ),
+    { attachTo: document.body },
+  )
+  attached.push(wrapper)
+
+  return {
+    wrapper,
+    setScrollY: async (value) => {
+      scrollY = value
+      window.dispatchEvent(new Event('scroll'))
+      await flushScrollSpyMeasure()
+    },
+  }
 }
 
 function activeLinkText(wrapper: ReturnType<typeof mount>): string {
@@ -1062,5 +1114,82 @@ describe('useGhostScrollSpy', () => {
       await flushScrollSpyMeasure()
       expect(activeState(wrapper)).toEqual([])
     })
+
+    it('clears a clicked link whose target cannot reach the reading line once navigation settles', async () => {
+      // The page cannot scroll, so Alpha stays 400px down, below the line.
+      const { wrapper } = mountContainerHarness({
+        layout: { ...heroLayout, scrollHeight: 200 },
+        beforeFirst: 'none',
+      })
+      const spy = wrapper.getComponent(GhostScrollSpy)
+      await flushScrollSpyMeasure()
+
+      await wrapper.get('a[href="#alpha"]').trigger('click')
+      expect(activeState(wrapper)).toEqual(['li:Alpha', 'a:Alpha'])
+
+      await vi.waitFor(() => {
+        expect(activeState(wrapper)).toEqual([])
+      })
+      expect(spy.emitted('update:modelValue')).toEqual([['alpha'], [undefined]])
+    })
+
+    it('marks the section at a restored scroll position in one step', async () => {
+      const { wrapper, container } = mountContainerHarness({
+        layout: heroLayout,
+        beforeFirst: 'none',
+      })
+      const spy = wrapper.getComponent(GhostScrollSpy)
+      // The browser restores the position before the first measured frame and
+      // the spy has not seen a scroll event yet.
+      container.scrollTop = 750
+      expect(activeState(wrapper)).toEqual([])
+
+      await flushScrollSpyMeasure()
+      expect(activeState(wrapper)).toEqual(['li:Beta', 'a:Beta'])
+      expect(spy.emitted('update:modelValue')).toEqual([['beta']])
+      // Restoring is not travel, so the indicator must not animate from it.
+      expect(wrapper.get('nav').attributes('data-travel')).toBeUndefined()
+    })
+
+    it('marks a later target above the line in a container that cannot scroll', async () => {
+      const { wrapper } = mountContainerHarness({
+        layout: {
+          sectionOffsets: { alpha: 0, beta: 60, gamma: 160 },
+          scrollHeight: 200,
+          clientHeight: 200,
+        },
+        beforeFirst: 'none',
+      })
+      await flushScrollSpyMeasure()
+      // The line is at 80px: Beta has passed it and Gamma has not. The end
+      // threshold does not apply, because nothing scrolled to an end.
+      expect(activeState(wrapper)).toEqual(['li:Beta', 'a:Beta'])
+      const { style } = wrapper.get('nav').element
+      expect(style.getPropertyValue('--ghost-scroll-spy-progress')).toBe(
+        '0.0000',
+      )
+      expect(sectionProgress(wrapper)).toBe('0.0000')
+    })
+
+    it.each([
+      { beforeFirst: 'first', aboveFirst: ['li:alpha', 'a:alpha'] },
+      { beforeFirst: 'none', aboveFirst: [] },
+    ] as const)(
+      'applies to the viewport when no container is set ($beforeFirst)',
+      async ({ beforeFirst, aboveFirst }) => {
+        const { wrapper, setScrollY } = mountWindowHarness({ beforeFirst })
+        await flushScrollSpyMeasure()
+        expect(activeState(wrapper)).toEqual(aboveFirst)
+
+        await setScrollY(319)
+        expect(activeState(wrapper)).toEqual(aboveFirst)
+        await setScrollY(320)
+        expect(activeState(wrapper)).toEqual(['li:alpha', 'a:alpha'])
+        await setScrollY(750)
+        expect(activeState(wrapper)).toEqual(['li:beta', 'a:beta'])
+        await setScrollY(0)
+        expect(activeState(wrapper)).toEqual(aboveFirst)
+      },
+    )
   })
 })

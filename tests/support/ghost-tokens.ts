@@ -28,8 +28,8 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
   // Set inline by GhostGantt: day offsets, spans, row counts and connector
-  // geometry, plus the app-owned scale the Gantt recipe reads with a
-  // density fallback and never declares.
+  // geometry, plus the app-owned scale and Task column width the Gantt
+  // recipe reads with a fallback and never declares.
   '--ghost-gantt-range-days',
   '--ghost-gantt-offset',
   '--ghost-gantt-days',
@@ -40,6 +40,7 @@ export const RUNTIME_GHOST_VARS = new Set([
   '--ghost-gantt-to-row',
   '--ghost-gantt-day-width',
   '--ghost-gantt-row-height',
+  '--ghost-gantt-task-width',
   // App-owned print row window the Gantt recipe reads only under
   // `@media print` (start with a `0` fallback; rows unset prints every row).
   '--ghost-gantt-window-start',

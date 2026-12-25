@@ -25,7 +25,10 @@ const GhostTextareaComponent = defineComponent({
     invalid: { type: Boolean, default: false },
     required: { type: Boolean, default: false },
     rows: { type: Number, default: 2 },
-    maxRows: { type: Number, default: undefined },
+    maxRows: {
+      type: Number as PropType<number | undefined>,
+      default: undefined,
+    },
     autoResize: { type: Boolean, default: false },
     submitOnEnter: { type: Boolean, default: false },
     size: { type: String as PropType<GhostTextareaSize>, default: 'md' },

@@ -78,6 +78,6 @@
   "spec": {
     "path": "docs/components/progress-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
+    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the display components family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 zprue743 approved the active motion amendment, merged in PR #1015, in a general go-ahead that took the recommended option on open decisions: https://github.com/zprue743/ghostvue/pull/1015."
   }
 }

@@ -16,11 +16,10 @@ information on the page so it remains available without opening the preview.
 ## Touch screens {#touch}
 
 A hover card is for a mouse and a keyboard, and has no tap behavior of its own.
-A tap on a link trigger follows the link. The tap also focuses the link, so if
-the trigger is still on screen after `openDelay`, the card opens. That happens
-when the next page is slow to load, and when a client-side route keeps the
-trigger. A tap on a button trigger opens the card only where the browser focuses
-a tapped button. Give people on a touch screen another way to the same content:
+A tap on a link trigger follows the link and never opens the card, whether the
+link is an `a` or a component such as `RouterLink`. A tap on a button trigger
+opens the card only where the browser focuses a tapped button. Give people on a
+touch screen another way to the same content:
 
 - Keep what they need to use the page on the page itself.
 - Put the rest in a [`GhostPopover`](./popover.md), which opens on a tap, a

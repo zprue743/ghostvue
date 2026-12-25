@@ -151,6 +151,13 @@ describe('stacks', () => {
     expect(total).toBe(0.3)
     expect(Object.is(stackPoint([-0.1, 0.1], 'vertical').total, 0)).toBe(true)
   })
+
+  it('keeps every digit of a whole sum', () => {
+    expect(stackPoint([1234567890126, 1], 'vertical')).toMatchObject({
+      high: 1234567890127,
+      total: 1234567890127,
+    })
+  })
 })
 
 describe('value scale', () => {
@@ -345,6 +352,12 @@ describe('segments and cells', () => {
     expect(
       chart([[0], [10]], { domain: [0, 10] }).segments[0]?.[0]?.clipped,
     ).toBe(false)
+  })
+
+  it('marks a small value outside a very wide fixed domain', () => {
+    const { segments } = chart([[-1, 5]], { domain: [0, 1e12] })
+    expect(segments[0]?.[0]).toMatchObject({ length: 0, clipped: true })
+    expect(segments[1]?.[0]?.clipped).toBe(false)
   })
 
   it('draws segments and marks', () => {
