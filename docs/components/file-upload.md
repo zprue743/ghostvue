@@ -305,8 +305,9 @@ already cancelled. Set `:prevent-document-drop="false"` to opt out.
 visible. There is no read-only mode.
 
 A disabled `<fieldset>` around the upload also blocks the picker, drops, and the
-remove buttons. Set `disabled` on the upload as well to show the dropzone as
-disabled.
+remove buttons, and the themed dropzone looks disabled. `data-state` follows the
+`disabled` prop only, so set `disabled` on the upload as well when your own
+styles read it.
 
 ## Themed styling {#themed-use}
 
