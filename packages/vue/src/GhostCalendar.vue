@@ -1,10 +1,15 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="Mode extends GhostCalendarSelectionMode = 'single'"
+>
 import type { CalendarDate } from '@internationalized/date'
 import { computed, provide, shallowRef } from 'vue'
 
 import {
   ghostCalendarContextKey,
   type GhostCalendarExposed,
+  type GhostCalendarModelValue,
   type GhostCalendarSelectionMode,
   type GhostCalendarValue,
 } from './ghost-calendar'
@@ -20,7 +25,14 @@ const props = withDefaults(
      */
     modelValue?: GhostCalendarValue | null
     defaultValue?: GhostCalendarValue
-    selectionMode?: GhostCalendarSelectionMode
+    /**
+     * `single` selects one date; `range` selects an inclusive `{ start, end }`
+     * range over two activations. Sets the type of the `update:modelValue`
+     * payload.
+     */
+    // The SFC compiler reads the runtime type from the union, not from `Mode`.
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    selectionMode?: Mode & GhostCalendarSelectionMode
     minValue?: CalendarDate | undefined
     maxValue?: CalendarDate | undefined
     isDateDisabled?: ((date: CalendarDate) => boolean) | undefined
@@ -34,7 +46,8 @@ const props = withDefaults(
   {
     modelValue: undefined,
     defaultValue: undefined,
-    selectionMode: 'single',
+    // The generic default is `'single'` too; only the type needs help.
+    selectionMode: 'single' as never,
     minValue: undefined,
     maxValue: undefined,
     isDateDisabled: undefined,
@@ -48,7 +61,7 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  'update:modelValue': [value: GhostCalendarValue]
+  'update:modelValue': [value: GhostCalendarModelValue<Mode>]
   /**
    * Once per accepted date activation, after `update:modelValue`. Also fires
    * when the date is already selected or a controlled parent ignores the
@@ -59,7 +72,7 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  default(props: {
+  default?(props: {
     modelValue: GhostCalendarValue
     visibleMonth: CalendarDate
     selectionMode: GhostCalendarSelectionMode
@@ -75,7 +88,7 @@ const liveRegion = useGhostVisuallyHidden()
 const calendar = useGhostCalendar({
   modelValue: () => props.modelValue,
   defaultValue: () => props.defaultValue,
-  selectionMode: () => props.selectionMode,
+  selectionMode: () => props.selectionMode ?? 'single',
   minValue: () => props.minValue,
   maxValue: () => props.maxValue,
   isDateDisabled: () => props.isDateDisabled,
@@ -86,7 +99,9 @@ const calendar = useGhostCalendar({
   today: () => props.today,
   disabled: () => props.disabled,
   onValueChange: (next) => {
-    emit('update:modelValue', next)
+    // Sound: the only write is `selectDate`, which builds the mode's shape
+    // from calendar dates.
+    emit('update:modelValue', next as GhostCalendarModelValue<Mode>)
   },
   onSelect: (date) => {
     emit('select', date)

@@ -20,11 +20,11 @@
     "export { useGhostCalendar } from './use-ghost-calendar'",
     "export { CalendarDate, parseDate } from './calendar-public-date'",
     "export type { DateValue } from '@internationalized/date'",
-    "export type {\n  GhostCalendarCellState,\n  GhostCalendarExposed,\n  GhostCalendarGridCellSlotProps,\n  GhostCalendarHeaderElement,\n  GhostCalendarHeadingElement,\n  GhostCalendarHeadingSlotProps,\n  GhostCalendarNavButtonElement,\n  GhostCalendarGridElement,\n  GhostCalendarCellElement,\n  GhostCalendarPartExposed,\n  GhostCalendarProps,\n  GhostCalendarRangeValue,\n  GhostCalendarSelectionMode,\n  GhostCalendarSlotProps,\n  GhostCalendarValue,\n  UseGhostCalendarOptions,\n  UseGhostCalendarReturn,\n} from './ghost-calendar'"
+    "export type {\n  GhostCalendarCellState,\n  GhostCalendarExposed,\n  GhostCalendarGridCellSlotProps,\n  GhostCalendarHeaderElement,\n  GhostCalendarHeadingElement,\n  GhostCalendarHeadingSlotProps,\n  GhostCalendarNavButtonElement,\n  GhostCalendarGridElement,\n  GhostCalendarCellElement,\n  GhostCalendarPartExposed,\n  GhostCalendarModelValue,\n  GhostCalendarProps,\n  GhostCalendarRangeValue,\n  GhostCalendarSelectionMode,\n  GhostCalendarSlotProps,\n  GhostCalendarValue,\n  UseGhostCalendarOptions,\n  UseGhostCalendarReturn,\n} from './ghost-calendar'"
   ],
   "themesBarrel": [
     "export { CalendarDate, parseDate, type DateValue } from '@ghostvue/vue'",
-    "export { GhostCalendar, type GhostCalendarSlotProps } from './ghost-calendar'",
+    "export {\n  GhostCalendar,\n  type GhostCalendarModelValue,\n  type GhostCalendarSlotProps,\n} from './ghost-calendar'",
     "export { GhostCalendarHeader } from './ghost-calendar-header'",
     "export { GhostCalendarHeading } from './ghost-calendar-heading'",
     "export { GhostCalendarPrevButton } from './ghost-calendar-prev-button'",

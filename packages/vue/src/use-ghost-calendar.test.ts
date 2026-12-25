@@ -1,4 +1,8 @@
-import { CalendarDate, startOfWeek } from '@internationalized/date'
+import {
+  CalendarDate,
+  CalendarDateTime,
+  startOfWeek,
+} from '@internationalized/date'
 import { describe, expect, it, vi } from 'vitest'
 import { ref, shallowRef } from 'vue'
 
@@ -349,5 +353,33 @@ describe('useGhostCalendar controlled-empty modelValue', () => {
     api.modelValue.value = undefined
 
     expect(onValueChange).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+})
+
+describe('useGhostCalendar emitted dates', () => {
+  it('emits both ends of a range without a time', () => {
+    const start = new CalendarDateTime(2024, 6, 10, 9, 30)
+    const supplied = { start, end: start }
+    const onValueChange = vi.fn<(value: GhostCalendarValue) => void>()
+    const api = useGhostCalendar({
+      selectionMode: 'range',
+      modelValue: supplied,
+      onValueChange,
+    })
+
+    api.selectDate(new CalendarDate(2024, 6, 14))
+
+    const value = onValueChange.mock.calls[0]?.[0]
+    expect(isCalendarRangeValue(value)).toBe(true)
+    if (isCalendarRangeValue(value)) {
+      expect(value.start).toBeInstanceOf(CalendarDate)
+      expect(value.end).toBeInstanceOf(CalendarDate)
+      expect([value.start.toString(), value.end.toString()]).toEqual([
+        '2024-06-10',
+        '2024-06-14',
+      ])
+    }
+    // The supplied value stays as it was.
+    expect(supplied.start).toBe(start)
   })
 })

@@ -324,7 +324,7 @@ export function useGhostCalendar(
       if (compareCalendarDate(date, startDate) < 0) {
         return { start: date, end: startDate }
       }
-      return { start, end: date }
+      return { start: startDate, end: date }
     }
 
     return { start: date, end: date }

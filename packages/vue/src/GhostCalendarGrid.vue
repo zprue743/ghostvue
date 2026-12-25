@@ -59,6 +59,12 @@ const gridAttrs = computed(() => ({
   'data-part': 'grid',
   'data-ghost-calendar': '',
   'aria-labelledby': context.headingId.value ?? attrs['aria-labelledby'],
+  // The text of the heading that is missing.
+  'aria-label':
+    attrs['aria-label'] ??
+    (context.headingId.value || attrs['aria-labelledby']
+      ? undefined
+      : context.monthYearLabel.value),
   'aria-disabled': context.disabled.value ? 'true' : undefined,
 }))
 

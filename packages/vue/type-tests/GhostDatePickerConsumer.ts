@@ -1,11 +1,12 @@
 import { CalendarDateTime } from '@internationalized/date'
-import { shallowRef } from 'vue'
+import { h, shallowRef } from 'vue'
 
 import {
   CalendarDate,
   useGhostDatePicker,
-  type GhostDatePicker,
+  GhostDatePicker,
   type GhostDatePickerError,
+  type GhostDatePickerModelValue,
   type GhostDatePickerProps,
   type GhostDatePickerRange,
   type GhostDatePickerTextContext,
@@ -24,7 +25,9 @@ const range = {
 } satisfies GhostDatePickerProps
 const controlledEmpty = { modelValue: null } satisfies GhostDatePickerProps
 
-const componentProps: InstanceType<typeof GhostDatePicker>['$props'] = {
+// GhostDatePicker is a generic SFC (typed as a function), so its props are its
+// first parameter rather than `InstanceType<typeof GhostDatePicker>['$props']`.
+const componentProps: NonNullable<Parameters<typeof GhostDatePicker>[0]> = {
   modelValue: null,
   parse: (text: string) => (text === 'today' ? day : null),
   format: (date: CalendarDate, context: GhostDatePickerTextContext) =>
@@ -90,3 +93,29 @@ markUsed(asyncParse)
 markUsed(asyncValidate)
 markUsed(bareCallback)
 markUsed(committed)
+
+// The payload follows `selectionMode`, and `null` is a cleared picker.
+const oneDay: GhostDatePickerModelValue = new CalendarDate(2024, 6, 14)
+const cleared: GhostDatePickerModelValue<'range'> = null
+const eitherShape: GhostDatePickerValue = {} as GhostDatePickerModelValue<
+  'single' | 'range'
+>
+// @ts-expect-error A range picker never emits one date.
+const wrongStay: GhostDatePickerModelValue<'range'> = new CalendarDate(
+  2024,
+  6,
+  14,
+)
+
+const rangeVNode = h(GhostDatePicker<'range'>, {
+  selectionMode: 'range',
+  'onUpdate:modelValue': (value: GhostDatePickerRange | null) => {
+    markUsed(value)
+  },
+})
+
+markUsed(oneDay)
+markUsed(cleared)
+markUsed(eitherShape)
+markUsed(wrongStay)
+markUsed(rangeVNode)

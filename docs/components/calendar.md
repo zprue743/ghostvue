@@ -56,6 +56,17 @@ keys still move focus across them. A range can still span a booked day, so
 the example checks the completed range for overlap before enabling **Request
 booking**. Use `max-value` to cap how far ahead people can book.
 
+## Value types
+
+The `v-model` type follows `selection-mode`: a single calendar emits a
+`CalendarDate`, and a range calendar emits `{ start, end }` with two
+`CalendarDate` values. A calendar never emits an empty value, so
+`shallowRef<CalendarDate | null>(null)` fits a single calendar that starts
+empty. If the mode is only known at runtime, bind a `GhostCalendarValue`. For a
+handler of your own, `GhostCalendarModelValue<'range'>` names the emitted type.
+
+Use `shallowRef` and not `ref`: `ref` unwraps the date class and loses its type.
+
 ## Activation events and controlled empty
 
 `GhostCalendar` emits `select` with the activated `CalendarDate` once for every
@@ -208,7 +219,7 @@ See the [specification](/specs/calendar). Generated manifest data lives under
 | `maxValue`            | `CalendarDate`                      | —          | Latest selectable date. Later dates are natively disabled and keyboard moves stop at it.                                                                                                     |
 | `minValue`            | `CalendarDate`                      | —          | Earliest selectable date. Earlier dates are natively disabled and keyboard moves stop at it.                                                                                                 |
 | `modelValue`          | `GhostCalendarValue \| null`        | —          | Controlled selection: a `CalendarDate` in `single` mode or `{ start, end }` in `range` mode. Omit for uncontrolled mode; `null` is a controlled empty selection that ignores `defaultValue`. |
-| `selectionMode`       | `GhostCalendarSelectionMode`        | `"single"` | `single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations.                                                                                         |
+| `selectionMode`       | `GhostCalendarSelectionMode`        | `"single"` | `single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations. Sets the type of the `update:modelValue` payload.                                       |
 | `today`               | `CalendarDate`                      | —          | Date treated as today for `data-today`, `aria-current="date"`, and initial focus. Omitted means no today marking, which keeps SSR deterministic.                                             |
 | `visibleMonth`        | `CalendarDate`                      | —          | Controlled displayed month (normalized to its first day). Omit for uncontrolled mode.                                                                                                        |
 | `weekStartsOn`        | `number`                            | —          | First day of the week (`0` = Sunday … `6` = Saturday). Omit to use the locale's week start.                                                                                                  |

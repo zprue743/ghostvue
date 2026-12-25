@@ -22,6 +22,19 @@ export type GhostCalendarValue = DateValue | GhostCalendarRangeValue | undefined
 
 export type GhostCalendarSelectionMode = 'single' | 'range'
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostCalendar}.
+ *
+ * The emitted shape depends on `selectionMode` alone, whatever shape the bound
+ * value had. A calendar never emits an empty value. The conditional
+ * distributes, so a mode that is only known at runtime gives the union.
+ */
+export type GhostCalendarModelValue<
+  Mode extends GhostCalendarSelectionMode = 'single',
+> = Mode extends 'range'
+  ? { start: CalendarDate; end: CalendarDate }
+  : CalendarDate
+
 export type GhostCalendarHeaderElement = string | Component
 export type GhostCalendarHeadingElement = string | Component
 export type GhostCalendarNavButtonElement = string | Component

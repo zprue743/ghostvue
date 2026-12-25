@@ -322,6 +322,15 @@ following the
   `GhostSelectModelValue<Multiple, Seed>`: `string` when `default-value` is a
   string, because a form reset then restores that string, and
   `string | undefined` otherwise.
+- `GhostTree` is generic on `selectionMode` and `allowDeselect` and emits
+  `GhostTreeModelValue<Mode, Deselect>`: `string[]` in multiple mode, else
+  `string`, or `string | undefined` with `allowDeselect`
+  ([contract](/specs/tree#tree-model-types)).
+- `GhostCalendar` and `GhostDatePicker` are generic on `selectionMode`. They
+  emit `GhostCalendarModelValue<Mode>` and `GhostDatePickerModelValue<Mode>`: a
+  `CalendarDate`, or a `start` and `end` pair in range mode. The date picker
+  also emits `null` ([calendar](/specs/calendar#calendar-model-types),
+  [date picker](/specs/date-picker#date-picker-model-types)).
 
 `ModelUnions.vue` binds a `ref<number>` and a `ref<string>` (with
 `default-value`), and `ModelNarrowing.vue` covers each row, the wide refs, and

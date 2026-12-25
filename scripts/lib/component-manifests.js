@@ -451,7 +451,9 @@ function sortModelsByProp(models) {
 
 export function parseDefaultValue(raw) {
   if (raw == null) return { present: false }
-  const trimmed = raw.trim()
+  // A generic SFC asserts the default of a prop typed by a type parameter, as
+  // in `'single' as never`. The assertion is not part of the value.
+  const trimmed = raw.trim().replace(/^((['"])[^'"]*\2)\s+as\s+never$/, '$1')
   if (trimmed === '' || trimmed === 'undefined') return { present: false }
   if (trimmed === 'null') return { present: true, value: null }
   if (trimmed === 'true') return { present: true, value: true }
@@ -1114,6 +1116,37 @@ function genericExposedMembers(program, filePath) {
     }))
 }
 
+// A generic SFC reports a prop typed by one of its type parameters under that
+// parameter's name, such as `Mode`, which says nothing to a reader. The
+// constraint is what the prop accepts.
+function typeParameterConstraints(program, filePath) {
+  const source = program.getSourceFile(filePath)
+  const checker = program.getTypeChecker()
+  const component = checker
+    .getExportsOfModule(checker.getSymbolAtLocation(source))
+    .find((symbol) => symbol.name === 'default')
+  const signature = checker
+    .getTypeOfSymbolAtLocation(component, source)
+    .getCallSignatures()[0]
+  return new Map(
+    (signature?.typeParameters ?? []).flatMap((parameter) => {
+      const constraint = parameter.getConstraint()
+      return constraint
+        ? [
+            [
+              parameter.symbol.name,
+              checker.typeToString(
+                constraint,
+                source,
+                ts.TypeFormatFlags.NoTruncation,
+              ),
+            ],
+          ]
+        : []
+    }),
+  )
+}
+
 export function extractComponentMeta(checker, filePath) {
   const meta = checker.getComponentMeta(filePath)
   if (meta.type === TypeMetaUnknown) {
@@ -1121,13 +1154,22 @@ export function extractComponentMeta(checker, filePath) {
       `vue-component-meta could not load ${filePath} as a Vue component. Include the file from the package tsconfig.`,
     )
   }
-  if (meta.type === TypeMetaFunction && meta.exposed.length === 0) {
-    return {
-      ...meta,
-      exposed: genericExposedMembers(checker.getProgram(), filePath),
-    }
+  if (meta.type !== TypeMetaFunction) return meta
+  const program = checker.getProgram()
+  const constraints = typeParameterConstraints(program, filePath)
+  return {
+    ...meta,
+    props: meta.props.map((prop) => {
+      const constraint = constraints.get(
+        normalizeType(prop.type, { optional: true }),
+      )
+      return constraint ? { ...prop, type: constraint } : prop
+    }),
+    exposed:
+      meta.exposed.length === 0
+        ? genericExposedMembers(program, filePath)
+        : meta.exposed,
   }
-  return meta
 }
 
 export async function syncRepositoryManifests({

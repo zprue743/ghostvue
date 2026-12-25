@@ -1,18 +1,35 @@
 <script setup lang="ts">
 // Narrowed `v-model` payloads under strict templates (slider and select
-// narrowed v-model typing amendments). Each accepted row binds the ref type
+// narrowed v-model typing amendments, and the model types of the tree, calendar
+// and date picker 0.9.0 amendments). Each accepted row binds the ref type
 // its payload narrows to. Each `@vue-expect-error` row binds a ref the payload
 // cannot fit, so it must keep failing.
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 
 import {
+  GhostCalendar as GhostHeadlessCalendar,
+  GhostDatePicker as GhostHeadlessDatePicker,
   GhostSelect as GhostHeadlessSelect,
   GhostSlider as GhostHeadlessSlider,
+  GhostTree as GhostHeadlessTree,
+  type CalendarDate,
+  type GhostCalendarSelectionMode,
+  type GhostCalendarValue,
+  type GhostDatePickerRange,
+  type GhostDatePickerValue,
   type GhostSelectModelValue,
   type GhostSliderValue,
+  type GhostTreeSelectionMode,
+  type GhostTreeValue,
 } from '@ghostvue/vue'
 
-import { GhostSelect, GhostSlider } from '../src/components'
+import {
+  GhostCalendar,
+  GhostDatePicker,
+  GhostSelect,
+  GhostSlider,
+  GhostTree,
+} from '../src/components'
 
 const volume = ref<number>(40)
 const bounds = ref<readonly [number, number]>([20, 80])
@@ -46,6 +63,24 @@ function onRegion(value: string): void {
 function onMaybeRegion(value: GhostSelectModelValue): void {
   maybeRegion.value = value
 }
+
+const file = ref<string>('docs')
+const maybeFile = ref<string | undefined>()
+const files = ref<string[]>([])
+const anyFile = ref<GhostTreeValue>()
+const treeMode = ref<GhostTreeSelectionMode>('single')
+const themedTree = ref<InstanceType<typeof GhostTree> | null>(null)
+themedTree.value?.focus()
+
+const day = shallowRef<CalendarDate>()
+const stay = shallowRef<{ start: CalendarDate; end: CalendarDate }>()
+const anyDate = shallowRef<GhostCalendarValue>()
+const dateMode = ref<GhostCalendarSelectionMode>('single')
+const themedCalendar = ref<InstanceType<typeof GhostCalendar> | null>(null)
+
+const due = shallowRef<CalendarDate | null>(null)
+const travel = shallowRef<GhostDatePickerRange | null>(null)
+const anyPick = shallowRef<GhostDatePickerValue>(null)
 </script>
 
 <template>
@@ -120,4 +155,112 @@ function onMaybeRegion(value: GhostSelectModelValue): void {
   <GhostHeadlessSelect v-model="region" :default-value="seed" />
   <!-- @vue-expect-error A `string | undefined` seed keeps the union. -->
   <GhostSelect v-model="region" :default-value="seed" />
+
+  <!-- Tree: the payload follows `selection-mode` and `allow-deselect`. -->
+  <GhostHeadlessTree v-model="file" />
+  <GhostTree v-model="file" />
+  <GhostHeadlessTree v-model="maybeFile" allow-deselect />
+  <GhostTree v-model="maybeFile" allow-deselect />
+  <GhostHeadlessTree v-model="files" selection-mode="multiple" />
+  <GhostTree v-model="files" selection-mode="multiple" />
+  <GhostHeadlessTree v-model="anyFile" :selection-mode="treeMode" />
+  <GhostTree v-model="anyFile" :selection-mode="treeMode" />
+
+  <!-- Tree: the wide ref keeps compiling in every row. -->
+  <GhostHeadlessTree v-model="anyFile" />
+  <GhostTree v-model="anyFile" />
+  <GhostHeadlessTree
+    v-model="anyFile"
+    selection-mode="multiple"
+    allow-deselect
+  />
+  <GhostTree v-model="anyFile" selection-mode="multiple" allow-deselect />
+
+  <!-- Tree: native attributes and listeners still apply. -->
+  <GhostTree
+    id="files"
+    ref="themedTree"
+    v-model="file"
+    class="files"
+    aria-label="Files"
+    @focusin="file = 'src'"
+    @select="file = $event.value"
+  />
+
+  <!-- @vue-expect-error Deselecting emits `undefined`. -->
+  <GhostHeadlessTree v-model="file" allow-deselect />
+  <!-- @vue-expect-error Deselecting emits `undefined`. -->
+  <GhostTree v-model="file" allow-deselect />
+  <!-- @vue-expect-error A multiple tree emits an array. -->
+  <GhostHeadlessTree v-model="file" selection-mode="multiple" />
+  <!-- @vue-expect-error A multiple tree emits an array. -->
+  <GhostTree v-model="file" selection-mode="multiple" />
+  <!-- @vue-expect-error A single tree emits one string. -->
+  <GhostHeadlessTree v-model="files" />
+  <!-- @vue-expect-error A single tree emits one string. -->
+  <GhostTree v-model="files" />
+  <!-- @vue-expect-error A mode known at runtime keeps the union. -->
+  <GhostHeadlessTree v-model="files" :selection-mode="treeMode" />
+  <!-- @vue-expect-error A mode known at runtime keeps the union. -->
+  <GhostTree v-model="files" :selection-mode="treeMode" />
+
+  <!-- Calendar: the payload follows `selection-mode`. -->
+  <GhostHeadlessCalendar v-model="day" />
+  <GhostCalendar v-model="day" />
+  <GhostHeadlessCalendar v-model="stay" selection-mode="range" />
+  <GhostCalendar v-model="stay" selection-mode="range" />
+  <GhostHeadlessCalendar v-model="anyDate" :selection-mode="dateMode" />
+  <GhostCalendar v-model="anyDate" :selection-mode="dateMode" />
+
+  <!-- Calendar: the wide ref keeps compiling in every row. -->
+  <GhostHeadlessCalendar v-model="anyDate" />
+  <GhostCalendar v-model="anyDate" />
+  <GhostHeadlessCalendar v-model="anyDate" selection-mode="range" />
+  <GhostCalendar v-model="anyDate" selection-mode="range" />
+
+  <!-- Calendar: the class and passed-through props still apply. -->
+  <GhostCalendar
+    ref="themedCalendar"
+    v-model="day"
+    class="due"
+    :is-date-disabled="(date) => date.day === 1"
+  />
+
+  <!-- @vue-expect-error A range calendar emits a range. -->
+  <GhostHeadlessCalendar v-model="day" selection-mode="range" />
+  <!-- @vue-expect-error A range calendar emits a range. -->
+  <GhostCalendar v-model="day" selection-mode="range" />
+  <!-- @vue-expect-error A single calendar emits one date. -->
+  <GhostHeadlessCalendar v-model="stay" />
+  <!-- @vue-expect-error A single calendar emits one date. -->
+  <GhostCalendar v-model="stay" />
+  <!-- @vue-expect-error A mode known at runtime keeps the union. -->
+  <GhostHeadlessCalendar v-model="day" :selection-mode="dateMode" />
+  <!-- @vue-expect-error A mode known at runtime keeps the union. -->
+  <GhostCalendar v-model="day" :selection-mode="dateMode" />
+
+  <!-- Date picker: the payload follows `selection-mode`. -->
+  <GhostHeadlessDatePicker v-model="due" />
+  <GhostDatePicker v-model="due" />
+  <GhostHeadlessDatePicker v-model="travel" selection-mode="range" />
+  <GhostDatePicker v-model="travel" selection-mode="range" />
+  <GhostHeadlessDatePicker v-model="anyPick" :selection-mode="dateMode" />
+  <GhostDatePicker v-model="anyPick" :selection-mode="dateMode" />
+  <GhostHeadlessDatePicker v-model="anyPick" />
+  <GhostDatePicker v-model="anyPick" />
+  <GhostHeadlessDatePicker v-model="anyPick" selection-mode="range" />
+  <GhostDatePicker v-model="anyPick" selection-mode="range" />
+
+  <!-- @vue-expect-error A range picker emits a range. -->
+  <GhostHeadlessDatePicker v-model="due" selection-mode="range" />
+  <!-- @vue-expect-error A range picker emits a range. -->
+  <GhostDatePicker v-model="due" selection-mode="range" />
+  <!-- @vue-expect-error A single picker emits one date. -->
+  <GhostHeadlessDatePicker v-model="travel" />
+  <!-- @vue-expect-error A single picker emits one date. -->
+  <GhostDatePicker v-model="travel" />
+  <!-- @vue-expect-error A mode known at runtime keeps the union. -->
+  <GhostHeadlessDatePicker v-model="due" :selection-mode="dateMode" />
+  <!-- @vue-expect-error A mode known at runtime keeps the union. -->
+  <GhostDatePicker v-model="due" :selection-mode="dateMode" />
 </template>

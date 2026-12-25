@@ -70,7 +70,7 @@
       "type": "GhostCalendarSelectionMode",
       "default": "single",
       "required": false,
-      "description": "`single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations.",
+      "description": "`single` selects one date; `range` selects an inclusive `{ start, end }` range over two activations. Sets the type of the `update:modelValue` payload.",
       "deprecated": false
     },
     {

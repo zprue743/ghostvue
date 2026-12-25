@@ -272,7 +272,7 @@ slots, exposed members, and styling hooks.
 | `disabled`              | `boolean`                          | `false`      | Disables every option. The selection stays visible and unchanged.                                                |
 | `loop`                  | `boolean`                          | `false`      | Arrow keys wrap from the last option to the first and back.                                                      |
 | `modelValue`            | `GhostListboxValueInput<Multiple>` | —            | Controlled selection. `undefined` is uncontrolled.                                                               |
-| `multiple`              | `Multiple`                         | —            | Multiple selection (`string[]` model). Read once at setup.                                                       |
+| `multiple`              | `boolean`                          | —            | Multiple selection (`string[]` model). Read once at setup.                                                       |
 | `orientation`           | `GhostListboxOrientation`          | `"vertical"` | Which arrow keys move focus. Horizontal arrows follow reading direction.                                         |
 | `selectionBehavior`     | `GhostListboxSelectionBehavior`    | `"toggle"`   | Multiple mode only: what a plain click or tap does.                                                              |
 | `selectionFollowsFocus` | `boolean`                          | `false`      | Single mode only: arrow keys, `Home` / `End`, and typeahead also select the newly focused option.                |

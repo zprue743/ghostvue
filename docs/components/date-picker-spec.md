@@ -660,9 +660,11 @@ imperative errors:
 ## Presets, month and year choice and typed models amendment {#date-picker-0-9-0-amendment}
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
-> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138), and not
-> implemented yet. Design approval only. Everything above this section describes
-> what ships today. Where the two differ, this section replaces it once it ships.
+> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
+> **Implemented so far**: the [model types](#date-picker-model-types) and the
+> reset that goes with them.
+> The rest has design approval only. Where a part that ships differs from the
+> text above this section, this section replaces it.
 
 ### What changes
 

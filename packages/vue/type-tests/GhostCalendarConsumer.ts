@@ -1,10 +1,11 @@
-import { shallowRef } from 'vue'
+import { h, shallowRef } from 'vue'
 
 import {
   CalendarDate,
   useGhostCalendar,
-  type GhostCalendar,
+  GhostCalendar,
   type GhostCalendarGridCellSlotProps,
+  type GhostCalendarModelValue,
   type GhostCalendarProps,
   type GhostCalendarRangeValue,
   type GhostCalendarSlotProps,
@@ -23,7 +24,9 @@ const controlledDay = {
   modelValue: day,
   defaultValue: day,
 } satisfies GhostCalendarProps
-const componentProps: InstanceType<typeof GhostCalendar>['$props'] = {
+// GhostCalendar is a generic SFC (typed as a function), so its props are its
+// first parameter rather than `InstanceType<typeof GhostCalendar>['$props']`.
+const componentProps: NonNullable<Parameters<typeof GhostCalendar>[0]> = {
   modelValue: null,
   selectionMode: 'range',
   onSelect: (date: CalendarDate) => {
@@ -108,3 +111,37 @@ markUsed(nullValue)
 markUsed(nullDefault)
 markUsed(stringModel)
 markUsed(rangeSelect)
+
+// The payload follows `selectionMode`, and always holds calendar dates.
+const oneDay: GhostCalendarModelValue = day
+const stay: GhostCalendarModelValue<'range'> = { start: day, end: day }
+const eitherShape: GhostCalendarValue = {} as GhostCalendarModelValue<
+  'single' | 'range'
+>
+const onDay = (value: CalendarDate): void => {
+  markUsed(value)
+}
+const rangeVNodeWithDayHandler = h(GhostCalendar<'range'>, {
+  selectionMode: 'range',
+  // @ts-expect-error A range calendar's handler must accept the range.
+  'onUpdate:modelValue': onDay,
+})
+// @ts-expect-error A range calendar never emits one date.
+const wrongStay: GhostCalendarModelValue<'range'> = day
+
+const rangeVNode = h(GhostCalendar<'range'>, {
+  selectionMode: 'range',
+  'onUpdate:modelValue': (value: {
+    start: CalendarDate
+    end: CalendarDate
+  }) => {
+    markUsed(value)
+  },
+})
+
+markUsed(oneDay)
+markUsed(stay)
+markUsed(eitherShape)
+markUsed(rangeVNodeWithDayHandler)
+markUsed(wrongStay)
+markUsed(rangeVNode)

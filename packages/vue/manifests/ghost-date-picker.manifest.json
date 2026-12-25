@@ -153,7 +153,7 @@
       "type": "GhostDatePickerSelectionMode",
       "default": "single",
       "required": false,
-      "description": "`'single'` or `'range'`; fixed for the instance (remount with a new `key`).",
+      "description": "`'single'` or `'range'`; fixed for the instance (remount with a new `key`). Sets the `update:modelValue` payload: a `CalendarDate`, or `{ start, end }` in range mode, and `null` when cleared.",
       "deprecated": false
     },
     {

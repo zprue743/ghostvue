@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="Mode extends GhostDatePickerSelectionMode = 'single'"
+>
 import type { CalendarDate } from '@internationalized/date'
 import { computed, nextTick, provide, shallowRef, watch } from 'vue'
 
@@ -15,6 +19,7 @@ import {
   type GhostDatePickerError,
   type GhostDatePickerErrorCode,
   type GhostDatePickerFormat,
+  type GhostDatePickerModelValue,
   type GhostDatePickerParse,
   type GhostDatePickerPart,
   type GhostDatePickerSelectionMode,
@@ -44,8 +49,14 @@ if (process.env.NODE_ENV !== 'production') {
 // instead of letting Vue coerce booleans to `false`.
 const props = withDefaults(
   defineProps<{
-    /** `'single'` or `'range'`; fixed for the instance (remount with a new `key`). */
-    selectionMode?: GhostDatePickerSelectionMode
+    /**
+     * `'single'` or `'range'`; fixed for the instance (remount with a new
+     * `key`). Sets the `update:modelValue` payload: a `CalendarDate`, or
+     * `{ start, end }` in range mode, and `null` when cleared.
+     */
+    // The SFC compiler reads the runtime type from the union, not from `Mode`.
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+    selectionMode?: Mode & GhostDatePickerSelectionMode
     /** Controlled committed value; `undefined` is uncontrolled, `null` is controlled empty. */
     modelValue?: GhostDatePickerValue | undefined
     /** Initial uncontrolled value and uncontrolled form-reset target. */
@@ -96,7 +107,8 @@ const props = withDefaults(
     validationMessage?: ((error: GhostDatePickerError) => string) | undefined
   }>(),
   {
-    selectionMode: 'single',
+    // The generic default is `'single'` too; only the type needs help.
+    selectionMode: 'single' as never,
     modelValue: undefined,
     defaultValue: null,
     open: undefined,
@@ -126,13 +138,13 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   /** Valid committed value proposal. Equal values are not re-emitted. */
-  'update:modelValue': [value: GhostDatePickerValue]
+  'update:modelValue': [value: GhostDatePickerModelValue<Mode>]
   /** Open-state proposal. */
   'update:open': [open: boolean]
 }>()
 
 defineSlots<{
-  default(props: {
+  default?(props: {
     value: GhostDatePickerValue
     open: boolean
     pending: boolean
@@ -166,7 +178,9 @@ const { state: picker, clearValidationAttempted } = createGhostDatePickerState({
   formatHint: () => props.formatHint,
   validationMessage: () => props.validationMessage,
   onValueChange: (next) => {
-    emit('update:modelValue', next)
+    // Sound: every commit is checked against the mode's shape, and a reset to
+    // a default of the other shape commits `null`.
+    emit('update:modelValue', next as GhostDatePickerModelValue<Mode>)
   },
   onOpenChange: (next) => {
     emit('update:open', next)

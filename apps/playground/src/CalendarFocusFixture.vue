@@ -68,4 +68,9 @@ const limits = [
       <GhostCalendarGrid />
     </GhostCalendar>
   </section>
+  <section aria-label="No heading">
+    <GhostCalendar :today="today" :default-visible-month="today">
+      <GhostCalendarGrid />
+    </GhostCalendar>
+  </section>
 </template>

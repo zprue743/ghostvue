@@ -242,6 +242,10 @@ describe('manifest derivation helpers', () => {
       present: true,
       value: 'button',
     })
+    expect(parseDefaultValue('"single" as never')).toEqual({
+      present: true,
+      value: 'single',
+    })
     expect(parseDefaultValue('false')).toEqual({ present: true, value: false })
     expect(parseDefaultValue('undefined')).toEqual({ present: false })
     expect(parseDefaultValue(undefined)).toEqual({ present: false })

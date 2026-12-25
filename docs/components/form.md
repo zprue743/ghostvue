@@ -167,16 +167,16 @@ state and race invariants.
 
 <!-- Source: packages/vue/manifests/ghost-form.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                   | Type                                | Default    | Description                                                                           |
-| ---------------------- | ----------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
-| `focusInvalidOnSubmit` | `boolean`                           | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails. |
-| `initialIssues`        | `readonly StandardSchemaV1.Issue[]` | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`. |
-| `novalidate`           | `boolean`                           | `true`     | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.      |
-| `revalidateOn`         | `GhostFormValidateTrigger`          | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.         |
-| `schema`               | `TSchema`                           | Required   | Standard Schema v1 validator (`schema['~standard'].version === 1`).                   |
-| `schemaOptions`        | `StandardSchemaV1.Options`          | —          | Optional vendor options forwarded as the second argument to `validate()`.             |
-| `validateOn`           | `GhostFormValidateTrigger`          | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.      |
-| `values`               | `NoInfer<TValues>`                  | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                  |
+| Prop                   | Type                                 | Default    | Description                                                                           |
+| ---------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------- |
+| `focusInvalidOnSubmit` | `boolean`                            | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails. |
+| `initialIssues`        | `readonly StandardSchemaV1.Issue[]`  | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`. |
+| `novalidate`           | `boolean`                            | `true`     | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.      |
+| `revalidateOn`         | `GhostFormValidateTrigger`           | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.         |
+| `schema`               | `StandardSchemaV1<unknown, unknown>` | Required   | Standard Schema v1 validator (`schema['~standard'].version === 1`).                   |
+| `schemaOptions`        | `StandardSchemaV1.Options`           | —          | Optional vendor options forwarded as the second argument to `validate()`.             |
+| `validateOn`           | `GhostFormValidateTrigger`           | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.      |
+| `values`               | `NoInfer<TValues>`                   | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                  |
 
 | Event     | Payload                                                                  | Description                                                                                                  |
 | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |

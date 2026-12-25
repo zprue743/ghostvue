@@ -563,7 +563,7 @@ export function createGhostDatePickerState(
     // Controlled: restore the current props without emitting. Uncontrolled:
     // restore the captured initial default.
     if (toValue(options.modelValue) === undefined) {
-      setCommitted(resetValue)
+      setCommitted(hasValidShape(resetValue, mode) ? resetValue : null)
     }
     clearDrafts()
     cancelCalendar()

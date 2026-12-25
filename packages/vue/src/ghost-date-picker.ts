@@ -32,6 +32,16 @@ export type GhostDatePickerPart = 'single' | 'start' | 'end'
 /** Selection mode, fixed for the lifetime of a picker instance. */
 export type GhostDatePickerSelectionMode = 'single' | 'range'
 
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostDatePicker}. It
+ * follows `selectionMode`, and is `null` when the picker is cleared. The
+ * conditional distributes, so a mode that is only known at runtime gives
+ * {@link GhostDatePickerValue}.
+ */
+export type GhostDatePickerModelValue<
+  Mode extends GhostDatePickerSelectionMode = 'single',
+> = (Mode extends 'range' ? GhostDatePickerRange : CalendarDate) | null
+
 /** Day of week (Sunday = `0`). */
 export type GhostDatePickerWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
