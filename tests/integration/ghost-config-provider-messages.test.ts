@@ -364,6 +364,18 @@ const rows: Record<Family, Row> = {
     fallback: 'Dependencies',
     headlessOnly: true,
   },
+  heatmap: {
+    render: (part, props) =>
+      h(part('GhostHeatmap'), {
+        label: 'Visits',
+        series: [],
+        points: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
   lineChart: {
     render: (part, props) =>
       h(part('GhostLineChart'), {

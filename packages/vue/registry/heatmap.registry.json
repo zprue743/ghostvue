@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "heatmap",
+  "docs": {
+    "title": "GhostHeatmap",
+    "specStatus": "approved",
+    "link": "/components/heatmap",
+    "specLink": "/specs/heatmap",
+    "category": "utilities",
+    "sidebarLabel": "Heatmap"
+  },
+  "vueBarrel": [
+    "export { default as GhostHeatmap } from './GhostHeatmap.vue'",
+    "export type {\n  GhostHeatmapActivation,\n  GhostHeatmapEmits,\n  GhostHeatmapExposed,\n  GhostHeatmapLevel,\n  GhostHeatmapMessages,\n  GhostHeatmapProps,\n  GhostHeatmapReadoutSlotProps,\n  GhostHeatmapSlots,\n} from './ghost-heatmap'"
+  ],
+  "examples": [
+    {
+      "id": "heatmap/weekdays-by-hours",
+      "title": "Weekdays by hours",
+      "description": "Requests in each hour of a week, with the number in each cell. Tab enters the grid; the arrow keys go to the next hour or weekday, and Ctrl+End to the last one. The row names stay in view while the hours scroll.",
+      "layer": "headless"
+    },
+    {
+      "id": "heatmap/year-of-days",
+      "title": "A year of days",
+      "description": "Deployments on each day of a year, as weeks by weekdays. The cells are too small for numbers, so the line above the grid names the day that you point at or go to with the arrow keys. Days without a record have a dashed border.",
+      "layer": "headless"
+    },
+    {
+      "id": "heatmap/own-levels",
+      "title": "Own levels and drill-down",
+      "description": "Response times against the limits of a team, 200, 500 and 1,000 ms, instead of even steps. Press Enter or click a value to see what is behind it. The checkbox shows the heatmap before there is any service.",
+      "layer": "themed"
+    }
+  ]
+}

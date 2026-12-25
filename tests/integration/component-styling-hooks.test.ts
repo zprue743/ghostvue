@@ -610,6 +610,15 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
   'combo-chart/sales-and-plan': [
     click('[data-part="cell"][aria-label^="Plan, Mar"]'),
   ],
+  // A dialog's cell, the numbers off, a readout, then no service.
+  'heatmap/own-levels': [
+    click('[data-part="cell"][aria-label^="Checkout, Wed"]'),
+    toggle('Show the numbers'),
+    toggle('Before the first service'),
+  ],
+  'heatmap/year-of-days': [
+    click('[data-part="cell"][aria-label^="Monday, January 22"]'),
+  ],
   // The readout of a place with several answers, then no group, then no answers.
   'scatter-chart/crowded': [
     click('[data-part="cell"][aria-label$="Ease of use 2, Usefulness 3"]'),

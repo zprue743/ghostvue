@@ -238,6 +238,7 @@ build order, not package boundaries.
 `ghostFormContextKey`,
 `GhostFormErrorSummary`,
 `GhostGantt`,
+`GhostHeatmap`,
 `GhostHoverCard`,
 `GhostHoverCardContent`,
 `ghostHoverCardContextKey`,

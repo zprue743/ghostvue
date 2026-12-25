@@ -107,7 +107,8 @@
     "time-picker",
     "date-time-picker",
     "scatter-chart",
-    "combo-chart"
+    "combo-chart",
+    "heatmap"
   ],
   "vueBarrel": [
     "export { useGhostId } from './use-ghost-id'",

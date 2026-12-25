@@ -1278,6 +1278,48 @@ export const ghostCodes = {
       'GhostComboChart has two value axes, and {axis} has no label. Readers need the title to see which axis a series uses.',
     relatedDocs: './components/combo-chart.md#axes',
   },
+  GHOST250: {
+    level: 'warn',
+    title: 'Duplicate GhostHeatmap key',
+    message:
+      'GhostHeatmap has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST251: {
+    level: 'warn',
+    title: 'Duplicate GhostHeatmap value',
+    message:
+      'GhostHeatmap series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST252: {
+    level: 'warn',
+    title: 'GhostHeatmap value dropped',
+    message:
+      'GhostHeatmap series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").',
+    relatedDocs: './components/heatmap.md#data',
+  },
+  GHOST253: {
+    level: 'warn',
+    title: 'GhostHeatmap valueDomain cannot be used',
+    message:
+      'GhostHeatmap valueDomain [{low}, {high}] is not two finite numbers in ascending order, so the levels cover the smallest to the largest value.',
+    relatedDocs: './components/heatmap.md#levels',
+  },
+  GHOST254: {
+    level: 'warn',
+    title: 'GhostHeatmap thresholds cannot be used',
+    message:
+      'GhostHeatmap thresholds {thresholds} are not one to four finite numbers in ascending order, so even steps are used.',
+    relatedDocs: './components/heatmap.md#levels',
+  },
+  GHOST255: {
+    level: 'warn',
+    title: 'GhostHeatmap has too many cells',
+    message:
+      'GhostHeatmap renders {count} cells. It is made for up to {limit}: group the points or the series, or show fewer of them.',
+    relatedDocs: './components/heatmap.md#data',
+  },
   GHOST257: {
     level: 'warn',
     title: 'GhostSparkline value is not a finite number',

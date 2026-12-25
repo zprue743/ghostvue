@@ -32,6 +32,7 @@ import type { GhostFileUploadMessages } from './ghost-file-upload'
 import type { GhostFloatingActionBarMessages } from './ghost-floating-action-bar'
 import type { GhostFormErrorSummaryMessages } from './ghost-form-error-summary'
 import type { GanttMessages } from './ghost-gantt'
+import type { GhostHeatmapMessages } from './ghost-heatmap'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
 import type { GhostMentionMessages } from './ghost-mention'
@@ -92,6 +93,7 @@ export interface GhostConfigMessages {
   floatingActionBar?: Partial<GhostFloatingActionBarMessages> | undefined
   formErrorSummary?: Partial<GhostFormErrorSummaryMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
+  heatmap?: Partial<GhostHeatmapMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
   mention?: Partial<GhostMentionMessages> | undefined
   passwordInput?: Partial<GhostPasswordInputMessages> | undefined

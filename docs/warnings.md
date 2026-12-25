@@ -1459,6 +1459,54 @@ GhostComboChart has two value axes, and {axis} has no label. Readers need the ti
 
 Related: [./components/combo-chart.md#axes](./components/combo-chart.md#axes)
 
+## GHOST250
+
+**Warning:** Duplicate GhostHeatmap key
+
+GhostHeatmap has more than one {kind} with the key "{key}". Keys must be unique; the first occurrence is used and later ones are dropped.
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST251
+
+**Warning:** Duplicate GhostHeatmap value
+
+GhostHeatmap series "{series}" has more than one value for point "{point}". The first is used and later ones are dropped.
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST252
+
+**Warning:** GhostHeatmap value dropped
+
+GhostHeatmap series "{series}" has a value for point "{point}" that {problem}, so it is dropped and shows as missing ("No data").
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
+## GHOST253
+
+**Warning:** GhostHeatmap valueDomain cannot be used
+
+GhostHeatmap valueDomain [{low}, {high}] is not two finite numbers in ascending order, so the levels cover the smallest to the largest value.
+
+Related: [./components/heatmap.md#levels](./components/heatmap.md#levels)
+
+## GHOST254
+
+**Warning:** GhostHeatmap thresholds cannot be used
+
+GhostHeatmap thresholds {thresholds} are not one to four finite numbers in ascending order, so even steps are used.
+
+Related: [./components/heatmap.md#levels](./components/heatmap.md#levels)
+
+## GHOST255
+
+**Warning:** GhostHeatmap has too many cells
+
+GhostHeatmap renders {count} cells. It is made for up to {limit}: group the points or the series, or show fewer of them.
+
+Related: [./components/heatmap.md#data](./components/heatmap.md#data)
+
 ## GHOST257
 
 **Warning:** GhostSparkline value is not a finite number

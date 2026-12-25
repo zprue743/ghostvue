@@ -322,6 +322,12 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST247'
       | 'GHOST248'
       | 'GHOST249'
+      | 'GHOST250'
+      | 'GHOST251'
+      | 'GHOST252'
+      | 'GHOST253'
+      | 'GHOST254'
+      | 'GHOST255'
       | 'GHOST257'
       | 'GHOST258'
     >()

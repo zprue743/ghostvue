@@ -285,6 +285,26 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     fallback: '6,000',
     headlessOnly: true,
   },
+  GhostHeatmap: {
+    render: (library, props) =>
+      h(part(library, 'GhostHeatmap'), {
+        label: 'Sales by city',
+        points: [{ key: 'may', label: 'May' }],
+        series: [
+          {
+            key: 'rome',
+            label: 'Rome',
+            values: [{ pointKey: 'may', value: 6000 }],
+          },
+        ],
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
   GhostScatterChart: {
     render: (library, props) =>
       h(part(library, 'GhostScatterChart'), {
