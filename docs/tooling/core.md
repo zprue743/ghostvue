@@ -17,6 +17,7 @@ There is no `@ghostvue/core` root import.
 
 | Entry point            | What it does                                           | Component                                           |
 | ---------------------- | ------------------------------------------------------ | --------------------------------------------------- |
+| `@ghostvue/core/board` | Groups cards into columns and checks a move            | [GhostBoard](../components/board.md)                |
 | `@ghostvue/core/diff`  | Compares two texts line by line                        | [GhostDiff](../components/diff.md)                  |
 | `@ghostvue/core/query` | Checks a filter, and tells whether a record matches it | [GhostQueryBuilder](../components/query-builder.md) |
 
@@ -96,3 +97,44 @@ const text = toLineDiffRows(diff.lines).map((row) =>
 component. Pass another number, or `Infinity` for every line, as its second
 argument. [How lines are compared](../components/diff.md#comparison) applies here
 too: `lineEndingChanges` counts the lines that differ only in their line ending.
+
+## Check a board move {#board}
+
+`GhostBoard` sends one `BoardMoveRequest` per move. By the time it reaches your
+server, someone else may have moved a card, so check it against the records you
+have now:
+
+```ts
+import {
+  indexBoard,
+  isUnchangedBoardMove,
+  isValidBoardPlacement,
+  type BoardMoveOutcome,
+  type BoardMoveRequest,
+} from '@ghostvue/core/board'
+
+export async function moveCard(
+  request: BoardMoveRequest,
+): Promise<BoardMoveOutcome> {
+  const { cardId, toColumnId, placement } = request
+  const board = indexBoard(await loadColumns(), await loadCards())
+  if (!board.entryById.has(cardId)) {
+    return { status: 'rejected', message: 'This card no longer exists.' }
+  }
+  if (!isValidBoardPlacement(board, cardId, toColumnId, placement)) {
+    return { status: 'rejected', message: 'The column has changed. Try again.' }
+  }
+  if (!isUnchangedBoardMove(board, cardId, toColumnId, placement)) {
+    await saveMove(request)
+  }
+  return { status: 'accepted' }
+}
+```
+
+- `isValidBoardPlacement` accepts the end of a column, or a place before a card
+  that is in that column now. It says nothing about who may move the card, so
+  check that yourself.
+- `indexBoard` groups the cards in array order, like the component, and lists
+  duplicate ids and unknown columns in `problems`. Pass the cards that the
+  person saw if the board shows a filtered list.
+- `boardPosition` gives the place of a card, for example "2 of 5".

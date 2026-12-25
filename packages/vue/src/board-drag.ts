@@ -1,5 +1,11 @@
-import { isUnchangedMove, samePlacement, type BoardIndex } from './board-model'
-import type { BoardCardId, BoardColumnId, BoardPlacement } from './ghost-board'
+import {
+  isUnchangedBoardMove,
+  sameBoardPlacement,
+  type BoardCardId,
+  type BoardColumnId,
+  type BoardIndex,
+  type BoardPlacement,
+} from '@ghostvue/core/board'
 import type { PointerDragZone } from './pointer-drag-session'
 
 /*
@@ -158,7 +164,8 @@ export function resolveDropTarget(
     (card) => card.id,
   )
   const placement = pickPlacement(input, cardIds, input.ordered(columnId))
-  if (isUnchangedMove(index, input.draggedId, columnId, placement)) return null
+  if (isUnchangedBoardMove(index, input.draggedId, columnId, placement))
+    return null
   return { columnId, placement }
 }
 
@@ -167,5 +174,7 @@ export function sameDropTarget(
   b: BoardDropTarget | null,
 ): boolean {
   if (!a || !b) return a === b
-  return a.columnId === b.columnId && samePlacement(a.placement, b.placement)
+  return (
+    a.columnId === b.columnId && sameBoardPlacement(a.placement, b.placement)
+  )
 }

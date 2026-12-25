@@ -1,4 +1,5 @@
 {
+  "@ghostvue/core/board": 610,
   "@ghostvue/core/diff": 1230,
   "@ghostvue/core/query": 6900,
   "@ghostvue/shared": 100,

@@ -1,4 +1,19 @@
 import {
+  boardPosition,
+  currentBoardPlacement,
+  indexBoard,
+  isUnchangedBoardMove,
+  isValidBoardPlacement,
+  type BoardCard,
+  type BoardCardId,
+  type BoardColumn,
+  type BoardColumnId,
+  type BoardIndex,
+  type BoardMoveOutcome,
+  type BoardMoveRequest,
+  type BoardPlacement,
+} from '@ghostvue/core/board'
+import {
   computed,
   nextTick,
   onBeforeUnmount,
@@ -8,34 +23,21 @@ import {
 } from 'vue'
 
 import {
-  boardPosition,
-  currentPlacement,
-  indexBoard,
   initialColumnId,
   isBoardMoveOutcome,
-  isUnchangedMove,
-  isValidPlacement,
   placementFromValue,
   positionOptions,
   recoveryTarget,
   resolveBoardMessages,
   resolvePlacement,
-  type BoardIndex,
   type BoardRecoveryTarget,
 } from './board-model'
 import { logGhostCode } from './dev-codes'
 import { useBoardDrag } from './use-board-drag'
 import type {
-  BoardCard,
-  BoardCardId,
-  BoardColumn,
-  BoardColumnId,
   BoardMessages,
   BoardMoveInitial,
   BoardMoveNotice,
-  BoardMoveOutcome,
-  BoardMoveRequest,
-  BoardPlacement,
   BoardPlacementContext,
 } from './ghost-board'
 
@@ -344,7 +346,7 @@ export function useBoardController<TCard extends BoardCard>(
     }
     const columnId = initialColumnId(idx, id, initial) ?? entry.column.id
     const initialPlacement = initial?.placement
-    const placement = isValidPlacement(idx, id, columnId, initialPlacement)
+    const placement = isValidBoardPlacement(idx, id, columnId, initialPlacement)
       ? initialPlacement
       : suggestionFor(entry.card, columnId)
     dialog.value = {
@@ -433,12 +435,12 @@ export function useBoardController<TCard extends BoardCard>(
       focusField('column')
       return
     }
-    if (!isValidPlacement(idx, state.cardId, columnId, placement)) {
+    if (!isValidBoardPlacement(idx, state.cardId, columnId, placement)) {
       dialog.value = { ...state, positionError: messages.value.choosePosition }
       focusField('position')
       return
     }
-    if (isUnchangedMove(idx, state.cardId, columnId, placement)) {
+    if (isUnchangedBoardMove(idx, state.cardId, columnId, placement)) {
       // B7: an unchanged choice closes without a request.
       closeDialog({ kind: 'card', id: state.cardId })
       return
@@ -496,7 +498,7 @@ export function useBoardController<TCard extends BoardCard>(
       request,
       card: entry.card,
       toColumn,
-      original: currentPlacement(index.value, id),
+      original: currentBoardPlacement(index.value, id),
     })
     lateErrors.value = withEntry(lateErrors.value, id, undefined)
     beforeCall?.()
@@ -559,7 +561,12 @@ export function useBoardController<TCard extends BoardCard>(
         process.env.NODE_ENV !== 'production' &&
         entry &&
         request.original &&
-        isUnchangedMove(idx, id, request.request.fromColumnId, request.original)
+        isUnchangedBoardMove(
+          idx,
+          id,
+          request.request.fromColumnId,
+          request.original,
+        )
       ) {
         logGhostCode('GHOST055', { id })
       }
@@ -674,7 +681,7 @@ export function useBoardController<TCard extends BoardCard>(
     if (
       column &&
       anchorId !== undefined &&
-      !isValidPlacement(idx, state.cardId, column.id, state.placement)
+      !isValidBoardPlacement(idx, state.cardId, column.id, state.placement)
     ) {
       // An anchor that only moved within the column keeps the placement.
       const hadFocus = focusIsIn('position')
@@ -813,8 +820,8 @@ export function useBoardController<TCard extends BoardCard>(
     const { columnId, placement } = state
     if (
       columnId === undefined ||
-      !isValidPlacement(idx, state.cardId, columnId, placement) ||
-      isUnchangedMove(idx, state.cardId, columnId, placement)
+      !isValidBoardPlacement(idx, state.cardId, columnId, placement) ||
+      isUnchangedBoardMove(idx, state.cardId, columnId, placement)
     ) {
       return undefined
     }

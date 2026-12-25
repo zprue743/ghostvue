@@ -1,4 +1,11 @@
 import {
+  indexBoard,
+  isValidBoardPlacement,
+  type BoardCard,
+  type BoardColumn,
+  type BoardMoveRequest,
+} from '@ghostvue/core/board'
+import {
   computeLineDiff,
   toLineDiffRows,
   type GhostLineDiffRow,
@@ -39,4 +46,17 @@ export const unknownField: (typeof fields)[number]['id'] = 'status'
 /** What a review tool does with two versions of a file. */
 export function changedRows(before: string, after: string): GhostLineDiffRow[] {
   return toLineDiffRows(computeLineDiff(before, after).lines)
+}
+
+/** What a server does with a board move before it saves it. */
+export function canMove(
+  columns: readonly BoardColumn[],
+  cards: readonly BoardCard[],
+  { cardId, toColumnId, placement }: BoardMoveRequest,
+): boolean {
+  const board = indexBoard(columns, cards)
+  return (
+    board.entryById.has(cardId) &&
+    isValidBoardPlacement(board, cardId, toColumnId, placement)
+  )
 }

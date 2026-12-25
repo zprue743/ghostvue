@@ -12,6 +12,10 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./board": {
+      "types": "./dist/board.d.ts",
+      "import": "./dist/board.js"
+    },
     "./diff": {
       "types": "./dist/diff.d.ts",
       "import": "./dist/diff.js"
@@ -39,6 +43,9 @@
   },
   "typesVersions": {
     "*": {
+      "board": [
+        "./dist/board.d.ts"
+      ],
       "diff": [
         "./dist/diff.d.ts"
       ],
