@@ -70,14 +70,8 @@ Consumers need:
   colour is the content, with a boundary that stays visible; and
 - size and corner shape that follow the theme's size and roundness scale.
 
-The first in-repo consumer is the landing page theming section.
-`apps/docs/.vitepress/theme/GhostLanding.vue` renders a bespoke
-`<span class="ghost-landing__swatch-chip" aria-hidden="true">` next to a visible
-label, styled in `landing-page.css` with a 1px `--ghost-border-default` border,
-`calc(0.4rem * var(--ghost-roundness, 1))` corners, and
-`forced-color-adjust: none`. That chip moves to `GhostColorSwatch` after this
-spec is approved and implemented. The token pages under `docs/themes/` are a
-candidate second consumer.
+The first consumer is [GhostColorPicker](/specs/color-picker), for its trigger and
+its prepared colours. Token tables and chart legends are the next candidates.
 
 ## Non-goals
 
@@ -105,7 +99,7 @@ candidate second consumer.
 
 ### Props and configuration
 
-Headless `@ghostvue/vue` `GhostColorSwatch` / `useGhostColorSwatch`:
+Headless `@ghostvue/vue` `GhostColorSwatch`:
 
 | Prop    | Type     | Default  | Contract                                                                                                                                                                                                                              |
 | ------- | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -126,9 +120,9 @@ Native attributes fall through to the root, including `id`, `class`, `style`,
 property. An `aria-label` that is empty or only whitespace does not count as a
 name.
 
-Named ESM exports: `GhostColorSwatch`, `useGhostColorSwatch`,
-`GhostColorSwatchProps`, `UseGhostColorSwatchOptions`, and
-`UseGhostColorSwatchReturn`. The input guard stays internal.
+Named ESM exports: `GhostColorSwatch` and `GhostColorSwatchProps`. The input
+guard stays internal, and there is no public composable: the component covers
+every known use, and one can be added later without breaking anything.
 
 Themed `@ghostvue/themes` `GhostColorSwatch` wraps the headless component and
 adds one visual prop:
@@ -233,9 +227,8 @@ The swatch has exactly two modes, decided by whether a name is present:
 | Decorative | No `aria-label` and no `aria-labelledby`          | `<span aria-hidden="true">`, no `role`           |
 | Standalone | Consumer passes `aria-label` or `aria-labelledby` | `<span role="img" aria-label="…">`, never hidden |
 
-- **Decorative** is for a swatch with a visible label beside it, such as the
-  landing page list, where the text already names the colour. Hiding the chip
-  stops screen readers from reading an empty image next to the label.
+- **Decorative** is for a swatch with a visible label beside it, such as a token
+  list, where the text already names the colour. Hiding the chip stops screen readers from reading an empty image next to the label.
 - **Standalone** is for a swatch with no visible text, such as a colour column
   in a table without a value column. `role="img"` makes the span an image in
   the accessibility tree, and it then requires an accessible name.
@@ -274,9 +267,9 @@ link) owns focus and its visible focus indicator.
 ### Forced colors
 
 The colour is the content, so the root sets `forced-color-adjust: none` and
-keeps its authored fill when `forced-colors: active`. This matches the bespoke
-landing chip and the selected-indicator pattern already used in
-`ghost-checkbox.css` and `ghost-radio-group.css`.
+keeps its authored fill when `forced-colors: active`. This matches the
+selected-indicator pattern already used in `ghost-checkbox.css` and
+`ghost-radio-group.css`.
 
 Because `forced-color-adjust: none` also stops the browser from replacing the
 border colour, the recipe sets the boundary explicitly inside
@@ -353,9 +346,8 @@ tables with hundreds of swatches (for example the colour ramps in
 
 ## Composition
 
-- `useGhostColorSwatch` owns the input guard, `var()` normalisation, and the
-  decorative-versus-standalone attribute decision. `GhostColorSwatch` spreads
-  those bindings on a native `<span>`.
+- `GhostColorSwatch` owns the input guard, `var()` normalisation, and the
+  decorative-versus-standalone attribute decision on a native `<span>`.
 - The themed wrapper follows the `GhostKbd` and `GhostAvatar` pattern:
   `.ghost-themed-scope` host, `data-size` only for non-default sizes, and
   `--ghost-*` tokens only.
@@ -403,7 +395,7 @@ tables with hundreds of swatches (for example the colour ramps in
 
 Implementation PR scope, described here and not implemented in this change:
 
-- `packages/vue/src` and `packages/themes/src`: component, composable,
+- `packages/vue/src` and `packages/themes/src`: component,
   `ghost-color-swatch.css` recipe, tests, and
   `packages/{vue,themes}/manifests/ghost-color-swatch.manifest.json` generated
   with `pnpm manifests:write`. This spec's `manifests` list is updated to match.
@@ -417,9 +409,6 @@ Implementation PR scope, described here and not implemented in this change:
   interaction), and a link to this spec.
 - `docs/roadmap.md`: add only this component's row.
 - Changeset: minor for `@ghostvue/vue` and `@ghostvue/themes`.
-- Replace the bespoke `.ghost-landing__swatch-chip` in `GhostLanding.vue` and
-  `landing-page.css` with the themed `GhostColorSwatch` in decorative mode,
-  removing the "Bespoke" comment.
 - Optional follow-up, not required by the implementation PR: render token
   swatches in `docs/themes/` with the component. `docs/themes/tokens.md` is
   generated, so that change belongs in its generator.
@@ -430,7 +419,7 @@ This spec changes no package and needs no Changeset. The implementation is
 additive (minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`).
 
 Its public contract will be `color`, the decorative-versus-standalone
-rule, the input guard, `useGhostColorSwatch`, the `ghost-color-swatch` class,
+rule, the input guard, the `ghost-color-swatch` class,
 `data-part="root"`, the `--ghost-color-swatch-color` and
 `--ghost-color-swatch-size` custom properties, and the themed `size` prop.
 Later changes to the naming default, the guard's accepted characters, or the

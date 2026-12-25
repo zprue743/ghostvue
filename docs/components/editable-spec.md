@@ -44,8 +44,8 @@ unresolvedQuestions: []
 **Status:** Proposed for 0.9.0. No production code lands before the maintainer
 approves this contract and `specStatus` becomes `approved`.
 
-**Related:** [GhostInput](/specs/input), [GhostDataGrid](/specs/data-grid), whose
-cell editing rules this control follows for a single value, and
+**Related:** [GhostInput](/specs/input), [GhostDataGrid](/specs/data-grid),
+whose cell editing rules this control follows for a single value, and
 [GhostNumberInput](/specs/number-input).
 
 ## Purpose and user problems
@@ -55,10 +55,11 @@ the title of a document, the name of a saved view, the label of a board column.
 The user commits or cancels, and the displayed value and the unfinished draft
 never mix.
 
-A button, a `GhostInput` and a `v-if` look like enough, but each application then
-has to solve the same problems: a commit that runs twice (`Enter`, then the blur
-it causes), focus that disappears with the field, `Escape` that also closes the
-dialog around it, and a value that changes on the server while someone types.
+A button, a `GhostInput` and a `v-if` look like enough, but each application
+then has to solve the same problems: a commit that runs twice (`Enter`, then the
+blur it causes), focus that disappears with the field, `Escape` that also closes
+the dialog around it, and a value that changes on the server while someone
+types.
 
 ## Non-goals
 
@@ -86,7 +87,7 @@ dialog around it, and a value that changes on the server while someone types.
 
 | Prop             | Type                                     | Default  | Contract                                                                                                                                                                |
 | ---------------- | ---------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`          | `string`                                 | required | What the value is, for example "Project title". Names the edit button and the text field.                                                                               |
+| `label`          | `string`                                 | required | What the value is, for example "Project title". Names the text field and describes the edit button.                                                                     |
 | `modelValue`     | `string`                                 | omitted  | Controlled committed value.                                                                                                                                             |
 | `defaultValue`   | `string`                                 | `''`     | Initial uncontrolled value and form reset baseline. Captured at setup.                                                                                                  |
 | `editing`        | `boolean`                                | omitted  | Controlled edit mode (`v-model:editing`).                                                                                                                               |
@@ -94,27 +95,31 @@ dialog around it, and a value that changes on the server while someone types.
 | `commitOn`       | `'blur' \| 'action'`                     | `'blur'` | `blur`: `Enter` or leaving the field commits. `action`: `Enter` or the Save button commits, Save and Cancel buttons render, and leaving the field keeps the draft open. |
 | `placeholder`    | `string`                                 | omitted  | Shown when the value is empty, in both modes.                                                                                                                           |
 | `validate`       | `(draft: string) => string \| undefined` | omitted  | Runs on commit. A returned message blocks the commit and is shown.                                                                                                      |
+| `invalid`        | `boolean`                                | `false`  | Consumer error state, for example after a refused save. Sets `data-invalid` in both modes and `aria-invalid` on the field.                                              |
 | `disabled`       | `boolean`                                | `false`  | The edit button is disabled and the value is not submitted.                                                                                                             |
 | `readonly`       | `boolean`                                | `false`  | Shows plain text with no edit button. The value is submitted.                                                                                                           |
 | `name` / `form`  | `string`                                 | omitted  | Submits the committed value through one hidden input.                                                                                                                   |
 | `messages`       | `Partial<GhostEditableMessages>`         | English  | Text overrides.                                                                                                                                                         |
 
-The themed wrapper adds `size` (`'sm' | 'md' | 'lg'`, default `md`) for the field
-and buttons, and `block` (default `false`). The displayed text inherits its font, so the component fits inside a
-heading.
+The themed wrapper adds `size` (`'sm' | 'md' | 'lg'`, default `md`) for the
+field and buttons, and `block` (default `false`). The displayed text inherits
+its font, so the component fits inside a heading.
 
 ```ts
 interface GhostEditableMessages {
-  editLabel(label: string, value: string): string // "Edit Project title: Q3 launch"
+  edit(label: string): string // "Edit Project title"
   save: string // "Save"
   cancel: string // "Cancel"
   changedElsewhere(label: string): string // "Project title changed. Your edit was not saved."
 }
 ```
 
-`maxlength`, `autocomplete`, `inputmode`, `spellcheck`, `aria-describedby` and
-native input listeners fall through to the text field. `class` and `style` go to
-the root.
+`id` and `aria-describedby` go to the element that is rendered: the edit button
+in display mode and the field in edit mode. `GhostFieldControl` bindings
+therefore work, and the text of a `GhostFieldError` is reachable in both modes.
+The binding's `required` has no effect; use `validate`. `maxlength`,
+`autocomplete`, `inputmode`, `spellcheck` and native input listeners go to the
+field. `class` and `style` go to the root.
 
 ### v-model contracts
 
@@ -123,23 +128,24 @@ the root.
   draft is not trimmed.
 - `v-model:editing` follows the usual controlled rules. If a parent keeps
   `editing` true after a commit or cancel, the field stays open with the current
-  value as a new draft. If a parent sets it to false during an edit, the draft is
-  discarded, as with a cancel.
+  value as a new draft. If a parent sets it to false during an edit, the draft
+  is discarded, as with a cancel.
 - If a controlled parent refuses the new value, the display shows the parent's
   value after the next render.
 
 ### Events, callbacks, slots, and exposed methods
 
 - `update:modelValue(value: string)` and `update:editing(editing: boolean)`.
-- `cancel({ reason, draft })`, where `reason` is `'user'`, `'changed'` (the value
-  changed elsewhere) or `'closed'` (the parent ended the edit, or the control
-  became disabled or read-only). It fires only when the draft differed from the
-  value, so an application can offer to restore it.
+- `cancel({ reason, draft })`, where `reason` is `'user'`, `'changed'` (the
+  value changed elsewhere) or `'closed'` (the parent ended the edit, or the
+  control became disabled, read-only or unmounted). It fires only when the draft
+  differed from the value, so an application can offer to restore it.
 - `display` slot with `{ value: string }` replaces the text inside the edit
-  button. It must stay non-interactive.
+  button. It must stay non-interactive and contain the value as text, because
+  that text is the button's name.
 - Exposed: `element` (the edit button or the field, whichever is rendered),
-  `focus()`, `edit()`, `commit()` and `cancel()`. `commit()` returns `false` when
-  validation blocks it.
+  `focus()`, `edit()`, `commit()` and `cancel()`. `commit()` returns `false`
+  when validation blocks it.
 
 ## State model
 
@@ -151,6 +157,12 @@ the root.
 | Editing | `Escape`, or the Cancel button                               | Display | `update:editing(false)`, and `cancel` if changed        |
 | Editing | The value changes elsewhere, or disabled or read-only is set | Display | `update:editing(false)`, and `cancel` if changed        |
 
+The control going away counts as leaving the field. If it unmounts, or a popover
+or dialog around it closes, `commitOn="blur"` commits a changed valid draft
+once, and an invalid draft or `commitOn="action"` reports `cancel` with the
+reason `'closed'`. The result is the same in every browser, with or without a
+closing animation.
+
 An edit ends once. The blur caused by closing the field after `Enter`, `Escape`
 or a button never commits a second time. Moving to another window or tab is not
 leaving the field.
@@ -158,19 +170,19 @@ leaving the field.
 ### Outside changes
 
 The rule is the one [GhostDataGrid](/specs/data-grid) uses for a cell. If the
-committed value becomes a different string during an edit, the edit ends, nothing
-is emitted for the model, `cancel` reports the lost draft, and
+committed value becomes a different string during an edit, the edit ends,
+nothing is emitted for the model, `cancel` reports the lost draft, and
 `messages.changedElsewhere` is announced. If the user had not changed the text
-yet, the field stays open, takes the new value and announces nothing. Setting the
-same string again never disturbs an edit.
+yet, the field stays open, takes the new value and announces nothing. Setting
+the same string again never disturbs an edit.
 
 ### Loading, empty, disabled, read-only, and error states
 
 An empty value shows `placeholder`, else the label, in the edit button. After a
-blocked commit the field stays open with the draft, `aria-invalid="true"` and the
-message. The message clears on the next edit of the text. With `commitOn="blur"`,
-leaving an invalid draft does not pull focus back. `disabled` wins over
-`readonly`.
+blocked commit the field stays open with the draft, `aria-invalid="true"` and
+the message. The message clears on the next edit of the text. With
+`commitOn="blur"`, leaving an invalid draft does not pull focus back. `disabled`
+wins over `readonly`.
 
 ### Async behavior
 
@@ -181,11 +193,12 @@ value again and offer a retry.
 
 ### Semantics and relationships
 
-- The root is a `<span>`, so the control is valid inside a heading, table cell or
-  paragraph.
-- Display mode renders one native `<button type="button">` that contains the
-  value. Its name is `messages.editLabel`, which contains the visible text, so
-  speech input works.
+- The root is a `<span>`, so the control is valid inside a heading, table cell
+  or paragraph.
+- Display mode renders one native `<button type="button">`. Its name is its
+  visible text: the value, or the placeholder when the value is empty.
+  `messages.edit` is its description. Speech input can therefore use the visible
+  words, and a heading around the control keeps the title as its name.
 - Edit mode renders a native text input named by `label`. The error message is
   linked with `aria-describedby`, merged with ids the consumer passes.
 - Save and Cancel are native buttons after the field in reading order.
@@ -208,15 +221,15 @@ legacy `keyCode` 229 case.
 ### Focus behavior
 
 Opening moves focus into the field. A commit or cancel by key or button returns
-focus to the edit button. A commit by leaving the field keeps focus where the user
-put it, including when they press another control. When an outside change or a
-parent ends the edit while focus is inside, focus returns to the edit button, or
-to the root (`tabindex="-1"`) when the control became disabled or read-only.
-Rendering with `defaultEditing` does not take focus on page load.
+focus to the edit button. A commit by leaving the field keeps focus where the
+user put it, including when they press another control. When an outside change
+or a parent ends the edit while focus is inside, focus returns to the edit
+button, or to the root (`tabindex="-1"`) when the control became disabled or
+read-only. Rendering with `defaultEditing` does not take focus on page load.
 
 ### Assistive technology expectations
 
-The button reads "Edit Project title: Q3 launch, button". After a commit, focus
+The button reads "Q3 launch, button, Edit Project title". After a commit, focus
 returns to the button and its new name confirms the value, so success has no
 separate announcement.
 
@@ -225,21 +238,21 @@ separate announcement.
 Class `ghost-editable`. Parts `root`, `trigger`, `display`, `input`, `save`,
 `cancel` and `error`. Attributes `data-state="display" | "editing"`,
 `data-empty`, `data-invalid`, `data-disabled` and `data-readonly`. The themed
-trigger shows an edit affordance that does not depend on hover, so touch users see
-it too.
+trigger shows an edit affordance that does not depend on hover, so touch users
+see it too.
 
 ## Environment behavior
 
 ### SSR and hydration
 
-Display mode is plain markup from the value. `defaultEditing` renders the field on
-the server with the same draft.
+Display mode is plain markup from the value. `defaultEditing` renders the field
+on the server with the same draft.
 
 ### Mobile and touch
 
-One tap opens the field; no double tap is used. The field keeps a font size of at
-least 16 CSS pixels with a coarse pointer, so iOS does not zoom. `enterkeyhint` is
-`done`.
+One tap opens the field; no double tap is used. The field keeps a font size of
+at least 16 CSS pixels with a coarse pointer, so iOS does not zoom.
+`enterkeyhint` is `done`.
 
 ## Performance
 
@@ -250,20 +263,22 @@ other than form reset.
 
 Uses `useControllableState` for both models, `useNativeFormReset`, `useGhostId`
 and the shared IME check. Form reset follows the
-[GhostInput policy](/specs/input#v-model-contracts) and first closes an open edit
-without committing. The themed field uses the `GhostInput` recipe tokens.
+[GhostInput policy](/specs/input#v-model-contracts) and first closes an open
+edit without committing. The themed field uses the `GhostInput` recipe tokens.
 
 ## Test plan
 
-| Guarantee                                   | A violation looks like                                                | Evidence                                         |
-| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| An edit commits at most once.               | `Enter` emits, then the closing blur emits again.                     | Browser in three engines, both `commitOn` modes  |
-| Cancel restores the committed value.        | `Escape` leaves the draft on display or commits it on blur.           | Browser                                          |
-| A stale draft is never committed silently.  | The value changes from A to C while the user types B, and B is saved. | Vue: changed and unchanged draft, equal value    |
-| Focus returns to the display control.       | Focus falls to `body` after `Enter` or `Escape`.                      | Browser: `toBeFocused()`                         |
-| Leaving by pointer keeps the user's target. | Clicking another button commits but focuses the edit button.          | Browser                                          |
-| `Escape` cancels only the edit.             | A dialog around the field closes.                                     | Browser, inside `GhostDialog` and `GhostPopover` |
-| An invalid draft is kept and explained.     | The draft is lost, or an empty title is saved.                        | Browser: `aria-invalid`, description             |
+| Guarantee                                   | A violation looks like                                                | Evidence                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| An edit commits at most once.               | `Enter` emits, then the closing blur emits again.                     | Browser in three engines, both `commitOn` modes                           |
+| Cancel restores the committed value.        | `Escape` leaves the draft on display or commits it on blur.           | Browser                                                                   |
+| A stale draft is never committed silently.  | The value changes from A to C while the user types B, and B is saved. | Vue: changed and unchanged draft, equal value                             |
+| Focus returns to the display control.       | Focus falls to `body` after `Enter` or `Escape`.                      | Browser: `toBeFocused()`                                                  |
+| Leaving by pointer keeps the user's target. | Clicking another button commits but focuses the edit button.          | Browser                                                                   |
+| `Escape` cancels only the edit.             | A dialog around the field closes.                                     | Browser, inside `GhostDialog` and `GhostPopover`                          |
+| Going away has one result.                  | Whether the draft is saved depends on the popover's closing motion.   | Browser: outside press and `v-if`, with and without motion, three engines |
+| The visible text names the button.          | "Click Untitled" finds nothing when the value is empty.               | Browser: accessible name, empty and inside a heading                      |
+| An invalid draft is kept and explained.     | The draft is lost, or an empty title is saved.                        | Browser: `aria-invalid`, description                                      |
 
 Also cover controlled refusal of both models, IME `Enter` and `Escape`, form
 submit and reset during an edit, axe in both modes and with an error, hydration,
@@ -281,10 +296,10 @@ Save and Cancel, validation, and a failed save that restores the draft from the
 Additive minor Changesets for both packages.
 
 One difference from the
-[proposed shared conventions](../standards/public-api.md): a read-only control normally
-stays focusable, and read-only editable text does not, because it is then ordinary text.
-Repository maintainers own this exception and review it before the component becomes
-`stable`.
+[proposed shared conventions](../standards/public-api.md): a read-only control
+normally stays focusable, and read-only editable text does not, because it is
+then ordinary text. Repository maintainers own this exception and review it
+before the component becomes `stable`.
 
 ## Open architectural questions
 

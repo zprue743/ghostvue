@@ -60,8 +60,8 @@ fractional read-only display and names such as "3 out of 5".
 ## Non-goals
 
 - Choosing half steps. Fractions are display only.
-- A different icon or label for each step, such as faces from sad to happy. Those
-  are separate choices: use `GhostRadioCard`.
+- A different icon or label for each step, such as faces from sad to happy.
+  Those are separate choices: use `GhostRadioCard`.
 - Averages, vote counts and review text.
 - Continuous values: use `GhostSlider`.
 
@@ -94,27 +94,35 @@ interface GhostRatingMessages {
 }
 ```
 
-`value` can be fractional in read-only mode. The default formatter prints it with
-at most one decimal and does not localize digits; a translated app supplies its
-own formatter.
+`value` can be fractional in read-only mode. The default formatter prints it
+with at most one decimal and does not localize digits; a translated app supplies
+its own formatter.
 
 ### v-model contracts
 
 `v-model` is `number | null`. A user can only choose whole numbers from 1 to
-`max`. `update:modelValue` fires once per change and not when the score stays the
-same. If a controlled parent refuses, the checked radio and the fill return to
-the parent's value after the next render.
+`max`. `update:modelValue` fires once per change and not when the score stays
+the same. If a controlled parent refuses, the checked radio and the fill return
+to the parent's value after the next render.
 
-The component never rewrites a supplied value. A fractional value fills
-partially and checks no radio. A value below 0 or above `max` fills to the
-nearest end, and a value that is not finite displays as `null` with a development
-warning.
+The component never rewrites a supplied value. What it shows depends on the
+mode:
+
+- Read-only: a fractional value fills partially. A value below 0 or above `max`
+  fills to the nearest end.
+- Interactive: a value that is not a whole step from 1 to `max` displays as not
+  rated and logs a development warning. Showing 3.5 stars there would promise a
+  score that no radio holds and the form does not submit. To collect a new score
+  next to an average, render two ratings.
+- A value that is not finite displays as `null` in both modes, with a warning.
 
 #### Clearing
 
 With `clearable`, activating the checked step again (click, tap or `Space`), or
 pressing `Delete` or `Backspace` on any step, sets `null`. Focus stays on the
-same radio. Without `clearable`, none of these change a score.
+same radio. Browsers differ in whether `Space` on a checked radio fires a click,
+so the component guarantees one clear per press in every engine. Without
+`clearable`, none of these change a score.
 
 #### Forms
 
@@ -154,8 +162,8 @@ rating has no filled marks and no checked radio.
 
 - Interactive: a `<div role="radiogroup">` with one native
   `<input type="radio">` per step, each named by `messages.valueLabel`. The
-  consumer names the root with `aria-label` or `aria-labelledby`. The root cannot
-  be the target of a label's `for`, so in a `GhostField` it takes
+  consumer names the root with `aria-label` or `aria-labelledby`. The root
+  cannot be the target of a label's `for`, so in a `GhostField` it takes
   `aria-labelledby` with the label's id.
 - Root attributes: `aria-required`, `aria-invalid` and `aria-describedby` when
   they apply.
@@ -184,18 +192,19 @@ a score does not move focus. A read-only rating is not a Tab stop.
 
 ### Assistive technology expectations
 
-A screen reader reads the group name and then "3 out of 5, radio button, checked,
-3 of 5". Radios were chosen over a slider because touch screen readers operate
-them reliably. A read-only rating reads as one image: "Average rating, 3.5 out of
-5".
+A screen reader reads the group name and then "3 out of 5, radio button,
+checked, 3 of 5". Radios were chosen over a slider because touch screen readers
+operate them reliably. A read-only rating reads as one image: "Average rating,
+3.5 out of 5".
 
 ## Rendering and customization
 
-Class `ghost-rating`. Parts `root`, `item`, `control` and `indicator`. Attributes
-`data-state` (`disabled`, `readonly` or `invalid`, in that order), `data-preview`
-and `data-size`. Each item sets `--ghost-rating-fill` from 0 to 1. The headless
-component paints nothing. The themed recipe draws a replaceable star, fills it in
-the inline direction, and uses system colors in forced-colors mode.
+Class `ghost-rating`. Parts `root`, `item`, `control` and `indicator`.
+Attributes `data-state` (`disabled`, `readonly` or `invalid`, in that order),
+`data-preview` and `data-size`. Each item sets `--ghost-rating-fill` from 0
+to 1. The headless component paints nothing. The themed recipe draws a
+replaceable star, fills it in the inline direction, and uses system colors in
+forced-colors mode.
 
 ## Environment behavior
 
@@ -206,8 +215,9 @@ name comes from `useGhostId`.
 
 ### Mobile and touch
 
-Each step has a target of at least 24 by 24 CSS pixels at every size, and at least
-the control minimum with a coarse pointer. Touch shows no preview. A tap chooses.
+Each step has a target of at least 24 by 24 CSS pixels at every size, and at
+least the control minimum with a coarse pointer. Touch shows no preview. A tap
+chooses.
 
 ## Performance
 
@@ -221,15 +231,16 @@ reset, with a number model. It is a separate component and does not render
 
 ## Test plan
 
-| Guarantee                                   | A violation looks like                                     | Evidence                                          |
-| ------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------- |
-| Keyboard, spoken and submitted value agree. | Three stars lit while the form submits 2.                  | Browser: LTR and RTL in three engines, `FormData` |
-| Preview commits nothing.                    | Hovering step 5 emits or moves the checked radio.          | Browser                                           |
-| Read-only shows and submits, never edits.   | A read-only 3.5 is announced as 4, or arrows change it.    | Browser: accessible name, keys, `FormData`        |
-| Clearing needs `clearable`.                 | Clicking the chosen star clears a normal rating.           | Browser: click, `Space`, `Delete`                 |
-| Reset returns to the captured default.      | Reset leaves the last score, or runs for a canceled reset. | Vue and browser                                   |
-| A refused change is restored.               | The refused star stays checked.                            | Vue                                               |
-| Focus survives a switch to read-only.       | Focus falls to `body` after a vote.                        | Browser                                           |
+| Guarantee                                                  | A violation looks like                                         | Evidence                                          |
+| ---------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------- |
+| Keyboard, spoken and submitted value agree.                | Three stars lit while the form submits 2.                      | Browser: LTR and RTL in three engines, `FormData` |
+| Preview commits nothing.                                   | Hovering step 5 emits or moves the checked radio.              | Browser                                           |
+| Read-only shows and submits, never edits.                  | A read-only 3.5 is announced as 4, or arrows change it.        | Browser: accessible name, keys, `FormData`        |
+| An editable rating never shows a score it does not submit. | An editable 3.5 lights stars while `required` blocks the form. | Vue and browser                                   |
+| Clearing needs `clearable`.                                | Clicking the chosen star clears a normal rating.               | Browser: click, `Space`, `Delete`                 |
+| Reset returns to the captured default.                     | Reset leaves the last score, or runs for a canceled reset.     | Vue and browser                                   |
+| A refused change is restored.                              | The refused star stays checked.                                | Vue                                               |
+| Focus survives a switch to read-only.                      | Focus falls to `body` after a vote.                            | Browser                                           |
 
 Also cover `max` changes, out-of-range and non-finite values, `required`, axe in
 every state, hydration, and type fixtures. Review NVDA with Firefox, VoiceOver
@@ -237,18 +248,20 @@ with Safari, and VoiceOver on iOS before `stable`.
 
 ## Documentation plan
 
-`docs/components/rating.md` with a feedback form, a clearable rating, a read-only
-average and a custom mark. Say when to use radio cards or a slider instead.
+`docs/components/rating.md` with a feedback form, a clearable rating, a
+read-only average and a custom mark. Say when to use radio cards or a slider
+instead.
 
 ## Compatibility and release impact
 
 Additive minor Changesets for both packages.
 
 One difference from the
-[proposed shared conventions](../standards/public-api.md): a read-only control normally
-stays focusable, and a read-only rating does not. It is a displayed score, not a field
-someone needs to reach, and a page may show many of them. Repository maintainers own this
-exception and review it before the component becomes `stable`.
+[proposed shared conventions](../standards/public-api.md): a read-only control
+normally stays focusable, and a read-only rating does not. It is a displayed
+score, not a field someone needs to reach, and a page may show many of them.
+Repository maintainers own this exception and review it before the component
+becomes `stable`.
 
 ## Open architectural questions
 

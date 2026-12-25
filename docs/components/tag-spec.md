@@ -82,8 +82,8 @@ The existing components leave this gap:
 
 - `GhostTag`: one label and its optional remove button.
 - `GhostTagGroup`: a named list of tags that recovers focus after removal.
-- Types `GhostTagProps`, `GhostTagMessages`, `GhostTagExposed`, `GhostTagGroupProps` and
-  `GhostTagGroupExposed`.
+- Types `GhostTagProps`, `GhostTagMessages`, `GhostTagExposed`,
+  `GhostTagGroupProps` and `GhostTagGroupExposed`.
 
 `@ghostvue/vue` exports the headless parts and `@ghostvue/themes` exports themed
 wrappers with the same names.
@@ -105,11 +105,11 @@ wrappers with the same names.
 
 #### `GhostTag`
 
-| Prop        | Type                        | Default | Contract                                                                                                           |
-| ----------- | --------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
-| `removable` | `boolean`                   | `false` | Renders the remove button.                                                                                         |
-| `disabled`  | `boolean`                   | `false` | Renders the remove button with native `disabled` and marks the tag `data-disabled`. No effect without `removable`. |
-| `messages`  | `Partial<GhostTagMessages>` | English | Text overrides.                                                                                                    |
+| Prop        | Type                        | Default | Contract                                                                                                                                             |
+| ----------- | --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `removable` | `boolean`                   | `false` | Renders the remove button.                                                                                                                           |
+| `disabled`  | `boolean`                   | `false` | The remove button gets `aria-disabled="true"`, stays focusable and ignores activation. Marks the tag `data-disabled`. No effect without `removable`. |
+| `messages`  | `Partial<GhostTagMessages>` | English | Text overrides.                                                                                                                                      |
 
 ```ts
 interface GhostTagMessages {
@@ -140,26 +140,26 @@ collection.
 - Default slot of `GhostTag`: the label. It may contain text, a decorative icon,
   and at most one native link or button of the application's own, for example to
   edit the filter.
-- `removeIcon` slot of `GhostTag`: replaces the default mark. The component hides
-  it from assistive technology.
+- `removeIcon` slot of `GhostTag`: replaces the default mark. The component
+  hides it from assistive technology.
 - Default slot of `GhostTagGroup`: tags.
 - Exposed: `GhostTag` gives `element` and `focus()`, which focuses the remove
-  button and does nothing without an enabled one. `GhostTagGroup` gives
-  `element`.
+  button and does nothing without one. `GhostTagGroup` gives `element`.
 
 ## State model
 
 A tag is static, removable, or removable and disabled. It has no pending state.
 An application that waits for a server keeps the tag rendered, and disables it
-if a second request would be wrong.
+if a second request would be wrong. The button keeps focus while it is disabled,
+so focus recovery still works when the tag is removed later.
 
 Repeated keydown events from a held key never emit `remove`. Otherwise one held
 key could empty the group as focus moves from tag to tag.
 
 ### Loading, empty, disabled, read-only, and error states
 
-A group with no tags stays rendered, so it can hold focus after the last removal.
-A read-only list is tags without `removable`. There is no error state.
+A group with no tags stays rendered, so it can hold focus after the last
+removal. A read-only list is tags without `removable`. There is no error state.
 
 ## Consumer data
 
@@ -170,23 +170,23 @@ component reads no collection and changes nothing it is given.
 
 ### Semantics and relationships
 
-- A tag in a group renders `<li>`, and the group renders `<ul role="list">`.
-  The explicit role keeps list semantics in Safari when list styles are removed.
-  A tag outside a group renders `<span>`.
+- A tag in a group renders `<li>`, and the group renders `<ul role="list">`. The
+  explicit role keeps list semantics in Safari when list styles are removed. A
+  tag outside a group renders `<span>`.
 - The remove control is a native `<button type="button">`. Its default name
   comes from `aria-label="Remove"` and `aria-labelledby` that references the
   button and then the label. The browser joins them as "Remove Status: Open", so
   the name follows later text changes and is complete in server HTML.
-- `messages.removeLabel` replaces that whole name for one tag, which allows any word
-  order in translated apps.
+- `messages.removeLabel` replaces that whole name for one tag, which allows any
+  word order in translated apps.
 
 ### Keyboard interaction
 
-| Focus         | Key                    | Result                                                |
-| ------------- | ---------------------- | ----------------------------------------------------- |
-| Remove button | `Enter` / `Space`      | Emits `remove` once.                                  |
-| Remove button | `Delete` / `Backspace` | Emits `remove` once and prevents the browser default. |
-| Remove button | `Tab` / `Shift+Tab`    | Native order. Every enabled remove button is a stop.  |
+| Focus         | Key                    | Result                                                           |
+| ------------- | ---------------------- | ---------------------------------------------------------------- |
+| Remove button | `Enter` / `Space`      | Emits `remove` once.                                             |
+| Remove button | `Delete` / `Backspace` | Emits `remove` once and prevents the browser default.            |
+| Remove button | `Tab` / `Shift+Tab`    | Native order. Every remove button is a stop, also when disabled. |
 
 The group is a list, not a composite widget, so it adds no arrow keys or roving
 `tabindex`. A static tag adds no Tab stop.
@@ -195,10 +195,10 @@ The group is a list, not a composite widget, so it adds no arrow keys or roving
 
 When a tag that contains focus unmounts inside a group, focus moves to the
 remove button of the tag now at that position, else the closest previous one,
-else the group element (`tabindex="-1"`). Disabled and static tags are skipped.
-The move happens after Vue's update, also when the removal arrives later from
-the server, and only if focus was still in that tag. A reorder that keeps the
-tag mounted keeps its focus.
+else the group element (`tabindex="-1"`). Static tags are skipped. The move
+happens after Vue's update, also when the removal arrives later from the server,
+and only if focus was still in that tag. A reorder that keeps the tag mounted
+keeps its focus.
 
 A tag outside a group cannot recover focus. The documentation says to use the
 group for every removable set.
@@ -245,24 +245,26 @@ own markup, since its buttons use a roving Tab stop tied to the text input.
 
 ## Test plan
 
-| Guarantee                                   | A violation looks like                                    | Evidence                                                |
-| ------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| The remove button names its tag.            | Three buttons all named "Remove".                         | Browser accessible-name check, also after a text change |
-| One activation emits once.                  | `Enter` emits from keydown and again from click.          | Browser: `Enter`, `Space`, `Delete`, click and tap      |
-| Holding a key removes one tag.              | Holding `Enter` empties the group.                        | Browser: repeated keydown                               |
-| Focus stays in the group after removal.     | Focus falls to `body` after the middle, last or only tag. | Browser: `toBeFocused()` in three engines               |
-| The parent decides.                         | The tag hides although the parent kept the item.          | Vue test with a parent that ignores `remove`            |
-| A static or disabled tag is not a Tab stop. | `Tab` stops on a tag with no enabled button.              | Browser                                                 |
+| Guarantee                                        | A violation looks like                                              | Evidence                                                |
+| ------------------------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| The remove button names its tag.                 | Three buttons all named "Remove".                                   | Browser accessible-name check, also after a text change |
+| One activation emits once.                       | `Enter` emits from keydown and again from click.                    | Browser: `Enter`, `Space`, `Delete`, click and tap      |
+| Holding a key removes one tag.                   | Holding `Enter` empties the group.                                  | Browser: repeated keydown                               |
+| Focus stays in the group after removal.          | Focus falls to `body` after the middle, last or only tag.           | Browser: `toBeFocused()` in three engines               |
+| The parent decides.                              | The tag hides although the parent kept the item.                    | Vue test with a parent that ignores `remove`            |
+| Disabling keeps focus until the removal arrives. | The app disables the tag while it saves, and focus falls to `body`. | Browser: `Enter`, disable, remove later                 |
+| A static tag is not a Tab stop.                  | `Tab` stops on a tag with no button.                                | Browser                                                 |
 
 Also cover reorder with a focused tag, a removal that resolves later, axe on
-static, removable and disabled examples, SSR hydration, and type fixtures for the
-themed props. Review NVDA with Firefox and VoiceOver with Safari before `stable`.
+static, removable and disabled examples, SSR hydration, and type fixtures for
+the themed props. Review NVDA with Firefox and VoiceOver with Safari before
+`stable`.
 
 ## Documentation plan
 
 `docs/components/tag.md` with a filter bar, mixed static and removable tags, a
-translated remove button name, and a short table that separates tag, badge, toggle
-group and tags input.
+translated remove button name, and a short table that separates tag, badge,
+toggle group and tags input.
 
 ## Compatibility and release impact
 
