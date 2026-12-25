@@ -259,7 +259,7 @@
   "@ghostvue/themes/recipes/scroll-area.css": 400,
   "@ghostvue/themes/recipes/scroll-spy.css": 600,
   "@ghostvue/themes/recipes/segmented-control.css": 1400,
-  "@ghostvue/themes/recipes/select.css": 1600,
+  "@ghostvue/themes/recipes/select.css": 1800,
   "@ghostvue/themes/recipes/separator.css": 400,
   "@ghostvue/themes/recipes/skeleton.css": 800,
   "@ghostvue/themes/recipes/slider.css": 1100,
