@@ -25,9 +25,7 @@ interface FitAvailableHeightOptions {
 }
 
 interface ScrollSnapshot {
-  /** Already restored, so the next measurement takes a new one. */
-  used: boolean
-  offsets: { element: Element; top: number }[]
+  offsets: (readonly [scroller: Element, top: number])[]
   revealedItem: HTMLElement | null
 }
 
@@ -44,11 +42,10 @@ export function fitAvailableHeight(
   function takeSnapshot(surface: HTMLElement): ScrollSnapshot {
     const item = options.activeItem(surface)
     return {
-      used: false,
       // An app can cap a box of its own, at any depth, with the property.
       offsets: [surface, ...surface.querySelectorAll('*')]
-        .filter((element) => element.scrollTop > 0)
-        .map((element) => ({ element, top: element.scrollTop })),
+        .map((scroller) => [scroller, scroller.scrollTop] as const)
+        .filter(([, top]) => top > 0),
       revealedItem: item && isRevealedInContainer(item, surface) ? item : null,
     }
   }
@@ -59,8 +56,7 @@ export function fitAvailableHeight(
       // and leave a surface scrolling that has all its room on the other one.
       // That drops the scroll position. An update that replaces an unfinished
       // one keeps its snapshot, which still has the position.
-      if (!snapshot || snapshot.used) snapshot = takeSnapshot(surface)
-      const current = snapshot
+      const current = (snapshot ??= takeSnapshot(surface))
       surface.style.setProperty(options.property, UNLIMITED)
       options.onMeasure?.(surface)
 
@@ -70,10 +66,11 @@ export function fitAvailableHeight(
           const height = Math.max(0, availableHeight)
           options.onFit?.(surface, height, rects)
           surface.style.setProperty(options.property, `${String(height)}px`)
-          for (const { element, top } of current.offsets) {
-            element.scrollTop = top
+          for (const [scroller, top] of current.offsets) {
+            scroller.scrollTop = top
           }
-          current.used = true
+          // Restored, so the next measurement takes a new one.
+          snapshot = undefined
           // A shorter window must not hide the item the user is on. One they
           // already scrolled away from stays where they left it.
           if (current.revealedItem) {
