@@ -1244,6 +1244,20 @@ describe('GhostCombobox', () => {
       expect(input.element.value).toBe('Banana')
     })
 
+    it('leaves the query a form reset restored, even when it equals the old label', async () => {
+      const { value, input } = await setup({ defaultSearch: 'Apple' })
+      const form = document.createElement('form')
+      form.id = 'reset-owner'
+      input.element.before(form)
+      input.element.setAttribute('form', form.id)
+      form.reset()
+      await waitForFormResetDeferral()
+      await flushPromises()
+      expect(value.value).toBeUndefined()
+      expect(input.element.value).toBe('Apple')
+      form.remove()
+    })
+
     it('keeps a query the user is typing', async () => {
       const { value, onSearch, input } = await setup()
       await input.setValue('ban')

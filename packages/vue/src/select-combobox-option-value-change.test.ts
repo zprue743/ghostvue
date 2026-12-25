@@ -142,7 +142,69 @@ describe('GhostCombobox options that change value in place', () => {
   })
 })
 
+describe('GhostCombobox highlight when its option moves to another row', () => {
+  it.each([
+    ['a later row', ['apple', 'banana'], 1, ['banana', 'apple']],
+    ['an earlier row', ['banana', 'apple'], 2, ['apple', 'banana']],
+    ['the row left after a shrink', ['banana', 'apple'], 2, ['apple']],
+  ])('follows it to %s', async (_label, before, presses, after) => {
+    const { options, onUpdate, root } = await setup(
+      'combobox',
+      toOptions(...before),
+    )
+    const input = root.get<HTMLInputElement>('[role="combobox"]')
+    input.element.focus()
+    for (let count = 0; count < presses; count++) {
+      await press('ArrowDown')
+    }
+    options.value = toOptions(...after)
+    await settle()
+
+    const option = root.get('[data-highlighted]')
+    expect(option.attributes('data-value')).toBe('apple')
+    expect(input.attributes('aria-activedescendant')).toBe(
+      option.attributes('id'),
+    )
+    await press('Enter')
+    expect(onUpdate.mock.calls).toEqual([['apple']])
+  })
+
+  it('goes away when the option is gone, and stays away after a close', async () => {
+    const { options, root } = await setup(
+      'combobox',
+      toOptions('apple', 'banana'),
+    )
+    root.get<HTMLInputElement>('[role="combobox"]').element.focus()
+    await press('ArrowDown')
+    options.value = toOptions('banana', 'cherry')
+    await settle()
+    expect(root.find('[data-highlighted]').exists()).toBe(false)
+
+    await press('ArrowDown')
+    options.value = toOptions('cherry', 'banana')
+    await press('Escape')
+    expect(root.find('[data-highlighted]').exists()).toBe(false)
+  })
+})
+
 describe('GhostSelect options that change value in place', () => {
+  it('keeps focus in the list, on the row, when the focused option moves', async () => {
+    const { options, onUpdate, root } = await setup(
+      'select',
+      toOptions('apple', 'banana', 'cherry'),
+    )
+    root.get<HTMLElement>('[role="combobox"]').element.focus()
+    await press('ArrowDown')
+    options.value = toOptions('banana', 'apple', 'cherry')
+    await settle()
+    const focused = () => document.activeElement?.getAttribute('data-value')
+    expect(focused()).toBe('banana')
+    await press('ArrowDown')
+    expect(focused()).toBe('apple')
+    await press('Enter')
+    expect(onUpdate.mock.calls).toEqual([['apple']])
+  })
+
   it('finds, disables and labels options by the value they show now', async () => {
     const { options, onUpdate, root } = await setup(
       'select',
