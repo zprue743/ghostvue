@@ -176,8 +176,8 @@ const time = shallowRef<Time | undefined>()
 
 - **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
   items keep `checked` with `defaultChecked`. These are gaps to close, not
-  exceptions: `GhostNavigationShell` has no `defaultOpen`, `GhostGantt` no default
-  for `selected`, `GhostScheduler` none for `selectedEvents`, and the charts none
+  exceptions: `GhostNavigationShell` has no `defaultOpen`, `GhostScheduler` no
+  default for `selectedEvents`, and the charts none
   for `valuesTableOpen`. `GhostSelect` and the other option controls report
   GHOST001 when a ref starts empty, `GhostRadioGroup` and `GhostTabs` cannot be
   cleared by their parent, and `GhostCalendar` emits `undefined` for an empty date

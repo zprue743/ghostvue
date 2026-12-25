@@ -21,6 +21,7 @@ type Density = 'compact' | 'comfortable' | 'spacious'
 type Mode = 'light' | 'dark'
 
 interface Host {
+  nested?: boolean
   theme?: 'default' | 'calm' | 'vibrant' | 'mono'
   density?: Density
   mode?: Mode
@@ -37,6 +38,7 @@ async function openRecipe(
     const value = host[key]
     if (value) url.searchParams.set(key, value)
   }
+  if (host.nested) url.searchParams.set('nested', '')
   await page.goto(url.href)
   const chart = page.getByRole('treegrid', { name: 'Release plan' })
   await expect(chart).toBeVisible()
@@ -560,6 +562,54 @@ test.describe('Gantt recipe @component:GhostGantt', () => {
     await page.keyboard.press('Escape')
     await expect(editor).toBeHidden()
     await expect(row(chart, 'Build')).toBeFocused()
+  })
+
+  test('portalTo themes the editor, its overlay and its calendar in a nested theme scope', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const openCalendar = async (host: Host) => {
+      const chart = await openRecipe(page, playgroundUrl, host)
+      await row(chart, 'Build').focus()
+      await page.keyboard.press('Enter')
+      const editor = page.getByRole('dialog', { name: 'Edit dates: Build' })
+      await editor
+        .locator('[data-gantt-field="start"]')
+        .getByRole('button')
+        .click()
+      const calendar = page.getByRole('dialog').filter({
+        has: page.getByRole('grid'),
+      })
+      await expect(calendar.last()).toBeVisible()
+      const background = (locator: Locator) =>
+        locator.evaluate((element) => getComputedStyle(element).backgroundColor)
+      return {
+        chart,
+        editor,
+        colors: {
+          editor: await background(editor),
+          overlay: await background(
+            page.locator('[data-ghost-gantt-editor-overlay]'),
+          ),
+          calendar: await background(calendar.last()),
+        },
+      }
+    }
+    // The nested scope looks like a page that is dark calm throughout, not
+    // like the light default body it sits in.
+    const reference = await openCalendar({ theme: 'calm', mode: 'dark' })
+    const body = await openCalendar({})
+    const nested = await openCalendar({ nested: true })
+    expect(nested.colors).toEqual(reference.colors)
+    expect(nested.colors.editor).not.toBe(body.colors.editor)
+    expect(nested.colors.calendar).not.toBe(body.colors.calendar)
+
+    await page.keyboard.press('Escape')
+    await expect(nested.editor).toBeVisible()
+    await expectNoAxeViolations(page, { include: '[data-ghost-gantt-editor]' })
+    await page.keyboard.press('Escape')
+    await expect(nested.editor).toBeHidden()
+    await expect(row(nested.chart, 'Build')).toBeFocused()
   })
 
   test('bar labels meet 4.5:1 against their fill in every flagship palette', async ({

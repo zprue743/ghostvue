@@ -581,6 +581,22 @@ Related: [./components/data-table.md](./components/data-table.md)
 
 <!-- Reserved range GHOST077–GHOST086: GhostGantt -->
 
+## GHOST077
+
+**Warning:** GhostGantt taskAttrs name dropped
+
+GhostGantt taskAttrs returned "{name}", which it does not accept. Return class and your own data-* names, such as data-status; the chart keeps its own data-* names, and style, ARIA attributes and listeners are never taken.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
+## GHOST078
+
+**Warning:** GhostGantt taskAttrs threw
+
+GhostGantt taskAttrs threw for task "{id}" ({error}). The row renders without those attributes. Later errors are not logged.
+
+Related: [./components/gantt.md](./components/gantt.md)
+
 <!-- Reserved range GHOST087–GHOST096: GhostBoard -->
 
 <!-- Reserved range GHOST097–GHOST111: GhostScheduler -->
