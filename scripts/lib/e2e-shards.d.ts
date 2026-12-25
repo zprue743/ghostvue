@@ -28,7 +28,7 @@ export function unitKey(project: string, file: string): string
 
 export function collectReportTests(report: unknown): ReportTest[]
 
-export function buildTimingTable(report: unknown): Record<string, number>
+export function buildTimingTable(...reports: unknown[]): Record<string, number>
 
 export function buildUnits(
   tests: ListedTest[],
@@ -36,6 +36,24 @@ export function buildUnits(
 ): ShardUnit[]
 
 export function planShards(units: ShardUnit[], total: number): Shard[]
+
+export const DRIFT_LIMITS: { unmatchedShare: number; spread: number }
+
+export interface TimingDrift {
+  shards: { plannedMs: number; measuredMs: number }[]
+  units: number
+  unmatched: { key: string; measuredMs: number }[]
+  unmatchedShare: number
+  stale: string[]
+  spread: number
+  drifted: boolean
+}
+
+export function measureTimingDrift(
+  report: unknown,
+  timings: Record<string, number>,
+  options: { total: number; projects: readonly string[] },
+): TimingDrift
 
 export function parseShardArg(value: string): {
   current: number
