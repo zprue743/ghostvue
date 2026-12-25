@@ -4,7 +4,7 @@
   "name": "GhostLineChart",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
+  "description": "Headless native SVG line chart over app-supplied series and ordered points. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells) with one roving Tab stop: arrow keys move between points and series, missing observations are focusable \"No data\" cells, and a measured zero sits on the baseline. Every series has a marker shape and dash pattern, a legend, and direct labels when wide. A readout band above the plot lists every series at the inspected point. Points are evenly spaced, or placed by a date or number with pointPosition. Lines are straight or step from value to value, and can be filled down to zero. Optional reference lines draw a labelled limit behind the series, outside the legend, the keyboard path and the table body. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with stable keys, the charted value and the origin; focusPoint returns focus after the application's drill-down. The chart never fetches, filters or counts records.",
   "summary": "Headless SVG line chart with keyboard inspection and drill-down activation.",
   "props": [
     {
@@ -13,6 +13,22 @@
       "default": false,
       "required": false,
       "description": "Which measured values can be activated. Missing observations never are.\nCalled during render: keep it synchronous and side-effect free.",
+      "deprecated": false
+    },
+    {
+      "name": "area",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Fills between each line and zero. Areas of several series overlap; they\ndo not add up. Not drawn when a fixed `yDomain` leaves zero out.",
+      "deprecated": false
+    },
+    {
+      "name": "curve",
+      "type": "'linear' | 'step'",
+      "default": "linear",
+      "required": false,
+      "description": "How a line goes from one measured point to the next. `step` holds each\nvalue until the next point and then jumps, as a price or a quota does.",
       "deprecated": false
     },
     {
@@ -250,6 +266,10 @@
       {
         "name": "reference-label",
         "description": "The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index."
+      },
+      {
+        "name": "area",
+        "description": "Fill between one line run and zero, before every series. Rendered only with area, and not when a fixed yDomain leaves zero out. Carries data-series-index."
       },
       {
         "name": "series",
@@ -625,6 +645,7 @@
     "line-chart/read-only",
     "line-chart/limit-line",
     "line-chart/irregular-dates",
+    "line-chart/area-and-step",
     "line-chart/weekly-closures",
     "line-chart/small"
   ],

@@ -1285,6 +1285,110 @@ describe('GhostLineChart point positions', () => {
   })
 })
 
+describe('GhostLineChart area and step', () => {
+  const paths = (wrapper: VueWrapper, part: string) =>
+    wrapper
+      .findAll(`[data-part="${part}"]`)
+      .map((path) => path.attributes('d') ?? '')
+  const baseline = (wrapper: VueWrapper) =>
+    wrapper.get('[data-part="baseline"]').attributes('y1') ?? ''
+  /** Everything but the drawing. */
+  const outside = (wrapper: VueWrapper) =>
+    ['legend', 'summary', 'grid', 'table'].map((part) =>
+      wrapper.get(`[data-part="${part}"]`).html(),
+    )
+  const table = { valuesTable: 'visible' }
+
+  it('fills each run down to zero, before every line, and changes nothing else', () => {
+    const plain = setup(table)
+    const lines = paths(plain.wrapper, 'line')
+    const markers = paths(plain.wrapper, 'marker')
+    const rest = outside(plain.wrapper)
+    expect(paths(plain.wrapper, 'area')).toEqual([])
+    plain.wrapper.unmount()
+
+    const { wrapper } = setup({ ...table, area: true })
+    expect(paths(wrapper, 'line')).toEqual(lines)
+    expect(paths(wrapper, 'marker')).toEqual(markers)
+    expect(outside(wrapper)).toEqual(rest)
+    // One fill for each line: the gap in a series stays empty.
+    const zero = baseline(wrapper)
+    expect(paths(wrapper, 'area')).toEqual(
+      lines.map((line) => {
+        const start = line.split(' ')[1] ?? ''
+        return `${line} V ${zero} H ${start} Z`
+      }),
+    )
+    const drawn = wrapper
+      .findAll('[data-part="drawing"] [data-part]')
+      .map((part) => part.attributes('data-part') ?? '')
+    expect(drawn.lastIndexOf('area')).toBeLessThan(drawn.indexOf('series'))
+    const area = wrapper.get('[data-part="area"][data-series-index="1"]')
+    expect(area.attributes('fill')).toBe('currentColor')
+    expect(area.attributes('fill-opacity')).toBe('0.15')
+  })
+
+  it('fills between the line and zero on both sides of it', () => {
+    const { wrapper } = setup({
+      area: true,
+      points: weeks.slice(0, 2),
+      series: [
+        {
+          key: 'a',
+          label: 'A',
+          teamId: 'T',
+          values: [
+            { pointKey: '2027-W01', value: 5 },
+            { pointKey: '2027-W02', value: -5 },
+          ],
+        },
+      ],
+    })
+    const zero = Number(baseline(wrapper))
+    const [area = ''] = paths(wrapper, 'area')
+    const [, , y1, , , y2] = area.split(' ')
+    expect(Number(y1)).toBeLessThan(zero)
+    expect(Number(y2)).toBeGreaterThan(zero)
+    expect(area).toContain(` V ${String(zero)} H `)
+  })
+
+  it('holds each value until the next point, also under the fill', () => {
+    const straight = setup(table)
+    const markers = paths(straight.wrapper, 'marker')
+    const rest = outside(straight.wrapper)
+    const lines = paths(straight.wrapper, 'line')
+    straight.wrapper.unmount()
+
+    const { wrapper } = setup({ ...table, curve: 'step', area: true })
+    expect(outside(wrapper)).toEqual(rest)
+    expect(paths(wrapper, 'marker')).toEqual(markers)
+    const steps = lines.map((line) =>
+      line.replace(/L (\S+) (\S+)/g, 'H $1 V $2'),
+    )
+    expect(paths(wrapper, 'line')).toEqual(steps)
+    paths(wrapper, 'area').forEach((area, i) => {
+      expect(area.startsWith(`${steps[i] ?? 'no line'} V `)).toBe(true)
+    })
+  })
+
+  it('draws no fill without zero on the scale, and warns once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { wrapper } = setup({ area: true, yDomain: [2, 20] })
+    expect(paths(wrapper, 'line').length).toBeGreaterThan(0)
+    expect(paths(wrapper, 'area')).toEqual([])
+    const messages = () =>
+      warn.mock.calls
+        .map((call) => String(call[0]))
+        .filter((message) => message.includes('GHOST120'))
+    expect(messages()).toHaveLength(1)
+    expect(messages()[0]).toContain('[2, 20]')
+
+    await wrapper.setProps({ extra: { area: true, yDomain: [0, 20] } })
+    expect(paths(wrapper, 'area').length).toBeGreaterThan(0)
+    expect(messages()).toHaveLength(1)
+  })
+})
+
 describe('GhostLineChart development warnings', () => {
   it('warns for each dropped input', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

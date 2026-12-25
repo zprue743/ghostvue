@@ -13,7 +13,8 @@ export type LineChartPointKey = string
 
 /**
  * One position on the shared x axis, such as a reporting week. Points are in
- * `points` array order, evenly spaced unless `pointPosition` places them. Application records may extend this
+ * `points` array order, evenly spaced unless `pointPosition` places them.
+ * Application records may extend this
  * type; the chart passes the whole record to slots and payloads unchanged.
  */
 export interface LineChartPoint {
@@ -268,6 +269,16 @@ export interface GhostLineChartProps<
    * evenly spaced, as they are without it. Ticks stay the points' labels.
    */
   pointPosition?: ((point: TPoint) => number) | undefined
+  /**
+   * How a line goes from one measured point to the next. `step` holds each
+   * value until the next point and then jumps, as a price or a quota does.
+   */
+  curve?: 'linear' | 'step' | undefined
+  /**
+   * Fills between each line and zero. Areas of several series overlap; they
+   * do not add up. Not drawn when a fixed `yDomain` leaves zero out.
+   */
+  area?: boolean | undefined
   /**
    * Horizontal lines at y values, such as a limit, in array order. Drawn
    * behind the series and named in the summary and the table caption only;

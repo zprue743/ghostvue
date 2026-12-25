@@ -353,6 +353,21 @@ export function seriesRuns(row: readonly (number | undefined)[]): number[][] {
   return runs
 }
 
+/**
+ * SVG path of one run of marker centers. A step keeps the height of a value
+ * until the next one, and ends at the last: nothing is measured after it.
+ */
+export function linePath(
+  run: readonly { readonly x: number; readonly y: number }[],
+  step: boolean,
+): string {
+  return pathData(
+    ...run.flatMap(({ x, y }, i) =>
+      i === 0 ? ['M', x, y] : step ? ['H', x, 'V', y] : ['L', x, y],
+    ),
+  )
+}
+
 /** SVG path of a marker centered on (x, y). Filled shapes and open shapes alike use `d`. */
 export function markerPath(
   marker: LineChartMarker,

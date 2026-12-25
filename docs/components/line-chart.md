@@ -106,6 +106,45 @@ still go from one point to the next.
   away and in the values table, but a pointer can only pick the nearest one.
   For many readings in a short time, chart a daily or weekly value instead.
 
+## Area and step {#area-and-step}
+
+<GhostExample id="line-chart/area-and-step" />
+
+`area` fills between each line and zero. Use it when the amount matters as much
+as the trend, such as storage or open work:
+
+```vue
+<GhostLineChart label="Storage used" :points="days" :series="storage" area />
+```
+
+- **A gap stays empty** from top to bottom, and a single value between two gaps
+  has a marker and no fill.
+- **Areas overlap; they do not add up.** Each one starts at zero. To show parts
+  of a total, use stacked columns in [GhostBarChart](./bar-chart.md).
+- **Zero has to be on the scale**, because the fill says how far a value is from
+  it. The automatic y axis always includes zero. With a fixed `yDomain` that
+  leaves it out there is no fill, and development builds warn
+  ([GHOST120](../warnings.md#ghost120)).
+
+`curve="step"` holds each value until the next measured point and then jumps. Use
+it for numbers that change at once, such as a price, a quota or a plan size:
+
+```vue
+<GhostLineChart
+  label="Seats by month"
+  :points="months"
+  :series="plan"
+  curve="step"
+/>
+```
+
+A step ends at its last measured point. It is not held into a gap or past the
+end, because nothing was measured there. There are no smooth curves: they would
+draw values that nobody measured.
+
+Both change the drawing only and can be used together. The fill is the series
+color at 15% opacity; style it through `[data-part='area']`.
+
 ## Reference lines {#reference-lines}
 
 <GhostExample id="line-chart/limit-line" />
@@ -451,7 +490,7 @@ The examples do this:
 
 `data-part` values: `root`, `legend`, `legend-item`, `legend-sample`,
 `summary`, `plot`, `drawing`, `axis-x`, `axis-y`, `axis-title`, `tick`,
-`gridline`, `baseline`, `reference-line`, `reference-label`, `series`, `line`,
+`gridline`, `baseline`, `area`, `reference-line`, `reference-label`, `series`, `line`,
 `marker`, `guide`, `direct-label`,
 `grid`, `row`, `cell`, `readout-band`, `readout`, `readout-heading`,
 `readout-row`, `status`, `table-toggle`, `table`, `caption-reference-lines`,
@@ -507,6 +546,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-part="baseline"`                   | Horizontal line at zero, or at the domain bottom when zero is outside a fixed yDomain.                                                                                     |
 | `GhostLineChart` | `data-part="reference-line"`             | Horizontal dashed line at a referenceLines value, behind the series. Carries data-reference-index. Not drawn when the value is outside a fixed yDomain.                    |
 | `GhostLineChart` | `data-part="reference-label"`            | The reference line's label, at the start side of the plot next to its line. Rendered in every layout. Carries data-reference-index.                                        |
+| `GhostLineChart` | `data-part="area"`                       | Fill between one line run and zero, before every series. Rendered only with area, and not when a fixed yDomain leaves zero out. Carries data-series-index.                 |
 | `GhostLineChart` | `data-part="series"`                     | Group of one series' line runs and markers.                                                                                                                                |
 | `GhostLineChart` | `data-part="line"`                       | One run of consecutive measured values. A missing observation ends a run, so gaps are visible.                                                                             |
 | `GhostLineChart` | `data-part="marker"`                     | Marker on a measured value, in the series' marker shape.                                                                                                                   |
@@ -601,6 +641,8 @@ budget in `pnpm size`.
 | Prop              | Type                                                                                       | Default                         | Description                                                                                                                                                                                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activatable`     | `((observation: LineChartMeasuredObservation<TSeries, TPoint>) => boolean) \| boolean`     | `false`                         | Which measured values can be activated. Missing observations never are. Called during render: keep it synchronous and side-effect free.                                                                                                                                             |
+| `area`            | `boolean`                                                                                  | `false`                         | Fills between each line and zero. Areas of several series overlap; they do not add up. Not drawn when a fixed `yDomain` leaves zero out.                                                                                                                                            |
+| `curve`           | `'linear' \| 'step'`                                                                       | `"linear"`                      | How a line goes from one measured point to the next. `step` holds each value until the next point and then jumps, as a price or a quota does.                                                                                                                                       |
 | `dir`             | `LineChartDirection`                                                                       | —                               | Plot and arrow direction. When omitted, read from the root's computed `direction` in the browser; server markup is LTR.                                                                                                                                                             |
 | `directLabels`    | `'always' \| 'auto' \| 'never'`                                                            | `"auto"`                        | `auto` draws series labels at the line ends when the plot is at least `narrowBelow` wide.                                                                                                                                                                                           |
 | `formatValue`     | `((value: number, observation?: LineChartMeasuredObservation<TSeries, TPoint>) => string)` | —                               | Text for cells, readout, table and y ticks. `observation` is `undefined` for ticks. Defaults to `Intl.NumberFormat(locale)`.                                                                                                                                                        |
@@ -643,7 +685,7 @@ budget in `pnpm size`.
 ## Not in this release {#not-yet}
 
 Date ticks that the chart computes itself, zoom and selection, downsampling,
-curved lines, interactive legends, live value announcements, dual or
+smooth curves, stacked areas, interactive legends, live value announcements, dual or
 logarithmic axes, vertical reference lines, shaded bands or ranges, per-point
 annotations, thresholds that recolor or flag values, and a themed
 `GhostLineChart` in `@ghostvue/themes`. See the specification's non-goals. For bars, use

@@ -351,7 +351,7 @@
   "@ghostvue/themes:GhostToolbar": 41200,
   "@ghostvue/themes:GhostTooltip": 43100,
   "@ghostvue/themes:GhostTree": 42800,
-  "@ghostvue/vue:GhostLineChart": 12600,
+  "@ghostvue/vue:GhostLineChart": 12800,
   "@ghostvue/vue:GhostDiff": 4600,
   "@ghostvue/themes:GhostDiff": 44300,
   "@ghostvue/themes/recipes/diff.css": 1100,

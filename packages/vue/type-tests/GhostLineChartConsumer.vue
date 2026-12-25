@@ -176,6 +176,22 @@ markUsed(writeLimits, unlabelled, textValue)
     :point-position="(week) => week.start"
   />
 
+  <GhostLineChart
+    label="Area and step"
+    :points="points"
+    :series="series"
+    curve="step"
+    area
+  />
+
+  <!-- @vue-expect-error smooth curves are not drawn. -->
+  <GhostLineChart
+    label="Bad curve"
+    :points="points"
+    :series="series"
+    curve="smooth"
+  />
+
   <!-- @vue-expect-error series is required. -->
   <GhostLineChart label="Missing series" :points="points" />
 

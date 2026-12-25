@@ -36,6 +36,7 @@ import {
   isValidDomain,
   keepReferenceLines,
   layoutReferenceLines,
+  linePath,
   markerPath,
   observationAt,
   pathData,
@@ -84,6 +85,8 @@ const props = withDefaults(
     yLabel: undefined,
     yDomain: undefined,
     pointPosition: undefined,
+    curve: 'linear',
+    area: false,
     referenceLines: () => [],
     formatValue: undefined,
     locale: 'en-US',
@@ -333,20 +336,25 @@ const drawing = computed(() => {
   })
 
   const [low, high] = scale.domain
-  const baselineValue = low <= 0 && high >= 0 ? 0 : low
+  const hasZero = low <= 0 && high >= 0
+  const baselineY = px(layout.y(hasZero ? 0 : low).y)
 
   const series = rows.value.map((row) => {
     const runs = seriesRuns(idx.values[row.seriesIndex] ?? [])
-    const lines = runs
-      .filter((run) => run.length > 1)
-      .map((run) =>
-        pathData(
-          ...run.flatMap((pointIndex, i) => {
-            const center = centers[row.seriesIndex]?.[pointIndex]
-            return center ? [i === 0 ? 'M' : 'L', center.x, center.y] : []
-          }),
-        ),
+    const lines: string[] = []
+    const areas: string[] = []
+    for (const run of runs) {
+      const ends = run.flatMap(
+        (pointIndex) => centers[row.seriesIndex]?.[pointIndex] ?? [],
       )
+      const [first, second] = ends
+      if (!first || !second) continue
+      const line = linePath(ends, props.curve === 'step')
+      lines.push(line)
+      // The line already ends at the last point: down to zero, and back.
+      if (props.area && hasZero)
+        areas.push(`${line} ${pathData('V', baselineY, 'H', first.x, 'Z')}`)
+    }
     const isolated = new Set(
       runs.filter((run) => run.length === 1).map((run) => run[0]),
     )
@@ -368,6 +376,7 @@ const drawing = computed(() => {
       dashArray: DASH_ARRAY[row.dash],
       open: isOpenMarker(row.marker),
       lines,
+      areas,
       points,
     }
   })
@@ -404,7 +413,7 @@ const drawing = computed(() => {
     yTicks,
     xTickY: px(regionBottom + 16),
     xTicks,
-    baselineY: px(layout.y(baselineValue).y),
+    baselineY,
     yTitle: props.yLabel
       ? {
           x: px(rtl ? layout.width - 10 : 10),
@@ -586,6 +595,16 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    [() => props.area, () => props.yDomain],
+    ([area, domain]) => {
+      if (!area || !isValidDomain(domain)) return
+      const [low, high] = domain
+      if (low > 0 || high < 0)
+        logGhostCode('GHOST120', { low: String(low), high: String(high) })
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.referenceLines,
     (lines) => {
       lines.forEach((line, position) => {
@@ -753,6 +772,18 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             :y2="drawing.baselineY"
             stroke="currentColor"
           />
+          <!-- Before every line, so no fill covers another series. -->
+          <template v-for="entry in drawing.series" :key="entry.key">
+            <path
+              v-for="(d, runIndex) in entry.areas"
+              :key="runIndex"
+              data-part="area"
+              :data-series-index="entry.seriesIndex"
+              :d="d"
+              fill="currentColor"
+              fill-opacity="0.15"
+            />
+          </template>
           <template
             v-for="reference in drawing.references"
             :key="reference.index"

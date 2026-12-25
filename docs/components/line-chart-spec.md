@@ -2167,6 +2167,8 @@ already have a field of that name.
 
 ### Area and step {#line-chart-additions-area}
 
+**Implemented** in 0.9.0.
+
 - **Area.** One fill for each run of two or more values, from the line to zero,
   drawn before all lines (`data-part="area"` with `data-series-index`,
   `currentColor` at 15% opacity). A

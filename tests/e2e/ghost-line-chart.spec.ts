@@ -1108,6 +1108,98 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
     }
   })
 
+  test('area and step keys: every value is a stop, and the gap is one too', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/area-and-step',
+    )
+    const storage = preview.getByRole('grid', {
+      name: 'Storage used, in gigabytes',
+    })
+    const seats = preview.getByRole('grid', { name: 'Seats by month' })
+    const toggles = preview.locator('[data-part="table-toggle"]')
+    const press = async (
+      grid: Locator,
+      steps: readonly (readonly [string, string])[],
+    ) => {
+      for (const [key, name] of steps) {
+        await page.keyboard.press(key)
+        await expect(cell(grid, name), key).toBeFocused()
+      }
+    }
+
+    await toggles.first().focus()
+    await press(storage, [
+      ['Shift+Tab', 'Storage, Mar 1: 310'],
+      ['End', 'Storage, Mar 10: 402'],
+      ['Home', 'Storage, Mar 1: 310'],
+      ['ArrowRight', 'Storage, Mar 2: 318'],
+      ['ArrowRight', 'Storage, Mar 3: 331'],
+      ['ArrowRight', 'Storage, Mar 4: 329'],
+      ['ArrowRight', 'Storage, Mar 5: 342'],
+      ['ArrowRight', 'Storage, Mar 6: No data'],
+      ['ArrowRight', 'Storage, Mar 7: 368'],
+    ])
+    // The fill stops at the last value before the gap.
+    const areas = preview.locator('[data-part="area"]')
+    await expect(areas).toHaveCount(2)
+    const gap = await cell(storage, 'Storage, Mar 6: No data').boundingBox()
+    const before = await areas.first().boundingBox()
+    const after = await areas.last().boundingBox()
+    if (!gap || !before || !after) throw new Error('Plot not rendered')
+    const middle = gap.x + gap.width / 2
+    expect(before.x + before.width).toBeLessThan(middle - 10)
+    expect(after.x).toBeGreaterThan(middle + 10)
+
+    await page.keyboard.press('Tab')
+    await expect(toggles.first()).toBeFocused()
+    await press(seats, [
+      ['Tab', 'Included, Jan: 50'],
+      ['ArrowRight', 'Included, Feb: 50'],
+      ['ArrowRight', 'Included, Mar: 80'],
+      ['ArrowDown', 'In use, Mar: 44'],
+      ['End', 'In use, Jun: 88'],
+    ])
+  })
+
+  test('forced colors: an area takes the forced text color and stays faint', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' })
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'line-chart/area-and-step',
+    )
+    expect(
+      await preview
+        .locator('[data-part="area"]')
+        .first()
+        .evaluate((element) => {
+          const { fill, fillOpacity } = getComputedStyle(element)
+          return { fill, fillOpacity }
+        }),
+    ).toEqual({ fill: 'rgb(255, 255, 255)', fillOpacity: '0.15' })
+  })
+
+  test('axe: area and step with the tables closed and open, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'line-chart/area-and-step', { mode })
+      const show = page.getByRole('button', { name: 'Show exact values' })
+      await show.first().click()
+      await show.click()
+      await expectNoAxeViolations(page)
+    }
+  })
+
   test('axe: irregular dates with the table closed and open, light and dark', async ({
     page,
     playgroundUrl,

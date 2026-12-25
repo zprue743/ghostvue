@@ -26,6 +26,7 @@ import {
   resolveLineChartMessages,
   resolvePress,
   seriesCues,
+  linePath,
   seriesRuns,
   slotStop,
   xTickIndices,
@@ -161,6 +162,28 @@ describe('seriesRuns', () => {
 
   it('draws nothing for an all-missing series', () => {
     expect(seriesRuns([undefined, undefined])).toEqual([])
+  })
+})
+
+describe('linePath', () => {
+  const run = [
+    { x: 10, y: 50 },
+    { x: 30, y: 20 },
+    { x: 50, y: 80 },
+  ]
+
+  it('joins the points with straight lines', () => {
+    expect(linePath(run, false)).toBe('M 10 50 L 30 20 L 50 80')
+  })
+
+  it('holds each value until the next point and ends at the last', () => {
+    expect(linePath(run, true)).toBe('M 10 50 H 30 V 20 H 50 V 80')
+  })
+
+  it('steps toward the start side when the points run right to left', () => {
+    expect(linePath([...run].reverse(), true)).toBe(
+      'M 50 80 H 30 V 20 H 10 V 50',
+    )
   })
 })
 
