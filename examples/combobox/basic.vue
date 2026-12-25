@@ -12,7 +12,7 @@ const fruit = ref('banana')
 </script>
 
 <template>
-  <GhostCombobox v-model="fruit" data-testid="combobox-basic">
+  <GhostCombobox v-model="fruit">
     <GhostComboboxInput
       data-testid="combobox-basic-input"
       aria-label="Pick a fruit"
