@@ -124,13 +124,14 @@ describe('host records', () => {
       const key = `${manifest.package}:${manifest.name}`
       const observations = observed.get(key)
       if (!observations) return [`${key} is not rendered`]
-      // A themed manifest inherits what it does not record.
-      const wrapped = manifest.relations?.wraps?.name
+      // A themed manifest inherits what it does not record. Until its
+      // specification is approved it has no relations, only the same name.
+      const wrapped = manifest.relations?.wraps?.name ?? manifest.name
       const host = manifest.host ?? headlessManifest(wrapped)?.host
       if (!host) return [`${key} records no host`]
       const inherited = manifest.host
         ? []
-        : (observed.get(`@ghostvue/vue:${String(wrapped)}`) ?? [])
+        : (observed.get(`@ghostvue/vue:${wrapped}`) ?? [])
       return hostViolations(host, [...observations, ...inherited]).map(
         (violation) => `${key} ${violation}`,
       )

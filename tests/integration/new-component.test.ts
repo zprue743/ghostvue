@@ -50,12 +50,14 @@ async function copyRepository() {
         // Local Git worktrees kept inside a checkout: each is a whole extra
         // repository the nested lint, format check and tests would scan.
         '.worktrees',
-      ].includes(basename(source)) &&
-      !source.endsWith('.tsbuildinfo') &&
-      // Avoid recursively invoking this harness inside the fixture's verify.
-      source !==
-        join(repositoryRoot, 'tests/integration/new-component.test.ts'),
+      ].includes(basename(source)) && !source.endsWith('.tsbuildinfo'),
   })
+  // Avoid recursively invoking this harness inside the fixture's verify. The
+  // file stays, because the CI partitions name it.
+  await writeFile(
+    join(root, 'tests/integration/new-component.test.ts'),
+    "import { it } from 'vitest'\n\nit.todo('runs outside of the workspace it scaffolds')\n",
+  )
   // The copy leaves `.git` out, but some nested tests read `git status` at
   // the repository root to prove a script wrote nothing. A fresh repository
   // gives them one without touching the real checkout's history.
