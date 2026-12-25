@@ -89,6 +89,10 @@ export function handleAccordionHeaderKeydown(
   if (!isDirectAccordionTrigger(root, event.target)) {
     return
   }
+  // Alt, Control and Meta combinations are browser and system shortcuts.
+  if (event.altKey || event.ctrlKey || event.metaKey) {
+    return
+  }
 
   const key = event.key
   if (

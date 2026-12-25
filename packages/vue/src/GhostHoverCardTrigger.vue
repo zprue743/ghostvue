@@ -127,7 +127,7 @@ if (shared) {
 
   onUnmounted(() => {
     context.setTriggerElement(null)
-    context.setTriggerId(null)
+    // Also forgets the id, unless a replacement trigger has registered.
     context.setTriggerRegistered(false)
   })
 }

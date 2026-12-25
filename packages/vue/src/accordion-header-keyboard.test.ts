@@ -87,4 +87,32 @@ describe('accordion-header-keyboard', () => {
     expect(isDirectAccordionTrigger(root, nested)).toBe(false)
     root.remove()
   })
+
+  it.each(['altKey', 'ctrlKey', 'metaKey'])(
+    'leaves browser shortcuts with %s alone',
+    (modifier) => {
+      const root = accordionDom()
+      const a = root.querySelector('#outer-a')
+      if (!(a instanceof HTMLButtonElement)) {
+        throw new Error('Expected an outer accordion trigger')
+      }
+      root.addEventListener('keydown', (event) => {
+        handleAccordionHeaderKeydown(event, root)
+      })
+      a.focus()
+
+      for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+          [modifier]: true,
+        })
+        a.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(false)
+        expect(document.activeElement).toBe(a)
+      }
+      root.remove()
+    },
+  )
 })

@@ -41,6 +41,7 @@ import {
   type GhostPortalRaiser,
   type GhostPortalTarget,
 } from './ghost-portal'
+import { createRegistrationOwner } from './registration-owner'
 import { useControllableState } from './use-controllable-state'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFocusScope } from './use-focus-scope'
@@ -630,6 +631,8 @@ export function useDialogLabelPart(
       : defaultId.value
   })
 
+  const owner = createRegistrationOwner(context)
+  owner.claim(kind)
   setRegistered(true)
 
   watch(
@@ -641,8 +644,11 @@ export function useDialogLabelPart(
   )
 
   onUnmounted(() => {
-    setId(null)
-    setRegistered(false)
+    // A replacement part may already have registered.
+    if (owner.release(kind)) {
+      setId(null)
+      setRegistered(false)
+    }
   })
 
   const labelAttrs = computed(() => {
