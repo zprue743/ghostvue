@@ -27,13 +27,13 @@ import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { isImeComposing } from './is-ime-composing'
-import { useFloating } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
 import { useGhostMenuRoot } from './use-ghost-menu-root'
 import {
   focusFirstMenuItem,
   focusLastMenuItem,
 } from './use-ghost-menu-collection'
+import { useMenuFloating } from './use-menu-floating'
 
 defineOptions({
   inheritAttrs: false,
@@ -106,7 +106,7 @@ onUnmounted(() => {
   context.setContentId(null)
 })
 
-const floating = useFloating(
+const floating = useMenuFloating(
   () => context.triggerElement.value,
   contentElement,
   {
@@ -116,6 +116,7 @@ const floating = useFloating(
     shift: () => props.shift,
     strategy: () => props.strategy,
   },
+  () => level,
 )
 
 const { level, shouldRestoreFocus } = useGhostMenuRoot(

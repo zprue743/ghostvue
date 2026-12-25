@@ -12,9 +12,12 @@ function scrollOffset(
   // while an enter transition scales the surface, by enough to miss the item
   // in a long list.
   const scale = outer.height / scroller.offsetHeight || 1
-  const top = (rect.top - outer.top) / scale - scroller.clientTop
+  // `scroll-padding` keeps an outline drawn outside the item clear of the edge.
+  const inset =
+    parseFloat(getComputedStyle(scroller).scrollPaddingBlockStart) || 0
+  const top = (rect.top - outer.top) / scale - scroller.clientTop - inset
   const height = rect.height / scale
-  const room = scroller.clientHeight - height
+  const room = scroller.clientHeight - 2 * inset - height
   // Engines snap `scrollTop` to whole or device pixels, so an item can stay
   // clipped by a fraction of one after a reveal. That counts as shown.
   if (top > -1 && top < room + 1) {

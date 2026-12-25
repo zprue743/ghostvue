@@ -73,6 +73,10 @@ amendment was approved separately.
 
 The approved [nested-menu contract](/specs/submenu) covers child menus opened from this host.
 
+> **Amendment (approved 2026-12-24):** menus longer than the room on their
+> side are specified in the shared
+> [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
+
 ## Purpose and user problems
 
 `GhostContextMenu` exposes a **context menu** (right-click, long-press, and keyboard

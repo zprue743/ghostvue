@@ -8,6 +8,7 @@ import {
 
 import { isDisabledElement } from './get-tabbable-elements'
 import { isImeComposing } from './is-ime-composing'
+import { revealInContainer } from './reveal-in-container'
 import { findTypeaheadMatch } from './typeahead-match'
 
 export const MENU_ITEM_SELECTOR =
@@ -41,7 +42,7 @@ export function focusFirstMenuItem(root: ParentNode): boolean {
     return false
   }
   applyMenuTabStops(items, first)
-  first.focus({ preventScroll: true })
+  focusMenuItem(root, first)
   return true
 }
 
@@ -56,8 +57,18 @@ export function focusLastMenuItem(root: ParentNode): boolean {
     return false
   }
   applyMenuTabStops(items, last)
-  last.focus({ preventScroll: true })
+  focusMenuItem(root, last)
   return true
+}
+
+/**
+ * Focuses an item and scrolls its own menu, never the page, to show it. A
+ * pointer press focuses items natively instead: a menu that moved between
+ * press and release would miss the click.
+ */
+export function focusMenuItem(root: ParentNode, item: HTMLElement): void {
+  item.focus({ preventScroll: true })
+  if (root instanceof HTMLElement) revealInContainer(item, root, 'nearest')
 }
 
 function getAllMenuItems(root: ParentNode): HTMLElement[] {
@@ -150,7 +161,7 @@ export function useGhostMenuLevelCollection(
                   element.contains(previous) &&
                   !isDisabledElement(previous)
                 ) {
-                  previous.focus({ preventScroll: true })
+                  focusMenuItem(element, previous)
                 } else if (!focusFirstMenuItem(element)) {
                   element.focus({ preventScroll: true })
                 }
@@ -274,7 +285,7 @@ function handleMenuKeyDown(
     if (next) {
       options?.onNavigate?.(next)
       applyMenuTabStops(items, next)
-      next.focus({ preventScroll: true })
+      focusMenuItem(root, next)
     }
     return
   }
@@ -283,7 +294,7 @@ function handleMenuKeyDown(
     event.preventDefault()
     options?.onNavigate?.(enabled[0])
     applyMenuTabStops(items, enabled[0])
-    enabled[0].focus({ preventScroll: true })
+    focusMenuItem(root, enabled[0])
     return
   }
 
@@ -293,7 +304,7 @@ function handleMenuKeyDown(
       event.preventDefault()
       options?.onNavigate?.(last)
       applyMenuTabStops(items, last)
-      last.focus({ preventScroll: true })
+      focusMenuItem(root, last)
     }
     return
   }
@@ -310,7 +321,7 @@ function handleMenuKeyDown(
       event.preventDefault()
       options?.onNavigate?.(match)
       applyMenuTabStops(items, match)
-      match.focus({ preventScroll: true })
+      focusMenuItem(root, match)
     }
     return
   }

@@ -13,12 +13,12 @@ import type { GhostPortalTarget } from './ghost-portal'
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
 import GhostPortal from './GhostPortal.vue'
 import { isImeComposing } from './is-ime-composing'
-import { useFloating } from './use-floating'
 import { menuLevelKey, submenuKey } from './use-ghost-menu-branch'
 import {
   focusFirstMenuItem,
   useGhostMenuLevelCollection,
 } from './use-ghost-menu-collection'
+import { useMenuFloating } from './use-menu-floating'
 
 const props = withDefaults(
   defineProps<
@@ -45,11 +45,19 @@ const element = computed(() => (level.visible() ? host.value : null))
 watch(element, submenu.setSurface, { flush: 'sync' })
 
 const direction = computed(() => level.root.direction())
-const floating = useFloating(branch.trigger, element, {
-  placement: () => (direction.value === 'rtl' ? 'left-start' : 'right-start'),
-  flip: true,
-  shift: true,
-})
+const floating = useMenuFloating(
+  branch.trigger,
+  element,
+  {
+    placement: () => (direction.value === 'rtl' ? 'left-start' : 'right-start'),
+    flip: true,
+    shift: true,
+    // Fixed positioning takes an inline child out of a scrolling parent's clip.
+    strategy: () =>
+      !props.portal && level.parent?.clips.value ? 'fixed' : 'absolute',
+  },
+  () => level,
+)
 watchPostEffect(() => {
   const surface = element.value
   // Press can request focus after hover has already positioned the submenu.

@@ -113,7 +113,22 @@
         "description": "Always set while the content is rendered; the content unmounts when the menu closes."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-menu-available-height",
+        "description": "Set by the component while open: room in pixels for the menu on the side it opened on. Cap a long menu's max-block-size with it."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-overflow",
+        "values": [
+          "none",
+          "vertical"
+        ],
+        "description": "Set while open and positioned: vertical when the items need more room than --ghost-menu-available-height. Scroll the menu only then."
+      }
+    ]
   },
   "accessibility": {
     "role": "menu",
@@ -223,6 +238,6 @@
   "spec": {
     "path": "docs/components/dropdown-menu-spec.md",
     "status": "approved",
-    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
+    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. On 2026-12-24 the long menus amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034."
   }
 }
