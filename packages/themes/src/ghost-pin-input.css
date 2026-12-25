@@ -1,0 +1,190 @@
+/*
+ * Themed GhostPinInput: one box for each character, over the native input that
+ * the headless component lays out. Private --_ghost-pin-input-* properties are
+ * per-instance wiring, not a public API.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-theme .ghost-pin-input, .ghost-themed-scope .ghost-pin-input) {
+    --_ghost-pin-input-size: var(--ghost-control-size-md-min);
+    --_ghost-pin-input-font-size: var(--ghost-control-size-md-font);
+    --_ghost-pin-input-background: var(--ghost-surface-bg);
+    --_ghost-pin-input-border-color: var(--ghost-border-default);
+    --_ghost-pin-input-color: var(--ghost-text-default);
+
+    box-sizing: border-box;
+    color: var(--_ghost-pin-input-color);
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--_ghost-pin-input-font-size);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ghost-type-weight-medium);
+    gap: var(--ghost-space-gap-sm);
+    letter-spacing: var(--ghost-type-letter-normal);
+    line-height: var(--ghost-action-label-line);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  :where(
+    .ghost-theme .ghost-pin-input[data-size='sm'],
+    .ghost-themed-scope .ghost-pin-input[data-size='sm']
+  ) {
+    --_ghost-pin-input-size: var(--ghost-control-size-sm-min);
+    --_ghost-pin-input-font-size: var(--ghost-control-size-sm-font);
+  }
+
+  :where(
+    .ghost-theme .ghost-pin-input[data-size='lg'],
+    .ghost-themed-scope .ghost-pin-input[data-size='lg']
+  ) {
+    --_ghost-pin-input-size: var(--ghost-control-size-lg-min);
+    --_ghost-pin-input-font-size: var(--ghost-control-size-lg-font);
+  }
+
+  /* Boxes shrink together, so twelve of them still fit a phone. */
+  :where(
+    .ghost-theme .ghost-pin-input > [data-part='cell'],
+    .ghost-themed-scope .ghost-pin-input > [data-part='cell']
+  ) {
+    align-items: center;
+    background-color: var(--_ghost-pin-input-background);
+    block-size: var(--_ghost-pin-input-size);
+    border: var(--ghost-border-hairline-width) solid
+      var(--_ghost-pin-input-border-color);
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 1 var(--_ghost-pin-input-size);
+    justify-content: center;
+    min-inline-size: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard),
+        border-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard),
+        color var(--ghost-action-duration) var(--ghost-motion-easing-standard);
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-pin-input:hover,
+    .ghost-themed-scope .ghost-pin-input:hover
+  ) {
+    --_ghost-pin-input-border-color: var(--ghost-border-strong);
+  }
+
+  :where(
+    .ghost-theme .ghost-pin-input:has(> input[readonly]),
+    .ghost-themed-scope .ghost-pin-input:has(> input[readonly])
+  ) {
+    --_ghost-pin-input-background: var(--ghost-surface-muted-bg);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-pin-input:is([data-state='disabled'], :has(> input:disabled)),
+    .ghost-themed-scope
+      .ghost-pin-input:is([data-state='disabled'], :has(> input:disabled))
+  ) {
+    --_ghost-pin-input-background: var(--ghost-action-disabled-bg);
+    --_ghost-pin-input-border-color: var(--ghost-action-disabled-border);
+    --_ghost-pin-input-color: var(--ghost-action-disabled-fg);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-pin-input:is([data-state='disabled'], :has(> input:disabled))
+      > input,
+    .ghost-themed-scope
+      .ghost-pin-input:is([data-state='disabled'], :has(> input:disabled))
+      > input
+  ) {
+    cursor: not-allowed;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-pin-input:is(
+        [data-state='invalid'],
+        :has(> input[aria-invalid='true'])
+      ):not(:has(> input:disabled)),
+    .ghost-themed-scope
+      .ghost-pin-input:is(
+        [data-state='invalid'],
+        :has(> input[aria-invalid='true'])
+      ):not(:has(> input:disabled))
+  ) {
+    --_ghost-pin-input-border-color: var(--ghost-border-danger);
+    --_ghost-pin-input-focus-color: var(--ghost-border-danger);
+  }
+
+  /* The ring lies over the boxes next to it. */
+  :where(
+    .ghost-theme .ghost-pin-input > [data-part='cell'][data-active],
+    .ghost-themed-scope .ghost-pin-input > [data-part='cell'][data-active]
+  ) {
+    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+      var(--ghost-focus-ring-contrast);
+    outline: var(--ghost-focus-ring-width) solid
+      var(--_ghost-pin-input-focus-color, var(--ghost-focus-ring-color));
+    outline-offset: var(--ghost-focus-ring-offset);
+    z-index: 1;
+  }
+
+  /* The caret. A border keeps its color in forced colors. */
+  :where(
+    .ghost-theme
+      .ghost-pin-input
+      > [data-part='cell'][data-active]:not([data-filled]),
+    .ghost-themed-scope
+      .ghost-pin-input
+      > [data-part='cell'][data-active]:not([data-filled])
+  )::after {
+    block-size: 1.25em;
+    border-inline-start: var(--ghost-border-hairline-width) solid currentcolor;
+    content: '';
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ghost-pin-input-caret 1s steps(1) infinite;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-pin-input > [data-part='cell'],
+      .ghost-themed-scope .ghost-pin-input > [data-part='cell']
+    ) {
+      background-color: Field;
+      border-color: FieldText;
+      color: FieldText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-pin-input:is([data-state='disabled'], :has(> input:disabled))
+        > [data-part='cell'],
+      .ghost-themed-scope
+        .ghost-pin-input:is([data-state='disabled'], :has(> input:disabled))
+        > [data-part='cell']
+    ) {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    :where(
+      .ghost-theme .ghost-pin-input > [data-part='cell'][data-active],
+      .ghost-themed-scope .ghost-pin-input > [data-part='cell'][data-active]
+    ) {
+      box-shadow: none;
+      outline-color: Highlight;
+    }
+  }
+
+  @keyframes ghost-pin-input-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+}

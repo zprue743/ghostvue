@@ -380,5 +380,8 @@
   "@ghostvue/themes/recipes/tag.css": 1400,
   "@ghostvue/vue:GhostPasswordInput": 2800,
   "@ghostvue/themes:GhostPasswordInput": 45400,
-  "@ghostvue/themes/recipes/password-input.css": 1400
+  "@ghostvue/themes/recipes/password-input.css": 1400,
+  "@ghostvue/vue:GhostPinInput": 4200,
+  "@ghostvue/themes:GhostPinInput": 46900,
+  "@ghostvue/themes/recipes/pin-input.css": 1100
 }

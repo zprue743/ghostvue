@@ -73,6 +73,12 @@ For a password, use [`GhostPasswordInput`](./password-input.md). It adds a butto
 that shows and hides the text. `type="password"` still works when you don't want
 the button.
 
+## Codes and PINs
+
+For a short code of a known length, such as a sign-in code, use
+[`GhostPinInput`](./pin-input.md). It shows a cell for each character and takes a
+pasted code with separators.
+
 ## Search
 
 `type="search"` keeps native search behavior for DataTable-style filters. This

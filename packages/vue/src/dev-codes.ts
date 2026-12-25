@@ -842,6 +842,13 @@ export const ghostCodes = {
       'GhostInputGroup has no element with the control ID "{id}", so its text does not describe the input and pressing the group does not focus it. Add v-slot="control" to the group and v-bind="control" to the input inside it.',
     relatedDocs: './components/input-group.md#basic-use',
   },
+  GHOST171: {
+    level: 'warn',
+    title: 'GhostPinInput length out of range',
+    message:
+      'GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.',
+    relatedDocs: './components/pin-input.md#api',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',

@@ -953,6 +953,14 @@ GhostInputGroup has no element with the control ID "{id}", so its text does not 
 
 Related: [./components/input-group.md#basic-use](./components/input-group.md#basic-use)
 
+## GHOST171
+
+**Warning:** GhostPinInput length out of range
+
+GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.
+
+Related: [./components/pin-input.md#api](./components/pin-input.md#api)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190
