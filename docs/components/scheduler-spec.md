@@ -57,7 +57,7 @@ unresolvedQuestions: []
 > member is added. See the
 > [Out-of-range draft note amendment](#scheduler-out-of-range-note-amendment).
 
-> **Amendment (approved 2026-12-23, not yet implemented):** two
+> **Amendment (approved 2026-12-23, implemented):** two
 > optional props. `countsAsOverlap` says whether two events whose times
 > intersect count as overlapping, and drives the lanes and every overlap
 > text and announcement. `eventAttrs` adds a `class` and `data-*` attributes
@@ -113,7 +113,7 @@ removal, selection, and a comparison with a date-only Gantt move.
   Overlaps are displayed and described, never judged: by default every pair of
   shown events whose times intersect overlaps, and an application can narrow
   which pairs count with `countsAsOverlap`, for example to events on the same
-  resource (approved, not yet implemented; see the
+  resource (see the
   [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment)).
   The scheduler never blocks, rejects or styles an overlap as a conflict. The
   application accepts or rejects each request.
@@ -136,8 +136,7 @@ removal, selection, and a comparison with a date-only Gantt move.
   key, resource headings or per-resource layout. An application that shows
   several resources on one timeline marks each event with `eventAttrs`, limits
   overlaps to one resource with `countsAsOverlap`, and places and colors the
-  resources with its own CSS (both hooks are approved, not yet implemented;
-  see the
+  resources with its own CSS (see the
   [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment)).
 - **Virtualization.** Every event in the range is mounted
   ([Performance](#performance)).
@@ -227,6 +226,35 @@ export type SchedulerOutcome =
       readonly message: string
     }
 
+/**
+ * Whether two shown events whose times intersect count as overlapping.
+ * Called only for pairs whose intervals intersect; return `false` to say
+ * that the pair does not overlap, for example because the events belong to
+ * different resources. Must be pure, synchronous and symmetric, and should
+ * decide from fields other than the times.
+ *
+ * Timeline lanes follow the same answers. Two events that share time and do
+ * not count as overlapping can get the same lane, so the timeline draws one
+ * over the other until application CSS, keyed by `eventAttrs`, places them
+ * apart.
+ */
+export type SchedulerOverlapPredicate<
+  TEvent extends SchedulerEvent = SchedulerEvent,
+> = (a: TEvent, b: TEvent) => boolean
+
+/**
+ * Attributes for an event's root element: the timeline row and the agenda
+ * item. Only `class` and `data-*` names are accepted, and the scheduler's
+ * own `data-*` names are protected: a protected name is dropped, with a
+ * warning in development.
+ */
+export interface SchedulerEventAttrs {
+  readonly class?:
+    string | readonly string[] | Readonly<Record<string, boolean>> | undefined
+  readonly [name: `data-${string}`]:
+    string | number | boolean | null | undefined
+}
+
 export type SchedulerView = 'timeline' | 'agenda'
 
 /** The kind of local time a typed date and time produce in the display zone. */
@@ -281,7 +309,10 @@ export interface SchedulerEventSlotProps<
   readonly view: SchedulerView
   /** Proposed times while this event is being dragged. */
   readonly preview: SchedulerInterval | undefined
-  /** Titles of the other shown events that overlap the shown times. */
+  /**
+   * Titles of the other shown events that overlap the shown times, as
+   * `countsAsOverlap` decides.
+   */
   readonly overlaps: readonly string[]
   readonly selected: boolean | undefined
   /** `true` while a request for this event is outstanding. */
@@ -518,24 +549,26 @@ their fields, so an event supplied in UTC and the same event supplied in
 `GhostScheduler` is generic over the event record:
 `<script setup lang="ts" generic="TEvent extends SchedulerEvent">`.
 
-| Prop                | Type                                                                               | Default      | Contract                                                                                                                          |
-| ------------------- | ---------------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `events`            | `readonly TEvent[]`                                                                | required     | Never sorted, filtered, cloned or mutated. Display order is derived ([Consumer data](#consumer-data)).                            |
-| `timeZone`          | `string`                                                                           | required     | IANA zone ID used for every layout and text. Never read from the viewer's environment.                                            |
-| `range`             | `SchedulerInterval`                                                                | required     | Visible instants, `end` exclusive. Required so server and client markup agree; never derived from the current time.               |
-| `view`              | `SchedulerView`                                                                    | `'timeline'` | Which view renders. App-owned; the scheduler never changes it ([S1](#scheduler-decisions)).                                       |
-| `requestReschedule` | `(request: SchedulerRequest) => SchedulerOutcome \| PromiseLike<SchedulerOutcome>` | `undefined`  | Makes editable events reschedulable. Without it no event offers Reschedule or dragging. See [Requests](#scheduler-requests).      |
-| `selectedEvents`    | `readonly SchedulerEventId[]`                                                      | `undefined`  | Controlled event selection (`v-model:selectedEvents`). When omitted, events have no selection state.                              |
-| `selectionMode`     | `'single' \| 'multiple'`                                                           | `'single'`   | Used only when `selectedEvents` is bound.                                                                                         |
-| `selectedInterval`  | `SchedulerInterval`                                                                | `undefined`  | App-supplied selected time span. Display only; the scheduler never changes it.                                                    |
-| `snapMinutes`       | `1 \| 5 \| 10 \| 15 \| 30 \| 60`                                                   | `15`         | Wall-clock snapping for dragging ([Snapping](#scheduler-snapping)).                                                               |
-| `now`               | `ZonedDateTime`                                                                    | `undefined`  | Optional current-time marker. Never computed by the scheduler.                                                                    |
-| `locale`            | `string`                                                                           | `'en-US'`    | `Intl` locale for text. Explicit so server and client format identically.                                                         |
-| `parseTime`         | `(text: string) => Time \| undefined`                                              | English      | Parses the editor's Start time text ([Typed times](#scheduler-typed-times)).                                                      |
-| `formatTime`        | `(time: Time) => string`                                                           | English      | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes. |
-| `headingLevel`      | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`          | Level of the agenda's day headings.                                                                                               |
-| `portalTo`          | `GhostPortalTarget`                                                                | `'body'`     | Teleport target for the editor and its pickers, so they can render inside a theme scope.                                          |
-| `messages`          | `Partial<SchedulerMessages>`                                                       | English      | Overrides for labels, descriptions and announcements.                                                                             |
+| Prop                | Type                                                                               | Default      | Contract                                                                                                                                                 |
+| ------------------- | ---------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`            | `readonly TEvent[]`                                                                | required     | Never sorted, filtered, cloned or mutated. Display order is derived ([Consumer data](#consumer-data)).                                                   |
+| `timeZone`          | `string`                                                                           | required     | IANA zone ID used for every layout and text. Never read from the viewer's environment.                                                                   |
+| `range`             | `SchedulerInterval`                                                                | required     | Visible instants, `end` exclusive. Required so server and client markup agree; never derived from the current time.                                      |
+| `view`              | `SchedulerView`                                                                    | `'timeline'` | Which view renders. App-owned; the scheduler never changes it ([S1](#scheduler-decisions)).                                                              |
+| `countsAsOverlap`   | `SchedulerOverlapPredicate<TEvent>`                                                | `undefined`  | Narrows which intersecting pairs overlap. Without it, every intersecting pair overlaps. See [Overlaps under the predicate](#scheduler-overlap-relation). |
+| `eventAttrs`        | `(event: TEvent) => SchedulerEventAttrs \| undefined`                              | `undefined`  | A `class` and `data-*` attributes for each shown event's root element. See [Event attributes](#scheduler-overlap-attrs).                                 |
+| `requestReschedule` | `(request: SchedulerRequest) => SchedulerOutcome \| PromiseLike<SchedulerOutcome>` | `undefined`  | Makes editable events reschedulable. Without it no event offers Reschedule or dragging. See [Requests](#scheduler-requests).                             |
+| `selectedEvents`    | `readonly SchedulerEventId[]`                                                      | `undefined`  | Controlled event selection (`v-model:selectedEvents`). When omitted, events have no selection state.                                                     |
+| `selectionMode`     | `'single' \| 'multiple'`                                                           | `'single'`   | Used only when `selectedEvents` is bound.                                                                                                                |
+| `selectedInterval`  | `SchedulerInterval`                                                                | `undefined`  | App-supplied selected time span. Display only; the scheduler never changes it.                                                                           |
+| `snapMinutes`       | `1 \| 5 \| 10 \| 15 \| 30 \| 60`                                                   | `15`         | Wall-clock snapping for dragging ([Snapping](#scheduler-snapping)).                                                                                      |
+| `now`               | `ZonedDateTime`                                                                    | `undefined`  | Optional current-time marker. Never computed by the scheduler.                                                                                           |
+| `locale`            | `string`                                                                           | `'en-US'`    | `Intl` locale for text. Explicit so server and client format identically.                                                                                |
+| `parseTime`         | `(text: string) => Time \| undefined`                                              | English      | Parses the editor's Start time text ([Typed times](#scheduler-typed-times)).                                                                             |
+| `formatTime`        | `(time: Time) => string`                                                           | English      | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes.                        |
+| `headingLevel`      | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`          | Level of the agenda's day headings.                                                                                                                      |
+| `portalTo`          | `GhostPortalTarget`                                                                | `'body'`     | Teleport target for the editor and its pickers, so they can render inside a theme scope.                                                                 |
+| `messages`          | `Partial<SchedulerMessages>`                                                       | English      | Overrides for labels, descriptions and announcements.                                                                                                    |
 
 - **Accessible name.** `aria-label` and `aria-labelledby` are fallthrough
   attributes applied to the current view's scroll surface: the timeline
@@ -709,6 +742,7 @@ request in the background.
 | Outstanding          | Accepted                                                                 | —        | —                         | Never moved; `moved`, or `movedOutOfView`                                                                                         |
 | Outstanding          | Rejected                                                                 | —        | —                         | Never moved; reason announced and shown on the event; retry offered only while the event is editable                              |
 | Any                  | Title change, insertion, reorder, other events' times change             | Same     | no                        | Same event by ID                                                                                                                  |
+| Any                  | `countsAsOverlap` replaced, or its answers change                        | Same     | no                        | Same event by ID; lanes and overlap text update; nothing announced                                                                |
 | Any                  | `timeZone` changes                                                       | Same     | no                        | Same event by ID ([Display zone](#scheduler-display-zone))                                                                        |
 | Any                  | Unmount                                                                  | —        | no                        | Outstanding outcomes are ignored                                                                                                  |
 
@@ -1082,15 +1116,15 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   ends (`end` is exclusive, so back-to-back events do not overlap). Overlap
   text names the other events in display order. Overlaps are computed from the
   shown times; supplied overlaps are never rejected or styled as conflicts by
-  the scheduler. (Approved, not yet implemented: an optional `countsAsOverlap`
-  predicate narrows which intersecting pairs count; see [Overlaps under the
-  predicate](#scheduler-overlap-relation).)
+  the scheduler. An optional `countsAsOverlap` predicate narrows which
+  intersecting pairs count; see [Overlaps under the
+  predicate](#scheduler-overlap-relation).
 - **Lanes.** Overlapping events in the timeline are placed side by side.
   Within each group of transitively overlapping events, each event in display
   order takes the lowest free lane; the group's lane count is its maximum
   concurrency. The assignment is deterministic for the same input, so server
-  and client agree. (Approved, not yet implemented: lanes follow the
-  predicate's relation; see [Lanes](#scheduler-overlap-lanes).)
+  and client agree. With `countsAsOverlap`, lanes follow the predicate's
+  relation; see [Lanes](#scheduler-overlap-lanes).
 - **Change detection** uses Vue reactivity: a new array or a reactive change
   to a read field. Times are compared as instants, so a new event object
   with the same instants, or the same instants in another zone, is not a
@@ -1327,7 +1361,8 @@ are read as the grid's or region's description on entry.
 - **Geometry variables.** `--ghost-scheduler-hour-size` sets the scale. Each
   event sets `--ghost-scheduler-offset` and `--ghost-scheduler-length` in
   elapsed minutes from `range.start` (clipped to the range), and
-  `--ghost-scheduler-lane` and `--ghost-scheduler-lanes`. Hour labels and
+  `--ghost-scheduler-lane` and `--ghost-scheduler-lanes`, the lane count of
+  the event's overlap group. Hour labels and
   markers set `--ghost-scheduler-offset` too. The timeline sets
   `--ghost-scheduler-range-minutes` to the range's length in elapsed minutes.
   Markup contains no measured pixels.
@@ -2671,9 +2706,8 @@ The implementation PR adds:
 > **Approved by @zprue743 on 2026-12-23.** The amendment text merged in
 > [PR #951](https://github.com/zprue743/ghostvue/pull/951), after an independent
 > review, is accepted as written, including the proposed answers to the review
-> questions. **Not yet implemented**: until it ships, every intersecting pair
-> overlaps, as Consumer data describes. This is design approval only: it
-> assigns no implementation release and is not merge approval of any
+> questions. **Implemented.** The approval was design approval only: it
+> assigned no implementation release and was not merge approval of any
 > implementation.
 >
 > The amendment adds two optional hooks to the existing `GhostScheduler`. One

@@ -18,6 +18,7 @@ import type {
   SchedulerInterval,
   SchedulerMessages,
   SchedulerOutcome,
+  SchedulerOverlapPredicate,
   SchedulerSkippedTime,
 } from './ghost-scheduler'
 
@@ -828,6 +829,37 @@ export interface SchedulerLayout<TEvent extends SchedulerEvent> {
   readonly problems: SchedulerLayoutProblems
 }
 
+/** An answer of `countsAsOverlap` that a caller has to fix. */
+export type SchedulerOverlapProblem =
+  { readonly error: unknown } | { readonly answer: unknown }
+
+const everyPair = () => true
+
+/**
+ * `countsAsOverlap` made safe to call (spec "Overlaps under the predicate"):
+ * only `false` removes an overlap, so an unusable answer or an error reports
+ * too much, never too little. Create one per layout: it reports every
+ * unusable answer, and the first error only.
+ */
+export function overlapRelation<TEvent extends SchedulerEvent>(
+  predicate: SchedulerOverlapPredicate<TEvent> | undefined,
+  report?: (problem: SchedulerOverlapProblem) => void,
+): SchedulerOverlapPredicate<TEvent> {
+  if (!predicate) return everyPair
+  let threw = false
+  return (a, b) => {
+    try {
+      const answer: unknown = predicate(a, b)
+      if (answer === false) return false
+      if (answer !== true) report?.({ answer })
+    } catch (error) {
+      if (!threw) report?.({ error })
+      threw = true
+    }
+    return true
+  }
+}
+
 /** Whether two intervals overlap; `end` is exclusive, so back-to-back events do not. */
 export function intervalsOverlap(
   aStart: number,
@@ -840,13 +872,16 @@ export function intervalsOverlap(
 
 /**
  * Display order, overlap groups, lanes, overlap text and agenda days, in
- * O(n log n) plus the size of each overlap group. Recomputed only when
- * `events`, `range` or `timeZone` change.
+ * O(n log n) plus one step per pair of events that share time. Recomputed
+ * only when `events`, `range`, `timeZone` or the overlap relation change.
+ * `counts` is asked once per pair that shares time, the earlier event in
+ * display order first.
  */
 export function layoutSchedule<TEvent extends SchedulerEvent>(
   events: readonly TEvent[],
   range: SchedulerInterval,
   timeZone: string,
+  counts: SchedulerOverlapPredicate<TEvent> = everyPair,
 ): SchedulerLayout<TEvent> {
   const startMs = instantMs(range.start)
   const endMs = instantMs(range.end)
@@ -883,55 +918,40 @@ export function layoutSchedule<TEvent extends SchedulerEvent>(
       a.startMs - b.startMs || a.endMs - b.endMs || a.ordinal - b.ordinal,
   )
 
-  // Groups of transitively overlapping events; each event takes the lowest
-  // free lane, and the group's lane count is its maximum concurrency.
-  const lanes = new Array<number>(candidates.length).fill(0)
-  const laneCounts = new Array<number>(candidates.length).fill(1)
-  const overlaps: string[][] = candidates.map(() => [])
-  let groupStart = 0
-  let groupEnd = -Infinity
-  let laneEnds: number[] = []
-  const closeGroup = (end: number) => {
-    const count = Math.max(1, laneEnds.length)
-    for (let index = groupStart; index < end; index += 1) {
-      laneCounts[index] = count
-      const self = candidates[index]
-      if (!self) continue
-      for (let other = groupStart; other < end; other += 1) {
-        const candidate = candidates[other]
-        if (
-          other !== index &&
-          candidate &&
-          intervalsOverlap(
-            self.startMs,
-            self.endMs,
-            candidate.startMs,
-            candidate.endMs,
-          )
-        ) {
-          overlaps[index]?.push(candidate.event.title)
-        }
-      }
-    }
+  // An overlap group is every event connected through the relation. Each
+  // event takes the lowest lane that no earlier event it overlaps holds, and
+  // the group's lane count is its highest lane plus one. When every pair that
+  // shares time overlaps, that is the group's maximum concurrency.
+  const lanes: number[] = []
+  const neighbors: number[][] = candidates.map(() => [])
+  // An event is in the group of the event it points to; one that points to
+  // itself names its group.
+  const groups = candidates.map((_, index) => index)
+  const groupOf = (index: number): number => {
+    const next = groups[index] ?? index
+    return next === index ? index : (groups[index] = groupOf(next))
   }
   candidates.forEach((candidate, index) => {
-    if (candidate.startMs >= groupEnd && index > 0) {
-      closeGroup(index)
-      groupStart = index
-      laneEnds = []
-      groupEnd = -Infinity
+    // Only earlier events are neighbors yet; they all have their lanes.
+    const held = new Set(neighbors[index]?.map((other) => lanes[other]))
+    let lane = 0
+    while (held.has(lane)) lane += 1
+    lanes.push(lane)
+    // Starts only increase, so the first event past this one's end is the last.
+    for (let next = index + 1; next < candidates.length; next += 1) {
+      const other = candidates[next]
+      if (!other || other.startMs >= candidate.endMs) break
+      if (!counts(candidate.event, other.event)) continue
+      neighbors[index]?.push(next)
+      neighbors[next]?.push(index)
+      groups[groupOf(next)] = groupOf(index)
     }
-    let lane = laneEnds.findIndex((laneEnd) => laneEnd <= candidate.startMs)
-    if (lane === -1) {
-      lane = laneEnds.length
-      laneEnds.push(candidate.endMs)
-    } else {
-      laneEnds[lane] = candidate.endMs
-    }
-    lanes[index] = lane
-    groupEnd = Math.max(groupEnd, candidate.endMs)
   })
-  closeGroup(candidates.length)
+  const laneCounts = new Map<number, number>()
+  lanes.forEach((lane, index) => {
+    const group = groupOf(index)
+    laneCounts.set(group, Math.max(laneCounts.get(group) ?? 1, lane + 1))
+  })
 
   const entries: SchedulerEntry<TEvent>[] = candidates.map(
     (candidate, index) => {
@@ -949,8 +969,10 @@ export function layoutSchedule<TEvent extends SchedulerEvent>(
         clippedStart: candidate.startMs < startMs,
         clippedEnd: candidate.endMs > endMs,
         lane: lanes[index] ?? 0,
-        lanes: laneCounts[index] ?? 1,
-        overlaps: overlaps[index] ?? [],
+        lanes: laneCounts.get(groupOf(index)) ?? 1,
+        overlaps: (neighbors[index] ?? []).flatMap(
+          (other) => candidates[other]?.event.title ?? [],
+        ),
         day: toCalendarDate(zonedAt(shownStart, timeZone)),
       }
     },
@@ -996,18 +1018,24 @@ export function layoutSchedule<TEvent extends SchedulerEvent>(
   }
 }
 
-/** Titles of shown events, other than `id`, that overlap an interval, in display order. */
+/**
+ * Titles of the other shown events that `moved` would overlap at a proposed
+ * interval, in display order. The relation gets `moved` as supplied, with its
+ * authoritative times (spec "Drafts and drag previews").
+ */
 export function overlapsWith<TEvent extends SchedulerEvent>(
   layout: SchedulerLayout<TEvent>,
-  id: SchedulerEventId,
+  moved: TEvent,
   startMs: number,
   endMs: number,
+  counts: SchedulerOverlapPredicate<TEvent> = everyPair,
 ): string[] {
   const titles: string[] = []
   for (const entry of layout.entries) {
     if (
-      entry.id !== id &&
-      intervalsOverlap(startMs, endMs, entry.startMs, entry.endMs)
+      entry.id !== moved.id &&
+      intervalsOverlap(startMs, endMs, entry.startMs, entry.endMs) &&
+      counts(moved, entry.event)
     ) {
       titles.push(entry.event.title)
     }

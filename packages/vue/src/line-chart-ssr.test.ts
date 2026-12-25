@@ -54,6 +54,15 @@ describe('GhostLineChart SSR', () => {
     expect(html).toContain('data-dir="rtl"')
   })
 
+  it('renders reference lines and their text', async () => {
+    const html = await render({
+      referenceLines: [{ value: 20, label: 'Capacity' }],
+    })
+    expect(html.match(/data-part="reference-line"/g)).toHaveLength(1)
+    expect(html).toMatch(/data-part="reference-label"[^>]*>Capacity<\/text>/)
+    expect(html).toContain('Reference line: Capacity at 20.')
+  })
+
   it('renders the same markup on every pass', async () => {
     expect(await render()).toBe(await render())
   })

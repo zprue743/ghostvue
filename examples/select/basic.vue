@@ -13,11 +13,7 @@ const fruit = ref('banana')
 </script>
 
 <template>
-  <GhostSelect
-    v-model="fruit"
-    placeholder="Pick a fruit"
-    data-testid="select-basic"
-  >
+  <GhostSelect v-model="fruit" placeholder="Pick a fruit">
     <GhostSelectTrigger
       class="fruit-select__trigger"
       data-testid="select-basic-trigger"
