@@ -234,8 +234,8 @@ snapped and clamped like any other change.
 
 Disabled suppresses pointer and keyboard changes and removes thumbs from the tab
 order (`tabindex="-1"`, so script can still focus a disabled thumb). A
-`<fieldset disabled>` ancestor also suppresses those changes, read from the
-hidden input on each interaction, but the thumbs keep their tab stop and do not
+`<fieldset disabled>` ancestor also suppresses those changes, checked on
+each interaction, but the thumbs keep their tab stop and do not
 get `aria-disabled`; use the `disabled` prop for that. Read-only
 is **out of scope** for v1 (unlike `GhostSwitch`).
 

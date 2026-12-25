@@ -193,6 +193,29 @@ describe('GhostSlider', () => {
     expect(thumb.attributes('aria-valuenow')).toBe('11')
   })
 
+  it.each([
+    [
+      'its slot holds a disabled control',
+      () =>
+        h(GhostSlider, { defaultValue: 10, 'aria-label': 'Volume' }, () =>
+          h('input', { type: 'hidden', disabled: true }),
+        ),
+    ],
+    [
+      'it sits in the legend of a disabled fieldset',
+      () =>
+        h('fieldset', { disabled: true }, [
+          h('legend', [
+            h(GhostSlider, { defaultValue: 10, 'aria-label': 'Volume' }),
+          ]),
+        ]),
+    ],
+  ])('still changes when %s', async (_case, render) => {
+    const thumb = mount(defineComponent(() => render)).get('[role="slider"]')
+    await thumb.trigger('keydown', { key: 'ArrowRight' })
+    expect(thumb.attributes('aria-valuenow')).toBe('11')
+  })
+
   it('keeps aria-label when valueText is set', () => {
     const wrapper = mount(GhostSlider, {
       props: { valueText: '72 percent match', modelValue: 72 },

@@ -246,15 +246,20 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   /**
-   * Also true inside `<fieldset disabled>`. The thumbs are not form controls,
-   * so only the hidden input takes that state from the browser.
+   * Also true inside `<fieldset disabled>`, except in its first `<legend>`. The
+   * thumbs are not form controls, so the browser does not disable them, and the
+   * slot may hold other form controls, so no input speaks for the slider.
    */
   function ignoresInput(): boolean {
     if (isDisabled.value) return true
-    const input = toValue(options.root)?.querySelector(
-      ':scope > input[type="hidden"]',
-    )
-    return input?.matches(':disabled') ?? false
+    const root = toValue(options.root)
+    let fieldset = root?.closest('fieldset[disabled]')
+    while (fieldset) {
+      const legend = fieldset.querySelector(':scope > legend')
+      if (!legend?.contains(root ?? null)) return true
+      fieldset = fieldset.parentElement?.closest('fieldset[disabled]')
+    }
+    return false
   }
 
   function setThumbValue(index: 0 | 1, rawNext: number): void {
