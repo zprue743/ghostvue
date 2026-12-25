@@ -12,7 +12,7 @@ the browser's constraint validation is enough: see the
 [native validation contact form](./field.md#native-validation-without-a-schema)
 built from `GhostField` parts. Reach for `GhostForm` when rules need a schema,
 cross-field or async checks, transformed output, or server errors mapped to
-fields.
+fields. For server errors alone, it also works [without a schema](#no-schema).
 
 ## Schema validation and transformation
 
@@ -49,6 +49,33 @@ An error you set on a field stays until a check runs after that field has change
 so correcting the name does not hide "This email is taken". An error on the form stays
 until the next submit or `validate()`. Both also go with `clearErrors` and a reset, and
 neither blocks a submit, because submitting asks the server again.
+
+## Forms without a schema {#no-schema}
+
+Leave out `schema` when the browser's rules and the server's answer are enough:
+
+```vue
+<GhostForm :values="values" @submit="invite">
+  <GhostField name="email" required>
+    <GhostFieldLabel>Email</GhostFieldLabel>
+    <GhostFieldControl v-slot="field">
+      <GhostInput v-bind="field" v-model="values.email" type="email" />
+    </GhostFieldControl>
+    <GhostFieldError />
+  </GhostField>
+  <GhostButton type="submit">Invite</GhostButton>
+</GhostForm>
+```
+
+- The submit event's `output` is the `values` object itself, with its type.
+- `required`, `type="email"` and other native rules apply. The browser shows its
+  own message and the form emits nothing. For messages in the page, use a schema.
+- Calling `submit()` skips the browser's rules. Call
+  `element.requestSubmit()` to apply them.
+- Server errors, dirty and touched state, reset and the lock during a save work as
+  with a schema.
+- Do not pass a schema that starts as `undefined`: until it arrives, the form
+  submits unchecked values.
 
 ## Nested paths and composite controls
 
@@ -105,8 +132,8 @@ the result of choosing `b`, then `a`.
 - `GhostListbox`, `GhostSegmentedControl` and `GhostToggleGroup` have no `name`
   and submit nothing.
 
-`GhostForm` sets `novalidate`, so there the schema decides what is required, not
-the `required` prop.
+A `GhostForm` with a schema sets `novalidate`, so there the schema decides what is
+required, not the `required` prop.
 
 ## Standard Schema v1 compatibility
 
@@ -138,8 +165,9 @@ errors on the server, with deterministic hydration and matching
 
 ## Accessibility
 
-- Renders a native `<form>` element (`novalidate` by default so Standard Schema
-  v1 owns validation messages while input `type` and `required` hints remain).
+- Renders a native `<form>` element. With a schema it has `novalidate` by
+  default, so the schema owns the messages while input `type` and `required`
+  hints remain.
 - On failed submit (`focusInvalidOnSubmit="true"`), moves focus after DOM flush
   to the first enabled focusable `[aria-invalid="true"]` control (or the first
   enabled radio inside an invalid `GhostRadioGroup`), unless focus already sits
@@ -185,16 +213,16 @@ state and race invariants.
 
 <!-- Source: packages/vue/manifests/ghost-form.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                   | Type                                 | Default    | Description                                                                           |
-| ---------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------- |
-| `focusInvalidOnSubmit` | `boolean`                            | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails. |
-| `initialIssues`        | `readonly StandardSchemaV1.Issue[]`  | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`. |
-| `novalidate`           | `boolean`                            | `true`     | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.      |
-| `revalidateOn`         | `GhostFormValidateTrigger`           | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.         |
-| `schema`               | `StandardSchemaV1<unknown, unknown>` | Required   | Standard Schema v1 validator (`schema['~standard'].version === 1`).                   |
-| `schemaOptions`        | `StandardSchemaV1.Options`           | —          | Optional vendor options forwarded as the second argument to `validate()`.             |
-| `validateOn`           | `GhostFormValidateTrigger`           | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.      |
-| `values`               | `NoInfer<TValues>`                   | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                  |
+| Prop                   | Type                                 | Default    | Description                                                                                                                            |
+| ---------------------- | ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `focusInvalidOnSubmit` | `boolean`                            | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails.                                                  |
+| `initialIssues`        | `readonly StandardSchemaV1.Issue[]`  | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`.                                                  |
+| `novalidate`           | `boolean`                            | —          | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation. `true` by default with a schema, `false` without one. |
+| `revalidateOn`         | `GhostFormValidateTrigger`           | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.                                                          |
+| `schema`               | `StandardSchemaV1<unknown, unknown>` | —          | Standard Schema v1 validator (`schema['~standard'].version === 1`). Without it, the browser's own rules decide.                        |
+| `schemaOptions`        | `StandardSchemaV1.Options`           | —          | Optional vendor options forwarded as the second argument to `validate()`.                                                              |
+| `validateOn`           | `GhostFormValidateTrigger`           | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.                                                       |
+| `values`               | `NoInfer<TValues> & TOwn`            | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                                                                   |
 
 | Event     | Payload                                                                  | Description                                                                                                  |
 | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |

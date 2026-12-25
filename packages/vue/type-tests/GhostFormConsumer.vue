@@ -42,6 +42,15 @@ const values = reactive<SampleInput>({
   nested: { tags: [{ label: 'vue' }] },
 })
 
+declare const untypedSchema: StandardSchemaV1
+const note = reactive({ title: '', tags: [{ label: '' }] })
+
+function saveNote({
+  output,
+}: GhostFormSubmitPayload<typeof note, typeof note>): string {
+  return output.title.trim()
+}
+
 function handleSubmit({
   output,
 }: GhostFormSubmitPayload<SampleOutput, SampleInput>): string {
@@ -76,6 +85,38 @@ function handleSubmit({
     @submit="
       ({ output }) => {
         output.count.trim()
+      }
+    "
+  />
+  <!-- @vue-expect-error values.count must be string (the schema's input) -->
+  <GhostForm :schema="schema" :values="{ count: 4, nested: { tags: [] } }" />
+
+  <!-- Without a schema, the output has the type of the values. -->
+  <GhostForm :values="note" @submit="saveNote">
+    <template #default="{ getFieldError }">
+      <span>{{ getFieldError('tags.0.label') }}</span>
+      <span>
+        <!-- @vue-expect-error unknown path must not satisfy GhostFormFieldPath -->
+        {{ getFieldError('missing') }}
+      </span>
+    </template>
+  </GhostForm>
+  <!-- @vue-expect-error output.title is string, not number -->
+  <GhostForm
+    :values="note"
+    @submit="
+      ({ output }) => {
+        output.title.toFixed(0)
+      }
+    "
+  />
+  <!-- @vue-expect-error a schema without type information gives unknown -->
+  <GhostForm
+    :schema="untypedSchema"
+    :values="note"
+    @submit="
+      ({ output }) => {
+        output.title.trim()
       }
     "
   />
