@@ -9,7 +9,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -43,8 +45,7 @@ unresolvedQuestions: []
 
 # GhostTreeSelect specification
 
-**Status:** Proposed for 0.9.0. No production code lands before the maintainer
-approves this contract and `specStatus` becomes `approved`.
+**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet.
 
 **Related:** [GhostTree](/specs/tree), [GhostSelect](/specs/select),
 [GhostPopover](/specs/popover) and [GhostCombobox](/specs/combobox).
@@ -64,7 +65,7 @@ and focus between three widgets.
 It also covers the main task of a cascader, a set of columns that open to the
 side: choosing one item at the end of a long path. A tree shows the path one
 level at a time, can load children on demand, fits a phone screen, and has a
-standard keyboard pattern. GhostVue therefore proposes no separate cascader.
+standard keyboard pattern. GhostVue therefore has no separate cascader.
 Where the same item appears under several parents, the application puts the path
 into `value` to keep it unique.
 
@@ -391,7 +392,7 @@ do not change.
 
 ## Open architectural questions
 
-None blocking. Approving this contract approves these choices:
+None blocking. The approval of 2026-12-25 covers these choices:
 
 1. One choice only in the first version.
 2. The search field and the tree are separate stops in a small dialog, because

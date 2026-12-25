@@ -118,6 +118,15 @@ from `useGhostCommandPaletteAsyncSearch`, and apply a response only while
 replaces newer results or clears `loading` early. The example answers shorter
 queries more slowly, so typing quickly resolves out of order.
 
+Until the latest search answers, the mounted items belong to an older query. The
+palette does not know which of your items came from a search, so `Enter` would
+still run one. Bind `:disabled="loading"` on every item that came from the
+search, as the example does. The items stay visible, the highlight clears, and
+neither `Enter` nor a click runs them. Items that do not depend on the query, such
+as **Try again** after a failed search, can stay enabled. Turn on **Fail searches
+until I retry** to see it: the example keeps the palette open for that command
+with `:close-on-select="!failed"`.
+
 Set `loading` while a request is in flight. The list then keeps any mounted
 items (stale results), sets `aria-busy`, hides `GhostCommandPaletteEmpty`, and
 announces "Loading results". The visible "Searching pages…" line in the example

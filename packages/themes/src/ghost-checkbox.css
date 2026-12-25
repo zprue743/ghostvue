@@ -45,13 +45,17 @@
     display: grid;
     grid-area: 1 / 1;
     block-size: var(--_ghost-checkbox-box);
+    /* Unchecked has no glyph. This only gives the check a color to fade from,
+       so it arrives with the fill and not before it. */
+    color: transparent;
     inline-size: var(--_ghost-checkbox-box);
     place-items: center;
     transition:
       background-color var(--ghost-action-duration)
         var(--ghost-motion-easing-standard),
       border-color var(--ghost-action-duration)
-        var(--ghost-motion-easing-standard);
+        var(--ghost-motion-easing-standard),
+      color var(--ghost-action-duration) var(--ghost-motion-easing-standard);
   }
 
   :where(
@@ -205,7 +209,7 @@
       .ghost-theme .ghost-checkbox,
       .ghost-themed-scope .ghost-checkbox
     )::before {
-      transition-duration: var(--ghost-motion-duration-instant);
+      transition: none;
     }
   }
 

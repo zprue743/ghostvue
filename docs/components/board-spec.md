@@ -51,6 +51,9 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
+> **Additions (proposed 2026-12-25, not implemented):** a column footer slot and
+> collapsed columns. See [0.9.0 additions](#board-additions).
+
 ## Purpose and user problems
 
 A team member triaging issues needs to move a card to another status, put it
@@ -2056,3 +2059,198 @@ adds no `implementationGates` entry to `.github/release-scope.json`.
     scroll with its own listener; it never scrolls the page. Alternative:
     horizontal only, which cannot reach cards below a constrained region's
     fold.
+
+## 0.9.0 additions (proposed) {#board-additions}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
+> approved, the [non-goals](#non-goals), types, props and decisions above stand
+> as written.
+
+A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
+board with full issue trackers. This section answers each gap. Columns, cards and
+their order stay with the application, so much of the list already works and needs
+an example rather than an API.
+
+### Answers {#board-additions-answers}
+
+| Capability                                   | Answer                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quick add at the end of a column             | **Add** the [`columnFooter`](#board-additions-footer) slot. There is no place below the cards today.                                                                                                                                                                                                                                                                                                        |
+| Collapsed columns                            | **Add** [`v-model:collapsedColumns`](#board-additions-collapse).                                                                                                                                                                                                                                                                                                                                            |
+| Limits on work in progress                   | **Already there.** `describeMove` warns before the move, `requestMove` can reject it with a reason, and the `columnHeading` slot shows "3 of 4". The guide puts the three together.                                                                                                                                                                                                                         |
+| Reordering columns                           | **Recipe.** `columns` is the application's array. Two buttons in the `columnFooter` slot change it and `announce()` says the result. [Focus continuity](#board-focus) keeps the pressed button focused, so the first and last columns use `aria-disabled`, not `disabled`. In the heading the buttons would become part of the column's name. Dragging a column is not now: it needs a second kind of drag. |
+| Moving a card with a key, without the dialog | **Recipe.** The application listens for its own shortcut, finds the card through `data-card-id`, changes its records as it would for `requestMove`, and calls `announce()`. The board still takes no keys of its own ([B4](#board-decisions)).                                                                                                                                                              |
+| Moving several cards at once                 | **Recipe** with checkboxes in the `card` slot and the application's own action, which changes its records once. A selection model and a request for several cards are not now, because each card can be accepted or rejected on its own.                                                                                                                                                                    |
+| Swimlanes                                    | **Not now.** Lanes change the column and list semantics, the drop target and the request, which would need a lane. A filter, or one board for each group, covers small cases.                                                                                                                                                                                                                               |
+| Moving to another board                      | **Not now.** Two boards share no records, request or status element. The application can offer "Move to another board…" in the card and remove the card itself.                                                                                                                                                                                                                                             |
+| Virtualized cards                            | **Not now.** The [supported size](#performance) is 1,000 cards. Dropping before a card needs its box, and a list count needs its items. A long column can load more from its footer.                                                                                                                                                                                                                        |
+| A composable without the component           | **Not now,** as in [B1](#board-decisions). None of the answers above needs one.                                                                                                                                                                                                                                                                                                                             |
+
+### API {#board-additions-api}
+
+```ts
+export interface BoardMessages {
+  // … existing members …
+  /** Visible text of a column's toggle. "Cards" */
+  columnToggle: string
+  /** Visually hidden text after `columnToggle`, so the name is "Cards in To do". */
+  columnToggleContext: (column: BoardColumn) => string
+}
+```
+
+| Prop                      | Type                       | Default     | Contract                                                                              |
+| ------------------------- | -------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `collapsedColumns`        | `readonly BoardColumnId[]` | `undefined` | `v-model`. The columns whose cards are hidden. Order has no meaning.                  |
+| `defaultCollapsedColumns` | `readonly BoardColumnId[]` | `undefined` | Turns collapsing on without `collapsedColumns`, and sets the columns collapsed first. |
+
+| Event                     | Payload                    | When                                                                     |
+| ------------------------- | -------------------------- | ------------------------------------------------------------------------ |
+| `update:collapsedColumns` | `readonly BoardColumnId[]` | The user presses a toggle. A new array: the current one with one change. |
+
+| Slot           | Props                  | Contract                                                                |
+| -------------- | ---------------------- | ----------------------------------------------------------------------- |
+| `columnFooter` | `BoardColumnSlotProps` | Content after the cards of every expanded column, including empty ones. |
+
+On approval, two sentences above change. "There is no v-model" becomes "The only
+v-model is `collapsedColumns`; `columns` and `cards` have none". "The board emits no
+events" gets "except `update:collapsedColumns`".
+
+### Column footer {#board-additions-footer}
+
+- The slot renders in a part `column-footer`, the last child of the column's section,
+  after the `cards` list or the `column-empty` content. Without the slot there is no
+  element. It is outside the `<ol>`, so the list count stays the card count.
+- **Tab order.** Its controls come after the column's last card. The board adds no key
+  and no name.
+- **Focus.** The footer is in the column and outside its cards, so
+  [focus continuity](#board-focus) already covers it.
+- **Dragging.** The footer is not a target of its own. A pointer over it resolves to the
+  end of that column, by the existing [placement rule](#board-drop-target). A press
+  on it never starts a drag, because it is not in a card.
+- **Quick add** is the application's. Its form adds the record to `cards` with the
+  column's ID, or shows its own error. It then either keeps focus in the field for the
+  next card and calls `announce("Write tests added to To do, 4 of 4.")`, or calls
+  `focusCard` after `nextTick`. The board creates nothing and has no pending state for it.
+- **Load more** fits here too. The count in the heading is the supplied cards, so an
+  application that has loaded a part shows its own total in `columnHeading`.
+
+### Collapsed columns {#board-additions-collapse}
+
+**The toggle.**
+
+- It exists in every column when either prop is supplied, also as an empty array.
+  Otherwise no markup changes.
+- It is a native button after the heading, not inside it, because the
+  `columnHeading` slot can hold the application's own controls. Its name is
+  `columnToggle` followed by `columnToggleContext`, "Cards in To do", like the Move to…
+  button. `aria-expanded` says the rest, so the name does not change.
+- `aria-controls` points to the `cards` list while the column is expanded and has cards.
+- It carries the classes and attributes of a neutral small `ghost-button`, as Move to…
+  does. Its icon is `aria-hidden`.
+
+**A collapsed column.**
+
+- It keeps its section, heading, count and toggle, and gets `data-collapsed`. Its
+  cards, the `columnEmpty` slot and the footer are **not rendered**. State inside
+  card content is lost, as when a card changes column.
+- It is still a destination. **Move to…** lists it and its positions as usual. A drag
+  over it always resolves to the end of the column, because it has no
+  card boxes, and shows `data-drop-target` and `data-drop-end`.
+- **Nothing expands by itself**: not a drop, a hover while dragging, an acceptance or
+  `focusCard`. The application can expand a column in `requestMove` or in its own code.
+- An ID that names no column is ignored and kept in the emitted array, so a
+  column that comes back is still collapsed.
+
+**Pressing the toggle** emits, and in the uncontrolled mode changes the state. Focus
+stays on the toggle. Nothing is announced, since `aria-expanded` changes under focus.
+
+**Cards that are supplied but not rendered.** Above, a card that is "no longer shown"
+is one that is not in `cards` or has no column. A card in a collapsed column is a third case. One rule covers it: **whenever focus is on
+or in such a card, or would go to it, it goes to its column's toggle**, whatever the
+cause. The pending text and a late reason are on the card, so they are visible
+once the column is expanded.
+
+| Situation                                                                                                         | Result                                                                                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A move into a collapsed column is accepted                                                                        | `moved` with the position, as for any column. Focus that would go to the card goes to the toggle.                                                                                             |
+| A card with focus enters a collapsed column before or without an outcome, by an optimistic change or a teammate's | Focus goes to that column's toggle in the same update. Nothing is announced beyond what the outcome says.                                                                                     |
+| A move is rejected after its card's column collapsed                                                              | The reason is announced, and is on the card when the column is expanded.                                                                                                                      |
+| The column of the open dialog's card collapses                                                                    | The dialog stays open and works. On closing, focus goes to the toggle.                                                                                                                        |
+| The application collapses a column that contains focus                                                            | Focus goes to the column's toggle. If focus was on a control in the heading it stays there.                                                                                                   |
+| The column of the dragged card collapses                                                                          | The drag is canceled, and focus goes to the toggle. Nothing is announced: the user's own action or the toggle's state says what happened.                                                     |
+| `focusCard(id)` or `openMove(id)` for such a card                                                                 | `false`, and nothing changes. The application removes the column from `collapsedColumns`, waits for `nextTick` and calls again. This needs the controlled prop. The guide's jump links do so. |
+
+If collapsing is turned off or the column is gone, the existing
+[recovery](#board-focus) applies.
+
+**Server rendering.** Both props are plain data, so the server renders the same
+columns as the client. An application that remembers the state in the browser
+sets it after mounting, or keeps it in a cookie.
+
+### Styling {#board-additions-styling}
+
+New parts: `column-footer` and `column-toggle`. New attribute on `column`:
+`data-collapsed`. The recipe gives the footer the column's inline padding, makes a
+collapsed column as narrow as its heading allows when columns are side by side, and
+draws the drop state of a collapsed column on its frame, because it has no
+list to draw a line in. The heading text stays horizontal.
+
+### Traces {#board-additions-traces}
+
+These start from the [worked fixture](#board-fixture).
+
+1. **Quick add.** The footer of To do has a field and an Add button. The user types
+   "Write tests" and presses `Enter`. The application adds the card and calls
+   `announce`. To do has 4 cards, the field is empty and still has focus.
+2. **Move into a collapsed column.** Done is collapsed. The user opens Move to… on Fix
+   login, chooses Done and End of column, and presses Move. After the acceptance the
+   board announces "Fix login moved to Done, 1 of 1.", the heading reads "1 card", and
+   focus is on "Cards in Done", collapsed. `Enter` expands it and `Tab` goes to "Move to… Fix login".
+3. **Drop on a collapsed column.** Upgrade Vue is dropped on Done. The request is
+   `{ cardId: 'vue', fromColumnId: 'doing', toColumnId: 'done', placement: { kind: 'end' } }`.
+4. **Collapse under focus.** Focus is on Update docs' Move to… button when the
+   application sets `collapsedColumns` to `['todo']`. Focus is on "Cards in To do".
+
+### Guardrails {#board-additions-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                       | A violation                                        | Evidence                                                                                                      |
+| --------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Without the slot and the props, markup and events do not change | An empty footer or a toggle in every board         | Unit: the fixture before and after                                                                            |
+| The list count is the card count                                | The footer is an `<li>`                            | Unit and browser: the accessibility tree with a footer                                                        |
+| A drop over the footer ends at the end of that column           | It has no target, or a line jumps under the footer | Browser: drop on the footer, with and without cards                                                           |
+| Focus is never lost to the page when a column collapses         | `document.activeElement` is the body               | Browser: each row of the table above, with an optimistic move, and with the state controlled and uncontrolled |
+| A supplied card in a collapsed column is never reported as gone | "Fix login is no longer shown." after a good move  | Unit: accept, reject and app change, each while collapsed                                                     |
+| Nothing expands by itself                                       | `focusCard` emits an update                        | Unit: no emission from any method, outcome or drag                                                            |
+| A refused controlled update leaves the column as it is          | The cards vanish while the prop still says shown   | Unit: a parent that ignores the event                                                                         |
+| The toggle is named by its column and tells its state           | Six buttons named "Cards"                          | Unit for name, `aria-expanded` and `aria-controls`; axe in both states                                        |
+| Server and client render the same                               | A hydration warning                                | SSR: collapsed, expanded and unknown IDs                                                                      |
+
+Manual screen reader checks of the toggle and of focus after a move into a
+collapsed column are planned. None is recorded.
+
+### Compatibility and size {#board-additions-compatibility}
+
+- Everything is optional and additive. No request, outcome or exposed method changes.
+- **Size.** `GhostBoard` measures 37.06 kB of its 37.80 kB budget today. These additions are estimated at 0.6 to 0.9 kB
+  gzip, and about 0.2 kB in the recipe. Each is its own change and is measured. The
+  package total must go up by the same amount, because it has almost no room.
+- **Build order.** `columnFooter`, then `collapsedColumns`. The guide's examples for limits, a move shortcut and several cards need no product code and can come first. The one for column order uses the footer.
+- On approval, the "Column management" [non-goal](#non-goals) loses the word
+  "collapsing".
+
+### Decisions for review {#board-additions-decisions}
+
+1. **B12: A footer slot, not a quick-add feature.** Alternative: an input with an add
+   request and an outcome. It would fix the fields, and most applications need more
+   than a title.
+2. **B13: The board owns the collapsed state's behavior.** Alternative: a recipe in which
+   the application leaves the cards of a collapsed column out of `cards`. Then the
+   count is 0, a move into it is announced as "no longer shown", and focus goes to
+   another card.
+3. **B14: Collapsed cards are not rendered.** Alternative: keep them hidden, which keeps
+   the state of their content and also the cost of a long Done column.
+4. **B15: Nothing expands by itself.** Alternative: expand while a drag rests on the
+   column, which moves the layout under the pointer.

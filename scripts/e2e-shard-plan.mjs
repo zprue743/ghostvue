@@ -100,6 +100,11 @@ try {
     },
   )
   const listed = collectReportTests(JSON.parse(readFileSync(listFile, 'utf8')))
+  // One shard may be empty, and CI runs it with --pass-with-no-tests. An empty
+  // selection would leave every shard green without running a test.
+  if (listed.length === 0) {
+    throw new Error('Playwright listed no tests for this shard plan')
+  }
   const timings = JSON.parse(readFileSync(TIMINGS_PATH, 'utf8'))
   const shards = planShards(buildUnits(listed, timings), total)
 

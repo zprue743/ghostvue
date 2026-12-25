@@ -1470,6 +1470,41 @@ describe('GhostDialogContent focus readiness and targets (GHO-209)', () => {
     expect(document.activeElement).toBe(inputEl)
   })
 
+  it('returns focus to a control that renders as enabled after the closing surface', async () => {
+    const busy = ref(false)
+    // Reads the state itself and comes after the content, so its own render is
+    // the last one in the update that closes the dialog.
+    const SaveButton = defineComponent(
+      () => () =>
+        h('button', { 'data-testid': 'save', disabled: busy.value }, 'Save'),
+    )
+    const wrapper = mountAttached(
+      defineComponent(
+        () => () =>
+          h(GhostDialog, { defaultOpen: true }, () => [
+            h(
+              GhostDialogContent,
+              {
+                returnFocus: () =>
+                  document.querySelector<HTMLElement>('[data-testid="save"]'),
+              },
+              () => h(GhostDialogTitle, () => 'Saving'),
+            ),
+            h(SaveButton),
+          ]),
+      ),
+    )
+    const save = wrapper.get<HTMLElement>('[data-testid="save"]').element
+    busy.value = true
+    await flushPromises()
+
+    busy.value = false
+    pressKey('Escape')
+    expect(save.hasAttribute('disabled')).toBe(true)
+    await flushPromises()
+    expect(document.activeElement).toBe(save)
+  })
+
   it('keeps the saved opener when returnFocus resolves an invalid target', async () => {
     const wrapper = mountHarness({ returnFocus: () => null })
     const trigger = wrapper.get<HTMLElement>('[data-testid="trigger"]').element

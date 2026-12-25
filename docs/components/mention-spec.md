@@ -10,7 +10,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -44,8 +46,7 @@ unresolvedQuestions: []
 
 # GhostMention specification
 
-**Status:** Proposed for 0.9.0. No production code lands before the maintainer
-approves this contract and `specStatus` becomes `approved`.
+**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet.
 
 **Related:** [GhostTextarea](/specs/textarea), including its
 [submit on Enter rules](/specs/textarea#submit-on-enter),
@@ -373,7 +374,7 @@ Additive minor Changesets for both packages. `GhostTextarea`, `GhostInput` and
 
 ## Open architectural questions
 
-None blocking. Approving this contract approves these choices:
+None blocking. The approval of 2026-12-25 covers these choices:
 
 1. The model stays plain text, and `select` is the only record of a mention.
 2. The first suggestion is highlighted at once, and `Enter` and `Tab` choose it.

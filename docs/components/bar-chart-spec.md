@@ -48,13 +48,14 @@ unresolvedQuestions: []
 > [Decisions for review](#bar-chart-decisions) as written; see
 > [Approval](#approval).
 
-> **Amendment (proposed 2026-12-25, not implemented):** axis areas and
-> label positions follow the label font size, and the geometry variables also
-> take `rem`. See [Text size](#bar-chart-text-size). Until it ships, those
-> lengths are fixed pixels, so axis labels overlap at 200% text size and the
-> readout can cover the legend.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): axis areas and label positions follow the label font size,
+> and the geometry variables also take `rem`. See [Text
+> size](#bar-chart-text-size). Until it ships, those lengths are fixed pixels,
+> so axis labels overlap at 200% text size and the readout can cover the legend.
 
-> **Additions (proposed 2026-12-25, not implemented):** grouped and percent
+> **Additions (approved 2026-12-25, not implemented):** grouped and percent
 > layouts, value labels, reference lines and bands, a legend that hides series,
 > linked charts and image export. See
 > [0.9.0 additions](#bar-chart-additions).
@@ -747,11 +748,14 @@ design approval of the public API only. It releases the
 [implementation gate](#bar-chart-implementation-gate) and is not merge approval
 of any implementation.
 
-## 0.9.0 additions (proposed) {#bar-chart-additions}
+## 0.9.0 additions (approved) {#bar-chart-additions}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
-> approved, the [non-goals](#non-goals) and decisions above stand as written.
+> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> [PR #1099](https://github.com/zprue743/ghostvue/pull/1099), after an independent review, is accepted as
+> written, with decisions B10 to B14. Where it differs from the [non-goals](#non-goals)
+> and decisions above, this section applies. This is design approval only and not
+> merge approval of any implementation.
 
 The bar chart's part of the same audit. What it shares with the line chart is
 specified [there](/specs/line-chart#line-chart-additions) and only the differences

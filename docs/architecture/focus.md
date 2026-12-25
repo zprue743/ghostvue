@@ -150,7 +150,7 @@ exit motion finish.
 HoverCard follows the same timing without `useFocusScope`: it never moves focus in,
 and returns focus itself if it was inside.
 
-> **Proposed 2026-12-25, not implemented:** the same rules for menus, submenus,
+> **Approved 2026-12-25, not implemented:** the same rules for menus, submenus,
 > selects and comboboxes ([Exits for menus and lists](/specs/presence#menu-list-exits)),
 > and for toasts, which return focus themselves ([Exit motion](/specs/toast#toast-exit)).
 > Until then those surfaces are removed or hidden in the frame they close.
@@ -222,6 +222,26 @@ input. It never disagrees with the input just handled.
 
 Drawer resolves its side separately, because its content is portaled; see the
 [drawer specification](/specs/drawer).
+
+### Items outside the window of a long list {#windowed-items}
+
+**Status:** approved by @zprue743 on 2026-12-25 as merged in
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098).
+
+A list that keeps only part of its items in the DOM must not lose keyboard focus
+when the reader scrolls or the data changes. The
+[shared contract for long lists](../plans/shared-row-virtualization.md#shared-contract)
+owns the rules. For focus they come down to this:
+
+- With roving focus, the active item stays mounted even while focus is outside the
+  list, because it is the only Tab stop. With `aria-activedescendant` it stays
+  mounted because the attribute must name an element that exists.
+- Movement finds its target in the data, mounts it and then focuses it with
+  `preventScroll`, in one key press.
+- When the active item is removed, focus moves to the next surviving item, or
+  else the previous one, but only if the removed item had focus.
+- An item that leaves the window is not removed: nothing changes and nothing is
+  emitted.
 
 ### Menu families keep their own collection policy
 

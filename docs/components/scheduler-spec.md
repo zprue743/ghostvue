@@ -64,10 +64,16 @@ unresolvedQuestions: []
 > from the event to its row or agenda item. It narrows two non-goals. See the
 > [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** a drag follows
-> scrolling of the page and of scrolling ancestors, so the event stays under
-> the pointer. See [Dragging](#scheduler-dragging). Until it ships, only the
-> timeline's own scroll is followed.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): a drag follows scrolling of the page and of scrolling
+> ancestors, so the event stays under the pointer. See
+> [Dragging](#scheduler-dragging). Until it ships, only the timeline's own
+> scroll is followed.
+
+> **Additions (proposed 2026-12-25, not implemented):** changing an event's length,
+> drawing a new event, shaded times, scrolling to a time and an uncontrolled
+> selection. See [0.9.0 additions](#scheduler-additions).
 
 ## Purpose and user problems
 
@@ -3290,3 +3296,303 @@ The implementation PR adds:
   [Not in this release](/components/scheduler#not-yet) says resource columns
   are not provided. The manifest's prop descriptions and the generated API
   tables are regenerated.
+
+## 0.9.0 additions (proposed) {#scheduler-additions}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-25. Not approved, and nothing is built.** Until it is
+> approved, the [non-goals](#non-goals), types, props and decisions above stand
+> as written. In particular, every reschedule keeps its duration today.
+
+A [public audit](https://github.com/zprue743/ghostvue/issues/1061) compared the
+scheduler with full calendar products. This section answers each gap. It adds what
+people miss first on the timeline that exists, and leaves new layouts for later.
+
+### Answers {#scheduler-additions-answers}
+
+| Capability                                       | Answer                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Start with a selection, without a controlled ref | **Fix.** Add [`defaultSelectedEvents`](#scheduler-additions-small), which the [shared conventions](../standards/public-api.md#convention-models) list as a gap.                                                                                                                                      |
+| Change an event's length                         | **Add** [`resizable`](#scheduler-additions-resize): an end edge to drag and a Duration field in the editor.                                                                                                                                                                                          |
+| Create an event from the timeline                | **Add** [`startCreate`](#scheduler-additions-create): draw a time span, and the application opens its own form.                                                                                                                                                                                      |
+| Business hours                                   | **Add** [`shadedIntervals`](#scheduler-additions-shaded), which also covers lunch, closures and holidays.                                                                                                                                                                                            |
+| Scroll to a time                                 | **Add** the exposed [`scrollToTime`](#scheduler-additions-small).                                                                                                                                                                                                                                    |
+| Time zone selection                              | **Already there.** `timeZone` is a prop that can change at any time, also with an open editor ([Display zone](#scheduler-display-zone)). The guide adds an example with a `GhostSelect`.                                                                                                             |
+| Separate resources, resource conflicts           | **Already there** for lanes and overlap text, through [`countsAsOverlap` and `eventAttrs`](#scheduler-overlap-amendment) and the two-resource example.                                                                                                                                               |
+| Narrow agenda                                    | **Already there.** `view="agenda"` lists the same events with the same actions. The `event` slot shows the resource.                                                                                                                                                                                 |
+| Resource columns, moving between them            | **Not now.** It needs a resource key, headings, arrow keys to the side and a second field in each request. Until then a resource is a field in the application's own edit form.                                                                                                                      |
+| Day and week columns                             | **Not now.** One column for each day is the alternative that [S2](#scheduler-decisions) did not take: days get unequal heights when clocks change, and an event over midnight is cut in two. It deserves its own proposal, together with resource columns, because both need the same column layout. |
+| Month grid                                       | **Not now.** It is a second layout with its own keys and an overflow list, and shares little with the timeline. An overview can use the agenda, or a calendar in the application that sets `range`.                                                                                                  |
+| All-day and multi-day banners                    | **Not now.** Such an event has dates and no instants, so it needs a second event type in every view and request. A timed event over several days already works. The application can list all-day items above the scheduler.                                                                          |
+| Recurrence rules, editing a series               | **Not now.** The rules, their exceptions and "this one or all" are stored and checked by the application's server, which can supply the occurrences in `range`, each with its own ID. Expanding a rule could later be a function without Vue, outside the scheduler.                                 |
+
+### API {#scheduler-additions-api}
+
+```ts
+/** A time span with a meaning, such as "Closed". Display only. */
+export interface SchedulerShadedInterval extends SchedulerInterval {
+  /** Plain text. What the shading means. */
+  readonly label: string
+}
+
+export interface SchedulerMessages {
+  // … existing members …
+  /** Label of the Duration field. "Duration in minutes" */
+  fieldDuration: string
+  /** "Enter a whole number of minutes from 1 to 44640, such as 90." */
+  durationUnreadable: string
+  /** Accepted, after a request that kept the start. "Workshop is now 9:00 AM to 10:30 AM, 1 hour 30 minutes. Overlaps Standup." */
+  resized: (
+    event: SchedulerEvent,
+    overlaps: readonly string[],
+    format: SchedulerFormat,
+  ) => string
+  /** Used in place of `moveCanceled` for a drag of the end edge. "Resize canceled." */
+  resizeCanceled: string
+  /** Name of the list of shaded intervals. "Shaded times" */
+  shadedIntervals: string
+  /** One entry. The label and `SchedulerFormat.interval`. "Closed, Tuesday, June 8 at 6:00 PM to Wednesday, June 9 at 12:00 AM" */
+  shadedInterval: (
+    interval: SchedulerShadedInterval,
+    format: SchedulerFormat,
+  ) => string
+}
+
+export interface SchedulerExposed {
+  // … existing members …
+  /**
+   * Scrolls the scheduler, and nothing around it, so that the instant is at the
+   * top: its position in the timeline, or its day in the agenda. Focus does not
+   * move. `false` when the instant is outside `range`, or while an event is dragged or
+   * a span is drawn. `true` otherwise, also when there is nothing to scroll.
+   */
+  scrollToTime: (instant: ZonedDateTime) => boolean
+}
+```
+
+| Prop                    | Type                                      | Default     | Contract                                                                                                                                     |
+| ----------------------- | ----------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resizable`             | `boolean \| ((event: TEvent) => boolean)` | `false`     | Which editable events can also change their length. Synchronous, without side effects.                                                       |
+| `startCreate`           | `(interval: SchedulerInterval) => void`   | `undefined` | Makes the empty timeline a place to draw a time span. Called once for each span, in the display zone. The application takes over from there. |
+| `shadedIntervals`       | `readonly SchedulerShadedInterval[]`      | `[]`        | Spans drawn behind the events and listed as text.                                                                                            |
+| `defaultSelectedEvents` | `readonly SchedulerEventId[]`             | `undefined` | Turns selection on without `selectedEvents`, and sets the first selection.                                                                   |
+
+`SchedulerRequest`, `SchedulerOutcome` and `requestReschedule` keep their types. On
+approval, the comment "`proposed` always has the same elapsed duration as
+`original`" gets "unless `resizable` allows this event to change it".
+
+### Small additions {#scheduler-additions-small}
+
+- **`defaultSelectedEvents`.** With `selectedEvents` bound it has no effect. With
+  `defaultSelectedEvents`, also an empty array, the scheduler keeps the selection,
+  shows the Select toggles and still emits `update:selectedEvents`. With neither, events
+  have no selection state, as today.
+- **`scrollToTime`.** A component that opens at 8 AM calls it in `onMounted`. It stops
+  at the scroll limits. In the agenda it scrolls to the heading of the instant's local
+  date. It adds no smooth scrolling; the application's CSS may. The remembered row does
+  not change, so the next Tab into the timeline can scroll to that row.
+
+### Changing the length {#scheduler-additions-resize}
+
+`resizable` is off by default because an application written today may use only
+`proposed.start` and would lose the new length without noticing.
+
+**In the editor.** The keyboard path, and the exact one.
+
+- A **Duration in minutes** field follows Start time and its occurrence choice. It is a
+  `GhostInput` with `inputmode="numeric"` that accepts the digits 0 to 9 with spaces
+  around them. It opens with the event's elapsed whole minutes.
+- **A duration and not an end time,** because elapsed minutes always name one instant.
+  An end time could occur twice or not at all when clocks change, and would
+  need a date and a second occurrence question. The end stays visible in the
+  existing [end preview](#scheduler-typed-times).
+- **The start and the length are two separate drafts.** Each one that was not edited is the
+  event's exact value, with its seconds, and follows an outside change. Each one that was
+  edited is kept. So a planner who changes only the length never undoes a
+  colleague's move. `reviewDraft` is announced when either was edited, as today.
+- Leaving the field updates the end preview, the overlap note and the note about the
+  range. `Enter` acts as Save. Save checks it last, and only when it was edited: a missing or unreadable value, 0, or more than 44,640 (31 days) shows `durationUnreadable` and focuses the field. So an event of 30 seconds or 40 days can still be moved.
+- If `resizable` stops allowing the event while the editor is open, the field and any
+  edit in it go away and the start is kept. If focus was in the field it moves to Start
+  time.
+
+**On the timeline.** A part `end-edge` at the end of the event block.
+
+- It exists when the event could be [dragged](#scheduler-dragging), `resizable` allows
+  it and its end is inside `range`. A press on it changes the end; a press
+  elsewhere moves the event as today. There is no start edge: moving the event and then
+  its end does the same, and two edges leave a short event no body to press.
+- The threshold, touch hold, auto-scroll, page scroll, preview, cancellation and changes
+  during the drag follow [Dragging](#scheduler-dragging). Where that section announces `moveCanceled`, this drag announces `resizeCanceled`. When `resizable` stops allowing the event, this drag is canceled and `resizeCanceled` is announced.
+- **Snapping.** The raw end is the event's end plus the elapsed distance. The candidates
+  are the [snap targets](#scheduler-snapping) after the start and not after
+  `range.end`, plus the event's own end. The nearest wins, and the earlier in a tie. So
+  the length can never be zero or negative.
+- The preview shows the new times and length in the Time cell and the overlaps at that
+  length. The start and the lane do not move.
+
+**The request.** `requestReschedule` is called once when the start or the end differs.
+The editor can change both in one request. After an acceptance the scheduler announces `resized` when the request kept the start, and `moved` otherwise. A rejection, a pending request and a late outcome work as for a move.
+
+**Two default texts change,** because they name only a move or a start:
+`requestFailed` becomes "Workshop was not changed. Try again." and `reviewDraft`
+"Review your changes and save again." Applications that set their own are not affected.
+
+**Short events.** The recipe hides the edge in a block shorter than 48 pixels, so that
+the body can still be pressed. The edge is at least 8 pixels high, and
+24 pixels with a coarse pointer. It may be below the 24-pixel target size, because the
+Duration field does the same with a full-size control.
+
+### Drawing a new event {#scheduler-additions-create}
+
+The scheduler still creates nothing. It turns a gesture into two instants.
+
+- **Where.** The timeline, on any place without an event. The agenda has no such
+  place. An empty timeline works too.
+- **Gesture.** A primary-button press and 4 pixels of vertical movement, or a 500 ms
+  touch hold with the [slop](#scheduler-dragging) of today. A click or a tap does
+  nothing, so nobody creates an event by missing one. While `startCreate` is bound,
+  the timeline carries the same behavioral styles and `touchmove` listener as an
+  editable event, and a swipe still scrolls.
+- **The span** runs from the last snap target at or before the earlier point to the
+  first one at or after the later point, inside `range`. For drawing, `range.start` and
+  `range.end` are targets too. So there always is a span, and it is at least one step long
+  unless it touches an end of a range that is not on a step. It can be drawn upwards. In a day with a clock change it is elapsed time, like
+  everything on this axis.
+- **Preview.** A part `draft-interval` on the axis with the times as text from
+  `SchedulerFormat.interval`. It is `aria-hidden`, like the axis. Auto-scroll and page
+  scrolling work as in a drag.
+- **Release** removes the preview and calls `startCreate` with the span. The scheduler
+  then has no memory of it, so a refused or abandoned form leaves nothing behind. To
+  keep the span on screen while the form is open, the application passes it as
+  `selectedInterval`.
+- **Cancellation.** What cancels a drag, and also a change of `range` or `timeZone` and
+  `startCreate` becoming `undefined`. No call and no announcement.
+- **Focus** does not move: a mouse or pen press is default-prevented, as on an event. The
+  application moves focus into its form and, after saving, calls `focusEvent` when the
+  event is in `events`.
+- **One gesture at a time.** Drawing is an active drag for everything else: the editor
+  does not open, and `openReschedule`, `focusEvent` and `scrollToTime` answer as they do
+  during a drag. While the editor is open or an event is dragged, nothing can be
+  drawn.
+- **Keyboard and screen readers.** Drawing is a shortcut for people who use a pointer.
+  An application that binds `startCreate` **must** also have a control, such as a New
+  appointment button, that opens the same form with fields for the date, start and
+  length. It works in both views. The guide's example has one and states the rule.
+
+### Shaded intervals {#scheduler-additions-shaded}
+
+- **The application supplies instants,** as for `selectedInterval`, and not opening
+  hours. So "8 AM to 6 PM" is worked out by the application for each day in its
+  own zone, which need not be the display zone. The guide shows it for a week with a
+  clock change.
+- **In the timeline** each interval that meets `range` is a part `shaded-interval` on
+  the axis, clipped, behind the events and with its label as text. The
+  recipe draws a hatch, so it does not depend on color.
+- **As text.** A list named `messages.shadedIntervals`, after the zone text and before
+  the view, has one item for each of them in time order (part `shaded-list`). In the
+  timeline it is visually hidden, because the bands show it. In the agenda it is
+  visible, because nothing else does. It is not part of the grid's or region's
+  description, which would read a week of opening hours on every entry.
+- **No policy.** Events can be moved, resized and drawn there. The
+  [non-goal](#non-goals) on booking policy stands, with "no working hours" read as no
+  rules about them. A rejection is the application's.
+- An interval whose end is not after its start is left out with a development warning.
+  Shading never takes a press, so drawing works on it.
+
+### Styling {#scheduler-additions-styling}
+
+New parts: `end-edge`, `draft-interval`, `shaded-interval`, `shaded-list`. New
+`data-scheduler-part`: `duration-field`. New attributes: `data-resizable` on the row
+when it has an edge, and `data-gesture="resize"` beside `data-state="previewing"`
+while its end is dragged. They join the
+[protected names](#scheduler-overlap-attrs) and the Changeset names them. The recipe
+styles each, in forced colors too.
+
+### Traces {#scheduler-additions-traces}
+
+These use the [fixtures](#scheduler-fixtures) with `resizable` and an hour size of 48
+pixels.
+
+1. **Longer by drag, spring.** Night deploy is 12:00 AM to 1:30 AM (UTC-6). Its end is
+   dragged down by 48 pixels, one elapsed hour. The preview reads "12:00 AM (UTC-6) to
+   3:30 AM (UTC-5), 2 hours 30 minutes". Release requests `proposed`
+   2027-03-14T00:00-06:00 to 2027-03-14T03:30-05:00.
+2. **The same in the editor.** Duration is changed from 90 to 150. The end preview reads
+   "Starts 12:00 AM (UTC-6), ends 3:30 AM (UTC-5). 2 hours 30 minutes." and Save sends a
+   deep-equal request.
+3. **Fall.** Backup, 12:30 AM to 1:30 AM (UTC-5, first), gets a duration of 120. It ends
+   at 1:30 AM (UTC-6, second), and no question is asked.
+4. **Rejected.** Workshop is made longer, to 11:30 AM, and the application answers "The
+   room is taken at 11:00 AM." Workshop shows 9:00 AM to 10:00 AM again, with the
+   reason on it. Focus is on its row.
+5. **Drawn.** With 15-minute snapping, the user presses at 3:05 PM and releases at
+   3:50 PM. `startCreate` gets 3:00 PM to 4:00 PM. The application sets
+   `selectedInterval`, opens its form with those times and moves focus there. The user
+   cancels, the application clears `selectedInterval`, and nothing is left.
+
+### Guardrails {#scheduler-additions-guardrails}
+
+Each line is a test the build must bring.
+
+| Invariant                                                                                        | A violation                                                                                                                     | Evidence                                                                                                               |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Without the new props, markup, requests and text do not change, except the two reworded defaults | A Duration field in every editor                                                                                                | Unit: the existing fixtures before and after                                                                           |
+| Without `resizable`, no request changes a duration                                               | A press near the end of a block resizes it                                                                                      | Unit and browser: press at the last pixel of the block                                                                 |
+| The edge and the Duration field send equal requests                                              | They differ by the hour the clocks skip                                                                                         | Browser: traces 1 and 2, and the fall change                                                                           |
+| An unedited start or duration is exact and follows outside changes                               | A 90-second event becomes 1 minute long when it is moved, or a longer Workshop moves back to 9:00 AM after a colleague moved it | Unit: events with seconds, of 30 seconds and of 40 days; an outside change with each half edited                       |
+| An end is always after its start and inside `range` when dragged                                 | Dragging the end above the start turns the event over                                                                           | Unit: snapping at the start, at `range.end` and off the grid                                                           |
+| A drawn span lies inside `range` and is never empty                                              | A range from 9:02 to 9:10 with 15-minute steps has no span                                                                      | Unit: ranges off the step and shorter than one, and the last step before `range.end`                                   |
+| Drawing calls once or not at all, and leaves nothing                                             | A band stays after `Escape`, or the editor opens under it                                                                       | Browser: mouse, touch, upwards, each cancellation, a swipe, a click, and `Enter` and each exposed method while drawing |
+| A press on an event never draws, and one beside it never moves                                   | Both start                                                                                                                      | Browser: presses 1 pixel inside and outside a block, and on shading                                                    |
+| Everything that can be drawn can be done by keyboard in the example                              | The example has no New appointment button                                                                                       | Browser: the example's form by keyboard in both views                                                                  |
+| Shaded times are available as text in both views                                                 | Only a hatch says "Closed"                                                                                                      | Unit: list text and order; axe in both views                                                                           |
+| `scrollToTime` scrolls only the scheduler                                                        | The page jumps                                                                                                                  | Browser: a scheduler below the fold, both views, an instant outside `range`, and during a drag                         |
+| Selection exists only with one of the two props                                                  | Select buttons in every event                                                                                                   | Unit for the three cases                                                                                               |
+
+Manual screen reader checks of the Duration field and the shaded list are planned.
+None is recorded.
+
+### Compatibility and size {#scheduler-additions-compatibility}
+
+- All props are optional and no type changes for existing code. An application that
+  implements `SchedulerExposed` itself, for example in a test double, needs the new
+  method.
+- An application that turns on `resizable` must save `proposed.end`. The guide says so
+  first.
+- **Size.** `GhostScheduler` measures 53.38 kB of its 54.00 kB budget today. These additions are estimated at 2.5 to 3.5
+  kB gzip, and about 0.4 kB in the recipe. Each is its own change and is measured. The
+  package total must go up by the same amount, because it has almost no room.
+- **Build order.** `defaultSelectedEvents` and `scrollToTime`, then `shadedIntervals`,
+  then `resizable`, then `startCreate`. The last two share the drag code and wait for the
+  proposed page scrolling amendment to [Dragging](#scheduler-dragging), so that it is
+  written once.
+- **On approval, these change above.** The [non-goals](#non-goals) on changing duration and
+  on new range-selection gestures are narrowed to what is left out here: deleting and
+  copying, and selecting a span by keyboard on the axis. In
+  [Requests](#scheduler-requests), a request is made when the start **or the end** differs,
+  and `proposed.end` uses the new length. The Save rows of the
+  [state model](#state-model) and [external changes](#scheduler-typed-times) follow the
+  two separate drafts. [Dragging](#scheduler-dragging) names the end edge as a second
+  target and releases with a changed start or end. S5 is replaced by S17 to S20. Each
+  "only when `selectedEvents` is bound" gets "or `defaultSelectedEvents` is supplied".
+
+### Decisions for review {#scheduler-additions-decisions}
+
+1. **S17: A duration field, not an end time.** Alternative: an end date and time, which is
+   what people say aloud, but it asks a second question about repeated and skipped times.
+2. **S18: One edge.** Alternative: a start edge too, as in Gantt. It can be added later
+   without a break.
+3. **S19: Resizing uses `requestReschedule`, with an opt-in.** Alternative: a second callback
+   with its own request and outcome, and then two answers to a change of start and
+   length together.
+4. **S20: Drawing ends in a callback prop without an outcome.** The event does not exist
+   yet, so there is nothing to show as pending or rejected. It is a prop and not an event because
+   supplying it turns drawing on, and with it the touch behavior of the timeline. An event would
+   need a second, boolean prop. Alternative: a built-in form,
+   which cannot know the application's fields.
+5. **S21: The application must supply the keyboard path for creating.** Alternative: a
+   focusable time cursor on the axis with its own keys, which changes the grid from rows to
+   cells ([S9](#scheduler-decisions)).
+6. **S22: Shading is a list of labeled intervals.** Alternative: opening hours for each
+   weekday, which needs a rule for holidays, clock changes and a second zone.

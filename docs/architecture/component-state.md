@@ -87,10 +87,11 @@ the last rendered value so the UI does not snap to `default*`.
 
 #### A `v-model` that starts empty {#empty-v-model}
 
-> **Amendment (proposed 2026-12-25, not implemented):** this rule covers every
-> root. Until it ships, only a root that passes `allowControlledAdoption: true`
-> (`GhostScrollSpy`) follows it, and the others report GHOST001 on the first
-> pick.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): this rule covers every root. Until it ships, only a root
+> that passes `allowControlledAdoption: true` (`GhostScrollSpy`) follows it, and
+> the others report GHOST001 on the first pick.
 
 A `v-model` bound to a ref that starts `undefined` is the usual way to begin
 with no value. The root starts uncontrolled, and when the parent applies the

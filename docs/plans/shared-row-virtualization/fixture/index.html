@@ -8,7 +8,7 @@
       Prototype fixture for docs/plans/shared-row-virtualization.md. Served by
       ../measure.mjs through a Vite dev server; ?view=grid or ?view=gantt picks
       the prototype, ?window=off mounts every row, ?anchor=off disables the ID
-      anchor on insertion.
+      anchor on row-set changes, ?recover=off disables active-row recovery.
     -->
     <style>
       body {
@@ -62,7 +62,7 @@
       }
       .gantt-row {
         display: grid;
-        grid-template-columns: 180px 120px 1fr;
+        grid-template-columns: var(--title-width, 180px) 120px 1fr;
       }
       .gantt-row > .title,
       .gantt-row > .dates {

@@ -30,7 +30,7 @@ import DefineThemeResult from './DefineThemeResult.vue'
 import ExamplePage from './ExamplePage.vue'
 import FlagshipComparison from './FlagshipComparison.vue'
 import GhostExample from './GhostExample.vue'
-import GhostLanding from './GhostLanding.vue'
+import { HomeLayout } from './home-layout'
 import Layout from './Layout.vue'
 import MotionReplayDemo from './MotionReplayDemo.vue'
 import { reloadOnStaleChunk } from './reload-on-stale-chunk'
@@ -53,7 +53,7 @@ const theme: Theme = {
     app.component('ExamplePage', ExamplePage)
     app.component('FlagshipComparison', FlagshipComparison)
     app.component('GhostExample', GhostExample)
-    app.component('GhostLanding', GhostLanding)
+    app.component('GhostLanding', HomeLayout)
     app.component('MotionReplayDemo', MotionReplayDemo)
     app.component('ThemeSheet', ThemeSheet)
     if (typeof window === 'undefined') return

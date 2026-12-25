@@ -1,6 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-import { expectNoAxeViolations, waitForExamplePreview } from '../support'
+import {
+  expectNoAxeViolations,
+  waitForAnimationsToSettle,
+  waitForExamplePreview,
+} from '../support'
 import { startStaticServer } from './static-server'
 
 test.describe('GhostForm', () => {
@@ -28,6 +32,8 @@ test.describe('GhostForm', () => {
         await expect(starterRadio).toBeFocused()
         const planGroup = page.getByTestId('form-plan-group')
         await expect(planGroup).toHaveAttribute('aria-invalid', 'true')
+        await expect(planGroup).toHaveRole('group')
+        await expect(planGroup).toHaveAccessibleName('Billing plan')
         await expect(nameInput).toHaveAttribute('aria-invalid', 'true')
         await expect(seatsInput).toHaveAttribute('aria-invalid', 'true')
 
@@ -129,6 +135,8 @@ test.describe('GhostForm', () => {
       await page.evaluate(() => {
         document.documentElement.setAttribute('data-ghost-mode', 'dark')
       })
+      // Inputs fade between modes; scan the colors they settle on.
+      await waitForAnimationsToSettle(page, 'body')
       await expectNoAxeViolations(page, {
         exampleId: 'form/profile-schema',
         mode: 'dark',

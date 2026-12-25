@@ -6,7 +6,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
 manifests: []
 sections:
   purpose:
@@ -40,11 +42,9 @@ unresolvedQuestions: []
 
 # GhostColorSwatch specification
 
-**Status:** Proposed for
-[Issue #341](https://github.com/zprue743/ghostvue/issues/341) and revised for
-0.9.0. No production markup, package exports, manifests, or Changeset land
-before the maintainer approves this contract and `specStatus` becomes
-`approved`. The questions of the first draft are answered under
+**Status:** Approved for 0.9.0 on 2026-12-25, first asked for in
+[Issue #341](https://github.com/zprue743/ghostvue/issues/341). Not implemented
+yet. The questions of the first draft are answered under
 [Open architectural questions](#open-architectural-questions).
 
 **Related:** [GhostAvatar specification](/specs/avatar),
@@ -427,7 +427,7 @@ custom property names need compatibility review.
 
 ## Open architectural questions
 
-None blocking. Approving this contract approves these answers to the questions
+None blocking. The approval of 2026-12-25 covers these answers to the questions
 of the first draft:
 
 1. **Colour input.** The SSR-safe guard in [Consumer data](#consumer-data),

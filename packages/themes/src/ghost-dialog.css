@@ -112,8 +112,8 @@
       transition:
         opacity var(--ghost-motion-duration-fast)
           var(--ghost-motion-enter-easing),
-        translate var(--ghost-motion-duration-fast)
-          var(--ghost-motion-enter-easing);
+        translate var(--ghost-motion-spring-snappy-duration)
+          var(--ghost-motion-spring-snappy);
 
       /* Keep DatePicker's dialog targets full-size during entry. */
       @starting-style {

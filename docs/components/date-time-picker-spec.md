@@ -7,7 +7,9 @@ components:
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
-specStatus: proposed
+specStatus: approved
+approval:
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
 manifests: []
 sections:
   purpose:
@@ -36,21 +38,14 @@ sections:
     applicable: true
   compatibility:
     applicable: true
-unresolvedQuestions:
-  - question: 'Repeated local time: require a choice, as GhostScheduler does (proposed) vs default to the earlier occurrence.'
-    blocking: false
-    reviewer: zprue743
-  - question: 'Changing timeZone keeps the instant and shows its new local time (proposed) vs keeps the typed local time.'
-    blocking: false
-    reviewer: zprue743
+unresolvedQuestions: []
 ---
 
 # GhostDateTimePicker specification
 
-**Status:** Proposed for `0.9.0`. No production markup, exports, manifests or
-Changeset land before a maintainer approves this contract and `specStatus` is
-`approved`. It builds on [GhostTimePicker](/specs/time-picker) and cannot be
-built before that contract is approved.
+**Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
+[Approval](#approval)). Not built yet. It builds on
+[GhostTimePicker](/specs/time-picker), which is built first.
 
 **Related:** [GhostDatePicker](/specs/date-picker) and the
 [scheduler's time zone rules](/specs/scheduler).
@@ -283,8 +278,8 @@ in `shallowRef` or `shallowReactive`.
 
 ### Semantics and relationships
 
-- The app names the group: a native fieldset, or `GhostFieldset` if
-  [its amendment](/specs/fieldset#fieldset-component-amendment) is approved. The
+- The app names the group: a native fieldset or
+  [`GhostFieldset`](/specs/fieldset#fieldset-component-amendment). The
   root renders no element, so it cannot.
 - With a `timeZone`, the zone must be visible. The guide puts it in the legend.
 - The Occurrence part is a `GhostRadioGroup` fieldset with `messages.occurrence`
@@ -385,10 +380,19 @@ its clock-change logic moves; its tests prove that.
 
 ## Open architectural questions
 
-Two non-blocking choices are in the frontmatter.
+None. The approval settled two choices:
 
-- **Requiring a choice** adds one step on one night a year, and matches
+- **Requiring a choice** for a repeated time. It adds one step on one night a
+  year, and matches
   `GhostScheduler`. A default of the earlier occurrence needs no step and is
   wrong half the time.
-- **Keeping the instant** when the zone changes protects a saved meeting. An app
+- **Keeping the instant** when the zone changes. It protects a saved meeting.
+  An app
   that wants "same clock time, other city" sets a new value itself.
+
+## Approval {#approval}
+
+zprue743 approved this specification on 2026-12-25 as written in
+[PR #1087](https://github.com/zprue743/ghostvue/pull/1087), after an independent
+review whose blocking findings were applied. This is design approval only, not
+merge approval of any implementation.

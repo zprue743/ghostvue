@@ -24,9 +24,25 @@ explicit `name` for forms you intend to submit.
 
 ## Field integration
 
-Spread `GhostFieldControl` slot props onto the group root. Per-option labels stay
-local to each item input. See the [Field guide](./field.md) for how the
-label and description are associated.
+Spread `GhostFieldControl` slot props onto the group root. This links the
+description and the error, but a `<label>` cannot name a `<fieldset>`. Give the
+field label an `id` and point the group at it:
+
+```vue
+<GhostField>
+  <GhostFieldLabel id="channel-label">Alert channel</GhostFieldLabel>
+  <GhostFieldControl v-slot="field">
+    <GhostRadioGroup v-bind="field" aria-labelledby="channel-label">
+      <label><GhostRadioGroupItem value="email" /> Email</label>
+      <label><GhostRadioGroupItem value="sms" /> SMS</label>
+    </GhostRadioGroup>
+  </GhostFieldControl>
+</GhostField>
+```
+
+A `<legend>` inside the group works too, without a field label. Per-option labels
+stay local to each item input. See the [Field guide](./field.md) for how the
+description and error are associated.
 
 ## Forms and reset
 
@@ -182,8 +198,9 @@ Select on these attributes instead of element structure. They are stable public 
 
 ## Accessibility
 
-- Default root: `fieldset` (native group). Use `legend` or associate a group
-  label with `aria-labelledby` when not using Field.
+- Default root: `fieldset` (native group). Name it with a `legend`, or
+  with `aria-labelledby` pointing at a visible label. Inside a `GhostField` it needs
+  one of the two as well.
 - Native group: one tab stop; arrow keys move focus and select among items with a
   shared `name`. RTL follows the root or ancestor `dir`.
 

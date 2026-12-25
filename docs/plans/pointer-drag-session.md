@@ -198,7 +198,7 @@ the end.
 - **N1, the host supplies the zone.** The session never measures layout.
   `readZone()` is called on each frame. Gantt and Scheduler were extracted
   measuring in `canActivate()` and returning that box on every call. Their
-  specs' page-scroll amendments (proposed 2026-12-25) make them return the box
+  specs' page-scroll amendments (approved 2026-12-25) make them return the box
   where it is on screen now: Gantt's treegrid padding box minus the sticky
   task-list cells (computed style per header cell, in the direction read at the
   press), Scheduler's grid padding box. The board returns its region's padding

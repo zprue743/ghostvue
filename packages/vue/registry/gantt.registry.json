@@ -31,6 +31,12 @@
       "title": "Print preview",
       "description": "Prints a timeline with the opt-in recipe's print rules: one chart per sheet on screen, and in print one chart per page whose row window repeats the task names and date headings on every page. The reader picks the dates and Letter or A4; sheets split at months with one day width, collapsed groups stay collapsed, and every row of the filtered view prints.",
       "layer": "themed"
+    },
+    {
+      "id": "gantt/undo",
+      "title": "Undo and redo accepted changes",
+      "description": "The app keeps a history of the date changes it accepted. Undo and Redo work with buttons and with Ctrl or Command and Z, the parent's span follows, and a step is refused when a teammate has changed the task since.",
+      "layer": "themed"
     }
   ]
 }

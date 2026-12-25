@@ -26,3 +26,4 @@ new context rather than rewriting history.
 - [0013 — Icon strategy](./0013-icon-strategy.md)
 - [0014 — DataTable phase-one architecture](./0014-datatable-phase-one-architecture.md)
 - [0015 — MCP server first release](./0015-mcp-server-first-release.md)
+- [0016 — Publish the Vue-free engine as `@ghostvue/core`](./0016-vue-free-engine.md)

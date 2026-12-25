@@ -90,9 +90,11 @@ behavior and the multiple-selection contract approved for implementation in
 > specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
-> **Amendment (proposed 2026-12-25, not implemented):** `Space` can continue a
-> typeahead query. See [Space in a typeahead query](#space-in-typeahead). Until
-> it ships, `Space` on an option always selects.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): `Space` can continue a typeahead query. See [Space in a
+> typeahead query](#space-in-typeahead). Until it ships, `Space` on an option
+> always selects.
 
 ## Purpose and user problems
 
@@ -268,7 +270,9 @@ accessors, object values, or key callbacks.
 
 - `GhostSelectTrigger`: `role="combobox"`, `aria-haspopup="listbox"`,
   `aria-expanded`, `aria-controls` → listbox id, optional `aria-invalid`,
-  `aria-required` when root `required`.
+  `aria-required` when root `required`. A consumer `tabindex` is
+  kept on every host, so a widget that manages focus itself can take the
+  trigger out of the Tab order.
 - `GhostSelectContent`: `role="listbox"` and `aria-labelledby` → trigger id
   unless overridden. While open the listbox container has `tabindex="-1"`.
   While closed it has no `tabindex` and carries `aria-hidden="true"` and

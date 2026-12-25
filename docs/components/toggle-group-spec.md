@@ -56,10 +56,12 @@ amendment below was approved separately.
 > @zprue743 approved the recommended [contract
 > decision](#control-size-contract-decision) (Q1–Q4) on 2026-12-03.
 
-> **Amendment (proposed 2026-12-25, not implemented):** a `v-model` that
-> starts `undefined` no longer reports GHOST001 on the first selection. See the
-> [shared rule](../architecture/component-state.md#empty-v-model). Until it
-> ships, development builds report it.
+> **Amendment** ([approved
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
+> implemented yet): a `v-model` that starts `undefined` no longer reports
+> GHOST001 on the first selection. See the [shared
+> rule](../architecture/component-state.md#empty-v-model). Until it ships,
+> development builds report it.
 
 ## Purpose and user problems
 

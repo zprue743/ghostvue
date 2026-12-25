@@ -12,6 +12,16 @@ A single `Tab` stop enters the `GhostToolbar` and arrow keys move focus
 across formatting and clear actions, separated by a semantic vertical
 `GhostSeparator`.
 
+## Grouped actions
+
+<GhostExample id="toolbar/deployment-actions" />
+
+Wrap related controls in an element with `role="group"` and an `aria-label`.
+The themed toolbar gives each group the toolbar's own spacing, sets groups
+apart with a wider gap, and wraps a whole group to the next line before it
+splits one. Groups don't change the keyboard: the toolbar is still one `Tab`
+stop, and arrow keys move across groups and skip disabled actions.
+
 ## API
 
 <!-- @generated docs-api:vue/ghost-toolbar begin -->
@@ -59,8 +69,11 @@ meaningful grouping, as in the document formatting and annotation examples.
 
 ## Themed use
 
-The themed wrapper adds flex row/column layout under `.ghost-theme` or
-`.ghost-themed-scope`. See the [default theme guide](../themes/default.md).
+The themed wrapper adds a wrapping flex row or column under `.ghost-theme` or
+`.ghost-themed-scope`, so an application toolbar needs no layout CSS of its
+own. A `role="group"` child is laid out the same way. Components that render
+their own group, such as `GhostToggleGroup`, keep their own layout. To change
+the spacing, set `gap` in a class on the toolbar or on the group. See the [default theme guide](../themes/default.md).
 
 ## Advanced: headless composition
 

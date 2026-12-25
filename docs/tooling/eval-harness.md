@@ -176,6 +176,28 @@ If preflight rejects the run, it spends nothing; reduce `--repeats`, `--tasks`, 
 
 `--tasks`, `--provider`, `--model`, `--budget`, `--allow-paid`, the turn and token limits, `--skip-browser`, and `--skip-typecheck` behave as in the benchmark.
 
+## Lookup token baseline
+
+`pnpm eval:lookups` counts the tokens in the MCP responses an agent reads to use one component: a name search, the full contract, and example source. It runs the built server offline and calls no model. The eight lookups in `scripts/lib/eval/lookup-tokens.js` are fixed so counts stay comparable between releases. Each is measured with one example fetched by `id`, which the [discovery sequence](./ai-agents.md#discovery-sequence) recommends, and with every example for the component. The run fails if the two do not return the same source.
+
+`scripts/lib/eval/lookup-token-baseline.json` holds the approved counts, with the GhostVue and tokenizer versions that produced them. At 0.8.0 the eight lookups took 63,481 visible `o200k_base` tokens by `id` and 158,797 with every example, a 60% reduction. Across all 410 examples, listing a component's examples without source and then fetching one was smaller than fetching them all in 403 cases.
+
+Every count is recorded for `o200k_base` and `cl100k_base`, in two channels:
+
+| Channel   | Counts                                                                                                                                                     |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `wire`    | The JSON-RPC response frame as the server wrote it. For `tools/list` that includes output schemas.                                                         |
+| `visible` | What this harness passes to the model: the structured result of a call, and each tool's name, description, and input schema. It leaves output schemas out. |
+
+Other hosts may forward more or less than `visible`. The counts cover responses only, not prompts, history, generated code, or repairs, so they are not the cost of a finished task. They also assume the agent picks the right example. The encodings are OpenAI's; other providers' models count differently.
+
+`tests/integration/mcp-lookup-tokens.test.ts` repeats the measurement in CI against the source server. It fails when a lookup by `id`, or the tool schemas, grows more than `growthLimitPercent` over the baseline. The counts with every example are recorded but not limited, because they grow with each new example. When growth is intended, raise the baseline and give the reason, with the before and after counts, in the pull request:
+
+```bash
+pnpm build
+pnpm eval:lookups --write
+```
+
 ## Related
 
 - [MCP server reference](./mcp-server.md)

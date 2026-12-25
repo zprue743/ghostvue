@@ -163,7 +163,9 @@ function tabExit(
     // focus; leave the key to the browser rather than swallow it.
     return isFocusable(trigger) ? trigger : null
   }
-  return getTriggerTabNeighbor(trigger, false, [content, ...ignore])
+  // From the trigger's position: a widget that manages focus itself can take
+  // the trigger out of the Tab order.
+  return getTriggerTabNeighbor(trigger, false, [content, ...ignore], true)
 }
 
 function resolveTab(event: KeyboardEvent): HTMLElement | null {

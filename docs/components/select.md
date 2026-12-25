@@ -83,7 +83,10 @@ By default, `GhostSelectValue` joins selected option labels in model order with
 In native forms, `multiple` submits one repeated `FormData` entry per selected
 value (`new FormData(form).getAll(name)`), submits nothing (`[]`) when empty,
 and validates `required` when at least one non-empty value is present. Calling
-`form.reset()` restores a copy of `defaultValue` (or `[]`).
+`form.reset()` restores a copy of `defaultValue` (or `[]`). An empty multiple
+combobox submits one empty string instead, so check
+[what choice controls submit](./form.md#native-form-entries) before you replace
+one with the other.
 
 ### Choosing a multiple-selection control {#one-value-per-select}
 
@@ -279,6 +282,9 @@ and are dropped. Put them on `GhostSelectTrigger` or another part, or wrap
 
 The themed trigger adds `block` and `size`. `sm` and `lg` render `data-size` on
 the trigger; the default `md` renders none.
+
+A `tabindex` you pass is kept on every host. Set `-1` when a widget such as a
+grid or toolbar moves focus itself.
 
 <!-- @generated docs-api:themes/ghost-select-trigger begin -->
 

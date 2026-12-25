@@ -90,9 +90,10 @@ review as a renamed prop.
 
 ## Shared conventions across families {#shared-conventions}
 
-**Status:** proposed on 2026-12-25, not adopted. Until a maintainer approves
-this section it describes a direction for new contracts and changes no shipped
-API.
+**Status:** adopted. @zprue743 approved this section on 2026-12-25, as merged in
+[PR #1076](https://github.com/zprue743/ghostvue/pull/1076) and
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). New and changed
+contracts follow it. It changes no shipped API by itself.
 
 The rules above say how to name an API. This section fixes one answer for the
 choices that component families have made differently, so that knowing one
@@ -200,6 +201,10 @@ Place `size` on the outermost part that renders an element the size changes. A
 root that renders nothing or does not change cannot carry it. Parts below read
 it from there. This is why it sits on `GhostRadioGroup`, on
 `GhostSelectTrigger` and on `GhostTabsList`.
+
+When the parts it changes are siblings under a root that cannot carry it, each
+of them takes its own `size`, with the same default. They do not read it from
+each other, so an application that wants another size sets it on each.
 
 `block` is for controls that take their content width, such as buttons and
 select triggers. A control that already fills its container, such as
