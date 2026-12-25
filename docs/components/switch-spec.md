@@ -48,6 +48,11 @@ unresolvedQuestions: []
 [track size amendment](#track-size-amendment) separates the painted track
 from the hit target.
 
+> **Amendment (proposed 2026-12-25, not implemented):** the thumb
+> [travels on the snappy spring](#rendering-and-customization), so it passes its
+> stop slightly and settles. Until it ships, it travels over
+> `--ghost-action-duration` with the standard easing and stops dead.
+
 ## Purpose and user problems
 
 `GhostSwitch` is a binary on/off control. Assistive technology encounters a
@@ -376,8 +381,11 @@ tokens):
 - `--ghost-action-disabled-*` for disabled
 - `--ghost-focus-ring-*` and `--ghost-state-layer-*` for focus, hover, and
   press
-- `--ghost-action-duration` and `--ghost-motion-easing-standard` for thumb
-  travel; reduced motion snaps without travel
+- `--ghost-motion-spring-snappy` and its settle duration for thumb travel. The
+  overshoot is smaller than the thumb inset, so the thumb stays inside the
+  track. Reduced motion snaps without travel
+- `--ghost-action-duration` and `--ghost-motion-easing-standard` for track
+  color and the hover layer
 
 Forced colors map the track to `ButtonFace` / `ButtonText` and the on
 thumb to `Highlight`.
@@ -467,7 +475,8 @@ The machine-readable contracts are
 - Compile-time tests cover native attribute types on `GhostSwitchProps` and
   the exposed ref contract, matching `GhostButton`.
 - Browser tests cover click and keyboard toggle, disabled and readonly,
-  form submit/reset, themed on/off geometry, associated label activation,
+  form submit/reset, themed on/off geometry, thumb travel that stays inside the
+  track in LTR and RTL, associated label activation,
   and an axe scan of pages that use the component. `switch.spec.ts` presses
   `Space` and `Enter`; the manifest maps both keys to it.
 - No framework-neutral unit tests: the component owns no core logic.
