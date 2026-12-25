@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented.'
+  evidence: 'Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the shared card amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. The link tap amendment was approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by zprue743, after a separate review; recorded in PR #1033: https://github.com/zprue743/ghostvue/pull/1033. Implemented.'
 manifests:
   - packages/vue/manifests/ghost-hover-card.manifest.json
   - packages/vue/manifests/ghost-hover-card-trigger.manifest.json
@@ -50,11 +50,11 @@ unresolvedQuestions: []
 
 **Status:** Approved for minimal `GhostHoverCard` (GHO-100). Visual baselines use `pnpm test:visual:docker`. The [Tab order amendment](#tab-order-amendment) was approved on 2026-12-17 and is implemented.
 
-> **Amendment (approved 2026-12-24, not yet implemented):** several triggers
+> **Amendment (approved 2026-12-24, implemented):** several triggers
 > may share one card, which moves to the active one. See the
 > [Shared card amendment](#shared-card-amendment).
 
-> **Amendment (proposed 2026-12-24):** a tap on a link trigger does not open its
+> **Amendment (approved 2026-12-24, implemented):** a tap on a link trigger does not open its
 > card. See the [Link tap amendment](#link-tap-amendment).
 
 ## Purpose and user problems
@@ -654,11 +654,13 @@ adds no listener on `document` or `window` while closed.
   all three parts, and a minor Changeset for `@ghostvue/vue` and
   `@ghostvue/themes`.
 
-## Link tap amendment (proposed) {#link-tap-amendment}
+## Link tap amendment {#link-tap-amendment}
 
-> [!IMPORTANT]
-> **Proposed on 2026-12-24.** This amendment waits for approval. It covers
-> `GhostHoverCardTrigger` in `@ghostvue/vue` and `@ghostvue/themes`.
+> [!NOTE]
+> Approved on 2026-12-24 under the delegation of 0.8.0 pull request decisions by
+> @zprue743, after a separate review; recorded in
+> [PR #1033](https://github.com/zprue743/ghostvue/pull/1033). Implemented. It covers `GhostHoverCardTrigger` in
+> `@ghostvue/vue` and `@ghostvue/themes`.
 
 **Problem.** A tap on a link also focuses it, and focus schedules the card. If
 the trigger is still on screen after `openDelay`, the card opens over the view
