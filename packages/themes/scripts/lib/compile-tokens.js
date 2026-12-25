@@ -69,8 +69,7 @@ export function themeHostSelector(themeName = DEFAULT_THEME_NAME) {
  *
  * Why @scope rather than :not(): a selector cannot say "nearest host".
  * `:not(<host> <other host> *)` also drops `X > Y > X > [data-ghost-mode]`,
- * whose nearest host is X. The sheet already relies on @scope for nested
- * hosts that inherit a mode (renderInheritedModeBlock).
+ * whose nearest host is X.
  *
  * Cascade invariants:
  * - Every selector, `:scope` included, stays inside :where(), so the blocks
@@ -108,31 +107,19 @@ function systemHostSelectors(cssHost) {
   )
 }
 
-function modeHostSelectors(cssHost, mode) {
-  return hostSelectors(
-    cssHost,
-    `:where([${MODE_ATTRIBUTE}='${mode}'])`,
-    wrapSelectorList(`[${MODE_ATTRIBUTE}='${mode}']`),
-  )
-}
-
-function accessibilityHostSelectors(cssHost) {
-  // Match theme hosts and nested mode hosts so reduced-motion and forced-color
-  // overrides apply wherever ordinary mode declarations are emitted.
+function hostAndModeSelectors(cssHost) {
+  // Theme hosts and nested mode elements: everywhere the mode-varying
+  // declarations are emitted, so reduced-motion, forced-color, and print
+  // overrides reach the same elements.
   return hostSelectors(cssHost, '', wrapSelectorList(`[${MODE_ATTRIBUTE}]`))
-}
-
-function inheritedModeHostSelector(cssHost) {
-  return wrapSelectorList(`${cssHost}:not([${MODE_ATTRIBUTE}])`)
 }
 
 function unsetDensityHostSelectors(cssHost) {
   const condition = `:not([${DENSITY_ATTRIBUTE}]):not(:where([${DENSITY_ATTRIBUTE}] *))`
   return {
     ...hostSelectors(cssHost, condition),
-    // Kept outside :where() as before: its (0,1,0) specificity is what lets a
-    // theme's unset-density default win over the scoped inherited-mode block
-    // on a nested host under a forced mode.
+    // Outside :where(), so a theme's unset-density default is (0,1,0) and wins
+    // over every other host rule of the sheet, whatever their order.
     host: `${cssHost}${condition}`,
   }
 }
@@ -205,19 +192,6 @@ function renderHostAndDescendantsBlock(cssHost, selectors, declarations) {
     cssRule(selectors.host, declarations),
     scopeToNearestHost(cssHost, [cssRule(below.join(', '), declarations)]),
   ].join('\n\n')
-}
-
-function renderInheritedModeBlock(cssHost, mode, vars, descendantVars) {
-  const host = inheritedModeHostSelector(cssHost)
-  return cssBlock(
-    `@scope ([${MODE_ATTRIBUTE}='${mode}']) to ([${MODE_ATTRIBUTE}])`,
-    [
-      cssRule(host, joinDeclarations(`color-scheme: ${mode};`, vars)),
-      descendantVars
-        ? cssRule(`${host}, ${host} :where(*)`, descendantVars)
-        : '',
-    ],
-  )
 }
 
 export const TOKEN_SOURCES = [
@@ -682,15 +656,84 @@ function renderCustomProperties(tokens, mode) {
 
 /*
  * Mode-invariant tokens (the same value in light and dark: type, spacing,
- * control sizes, radius, motion, opacity) are declared once per host rather
- * than in every mode rule. Mode rules then hold only what changes between
- * light and dark. Besides roughly halving the sheet, this keeps a nested
- * `data-ghost-mode` element from re-declaring those tokens: before, it reset
- * them to their light comfortable values, dropping the host's density,
- * touch-floor and high-DPR overrides and any app override set on a wrapper
- * above it. Invariance is judged on the emitted value, so a defineTheme
- * input that does vary one of these by mode keeps it in the mode rules.
+ * control sizes, radius, motion, opacity) are declared once per host, not on
+ * nested `data-ghost-mode` elements. Such an element therefore keeps the
+ * host's density, touch-floor and high-DPR overrides, and any app override
+ * set on a wrapper above it, instead of resetting them. Invariance is judged
+ * on the emitted value, so a defineTheme input that does vary one of these by
+ * mode makes it mode-varying.
+ *
+ * Mode-varying tokens are declared once on the host and once on nested mode
+ * elements, each time as one value that holds both modes:
+ *
+ *   --ghost-surface-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0b1120);
+ *
+ * Exactly one of the two switches is on. An "on" switch is `initial`, the
+ * guaranteed-invalid value, so its var() takes the fallback (the token value).
+ * An "off" switch is empty, so its var() contributes nothing. The computed
+ * token is then exactly the active mode's value: no space separates the two
+ * var() calls because it would end up in that value. Only the switches are
+ * set per mode (renderModeSwitchCss), where each palette used to repeat every
+ * color for the system preference, the host's own mode, a nested mode, and an
+ * ancestor's mode, in both modes.
+ *
+ * `light-dark()` is not an alternative: it only takes colors (shadows and
+ * gradients vary too), and a custom property keeps it unresolved, so a value
+ * inherited into an element with another `color-scheme` would change.
  */
+const LIGHT_SWITCH = '--_ghost-light'
+const DARK_SWITCH = '--_ghost-dark'
+const SWITCH_ON = 'initial'
+/*
+ * An empty value, spelled through a property nothing sets. A literal empty
+ * declaration (`--x: ;`) means the same, but some CSS minifiers drop it.
+ */
+const SWITCH_OFF = 'var(--_ghost-off,)'
+
+function modeSwitches(mode) {
+  const light = mode === 'light'
+  return [
+    `${LIGHT_SWITCH}: ${light ? SWITCH_ON : SWITCH_OFF};`,
+    `${DARK_SWITCH}: ${light ? SWITCH_OFF : SWITCH_ON};`,
+  ].join('\n')
+}
+
+function modeSwitchedValue(light, dark) {
+  return `var(${LIGHT_SWITCH}, ${light})var(${DARK_SWITCH}, ${dark})`
+}
+
+function renderModeVaryingProperties(tokens) {
+  return tokens
+    .map((token) => {
+      const light = cssRuntimeValue(token, token.value.light)
+      const dark = cssRuntimeValue(token, token.value.dark)
+      return `${token.cssVar}: ${modeSwitchedValue(light, dark)};`
+    })
+    .join('\n')
+}
+
+/**
+ * Sets the mode switches. An element with `data-ghost-mode` sets them for
+ * itself and everything below it, inside or outside a theme host, so a host
+ * under a forced-mode ancestor inherits that mode. A host with no mode on
+ * itself or above it follows the system preference, on screen only: print
+ * keeps the light palette (see renderPrintCss).
+ */
+function renderModeSwitchCss(systemHost) {
+  return [
+    ...TOKEN_MODES.map((mode) =>
+      cssRule(
+        wrapSelectorList(`[${MODE_ATTRIBUTE}='${mode}']`),
+        modeSwitches(mode),
+      ),
+    ),
+    cssRule(systemHost.host, modeSwitches('light')),
+    cssBlock('@media screen and (prefers-color-scheme: dark)', [
+      cssRule(systemHost.host, modeSwitches('dark')),
+    ]),
+  ].join('\n\n')
+}
+
 function isModeInvariant(token) {
   return (
     cssRuntimeValue(token, token.value.light) ===
@@ -699,7 +742,7 @@ function isModeInvariant(token) {
 }
 
 /**
- * Tokens named in `perModeTokens` stay in the mode rules even when both modes
+ * Tokens named in `perModeTokens` count as mode-varying even when both modes
  * resolve to one value. Only defineTheme overrides pass it.
  */
 function splitByMode(tokens, perModeTokens) {
@@ -778,27 +821,18 @@ function renderPrintShadows(tokens) {
 /*
  * Print defaults (maintainer decision): paper is light, so a host with no
  * data-ghost-mode prints the light palette even when the system prefers dark.
- * The dark system block is limited to `screen` for that, and `color-scheme`
+ * The dark system switches are limited to `screen` for that, and `color-scheme`
  * drops to light so UA-painted canvas and form controls match. An explicit
  * data-ghost-mode is the documented opt-out and is left untouched; its mode
- * rules are not media-gated. Shadows are dropped on every host the mode rules
- * reach, mirroring the forced-colors block: the theme host, nested mode
- * hosts, and (through @scope, which wins on proximity over the unscoped host
- * rule) nested theme hosts that inherit a mode.
+ * switches are not media-gated. Shadows are dropped wherever the sheet
+ * declares them, mirroring the forced-colors block: on every theme host and
+ * on nested mode elements.
  */
-function renderPrintCss(tokens, cssHost, systemHost, accessibilityHost) {
+function renderPrintCss(tokens, cssHost, systemHost, hostAndModes) {
   const shadows = renderPrintShadows(tokens)
   return cssBlock('@media print', [
     cssRule(systemHost.host, 'color-scheme: light;'),
-    renderHostBlock(cssHost, accessibilityHost, shadows),
-    shadows ? renderInheritedHostRule(cssHost, shadows) : '',
-  ])
-}
-
-/** Restates a host rule for nested theme hosts that inherit a forced mode. */
-function renderInheritedHostRule(cssHost, declarations) {
-  return cssBlock(`@scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}])`, [
-    cssRule(inheritedModeHostSelector(cssHost), declarations),
+    renderHostBlock(cssHost, hostAndModes, shadows),
   ])
 }
 
@@ -922,62 +956,6 @@ function renderHighDprCss(tokens, cssHost) {
   )
 }
 
-/*
- * The inherited-mode blocks are scoped, so on a nested theme host under a
- * forced mode they beat that host's unscoped density, touch-floor, and
- * high-DPR rules by proximity, and its own data-ghost-density was ignored.
- * These rules restate the host rules in the same scope (same root, later in
- * source), which restores the order a host without a forced-mode ancestor
- * gets. Elements below the host need no restatement: their density rules are
- * rooted at the nearer theme host, so proximity already favors them. The
- * unset-density defaults keep their (0,1,0) specificity and win on their own.
- * Only mode-varying tokens appear in the inherited-mode blocks, so only those
- * need restating; with the built-in token set that is none.
- */
-function renderInheritedHostOverrides(allTokens, cssHost) {
-  const tokens = allTokens.filter((token) => !isModeInvariant(token))
-  const host = inheritedModeHostSelector(cssHost)
-  const { rest, round } = splitDensityTokens(tokens)
-  const densitySensitive = [...rest, ...round]
-  const touchTokens = touchFloorTokens(tokens)
-  const highDprVars = renderHighDprProperties(tokens)
-  const densityRules = densitySensitive.length
-    ? TOKEN_DENSITIES.map((density) =>
-        cssRule(
-          wrapSelectorList(
-            `${cssHost}:not([${MODE_ATTRIBUTE}]):where([${DENSITY_ATTRIBUTE}='${density}'])`,
-          ),
-          renderDensityProperties(densitySensitive, density),
-        ),
-      )
-    : []
-  const coarseRules = touchTokens.length
-    ? cssBlock(
-        '@media (pointer: coarse)',
-        TOKEN_DENSITIES.map((density) =>
-          cssRule(
-            wrapSelectorList(
-              `${cssHost}:not([${MODE_ATTRIBUTE}]):where([${DENSITY_ATTRIBUTE}='${density}'])`,
-            ),
-            renderTouchFloor(touchTokens, density),
-          ),
-        ),
-      )
-    : ''
-  const highDprRules = highDprVars
-    ? cssBlock(
-        '@media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2)',
-        [cssRule(host, highDprVars)],
-      )
-    : ''
-  if (!densityRules.length && !coarseRules && !highDprRules) return ''
-  return cssBlock(`@scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}])`, [
-    ...densityRules,
-    coarseRules,
-    highDprRules,
-  ])
-}
-
 function joinDeclarations(...groups) {
   return groups.filter(Boolean).join('\n')
 }
@@ -987,9 +965,7 @@ export function renderTokenCss(tokens, options = {}) {
   const defaultDensity = options.defaultDensity ?? DEFAULT_DENSITY
   const cssHost = themeHostSelector(themeName)
   const systemHost = systemHostSelectors(cssHost)
-  const lightModeHost = modeHostSelectors(cssHost, 'light')
-  const darkModeHost = modeHostSelectors(cssHost, 'dark')
-  const accessibilityHost = accessibilityHostSelectors(cssHost)
+  const hostAndModes = hostAndModeSelectors(cssHost)
   const restTokens = restSemanticTokens(tokens)
   const durationTokenList = durationTokens(tokens)
   const radiusTokens = roundnessTokens(tokens)
@@ -1001,16 +977,11 @@ export function renderTokenCss(tokens, options = {}) {
     renderCustomProperties(durations.invariant, 'light'),
     renderCustomProperties(radii.invariant, 'light'),
   )
-  const lightVars = renderCustomProperties(rest.varying, 'light')
-  const darkVars = renderCustomProperties(rest.varying, 'dark')
-  const descendantLight = joinDeclarations(
-    renderCustomProperties(durations.varying, 'light'),
-    renderCustomProperties(radii.varying, 'light'),
-  )
-  const descendantDark = joinDeclarations(
-    renderCustomProperties(durations.varying, 'dark'),
-    renderCustomProperties(radii.varying, 'dark'),
-  )
+  const varyingVars = renderModeVaryingProperties(rest.varying)
+  const varyingDescendantVars = renderModeVaryingProperties([
+    ...durations.varying,
+    ...radii.varying,
+  ])
 
   const reducedRest = renderReducedMotionProperties(restTokens)
   const reducedDescendant = joinDeclarations(
@@ -1020,30 +991,18 @@ export function renderTokenCss(tokens, options = {}) {
   const reducedMotionBlock =
     reducedRest || reducedDescendant
       ? cssBlock('@media (prefers-reduced-motion: reduce)', [
-          renderHostBlock(cssHost, accessibilityHost, reducedRest),
+          renderHostBlock(cssHost, hostAndModes, reducedRest),
           renderHostAndDescendantsBlock(
             cssHost,
-            accessibilityHost,
+            hostAndModes,
             reducedDescendant,
           ),
-          cssBlock(`@scope ([${MODE_ATTRIBUTE}]) to ([${MODE_ATTRIBUTE}])`, [
-            reducedRest
-              ? cssRule(inheritedModeHostSelector(cssHost), reducedRest)
-              : '',
-            reducedDescendant
-              ? cssRule(
-                  `${inheritedModeHostSelector(cssHost)}, ${inheritedModeHostSelector(cssHost)} :where(*)`,
-                  reducedDescendant,
-                )
-              : '',
-          ]),
         ])
       : ''
   const forcedVars = renderForcedColors(tokens)
   const forcedColorsBlock = forcedVars
     ? cssBlock('@media (forced-colors: active)', [
-        renderHostBlock(cssHost, accessibilityHost, forcedVars),
-        renderInheritedHostRule(cssHost, forcedVars),
+        renderHostBlock(cssHost, hostAndModes, forcedVars),
       ])
     : ''
 
@@ -1052,8 +1011,8 @@ export function renderTokenCss(tokens, options = {}) {
       ? 'comfortable'
       : `${defaultDensity} under this theme, comfortable globally for default`
   const body = [
-    // Every host rule from here on is later in source, so mode, density,
-    // touch-floor and high-DPR rules override these invariant values.
+    // Every host rule from here on is later in source, so density,
+    // touch-floor, high-DPR and accessibility rules override these values.
     cssRule(
       cssHost,
       joinDeclarations(
@@ -1067,35 +1026,24 @@ export function renderTokenCss(tokens, options = {}) {
           cssRule(':where(*)', invariantDescendantVars),
         ])
       : '',
-    renderHostBlock(cssHost, systemHost, lightVars),
-    renderHostAndDescendantsBlock(cssHost, systemHost, descendantLight),
-    cssBlock('@media screen and (prefers-color-scheme: dark)', [
-      renderHostBlock(cssHost, systemHost, darkVars),
-      renderHostAndDescendantsBlock(cssHost, systemHost, descendantDark),
-    ]),
+    renderModeSwitchCss(systemHost),
     renderHostBlock(
       cssHost,
-      lightModeHost,
-      joinDeclarations('color-scheme: light;', lightVars),
+      hostAndModes,
+      joinDeclarations(
+        `color-scheme: ${modeSwitchedValue('light', 'dark')};`,
+        varyingVars,
+      ),
     ),
-    renderHostAndDescendantsBlock(cssHost, lightModeHost, descendantLight),
-    renderHostBlock(
-      cssHost,
-      darkModeHost,
-      joinDeclarations('color-scheme: dark;', darkVars),
-    ),
-    renderHostAndDescendantsBlock(cssHost, darkModeHost, descendantDark),
-    renderInheritedModeBlock(cssHost, 'light', lightVars, descendantLight),
-    renderInheritedModeBlock(cssHost, 'dark', darkVars, descendantDark),
+    renderHostAndDescendantsBlock(cssHost, hostAndModes, varyingDescendantVars),
     cssRule(systemHost.host, 'color-scheme: light dark;'),
     renderUnsetDensityCss(tokens, cssHost, defaultDensity),
     renderDensityCss(tokens, cssHost),
     renderCoarsePointerCss(tokens, cssHost, defaultDensity),
     renderHighDprCss(tokens, cssHost),
-    renderInheritedHostOverrides(tokens, cssHost),
     reducedMotionBlock,
     forcedColorsBlock,
-    renderPrintCss(tokens, cssHost, systemHost, accessibilityHost),
+    renderPrintCss(tokens, cssHost, systemHost, hostAndModes),
   ]
   return `/*
  * Generated from packages/themes/tokens. Do not edit.

@@ -252,21 +252,9 @@ onUnmounted(() => {
 
 const contentAttrs = computed(() => {
   const open = isOpen.value
-  const rest: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(attrs)) {
-    if (
-      key !== 'id' &&
-      key !== 'class' &&
-      key !== 'style' &&
-      key !== 'role' &&
-      key !== 'hidden'
-    ) {
-      rest[key] = value
-    }
-  }
 
   return {
-    ...rest,
+    ...attrs,
     id: contentId.value,
     role: attrs['role'] ?? 'presentation',
     // Library class first so consumer class bindings (string, array, object)
