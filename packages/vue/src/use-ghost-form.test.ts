@@ -1598,6 +1598,54 @@ describe('useGhostForm', () => {
       expect(errorPaths(form)).toEqual([])
       wrapper.unmount()
     })
+
+    it('returns the issues of validate() at the rows they are about', async () => {
+      let check = createDeferred<undefined>()
+      const { form, wrapper, values } = mountList(
+        [row('one'), row('https://two')],
+        { revalidateOn: 'submit' },
+        () => check.promise,
+      )
+      const checked = form.validate()
+      values.rows.reverse()
+      await flushPromises()
+      check.resolve(undefined)
+      expect(await checked).toEqual({
+        valid: false,
+        issues: [{ message: 'Bad: one', path: [{ key: 'rows' }, 1, 'url'] }],
+      })
+
+      // The only wrong row is removed: there is still no valid output.
+      check = createDeferred()
+      const removed = form.validate()
+      values.rows.splice(1, 1)
+      await flushPromises()
+      check.resolve(undefined)
+      expect(await removed).toMatchObject({ valid: false })
+      expect(errorPaths(form)).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('notices edits of a row that moved to an index no field has used', async () => {
+      const { form, wrapper, values, checks } = mountList(
+        [row('https://used')],
+        {},
+      )
+      form.setFieldErrors('rows.0.url', ['Already in use.'])
+      values.rows.unshift(row('https://zero'))
+      await flushPromises()
+      expect(errorPaths(form)).toEqual(['rows.1.url'])
+      expect(checks()).toBe(0)
+
+      const [, moved] = values.rows
+      if (moved) moved.url = 'https://free'
+      await flushPromises()
+      expect(checks()).toBe(1)
+      expect(errorPaths(form)).toEqual([])
+      expect(form.isFieldDirty('rows.1.url')).toBe(true)
+      expect(form.isFieldDirty('rows.0.url')).toBe(false)
+      wrapper.unmount()
+    })
   })
 
   it('recovers from validator rejections while preserving the submit lock during background rejections', async () => {

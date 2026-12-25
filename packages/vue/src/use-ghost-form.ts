@@ -726,6 +726,11 @@ export function useGhostForm<
       paths = [...before.keys()]
       follow = followPaths(before, readPath)
       moveState(follow)
+      // An edit of a moved row still counts, also without a field at its path.
+      for (const path of [...pathTrackers.keys()]) {
+        const target = follow(path)
+        if (target !== null) trackPath(target)
+      }
       keepFocus()
     }
     for (const path of paths) {
@@ -844,6 +849,17 @@ export function useGhostForm<
     appErrors.value = next
   }
 
+  /**
+   * The issues of a result at the rows they are about now. When all of those
+   * rows are gone they stay as reported: the result still has no output.
+   */
+  function rowIssues(
+    result: StandardSchemaV1.Result<TOutput>,
+    moved: PartitionedIssues | undefined,
+  ): readonly StandardSchemaV1.Issue[] {
+    return moved?.allIssues.length ? moved.allIssues : (result.issues ?? [])
+  }
+
   function executeValidation():
     | StandardSchemaV1.Result<TOutput>
     | Promise<StandardSchemaV1.Result<TOutput>> {
@@ -936,7 +952,10 @@ export function useGhostForm<
     }
     // Read control errors once validation settles, so a change during an
     // async schema check is reflected.
-    const issues = [...(outcome.result.issues ?? []), ...collectControlIssues()]
+    const issues = [
+      ...rowIssues(outcome.result, outcome.partitioned),
+      ...collectControlIssues(),
+    ]
     if (issues.length > 0) {
       return { valid: false, issues }
     }
@@ -1036,15 +1055,14 @@ export function useGhostForm<
 
     isValidatingState.value = false
 
-    let issues = resolved.issues ?? []
+    let issues: readonly StandardSchemaV1.Issue[]
     let partitioned: PartitionedIssues
     try {
       syncPaths()
       partitioned = partitionIssues(
-        moveIssues(issues, followPaths(started, readPath)),
+        moveIssues(resolved.issues ?? [], followPaths(started, readPath)),
       )
-      // An issue still blocks the submit when its row is gone by now.
-      if (partitioned.allIssues.length > 0) issues = partitioned.allIssues
+      issues = rowIssues(resolved, partitioned)
       for (const path of Object.keys(partitioned.byPath)) {
         trackPath(path)
       }
