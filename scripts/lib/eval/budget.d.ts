@@ -1,4 +1,8 @@
 import type {
+  LookupTokenBaseline,
+  LookupTokenMeasurement,
+} from './lookup-tokens.d.ts'
+import type {
   BudgetLedgerSnapshot,
   BudgetPreflightResult,
   EvalBudgetConfig,
@@ -61,3 +65,10 @@ export class BudgetLedger {
   }): TokenUsage
   snapshot(): BudgetLedgerSnapshot
 }
+
+export const LOOKUP_TOKEN_OVERRUN_HELP: string
+
+export function findLookupTokenOverruns(
+  measured: LookupTokenMeasurement,
+  baseline: LookupTokenBaseline,
+): string[]

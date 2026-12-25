@@ -1,0 +1,201 @@
+{
+  "ghostvueVersion": "0.8.0",
+  "tokenizer": {
+    "package": "gpt-tokenizer",
+    "version": "4.1.2"
+  },
+  "growthLimitPercent": 10,
+  "toolSchemas": {
+    "wire": {
+      "o200k_base": 3573,
+      "cl100k_base": 3509
+    },
+    "visible": {
+      "o200k_base": 1384,
+      "cl100k_base": 1373
+    }
+  },
+  "lookups": {
+    "button/loading": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 9418,
+          "cl100k_base": 9281
+        },
+        "visible": {
+          "o200k_base": 9306,
+          "cl100k_base": 9171
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 13709,
+          "cl100k_base": 13545
+        },
+        "visible": {
+          "o200k_base": 13596,
+          "cl100k_base": 13434
+        }
+      }
+    },
+    "collapsible/release-notes": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 4276,
+          "cl100k_base": 4206
+        },
+        "visible": {
+          "o200k_base": 4159,
+          "cl100k_base": 4093
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 7180,
+          "cl100k_base": 7107
+        },
+        "visible": {
+          "o200k_base": 7065,
+          "cl100k_base": 6994
+        }
+      }
+    },
+    "dialog/edit-profile": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 8634,
+          "cl100k_base": 8506
+        },
+        "visible": {
+          "o200k_base": 8521,
+          "cl100k_base": 8395
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 11418,
+          "cl100k_base": 11253
+        },
+        "visible": {
+          "o200k_base": 11305,
+          "cl100k_base": 11142
+        }
+      }
+    },
+    "combobox/assignee-search": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 9236,
+          "cl100k_base": 9164
+        },
+        "visible": {
+          "o200k_base": 9119,
+          "cl100k_base": 9049
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 19033,
+          "cl100k_base": 18915
+        },
+        "visible": {
+          "o200k_base": 18918,
+          "cl100k_base": 18802
+        }
+      }
+    },
+    "date-picker/validation": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 5720,
+          "cl100k_base": 5606
+        },
+        "visible": {
+          "o200k_base": 5605,
+          "cl100k_base": 5495
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 15903,
+          "cl100k_base": 15624
+        },
+        "visible": {
+          "o200k_base": 15788,
+          "cl100k_base": 15512
+        }
+      }
+    },
+    "command-palette/async": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 6035,
+          "cl100k_base": 5966
+        },
+        "visible": {
+          "o200k_base": 5919,
+          "cl100k_base": 5852
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 13675,
+          "cl100k_base": 13537
+        },
+        "visible": {
+          "o200k_base": 13559,
+          "cl100k_base": 13423
+        }
+      }
+    },
+    "data-table/select-all-matching": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 10518,
+          "cl100k_base": 10319
+        },
+        "visible": {
+          "o200k_base": 10401,
+          "cl100k_base": 10205
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 46324,
+          "cl100k_base": 45671
+        },
+        "visible": {
+          "o200k_base": 46209,
+          "cl100k_base": 45559
+        }
+      }
+    },
+    "query-builder/themed-saved-filters": {
+      "oneExample": {
+        "wire": {
+          "o200k_base": 10570,
+          "cl100k_base": 10451
+        },
+        "visible": {
+          "o200k_base": 10451,
+          "cl100k_base": 10334
+        }
+      },
+      "allExamples": {
+        "wire": {
+          "o200k_base": 32472,
+          "cl100k_base": 32175
+        },
+        "visible": {
+          "o200k_base": 32357,
+          "cl100k_base": 32062
+        }
+      }
+    }
+  },
+  "catalog": {
+    "examples": 410,
+    "listThenOneIsSmaller": 403,
+    "medianReductionPercent": 76.3
+  }
+}
