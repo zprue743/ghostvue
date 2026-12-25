@@ -18,6 +18,7 @@ interface Host {
   density?: Density
   dir?: 'rtl'
   recipe?: 'manual'
+  view?: 'fit'
 }
 
 async function openRecipe(
@@ -26,12 +27,14 @@ async function openRecipe(
   host: Host = {},
 ): Promise<void> {
   const url = new URL('/layout-recipe.html', playgroundUrl)
-  for (const key of ['density', 'dir', 'recipe'] as const) {
+  for (const key of ['density', 'dir', 'recipe', 'view'] as const) {
     const value = host[key]
     if (value) url.searchParams.set(key, value)
   }
   await page.goto(url.href)
-  await expect(byId(page, 'other-value')).toBeVisible()
+  await expect(
+    byId(page, host.view === 'fit' ? 'fit' : 'other-value'),
+  ).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -181,6 +184,75 @@ test.describe('Layout recipe', () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
+  /** The grid's inner width and the end of its last item from its start. */
+  const fill = (target: Locator) =>
+    target.evaluate((element) => {
+      const outer = element.getBoundingClientRect()
+      const items = [...element.children].map((item) =>
+        item.getBoundingClientRect(),
+      )
+      return {
+        width: outer.width,
+        end: Math.max(...items.map((item) => item.right)) - outer.left,
+        rows: new Set(items.map((item) => Math.round(item.top))).size,
+        items: items.map((item) => item.width),
+      }
+    })
+
+  test('data-layout-fit stretches a short row and leaves the default alone', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openRecipe(page, playgroundUrl, { view: 'fit' })
+    // Four tiles, more than four 8rem tracks: the default leaves a hole.
+    // Bound to false, which Vue renders as a string, it is off.
+    for (const id of ['fill', 'fit-off']) {
+      const off = await fill(byId(page, id))
+      expect(off.rows, id).toBe(1)
+      expect(off.end, id).toBeLessThan(off.width - 100)
+    }
+    await expect(byId(page, 'fit-off')).toHaveAttribute(
+      'data-layout-fit',
+      'false',
+    )
+
+    const fit = await fill(byId(page, 'fit'))
+    expect(fit.rows).toBe(1)
+    expect(fit.end).toBeCloseTo(fit.width, 0)
+    for (const width of fit.items) {
+      expect(width).toBeCloseTo(fit.items[0] ?? Number.NaN, 0)
+    }
+
+    // More tiles than tracks: they wrap, and columns still fill the row.
+    const wrapped = await fill(byId(page, 'fit-wrapped'))
+    expect(wrapped.rows).toBeGreaterThan(1)
+    expect(wrapped.end).toBeCloseTo(wrapped.width, 0)
+
+    // Only grids read it.
+    await expect(byId(page, 'fit-stack')).toHaveCSS('display', 'flex')
+    await expect(byId(page, 'fit-stack')).toHaveCSS(
+      'grid-template-columns',
+      'none',
+    )
+  })
+
+  test('a data-layout-fit grid narrower than its minimum keeps one column', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 140, height: 800 })
+    await openRecipe(page, playgroundUrl, { view: 'fit' })
+    const grid = byId(page, 'fit')
+    const { rows, end, width } = await fill(grid)
+    expect(rows).toBe(4)
+    expect(end).toBeCloseTo(width, 0)
+    expect(
+      await grid.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
+  })
+
   test('leaves other data-layout values and pages without the import alone', async ({
     page,
     playgroundUrl,
@@ -255,5 +327,13 @@ test.describe('Layout recipe visual references', { tag: '@visual' }, () => {
   test('dir="rtl" matches the snapshot', async ({ page, playgroundUrl }) => {
     await openRecipe(page, playgroundUrl, { dir: 'rtl' })
     await expectSnapshot(page, 'layout-recipe-rtl-1280')
+  })
+
+  test('data-layout-fit matches the snapshot', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openRecipe(page, playgroundUrl, { view: 'fit' })
+    await expectSnapshot(page, 'layout-recipe-fit-1280')
   })
 })

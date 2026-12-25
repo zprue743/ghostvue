@@ -26,6 +26,13 @@ export type GhostLayoutUtility = 'stack' | 'inline' | 'grid'
  */
 export type GhostLayoutGap = 'sm' | 'md' | 'lg'
 
+/**
+ * Values of `data-layout-fit`, a switch: write the bare attribute or bind a
+ * boolean. The stylesheet treats `false`, which Vue renders as a string, as
+ * off.
+ */
+export type GhostLayoutFit = boolean | '' | 'true' | 'false'
+
 // Plain elements are checked against Vue's `HTMLAttributes`; GhostVue
 // components against `GhostCustomAttributes`, which uses the camelized names
 // the template checker matches component props with (see
@@ -34,6 +41,7 @@ declare module 'vue' {
   interface HTMLAttributes {
     'data-layout'?: GhostLayoutUtility
     'data-layout-gap'?: GhostLayoutGap
+    'data-layout-fit'?: GhostLayoutFit
   }
 
   // Vue's `CSSProperties` has no custom-property index signature, so a
@@ -47,5 +55,6 @@ declare module '@ghostvue/vue' {
   interface GhostCustomAttributes {
     dataLayout?: GhostLayoutUtility
     dataLayoutGap?: GhostLayoutGap
+    dataLayoutFit?: GhostLayoutFit
   }
 }
