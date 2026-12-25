@@ -1,7 +1,9 @@
 import {
   at,
   computeScale,
+  isValidDomain,
   pathData,
+  px,
   readLengths,
   extendSharedMessages,
   summaryText,
@@ -13,6 +15,7 @@ import type {
   LineChartDirection,
   LineChartMarker,
   LineChartMessages,
+  LineChartReferenceLine,
   LineChartSeries,
 } from './ghost-line-chart'
 
@@ -21,16 +24,14 @@ export {
   PRESS_SLOP,
   applyMove,
   indexChart as indexLineChart,
-  isValidDomain,
   moveForKey,
   niceStep,
   observationAt,
-  pathData,
-  px,
   repairTabStop,
   slotStop,
   tickIndices as xTickIndices,
 } from './chart-model'
+export { isValidDomain, pathData, px }
 
 /*
  * Framework-neutral GhostLineChart model (docs/components/line-chart-spec.md).
@@ -132,11 +133,18 @@ export function seriesCues(
 
 // ---- Y scale ---------------------------------------------------------------------------
 
-/** Y domain and ticks over every measured value (spec L11); see `computeScale`. */
+/**
+ * Y domain and ticks over every measured value (spec L11); see
+ * `computeScale`. An automatic domain also covers the reference values, but
+ * they do not make ticks fractional: the line falls between ticks instead.
+ * Only when nothing but 0 is measured do they decide that too, because then
+ * they alone set the size of the scale.
+ */
 export function computeYScale(
   values: readonly (readonly (number | undefined)[])[],
   fixedDomain: readonly [number, number] | undefined,
   height: number,
+  referenceLines: readonly LineChartReferenceLine[] = [],
 ): ChartScale {
   let min = Infinity
   let max = -Infinity
@@ -144,9 +152,18 @@ export function computeYScale(
   for (const row of values) {
     for (const value of row) {
       if (value === undefined) continue
-      if (value < min) min = value
-      if (value > max) max = value
+      min = Math.min(min, value)
+      max = Math.max(max, value)
       if (!Number.isInteger(value)) integers = false
+    }
+  }
+  if (!isValidDomain(fixedDomain)) {
+    // No values leave the infinities, which count as nothing but 0 as well.
+    const onlyZeros = min >= 0 && max <= 0
+    for (const { value } of referenceLines) {
+      min = Math.min(min, value)
+      max = Math.max(max, value)
+      if (onlyZeros && !Number.isInteger(value)) integers = false
     }
   }
   return computeScale(
@@ -175,8 +192,6 @@ export interface LineChartFrame {
   readonly region: LineChartRect
   /** Distance between adjacent points. `0` with fewer than two points. */
   readonly step: number
-  readonly pointCount: number
-  readonly domain: readonly [number, number]
   /** Physical x of a point. */
   x(pointIndex: number): number
   /** y of a value, clamped to the data area, and whether it was clamped. */
@@ -235,8 +250,6 @@ export function createFrame(options: LineChartFrameOptions): LineChartFrame {
     dir,
     region,
     step,
-    pointCount,
-    domain,
     x: (index) => toPhysical(logicalX(index)),
     y: (value) => {
       const ratio = high === low ? 0 : (value - low) / (high - low)
@@ -259,16 +272,12 @@ export function createFrame(options: LineChartFrameOptions): LineChartFrame {
 /** Runs of consecutive measured points. A run of one draws no segment. */
 export function seriesRuns(row: readonly (number | undefined)[]): number[][] {
   const runs: number[][] = []
-  let current: number[] = []
+  let current: number[] | undefined
   row.forEach((value, index) => {
-    if (value === undefined) {
-      if (current.length > 0) runs.push(current)
-      current = []
-    } else {
-      current.push(index)
-    }
+    if (value === undefined) current = undefined
+    else if (current) current.push(index)
+    else runs.push((current = [index]))
   })
-  if (current.length > 0) runs.push(current)
   return runs
 }
 
@@ -390,28 +399,93 @@ export function placeDirectLabels(
     (a, b) => a.y - b.y || a.seriesIndex - b.seriesIndex,
   )
   const ys = sorted.map((label) => label.y)
-  // Downward pass: each label at least one line below the one above it.
-  for (let i = 1; i < ys.length; i++) {
-    ys[i] = Math.max(at(ys, i), at(ys, i - 1) + lineHeight)
+  // Each label at least one line below the one above it.
+  const pushDown = (top: number) => {
+    ys.forEach((y, i) => {
+      ys[i] = Math.max(y, top)
+      top = at(ys, i) + lineHeight
+    })
   }
-  const lastIndex = ys.length - 1
-  if (lastIndex >= 0 && at(ys, lastIndex) > maxY) {
-    // Upward pass from the bottom edge.
-    ys[lastIndex] = maxY
-    for (let i = lastIndex - 1; i >= 0; i--) {
-      ys[i] = Math.min(at(ys, i), at(ys, i + 1) - lineHeight)
-    }
-  }
-  if (ys.length > 0 && at(ys, 0) < minY) {
-    // Not enough room: keep the spacing and let the bottom overflow.
-    ys[0] = minY
-    for (let i = 1; i < ys.length; i++) {
-      ys[i] = Math.max(at(ys, i), at(ys, i - 1) + lineHeight)
-    }
-  }
+  pushDown(-Infinity)
+  // Up from the bottom edge. Changes nothing when every label is above it.
+  ys.reduceRight((bottom, y, i) => {
+    ys[i] = Math.min(y, bottom)
+    return at(ys, i) - lineHeight
+  }, maxY)
+  // Not enough room: keep the spacing and let the bottom overflow.
+  pushDown(minY)
   const placed = new Map<number, number>()
   sorted.forEach((label, i) => placed.set(label.seriesIndex, at(ys, i)))
   return placed
+}
+
+// ---- Reference lines -------------------------------------------------------------------
+
+/** Entries that can be used: a finite value and a label with text in it. */
+export function keepReferenceLines(
+  lines: readonly LineChartReferenceLine[],
+): LineChartReferenceLine[] {
+  return lines.filter(
+    (line) => Number.isFinite(line.value) && line.label.trim() !== '',
+  )
+}
+
+/** Space between a reference line and its label, and the region edge and the label. */
+export const REFERENCE_LABEL_GAP = 4
+const HALF_LABEL = DIRECT_LABEL_LINE_HEIGHT / 2
+/** From a line to the center of the label beside it. */
+const LABEL_OFFSET = REFERENCE_LABEL_GAP + HALF_LABEL
+
+/** One drawn reference line, in frame pixels. */
+export interface LineChartReferenceLayout {
+  /** Position among the kept entries; a line outside a fixed domain leaves a gap. */
+  readonly index: number
+  readonly label: string
+  readonly y: number
+  /** Center of the label. */
+  labelY: number
+}
+
+/**
+ * Lays out the kept reference lines, in array order. A line outside a fixed
+ * domain is left out: at the edge it would show a limit it does not have.
+ * An automatic domain covers every line, so it is not compared; rounding can
+ * put its top tick a hair under the value the tick was made from.
+ *
+ * From the top line down (lines at one position keep array order), a label
+ * sits above its line. When it would leave the region top or not clear the
+ * label before it, it sits below its line, as far down as needed. When that
+ * would leave the region bottom, it sits above after all and pushes the
+ * labels before it up. Every label ends up below the one before it, so labels
+ * keep the order of their lines, which `placeDirectLabels` does not promise.
+ */
+export function layoutReferenceLines(
+  lines: readonly LineChartReferenceLine[],
+  { fixed, domain: [low, high] }: ChartScale,
+  { region, y }: Pick<LineChartFrame, 'region' | 'y'>,
+): LineChartReferenceLayout[] {
+  const drawn = lines.flatMap(({ value, label }, index) =>
+    fixed && (value < low || value > high)
+      ? []
+      : [{ index, label, y: px(y(value).y), labelY: 0 }],
+  )
+  const sorted = [...drawn].sort((a, b) => a.y - b.y)
+  // The highest center that clears the region top and the label before it.
+  let highest = region.top + HALF_LABEL
+  sorted.forEach((line, rank) => {
+    const above = line.y - LABEL_OFFSET
+    line.labelY =
+      above >= highest ? above : Math.max(line.y + LABEL_OFFSET, highest)
+    if (line.labelY > region.top + region.height - HALF_LABEL) {
+      let limit = (line.labelY = above)
+      for (const placed of sorted.slice(0, rank).reverse()) {
+        limit -= DIRECT_LABEL_LINE_HEIGHT
+        limit = placed.labelY = Math.min(placed.labelY, limit)
+      }
+    }
+    highest = line.labelY + DIRECT_LABEL_LINE_HEIGHT
+  })
+  return drawn
 }
 
 // ---- Pointer resolution ----------------------------------------------------------------
@@ -500,8 +574,14 @@ export function resolvePress(
 // ---- Messages --------------------------------------------------------------------------
 
 export const defaultLineChartMessages: LineChartMessages =
-  /* @__PURE__ */ extendSharedMessages<Pick<LineChartMessages, 'summary'>>({
+  /* @__PURE__ */ extendSharedMessages<
+    Pick<LineChartMessages, 'summary' | 'referenceLineSummary'>
+  >({
     summary: ({ series, points }) => summaryText('Line chart', series, points),
+    referenceLineSummary: (lines) =>
+      `Reference line${lines.length > 1 ? 's' : ''}: ${lines
+        .map(({ line, valueText }) => `${line.label} at ${valueText}`)
+        .join(', ')}.`,
   })
 
 /** Merges overrides over the English defaults; `undefined` members keep the default. */

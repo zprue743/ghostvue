@@ -6,6 +6,7 @@ import {
   parseZonedDateTime,
   type SchedulerEvent,
   type SchedulerOutcome,
+  type SchedulerOverlapPredicate,
   type SchedulerRequest,
   type SchedulerView,
   type ZonedDateTime,
@@ -28,13 +29,16 @@ import {
  * - `print-day` and `print-week`: a 14-hour day (the team day plus three
  *   evening events) and the 7-day week, both taller than the timeline's
  *   screen height, for print emulation and the page keys.
+ * - `resources`: two telescopes on one timeline with an overlap predicate and
+ *   no CSS that places them apart, so South comet watch is drawn over North
+ *   deep field.
  */
 
-type Fixture = 'team' | 'clock' | 'print-day' | 'print-week'
+type Fixture = 'team' | 'clock' | 'print-day' | 'print-week' | 'resources'
 
 const params = new URLSearchParams(window.location.search)
 const fixture: Fixture =
-  (['clock', 'print-day', 'print-week'] as const).find(
+  (['clock', 'print-day', 'print-week', 'resources'] as const).find(
     (name) => name === params.get('fixture'),
   ) ?? 'team'
 
@@ -155,12 +159,34 @@ const eveningEvents = (): SchedulerEvent[] => [
   { id: 'dinner', title: 'Dinner', start: june8('19:00'), end: june8('19:30') },
 ]
 
+const resourceEvents = (): SchedulerEvent[] => [
+  {
+    id: 'n1',
+    title: 'North deep field',
+    start: june8('09:00'),
+    end: june8('11:00'),
+    editable: true,
+  },
+  {
+    id: 's1',
+    title: 'South comet watch',
+    start: june8('09:30'),
+    end: june8('10:30'),
+    editable: true,
+  },
+]
+
+const sameTelescope: SchedulerOverlapPredicate = (a, b) =>
+  a.title.split(' ')[0] === b.title.split(' ')[0]
+
 const events = shallowRef<readonly SchedulerEvent[]>(
   fixture === 'clock' || fixture === 'print-week'
     ? weekEvents()
     : fixture === 'print-day'
       ? [...teamEvents(), ...eveningEvents()]
-      : teamEvents(),
+      : fixture === 'resources'
+        ? resourceEvents()
+        : teamEvents(),
 )
 
 const range = computed(() => {
@@ -173,7 +199,9 @@ const range = computed(() => {
 const heading =
   fixture === 'clock' || fixture === 'print-week'
     ? 'Operations week'
-    : 'Tuesday meetings'
+    : fixture === 'resources'
+      ? 'Telescope sessions'
+      : 'Tuesday meetings'
 
 const view = shallowRef<SchedulerView>(
   params.get('view') === 'agenda' ? 'agenda' : 'timeline',
@@ -238,6 +266,7 @@ function requestReschedule(
       :events="events"
       :range="range"
       :view="view"
+      :counts-as-overlap="fixture === 'resources' ? sameTelescope : undefined"
       :request-reschedule="requestReschedule"
     />
     <template v-if="fixture === 'clock'">
