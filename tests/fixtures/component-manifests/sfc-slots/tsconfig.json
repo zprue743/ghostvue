@@ -4,7 +4,8 @@
     "jsx": "preserve",
     "noEmit": true,
     "rootDir": ".",
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["vue"]
   },
   "include": ["src/**/*.vue", "src/**/*.ts"]
 }
