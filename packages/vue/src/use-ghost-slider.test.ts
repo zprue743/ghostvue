@@ -1,8 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
 
 import type { GhostSliderValue } from './ghost-slider'
 import GhostSlider from './GhostSlider.vue'
+import { useGhostSlider } from './use-ghost-slider'
 
 describe('useGhostSlider (via GhostSlider)', () => {
   it('snaps pointer-free writes to the configured step', async () => {
@@ -162,5 +164,45 @@ describe('useGhostSlider (via GhostSlider)', () => {
         'ArrowLeft',
       ]),
     ).toEqual([0.9, 0.6])
+  })
+
+  it('updates only its own hidden inputs, wherever the app renders them', async () => {
+    const model = ref<GhostSliderValue>([10, 90])
+    const other = (name: string, value: string) =>
+      h('input', { type: 'hidden', name, value })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          const root = ref<HTMLElement | null>(null)
+          const slider = useGhostSlider({
+            modelValue: model,
+            range: true,
+            name: 'low',
+            nameMax: 'high',
+            root,
+          })
+          return () =>
+            h('div', { ref: root }, [
+              other('before', 'a'),
+              ...slider.inputProps.value.map((props) => h('input', props)),
+              other('after', 'b'),
+            ])
+        },
+      }),
+    )
+    model.value = [20, 80]
+    await nextTick()
+    await nextTick()
+
+    expect(
+      wrapper
+        .findAll<HTMLInputElement>('input')
+        .map(({ element }) => [element.name, element.value]),
+    ).toEqual([
+      ['before', 'a'],
+      ['low', '20'],
+      ['high', '80'],
+      ['after', 'b'],
+    ])
   })
 })

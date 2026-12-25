@@ -102,6 +102,7 @@ function handleInput(event: InputEvent | CompositionEvent): void {
     'inputType' in event &&
     event.inputType === 'insertText' &&
     !event.isComposing &&
+    entry.selectionStart === entry.value.length &&
     props.delimiters.some(
       (delimiter) => entry.value === draft.value + delimiter,
     )

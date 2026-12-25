@@ -1,6 +1,5 @@
 import {
   computed,
-  nextTick,
   toValue,
   watch,
   type ComputedRef,
@@ -613,32 +612,8 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     ]
   })
 
-  function syncHiddenInputs(): void {
-    const controlled = toValue(options.modelValue) !== undefined
-    if (!controlled) return
-    void nextTick(() => {
-      const root = toValue(options.root)
-      if (!root) return
-      const props = inputProps.value
-      // Slot content comes before the slider's own inputs and may hold others.
-      const inputs = root.querySelectorAll<HTMLInputElement>(
-        'input[type="hidden"]',
-      )
-      inputs.forEach((input, index) => {
-        const next = props[index - inputs.length + props.length]
-        if (!next) return
-        if (input.value !== next.value) input.value = next.value
-      })
-    })
-  }
-
-  watch(value, () => {
-    syncHiddenInputs()
-  })
-
   function applyFormReset(): void {
     value.value = resetBaseline
-    syncHiddenInputs()
   }
 
   function focusThumb(index: 0 | 1 = 0): void {
