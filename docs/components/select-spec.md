@@ -91,11 +91,8 @@ behavior and the multiple-selection contract approved for implementation in
 > specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): `Space` can continue a typeahead query. See [Space in a
-> typeahead query](#space-in-typeahead). Until it ships, `Space` on an option
-> always selects.
+> **Amendment (approved 2026-12-25, implemented):** `Space` can continue a
+> typeahead query. See [Space in a typeahead query](#space-in-typeahead).
 
 > **Amendment (approved 2026-12-25):** patterns for clearing a choice and for long
 > lists, with no new API. See

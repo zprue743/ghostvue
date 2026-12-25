@@ -167,7 +167,7 @@ export interface GhostSelectContextBase {
   isOptionDisabled: (value: string) => boolean
   optionOrder: ComputedRef<string[]>
   getOptionText: (value: string) => string | undefined
-  handleTypeahead: (event: KeyboardEvent) => void
+  handleTypeahead: (event: KeyboardEvent) => boolean
   focusOptionByValue: (value: string) => void
   focusFirstEnabledOption: (fromEnd?: boolean) => void
   /**
