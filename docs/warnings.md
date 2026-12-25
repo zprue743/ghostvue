@@ -923,3 +923,11 @@ GhostTagGroup has no accessible name, so screen readers announce an unnamed list
 
 Related: [./components/tag.md#keyboard-and-screen-readers](./components/tag.md#keyboard-and-screen-readers)
 
+## GHOST191
+
+**Warning:** GhostColorSwatch color was not applied
+
+GhostColorSwatch did not apply the color {color}. It accepts one CSS color or var(--name): ASCII letters, digits, spaces and # % . , / ( ) + - * _, with balanced parentheses and without url(), image() or image-set(). Check that the value is not empty and holds only the color.
+
+Related: [./components/color-swatch.md#accepted-colors](./components/color-swatch.md#accepted-colors)
+

@@ -815,6 +815,13 @@ export const ghostCodes = {
       'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
     relatedDocs: './components/tag.md#keyboard-and-screen-readers',
   },
+  GHOST191: {
+    level: 'warn',
+    title: 'GhostColorSwatch color was not applied',
+    message:
+      'GhostColorSwatch did not apply the color {color}. It accepts one CSS color or var(--name): ASCII letters, digits, spaces and # % . , / ( ) + - * _, with balanced parentheses and without url(), image() or image-set(). Check that the value is not empty and holds only the color.',
+    relatedDocs: './components/color-swatch.md#accepted-colors',
+  },
 } as const satisfies Record<string, GhostCodeEntry>
 
 /**
