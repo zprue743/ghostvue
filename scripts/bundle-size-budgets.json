@@ -66,7 +66,7 @@
   "@ghostvue/vue:GhostContextMenuSeparator": 600,
   "@ghostvue/vue:GhostContextMenuTrigger": 2200,
   "@ghostvue/vue:GhostDataGrid": 6300,
-  "@ghostvue/vue:GhostDataTable": 9100,
+  "@ghostvue/vue:GhostDataTable": 9200,
   "@ghostvue/vue:GhostDataTablePreset": 16100,
   "@ghostvue/vue:GhostDataTableTable": 3800,
   "@ghostvue/vue:GhostDataTableViewport": 8600,

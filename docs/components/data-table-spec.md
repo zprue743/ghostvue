@@ -95,11 +95,10 @@ approved in chat on 2026-11-23; recorded in
 > pruning](#v-model-contracts). Until it ships, only a new array prunes.
 
 > **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743, not
-> implemented yet): a column that mixes
-> numbers, text and other types gets one consistent order, as specified in the
-> [Mixed-type sort order amendment](#mixed-type-sort-amendment). Until it ships,
-> such a column can change order when `data` arrives in another order.
+> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743,
+> implemented): a column that mixes numbers, text and other types gets one
+> consistent order, as specified in the
+> [Mixed-type sort order amendment](#mixed-type-sort-amendment).
 
 > **Amendment** ([approved
 > 2026-12-25](https://github.com/zprue743/ghostvue/pull/1108) by @zprue743, not
@@ -3733,20 +3732,19 @@ considered.
 ## Mixed-type sort order amendment (approved) {#mixed-type-sort-amendment}
 
 > [!NOTE]
-> **Approved by @zprue743 on 2026-12-25, not implemented yet.** The text merged
-> in [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). This section
-> fixes a defect in the default comparator and changes nothing until the fix
-> ships. It ships before the [additions below](#table-additions-amendment).
+> **Approved by @zprue743 on 2026-12-25 and implemented.** The text merged in
+> [PR #1108](https://github.com/zprue743/ghostvue/pull/1108). This section fixes
+> a defect in the default comparator.
 
-### Today's behavior {#mixed-type-sort-today}
+### Behavior before the fix {#mixed-type-sort-today}
 
-The default comparator subtracts two numbers, compares two dates, booleans or
-bigints with each other, and turns every other pair into text. A column that
-mixes numbers with text then has no consistent order: `2` is before `10` as a
+The default comparator subtracted two numbers, compared two dates, booleans or
+bigints with each other, and turned every other pair into text. A column that
+mixes numbers with text then had no consistent order: `2` is before `10` as a
 number, `10` is before `'15'` as text, and `'15'` is before `2` as text. The
-three form a cycle, so the visible order depends on the order of `data`. A
-refresh that returns the same rows in another order can move them, and move rows
-between pages.
+three formed a cycle, so the visible order depended on the order of `data`. A
+refresh that returned the same rows in another order could move them, and move
+rows between pages.
 
 ### Contract {#mixed-type-sort-contract}
 

@@ -13,21 +13,54 @@ interface Invoice {
   status: string
   customer: string
   amount: number
+  reference: string | number | bigint
 }
 
 const columns: DataTableColumnDef<Invoice>[] = [
   { id: 'status', header: 'Status', accessorKey: 'status' },
   { id: 'customer', header: 'Customer', accessorKey: 'customer' },
   { id: 'amount', header: 'Amount', accessorKey: 'amount' },
+  { id: 'reference', header: 'Reference', accessorKey: 'reference' },
 ]
 
 // Status and amount tie across rows, so secondary sorts visibly reorder.
+// Reference mixes types: 2 and 2n tie, and '15' is text after every number.
 const data: Invoice[] = [
-  { id: 'inv-1', status: 'Paid', customer: 'ACME Corp', amount: 300 },
-  { id: 'inv-2', status: 'Open', customer: 'Globex', amount: 100 },
-  { id: 'inv-3', status: 'Paid', customer: 'Initech', amount: 200 },
-  { id: 'inv-4', status: 'Open', customer: 'Hooli', amount: 400 },
-  { id: 'inv-5', status: 'Paid', customer: 'Umbrella', amount: 200 },
+  {
+    id: 'inv-1',
+    status: 'Paid',
+    customer: 'ACME Corp',
+    amount: 300,
+    reference: '15',
+  },
+  {
+    id: 'inv-2',
+    status: 'Open',
+    customer: 'Globex',
+    amount: 100,
+    reference: 10,
+  },
+  {
+    id: 'inv-3',
+    status: 'Paid',
+    customer: 'Initech',
+    amount: 200,
+    reference: 2n,
+  },
+  {
+    id: 'inv-4',
+    status: 'Open',
+    customer: 'Hooli',
+    amount: 400,
+    reference: 'n/a',
+  },
+  {
+    id: 'inv-5',
+    status: 'Paid',
+    customer: 'Umbrella',
+    amount: 200,
+    reference: 2,
+  },
 ]
 
 const sorting = ref<DataTableColumnSort[]>([])
