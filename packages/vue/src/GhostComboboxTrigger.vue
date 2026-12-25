@@ -17,6 +17,7 @@ import {
   type GhostComboboxTriggerExposed,
 } from './ghost-combobox'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { invokeAttrHandler } from './invoke-attr-handler'
 
 defineOptions({ inheritAttrs: false })
 
@@ -92,12 +93,20 @@ function handleClick(event: MouseEvent): void {
     event.preventDefault()
     return
   }
+  invokeAttrHandler(attrs['onClick'], event)
+  if (event.defaultPrevented) {
+    return
+  }
   context.toggleOpen()
   context.inputElement.value?.focus({ preventScroll: true })
 }
 
 function handleKeydown(event: KeyboardEvent): void {
   if (isEffectivelyDisabled.value) {
+    return
+  }
+  invokeAttrHandler(attrs['onKeydown'], event)
+  if (event.defaultPrevented) {
     return
   }
   if (event.key === 'Enter' || event.key === ' ') {

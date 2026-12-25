@@ -1397,3 +1397,195 @@ describe('GhostCombobox', () => {
     })
   })
 })
+
+describe('GhostCombobox trigger listeners', () => {
+  function mountTrigger(attrs: Record<string, unknown>) {
+    const wrapper = mountAttached(
+      defineComponent({
+        setup: () => () =>
+          h(GhostCombobox, null, {
+            default: () => [
+              h(GhostComboboxInput, { 'aria-label': 'Fruit' }),
+              h(GhostComboboxTrigger, { 'aria-label': 'Show fruit', ...attrs }),
+              h(GhostComboboxContent, { portal: false }, () =>
+                h(GhostComboboxOption, { value: 'a' }, () => 'Apple'),
+              ),
+            ],
+          }),
+      }),
+    )
+    const trigger = wrapper.get('[data-part="trigger"]')
+    return { trigger, expanded: () => trigger.attributes('aria-expanded') }
+  }
+
+  it('calls click and keydown listeners, then toggles the list', async () => {
+    const onClick = vi.fn()
+    const onKeydown = vi.fn()
+    const { trigger, expanded } = mountTrigger({ onClick, onKeydown })
+
+    await trigger.trigger('click')
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(expanded()).toBe('true')
+
+    await trigger.trigger('keydown', { key: 'Enter' })
+    expect(onKeydown).toHaveBeenCalledTimes(1)
+    expect(expanded()).toBe('false')
+  })
+
+  it('leaves the list alone when a listener prevents the event', async () => {
+    const prevent = (event: Event) => {
+      event.preventDefault()
+    }
+    const { trigger, expanded } = mountTrigger({
+      onClick: prevent,
+      onKeydown: prevent,
+    })
+
+    await trigger.trigger('click')
+    expect(expanded()).toBe('false')
+    await trigger.trigger('keydown', { key: ' ' })
+    expect(expanded()).toBe('false')
+  })
+
+  it('does not call listeners on a disabled trigger', async () => {
+    const onClick = vi.fn()
+    const onKeydown = vi.fn()
+    const { trigger } = mountTrigger({
+      as: 'div',
+      disabled: true,
+      onClick,
+      onKeydown,
+    })
+
+    await trigger.trigger('click')
+    await trigger.trigger('keydown', { key: 'Enter' })
+    expect(onClick).not.toHaveBeenCalled()
+    expect(onKeydown).not.toHaveBeenCalled()
+  })
+})
+
+describe('GhostCombobox highlight', () => {
+  function mountHighlight(props: Record<string, unknown> = {}) {
+    const disabled = ref(false)
+    const rootProps = ref(props)
+    const wrapper = mountAttached(
+      defineComponent({
+        setup: () => () =>
+          h(GhostCombobox, rootProps.value, {
+            default: () => [
+              h(GhostComboboxInput, { 'aria-label': 'Fruit' }),
+              h(GhostComboboxContent, { portal: false }, () => [
+                h(
+                  GhostComboboxOption,
+                  { value: 'a', disabled: disabled.value },
+                  () => 'Apple',
+                ),
+                h(GhostComboboxOption, { value: 'b' }, () => 'Banana'),
+              ]),
+            ],
+          }),
+      }),
+    )
+    const input = wrapper.get<HTMLInputElement>('[role="combobox"]')
+    return {
+      disabled,
+      rootProps,
+      input,
+      highlighted: () =>
+        wrapper
+          .findAll('[data-highlighted]')
+          .map((option) => option.attributes('data-value')),
+      press: (key: string, init: KeyboardEventInit = {}) => {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        })
+        input.element.dispatchEvent(event)
+        return event
+      },
+    }
+  }
+
+  it('clears when the highlighted option becomes disabled', async () => {
+    const { disabled, input, highlighted, press } = mountHighlight()
+    await flushPromises()
+    press('ArrowDown')
+    await flushPromises()
+    expect(highlighted()).toEqual(['a'])
+
+    disabled.value = true
+    await flushPromises()
+    expect(highlighted()).toEqual([])
+    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    // Left to the browser, so an owning form can submit.
+    expect(press('Enter').defaultPrevented).toBe(false)
+
+    press('ArrowDown')
+    await flushPromises()
+    expect(highlighted()).toEqual(['b'])
+  })
+
+  it.each(['ArrowDown', 'ArrowUp'])(
+    'stays empty when the parent refuses to open the list on %s',
+    async (key) => {
+      const { rootProps, highlighted, press } = mountHighlight({ open: false })
+      await flushPromises()
+      press(key)
+      await flushPromises()
+      expect(highlighted()).toEqual([])
+
+      rootProps.value = { open: true }
+      await flushPromises()
+      expect(highlighted()).toEqual([])
+    },
+  )
+
+  it('highlights an option when a controlled parent accepts the open', async () => {
+    const { rootProps, highlighted, press } = mountHighlight({
+      open: false,
+      'onUpdate:open': (open: boolean) => {
+        rootProps.value = { ...rootProps.value, open }
+      },
+    })
+    await flushPromises()
+    press('ArrowUp')
+    await flushPromises()
+    expect(highlighted()).toEqual(['b'])
+  })
+
+  it.each([
+    ['Home', { ctrlKey: true }],
+    ['End', { ctrlKey: true }],
+    ['Home', { altKey: true }],
+    ['ArrowDown', { metaKey: true }],
+    ['ArrowUp', { metaKey: true }],
+    ['ArrowDown', { ctrlKey: true }],
+  ])('leaves %s with %o to the browser', async (key, modifier) => {
+    const { highlighted, press } = mountHighlight({ defaultOpen: true })
+    await flushPromises()
+    press('ArrowDown')
+    await flushPromises()
+
+    expect(press(key, modifier).defaultPrevented).toBe(false)
+    await flushPromises()
+    expect(highlighted()).toEqual(['a'])
+  })
+
+  it('does not open the list for a text shortcut', async () => {
+    const { input, press } = mountHighlight()
+    await flushPromises()
+    expect(press('ArrowDown', { metaKey: true }).defaultPrevented).toBe(false)
+    await flushPromises()
+    expect(input.attributes('aria-expanded')).toBe('false')
+  })
+
+  it('still opens the list on Alt+ArrowDown', async () => {
+    const { input, press } = mountHighlight()
+    await flushPromises()
+    press('ArrowDown', { altKey: true })
+    await flushPromises()
+    expect(input.attributes('aria-expanded')).toBe('true')
+  })
+})

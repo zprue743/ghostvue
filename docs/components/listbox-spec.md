@@ -538,6 +538,9 @@ focus from the option. Outside any context menu trigger, the listbox ignores
   3. Otherwise no option is made active, so the entry rule picks the tab
      stop, which is the root when no option is enabled.
 
+  An option whose value another row shows after the update (index keys, or a
+  changed `key`) is not gone: it stays active and keeps focus in that row.
+
   For example, with `b` focused: `[a, b, d]` → `[a, c, d]` lands on `c`,
   `[a, b, c]` → `[c, a]` lands on `c`, and `[a, b]` → `[a, c]` lands on `c`.
   This covers removing several options at once, such as a bulk delete of the

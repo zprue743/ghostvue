@@ -1319,6 +1319,83 @@ describe('GhostListbox focus recovery', () => {
     })
   })
 
+  describe('options that move to another row', () => {
+    const [A, B, C, D] = ['a', 'b', 'c', 'd'].map((value) => ({
+      value,
+      label: value.toUpperCase(),
+    })) as [Item, Item, Item, Item]
+
+    /** Focuses `value`, then renders `after` with options keyed by `keyOf`. */
+    async function shift(
+      value: string,
+      after: Item[],
+      keyOf: (item: Item, index: number, updated: boolean) => string | number,
+    ) {
+      const items = ref<Item[]>([A, B, C])
+      const updated = ref(false)
+      const wrapper = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              GhostListbox,
+              { 'aria-label': 'Letters' },
+              {
+                default: () =>
+                  items.value.map((item, index) =>
+                    h(
+                      GhostListboxOption,
+                      { ...item, key: keyOf(item, index, updated.value) },
+                      { default: () => item.label },
+                    ),
+                  ),
+              },
+            ),
+        }),
+        { attachTo: document.body },
+      )
+      attached.push(wrapper)
+      await flushTicks()
+      wrapper.get<HTMLElement>(`[data-value="${value}"]`).element.focus()
+      items.value = after
+      updated.value = true
+      await flushTicks()
+      return {
+        focused: document.activeElement?.getAttribute('data-value'),
+        stops: tabStops(wrapper.get<HTMLElement>('[role="listbox"]').element),
+      }
+    }
+
+    const byIndex = (_item: Item, index: number) => index
+
+    it.each<[string, Item[]]>([
+      ['c', [C, A]],
+      ['c', [C]],
+      ['c', [C, A, B]],
+      ['a', [D, A]],
+      ['a', [B, C, A]],
+    ])('index keys: focus stays on %s', async (value, after) => {
+      const { focused, stops } = await shift(value, after, byIndex)
+      expect(focused).toBe(value)
+      expect(stops).toEqual([document.activeElement])
+      // Two rows held the value during the update, but not after it.
+      expect(warnedWith('GHOST031')).toBe(false)
+    })
+
+    it('stays on the same option when every option gets a new key', async () => {
+      const { focused } = await shift(
+        'b',
+        [A, B, C],
+        (item, _index, updated) => `${item.value}-${String(updated)}`,
+      )
+      expect(focused).toBe('b')
+    })
+
+    it('still warns when an update leaves two options with one value', async () => {
+      await shift('a', [A, B, B], byIndex)
+      expect(warnedWith('GHOST031')).toBe(true)
+    })
+  })
+
   it('moves only the tab stop when focus was elsewhere', async () => {
     const { items, option, listbox, exposed } = mountListbox()
     await nextTick()

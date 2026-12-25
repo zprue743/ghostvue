@@ -171,10 +171,6 @@ const optionAttrs = computed(() => {
 })
 
 function handlePointerDown(event: PointerEvent): void {
-  if (context.isOptionDisabled(props.value)) {
-    event.preventDefault()
-    return
-  }
   event.preventDefault()
 }
 

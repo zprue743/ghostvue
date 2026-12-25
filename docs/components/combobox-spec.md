@@ -173,7 +173,8 @@ combobox behavior for that event. `placeholder` and `autocomplete` (default
 | `disabled` | `boolean`             | `false`    | Combines with root `disabled`.                          |
 
 The trigger has no built-in accessible name. Give an icon-only trigger an
-`aria-label`.
+`aria-label`. Consumer `click` and `keydown` listeners run first, and
+`preventDefault()` in one stops the trigger's own handling of that event.
 
 #### `GhostComboboxContent`
 
@@ -403,6 +404,10 @@ Details the table leaves out:
 - `Escape` is handled only while the list is open. A closed combobox leaves
   it to the page; the query is not cleared.
 - `Home` / `End` move the caret natively while the list is closed.
+- Arrow keys and `Home` / `End` pressed with Control or Command, and `Home` /
+  `End` pressed with Alt, are left to the browser.
+- The highlight is cleared when its option becomes disabled, and a parent that
+  refuses to open the list leaves no highlight behind.
 - A click on the input opens the list. Focusing the input does not.
 
 Keys that belong to an active IME composition are not combobox commands:

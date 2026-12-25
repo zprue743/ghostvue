@@ -8,6 +8,7 @@ import type {
   GhostCommandPaletteInputExposed,
 } from './ghost-command-palette'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 
 defineOptions({ inheritAttrs: false })
@@ -130,18 +131,6 @@ const inputAttrs = computed(() => {
   return base
 })
 
-function invokeAttrHandler(handler: unknown, event: Event): void {
-  if (typeof handler === 'function') {
-    ;(handler as (event: Event) => void)(event)
-  } else if (Array.isArray(handler)) {
-    for (const fn of handler) {
-      if (typeof fn === 'function') {
-        ;(fn as (event: Event) => void)(event)
-      }
-    }
-  }
-}
-
 function handleInput(event: Event): void {
   if (isEffectivelyDisabled.value) {
     return
@@ -172,6 +161,9 @@ function handleInput(event: Event): void {
  *
  * The IME guard matches the combobox: while composing, arrows, Home/End,
  * Enter, and Escape belong to the input method.
+ *
+ * Arrows, Home and End with Alt, Control or Command edit text or belong to the
+ * browser. The combobox keeps Alt+Arrow because it opens a closed list.
  */
 function handleKeydown(event: KeyboardEvent): void {
   if (isEffectivelyDisabled.value) {
@@ -179,6 +171,14 @@ function handleKeydown(event: KeyboardEvent): void {
   }
   invokeAttrHandler(attrs['onKeydown'], event)
   if (event.defaultPrevented || isImeComposing(event)) {
+    return
+  }
+
+  if (
+    (event.altKey || event.ctrlKey || event.metaKey) &&
+    event.key !== 'Enter' &&
+    event.key !== 'Escape'
+  ) {
     return
   }
 

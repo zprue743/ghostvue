@@ -236,6 +236,26 @@ describe('GhostCommandPalette', () => {
     expect(commandEvents(palette)).toEqual([])
   })
 
+  it.each([
+    ['Home', { ctrlKey: true }],
+    ['End', { ctrlKey: true }],
+    ['ArrowDown', { metaKey: true }],
+    ['ArrowUp', { metaKey: true }],
+    ['ArrowDown', { altKey: true }],
+  ])('leaves %s with %o to the browser', async (key, modifier) => {
+    mountPalette({ props: { defaultOpen: true } })
+    await flushPromises()
+    input().focus()
+    press('ArrowDown')
+    await flushPromises()
+    const highlighted = input().getAttribute('aria-activedescendant')
+    expect(highlighted).toBe(item('open-file').id)
+
+    expect(press(key, modifier).defaultPrevented).toBe(false)
+    await flushPromises()
+    expect(input().getAttribute('aria-activedescendant')).toBe(highlighted)
+  })
+
   it('moves the highlight among enabled items with arrows, Home, and End and syncs aria-activedescendant', async () => {
     mountPalette({ props: { defaultOpen: true } })
     await flushPromises()

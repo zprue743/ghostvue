@@ -79,4 +79,32 @@ playgroundTest.describe('GhostCombobox keyboard', () => {
       await expect(input).toHaveValue('Red apple')
     },
   )
+
+  playgroundTest(
+    'Control+Home and Control+End move the caret, not the highlight @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await gotoPlayground(page, playgroundUrl)
+      const input = page.getByTestId('combobox-departure-input')
+      const content = page.getByTestId('combobox-departure-content')
+      const caret = () =>
+        input.evaluate((element) =>
+          element instanceof HTMLInputElement ? element.selectionStart : null,
+        )
+      await input.scrollIntoViewIfNeeded()
+      await input.click()
+      await page.keyboard.type('fruit')
+      await expect(content).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      const apple = content.getByRole('option', { name: 'Apple', exact: true })
+      const appleId = (await apple.getAttribute('id')) ?? ''
+      await expect(input).toHaveAttribute('aria-activedescendant', appleId)
+
+      await page.keyboard.press('Control+Home')
+      await expect.poll(caret).toBe(0)
+      await expect(input).toHaveAttribute('aria-activedescendant', appleId)
+      await page.keyboard.press('Control+End')
+      await expect.poll(caret).toBe(5)
+      await expect(input).toHaveAttribute('aria-activedescendant', appleId)
+    },
+  )
 })
