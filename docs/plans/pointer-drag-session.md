@@ -196,9 +196,10 @@ the end.
   offsets. It never scrolls the page or an ancestor and never hands off to
   page scrolling.
 - **N1, the host supplies the zone.** The session never measures layout.
-  `readZone()` is called on each frame. Gantt and Scheduler measure in
-  `canActivate()` and return that box on every call, so they keep reading
-  the zone once at activation: Gantt's treegrid padding box minus the sticky
+  `readZone()` is called on each frame. Gantt and Scheduler were extracted
+  measuring in `canActivate()` and returning that box on every call. Their
+  specs' page-scroll amendments (proposed 2026-12-25) make them return the box
+  where it is on screen now: Gantt's treegrid padding box minus the sticky
   task-list cells (computed style per header cell, in the direction read at
   the press),
   Scheduler's grid padding box. The board returns its region's padding box
@@ -209,7 +210,8 @@ the end.
   during a drag, and the release reports what was shown.
 - **N2, page scroll is not followed.** The session adds no window or
   ancestor `scroll` listener and has no option for one. A host that must
-  follow page or ancestor scroll (the board) adds its own listener and
+  follow page or ancestor scroll (the board, and Gantt and Scheduler under the
+  same amendments) adds its own listener and
   re-resolves from the last reported point, or the press point before any
   report; the session re-evaluates
   auto-scroll on the next pointer move or container scroll. If the board

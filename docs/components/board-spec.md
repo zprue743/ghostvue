@@ -1588,12 +1588,10 @@ The board has one scroll surface that scrolls in both directions
   animation frames, faster closer to the edge (up to 16 CSS pixels per
   frame), each axis independently. Near a corner, both axes scroll.
 - The visible box is the region's padding box clipped to the viewport, read
-  on every frame. Gantt and Scheduler read their zone once at activation,
-  but a board region can be taller than the viewport and the page can
-  scroll during a drag, so the board cannot. The board supplies this box to
+  on every frame, because a board region can be taller than the viewport and
+  the page can scroll during a drag. The board supplies this box to
   the [shared session](#board-drag-session) through `readZone()`, which the
-  session calls each frame; the session never measures layout, so Gantt and
-  Scheduler keep returning the zone they measured at activation.
+  session calls each frame; the session never measures layout.
 - **Past the edge.** The scroll step runs at full speed when the pointer is
   past the zone's edge. While the pointer is outside the visible box there
   is no drop target ([Drop target](#board-drop-target)), so the region

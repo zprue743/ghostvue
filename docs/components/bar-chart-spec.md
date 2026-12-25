@@ -48,6 +48,12 @@ unresolvedQuestions: []
 > [Decisions for review](#bar-chart-decisions) as written; see
 > [Approval](#approval).
 
+> **Amendment (proposed 2026-12-25, not implemented):** axis areas and
+> label positions follow the label font size, and the geometry variables also
+> take `rem`. See [Text size](#bar-chart-text-size). Until it ships, those
+> lengths are fixed pixels, so axis labels overlap at 200% text size and the
+> readout can cover the legend.
+
 ## Purpose and user problems
 
 A reporting page answers two questions that a line chart answers badly: what a
@@ -517,7 +523,8 @@ is a manual check with a screen magnifier at 400% before the component leaves
 `data-side` on `readout`; `data-open` on `table-toggle`; `data-opened` on
 `table-button`.
 
-**Geometry variables,** read once per measurement, in pixels:
+**Geometry variables,** read once per measurement, in `px` (or a plain number)
+or `rem`. The defaults are in pixels, for 12-pixel labels:
 
 | Variable                                | Default                        |
 | --------------------------------------- | ------------------------------ |
@@ -536,6 +543,19 @@ or single bars by `data-point-index` when the series is `solid` (a pattern takes
 its color from the series group). The examples color series from the themes'
 categorical chart tokens when those are defined, with fixed fallbacks, and set
 the drawing to `CanvasText` in forced colors.
+
+### Text size {#bar-chart-text-size}
+
+As in the
+[line chart](/specs/line-chart#line-chart-text-size): the axis, tick spacing
+and readout band defaults, the room for axis titles, the label offsets, the
+16 pixels between row labels and the distance between value ticks are
+multiplied by the tick labels' computed font size over 12, never by less
+than 1. The bar size is not. A variable that is set is used as written. In a
+narrow container the grown row-label area of a `horizontal` chart can leave
+little room for bars, and the readout wraps onto more lines, so the examples
+set `--ghost-bar-chart-point-axis-size` and
+`--ghost-bar-chart-readout-band-height` in `rem` there.
 
 ## Environment behavior
 
@@ -642,7 +662,10 @@ axis variables and a plot height of about 10rem.
   swapped arrows in RTL; one Tab stop; hover, the sideways path to the readout
   in `horizontal`, and Escape inside and outside a `GhostDialog`; mouse press
   on each segment of a stack; first and second tap; focus return from a
-  dialog; 375 and 960 pixel layouts with no sideways page scroll; computed
+  dialog; 375 and 960 pixel layouts with no sideways page scroll; every
+  example with the root font size doubled at both widths, with the line
+  chart's [checks](/specs/line-chart#test-plan), a readout that does not cover
+  the legend, and bars that are still visible; computed
   colors in forced colors; axe with the table closed and open, in light and
   dark.
 - **SSR and hydration** without mismatches, including pattern IDs with two

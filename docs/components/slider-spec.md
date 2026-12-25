@@ -61,6 +61,13 @@ unresolvedQuestions:
 > headless root stops setting display and size inline, so author CSS can size
 > and hide it. See the [Author CSS sizing amendment](#author-css-sizing-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** range thumbs that
+> share a value can be [pulled apart in either
+> direction](#events-callbacks-slots-and-exposed-methods), and a slider in a
+> disabled `<fieldset>` [shows and announces it](#state-model). Until it ships,
+> the low thumb takes every tie, and thumbs in a disabled fieldset look
+> enabled.
+
 ## Purpose and user problems
 
 `GhostSlider` is a range input with WAI-ARIA slider semantics. It lets users
@@ -205,9 +212,17 @@ pointer position to a value.
 
 No extra events besides `update:modelValue`. Pointer and keyboard interaction
 on thumbs update the model. A primary-button press on the track moves the
-nearest thumb to that position (the low thumb on a tie), focuses it, and
-continues as a drag. Updates emit continuously during a drag; there is no
-separate commit event.
+nearest thumb to that position (the low thumb when both are equally near),
+focuses it, and continues as a drag. Updates emit continuously during a drag;
+there is no separate commit event.
+
+When both thumbs share a value, direction decides instead: the high thumb takes
+a press or drag that reaches a higher value, and the low thumb one that reaches
+a lower value. This holds for a press on the track and on either thumb, so a
+stacked pair never gets stuck, also at `min` or `max`. Until the pointer reaches
+another value, nothing is emitted and focus is on the pressed thumb, or on the
+low thumb after a press on the track. The thumb that direction picks takes the
+focus and keeps the drag until release.
 
 The default slot is optional inner content (for example a visible label inside
 the control). Prefer sibling `<label>` or `aria-labelledby` when the name should
@@ -234,10 +249,12 @@ snapped and clamped like any other change.
 
 Disabled suppresses pointer and keyboard changes and removes thumbs from the tab
 order (`tabindex="-1"`, so script can still focus a disabled thumb). A
-`<fieldset disabled>` ancestor also suppresses those changes, checked on
-each interaction, but the thumbs keep their tab stop and do not
-get `aria-disabled`; use the `disabled` prop for that. Read-only
-is **out of scope** for v1 (unlike `GhostSwitch`).
+`<fieldset disabled>` ancestor has the same effect on the thumbs as the
+`disabled` prop, including `aria-disabled="true"` and `tabindex="-1"`, unless
+the slider is in that fieldset's first `<legend>`. The state is read on mount,
+when an ancestor fieldset's `disabled` attribute changes, and on each
+interaction. The hidden inputs follow the browser's own fieldset rules.
+Read-only is **out of scope** for v1 (unlike `GhostSwitch`).
 
 `data-state` is not used on the root or the thumbs. Style focus with
 `:focus-visible` on `[data-part="thumb"]` and disabled with
@@ -353,7 +370,8 @@ keep the headless 12rem by 2.5rem size.
 No `window` in setup. Values render deterministically from props/state. Pointer
 listeners attach on mount. Text direction is resolved in the browser only:
 server markup always uses the LTR thumb centering, and an RTL page corrects
-it on the client.
+it on the client. In the same way, server markup inside a disabled fieldset has
+enabled thumbs until the slider mounts.
 
 ### Mobile and touch
 
@@ -363,7 +381,8 @@ Pointer drag on thumbs is supported. Touch follows the same snapping rules.
 
 Single- and two-thumb instances only; no virtualization. Each mounted
 instance holds one `MutationObserver` on the `dir` attribute of its root,
-its ancestors, and the document element, and one bubble-phase `reset`
+its ancestors, and the document element, and on the `disabled` attribute of
+its ancestor fieldsets, and one bubble-phase `reset`
 listener on `document`; both are released on unmount.
 
 ## Composition
@@ -392,6 +411,14 @@ listener on `document`; both are released on unmount.
   inside the track (value 1 instead of 0 on a 100px track). Endpoint drags in
   the e2e spec overshoot the edge, which clamps in every engine; interior
   targets are asserted within 1.5px.
+- Shared values: from `[20, 20]`, a track press at 60 gives `[20, 60]` and one
+  at 10 gives `[10, 20]`; a drag from either thumb works both ways, with focus
+  on the moved thumb; the same from both thumbs at `min` and at `max`; a press
+  without movement emits nothing.
+- Disabled fieldset: thumbs are not Tab stops and have `aria-disabled` on
+  mount and after the fieldset is disabled, and lose both when it is enabled;
+  a nested fieldset; a slider in the first legend stays enabled; hydration
+  without mismatches.
 - Type tests: `GhostSliderProps` fallthrough and v-model types.
 - Themed integration: `element` ref targets the unstyled root inside the scope.
 

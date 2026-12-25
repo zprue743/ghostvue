@@ -64,6 +64,11 @@ unresolvedQuestions: []
 > from the event to its row or agenda item. It narrows two non-goals. See the
 > [Overlap predicate and event attributes amendment](#scheduler-overlap-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** a drag follows
+> scrolling of the page and of scrolling ancestors, so the event stays under
+> the pointer. See [Dragging](#scheduler-dragging). Until it ships, only the
+> timeline's own scroll is followed.
+
 ## Purpose and user problems
 
 A planner needs to see when appointments happen, which ones overlap, and what
@@ -859,8 +864,10 @@ its wording is neutral.
   none. Targets follow the zone, so 15-minute snapping in a zone with a
   `+5:45` offset still lands on :00, :15, :30 and :45.
 - **Preview start.** During a drag the raw start is the authoritative start
-  plus the pointer's elapsed delta: vertical pointer movement plus timeline
-  scroll since activation, divided by the hour size measured at activation.
+  plus the pointer's elapsed delta: vertical pointer movement, plus timeline
+  scroll since activation, minus how far the timeline itself has moved on
+  screen since activation, divided by the hour size measured at activation.
+  The timeline moves on screen when the page or a scrolling ancestor scrolls.
   The candidates are the snap targets **plus the authoritative start**, so
   an event that starts off the grid (for example 9:07) and is dragged back
   to where it started is unchanged. Candidates outside the clamp bounds
@@ -1040,6 +1047,15 @@ its wording is neutral.
   pointer leaves the edge zone, on release, and on cancellation. At the
   timeline's scroll limit it stops; it never scrolls the page or an ancestor
   and never hands off to page scrolling.
+- **Scrolling by other means.** When a wheel, a trackpad or the application
+  scrolls the timeline, the page or a scrolling ancestor during a drag, the
+  preview updates without pointer movement, and release uses the scroll
+  positions at that moment. The edge zone is measured from where the timeline
+  is on screen now, not at activation. As in the
+  [board](/specs/board#board-drag-auto-scroll), the scheduler follows page and
+  ancestor scrolling itself; the shared pointer drag session does not change.
+  Touch does not change either: a finger cannot scroll the page after
+  activation.
 - **Release.** If the preview start differs from the authoritative start,
   the scheduler removes the preview and calls `requestReschedule` once. The
   event shows its authoritative times with `messages.pending` until the
@@ -1425,9 +1441,9 @@ are read as the grid's or region's description on entry.
 - **Drag cost.** A preview frame updates one event's position, its Time and
   Overlaps text. Snap targets are computed for the preview neighborhood, not
   for the whole range. Pointer moves are coalesced per animation frame.
-- **Measurement.** The hour size is read once at drag activation and the
-  scroll offset per frame while auto-scrolling. No resize or scroll
-  listeners exist outside a drag.
+- **Measurement.** The hour size is read once at drag activation, and the
+  timeline's scroll offset and position on screen once per frame during a
+  drag. No resize or scroll listeners exist outside a drag.
 - **Verification.** A Vitest benchmark covers layout at the representative
   scale, and a browser test asserts that a drag on the fixture calls
   `requestReschedule` once and leaves the page scroll unchanged.
@@ -1824,6 +1840,11 @@ tests. Browser tests press every documented key and assert real focus with
   and leaves the dialog open.
 - Edge auto-scroll: timeline scroll and preview advance while the page
   scroll stays fixed; scrolling stops on edge exit, release and `Escape`.
+- A timeline with no fixed height, dragged while a wheel scrolls the page, and
+  one inside a scrolling ancestor: with the pointer still, the event stays
+  under it, and release requests the time under the pointer. After a page
+  scroll, edge auto-scroll of a timeline with a fixed height starts at its
+  edges' new position.
 - External time change, title change, reorder and removal during a drag,
   each followed by release, asserting the request count, visible times,
   announcement and focus.

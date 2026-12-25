@@ -50,6 +50,11 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
+> **Amendment (proposed 2026-12-25, not implemented):** a gesture follows
+> horizontal scrolling of the page and of scrolling ancestors, so the bar stays
+> under the pointer. See day snapping and edge auto-scroll under the gesture
+> rules. Until it ships, only the chart's own scroll is followed.
+
 ## Purpose and user problems
 
 A planner needs to see which tasks overlap, what blocks a milestone, and what
@@ -513,10 +518,14 @@ The chart has three interaction states per instance. Only one can be active.
 - **Day snapping.** The day width is measured once at activation from the
   rendered timeline. The preview offset is
   `Math.round(horizontalDelta / dayWidth)` days, where `horizontalDelta`
-  includes chart scroll since activation and is negated in RTL. Scrolling the
-  treegrid by other means during an active gesture (a wheel, a trackpad, or
-  the application) updates the preview without pointer movement, and release
-  uses the same scroll. Moving shifts both dates (or a milestone's date) by
+  includes chart scroll since activation, minus how far the treegrid itself has
+  moved on screen since activation because the page or a scrolling ancestor
+  scrolled, and is negated in RTL. Scrolling the treegrid, the page or a
+  scrolling ancestor by other means during an active gesture (a wheel, a
+  trackpad, or the application) updates the preview without pointer movement,
+  and release uses the scroll positions at that moment. The chart follows page
+  and ancestor scrolling itself; the shared pointer drag session does not
+  change. Moving shifts both dates (or a milestone's date) by
   the offset. Resizing shifts one edge, clamped so that `start` never passes
   `finish` (minimum one day). Snapping stays in calendar days; weekends are
   ordinary days.
@@ -543,7 +552,8 @@ The chart has three interaction states per instance. Only one can be active.
   frames. The preview updates as new days come into view. Scrolling stops when
   the pointer leaves the edge zone, on release, and on cancellation. At the
   container's scroll limit it stops; it never scrolls the page or an
-  ancestor, and never hands off to page scrolling.
+  ancestor, and never hands off to page scrolling. The edges are measured from
+  where the treegrid is on screen now, not at activation.
 - **Release.** If the preview dates differ from the authoritative dates, the
   chart removes the preview and emits one request. The bar then shows the
   authoritative dates until the application supplies new ones; the chart does
@@ -891,9 +901,9 @@ selected state, dependencies, and any error.
   background.
 - **Gesture cost.** A preview frame updates one bar, its row's Dates text, and
   its own connectors. Pointer moves are coalesced per animation frame.
-- **Measurement.** Day width is read once at gesture activation and the scroll
-  offset per frame while auto-scrolling. There are no resize or scroll
-  listeners outside a gesture.
+- **Measurement.** Day width is read once at gesture activation, and the
+  treegrid's scroll offset and position on screen once per frame during a
+  gesture. There are no resize or scroll listeners outside a gesture.
 - **Verification.** A Vitest benchmark covers the layout model at the
   representative scale, and a browser test asserts that a drag on the fixture
   emits one request and keeps the page scroll unchanged.
@@ -1126,6 +1136,10 @@ Browser tests press every documented key and assert real focus with
   moves; hold on each edge resizes that edge; a second touch cancels.
 - Edge auto-scroll: chart scroll and preview advance while page scroll stays
   fixed; scrolling stops on edge exit, release, and `Escape`.
+- A page wider than the viewport, scrolled sideways during a move and during a
+  resize, and the same in a scrolling ancestor and in RTL: with the pointer
+  still, the bar or edge stays under it within half a day, and release
+  requests the dates shown.
 - External date change, title change, reorder, and removal during a gesture,
   each followed by release, asserting the request count, visible dates,
   announcement, and focus.

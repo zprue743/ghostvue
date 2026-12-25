@@ -58,6 +58,11 @@ unresolvedQuestions: []
 > caption. One prop, two types and one message member are added. See the
 > [Reference lines amendment](#line-chart-reference-lines-amendment).
 
+> **Amendment (proposed 2026-12-25, not implemented):** axis areas and
+> label positions follow the label font size, and the geometry variables also
+> take `rem`. See [Text size](#line-chart-text-size). Until it ships, those
+> lengths are fixed pixels, so axis labels overlap at 200% text size.
+
 ## Purpose and user problems
 
 A team lead looks at weekly issue closures for several teams and asks three
@@ -769,7 +774,10 @@ have no listeners.
   are integers. X ticks label every _k_-th point so labels are at least the
   minimum spacing apart, always including the first point.
 - **Geometry variables**, read once per measurement from the root's computed
-  style (defaults used during server rendering):
+  style (defaults used during server rendering). A value is in `px` (or a plain
+  number) or `rem`. A variable that is set is used as written, without the
+  [text size](#line-chart-text-size) factor, so set it in `rem` to make it
+  follow the browser's text size:
   `--ghost-line-chart-y-axis-width` (40px),
   `--ghost-line-chart-x-axis-height` (28px),
   `--ghost-line-chart-direct-label-width` (96px),
@@ -786,11 +794,26 @@ have no listeners.
   band: the 40px default fits the two-series reference fixture on one line
   at 375 pixels, and themes or consumers raise
   `--ghost-line-chart-readout-band-height` (per layout if needed) for more
-  series. The readout sets
+  series. Larger text also wraps the readout onto more lines, which the text
+  size factor does not count, so the examples set the band in `rem` for narrow
+  containers. The readout sets
   `--ghost-line-chart-readout-x` (the guide line's position as a percentage
   of the plot width) and `data-side="start|end"`, so a wide theme can align
   it with the guide line within the band, and a narrow theme can stretch it
   across the band.
+
+### Text size {#line-chart-text-size}
+
+Every length the chart reserves for label text is set for 12-pixel labels: the
+defaults of the geometry variables, the room for axis titles, the label offsets,
+the label line height and the distance between y ticks. At each measurement the chart reads the computed font size
+of its first tick label and multiplies those lengths by that size over 12,
+never by less than 1. So labels do not run into each other or into the axis
+titles when the browser's text size, or the application's CSS, enlarges
+them, and a chart with labels of 12 pixels or less keeps its layout. Give
+axis titles, direct labels and reference labels the tick labels' size,
+because one factor covers them all. A text size change that does not resize
+the plot applies at the next measurement. Server markup uses a factor of 1.
 
 ## Layout sketches {#line-chart-layouts}
 
@@ -964,7 +987,9 @@ fixture) and the bundle budget. The bundle budget is the `pnpm size` entry
 10%, rounded up to the next 100 bytes). The prototype's 2,615 bytes are not
 representative of the full component, so 10,000 bytes is a review threshold,
 not a measured budget: an implementation whose entry exceeds it needs a
-maintainer-approved amendment to this section.
+maintainer-approved amendment to this section. The entry is 12,400 bytes
+today. The [text size](#line-chart-text-size) rule may raise it to at most
+12,800 bytes (a prototype measured 12.57 kB).
 
 ## Composition
 
@@ -1227,6 +1252,13 @@ state.
   change closes the results.
 - Narrow (375) and wide (960) layouts: `data-layout`, legend, ticks, readout
   placement, no horizontal page scroll.
+- Every example with the root font size doubled, at 375 and 960 pixels: no two
+  axis labels overlap, none overlaps an axis title or leaves the plot, and the
+  readout stays inside its band. Boxes are compared with a tolerance of a
+  quarter of the label size, which is line-box padding, not glyphs. At the
+  default size the visual baselines do not change.
+- Unit: a variable in `px`, as a plain number and in `rem`; a set variable is
+  not multiplied; labels under 12 pixels keep the default layout.
 - Axe on the reference dashboard with the table closed and open, in light
   and dark.
 - Grid and cell roles and names in Chromium, Firefox and WebKit through
@@ -1678,7 +1710,8 @@ ${valueText}` joined with `, ` and a final `.` for more than one. The text
 - **Label.** One `<text data-part="reference-label">` per drawn entry, with
   `fill="currentColor"`, inside the plotting region at its start side (the
   left in LTR, the right in RTL, with `text-anchor` to match), 4 pixels from
-  the region edge. A label takes a box one label line height (16 pixels) tall,
+  the region edge. A label takes a box one label line height (16 pixels, times
+  the [text size](#line-chart-text-size) factor) tall,
   with its text centered in the box (`dominant-baseline="middle"`, as direct
   labels are). Labels are placed in the vertical order of their lines, top
   first; lines at the same position keep array order. A label sits above its
