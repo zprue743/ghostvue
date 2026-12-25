@@ -142,11 +142,9 @@ playgroundTest.describe('GhostCalendar keyboard', () => {
       const region = page.getByRole('region', { name: 'Monday-first locale' })
       const day = (iso: string) =>
         region.locator(`[data-ghost-calendar-date="${iso}"]`)
-      const week = region
-        .getByRole('row')
-        .filter({
-          has: page.locator('[data-ghost-calendar-date="2025-03-12"]'),
-        })
+      const week = region.getByRole('row').filter({
+        has: page.locator('[data-ghost-calendar-date="2025-03-12"]'),
+      })
 
       await expect(region.getByRole('columnheader').first()).toHaveText('Mon')
       await day('2025-03-12').focus()
