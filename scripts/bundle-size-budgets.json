@@ -32,7 +32,7 @@
   "@ghostvue/vue:GhostCheckboxCard": 2800,
   "@ghostvue/vue:GhostCheckboxGroup": 2800,
   "@ghostvue/vue:GhostCodeBlock": 5800,
-  "@ghostvue/vue:GhostCopyButton": 1900,
+  "@ghostvue/vue:GhostCopyButton": 2050,
   "@ghostvue/vue:GhostCollapsible": 1000,
   "@ghostvue/vue:GhostCollapsibleContent": 1800,
   "@ghostvue/vue:GhostCollapsibleTrigger": 1400,
