@@ -379,10 +379,9 @@ None. All design and behavioral contracts required by `GHO-105` are resolved abo
 
 ## Typed models, checkbox rows and moved items amendment {#tree-0-9-0-amendment}
 
-> [!IMPORTANT]
-> **Proposed 2026-12-25, not approved and not implemented.** Everything above
-> this section describes what ships today. No code for this section lands before
-> a maintainer approves it.
+> [!IMPORTANT] **Proposed 2026-12-25, not approved and not implemented.**
+> Everything above this section describes what ships today. No code for this
+> section lands before a maintainer approves it.
 
 ### What is proposed
 
@@ -407,8 +406,8 @@ lose DOM focus. Checked in Chromium with three root rows:
 - Moving a focused row into a later branch sends focus to a neighbor. Moving it
   into an earlier branch puts focus on `body`.
 
-**Proposed.** An item whose `value` is present before and after one Vue update is
-the same item, wherever it is rendered.
+**Proposed.** An item whose `value` is present before and after one Vue update
+is the same item, wherever it is rendered.
 
 - It stays `focusedValue`. If it held DOM focus before the update, it holds it
   after, without scrolling. If focus was elsewhere, or the application focused
@@ -421,8 +420,8 @@ the same item, wherever it is rendered.
 
 ### Model types {#tree-model-types}
 
-`update:modelValue` is typed `string | string[] | undefined` in every mode today,
-so `v-model` on a `ref<string[]>` fails under strict templates. As for
+`update:modelValue` is typed `string | string[] | undefined` in every mode
+today, so `v-model` on a `ref<string[]>` fails under strict templates. As for
 [`GhostSlider`](/specs/slider#narrowed-model-typing-amendment), the emitted type
 follows the props:
 
@@ -446,14 +445,14 @@ export type GhostTreeModelValue<
 | A mode or `allowDeselect` that is only known at runtime | The union of the possible types |
 
 This is sound: single mode writes `undefined` only when `allowDeselect` is on,
-and multiple mode always writes a new array. `modelValue` and `defaultValue` keep
-accepting `GhostTreeValue`, so a wide ref still compiles. `useGhostTree` keeps
-its wide types.
+and multiple mode always writes a new array. `modelValue` and `defaultValue`
+keep accepting `GhostTreeValue`, so a wide ref still compiles. `useGhostTree`
+keeps its wide types.
 
 `selectionMode` stays the only name for the mode. `multiple` and `type` are not
 added as aliases: by the
-[proposed shared conventions](../standards/public-api.md#convention-selection), a
-collection uses `selectionMode`.
+[proposed shared conventions](../standards/public-api.md#convention-selection),
+a collection uses `selectionMode`.
 
 ### Checkbox rows {#tree-checkbox-rows}
 
@@ -465,21 +464,25 @@ of its children are chosen.
 | `GhostTree`     | `checkable`     | `boolean` | `false` | Items are checkboxes. Needs `selectionMode="multiple"`; in single mode it has no effect and warns in development.   |
 | `GhostTreeItem` | `indeterminate` | `boolean` | `false` | The item is partly checked. Only has an effect in a `checkable` tree, and there it wins over the model for display. |
 
-- **Semantics.** Items have `aria-checked` with `true`, `false` or `mixed`, and
-  no `aria-selected`. The root has no `aria-multiselectable`.
+- **Semantics.** Items have `aria-checked` with `true`, `false` or `mixed` in
+  place of `aria-selected`. The root keeps `aria-multiselectable="true"`, as the
+  ARIA tree pattern asks for either attribute.
 - **Model.** `modelValue` holds the values of the checked items. The tree still
-  changes one value per activation and knows no cascade. A partly checked item
-  is usually not in the model, so activating it asks to check it.
+  changes one value per activation and knows no cascade. The application keeps a
+  partly checked item out of the model, so activating it asks to check it.
 - **The application owns the cascade.** It binds `:model-value` and handles
   `select`, whose payload `{ value, selected }` already says what the person
-  asked for. The tree cannot do it: children that are collapsed or not loaded may
-  not be mounted, so the tree does not know them.
+  asked for. The tree cannot do it: children that are collapsed or not loaded
+  may not be mounted, so the tree does not know them.
 - **Keys and focus** do not change. `Space` and `Enter` check, arrow keys only
   move.
-- **Styling.** `data-state` is `checked` or `indeterminate`. The item and trigger
-  slots gain `indeterminate: boolean`. The themed trigger draws the box as
-  decoration, not as a second control. Its colors, forced-colors mode and
-  touch size match `GhostCheckbox`.
+- **Styling.** `data-state` on the item can also be `indeterminate`. On a
+  branch's trigger it stays `open` or `closed`, so the trigger gets
+  `data-checked` with `true`, `false` or `mixed` for the box. The item and
+  trigger slots gain `indeterminate: boolean`. For a partly checked item
+  `selected` is `false` and `data-selected` is absent, whatever the model holds.
+  The themed trigger draws the box as decoration, not as a second control. Its
+  colors, forced-colors mode and touch size match `GhostCheckbox`.
 
 ```vue
 <GhostTree
@@ -505,21 +508,26 @@ a checked parent start checked.
 Each becomes a runnable example with a browser test. None adds an export.
 
 - **`tree/lazy-children`.** A branch renders its `GhostTreeGroup` before its
-  children exist, so it can be opened. `toggle` starts the request and the item
-  gets `aria-busy="true"`. New children do not move focus. A failure is named in
-  the branch's own label and in one status region outside the tree. Closing and
-  opening the branch retries. A "Retry" row inside the tree is not used, because
-  activating a row also selects it. A late response writes to its own branch and
-  does not open it.
+  children exist, so it can be opened. The application loads for every value in
+  `expanded` whose children are missing and have not just failed, on mount and
+  on each change, because a branch that starts open fires no `toggle`. Meanwhile
+  the item has `aria-busy="true"`. New children do not move focus. A failure is
+  named in the branch's own label and in one status region outside the tree.
+  Closing the branch forgets the failure, so opening it again retries. A "Retry"
+  row inside the tree is not used, because activating a row also selects it. A
+  late response writes to its own branch and does not open it.
 - **`tree/filter`.** The application renders only matching items and their
-  ancestors, and passes `expanded` with those ancestors while there is a query.
-  Without a query it passes the earlier list again. Arrow keys then reach only
-  what is shown, and the number of matches is announced outside the tree.
+  ancestors. While there is a query it binds `expanded` to a second list, which
+  starts with those ancestors and takes the `update:expanded` events. Without a
+  query it binds the first list again, which the query never changed. Arrow keys
+  then reach only what is shown, and the number of matches is announced outside
+  the tree.
 - **`tree/move`.** The tree ignores `Alt` chords, so the application binds
-  `Alt+ArrowUp` and `Alt+ArrowDown` on the tree, changes its own data and
-  announces the new position. A "Move to" menu offers the same without a
-  shortcut and is the way to change the parent. If the application refuses the
-  move, nothing changes.
+  `Alt+ArrowUp` and `Alt+ArrowDown` on the tree and reads the row from the
+  `data-ghost-tree-value` of the closest `treeitem` to the event's target. It
+  changes its own data and announces the new position. A "Move to" menu offers
+  the same without a shortcut and is the way to change the parent. If the
+  application refuses the move, nothing changes.
 - **Deferred children.** `v-if` on the content of a `GhostTreeGroup`, keyed on
   its open state, keeps the items of closed branches out of the DOM. A selected
   item in there stays in the model. Closing is then not animated.
@@ -541,28 +549,29 @@ Each becomes a runnable example with a browser test. None adds an export.
 
 ### Evidence {#tree-0-9-0-evidence}
 
-| Invariant                                                        | Violating example                                                | Evidence                                                                       |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| A moved item that had focus has it afterwards                    | A, B, C becomes B, C, A and focus is on `body`                   | Browser, three engines: each row of three orders, and both reparent directions |
-| A move never takes focus                                         | A background refresh pulls focus from a text field into the tree | Browser: focus outside, and focus moved in the same update                     |
-| A move into a collapsed branch leaves one reachable Tab stop     | The stop is on a hidden row                                      | Vue and browser                                                                |
-| A move emits nothing                                             | `update:modelValue` or `update:expanded` fires                   | Vue                                                                            |
-| The emitted type matches the mode                                | `ref<string>` compiles with `selection-mode="multiple"`          | Strict-template fixture for both packages, with an expected error per row      |
-| A wide ref still compiles                                        | `ref<GhostTreeValue>` is rejected                                | Same fixture                                                                   |
-| A tree without `checkable` renders as today                      | `aria-checked` appears, or `aria-selected` is missing            | Existing tests, unchanged                                                      |
-| An item never has `aria-checked` and `aria-selected`             | A screen reader says "not selected, partly checked"              | Vue, axe, and a manual check with NVDA and VoiceOver                           |
-| Checking the last sibling turns the parent from mixed to checked | The parent stays mixed, or a disabled child changes              | Browser, on the example, with keyboard and pointer                             |
-| A refused check leaves the row as it was                         | The box shows checked while the model does not                   | Vue, controlled parent that ignores `select`                                   |
-| Late children keep focus and their branch                        | Opening B while A loads puts A's children under B                | Browser, on the example: out-of-order and failed responses                     |
-| A filter reaches only what is shown and then restores the tree   | `ArrowDown` lands on a hidden row, or every branch stays open    | Browser, on the example                                                        |
+| Invariant                                                        | Violating example                                                                 | Evidence                                                                                  |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A moved item that had focus has it afterwards                    | A, B, C becomes B, C, A and focus is on `body`                                    | Browser, three engines: each row of three orders, and both reparent directions            |
+| A move never takes focus                                         | A background refresh pulls focus from a text field into the tree                  | Browser: focus outside, and focus moved in the same update                                |
+| A move into a collapsed branch leaves one reachable Tab stop     | The stop is on a hidden row                                                       | Vue and browser                                                                           |
+| A move emits nothing                                             | `update:modelValue` or `update:expanded` fires                                    | Vue                                                                                       |
+| The emitted type matches the mode                                | `ref<string>` compiles with `selection-mode="multiple"`                           | Strict-template fixture for both packages, with an expected error per row                 |
+| A wide ref still compiles                                        | `ref<GhostTreeValue>` is rejected                                                 | Same fixture                                                                              |
+| A tree without `checkable` renders as today                      | `aria-checked` appears, or `aria-selected` is missing                             | Existing tests, unchanged                                                                 |
+| An item never has `aria-checked` and `aria-selected`             | A screen reader says "not selected, partly checked"                               | Vue, axe, and a manual check with NVDA and VoiceOver                                      |
+| Checking the last sibling turns the parent from mixed to checked | The parent stays mixed, or a disabled child changes                               | Browser, on the example, with keyboard and pointer                                        |
+| A refused check leaves the row as it was                         | The box shows checked while the model does not                                    | Vue, controlled parent that ignores `select`                                              |
+| Late children keep focus and their branch                        | Opening B while A loads puts A's children under B                                 | Browser, on the example: out-of-order and failed responses, and a branch that starts open |
+| A filter reaches only what is shown and then restores the tree   | `ArrowDown` lands on a hidden row, or a branch opened during the query stays open | Browser, on the example                                                                   |
 
 ### Compatibility and release
 
 - Minor for both packages. `checkable`, `indeterminate` and
   `GhostTreeModelValue` are additive.
 - A generic component is typed as a function, so
-  `InstanceType<typeof GhostTree>` stops resolving for the headless export, as it
-  did for `GhostSlider`. `GhostTreeExposed` replaces it. The Changeset says so.
+  `InstanceType<typeof GhostTree>` stops resolving for the headless export, as
+  it did for `GhostSlider`. `GhostTreeExposed` replaces it. The Changeset says
+  so.
 - Keeping focus on a moved item changes behavior that no contract promised.
 - `GhostTree`, `GhostTreeItem` and the `@ghostvue/vue` total are close to their
   size budgets, so the build measures them and raises only what it needs.
