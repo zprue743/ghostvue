@@ -2309,6 +2309,29 @@ describe('GhostScheduler', () => {
       expect(document.activeElement).toBe(row('lunch'))
     })
 
+    it('keeps focus on the event in the agenda when its focused button goes away', async () => {
+      const harness = mountScheduler({
+        view: 'agenda',
+        attrs: { 'aria-labelledby': undefined, 'aria-label': 'Agenda' },
+      })
+      const events = dayFixture().map((event) => shallowReactive({ ...event }))
+      harness.events.value = events
+      await settle()
+      const rescheduleButton = (id: string) =>
+        q('[data-part="reschedule-button"]', must(item(id)))
+      // Made read-only in place: no time changed, only the button is removed.
+      must(rescheduleButton('standup')).focus()
+      must(events.find((event) => event.id === 'standup')).editable = false
+      await settle()
+      expect(rescheduleButton('standup')).toBeNull()
+      expect(document.activeElement).toBe(item('standup'))
+      // The whole scheduler made read-only.
+      must(rescheduleButton('review')).focus()
+      harness.bound.value = false
+      await settle()
+      expect(document.activeElement).toBe(item('review'))
+    })
+
     it('does not move focus when focus is outside the scheduler', async () => {
       const harness = mountScheduler()
       const outside = document.createElement('button')

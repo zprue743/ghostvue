@@ -5,6 +5,7 @@ import {
   h,
   nextTick,
   reactive,
+  shallowReactive,
   shallowRef,
   type ShallowRef,
 } from 'vue'
@@ -1328,6 +1329,58 @@ describe('GhostBoard focus continuity', () => {
     )
     await settle()
     expect(document.activeElement?.getAttribute('data-column-id')).toBe('doing')
+  })
+
+  it('moves focus to the card when its focused button goes away without a reorder', async () => {
+    const attrs = shallowReactive<Record<string, unknown>>({})
+    const harness = mountBoard({ attrs })
+    const cards = fixture().map((card) => reactive({ ...card }))
+    harness.cards.value = cards
+    await settle()
+    // Made read-only in place: no card moved, only its button is removed.
+    moveButton('docs')?.focus()
+    const docs = cards.find((card) => card.id === 'docs')
+    if (docs) docs.movable = false
+    await settle()
+    expect(moveButton('docs')).toBeNull()
+    expect(document.activeElement).toBe(cardEl('docs'))
+    // The whole board made read-only.
+    moveButton('login')?.focus()
+    attrs['requestMove'] = undefined
+    await settle()
+    expect(moveButton('login')).toBeNull()
+    expect(document.activeElement).toBe(cardEl('login'))
+  })
+
+  it('reveals the focused card only when it moved or lost focus', async () => {
+    const reveal = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: reveal,
+    })
+    try {
+      const harness = mountBoard()
+      moveButton('docs')?.focus()
+      // A refresh with the same order, and a change in another column.
+      harness.cards.value = harness.cards.value.map((card) => ({ ...card }))
+      await settle()
+      harness.cards.value = harness.cards.value.filter(
+        (card) => card.id !== 'crash',
+      )
+      await settle()
+      expect(document.activeElement).toBe(moveButton('docs'))
+      expect(reveal).not.toHaveBeenCalled()
+      // The card above it left, so the focused card moved up.
+      harness.cards.value = harness.cards.value.filter(
+        (card) => card.id !== 'login',
+      )
+      await settle()
+      expect(document.activeElement).toBe(moveButton('docs'))
+      expect(reveal).toHaveBeenCalledOnce()
+    } finally {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+    }
   })
 })
 

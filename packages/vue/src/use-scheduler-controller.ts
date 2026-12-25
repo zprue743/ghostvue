@@ -1850,6 +1850,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   let captured: CapturedFocus | null = null
 
+  /*
+   * Which events show a Reschedule button. `layoutSchedule` does not read
+   * `editable`, so a focused button that goes away without a time change
+   * (`editable` set in place, or `requestReschedule` unbound) is tracked here.
+   */
+  const rescheduleButtons = computed(() =>
+    layout.value.entries.map((entry) => isEditable(entry.event)).join(),
+  )
+
   function captureFocus(): CapturedFocus | null {
     const root = options.root.value
     const active = activeDocument()?.activeElement
@@ -1895,7 +1904,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   }
 
   watch(
-    [layout, () => options.view()],
+    [layout, () => options.view(), rescheduleButtons],
     () => {
       captured = captureFocus()
     },
@@ -1903,7 +1912,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   )
 
   watch(
-    [layout, () => options.view()],
+    [layout, () => options.view(), rescheduleButtons],
     ([current, view], [previous, previousView]) => {
       const focus = captured
       captured = null
@@ -1958,8 +1967,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       }
       if (focus.kind !== 'event' || focus.id === undefined) return
       if (current.entryById.has(focus.id)) {
-        // Focus continuity by ID: a reorder or time change can recreate or
-        // detach the focused element.
+        // Focus continuity by ID: a reorder, time change or read-only event
+        // can recreate, detach or remove the focused element.
         if (focus.inContent && focus.element.isConnected) {
           if (activeDocument()?.activeElement !== focus.element) {
             focusAndReveal(focus.element)
