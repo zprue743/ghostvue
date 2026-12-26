@@ -315,7 +315,10 @@ async function show(focus: 'move' | 'keep', back = false): Promise<void> {
   page.value = { address, ...result }
   if (back) selected.value = kept
   await nextTick()
-  if (focus === 'keep' || request !== latest) return
+  if (request !== latest) return
+  // Someone may have selected issues in the old view while this one loaded.
+  if (!back) remember()
+  if (focus === 'keep') return
   if (focusIssue(address)) return
   if (isHidden.value) showAll.value?.focus()
   else heading.value?.focus({ preventScroll: true })
@@ -343,8 +346,12 @@ function open(to: Partial<Address>, focus: 'move' | 'keep'): void {
   void show(focus)
 }
 
-/** Opens an issue in another view. Back returns to it in this one. */
+/**
+ * Opens an issue in another view. Back returns to it in this one. Not while the
+ * next view loads: this one has then been left, so Back could not return to it.
+ */
 function openIssue(view: View, issue: Issue): void {
+  if (loading.value) return
   page.value = {
     ...page.value,
     address: { ...page.value.address, issue: issue.id },

@@ -271,6 +271,47 @@ test.describe('One issue in several views @component:GhostBoard @component:Ghost
     await expect(page).toHaveURL(/filter=mine$/)
   })
 
+  test('while the next view loads, the old one opens no issue and keeps a selection', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    await open(page, playgroundUrl, 'view=chart&filter=all')
+    await view(page, 'Board').focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.views__content')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    )
+    await bar(page, 'CSV export').focus()
+    await page.keyboard.press('Enter')
+    await page.clock.runFor(1000)
+    await expect(heading(page, 'Board')).toBeFocused()
+    await expect(page).toHaveURL(/\?view=board&filter=all$/)
+
+    await view(page, 'Schedule').focus()
+    await page.keyboard.press('Enter')
+    await card(page, 'i-5').getByRole('checkbox').focus()
+    await page.keyboard.press('Space')
+    await page.clock.runFor(1000)
+    await expect(heading(page, 'Schedule')).toBeFocused()
+    await expect(status(page)).toHaveText('7 issues, 1 selected')
+
+    await page.goBack()
+    await page.clock.runFor(1000)
+    await expect(heading(page, 'Board')).toBeFocused()
+    await page.goForward()
+    await page.clock.runFor(1000)
+    await expect(row(page, 'CSV export')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    await page.goBack()
+    await page.goBack()
+    await page.clock.runFor(1000)
+    await expect(heading(page, 'Chart')).toBeFocused()
+  })
+
   test('the example keeps a history of its own, and every view passes axe', async ({
     page,
     playgroundUrl,
