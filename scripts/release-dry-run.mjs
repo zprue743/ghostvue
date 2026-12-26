@@ -10,7 +10,7 @@
  * that request a real publication are refused. See
  * docs/contributing/releases.md for the release checklist.
  */
-import { appendFileSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,8 +23,8 @@ import {
 } from './lib/release-dry-run.js'
 import { publishableWorkspacePackages } from './workspace-packages.mjs'
 
-// Only the release train is dry-run. `@ghostvue/core` and `@ghostvue/shared`
-// are internal (`publishable: false`) and never released.
+// Only the release train is dry-run. `@ghostvue/shared` is internal
+// (`publishable: false`) and never released.
 const releasePackages = publishableWorkspacePackages
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -48,9 +48,19 @@ try {
     )
   } else {
     for (const { directory, name } of releasePackages) {
-      try {
-        readFileSync(join(root, 'packages', directory, 'dist', 'index.d.ts'))
-      } catch {
+      // `@ghostvue/core` has no root entry, so look for the types of every
+      // entry instead of `dist/index.d.ts`.
+      const folder = join(root, 'packages', directory)
+      const { exports } = JSON.parse(
+        readFileSync(join(folder, 'package.json'), 'utf8'),
+      )
+      const types = Object.values(exports)
+        .map((target) => target.types)
+        .filter((path) => path && !path.includes('*'))
+      if (
+        types.length === 0 ||
+        types.some((path) => !existsSync(join(folder, path)))
+      ) {
         throw new Error(`${name} is not built. Run \`pnpm build\` first.`)
       }
     }

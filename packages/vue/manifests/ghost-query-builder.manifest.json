@@ -194,7 +194,7 @@
         },
         {
           "name": "value",
-          "type": "{ readonly kind: 'stored'; readonly raw: unknown; } | GhostQueryDeepReadonly<GhostQueryDraftValueForField<Extract<Fields[number], { id: Fields[number]['id']; }>>> | undefined",
+          "type": "GhostQueryDeepReadonly<GhostQueryDraftValueReadFor<Fields, Fields[number]['id']>> | undefined",
           "description": "Current draft value, possibly incomplete, stored or absent."
         }
       ],
@@ -205,7 +205,7 @@
     {
       "name": "applied",
       "kind": "property",
-      "type": "{ readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' | 'or'; readonly not: boolean; readonly children: readonly (any | GhostQueryDeepReadonly<import('./ghost-query-builder').GhostQueryRuleForField<Fields[number]>>)[]; }; } | null",
+      "type": "{ readonly version: 1; readonly root: { readonly kind: 'group'; readonly id: string; readonly combinator: 'and' | 'or'; readonly not: boolean; readonly children: readonly (any | GhostQueryDeepReadonly<GhostQueryRuleForField<Fields[number]>>)[]; }; } | null",
       "description": "Last applied expression, or `null` before the first Apply."
     },
     {

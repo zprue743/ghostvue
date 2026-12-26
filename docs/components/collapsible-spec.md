@@ -59,8 +59,8 @@ unresolvedQuestions:
 > [Content variant amendment](#content-variant-amendment). The maintainer
 > @zprue743 approved it in PR review on 2026-12-03.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** focus that survives closing and an opt-in `lazy`
-> prop are specified in the [Panel content and focus amendment](#panel-content-amendment).
+> **Amendment (approved 2026-12-26):** focus that survives closing (implemented) and an opt-in `lazy`
+> prop (not implemented yet) are specified in the [Panel content and focus amendment](#panel-content-amendment).
 
 ## Purpose and user problems
 
@@ -252,6 +252,8 @@ Follows
 
 - Toggling does not move focus into content automatically (disclosure pattern).
 - Focus remains on the trigger unless the consumer moves it.
+- When the panel closes while focus is inside it, focus moves to the trigger
+  instead of being lost. See [the rules](#collapsible-close-focus).
 
 ### Assistive technology expectations
 
@@ -408,7 +410,7 @@ and has no effect; after the change it is a typed prop. Minor Changeset for
 ## Panel content and focus amendment {#panel-content-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. One fix and one opt-in prop, both on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. The fix is implemented, `lazy` is not yet. One fix and one opt-in prop, both on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part.
 
 ### Fix: closing keeps focus {#collapsible-close-focus}
 

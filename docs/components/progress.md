@@ -134,9 +134,9 @@ For the same effect without the theme, see
 
 Across the bundled themes, a value update takes 120 ms and an indeterminate
 sweep takes 700 ms. Under `prefers-reduced-motion: reduce`, the update takes
-80 ms and the sweep becomes an opacity pulse with the same 700 ms period as
-`GhostSpinner`. For `success` and `warning`, the pulse dips only to 80% opacity,
-so the fill keeps at least 3:1 against the track on every frame.
+80 ms and the sweep becomes a full bar with a pulsing band, with the same 700 ms
+period as `GhostSpinner`. The fill never fades, so it keeps at least 3:1 against
+the track on every frame in every tone.
 
 You can also import the stylesheet and wrap unstyled progress bars in
 `.ghost-theme` when you want a region of headless components to pick up the

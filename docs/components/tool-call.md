@@ -133,7 +133,8 @@ there on mount.
   named "Copy Input of delete_files", so several calls on a page can be told
   apart. Voice control still finds the visible word.
 - **Focus stays with the person.** A request never moves focus. When the buttons
-  go away while one has focus, focus moves to the details button of that call.
+  go away while one has focus, focus moves to the details button of that call. So
+  it does when your app closes the details with focus inside them.
 - **Stray presses do not decide.** The second click of a double click, a held
   `Enter`, and a press that began on another request do nothing.
 - **Status is text**, never only a color.

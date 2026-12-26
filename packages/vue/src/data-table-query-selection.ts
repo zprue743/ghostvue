@@ -1,6 +1,6 @@
+import { isActiveDataTableFilter } from '@ghostvue/core/table'
 import { toRaw } from 'vue'
 
-import { isActiveFilterValue } from './data-table-processing'
 import type {
   DataTableColumnFilter,
   DataTableRowId,
@@ -124,7 +124,7 @@ export function snapshotSelectionQuery(
   const entries: DataTableColumnFilter[] = []
   for (const entry of toRaw(columnFilters)) {
     const raw = toRaw(entry)
-    if (!isActiveFilterValue(raw.value)) continue
+    if (!isActiveDataTableFilter(raw.value)) continue
     try {
       const value = snapshotValue(raw.value, new Set())
       entries.push(Object.freeze({ id: raw.id, value }))
@@ -134,7 +134,7 @@ export function snapshotSelectionQuery(
     }
   }
   let global: unknown = null
-  if (isActiveFilterValue(globalFilter)) {
+  if (isActiveDataTableFilter(globalFilter)) {
     try {
       global = snapshotValue(globalFilter, new Set())
     } catch (error) {

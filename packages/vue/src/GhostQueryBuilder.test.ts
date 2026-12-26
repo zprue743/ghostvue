@@ -21,7 +21,7 @@ import type {
   GhostQueryField,
   GhostQueryValueSlotProps,
 } from './ghost-query-builder'
-import { defineQueryFields } from './query-builder-model'
+import { defineQueryFields } from '@ghostvue/core/query'
 
 /*
  * Vue behavior of GhostQueryBuilder (docs/components/query-builder-spec.md

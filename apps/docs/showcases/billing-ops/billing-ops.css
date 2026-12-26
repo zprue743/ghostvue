@@ -576,28 +576,6 @@
   gap: var(--ghost-space-gap-sm);
 }
 
-.billing-gallery__source {
-  margin-block-start: var(--ghost-space-inset-lg);
-  min-inline-size: 0;
-}
-
-.billing-gallery__source summary {
-  display: list-item;
-  cursor: pointer;
-  font-weight: 650;
-}
-
-/* The workspace already pads the page, so both source surfaces stay inside it. */
-.billing-gallery__source .vp-code-group .tabs,
-.billing-gallery__source .vp-code-group div[class*='language-'] {
-  margin-inline: 0;
-}
-
-.billing-gallery__source .vp-code-group input:focus-visible + label {
-  outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
-  outline-offset: calc(-1 * var(--ghost-focus-ring-width));
-}
-
 /*
  * Phone layout. Below the width the six columns need (about 39rem of
  * workspace, roughly a 690px viewport), the table would scroll sideways and

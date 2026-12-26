@@ -21,9 +21,10 @@ together. `devDependencies` are not published and stay exact.
 
 Integration contracts the consumer installs themselves are peers. A peer that
 only some consumers need is marked optional in `peerDependenciesMeta`, so npm
-and pnpm check its range without installing it. `@ghostvue/vue` declares
-`unplugin-vue-components` (`^32.0.0`, the supported resolver major) this way
-for `@ghostvue/vue/resolver`; the resolver still never imports the plugin.
+and pnpm check its range without installing it. `@ghostvue/vue` and
+`@ghostvue/themes` declare `unplugin-vue-components` (`^32.0.0`, the supported
+resolver major) this way for their `resolver` entries, which never import the
+plugin. `unplugin-auto-import` takes a plain import map, so it is no peer.
 
 `tests/integration/third-party-ranges.test.ts` enforces this for
 `@ghostvue/vue` and `@ghostvue/mcp`. `@ghostvue/nuxt` still pins `@nuxt/kit`
@@ -102,13 +103,13 @@ strict peer dependency checks merely to accept an invalid graph.
 Reviewed November 2026 for `@ghostvue/nuxt` and `GhostVueResolver()`. All are
 MIT-licensed and build-time only: none ships in a browser bundle.
 
-| Package                   | Version                  | Where                                                  | Why                                                                                                                                           |
-| ------------------------- | ------------------------ | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@nuxt/kit`               | 4.6.4                    | `@ghostvue/nuxt` dependency                            | Official module API (`defineNuxtModule`, `addComponent`, `addImports`). No local substitute: Nuxt module hooks are only reachable through it. |
-| `@nuxt/schema`            | 4.6.4                    | `@ghostvue/nuxt` dependency                            | Types for the published `NuxtModule` signature and the `ghostvue` config-key augmentation. `@nuxt/kit` only declares it as an optional peer.  |
-| `nuxt`                    | `^4.6.0` peer; 4.6.4 dev | `@ghostvue/nuxt` peer and dev, `apps/nuxt-fixture` dev | The consumer owns its Nuxt runtime. 4.6.4 is the tested version; the peer floor matches the module's `compatibility`.                         |
-| `vite`                    | 8.3.5                    | `@ghostvue/nuxt` dev, `apps/nuxt-fixture`              | Nuxt 4.6.4's `@nuxt/vite-server` peers on `vite ^8.3.5`; the root stays on 8.2.6 so this does not move the library build toolchain.           |
-| `unplugin-vue-components` | `^32.0.0` peer; 32.1.0   | `@ghostvue/vue` optional peer, root dev dependency     | Root dev copy proves `GhostVueResolver()` in the real plugin. The optional peer (#348) sets the supported major.                              |
+| Package                   | Version                  | Where                                                                     | Why                                                                                                                                           |
+| ------------------------- | ------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@nuxt/kit`               | 4.6.4                    | `@ghostvue/nuxt` dependency                                               | Official module API (`defineNuxtModule`, `addComponent`, `addImports`). No local substitute: Nuxt module hooks are only reachable through it. |
+| `@nuxt/schema`            | 4.6.4                    | `@ghostvue/nuxt` dependency                                               | Types for the published `NuxtModule` signature and the `ghostvue` config-key augmentation. `@nuxt/kit` only declares it as an optional peer.  |
+| `nuxt`                    | `^4.6.0` peer; 4.6.4 dev | `@ghostvue/nuxt` peer and dev, `apps/nuxt-fixture` dev                    | The consumer owns its Nuxt runtime. 4.6.4 is the tested version; the peer floor matches the module's `compatibility`.                         |
+| `vite`                    | 8.3.5                    | `@ghostvue/nuxt` dev, `apps/nuxt-fixture`                                 | Nuxt 4.6.4's `@nuxt/vite-server` peers on `vite ^8.3.5`; the root stays on 8.2.6 so this does not move the library build toolchain.           |
+| `unplugin-vue-components` | `^32.0.0` peer; 32.1.0   | `@ghostvue/vue` and `@ghostvue/themes` optional peer, root dev dependency | Root dev copy proves both resolvers in the real plugin. The optional peer (#348) sets the supported major.                                    |
 
 - `@ghostvue/vue` is a peer of `@ghostvue/nuxt` (one Vue runtime and one copy
   of the components, owned by the app). `@ghostvue/themes` is an optional peer

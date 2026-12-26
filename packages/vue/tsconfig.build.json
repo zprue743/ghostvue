@@ -4,7 +4,10 @@
     "composite": false,
     "tsBuildInfoFile": null,
     "rootDir": "src",
-    "declarationMap": false
+    "outDir": "dist",
+    "declarationMap": false,
+    // The build reads the engine as consumers do: its built declarations.
+    "paths": {}
   },
   "references": [],
   "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],

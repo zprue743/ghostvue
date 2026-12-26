@@ -4,6 +4,7 @@
 import { fileURLToPath } from 'node:url'
 
 import { syncRepositoryRegistries } from './lib/component-registries.js'
+import { syncThemeResolver } from './lib/theme-resolver.js'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
 const writeMode = process.argv.includes('--write')
@@ -15,10 +16,15 @@ if (writeMode && process.env.GHOSTVUE_REGISTRIES_READY === '1') {
   process.exit(0)
 }
 
-const result = await syncRepositoryRegistries({
-  repositoryRoot,
-  write: writeMode,
-})
+const results = [
+  await syncRepositoryRegistries({ repositoryRoot, write: writeMode }),
+  await syncThemeResolver({ repositoryRoot, write: writeMode }),
+]
+const result = {
+  violations: results.flatMap(({ violations }) => violations),
+  written: results.flatMap(({ written }) => written),
+  checked: results.flatMap(({ checked }) => checked),
+}
 
 if (result.violations.length > 0) {
   console.error(result.violations.join('\n'))

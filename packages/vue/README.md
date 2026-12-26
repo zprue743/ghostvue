@@ -108,7 +108,7 @@ stylesheet, and import the same component names from `@ghostvue/themes`. Its
 README shows the setup.
 
 `@ghostvue/vue/resolver` exports `GhostVueResolver()` for
-`unplugin-vue-components`, and `@ghostvue/vue/manifest.json` is a
+`unplugin-vue-components` and `ghostVueImports` for `unplugin-auto-import`, and `@ghostvue/vue/manifest.json` is a
 machine-readable collection of the component contracts.
 
 ## Documentation

@@ -44,15 +44,22 @@ describe('third-party runtime ranges (#348)', () => {
     },
   )
 
-  it('declares unplugin-vue-components as an optional peer of @ghostvue/vue', () => {
-    // The resolver matches the plugin's contract structurally and never
-    // imports it; the optional peer documents the supported major without
-    // installing the plugin for consumers who do not auto-import.
-    const vue = readManifest('vue')
-    expect(vue.dependencies).not.toHaveProperty('unplugin-vue-components')
-    expect(vue.peerDependencies?.['unplugin-vue-components']).toMatch(/^\^/)
-    expect(vue.peerDependenciesMeta?.['unplugin-vue-components']).toEqual({
-      optional: true,
-    })
-  })
+  it.each(['vue', 'themes'])(
+    'declares unplugin-vue-components as an optional peer of %s',
+    (directory) => {
+      // The resolver matches the plugin's contract structurally and never
+      // imports it; the optional peer documents the supported major without
+      // installing the plugin for consumers who do not auto-import.
+      const manifest = readManifest(directory)
+      expect(manifest.dependencies ?? {}).not.toHaveProperty(
+        'unplugin-vue-components',
+      )
+      expect(manifest.peerDependencies?.['unplugin-vue-components']).toBe(
+        '^32.0.0',
+      )
+      expect(
+        manifest.peerDependenciesMeta?.['unplugin-vue-components'],
+      ).toEqual({ optional: true })
+    },
+  )
 })

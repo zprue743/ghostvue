@@ -1,6 +1,6 @@
+import { layoutSchedule } from '../../packages/core/src/scheduler'
 import { bench, describe } from 'vitest'
 
-import { layoutSchedule } from '../../packages/vue/src/scheduler-model'
 import {
   performanceEvents,
   performanceRange,

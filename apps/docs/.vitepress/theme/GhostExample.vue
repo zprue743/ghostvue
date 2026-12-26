@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 
 import { exampleLoader } from '../../../../examples/load'
 import { ghostExampleById } from '../../../../examples/registry'
+import { exampleSetup } from '../../../../examples/setup'
 import { defineDemoPreview } from './demo-preview-async'
 import {
   type DemoPlaygroundOverrides,
@@ -10,6 +11,7 @@ import {
 } from './demo-playgrounds'
 import DemoPlaygroundPanel from './DemoPlaygroundPanel.vue'
 import DemoPreview from './DemoPreview.vue'
+import ExampleSetup from './ExampleSetup.vue'
 
 /*
  * Id adapter: markdown keeps writing `<GhostExample id="button/icon-only" />`.
@@ -36,6 +38,10 @@ const title = computed(() => meta.value?.title ?? props.id)
 /** File name for the source strip: `button/icon-only` → `icon-only.vue`. */
 const sourceLabel = computed(
   () => `${props.id.split('/').pop() ?? props.id}.vue`,
+)
+/** How to run the copied file; an unregistered example has no known layer. */
+const setup = computed(() =>
+  meta.value ? exampleSetup(props.id, meta.value.layer) : undefined,
 )
 const loader = exampleLoader(props.id)
 
@@ -82,8 +88,10 @@ const overrides = ref<DemoPlaygroundOverrides>({})
       frame puts the note above the source strip, so it never sits between
       Copy and the code it copies.
     -->
-    <template v-if="slots.default && playground" #source-note>
+    <template v-if="slots.default && (setup || playground)" #source-note>
+      <ExampleSetup v-if="setup" :title="title" :setup="setup" />
       <p
+        v-if="playground"
         class="ghost-example__source-note"
         data-testid="ghost-example-source-note"
       >
