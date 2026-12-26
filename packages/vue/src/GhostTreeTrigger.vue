@@ -139,7 +139,7 @@ const triggerAttrs = computed(() => {
     'data-part': 'trigger',
     'data-state': dataState,
     // For the box. A disclosure trigger, such as a chevron, has none.
-    'data-checked': props.action === 'toggle' ? undefined : item.checked.value,
+    'data-checked': action === 'toggle' ? undefined : item.checked.value,
     'data-selected': item.selected.value ? '' : undefined,
     'data-disabled': isDisabled.value ? '' : undefined,
     'aria-disabled': isDisabled.value ? 'true' : undefined,
