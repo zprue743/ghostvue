@@ -123,6 +123,7 @@
   "examples": [
     "code-block/highlighted",
     "code-block/line-numbers",
+    "code-block/files",
     "code-block/shell",
     "code-block/actions",
     "code-block/copy-invite-link"

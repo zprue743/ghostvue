@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/input.css": 1100,
-    "@ghostvue/themes:GhostInput": 2400,
+    "@ghostvue/themes:GhostInput": 2300,
     "@ghostvue/vue:GhostInput": 1700
   }
 }

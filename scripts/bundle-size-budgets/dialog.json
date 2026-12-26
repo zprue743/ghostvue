@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/dialog.css": 1100,
-    "@ghostvue/themes:GhostDialog": 1400,
+    "@ghostvue/themes:GhostDialog": 1300,
     "@ghostvue/vue:GhostDialog": 1300,
     "@ghostvue/vue:GhostDialogClose": 1300,
     "@ghostvue/vue:GhostDialogContent": 8600,

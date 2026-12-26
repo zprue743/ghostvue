@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/inline-alert.css": 1100,
-    "@ghostvue/themes:GhostInlineAlert": 1200,
+    "@ghostvue/themes:GhostInlineAlert": 1100,
     "@ghostvue/vue:GhostInlineAlert": 1000
   }
 }

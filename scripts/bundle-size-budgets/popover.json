@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/popover.css": 700,
-    "@ghostvue/themes:GhostPopover": 1100,
+    "@ghostvue/themes:GhostPopover": 1000,
     "@ghostvue/vue:GhostPopover": 1000,
     "@ghostvue/vue:GhostPopoverClose": 1200,
     "@ghostvue/vue:GhostPopoverContent": 13500,

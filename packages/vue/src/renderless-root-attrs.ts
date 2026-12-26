@@ -28,7 +28,11 @@ export function watchRenderlessRootAttrs(
   let warned = false
   const check = () => {
     if (warned) return
-    const names = Object.keys(attrs)
+    // While server rendering, Vue passes the `<style scoped>` ids for a
+    // component's root as attributes. Nobody wrote those.
+    const names = Object.keys(attrs).filter(
+      (name) => !name.startsWith('data-v-'),
+    )
     if (names.length === 0) return
     warned = true
     report(names.join(', '))

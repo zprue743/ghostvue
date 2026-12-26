@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/command-palette.css": 1500,
-    "@ghostvue/themes:GhostCommandPalette": 5400,
+    "@ghostvue/themes:GhostCommandPalette": 5200,
     "@ghostvue/vue:GhostCommandPalette": 5000,
     "@ghostvue/vue:GhostCommandPaletteContent": 8800,
     "@ghostvue/vue:GhostCommandPaletteEmpty": 800,

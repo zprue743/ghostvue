@@ -292,7 +292,9 @@ selected option keeps `checked` while highlighted, style the highlight from
 `data-highlighted`, which is present on the highlighted option whatever its
 `data-state`.
 
-Open content stays mounted while closed with `hidden` / `inert` (options register).
+Content stays mounted while closed with `hidden` / `inert` (options register).
+`hidden` waits for its own [exit motion](/specs/presence#menu-list-exits), and the
+list keeps the options it showed until then.
 Floating and dismiss layers attach while open.
 
 Highlight: `activeOptionValue` drives `aria-activedescendant` on the input,

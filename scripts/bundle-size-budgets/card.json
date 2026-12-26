@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/card.css": 400,
-    "@ghostvue/themes:GhostCard": 2100,
+    "@ghostvue/themes:GhostCard": 2000,
     "@ghostvue/vue:GhostCard": 2000
   }
 }

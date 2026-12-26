@@ -1472,6 +1472,27 @@ describe('useFocusScope', () => {
       opener.remove()
     })
 
+    it('drops focus from a closed scope that is still shown when nothing can take it', async () => {
+      const opener = document.createElement('button')
+      document.body.append(opener)
+      opener.focus()
+      const container = ref<HTMLElement | null>(null)
+      const active = ref(true)
+      mountScope(
+        () => {
+          useFocusScope(() => (active.value ? container.value : null))
+        },
+        () => h('div', { ref: container, tabindex: '-1' }, [h('button', 'In')]),
+      )
+      await nextTick()
+      expect(container.value?.contains(document.activeElement)).toBe(true)
+      opener.disabled = true
+      active.value = false
+      await nextTick()
+      expect(document.activeElement).toBe(document.body)
+      opener.remove()
+    })
+
     it('does not call returnFocus when restoreFocus is false', async () => {
       const container = ref<HTMLElement | null>(null)
       const active = ref(true)

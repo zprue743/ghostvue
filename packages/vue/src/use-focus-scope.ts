@@ -1,5 +1,6 @@
 import {
   getCurrentInstance,
+  hasInjectionContext,
   inject,
   onMounted,
   onUnmounted,
@@ -181,6 +182,24 @@ export function getActiveFocusTrap(
   return { root: top.element, loop: top.getLoop() }
 }
 
+/**
+ * The active (topmost) trapped scope, which blocks what is behind it. Compare
+ * `id` with {@link useFocusScopeAncestors}. Internal.
+ */
+export function getTopFocusTrap():
+  { readonly id: symbol; readonly element: HTMLElement } | undefined {
+  return getTopTrappedScope()
+}
+
+/**
+ * Ids of the focus scopes around the calling component, outermost first, also
+ * through a teleport. A scope of the component itself is not in the list.
+ * Internal.
+ */
+export function useFocusScopeAncestors(): readonly symbol[] {
+  return hasInjectionContext() ? inject(focusScopeAncestorsKey, []) : []
+}
+
 /** True when `target` can receive focus right now. Internal. */
 export function canTakeFocus(target: unknown): target is HTMLElement {
   return (
@@ -282,9 +301,12 @@ export function useFocusScope(
           // Neither could take focus, for example because the app disabled the
           // opener. A trap around this scope then keeps focus off the page.
           const active = document.activeElement
-          const outer = getTopTrappedScope()
-          if (outer && (active === document.body || element.contains(active))) {
-            recoverFocus(outer)
+          if (active === document.body || element.contains(active)) {
+            const outer = getTopTrappedScope()
+            // Without one, focus still leaves a surface that is only fading out,
+            // now and not when the browser notices that it is inert.
+            if (outer) recoverFocus(outer)
+            else (active as HTMLElement).blur()
           }
         })
       },
@@ -313,7 +335,8 @@ function focusInitial(root: HTMLElement): void {
   root.focus({ preventScroll: true })
 }
 
-function isElementInScope(root: HTMLElement, node: Node): boolean {
+/** `root.contains(node)`, also through open shadow roots. Internal. */
+export function isElementInScope(root: HTMLElement, node: Node): boolean {
   if (root.contains(node)) {
     return true
   }

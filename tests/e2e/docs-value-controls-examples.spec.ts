@@ -168,6 +168,7 @@ const guides: Guide[] = [
     order: [
       ['number-input/order-limits', 'themed'],
       [BOOKING_ID, 'themed'],
+      ['number-input/stock-order', 'themed'],
       ['number-input/themed', 'themed'],
       ['number-input/basic', 'headless'],
       ['number-input/bounds', 'headless'],

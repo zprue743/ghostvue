@@ -184,7 +184,7 @@ The `changes` job classifies pull request diffs via
   31-minute deadline for the nested verify; the stage log then shows which
   stage ran out of time. The nested `pnpm lint` runs typed ESLint rules over the
   whole copy, which needs more than Node's default heap limit of about 2 GB on
-  a 7 GB machine. The test raises the heap limit to 4 GB for the commands it
+  a 7 GB machine. The test raises the heap limit to 6 GB for the commands it
   runs in the copy only, unless `NODE_OPTIONS` already sets a higher limit.
   Without the variable, the test takes about 4 minutes.
 

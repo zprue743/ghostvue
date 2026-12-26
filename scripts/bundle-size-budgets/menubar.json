@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/menubar.css": 1300,
-    "@ghostvue/themes:GhostMenubar": 4000,
+    "@ghostvue/themes:GhostMenubar": 3700,
     "@ghostvue/vue:GhostMenubar": 3400,
     "@ghostvue/vue:GhostMenubarCheckboxItem": 1400,
     "@ghostvue/vue:GhostMenubarContent": 17000,

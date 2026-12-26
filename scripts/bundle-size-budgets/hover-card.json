@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/hover-card.css": 700,
-    "@ghostvue/themes:GhostHoverCard": 4900,
+    "@ghostvue/themes:GhostHoverCard": 2600,
     "@ghostvue/vue:GhostHoverCard": 2700,
     "@ghostvue/vue:GhostHoverCardContent": 13800,
     "@ghostvue/vue:GhostHoverCardTrigger": 1700

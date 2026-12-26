@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/avatar-group.css": 700,
+    "@ghostvue/themes:GhostAvatarGroup": 3000,
+    "@ghostvue/vue:GhostAvatarGroup": 2200
+  }
+}

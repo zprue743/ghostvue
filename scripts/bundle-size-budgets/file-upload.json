@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/file-upload.css": 1400,
-    "@ghostvue/themes:GhostFileUpload": 6000,
+    "@ghostvue/themes:GhostFileUpload": 5800,
     "@ghostvue/vue:GhostFileUpload": 5700,
     "@ghostvue/vue:GhostFileUploadDropzone": 700,
     "@ghostvue/vue:GhostFileUploadItem": 700,

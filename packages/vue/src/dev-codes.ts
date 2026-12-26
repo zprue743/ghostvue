@@ -81,7 +81,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'Toast duration ignored',
     message:
-      'duration is ignored on toast "{id}" because {reason} toasts persist until dismissed. Remove duration, or make the toast informational.',
+      'duration is ignored on toast "{id}" because error toasts persist until dismissed. Remove duration, or use another type.',
     relatedDocs: './components/toast.md',
   },
   GHOST008: {
@@ -771,12 +771,19 @@ export const ghostCodes = {
       '{component} renders no element, so the attributes passed to it ({attributes}) are dropped. Put class, style, and other attributes on {parts}, or on a wrapper element around {component}.',
     relatedDocs: './themes/default.md#scoped-styles-and-wrapper-roots',
   },
-  // Reserved range GHOST125–GHOST125: GhostField
-  GHOST125: {
+  // Reserved range GHOST125–GHOST127: GhostField
+  GHOST126: {
     level: 'warn',
-    title: 'GhostField has no label prop',
+    title: 'GhostField shows a part twice',
     message:
-      'GhostField received a label attribute, but label is not a GhostField prop, so it lands on the root element and does not name the control. Put the label text in a GhostFieldLabel inside the GhostField instead.',
+      'GhostField already renders a {part} because of its {prop} prop, so the {part} inside it repeats the text. Remove one of the two.',
+    relatedDocs: './components/field.md#label-the-control',
+  },
+  GHOST127: {
+    level: 'warn',
+    title: 'GhostField label names no control',
+    message:
+      'GhostField with label "{label}" contains no element with its control ID, so the label names nothing. Take control from the slot props and put v-bind="control" on the control.',
     relatedDocs: './components/field.md#label-the-control',
   },
   // Reserved range GHOST136–GHOST136: GhostDiff
@@ -870,6 +877,49 @@ export const ghostCodes = {
     relatedDocs: './components/data-grid.md#cell-controls',
   },
   // Reserved range GHOST170–GHOST179: Form and date components
+  GHOST170: {
+    level: 'warn',
+    title: 'GhostInputGroup without its control',
+    message:
+      'GhostInputGroup has no element with the control ID "{id}", so its text does not describe the input and pressing the group does not focus it. Add v-slot="control" to the group and v-bind="control" to the input inside it.',
+    relatedDocs: './components/input-group.md#basic-use',
+  },
+  GHOST171: {
+    level: 'warn',
+    title: 'GhostPinInput length out of range',
+    message:
+      'GhostPinInput got length {length} and uses {used}. Pass an integer from 1 to 12. Use GhostInput for a longer code.',
+    relatedDocs: './components/pin-input.md#api',
+  },
+  GHOST172: {
+    level: 'warn',
+    title: 'GhostFieldset without a name',
+    message:
+      'GhostFieldset "{id}" has no legend, so screen readers do not say what its fields belong to. Fill the legend slot, or pass aria-label or aria-labelledby.',
+    relatedDocs: './components/fieldset.md#name-the-group',
+  },
+  // Reserved range GHOST180–GHOST189: AI chat components
+  GHOST180: {
+    level: 'warn',
+    title: 'GhostCitation address is not linked',
+    message:
+      'GhostCitation {index} has an href that is not a web address, so it renders as text: {href} Pass an http: or https: address, a relative address, or a fragment such as #source-1.',
+    relatedDocs: './components/citation.md#addresses',
+  },
+  GHOST181: {
+    level: 'warn',
+    title: 'GhostToolCall value cannot be shown',
+    message:
+      'GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.',
+    relatedDocs: './components/tool-call.md#input-and-result',
+  },
+  GHOST182: {
+    level: 'warn',
+    title: 'GhostPromptComposerInput without an accessible name',
+    message:
+      'GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.',
+    relatedDocs: './components/prompt-composer.md#name-the-input',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',
@@ -877,6 +927,91 @@ export const ghostCodes = {
     message:
       'GhostTagGroup has no accessible name, so screen readers announce an unnamed list. Pass aria-label, or aria-labelledby with the id of a visible heading or label.',
     relatedDocs: './components/tag.md#keyboard-and-screen-readers',
+  },
+  GHOST191: {
+    level: 'warn',
+    title: 'GhostColorSwatch color was not applied',
+    message:
+      'GhostColorSwatch did not apply the color {color}. It accepts one CSS color or var(--name): ASCII letters, digits, spaces and # % . , / ( ) + - * _, with balanced parentheses and without url(), image() or image-set(). Check that the value is not empty and holds only the color.',
+    relatedDocs: './components/color-swatch.md#accepted-colors',
+  },
+  GHOST192: {
+    level: 'warn',
+    title: 'GhostRating max is not usable',
+    message:
+      'GhostRating received max="{max}" and uses 5. Pass a whole number from 1 to 10.',
+    relatedDocs: './components/rating.md#number-of-steps',
+  },
+  GHOST193: {
+    level: 'warn',
+    title: 'GhostRating value has no step',
+    message:
+      'GhostRating shows no score for the value {value}, because a person can only choose whole steps from 1 to {max}. To show an average such as 3.5, set readonly, and use a second GhostRating to collect a new score. Pass null when there is no score yet.',
+    relatedDocs: './components/rating.md#show-an-average',
+  },
+  GHOST194: {
+    level: 'warn',
+    title: 'Repeated GhostTransfer item value',
+    message:
+      'GhostTransfer received more than one item with the value "{value}" and shows only the first. Give every item its own value.',
+    relatedDocs: './components/transfer.md#items',
+  },
+  // Reserved range GHOST210–GHOST229: Layout and feedback components
+  GHOST210: {
+    level: 'warn',
+    title: 'GhostMeter without an accessible name',
+    message:
+      'GhostMeter has no accessible name, so a value such as "94%" is announced without what it measures. Pass aria-labelledby with the id of visible text, or aria-label.',
+    relatedDocs: './components/meter.md#name',
+  },
+  GHOST211: {
+    level: 'warn',
+    title: 'GhostMeter numbers cannot be used',
+    message:
+      'GhostMeter cannot use its input: {problems}. Without a usable value, min and max it renders an empty track that assistive technology skips; a threshold is ignored. When a measurement can be missing, render your own text instead of the meter.',
+    relatedDocs: './components/meter.md#missing-values',
+  },
+  GHOST212: {
+    level: 'warn',
+    title: 'GhostAvatarGroup without an accessible name',
+    message:
+      'GhostAvatarGroup has no accessible name, so its list of people is announced without what they belong to. Pass aria-labelledby with the id of a visible heading, or aria-label.',
+    relatedDocs: './components/avatar-group.md#accessibility',
+  },
+  GHOST213: {
+    level: 'warn',
+    title: 'GhostAvatarGroup max cannot be used',
+    message:
+      'GhostAvatarGroup max is {max}, which is not a count, so every avatar is shown. Pass 0 or a positive number, or omit max to show everyone.',
+    relatedDocs: './components/avatar-group.md#project-members',
+  },
+  GHOST214: {
+    level: 'warn',
+    title: 'Duplicate GhostAvatarGroup item id',
+    message:
+      'GhostAvatarGroup has more than one item with the id "{id}". Give every person a unique, stable id; with duplicates, an avatar can show the wrong person after the list changes.',
+    relatedDocs: './components/avatar-group.md#project-members',
+  },
+  GHOST215: {
+    level: 'warn',
+    title: 'GhostAlertDialog action failed',
+    message:
+      'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
+    relatedDocs: './components/alert-dialog.md#failure',
+  },
+  // Reserved range GHOST230–GHOST231: useGhostHotkeys
+  GHOST230: {
+    level: 'warn',
+    title: 'Hotkey that can never answer',
+    message: 'useGhostHotkeys cannot read the keys {keys}. {hint}',
+    relatedDocs: './hotkeys.md#keys',
+  },
+  GHOST231: {
+    level: 'warn',
+    title: 'Two hotkeys with the same claim to a key press',
+    message:
+      'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
+    relatedDocs: './hotkeys.md#one-handler',
   },
 } as const satisfies Record<string, GhostCodeEntry>
 
@@ -929,8 +1064,8 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST124',
     last: 'GHOST124',
   },
-  // A label attribute passed to GhostField (docs/components/field.md#label-the-control).
-  { component: 'GhostField', first: 'GHOST125', last: 'GHOST125' },
+  // The short form of GhostField (docs/components/field.md#label-the-control).
+  { component: 'GhostField', first: 'GHOST125', last: 'GHOST127' },
   // GhostDiff (docs/components/diff-spec.md).
   { component: 'GhostDiff', first: 'GHOST136', last: 'GHOST136' },
   // An unusable breakpoint (docs/components/navigation-shell-spec.md). The gap
@@ -958,6 +1093,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST170',
     last: 'GHOST179',
   },
+  // GhostReasoning, GhostCitation, GhostToolCall and GhostPromptComposer
+  // (their specs in docs/components/).
+  { component: 'AI chat components', first: 'GHOST180', last: 'GHOST189' },
   // GhostTag, GhostColorSwatch, GhostRating, GhostEditable, GhostTransfer,
   // GhostMention, GhostColorPicker and GhostTreeSelect (their specs in
   // docs/components/). The gap leaves room for components developed at the same time.
@@ -966,6 +1104,16 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST190',
     last: 'GHOST209',
   },
+  // Application shortcuts (docs/plans/hotkeys.md).
+  { component: 'useGhostHotkeys', first: 'GHOST230', last: 'GHOST231' },
+  // GhostMeter, GhostAvatarGroup, GhostAlertDialog, GhostFloatingActionBar,
+  // GhostSplitter, GhostCarousel, GhostNavigationMenu and GhostTour (their
+  // specs in docs/components/).
+  {
+    component: 'Layout and feedback components',
+    first: 'GHOST210',
+    last: 'GHOST229',
+  },
 ]
 
 /**
@@ -973,7 +1121,12 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
  */
 export const retiredGhostCodes: Readonly<
   Record<string, RetiredGhostCodeEntry>
-> = {}
+> = {
+  GHOST125: {
+    reason:
+      'Versions before 0.9.0 log it for a label attribute on GhostField, which had no label prop. Put the text in a GhostFieldLabel there, or update.',
+  },
+}
 
 export type GhostCode = keyof typeof ghostCodes
 

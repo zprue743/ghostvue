@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/dropdown-menu.css": 1200,
-    "@ghostvue/themes:GhostDropdownMenu": 1200,
+    "@ghostvue/themes:GhostDropdownMenu": 1100,
     "@ghostvue/vue:GhostDropdownMenu": 1100,
     "@ghostvue/vue:GhostDropdownMenuCheckboxItem": 1400,
     "@ghostvue/vue:GhostDropdownMenuContent": 16800,

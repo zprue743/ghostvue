@@ -36,11 +36,22 @@ the generated ID, state flags, and associated description.
 
 ## Label the control
 
-`GhostField` has no `label` prop. Put the visible label text in a
-`GhostFieldLabel` inside the field, which points its `for` at the control's
-generated ID. A `label` attribute on `GhostField` itself only lands on the
-root `div` and leaves the control without an accessible name, so development
-builds log [GHOST125](../warnings.md#ghost125) when one is passed.
+For a label, a hint and an error above and below one control, pass them as props and
+bind `control` to the control:
+
+<GhostExample id="field/short-form" />
+
+- The field renders the label, the description, your slot and the error, in this order.
+- `error` makes the field invalid while it is not empty. Inside a
+  [`GhostForm`](./form.md), a field with a `name` and a `label` also shows the messages
+  of the form, so it needs no `error`.
+- `control` holds the generated ID and the state. Without `v-bind="control"` the control
+  has no name, and development builds log [GHOST127](../warnings.md#ghost127).
+- A `<label>` cannot name a `GhostRadioGroup`, `GhostCheckboxGroup` or `GhostSlider`.
+  Give those `:aria-labelledby="labelId"` too.
+
+Use the parts for another order, for a link or an icon in the text, or for a label
+beside a checkbox or switch. `GhostFieldLabel` points its `for` at the same ID:
 
 ```vue
 <GhostField>
@@ -50,6 +61,10 @@ builds log [GHOST125](../warnings.md#ghost125) when one is passed.
   </GhostFieldControl>
 </GhostField>
 ```
+
+You can combine the two, such as a `label` prop with a `GhostFieldDescription` in the
+slot. Passing a prop and also its part shows the text twice, and development builds log
+[GHOST126](../warnings.md#ghost126). `label` already brings a `GhostFieldError`.
 
 ## Invalid and required
 
@@ -74,6 +89,21 @@ Set `associate="wrap"` on `GhostFieldLabel` when the control lives inside the
 label. The default `associate="reference"` sets `for` to the generated control id.
 
 ## Group related fields
+
+Use [`GhostFieldset`](./fieldset.md) for fields that belong together, such as an
+address. It names the group, links the group's hint and error, and shows errors
+that belong to the whole group in a `GhostForm`.
+
+```vue
+<GhostFieldset name="billing">
+  <template #legend>Billing address</template>
+  <GhostField name="billing.city">…</GhostField>
+</GhostFieldset>
+```
+
+### Use a native fieldset
+
+A plain `<fieldset>` works too. You then link the messages yourself, as here:
 
 <GhostExample id="field/billing-address" />
 
@@ -162,17 +192,20 @@ use the field relationship contract.
 
 <!-- Source: packages/vue/manifests/ghost-field.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop       | Type      | Default | Description                                                                 |
-| ---------- | --------- | ------- | --------------------------------------------------------------------------- |
-| `disabled` | `boolean` | `false` | Propagates disabled semantics to the control.                               |
-| `id`       | `string`  | —       | Optional control id override for label association.                         |
-| `invalid`  | `boolean` | —       | Propagates invalid semantics and root data-state.                           |
-| `name`     | `string`  | —       | Canonical dot-path key associating this field with an ancestor `GhostForm`. |
-| `required` | `boolean` | `false` | Propagates required semantics to the control.                               |
+| Prop          | Type      | Default | Description                                                                                                                     |
+| ------------- | --------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `description` | `string`  | —       | Hint text. Renders a `GhostFieldDescription` after the label and before the slot.                                               |
+| `disabled`    | `boolean` | `false` | Propagates disabled semantics to the control.                                                                                   |
+| `error`       | `string`  | —       | First message of the field. While it is not empty, the field is invalid, unless `invalid` is `false`. The form is not affected. |
+| `id`          | `string`  | —       | Optional control id override for label association.                                                                             |
+| `invalid`     | `boolean` | —       | Propagates invalid semantics and root data-state.                                                                               |
+| `label`       | `string`  | —       | Label text. Renders a `GhostFieldLabel` before the slot and a `GhostFieldError` after it.                                       |
+| `name`        | `string`  | —       | Canonical dot-path key associating this field with an ancestor `GhostForm`.                                                     |
+| `required`    | `boolean` | `false` | Propagates required semantics to the control.                                                                                   |
 
-| Slot      | Slot props                                                                                                          | Description                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `default` | `dirty: boolean`, `error: string \| undefined`, `errors: readonly string[]`, `invalid: boolean`, `touched: boolean` | Field parts (label, description, control, error) in consumer-chosen order. |
+| Slot      | Slot props                                                                                                                                                                    | Description                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `default` | `control: GhostFieldControlSlotProps`, `dirty: boolean`, `error: string \| undefined`, `errors: readonly string[]`, `invalid: boolean`, `labelId: string`, `touched: boolean` | Field parts (label, description, control, error) in consumer-chosen order. |
 
 <!-- @generated docs-api:vue/ghost-field end -->
 

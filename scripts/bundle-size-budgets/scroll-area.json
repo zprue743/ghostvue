@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/scroll-area.css": 400,
-    "@ghostvue/themes:GhostScrollArea": 4600,
+    "@ghostvue/themes:GhostScrollArea": 4300,
     "@ghostvue/vue:GhostScrollArea": 4400
   }
 }

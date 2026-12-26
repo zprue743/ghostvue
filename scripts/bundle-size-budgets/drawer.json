@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/drawer.css": 1400,
-    "@ghostvue/themes:GhostDrawer": 1500,
+    "@ghostvue/themes:GhostDrawer": 1400,
     "@ghostvue/vue:GhostDrawer": 1300,
     "@ghostvue/vue:GhostDrawerClose": 1300,
     "@ghostvue/vue:GhostDrawerContent": 8900,

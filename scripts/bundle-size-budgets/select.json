@@ -1,11 +1,11 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/select.css": 1800,
-    "@ghostvue/themes:GhostSelect": 5100,
-    "@ghostvue/themes:GhostSelectContent": 17300,
-    "@ghostvue/themes:GhostSelectTrigger": 1900,
+    "@ghostvue/themes:GhostSelect": 4900,
+    "@ghostvue/themes:GhostSelectContent": 15800,
+    "@ghostvue/themes:GhostSelectTrigger": 1800,
     "@ghostvue/vue:GhostSelect": 4800,
-    "@ghostvue/vue:GhostSelectContent": 14000,
+    "@ghostvue/vue:GhostSelectContent": 15600,
     "@ghostvue/vue:GhostSelectGroup": 600,
     "@ghostvue/vue:GhostSelectLabel": 600,
     "@ghostvue/vue:GhostSelectOption": 1700,

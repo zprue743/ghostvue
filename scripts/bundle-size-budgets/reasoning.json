@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/reasoning.css": 900,
+    "@ghostvue/themes:GhostReasoning": 4200,
+    "@ghostvue/vue:GhostReasoning": 4100
+  }
+}

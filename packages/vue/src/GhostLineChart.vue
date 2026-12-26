@@ -1128,7 +1128,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
           ref="band"
           data-part="readout-band"
           :style="bandStyle"
-          @pointerleave="onAreaPointerleave"
+          @pointerleave="onAreaPointerleave($event)"
         >
           <div
             v-if="readout && readoutVisible"
@@ -1210,10 +1210,10 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
         ref="toggle"
         type="button"
         data-part="table-toggle"
-        :aria-expanded="tableOpen ? 'true' : 'false'"
+        :aria-expanded="tableOpen"
         :aria-controls="tableId"
         :data-open="tableOpen ? '' : undefined"
-        @click="toggleTable"
+        @click="toggleTable()"
       >
         {{ tableOpen ? text.hideTable : text.showTable }}
       </button>

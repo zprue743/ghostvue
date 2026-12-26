@@ -1,9 +1,9 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/tabs.css": 1100,
-    "@ghostvue/themes:GhostTabs": 2100,
+    "@ghostvue/themes:GhostTabs": 2000,
     "@ghostvue/themes:GhostTabsContent": 1300,
-    "@ghostvue/themes:GhostTabsList": 2600,
+    "@ghostvue/themes:GhostTabsList": 2500,
     "@ghostvue/vue:GhostTabs": 2000,
     "@ghostvue/vue:GhostTabsContent": 1100,
     "@ghostvue/vue:GhostTabsList": 2500,

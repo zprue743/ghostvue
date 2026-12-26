@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/textarea.css": 900,
-    "@ghostvue/themes:GhostTextarea": 3400,
+    "@ghostvue/themes:GhostTextarea": 3100,
     "@ghostvue/vue:GhostTextarea": 2700
   }
 }

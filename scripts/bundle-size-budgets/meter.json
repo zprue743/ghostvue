@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/meter.css": 500,
+    "@ghostvue/themes:GhostMeter": 1700,
+    "@ghostvue/vue:GhostMeter": 1100
+  }
+}

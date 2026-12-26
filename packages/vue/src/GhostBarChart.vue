@@ -718,7 +718,7 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
         ref="plot"
         data-part="plot"
         style="position: relative"
-        @pointerleave="onAreaPointerleave"
+        @pointerleave="onAreaPointerleave($event)"
       >
         <svg
           data-part="drawing"
@@ -909,10 +909,10 @@ defineExpose<BarChartExposed>({ focusPoint, focusPlot })
         ref="toggle"
         type="button"
         data-part="table-toggle"
-        :aria-expanded="tableOpen ? 'true' : 'false'"
+        :aria-expanded="tableOpen"
         :aria-controls="tableId"
         :data-open="tableOpen ? '' : undefined"
-        @click="toggleTable"
+        @click="toggleTable()"
       >
         {{ tableOpen ? text.hideTable : text.showTable }}
       </button>

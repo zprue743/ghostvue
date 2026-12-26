@@ -1,9 +1,9 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/combobox.css": 1300,
+    "@ghostvue/themes/recipes/combobox.css": 1400,
     "@ghostvue/themes:GhostCombobox": 5300,
     "@ghostvue/vue:GhostCombobox": 4900,
-    "@ghostvue/vue:GhostComboboxContent": 12700,
+    "@ghostvue/vue:GhostComboboxContent": 14400,
     "@ghostvue/vue:GhostComboboxEmpty": 500,
     "@ghostvue/vue:GhostComboboxGroup": 600,
     "@ghostvue/vue:GhostComboboxInput": 1900,

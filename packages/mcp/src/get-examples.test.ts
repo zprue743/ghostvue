@@ -289,6 +289,28 @@ describe('get_examples', () => {
     ).toEqual(ids)
   })
 
+  it('ends a page of the whole catalog by size and loses no example', async () => {
+    const ids = Array.from(
+      { length: 50 },
+      (_, n) => `tree/example-${String(n)}`,
+    )
+    const tool = await catalogTool(
+      ids.map((id) => ({ id, description: 'x'.repeat(300) })),
+    )
+    const first = await callTool({}, { tool })
+    const cursor = pageOf(first).nextCursor
+    if (!cursor) throw new Error('Expected a second page.')
+
+    expect(
+      Buffer.byteLength(JSON.stringify(first.structuredContent)),
+    ).toBeLessThanOrEqual(12_288)
+    expect([
+      ...idsOf(first),
+      ...idsOf(await callTool({ cursor }, { tool })),
+    ]).toEqual(ids)
+    expect(idsOf(await callTool({ limit: 50 }, { tool }))).toEqual(ids)
+  })
+
   it('returns an example that is larger than a page on its own', async () => {
     const tool = await catalogTool([
       { id: 'tree/long', description: 'x'.repeat(5000) },

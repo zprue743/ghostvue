@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/table.css": 700,
-    "@ghostvue/themes:GhostTable": 2000,
+    "@ghostvue/themes:GhostTable": 1700,
     "@ghostvue/vue:GhostTable": 1300,
     "@ghostvue/vue:GhostTableBody": 700,
     "@ghostvue/vue:GhostTableCaption": 900,

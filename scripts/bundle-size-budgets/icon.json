@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/icon.css": 200,
-    "@ghostvue/themes:GhostIcon": 3100,
+    "@ghostvue/themes:GhostIcon": 1200,
     "@ghostvue/vue:GhostIcon": 800
   }
 }

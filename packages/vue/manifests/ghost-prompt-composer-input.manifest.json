@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostPromptComposerInput",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "GhostTextarea bound to the composer's draft. Grows from one to eight rows, sends with Enter, and hands pasted files to the composer unless the clipboard also holds text. Needs an accessible name from aria-label, aria-labelledby or a label element. A consumer keydown or paste listener runs first and can prevent the composer's handling.",
+  "summary": "The composer's text field, with paste intake.",
+  "relations": {
+    "family": "prompt-composer",
+    "root": "GhostPromptComposer"
+  },
+  "props": [
+    {
+      "name": "autoResize",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Grow with the text.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "Accepted for wrappers such as a mention input; the root's `defaultValue` wins.",
+      "deprecated": false
+    },
+    {
+      "name": "maxRows",
+      "type": "number",
+      "default": 8,
+      "required": false,
+      "description": "Largest height in rows while `autoResize` is on; longer text scrolls.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "Accepted for wrappers such as a mention input; the root's draft wins.",
+      "deprecated": false
+    },
+    {
+      "name": "readonly",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Stops editing and sending with `Enter`. Send still sends.",
+      "deprecated": false
+    },
+    {
+      "name": "rows",
+      "type": "number",
+      "default": 1,
+      "required": false,
+      "description": "Smallest height in rows.",
+      "deprecated": false
+    },
+    {
+      "name": "submitOnEnter",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "`Enter` sends the draft. `false` makes `Enter` a new line.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "Accepted so that a wrapper such as a mention input can pass it; the root's draft wins. Emits with every edit."
+    }
+  ],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the input."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLTextAreaElement | null",
+      "description": "The native textarea; null when unmounted."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the input."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "textarea"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostPromptComposer"
+        ],
+        "required": true,
+        "description": "The draft, its state and its messages."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST182"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "input",
+        "description": "The textarea."
+      }
+    ],
+    "states": [
+      {
+        "name": "disabled",
+        "description": "The composer is disabled."
+      },
+      {
+        "name": "readonly",
+        "description": "The readonly prop is set."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "textbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+    "keyboard": {
+      "Enter": "Sends the draft, or does nothing while it cannot be sent. With submitOnEnter off, a new line.",
+      "Shift+Enter": "A new line, also while busy."
+    },
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/prompt-composer-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the GhostPromptComposer specification (P1–P13) for 0.9.0 on 2026-12-25, with the changes from an independent review applied. The specification was merged in PR #1083: https://github.com/zprue743/ghostvue/pull/1083 and amended in PR #1089: https://github.com/zprue743/ghostvue/pull/1089. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

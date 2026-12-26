@@ -8,8 +8,8 @@ styles, see [Advanced: headless composition](#advanced-headless-composition).
 
 Use this when percent-complete is known. [`GhostSpinner`](./spinner.md) is the
 compact status for work with no percent; [`GhostSkeleton`](./skeleton.md) is the
-silent layout placeholder. The distinction is the contract, not a runtime
-dependency.
+silent layout placeholder. [`GhostMeter`](./meter.md) shows a measurement, such
+as storage used. The distinction is the contract, not a runtime dependency.
 
 ## Artifact upload queue
 
@@ -94,7 +94,8 @@ use the same status tokens as [`GhostBadge`](./badge.md#themed-use), so a bar
 and a status badge beside it match. There is no `info` tone.
 
 Progress is for tasks that finish. Storage used against a quota, or any other
-measurement, is not progress, and a status tone does not make it one.
+measurement, is not progress, and a status tone does not make it one. Use
+[`GhostMeter`](./meter.md) for those.
 
 **Say the status in text.** Color must not be the only cue, and the component
 cannot add the words for you: an indeterminate bar has no value text, and a

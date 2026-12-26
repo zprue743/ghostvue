@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/tag.css": 1400,
-    "@ghostvue/themes:GhostTag": 4300,
+    "@ghostvue/themes:GhostTag": 1300,
     "@ghostvue/vue:GhostTag": 1200,
     "@ghostvue/vue:GhostTagGroup": 1100
   }
