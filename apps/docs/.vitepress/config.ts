@@ -174,7 +174,7 @@ export default {
         text: 'Docs',
         link: '/getting-started',
         activeMatch:
-          '^/(getting-started|auto-imports|philosophy|roadmap|reference/|warnings|tooling/)',
+          '^/(getting-started|upgrade-to-0-9|auto-imports|philosophy|roadmap|reference/|warnings|tooling/)',
       },
       {
         text: 'Components',
