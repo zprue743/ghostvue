@@ -39,6 +39,10 @@ const GhostPaginationComponent = defineComponent({
       type: Function as PropType<((page: number) => string) | undefined>,
       default: undefined,
     },
+    getPageHref: {
+      type: Function as PropType<((page: number) => string) | undefined>,
+      default: undefined,
+    },
     previousLabel: {
       type: String as PropType<string | undefined>,
       default: undefined,
@@ -62,9 +66,16 @@ const GhostPaginationComponent = defineComponent({
     size: { type: String as PropType<GhostPaginationSize>, default: 'md' },
   },
   emits: ['update:modelValue'],
-  // Mirrors the headless slots so themed `#page` / `#ellipsis` templates infer
-  // the same slot props.
+  // Mirrors the headless slots, so themed templates infer the same slot props.
   slots: Object as SlotsType<{
+    /** Glyph of the control to the first page; the control keeps its name. */
+    first?: () => unknown
+    /** Glyph of the control to the previous page; the control keeps its name. */
+    previous?: () => unknown
+    /** Glyph of the control to the next page; the control keeps its name. */
+    next?: () => unknown
+    /** Glyph of the control to the last page; the control keeps its name. */
+    last?: () => unknown
     /** Content of one page button; the button keeps its own accessible name. */
     page?: (slotProps: { page: number; current: boolean }) => unknown
     /** Content of one ellipsis marker, by its side of the current page. */
@@ -103,6 +114,7 @@ const GhostPaginationComponent = defineComponent({
           messages: props.messages,
           ariaLabel: props.ariaLabel,
           getPageLabel: props.getPageLabel,
+          getPageHref: props.getPageHref,
           previousLabel: props.previousLabel,
           nextLabel: props.nextLabel,
           firstLabel: props.firstLabel,

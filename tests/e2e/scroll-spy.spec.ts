@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
 import { AxeBuilder } from '../support'
+import { playgroundTest } from '../support/playground'
 
 test.describe('GhostScrollSpy', () => {
   test('tracks aria-current while scrolling and supports keyboard activation', async ({
@@ -83,3 +84,72 @@ test.describe('GhostScrollSpy', () => {
     }
   })
 })
+
+const guide = [
+  ['backup-schedule', 'Choose a schedule'],
+  ['backup-keep', 'Decide how long to keep them'],
+  ['backup-region', 'Copy to a second region'],
+  ['backup-restore', 'Practise a restore'],
+  ['backup-alerts', 'Hear about a failure'],
+] as const
+
+/*
+ * "Sticky headers and headings amendment" of docs/components/scroll-spy-spec.md.
+ * Two sections are far shorter than 40% of the panel, and the last ones cannot
+ * reach the reading line.
+ */
+for (const fontSize of [undefined, '24px']) {
+  playgroundTest(
+    `marks the linked section under a sticky header, font size ${fontSize ?? 'default'} @cross-browser`,
+    async ({ page, playgroundUrl }) => {
+      if (fontSize) {
+        await page.addInitScript((size) => {
+          document.documentElement.style.fontSize = size
+        }, fontSize)
+      }
+      const rail = page.getByRole('navigation', { name: 'On this page' })
+      const panel = page.getByRole('region', { name: 'Backups' })
+      const active = rail.locator('[aria-current="location"]')
+
+      /**
+       * Between the header and the end of the panel. Repeated, because the link
+       * is marked at once while the panel still scrolls to the section.
+       */
+      const expectVisibleHeading = (title: string) =>
+        expect(async () => {
+          const heading = panel.getByRole('heading', { name: title })
+          const [box, header, frame] = await Promise.all([
+            heading.boundingBox(),
+            panel.locator('.guide__header').boundingBox(),
+            panel.boundingBox(),
+          ])
+          expect(box?.y).toBeGreaterThanOrEqual(
+            (header?.y ?? 0) + (header?.height ?? 0),
+          )
+          expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+            (frame?.y ?? 0) + (frame?.height ?? 0),
+          )
+        }).toPass({ timeout: 5000 })
+
+      await page.goto(
+        `${playgroundUrl}/examples.html?id=scroll-spy/sticky-header`,
+      )
+      for (const [id, title] of guide) {
+        await rail.getByRole('link', { name: title }).click()
+        await expect(active).toHaveText([title])
+        await expect(page).toHaveURL(new RegExp(`#${id}$`))
+        await expectVisibleHeading(title)
+      }
+
+      for (const [id, title] of guide) {
+        await page.goto('about:blank')
+        await page.goto(`${playgroundUrl}/scroll-spy-hash.html#${id}`)
+        // Too near the end of the panel to stop under the header, so the end
+        // rule marks the last section, as on any page.
+        const marked = id === 'backup-restore' ? guide[4][1] : title
+        await expect(active).toHaveText([marked])
+        await expectVisibleHeading(title)
+      }
+    },
+  )
+}

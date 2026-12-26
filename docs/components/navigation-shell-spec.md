@@ -55,7 +55,7 @@ unresolvedQuestions: []
 > that no new components ship before 1.0, and then approved this contract with
 > [decisions](#navigation-shell-decisions) N1 to N8.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** `defaultOpen` and a recipe for an icon rail are
+> **Amendment (approved 2026-12-26 and implemented):** `defaultOpen` and a recipe for an icon rail are
 > specified in the
 > [Default open state and rail recipe amendment](#default-open-amendment).
 
@@ -158,12 +158,10 @@ export type GhostNavigationShellLayout = 'wide' | 'narrow'
 | Prop              | Type                                    | Default     | Contract                                                                                                                                                                                    |
 | ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `open`            | `boolean \| undefined`                  | `undefined` | Controlled state of the drawer. Omit it and the shell keeps its own state, starting closed.                                                                                                 |
+| `defaultOpen`     | `boolean`                               | `false`     | Initial state of the drawer when `open` is omitted. Read once, see [the rules](#navigation-shell-default-open).                                                                             |
 | `breakpoint`      | `GhostNavigationShellBreakpoint`        | `'md'`      | Viewport width from which the layout is wide. `md` is `48rem` and `lg` is `64rem`. See [Custom breakpoints](#navigation-shell-custom) for lengths.                                          |
 | `closeOnNavigate` | `boolean`                               | `true`      | Closes the drawer when the user follows a link in it or goes back or forward in history.                                                                                                    |
 | `messages`        | `Partial<GhostNavigationShellMessages>` | omitted     | Built-in text of the parts: `label`, `menu` and `close`, by the [messages convention](../standards/public-api.md#convention-messages). `label` and `closeLabel` on the panel win over them. |
-
-There is no `defaultOpen`. A page that starts under an open menu is not a use
-the shell supports.
 
 #### `GhostNavigationShellTrigger`
 
@@ -532,7 +530,7 @@ recipe's rules.
 ## Default open state and rail recipe amendment {#default-open-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. One small prop and one guide recipe.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. One small prop and one guide recipe.
 
 ### `defaultOpen` {#navigation-shell-default-open}
 
@@ -550,8 +548,7 @@ prop closes it and does no more than `open` starting as `true` does today:
   not open a drawer, and `update:open` emits `false` once, as for a controlled `open`.
 
 It suits a demo or a test more than an app, since a page that starts under its menu is rarely
-wanted. When it ships, it replaces the sentence "There is no `defaultOpen`" under
-[Props](#props-and-configuration).
+wanted.
 
 ### A narrow rail with icons {#navigation-shell-icon-rail}
 

@@ -1,7 +1,13 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/pagination.css": 800,
-    "@ghostvue/themes:GhostPagination": 3600,
-    "@ghostvue/vue:GhostPagination": 2800
+    "@ghostvue/themes:GhostPagination": 4200,
+    "@ghostvue/vue:GhostPagination": 3450
+  },
+  "sharedGrowth": {
+    "@ghostvue/themes": 696,
+    "@ghostvue/themes/components": 696,
+    "@ghostvue/themes/default.css": 45,
+    "@ghostvue/vue": 633
   }
 }

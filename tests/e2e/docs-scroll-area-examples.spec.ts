@@ -137,6 +137,7 @@ test.describe('docs ScrollArea guide', () => {
         [STRIP_ID, 'themed'],
         ['scroll-area/themed', 'themed'],
         ['scroll-area/stick-to-bottom', 'themed'],
+        ['scroll-area/older-messages', 'themed'],
         ['scroll-area/basic', 'headless'],
         ['scroll-area/composable', 'headless'],
       ])
@@ -172,6 +173,7 @@ test.describe('docs ScrollArea guide', () => {
         'when-native-scrolling-is-enough',
         'advanced-headless-composition',
         'stick-to-bottom',
+        'load-older',
       ]) {
         await expect(page.locator(`.vp-doc [id="${anchor}"]`)).toHaveCount(1)
       }

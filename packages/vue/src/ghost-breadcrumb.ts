@@ -71,10 +71,10 @@ export interface GhostBreadcrumbItemProps {
 /** Props for {@link GhostBreadcrumbLink}. */
 export interface GhostBreadcrumbLinkProps {
   /**
-   * Tag name or component rendered for the ancestor segment.
-   * @default 'a'
+   * Tag name or component rendered for the ancestor segment. When not set,
+   * `resolveLink` of the nearest `GhostConfigProvider` decides, then `'a'`.
    */
-  as?: GhostBreadcrumbLinkElement
+  as?: GhostBreadcrumbLinkElement | undefined
 }
 
 /** Props for {@link GhostBreadcrumbPage}. */

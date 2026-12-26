@@ -110,6 +110,44 @@ is above the first section:
 The default, `before-first="first"`, keeps the first link active above the
 first section.
 
+## Under a sticky header {#sticky-header}
+
+<GhostExample id="scroll-spy/sticky-header" />
+
+A sticky header covers the top of the page, so two numbers belong together:
+
+```css
+html {
+  scroll-padding-top: 80px; /* header 64px, plus space */
+}
+```
+
+```vue
+<GhostScrollSpy :probe-offset="88">
+  <!-- list, items and links -->
+</GhostScrollSpy>
+```
+
+- **`scroll-padding-top`** is where a linked section stops. Links, `scrollTo()`
+  and the browser's own jump to a hash all respect it.
+- **`probe-offset`** is the reading line, a few pixels below that place. The
+  default is 40% of the height. A short section stops at the top with the next
+  one already above that line, so the wrong link would be marked.
+
+Keep both in pixels, and the header's height too. With `rem`, a larger browser
+font size moves the stop below the line, and the section before the linked one is
+marked. A header that grows with its text has to pass its measured height to
+both. The last sections of a page, which cannot reach the line, follow the
+[end rule](#active-section).
+
+### Links from your headings {#links-from-headings}
+
+The example builds its links with a `v-for` over ids and titles that come from the
+same data as the article, so the server's HTML has them too. For Markdown or a
+CMS, use the outline it gives you. Only when there is none, read
+`h2[id], h3[id]` from the rendered article after mount: the server then sends a
+table of contents without links.
+
 ## Keyboard and focus
 
 - `Tab` / `Shift+Tab` move between section links.

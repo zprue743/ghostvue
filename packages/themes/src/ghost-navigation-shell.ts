@@ -20,6 +20,10 @@ const GhostNavigationShellComponent = defineComponent({
       type: Boolean as PropType<boolean | undefined>,
       default: undefined,
     },
+    defaultOpen: {
+      type: Boolean,
+      default: false,
+    },
     breakpoint: {
       type: String as PropType<GhostNavigationShellBreakpoint>,
       default: 'md',
@@ -60,6 +64,7 @@ const GhostNavigationShellComponent = defineComponent({
         {
           ref: inner,
           open: props.open,
+          defaultOpen: props.defaultOpen,
           breakpoint: props.breakpoint,
           closeOnNavigate: props.closeOnNavigate,
           messages: props.messages,

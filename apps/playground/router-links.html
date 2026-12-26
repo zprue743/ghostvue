@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Router links fixture</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <!-- Test-only page; see tests/e2e/router-links.spec.ts. -->
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import RouterLinksFixture from './src/RouterLinksFixture.vue'
+      import { fixtureRouter } from './src/router-links-fixture'
+
+      createApp(RouterLinksFixture).use(fixtureRouter).mount('#app')
+    </script>
+  </body>
+</html>

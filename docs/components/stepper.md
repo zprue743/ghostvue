@@ -92,6 +92,26 @@ step, including a disabled one. With steps declared `as const`, `v-model`
 carries the literal union of their values (`'account' | 'workspace' | …`) with
 no cast.
 
+**Next** and **Back** skip a disabled step. The nearest enabled one comes from
+a helper over the same `steps` that the stepper gets, where every step states
+`disabled`:
+
+```ts
+/** The nearest step in a direction that is not disabled, or `undefined`. */
+function neighbour(direction: 1 | -1): StepValue | undefined {
+  const list = steps.value
+  let index = list.findIndex((step) => step.value === current.value)
+  if (index < 0) return undefined
+  do index += direction
+  while (list[index]?.disabled)
+  return list[index]?.value
+}
+```
+
+Label the button from the result, such as "Finish" where there is no next step.
+Pressing it still goes through your `goTo`, so a step that fails its check is not
+left.
+
 Without `modelValue`, the stepper is **uncontrolled**: it starts at
 `defaultValue` (or the first step) and moves when the user activates a
 trigger. Uncontrolled mode has no programmatic move, so use it only when the
