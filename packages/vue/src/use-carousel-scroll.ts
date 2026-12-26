@@ -29,6 +29,8 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
   const { viewport } = options
   /** `align` is scrolling, and the user has not taken over. */
   let isAligning = false
+  /** The scroll of `align` ended on its way once, and was started again. */
+  let isResumed = false
   let isTouching = false
   let isUserScrolling = false
   let width = 0
@@ -51,6 +53,17 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
     // on a scaled screen can be half a pixel off.
     if (!isAligning && Math.abs(element.scrollLeft - left) < 1) return
     isAligning = true
+    isResumed = false
+    scrollToOffset(element, left, isAnimated)
+    // Also when the browser ends the scroll without an event.
+    scheduleSettle()
+  }
+
+  function scrollToOffset(
+    element: HTMLElement,
+    left: number,
+    isAnimated: boolean,
+  ): void {
     const behavior =
       isAnimated && !prefersReducedMotion() ? 'smooth' : 'instant'
     if (typeof element.scrollTo === 'function') {
@@ -69,15 +82,21 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
 
   function scheduleSettle(): void {
     clearTimeout(timer)
-    timer = setTimeout(settle, SETTLE_DELAY)
+    timer = setTimeout(settle, SETTLE_DELAY, true)
   }
 
-  function settle(): void {
+  function clearSettle(): void {
     clearTimeout(timer)
     timer = undefined
+  }
+
+  /** `isQuiet` when nothing moved for a while, not only at the end of a scroll. */
+  function settle(isQuiet: boolean): void {
+    clearSettle()
     const element = viewport.value
     if (!element || isTouching || followWidth()) return
-    const distances = getOffsets(element).map((offset) =>
+    const offsets = getOffsets(element)
+    const distances = offsets.map((offset) =>
       Math.abs(offset - element.scrollLeft),
     )
     const current = options.index()
@@ -85,7 +104,21 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
     // Equal where nothing is laid out.
     const index = distances[nearest] === distances[current] ? current : nearest
     if (isAligning) {
-      // A new `align` ends the scroll of the one before it on its way.
+      if ((distances[current] ?? 0) >= 1) {
+        // A new `align` ends the scroll of the one before it on its way.
+        if (!isQuiet) {
+          scheduleSettle()
+          return
+        }
+        // Safari stops between two slides when Tab moves focus into the new one.
+        // Once only: a slide can be out of reach, as with a style of the consumer.
+        if (!isResumed) {
+          isResumed = true
+          scrollToOffset(element, offsets[current] ?? 0, true)
+          scheduleSettle()
+          return
+        }
+      }
       if (index === current) isAligning = isUserScrolling = false
       return
     }
@@ -103,8 +136,14 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
     if (timer !== undefined || !('onscrollend' in window)) scheduleSettle()
   }
 
+  function handleScrollEnd(): void {
+    settle(false)
+  }
+
   function handleUser(event: Event): void {
     isAligning = false
+    // `scrollend` tells when the user is done, also after a pause on the way.
+    if ('onscrollend' in window) clearSettle()
     if (event.type === 'touchstart') isTouching = true
   }
 
@@ -126,7 +165,7 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
       align(false)
 
       element.addEventListener('scroll', handleScroll, { passive: true })
-      element.addEventListener('scrollend', settle)
+      element.addEventListener('scrollend', handleScrollEnd)
       element.addEventListener('touchend', handleTouchEnd)
       element.addEventListener('touchcancel', handleTouchEnd)
       for (const type of USER_EVENTS) {
@@ -139,9 +178,9 @@ export function useCarouselScroll(options: CarouselScrollOptions): {
       observer?.observe(element)
       stop = () => {
         observer?.disconnect()
-        clearTimeout(timer)
+        clearSettle()
         element.removeEventListener('scroll', handleScroll)
-        element.removeEventListener('scrollend', settle)
+        element.removeEventListener('scrollend', handleScrollEnd)
         element.removeEventListener('touchend', handleTouchEnd)
         element.removeEventListener('touchcancel', handleTouchEnd)
         for (const type of USER_EVENTS) {

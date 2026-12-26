@@ -195,6 +195,28 @@ describe('GhostCarousel', () => {
     expect(emitted()).toEqual(['garden', 'attic'])
   })
 
+  it('goes on once when the browser stops its scroll between two slides', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const { viewport, click, emitted } = setup()
+    const scrollTo = vi
+      .spyOn(viewport.element, 'scrollTo')
+      .mockImplementation(() => undefined)
+    await click('next')
+    scrollTo.mockClear()
+    // As Safari does when focus moves into the new slide.
+    viewport.element.scrollLeft = 40
+    await viewport.trigger('scroll')
+    await viewport.trigger('scrollend')
+    expect(scrollTo).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1000)
+    // Not again and again where a slide is out of reach.
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+      left: 100,
+      behavior: 'smooth',
+    })
+    expect(emitted()).toEqual(['garden'])
+  })
+
   it('turns around where the animation passes the slide to go back to', async () => {
     const { viewport, click } = setup({ defaultValue: 'attic' })
     await nextTick()
