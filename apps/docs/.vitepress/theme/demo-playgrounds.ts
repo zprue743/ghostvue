@@ -4,11 +4,11 @@ import type {
   GhostButton,
   GhostDataTable,
   GhostInput,
+  GhostMeter,
   GhostNumberInput,
   GhostPagination,
   GhostRadioGroup,
   GhostRating,
-  GhostSelectTrigger,
   GhostSpinner,
   GhostSwitch,
   GhostTabsList,
@@ -19,11 +19,11 @@ import type ButtonActionBarExample from '../../../../examples/button/action-bar.
 import type ButtonThemedExample from '../../../../examples/button/themed.vue'
 import type InputSearchExample from '../../../../examples/input/search.vue'
 import type DataTableThemedInvoicesExample from '../../../../examples/data-table/themed-invoices.vue'
+import type MeterStorageQuotaExample from '../../../../examples/meter/storage-quota.vue'
 import type NumberInputThemedExample from '../../../../examples/number-input/themed.vue'
 import type PaginationThemedExample from '../../../../examples/pagination/themed.vue'
 import type RadioGroupThemedExample from '../../../../examples/radio-group/themed.vue'
 import type RatingClearableExample from '../../../../examples/rating/clearable.vue'
-import type SelectThemedExample from '../../../../examples/select/themed.vue'
 import type SpinnerTableRefreshExample from '../../../../examples/spinner/table-refresh.vue'
 import type SwitchFormExample from '../../../../examples/switch/form.vue'
 import type TabsThemedExample from '../../../../examples/tabs/themed.vue'
@@ -231,6 +231,22 @@ const dataTableThemed = {
   >
 >
 
+const meterStorageQuota = {
+  component: 'GhostMeter',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'lg',
+    },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof MeterStorageQuotaExample, typeof GhostMeter>
+>
+
 const numberInputThemed = {
   component: 'GhostNumberInput',
   controls: [
@@ -299,22 +315,6 @@ const ratingClearable = {
 } satisfies DemoPlayground<
   // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
   DemoPlaygroundProps<typeof RatingClearableExample, typeof GhostRating>
->
-
-const selectThemed = {
-  component: 'GhostSelectTrigger',
-  controls: [
-    {
-      kind: 'choice',
-      prop: 'size',
-      label: 'Size',
-      options: ['sm', 'md', 'lg'],
-      default: 'md',
-    },
-  ],
-} satisfies DemoPlayground<
-  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
-  DemoPlaygroundProps<typeof SelectThemedExample, typeof GhostSelectTrigger>
 >
 
 const spinnerTableRefresh = {
@@ -403,11 +403,11 @@ const demoPlaygrounds: Readonly<Record<string, DemoPlaygroundSpec>> = {
   'button/themed': buttonThemed,
   'data-table/themed-invoices': dataTableThemed,
   'input/search': inputSearch,
+  'meter/storage-quota': meterStorageQuota,
   'number-input/themed': numberInputThemed,
   'pagination/themed': paginationThemed,
   'radio-group/themed': radioGroupThemed,
   'rating/clearable': ratingClearable,
-  'select/themed': selectThemed,
   'spinner/table-refresh': spinnerTableRefresh,
   'switch/form': switchForm,
   'tabs/themed': tabsThemed,
