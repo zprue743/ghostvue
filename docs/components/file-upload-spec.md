@@ -13,7 +13,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec.'
+  evidence: '@zprue743 approved the GHO-106 design plan in chat on 2026-11-17 (recorded in GHO-210), including its six review points. See the Status line in this spec. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-file-upload.manifest.json
   - packages/vue/manifests/ghost-file-upload-dropzone.manifest.json
@@ -85,7 +85,7 @@ integration mechanism, `remaining` for unlimited capacity, and numeric prop
 normalization. Each can be challenged in review without reopening the approved
 decisions.
 
-> **Amendment (proposed 2026-12-26, not approved):** `addFiles` on the component, so that
+> **Amendment (approved 2026-12-26, not implemented yet):** `addFiles` on the component, so that
 > pasting, folders and the camera can use the same checks. See [More ways to add
 > files](#file-upload-amendment), which wins where it differs.
 
@@ -898,10 +898,11 @@ None blocking. Recorded for the implementation and review:
    announcements, paste, directory upload, `capture`, `readonly`, and `as`.
 5. **GHO-43 alignment** of the `messages` shape if that issue lands first.
 
-## More ways to add files (proposed) {#file-upload-amendment}
+## More ways to add files (approved) {#file-upload-amendment}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
+> approval only. Everything above describes what ships today.
 
 One addition, and four examples that need no more than that.
 
@@ -977,7 +978,7 @@ A minor Changeset for both packages. The slot props and the exposed type each ga
 Estimated size: under 0.05 kB. The non-goal for directory, camera and paste then reads: the
 component offers no props for them, and `addFiles` takes files from any source.
 
-### Proposed decisions {#file-upload-amendment-decisions}
+### Approved decisions {#file-upload-amendment-decisions}
 
 1. Pass `addFiles` on in the slot and the template ref.
 2. Show paste, folder, camera and preview as examples.
