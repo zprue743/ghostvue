@@ -12,6 +12,9 @@ export const extraPackages: Readonly<Record<string, readonly string[]>> = {
   'gantt/working-days': ['@internationalized/date'],
 }
 
+/** Props of an example that a reader changed in its playground. */
+export type ExampleSettings = Readonly<Record<string, string | boolean>>
+
 /**
  * The `main.ts` that runs a copied example in an empty Vue app.
  *
@@ -20,10 +23,20 @@ export const extraPackages: Readonly<Record<string, readonly string[]>> = {
  * - The theme is set on `<html>`, not on the app's element: overlays open in
  *   `<body>`, outside the app, and would have no colors otherwise.
  * - A headless example brings its own styles and gets no theme.
+ * - Settings that a reader chose in the example's playground are props of the
+ *   app's root, so the example's own file stays as it is.
  */
-export function exampleSetup(id: string, layer: GhostExampleLayer): string {
+export function exampleSetup(
+  id: string,
+  layer: GhostExampleLayer,
+  settings: ExampleSettings = {},
+): string {
   const file = id.split('/').pop() ?? id
   const themed = layer === 'themed'
+  const props = Object.entries(settings).map(
+    ([name, value]) =>
+      `  ${name}: ${typeof value === 'string' ? `'${value}'` : String(value)},`,
+  )
   const packages = [
     '@ghostvue/vue',
     ...(themed ? ['@ghostvue/themes'] : []),
@@ -44,7 +57,9 @@ export function exampleSetup(id: string, layer: GhostExampleLayer): string {
           '',
         ]
       : []),
-    "createApp(Example).mount('#app')",
+    ...(props.length > 0
+      ? ['createApp(Example, {', ...props, "}).mount('#app')"]
+      : ["createApp(Example).mount('#app')"]),
     '',
   ].join('\n')
 }
