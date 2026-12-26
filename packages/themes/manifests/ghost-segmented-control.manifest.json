@@ -219,7 +219,8 @@
     "segmented-control/analytics-period",
     "segmented-control/themed",
     "segmented-control/size",
-    "segmented-control/vertical"
+    "segmented-control/vertical",
+    "segmented-control/theme-settings"
   ],
   "spec": {
     "path": "docs/components/segmented-control-spec.md",
