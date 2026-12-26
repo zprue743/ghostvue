@@ -67,6 +67,19 @@ export function isFocusable(element: HTMLElement): boolean {
   return isElementFocusable(element)
 }
 
+/** The nearest focusable element before `node` in its document. */
+export function getFocusableBefore(node: Node): HTMLElement | undefined {
+  return collectCandidates(node.ownerDocument ?? document)
+    .reverse()
+    .find(
+      (candidate) =>
+        Boolean(
+          node.compareDocumentPosition(candidate) &
+          Node.DOCUMENT_POSITION_PRECEDING,
+        ) && isElementFocusable(candidate),
+    )
+}
+
 export function isSameRadioGroup(a: Element, b: Element): boolean {
   if (!isNamedNativeRadio(a) || !isNamedNativeRadio(b) || a.name !== b.name) {
     return false

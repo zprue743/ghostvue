@@ -13,6 +13,7 @@ import {
 
 import {
   isFocusInUpperDismissableLayer,
+  isFocusRecoveryPending,
   resolveLayerTab,
 } from './dismissable-layer-stack'
 import {
@@ -302,7 +303,9 @@ export function useFocusScope(
           // opener. A trap around this scope then keeps focus off the page.
           const active = document.activeElement
           if (active === document.body || element.contains(active)) {
-            const outer = getTopTrappedScope()
+            const outer = isFocusRecoveryPending()
+              ? undefined
+              : getTopTrappedScope()
             // Without one, focus still leaves a surface that is only fading out,
             // now and not when the browser notices that it is inert.
             if (outer) recoverFocus(outer)

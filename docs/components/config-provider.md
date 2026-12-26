@@ -61,7 +61,7 @@ const messages: GhostConfigMessages = {
 </template>
 ```
 
-A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `bulletChart`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `commandPalette`, `copyButton`, `dataTablePreset`, `diff`, `editable`, `fileUpload`, `gantt`, `lineChart`, `mention`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `sparkline`, `tagsInput`, `toolCall`, `transfer` and `treeSelect`.
+A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `bulletChart`, `carousel`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `commandPalette`, `copyButton`, `dataTablePreset`, `diff`, `editable`, `fileUpload`, `floatingActionBar`, `gantt`, `lineChart`, `mention`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `sparkline`, `tagsInput`, `toolCall`, `transfer` and `treeSelect`.
 The members are those of the component's own `messages` prop. The combobox and
 the command palette have separate keys, although their members are the same.
 

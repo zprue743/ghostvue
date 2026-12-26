@@ -1034,6 +1034,48 @@ export const ghostCodes = {
       'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
     relatedDocs: './components/alert-dialog.md#failure',
   },
+  GHOST216: {
+    level: 'warn',
+    title: 'GhostSplitter size is not a percent',
+    message:
+      'GhostSplitter received the size {size}. Use a finite number from 0 to 100. A value outside that range is clamped, and one that is not a number falls back to defaultSize and then to 50. Check sizes that come from storage.',
+    relatedDocs: './components/splitter.md#saving',
+  },
+  GHOST217: {
+    level: 'warn',
+    title: 'GhostSplitter part missing',
+    message:
+      'GhostSplitter needs a start panel, a handle and an end panel. Missing: {parts}.',
+    relatedDocs: './components/splitter.md#basic-use',
+  },
+  GHOST218: {
+    level: 'warn',
+    title: 'GhostSplitterHandle has no name',
+    message:
+      'GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".',
+    relatedDocs: './components/splitter.md#accessibility',
+  },
+  GHOST219: {
+    level: 'warn',
+    title: 'GhostCarousel slide value repeated',
+    message:
+      'GhostCarousel received two slides with the value {value}. Give every slide a value of its own. Only the first one is shown.',
+    relatedDocs: './components/carousel.md#basic-use',
+  },
+  GHOST220: {
+    level: 'warn',
+    title: 'GhostCarousel autoplay too fast',
+    message:
+      'GhostCarousel received autoplay={autoplay}. Use at least 5000 milliseconds per slide, because few slides can be read in less, or false. A value that is not above 0 turns autoplay off.',
+    relatedDocs: './components/carousel.md#autoplay',
+  },
+  GHOST221: {
+    level: 'warn',
+    title: 'GhostCarousel has no name',
+    message:
+      'GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".',
+    relatedDocs: './components/carousel.md#accessibility',
+  },
   // Reserved range GHOST230–GHOST231: useGhostHotkeys
   GHOST230: {
     level: 'warn',

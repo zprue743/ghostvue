@@ -198,6 +198,9 @@ const mountContext: Record<
   GhostAvatarGroup: {
     props: { 'aria-label': 'Reviewers', items: [{ id: 'a', name: 'Ada' }] },
   },
+  GhostCarousel: {
+    props: { 'aria-label': 'Photos', slides: [{ value: 'a', label: 'A' }] },
+  },
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
   GhostColorPickerPanel: { wrap: (child) => h(GhostColorPicker, null, child) },
@@ -205,6 +208,7 @@ const mountContext: Record<
   GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
+  GhostFloatingActionBar: { props: { label: '2 files', open: true } },
   GhostInput: { props: { 'aria-label': 'Name' } },
   GhostInputGroupText: {
     wrap: (child) => h(GhostInputGroup, null, { default: child }),

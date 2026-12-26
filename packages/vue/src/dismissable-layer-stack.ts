@@ -65,7 +65,27 @@ export function removeDismissableLayer(entry: DismissableLayerEntry): void {
   const index = layerStack.lastIndexOf(entry)
   if (index >= 0) {
     layerStack.splice(index, 1)
+    for (const listener of removalListeners) listener()
   }
+}
+
+const removalListeners = new Set<() => void>()
+
+/**
+ * Calls `listener` whenever a layer leaves the stack. Returns the cleanup. The
+ * listener takes over a focus that the layer could not return; see
+ * {@link isFocusRecoveryPending}.
+ */
+export function onDismissableLayerRemoved(listener: () => void): () => void {
+  removalListeners.add(listener)
+  return () => {
+    removalListeners.delete(listener)
+  }
+}
+
+/** Whether a closing layer can leave focus it could not return to someone else. */
+export function isFocusRecoveryPending(): boolean {
+  return removalListeners.size > 0
 }
 
 export function getTopDismissableLayer(): DismissableLayerEntry | undefined {

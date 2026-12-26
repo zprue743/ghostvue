@@ -1175,6 +1175,54 @@ The action of GhostAlertDialog threw or rejected, so the dialog shows messages.f
 
 Related: [./components/alert-dialog.md#failure](./components/alert-dialog.md#failure)
 
+## GHOST216
+
+**Warning:** GhostSplitter size is not a percent
+
+GhostSplitter received the size {size}. Use a finite number from 0 to 100. A value outside that range is clamped, and one that is not a number falls back to defaultSize and then to 50. Check sizes that come from storage.
+
+Related: [./components/splitter.md#saving](./components/splitter.md#saving)
+
+## GHOST217
+
+**Warning:** GhostSplitter part missing
+
+GhostSplitter needs a start panel, a handle and an end panel. Missing: {parts}.
+
+Related: [./components/splitter.md#basic-use](./components/splitter.md#basic-use)
+
+## GHOST218
+
+**Warning:** GhostSplitterHandle has no name
+
+GhostSplitterHandle has no accessible name. Pass aria-label or aria-labelledby that says what it resizes, such as "File tree width".
+
+Related: [./components/splitter.md#accessibility](./components/splitter.md#accessibility)
+
+## GHOST219
+
+**Warning:** GhostCarousel slide value repeated
+
+GhostCarousel received two slides with the value {value}. Give every slide a value of its own. Only the first one is shown.
+
+Related: [./components/carousel.md#basic-use](./components/carousel.md#basic-use)
+
+## GHOST220
+
+**Warning:** GhostCarousel autoplay too fast
+
+GhostCarousel received autoplay={autoplay}. Use at least 5000 milliseconds per slide, because few slides can be read in less, or false. A value that is not above 0 turns autoplay off.
+
+Related: [./components/carousel.md#autoplay](./components/carousel.md#autoplay)
+
+## GHOST221
+
+**Warning:** GhostCarousel has no name
+
+GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that says what it shows, such as "Photos of the apartment".
+
+Related: [./components/carousel.md#accessibility](./components/carousel.md#accessibility)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230
