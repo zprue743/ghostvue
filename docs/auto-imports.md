@@ -262,6 +262,9 @@ calendar and date picker recipes, in that order.
   import '@ghostvue/themes/recipes/button.css'
   ```
 
+- **Styles that no tag asks for stay yours to import:** the
+  [progress ring](./components/progress.md#ring), `layout.css` and `prose.css`.
+
 - **Moving from `@ghostvue/themes`?** Remove every remaining import from the main
   entry. A single one loads all recipes again. Import from
   `@ghostvue/themes/components` instead.
