@@ -37,26 +37,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="refresh-status">
-    <div class="refresh-status__summary">
-      <span class="refresh-status__title">Production deployments</span>
-      <!-- A polite region announces each outcome without moving focus. -->
-      <span class="refresh-status__message" :data-result="result" role="status">
-        {{ messages[result] }}
-      </span>
+  <div class="refresh-status-frame">
+    <div class="refresh-status">
+      <div class="refresh-status__summary">
+        <span class="refresh-status__title">Production deployments</span>
+        <!-- A polite region announces each outcome without moving focus. -->
+        <span
+          class="refresh-status__message"
+          :data-result="result"
+          role="status"
+        >
+          {{ messages[result] }}
+        </span>
+      </div>
+      <GhostButton
+        variant="outline"
+        tone="neutral"
+        :loading="result === 'pending'"
+        @click="refresh"
+      >
+        Refresh status
+      </GhostButton>
     </div>
-    <GhostButton
-      variant="outline"
-      tone="neutral"
-      :loading="result === 'pending'"
-      @click="refresh"
-    >
-      Refresh status
-    </GhostButton>
   </div>
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
+.refresh-status-frame {
+  container: refresh-status-frame / inline-size;
+}
+
 .refresh-status {
   display: grid;
   gap: var(--ghost-space-gap-sm);
@@ -86,7 +97,7 @@ onBeforeUnmount(() => {
   color: var(--ghost-text-danger);
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container refresh-status-frame (min-width: 30rem) {
   .refresh-status {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;

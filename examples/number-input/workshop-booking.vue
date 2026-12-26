@@ -133,6 +133,7 @@ function reserve(): void {
 
 <style scoped>
 .booking {
+  container: booking / inline-size;
   max-inline-size: 32rem;
 }
 
@@ -194,7 +195,7 @@ function reserve(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container booking (min-width: 30rem) {
   .booking__footer {
     align-items: center;
     grid-template-columns: auto minmax(0, 1fr) auto;

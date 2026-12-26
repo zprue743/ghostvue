@@ -14,7 +14,7 @@ cards, see [Advanced: headless composition](#advanced-headless-composition).
 
 Two themed `GhostCard` surfaces from `@ghostvue/themes` show the two card
 patterns side by side, in one column on narrow previews and two columns from
-`34rem` (`@container ghost-demo`):
+`34rem` (a container query on the example's own frame):
 
 - **Northwind Web** is a static `article` with its controls in `#footer`.
   **View logs** is a link to the deployment's logs and **Deploy** queues a

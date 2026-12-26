@@ -125,6 +125,7 @@ const current = computed(() => dataset[period.value][metric.value])
 
 <style scoped>
 .analytics {
+  container: analytics / inline-size;
   max-inline-size: 36rem;
 }
 
@@ -178,7 +179,7 @@ const current = computed(() => dataset[period.value][metric.value])
   margin: 0;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container analytics (min-width: 30rem) {
   .analytics__header {
     align-items: start;
     grid-template-columns: minmax(0, 1fr) auto;

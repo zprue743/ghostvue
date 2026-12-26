@@ -59,6 +59,7 @@ const channels = [
 
 <style scoped>
 .badge-showcase {
+  container: badge-showcase / inline-size;
   display: grid;
 }
 
@@ -113,7 +114,7 @@ const channels = [
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 24rem) {
+@container badge-showcase (min-width: 24rem) {
   .badge-showcase__row {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;

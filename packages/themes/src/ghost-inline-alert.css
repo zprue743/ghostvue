@@ -214,12 +214,14 @@
       ):where(
         [data-tone='danger'],
         [data-tone='success'],
-        [data-tone='warning']
+        [data-tone='warning'],
+        [data-variant='solid']
       )
       > :where([data-part='actions']) {
       /* Transparent actions sit on the alert surface, so use the alert's
        * readable foreground. The solid variant already resolves this to the
-       * fill's matching text color. */
+       * fill's matching text color. Accent and neutral need it only there:
+       * their other surfaces are light enough for a button's own tone. */
       --_ghost-inline-alert-button-color: var(
         --_ghost-inline-alert-title-color
       );

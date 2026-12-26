@@ -9,6 +9,9 @@ import vue from '@vitejs/plugin-vue'
 import { build } from 'vite'
 import { describe, expect, it } from 'vitest'
 
+const coreSource = fileURLToPath(
+  new URL('../../packages/core/src', import.meta.url),
+)
 const vueEntry = fileURLToPath(
   new URL('../../packages/vue/src/index.ts', import.meta.url),
 )
@@ -61,6 +64,7 @@ async function bundleConsumer(
       },
       resolve: {
         alias: {
+          '@ghostvue/core': coreSource,
           '@ghostvue/vue': vueEntry,
         },
       },

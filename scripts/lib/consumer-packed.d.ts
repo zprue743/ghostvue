@@ -403,3 +403,13 @@ export function eslintConsumerProblems(
     messages: { ruleId: string | null; message: string }[]
   }[],
 ): string[]
+
+export function coreConsumerProblems(observation: {
+  installed: string[]
+  entries: string[]
+}): string[]
+
+export function registryExportNames(statements: string[]): {
+  values: string[]
+  types: string[]
+}

@@ -1,7 +1,11 @@
+import {
+  indexBoard,
+  type BoardCard,
+  type BoardColumn,
+} from '../../packages/core/src/board'
 import { bench, describe } from 'vitest'
 
-import { indexBoard, positionOptions } from '../../packages/vue/src/board-model'
-import type { BoardCard, BoardColumn } from '../../packages/vue/src/ghost-board'
+import { positionOptions } from '../../packages/vue/src/board-model'
 
 /*
  * GhostBoard grouping and indexing at the representative scale

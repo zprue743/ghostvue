@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 size amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-time-picker.manifest.json
   - packages/vue/manifests/ghost-time-picker-input.manifest.json
@@ -55,7 +55,7 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-25 by zprue743 for `0.9.0` (see
 [Approval](#approval)).
 
-> **Amendment (proposed for `0.9.0`, not approved):** a themed `size` on
+> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a themed `size` on
 > `GhostTimePickerTrigger`, to match the input. See
 > [Size and width](/specs/date-picker#date-picker-size-amendment) in the date picker's
 > specification.

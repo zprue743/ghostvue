@@ -1,6 +1,6 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { renderToString } from 'vue/server-renderer'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, nextTick, ref } from 'vue'
 
 import GhostTagsInput from './GhostTagsInput.vue'
@@ -10,6 +10,7 @@ import type { GhostTagsInputProps } from './ghost-tags-input'
 const cleanup: (() => void)[] = []
 afterEach(() => {
   for (const dispose of cleanup.splice(0).reverse()) dispose()
+  vi.restoreAllMocks()
 })
 
 function editor(props: GhostTagsInputProps = {}) {
@@ -75,6 +76,7 @@ describe('GhostTagsInput', () => {
     expect(wrapper.emitted('update:modelValue') ?? []).toEqual([
       [['old', 'left new', 'next', 'new right']],
     ])
+    await nextTick()
     expect(entry.element.value).toBe('')
     expect(wrapper.get('[role=status]').text()).toBe('3 tags added.')
     await entry.setValue('semicolon')
@@ -213,6 +215,208 @@ describe('GhostTagsInput', () => {
     expect(new FormData(form).getAll('tags')).toEqual(['draft', 'start'])
     expect(host.get('[role=status]').text()).toBe('draft added.')
   })
+
+  function hosted(
+    initial: string[] | undefined,
+    change: (next: string[]) => string[] | undefined,
+    props: GhostTagsInputProps = {},
+  ) {
+    const values = ref(initial)
+    const proposals: string[][] = []
+    const form = document.createElement('form')
+    document.body.append(form)
+    const host = mount(
+      () =>
+        h(GhostTagsInput, {
+          name: 'tags',
+          ...props,
+          modelValue: values.value,
+          'onUpdate:modelValue': (next: string[]) => {
+            proposals.push(next)
+            values.value = change(next)
+          },
+        }),
+      { attachTo: form },
+    )
+    cleanup.push(() => {
+      host.unmount()
+      form.remove()
+    })
+    const entry = host.get('input')
+    return {
+      host,
+      form,
+      entry,
+      values,
+      proposals,
+      status: () => host.get('[role=status]').text(),
+      submitted: () => new FormData(form).getAll('tags'),
+      async enter(value: string) {
+        await entry.setValue(value)
+        await entry.trigger('keydown', { key: 'Enter' })
+        await flushPromises()
+      },
+    }
+  }
+
+  it.each<
+    [string, string[], (next: string[]) => string[], string, string[], string]
+  >([
+    [
+      'lowercases',
+      [],
+      (next) => next.map((tag) => tag.toLowerCase()),
+      'Urgent',
+      ['urgent'],
+      'urgent added.',
+    ],
+    [
+      'puts new tags first',
+      ['old'],
+      (next) => [...next].reverse(),
+      'new',
+      ['new', 'old'],
+      'new added.',
+    ],
+  ])(
+    'clears the draft and announces the tag of a parent that %s',
+    async (_name, initial, change, typed, expected, message) => {
+      const field = hosted(initial, change)
+      await field.enter(typed)
+      expect(field.submitted()).toEqual(expected)
+      expect(field.entry.element.value).toBe('')
+      expect(field.status()).toBe(message)
+    },
+  )
+
+  it('announces only the tags that a parent with a limit keeps', async () => {
+    const field = hosted([], (next) => next.slice(0, 2), { delimiters: [','] })
+    paste(field.entry.element, 'a,b,c')
+    await flushPromises()
+    expect(field.submitted()).toEqual(['a', 'b'])
+    expect(field.status()).toBe('2 tags added.')
+
+    await field.enter('d')
+    expect(field.submitted()).toEqual(['a', 'b'])
+    expect(field.entry.element.value).toBe('d')
+    expect(field.status()).toBe('2 tags added.')
+  })
+
+  it('keeps the draft when the parent turns it into a tag that is there', async () => {
+    const field = hosted(['urgent'], (next) => [
+      ...new Set(next.map((tag) => tag.toLowerCase())),
+    ])
+    await field.enter('Urgent')
+    expect(field.submitted()).toEqual(['urgent'])
+    expect(field.entry.element.value).toBe('Urgent')
+    expect(field.status()).toBe('')
+  })
+
+  it('keeps text typed after the request when the parent changes the tag', async () => {
+    const field = hosted([], (next) => next.map((tag) => tag.toLowerCase()))
+    await field.entry.setValue('Urgent')
+    field.entry.element.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
+    )
+    await field.entry.setValue('newer')
+    await flushPromises()
+    expect(field.submitted()).toEqual(['urgent'])
+    expect(field.entry.element.value).toBe('newer')
+    expect(field.status()).toBe('urgent added.')
+  })
+
+  it('treats an answer after another render as a replacement', async () => {
+    const field = hosted([], () => [])
+    await field.enter('late')
+    field.values.value = ['late']
+    await nextTick()
+    expect(field.submitted()).toEqual(['late'])
+    expect(field.entry.element.value).toBe('late')
+    expect(field.status()).toBe('')
+  })
+
+  it('shows and submits tags that arrive after the first render', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const field = hosted(undefined, (next) => next, { defaultValue: ['base'] })
+    await field.entry.setValue('draft')
+    field.entry.element.focus()
+
+    field.values.value = ['loaded', 'later']
+    await nextTick()
+    expect(field.submitted()).toEqual(['loaded', 'later'])
+    expect(field.entry.element.value).toBe('draft')
+    expect(document.activeElement).toBe(field.entry.element)
+    expect(field.proposals).toEqual([])
+    expect(field.status()).toBe('')
+    expect(warn).toHaveBeenCalledOnce()
+    expect(warn.mock.calls[0]?.join(' ')).toContain('GHOST001')
+
+    // A focused tag keeps the focus when the list is replaced around it.
+    const later = field.host.get<HTMLButtonElement>(
+      '[aria-label="Remove later"]',
+    )
+    later.element.focus()
+    field.values.value = ['first', 'later']
+    await flushPromises()
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Remove later',
+    )
+
+    field.form.reset()
+    await waitForFormResetDeferral()
+    await flushPromises()
+    expect(field.proposals).toEqual([['base']])
+    expect(field.submitted()).toEqual(['base'])
+  })
+
+  it('keeps the last tags when the model goes back to undefined', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const field = hosted(['one'], () => undefined, { defaultValue: ['base'] })
+    field.values.value = undefined
+    await nextTick()
+    expect(field.submitted()).toEqual(['one'])
+    expect(field.proposals).toEqual([])
+
+    await field.enter('two')
+    expect(field.proposals).toEqual([['one', 'two']])
+    expect(field.submitted()).toEqual(['one', 'two'])
+  })
+
+  it('stays quiet when an empty v-model stores the first tag', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const field = hosted(undefined, (next) => next)
+    await field.enter('first')
+    expect(field.values.value).toEqual(['first'])
+    expect(field.status()).toBe('first added.')
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  it.each<[string, string, GhostTagsInputProps['delimiters'], string[]]>([
+    ['three lines', 'red\ngreen\nblue', undefined, ['red', 'green', 'blue']],
+    ['Windows lines', 'red\r\ngreen\r\n', undefined, ['red', 'green']],
+    ['blank lines', '\nred\n\nred\ngreen', undefined, ['red', 'green']],
+    ['cells', 'red\t1\ngreen\t2', undefined, ['red\t1', 'green\t2']],
+    ['a separator too', 'red,green\nblue', [','], ['red', 'green', 'blue']],
+    ['one line with it', 'red,green\n', [','], ['red', 'green']],
+  ])(
+    'adds one tag for each pasted line: %s',
+    async (_name, text, delimiters, expected) => {
+      const { wrapper, entry } = editor({ delimiters: delimiters ?? [] })
+      expect(paste(entry.element, text).defaultPrevented).toBe(true)
+      await flushPromises()
+      expect(wrapper.emitted('update:modelValue')).toEqual([[expected]])
+      expect(entry.element.value).toBe('')
+    },
+  )
+
+  it.each(['red', 'red\n', 'red\r\n', '\n\n'])(
+    'leaves a single pasted line to the browser: %j',
+    (text) => {
+      const { wrapper, entry } = editor({ delimiters: [','] })
+      expect(paste(entry.element, text).defaultPrevented).toBe(false)
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    },
+  )
 
   it('retains focus by value on reorder and recovers the old index on external removal', async () => {
     const { wrapper, entry } = editor({ modelValue: ['one', 'two', 'three'] })

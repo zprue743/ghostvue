@@ -17,6 +17,7 @@
     "export { GhostTooltipProvider, type GhostTooltipProviderProps } from '@ghostvue/vue'"
   ],
   "themes": {
+    "noRecipeReason": "It renders nothing. The tooltips inside it bring their own styles.",
     "shared": ["GhostTooltipProvider"]
   },
   "examples": [

@@ -55,6 +55,7 @@ const inline = ref(false)
 
 <style scoped>
 .portal-tray {
+  container: portal-tray / inline-size;
   display: grid;
   gap: 0.75rem;
 }
@@ -71,7 +72,7 @@ const inline = ref(false)
   gap: 0.75rem;
 }
 
-@container ghost-demo (min-width: 560px) {
+@container portal-tray (min-width: 560px) {
   .portal-tray__layout {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }

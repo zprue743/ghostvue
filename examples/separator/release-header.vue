@@ -54,6 +54,7 @@ import {
 
 <style scoped>
 .separator-showcase {
+  container: separator-showcase / inline-size;
   display: grid;
 }
 
@@ -115,7 +116,7 @@ import {
   display: none;
 }
 
-@container ghost-demo (min-width: 28rem) {
+@container separator-showcase (min-width: 28rem) {
   .separator-showcase__actions {
     align-items: stretch;
   }

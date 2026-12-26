@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the form controls family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1211: https://github.com/zprue743/ghostvue/pull/1211. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-slider.manifest.json
   - packages/themes/manifests/ghost-slider.manifest.json
@@ -66,7 +66,7 @@ unresolvedQuestions:
 > direction](#events-callbacks-slots-and-exposed-methods), and a slider in a
 > disabled `<fieldset>` [shows and announces it](#state-model).
 
-> **Amendment (proposed 2026-12-26, not approved):** both pairs of arrow keys work, thumbs can
+> **Amendment (approved 2026-12-26, not implemented yet):** both pairs of arrow keys work, thumbs can
 > say "$80" instead of "80", and an event tells when a change is finished. See [Keys, value text and
 > finished changes](#slider-amendment), which wins where it differs.
 
@@ -745,10 +745,11 @@ share this problem and is unchanged.
   class-sized root without changing its size or rail geometry; an unstyled
   slider after a tall outside float stays 2.5rem tall.
 
-## Keys, value text and finished changes (proposed) {#slider-amendment}
+## Keys, value text and finished changes (approved) {#slider-amendment}
 
-> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
-> describes what ships today.
+> **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
+> approval only. Everything above describes what ships today.
 
 One fix and two additions. Marks, scale labels and a value bubble need no new API.
 
@@ -880,7 +881,7 @@ channels of the color picker are sliders and get all four keys too. The Changese
 both. Estimated size: 0.2 to 0.3 kB for `GhostSlider`, so its limit goes up. The marks and
 the bubble cost nothing.
 
-### Proposed decisions {#slider-amendment-decisions}
+### Approved decisions {#slider-amendment-decisions}
 
 1. Accept all four arrow keys.
 2. Add `formatValue`.

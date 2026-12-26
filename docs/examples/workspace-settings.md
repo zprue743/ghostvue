@@ -5,12 +5,8 @@ description: A settings screen built with GhostVue forms, with validation, focus
 ---
 
 <script setup>
-import {
-  GhostKbd,
-  GhostToastProvider,
-  GhostToastViewport,
-} from '@ghostvue/themes'
-import WorkspaceSettings from '../../apps/docs/showcases/workspace-settings/WorkspaceSettings.vue'
+import { GhostKbd } from '@ghostvue/themes'
+import SettingsApp from '../../apps/docs/showcases/workspace-settings/SettingsApp.vue'
 import { workspaceSettingsScreen } from '../../apps/docs/showcases/catalog'
 
 // Shared with the examples index card (`apps/docs/showcases/catalog.ts`).
@@ -23,10 +19,7 @@ const builtWith = workspaceSettingsScreen.builtWith
     <p>See GhostVue’s form controls validate, recover focus, reset and save together on one settings screen. Saving is simulated and nothing leaves the page.</p>
   </header>
   <ExamplePage :built-with="builtWith">
-    <GhostToastProvider>
-      <WorkspaceSettings />
-      <GhostToastViewport />
-    </GhostToastProvider>
+    <SettingsApp />
     <template v-slot:walkthrough>
       <li>Clear Workspace name, then <GhostKbd size="sm" keys="tab" /> to Workspace handle and type <code>North Star</code>.</li>
       <li>Press <GhostKbd size="sm" keys="tab" /> until you reach Save settings, then press <GhostKbd size="sm" keys="enter" />. Focus moves to Workspace name, and the page announces how many fields need attention.</li>
@@ -43,6 +36,10 @@ const builtWith = workspaceSettingsScreen.builtWith
 <<< @/../apps/docs/showcases/workspace-settings/settings.ts [settings.ts]
 
 <<< @/../apps/docs/showcases/workspace-settings/workspace-settings.css [workspace-settings.css]
+
+<<< @/../apps/docs/showcases/workspace-settings/SettingsApp.vue [SettingsApp.vue]
+
+<<< @/../apps/docs/showcases/workspace-settings/main.ts [main.ts]
 
 :::
 
