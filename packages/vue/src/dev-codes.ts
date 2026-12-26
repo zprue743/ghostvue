@@ -850,6 +850,13 @@ export const ghostCodes = {
       'GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.',
     relatedDocs: './components/tool-call.md#input-and-result',
   },
+  GHOST182: {
+    level: 'warn',
+    title: 'GhostPromptComposerInput without an accessible name',
+    message:
+      'GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.',
+    relatedDocs: './components/prompt-composer.md#name-the-input',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',

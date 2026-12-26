@@ -80,6 +80,7 @@
     "reasoning",
     "citation",
     "tool-call",
+    "prompt-composer",
     "tag"
   ],
   "vueBarrel": [
@@ -426,6 +427,7 @@
     "ghost-reasoning.css",
     "ghost-citation.css",
     "ghost-tool-call.css",
+    "ghost-prompt-composer.css",
     "ghost-tag.css"
   ],
   "themesOptInCssRecipes": [

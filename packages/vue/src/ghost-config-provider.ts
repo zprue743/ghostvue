@@ -24,6 +24,7 @@ import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
 import type { GhostPortalTarget } from './ghost-portal'
+import type { GhostPromptComposerMessages } from './ghost-prompt-composer'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
 import type { GhostReasoningMessages } from './ghost-reasoning'
 import type { SchedulerMessages } from './ghost-scheduler'
@@ -61,6 +62,7 @@ export interface GhostConfigMessages {
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  promptComposer?: Partial<GhostPromptComposerMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
   reasoning?: Partial<GhostReasoningMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined

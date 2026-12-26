@@ -963,6 +963,14 @@ GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows
 
 Related: [./components/tool-call.md#input-and-result](./components/tool-call.md#input-and-result)
 
+## GHOST182
+
+**Warning:** GhostPromptComposerInput without an accessible name
+
+GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.
+
+Related: [./components/prompt-composer.md#name-the-input](./components/prompt-composer.md#name-the-input)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190

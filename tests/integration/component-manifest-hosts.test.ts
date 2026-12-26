@@ -36,6 +36,8 @@ const {
   GhostComboboxTrigger,
   GhostContextMenuGroup,
   GhostMenubarGroup,
+  GhostPromptComposer,
+  GhostPromptComposerStop,
   GhostSegmentedControl,
   GhostHoverCard,
   GhostHoverCardContent,
@@ -62,6 +64,9 @@ const partMounts: Record<string, Component> = {
   ),
   'context menu group': render(() => h(GhostContextMenuGroup)),
   'menubar group': render(() => h(GhostMenubarGroup)),
+  'prompt composer stop button': render(() =>
+    h(GhostPromptComposer, { busy: true }, () => h(GhostPromptComposerStop)),
+  ),
   'segmented control indicator': render(() =>
     h(GhostSegmentedControl, { 'aria-label': 'View' }, () =>
       h(GhostSegmentedControlIndicator),

@@ -196,6 +196,15 @@ const rows: Record<Family, Row> = {
     fallback: 'Series',
     headlessOnly: true,
   },
+  promptComposer: {
+    render: (part, props) =>
+      h(part('GhostPromptComposer'), props, () => [
+        h(part('GhostPromptComposerInput'), { 'aria-label': 'Message' }),
+        h(part('GhostPromptComposerSubmit')),
+      ]),
+    member: 'send',
+    fallback: 'Send',
+  },
   queryBuilder: {
     render: (part, props) =>
       h(part('GhostQueryBuilder'), {

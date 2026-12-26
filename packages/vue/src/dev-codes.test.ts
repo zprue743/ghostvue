@@ -257,6 +257,7 @@ describe('ghost diagnostic codes', () => {
       // Reserved range GHOST180–GHOST189: AI chat components
       | 'GHOST180'
       | 'GHOST181'
+      | 'GHOST182'
       // Reserved range GHOST190–GHOST209: Choice and editing components
       | 'GHOST190'
     >()

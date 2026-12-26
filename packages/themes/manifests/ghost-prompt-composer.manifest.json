@@ -1,0 +1,309 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostPromptComposer",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrappers around headless GhostPromptComposer, GhostPromptComposerInput, GhostPromptComposerSubmit and GhostPromptComposerStop. One token-based frame surrounds everything in the composer and shows the focus ring while the input has focus and the drop state while files are dragged over a drop zone in it, so the text area, the drop zone and the file list have no frame of their own. Send is the solid accent button and Stop the outline neutral one.",
+  "summary": "Styled chat input with one frame around text, files and buttons.",
+  "relations": {
+    "family": "prompt-composer",
+    "root": "GhostPromptComposer",
+    "wraps": {
+      "name": "GhostPromptComposer",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "accept",
+      "type": "string",
+      "required": false,
+      "description": "Native `accept` grammar: a picker hint that is also enforced on intake.",
+      "deprecated": false
+    },
+    {
+      "name": "attachments",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Accepts files. While `false`, the file upload parts are disabled.",
+      "deprecated": false
+    },
+    {
+      "name": "busy",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "A reply is on its way. Nothing can be sent, Stop is shown, and writing goes on.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultFiles",
+      "type": "File[]",
+      "default": "[]",
+      "required": false,
+      "description": "First files when `files` is omitted, and the files a form reset restores.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "default": "",
+      "required": false,
+      "description": "First text when `modelValue` is omitted, and the text a form reset restores.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Disables every part.",
+      "deprecated": false
+    },
+    {
+      "name": "files",
+      "type": "File[]",
+      "required": false,
+      "description": "The draft's files (`v-model:files`). `undefined` is uncontrolled.",
+      "deprecated": false
+    },
+    {
+      "name": "maxFiles",
+      "type": "number",
+      "required": false,
+      "description": "Most files in one draft. Floored; not finite or below 1 is unlimited.",
+      "deprecated": false
+    },
+    {
+      "name": "maxFileSize",
+      "type": "number",
+      "required": false,
+      "description": "Per-file limit in bytes; equal is accepted. Not finite or negative is unset.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostPromptComposerMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "The draft text (`v-model`). `undefined` is uncontrolled.",
+      "deprecated": false
+    },
+    {
+      "name": "submitDisabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "The app's own reason not to send yet, such as a running upload. Writing goes on.",
+      "deprecated": false
+    },
+    {
+      "name": "validate",
+      "type": "GhostFileUploadValidate",
+      "required": false,
+      "description": "Synchronous, pure check after `accept` and `maxFileSize`; return a string to reject.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "files",
+      "event": "update:files",
+      "type": "File[]",
+      "description": "v-model:files for the draft's files. Every change emits a new array with the same File instances, and an empty one when a draft with files is sent."
+    },
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "v-model for the draft text. Emits on every edit, and an empty string when a draft is sent."
+    }
+  ],
+  "events": [
+    {
+      "name": "reject",
+      "payloadType": "GhostFileUploadRejection[]",
+      "description": "Once per choice, drop or paste with at least one file that was not added."
+    },
+    {
+      "name": "send",
+      "payloadType": "GhostPromptComposerDraft",
+      "description": "Once per sent draft, after the composer has emptied itself, with the text as typed and the same File objects."
+    },
+    {
+      "name": "stop",
+      "payloadType": "void",
+      "description": "Each time Stop is activated. May fire again for the same reply."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostPromptComposerSlotProps",
+      "props": [
+        {
+          "name": "busy",
+          "type": "boolean",
+          "description": "The `busy` prop."
+        },
+        {
+          "name": "canSend",
+          "type": "boolean",
+          "description": "There is text or a file, and nothing keeps it from being sent."
+        },
+        {
+          "name": "clearRejections",
+          "type": "() => void",
+          "description": "Empties `rejections` without touching the files."
+        },
+        {
+          "name": "entries",
+          "type": "readonly GhostFileUploadEntry[]",
+          "description": "The draft's files with stable ids for `v-for` keys."
+        },
+        {
+          "name": "openPicker",
+          "type": "() => void",
+          "description": "Opens the native file picker. No-op without `attachments`."
+        },
+        {
+          "name": "rejections",
+          "type": "readonly GhostFileUploadRejection[]",
+          "description": "Files that the latest choice, drop or paste could not add."
+        },
+        {
+          "name": "remaining",
+          "type": "number | undefined",
+          "description": "`maxFiles` minus the number of files, never below 0; `undefined` when unlimited."
+        }
+      ],
+      "description": "The parts, in the app's own layout, with the draft's files and state."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the input."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLFormElement | null",
+      "description": "The form element."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the input."
+    },
+    {
+      "name": "openPicker",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Opens the native file picker; call inside a user gesture."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The frame around the app's layout, with data-themed. Consumer class, style, attributes and listeners land here."
+      },
+      {
+        "name": "input",
+        "description": "The text area, without a frame of its own."
+      },
+      {
+        "name": "submit",
+        "description": "The solid accent button."
+      },
+      {
+        "name": "stop",
+        "description": "The outline neutral button, rendered only while busy."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-elevation-1-bg",
+        "description": "Surface of the frame."
+      },
+      {
+        "name": "--ghost-border-default",
+        "description": "Border of the frame."
+      },
+      {
+        "name": "--ghost-radius-lg",
+        "description": "Corners of the frame."
+      },
+      {
+        "name": "--ghost-space-inset-sm",
+        "description": "Padding of the frame."
+      },
+      {
+        "name": "--ghost-space-gap-sm",
+        "description": "Gap between the rows in the frame."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Focus ring on the frame while the input has focus."
+      },
+      {
+        "name": "--ghost-border-primary",
+        "description": "Border while files are dragged over a drop zone."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-busy",
+        "values": [],
+        "description": "Present on the root while busy is set."
+      },
+      {
+        "name": "data-can-send",
+        "values": [],
+        "description": "Present on the root while the draft can be sent."
+      },
+      {
+        "name": "data-themed",
+        "values": [],
+        "description": "Present on the themed root."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "form",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/button/",
+    "keyboard": {
+      "Enter": "In the input, sends the draft, or does nothing while it cannot be sent. On Send or Stop, presses the button.",
+      "Shift+Enter": "In the input, a new line, also while busy.",
+      "Space": "On Send or Stop, presses the button.",
+      "Tab": "Moves through the parts in the order the app gives them. Never inserts a tab."
+    },
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "prompt-composer/text-only",
+    "prompt-composer/attachments",
+    "prompt-composer/model-picker",
+    "prompt-composer/failed-draft"
+  ],
+  "spec": {
+    "path": "docs/components/prompt-composer-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the GhostPromptComposer specification (P1–P13) for 0.9.0 on 2026-12-25, with the changes from an independent review applied. The specification was merged in PR #1083: https://github.com/zprue743/ghostvue/pull/1083 and amended in PR #1089: https://github.com/zprue743/ghostvue/pull/1089. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
