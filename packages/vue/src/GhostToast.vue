@@ -108,7 +108,7 @@ const bindings = computed(() =>
     'data-ghost-toast': '',
     'data-part': 'root',
     // Omitted for the default type so selectors only match the variant.
-    'data-type': props.toast.type === 'error' ? 'error' : undefined,
+    'data-type': props.toast.type === 'default' ? undefined : props.toast.type,
     onMouseenter: handleMouseenter,
     onMouseleave: handleMouseleave,
     onFocusin: handleFocusin,

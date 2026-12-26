@@ -6,12 +6,14 @@ import {
   onBeforeUnmount,
   onMounted,
   provide,
+  queuePostFlushCb,
   useAttrs,
   useTemplateRef,
+  watch,
 } from 'vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
-import { usePortalDirection } from './ghost-config-provider'
+import { useConfigField, usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import GhostToast from './GhostToast.vue'
 import GhostToastAction from './GhostToastAction.vue'
@@ -20,6 +22,7 @@ import GhostToastDescription from './GhostToastDescription.vue'
 import GhostToastTitle from './GhostToastTitle.vue'
 import { isFocusable } from './get-tabbable-elements'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostPortalTarget } from './ghost-portal'
 import {
   ghostToastProviderContextKey,
   ghostToastViewportContextKey,
@@ -39,13 +42,19 @@ const props = withDefaults(
     {
       /** Host element. Use `section` when the region should be a landmark. */
       as?: GhostToastViewportElement
-      /** Teleport the region and both announcers after mount: to the `portalTo` of the nearest `GhostConfigProvider`, or `document.body`. */
+      /** Teleport the region to `portalTo`, and both announcers to `document.body`, after mount. */
       portal?: boolean
+      /**
+       * Where the region is mounted when `portal` is on. When not set, the nearest
+       * `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     as: 'div',
     portal: true,
+    portalTo: undefined,
   },
 )
 
@@ -80,6 +89,7 @@ const bindings = computed(() => {
     'data-part': 'viewport',
     class: 'ghost-toast-viewport',
     onFocusin: handleFocusin,
+    onFocusout: handleFocusout,
   }
   // T3: a consumer `aria-labelledby` (or `aria-label`) names the region, and
   // the provider `label` default is dropped instead of competing with it.
@@ -117,8 +127,11 @@ const assertiveBindings = {
  * focused toast returns focus here instead of dropping it on `<body>`.
  */
 let returnTarget: HTMLElement | null = null
+/** Focused element inside the region, kept while a new target moves it. */
+let focusedControl: HTMLElement | null = null
 
 function handleFocusin(event: FocusEvent): void {
+  focusedControl = event.target instanceof HTMLElement ? event.target : null
   const from = event.relatedTarget
   const region = host.value
   if (from instanceof Node && region?.contains(from)) {
@@ -126,6 +139,49 @@ function handleFocusin(event: FocusEvent): void {
   }
   returnTarget = from instanceof HTMLElement ? from : null
 }
+
+function handleFocusout(event: FocusEvent): void {
+  // Moving or removing the region can fire this too, in the middle of an
+  // update. `afterMove` reads the control before that update has ended.
+  void Promise.resolve().then(() => {
+    if (focusedControl === event.target) focusedControl = null
+  })
+}
+
+/**
+ * Moving an element in the document drops its focus, and its toast may never
+ * hear that the pointer or the focus left, which would pause it for good. Clear
+ * both reasons and focus the same control again. A pointer that is still over a
+ * toast enters it again by itself.
+ */
+function afterMove(): void {
+  const control = focusedControl
+  for (const { id } of toasts.value) {
+    provider.setPaused(id, 'hover', false)
+    provider.setPaused(id, 'focus', false)
+  }
+  // Not when the user has moved on since the app removed the target.
+  if (
+    control &&
+    document.activeElement === document.body &&
+    host.value?.contains(control)
+  ) {
+    const before = returnTarget
+    control.focus({ preventScroll: true })
+    returnTarget = before
+  }
+}
+
+// The provider's target can change too.
+watch(
+  useConfigField('portalTo', () => props.portalTo),
+  () => {
+    const parent = host.value?.parentNode
+    queuePostFlushCb(() => {
+      if (host.value?.parentNode !== parent) afterMove()
+    })
+  },
+)
 
 provide(ghostToastViewportContextKey, {
   restoreFocus() {
@@ -166,7 +222,7 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
 </script>
 
 <template>
-  <GhostPortal :disabled="!props.portal">
+  <GhostPortal :to="props.portalTo" :disabled="!props.portal">
     <component
       :is="props.as"
       ref="host"
@@ -189,6 +245,10 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
         </template>
       </slot>
     </component>
+  </GhostPortal>
+  <!-- Always in <body>: a new target for the region then never repeats a message,
+       and an inert target never silences one. -->
+  <GhostPortal to="body" :disabled="!props.portal">
     <div v-bind="politeBindings">
       <span v-if="politeAnnouncement.text" :key="politeAnnouncement.key">{{
         politeAnnouncement.text

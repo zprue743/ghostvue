@@ -81,7 +81,7 @@ export const ghostCodes = {
     level: 'warn',
     title: 'Toast duration ignored',
     message:
-      'duration is ignored on toast "{id}" because {reason} toasts persist until dismissed. Remove duration, or make the toast informational.',
+      'duration is ignored on toast "{id}" because error toasts persist until dismissed. Remove duration, or use another type.',
     relatedDocs: './components/toast.md',
   },
   GHOST008: {

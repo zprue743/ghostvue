@@ -14,14 +14,19 @@ export type GhostToastVariant = 'surface' | 'solid'
 
 /**
  * Semantic color intent, independent of {@link GhostToastVariant}. When it is
- * not set, the record's `type` picks it: `'error'` maps to `danger`, anything
- * else to `neutral`. `success` and `warning` are never picked for you.
+ * not set, the record's `type` picks it: `'success'` and `'warning'` map to the
+ * same tone, `'error'` to `danger`, and `'default'` to `neutral`.
  *
  * Tone is visual only: `type`, `action`, and `duration` decide how long the
  * toast stays, and `urgency` decides how it is announced.
  */
 export type GhostToastTone =
   'neutral' | 'accent' | 'danger' | 'success' | 'warning'
+
+function toneForType(type: GhostToastRecord['type']): GhostToastTone {
+  if (type === 'error') return 'danger'
+  return type === 'success' || type === 'warning' ? type : 'neutral'
+}
 
 const GhostToastComponent = defineComponent({
   name: 'GhostToast',
@@ -50,8 +55,7 @@ const GhostToastComponent = defineComponent({
     } satisfies GhostToastExposed)
 
     const tone = computed(
-      (): GhostToastTone =>
-        props.tone ?? (props.toast.type === 'error' ? 'danger' : 'neutral'),
+      (): GhostToastTone => props.tone ?? toneForType(props.toast.type),
     )
 
     return () =>

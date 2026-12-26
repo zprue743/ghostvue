@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Toast region</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <!-- A target outside the app that a modal leaves alone. -->
+    <div id="live-panel" data-ghost-live></div>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import '@ghostvue/themes/vibrant.css'
+      import ToastRegion from './src/ToastRegion.vue'
+
+      createApp(ToastRegion).mount('#app')
+    </script>
+  </body>
+</html>

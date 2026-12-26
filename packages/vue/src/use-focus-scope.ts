@@ -301,9 +301,12 @@ export function useFocusScope(
           // Neither could take focus, for example because the app disabled the
           // opener. A trap around this scope then keeps focus off the page.
           const active = document.activeElement
-          const outer = getTopTrappedScope()
-          if (outer && (active === document.body || element.contains(active))) {
-            recoverFocus(outer)
+          if (active === document.body || element.contains(active)) {
+            const outer = getTopTrappedScope()
+            // Without one, focus still leaves a surface that is only fading out,
+            // now and not when the browser notices that it is inert.
+            if (outer) recoverFocus(outer)
+            else (active as HTMLElement).blur()
           }
         })
       },
