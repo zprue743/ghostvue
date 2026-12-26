@@ -467,8 +467,8 @@ None blocking.
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
 > [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), design approval only. One fix and no new API.
-> The fix is implemented. The two guide examples (the counter and formatting on `change`)
-> are not yet.
+> The fix and the two guide examples (the counter and formatting on `change`) are
+> implemented.
 
 ### Typing with an input method {#input-composition}
 
