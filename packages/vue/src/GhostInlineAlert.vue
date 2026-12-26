@@ -24,6 +24,7 @@ const props = withDefaults(
 )
 
 defineSlots<{
+  icon(): unknown
   title(): unknown
   message(): unknown
   actions(): unknown
@@ -33,6 +34,7 @@ const slots = useSlots()
 const attrs = useAttrs()
 const element = useTemplateRef<HTMLElement>('element')
 
+const hasIcon = computed(() => Boolean(slots['icon']))
 const hasTitle = computed(() => Boolean(slots['title']))
 const hasMessage = computed(() => Boolean(slots['message']))
 const hasActions = computed(() => Boolean(slots['actions']))
@@ -59,6 +61,9 @@ defineExpose<GhostInlineAlertExposed>({
 
 <template>
   <component :is="as" ref="element" v-bind="hostAttrs">
+    <div v-if="hasIcon" data-part="icon" aria-hidden="true">
+      <slot name="icon" />
+    </div>
     <component :is="headingTag" v-if="hasTitle" :id="titleId" data-part="title">
       <slot name="title" />
     </component>

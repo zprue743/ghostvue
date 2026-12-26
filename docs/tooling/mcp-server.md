@@ -379,7 +379,9 @@ family, in the order asked:
   without it loads one of `palettes`, then `imports` in order. `when` is a
   condition, such as `appearance="button"` for a link. `scope: "host"` means an
   ancestor needs `class="ghost-theme"`. A family without a recipe of its own,
-  such as the submenu, takes the styles of the component around it. For
+  such as the submenu, takes the styles of the component around it. A recipe for
+  another look of a component, such as `progress-ring.css`, is not listed. The
+  component's slots and examples name it. For
   `@ghostvue/vue`, only families with an
   [opt-in recipe](../themes/default.md#opt-in-theme-css) have `styles`.
 - **`detail: "styling"`** adds `host` (the root element), `parts`, `states`,

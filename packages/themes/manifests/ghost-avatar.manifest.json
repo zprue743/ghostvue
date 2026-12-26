@@ -134,7 +134,8 @@
   },
   "examples": [
     "avatar/team-roster",
-    "avatar/themed"
+    "avatar/themed",
+    "avatar/presence"
   ],
   "spec": {
     "path": "docs/components/avatar-spec.md",

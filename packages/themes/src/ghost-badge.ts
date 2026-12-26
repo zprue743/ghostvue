@@ -1,7 +1,8 @@
-import { defineComponent, ref, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType } from 'vue'
 
 import {
   GhostBadge as GhostUnstyledBadge,
+  GhostVisuallyHidden,
   type GhostBadgeExposed,
 } from '@ghostvue/vue'
 
@@ -30,6 +31,7 @@ const GhostBadgeComponent = defineComponent({
     variant: { type: String as PropType<GhostBadgeVariant>, default: 'soft' },
     tone: { type: String as PropType<GhostBadgeTone>, default: 'neutral' },
     size: { type: String as PropType<GhostBadgeSize>, default: 'sm' },
+    dot: { type: Boolean, default: false },
   },
   setup(props, { slots, expose }) {
     const themedScope = useThemedScopeWrapper('contents')
@@ -50,8 +52,13 @@ const GhostBadgeComponent = defineComponent({
           'data-variant': props.variant === 'soft' ? undefined : props.variant,
           'data-tone': props.tone === 'neutral' ? undefined : props.tone,
           'data-size': props.size === 'sm' ? undefined : props.size,
+          'data-dot': props.dot ? '' : undefined,
         },
-        slots,
+        // The words of a dot are only for assistive technology. A dot without
+        // any is decoration, so it stays empty.
+        props.dot && slots['default']
+          ? { default: () => h(GhostVisuallyHidden, null, slots) }
+          : slots,
       )
   },
 })
