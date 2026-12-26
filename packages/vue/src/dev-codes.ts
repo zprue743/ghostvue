@@ -836,6 +836,13 @@ export const ghostCodes = {
   },
   // Reserved range GHOST170–GHOST179: Form and date components
   // Reserved range GHOST180–GHOST189: AI chat components
+  GHOST180: {
+    level: 'warn',
+    title: 'GhostCitation address is not linked',
+    message:
+      'GhostCitation {index} has an href that is not a web address, so it renders as text: {href} Pass an http: or https: address, a relative address, or a fragment such as #source-1.',
+    relatedDocs: './components/citation.md#addresses',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',

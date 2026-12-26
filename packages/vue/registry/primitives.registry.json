@@ -78,6 +78,7 @@
     "navigation-shell",
     "icon",
     "reasoning",
+    "citation",
     "tag"
   ],
   "vueBarrel": [
@@ -422,6 +423,7 @@
     "ghost-navigation-shell.css",
     "ghost-icon.css",
     "ghost-reasoning.css",
+    "ghost-citation.css",
     "ghost-tag.css"
   ],
   "themesOptInCssRecipes": [

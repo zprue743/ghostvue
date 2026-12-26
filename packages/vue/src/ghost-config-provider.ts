@@ -14,6 +14,7 @@ import {
 
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
+import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
@@ -50,6 +51,7 @@ export type GhostLinkResolver = (
 export interface GhostConfigMessages {
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
+  citation?: Partial<GhostCitationMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined

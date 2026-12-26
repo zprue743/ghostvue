@@ -98,6 +98,17 @@ const rows: Record<Family, Row> = {
     fallback: 'No cards',
     headlessOnly: true,
   },
+  citation: {
+    render: (part, props) =>
+      h(part('GhostCitation'), {
+        index: 1,
+        href: 'https://example.com/guide',
+        ...props,
+      }),
+    member: 'label',
+    callable: true,
+    fallback: 'Source 1',
+  },
   codeBlock: {
     render: (part, props) =>
       h(part('GhostCodeBlock'), { code: 'pnpm add', ...props }),

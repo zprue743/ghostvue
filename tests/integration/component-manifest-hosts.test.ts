@@ -31,6 +31,7 @@ interface BehaviorManifest {
 }
 
 const {
+  GhostCitation,
   GhostCombobox,
   GhostComboboxTrigger,
   GhostContextMenuGroup,
@@ -52,6 +53,10 @@ const render =
 
 /** Parts that no example renders, renders in every place, or only after a delay. */
 const partMounts: Record<string, Component> = {
+  'citation without a destination': render(() => [
+    h(GhostCitation, { index: 1, href: '' }),
+    h(themed.GhostCitation, { index: 1, href: '' }),
+  ]),
   'combobox trigger': render(() =>
     h(GhostCombobox, null, () => h(GhostComboboxTrigger)),
   ),
