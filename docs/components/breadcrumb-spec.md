@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99).'
+  evidence: 'Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99). zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-breadcrumb.manifest.json
   - packages/vue/manifests/ghost-breadcrumb-list.manifest.json
@@ -58,8 +58,8 @@ unresolvedQuestions: []
 
 **Status:** Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99).
 
-> **Amendment (proposed 2026-12-26, not approved):** links through the application's router and a recipe for
-> long trails are proposed in the
+> **Amendment (approved 2026-12-26, not implemented yet):** links through the application's router and a recipe for
+> long trails are specified in the
 > [Router links and long trails amendment](#long-trails-amendment).
 
 ## Purpose and user problems
@@ -257,11 +257,10 @@ Changeset: minor.
 
 None; styling hooks follow existing `data-part` conventions (GHO-38).
 
-## Router links and long trails amendment (proposed) {#long-trails-amendment}
+## Router links and long trails amendment {#long-trails-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One small addition, one fix and one guide
-> recipe. Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. One small addition, one fix and one guide recipe.
 
 ### Router links {#breadcrumb-router-links}
 

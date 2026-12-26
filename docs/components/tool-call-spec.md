@@ -294,7 +294,10 @@ key.
 - **T8. Focus is not taken and not lost.** A request for approval never moves
   focus: the person may be typing. When the approval group goes away while focus
   is inside it, focus moves to the details button of the same call. Nothing else
-  moves focus.
+  moves focus, with one exception, approved by @zprue743 on 2026-12-26 with
+  [PR #1212](https://github.com/zprue743/ghostvue/pull/1212) and not implemented yet: when the app closes the details from code while
+  focus is inside them, focus moves to the details button instead of being lost.
+  See the [focus fix in the collapsible specification](/specs/collapsible#collapsible-close-focus).
 
 ### Assistive technology expectations
 
