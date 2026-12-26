@@ -13,8 +13,8 @@ export type GhostBadgeVariant = 'solid' | 'soft' | 'outline' | 'ghost'
 
 /**
  * Semantic color intent, independent of {@link GhostBadgeVariant}. `success`
- * and `warning` exist only on Badge: a badge labels state, so it needs colors
- * that `accent` cannot stand in for. They are color intents, not statuses; the
+ * and `warning` exist on the components that report a status, such as Badge and
+ * InlineAlert, and not on controls. They are color intents, not statuses; the
  * slot text still names the status.
  */
 export type GhostBadgeTone =

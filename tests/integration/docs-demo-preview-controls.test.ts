@@ -9,6 +9,7 @@ import {
 } from '../../apps/docs/.vitepress/theme/demo-preview-controls'
 import { enhanceMarkdownCodeFences } from '../../apps/docs/.vitepress/theme/enhance-code-fences'
 import DemoPreview from '../../apps/docs/.vitepress/theme/DemoPreview.vue'
+import ExampleSetup from '../../apps/docs/.vitepress/theme/ExampleSetup.vue'
 
 const SOURCE = '<template>\n  <button>Live demo</button>\n</template>'
 
@@ -67,6 +68,54 @@ describe('preview width maths', () => {
     expect(describePreviewWidth(768, 700)).toBe(
       '700 px (capped from 768 px to fit)',
     )
+  })
+})
+
+describe('ExampleSetup copy', () => {
+  afterEach(() => {
+    window.getSelection()?.removeAllRanges()
+    removeClipboard()
+    document.body.innerHTML = ''
+  })
+
+  function mountSetup() {
+    return mount(ExampleSetup, {
+      props: { title: 'Themed', setup: 'the setup' },
+      attachTo: document.body,
+    })
+  }
+
+  it('selects the setup when it cannot be copied', async () => {
+    removeClipboard()
+    const wrapper = mountSetup()
+    await wrapper.get('button[aria-label="Copy Themed setup"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toContain('Copy failed')
+    expect(window.getSelection()?.toString()).toBe('the setup')
+    wrapper.unmount()
+  })
+
+  it('leaves the selection alone when an older write fails after a newer one succeeds', async () => {
+    const settle: { resolve: () => void; reject: (e: Error) => void }[] = []
+    stubClipboard(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          settle.push({ resolve, reject })
+        }),
+    )
+    const wrapper = mountSetup()
+    const copy = wrapper.get('button[aria-label="Copy Themed setup"]')
+    await copy.trigger('click')
+    await copy.trigger('click')
+    settle[1]?.resolve()
+    await flushPromises()
+    settle[0]?.reject(new Error('Denied'))
+    await flushPromises()
+
+    expect(settle).toHaveLength(2)
+    expect(wrapper.get('[role="status"]').text()).toBe('Copied')
+    expect(window.getSelection()?.toString()).toBe('')
+    wrapper.unmount()
   })
 })
 

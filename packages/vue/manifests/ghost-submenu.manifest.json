@@ -90,6 +90,6 @@
   "spec": {
     "path": "docs/components/submenu-spec.md",
     "status": "approved",
-    "evidence": "Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701"
+    "evidence": "Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only."
   }
 }

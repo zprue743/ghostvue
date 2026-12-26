@@ -5,13 +5,8 @@ description: Browse a live Billing & Invoices application built with GhostVue.
 ---
 
 <script setup>
-import {
-  GhostKbd,
-  GhostToastProvider,
-  GhostToastViewport,
-} from '@ghostvue/themes'
-import BillingWorkspace from '../../apps/docs/showcases/billing-ops/BillingWorkspace.vue'
-import BillingRecovery from '../../apps/docs/showcases/billing-ops/BillingRecovery.vue'
+import { GhostKbd } from '@ghostvue/themes'
+import BillingApp from '../../apps/docs/showcases/billing-ops/BillingApp.vue'
 import { billingLayers, billingScreen } from '../../apps/docs/showcases/catalog'
 
 // Shared with the examples index card (`apps/docs/showcases/catalog.ts`). The
@@ -34,11 +29,7 @@ const layers = {
     <p>Search, filter and act on invoices in one app built from GhostVue tables, filters and overlays. Actions use sample data.</p>
   </header>
   <ExamplePage :built-with="builtWith" :layers="layers">
-    <GhostToastProvider>
-      <BillingWorkspace />
-      <BillingRecovery />
-      <GhostToastViewport />
-    </GhostToastProvider>
+    <BillingApp />
     <template v-slot:walkthrough>
       <li>Make sure the Single-key shortcuts switch in the app header is on (it turns <GhostKbd size="sm" keys="s" /> and <GhostKbd size="sm" keys="m" /> off, and remembers your choice). Then press <GhostKbd size="sm" keys="s" /> to focus Search invoices.</li>
       <li>Type <code>1031</code>, then press <GhostKbd size="sm" keys="enter" /> to jump to the matching invoice ID.</li>
@@ -71,6 +62,10 @@ const layers = {
 <<< @/../apps/docs/showcases/billing-ops/change-problem.ts [change-problem.ts]
 
 <<< @/../apps/docs/showcases/billing-ops/billing-ops.css [billing-ops.css]
+
+<<< @/../apps/docs/showcases/billing-ops/BillingApp.vue [BillingApp.vue]
+
+<<< @/../apps/docs/showcases/billing-ops/main.ts [main.ts]
 
 :::
 

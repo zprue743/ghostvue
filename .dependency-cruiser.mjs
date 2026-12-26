@@ -12,6 +12,8 @@ const config = {
       from: {},
       to: {
         circular: true,
+        // A cycle that only types close is gone at run time.
+        viaOnly: { dependencyTypesNot: ['type-only'] },
       },
     },
     {
@@ -30,13 +32,23 @@ const config = {
       name: 'core-no-vue-or-themes',
       severity: 'error',
       comment:
-        '@ghostvue/core is framework-independent and may only depend on @ghostvue/shared (docs/architecture/package-boundaries.md).',
+        '@ghostvue/core is the Vue-free engine: it runs on a server without Vue and depends on no GhostVue package (docs/adr/0016-vue-free-engine.md).',
       from: {
         path: '^packages/core/',
       },
       to: {
-        path: '^(@ghostvue/(vue|themes|eslint-plugin|mcp)(/|$)|packages/(vue|themes|eslint-plugin|mcp)/)',
+        path: '^(@ghostvue/(shared|vue|themes|nuxt|eslint-plugin|mcp)(/|$)|packages/(shared|vue|themes|nuxt|eslint-plugin|mcp)/)|(^|node_modules/)(@vue/[^/]+|vue)(/|$)',
       },
+    },
+    {
+      name: 'virtual-window-no-imports',
+      severity: 'error',
+      comment:
+        'The windowing math for long lists runs without Vue or a browser, so it imports nothing; focus and measuring belong to the composables that call it (docs/plans/shared-row-virtualization.md, section 8).',
+      from: {
+        path: '^packages/vue/src/virtual-window\\.ts$',
+      },
+      to: {},
     },
     {
       name: 'vue-no-themes',
@@ -186,6 +198,9 @@ const config = {
     },
   ],
   options: {
+    // Also follow `import type`, which TypeScript removes: a published type
+    // needs the package it comes from as much as a value does.
+    tsPreCompilationDeps: true,
     doNotFollow: {
       path: ['(^|/)node_modules/', '(^|/)dist/'],
     },

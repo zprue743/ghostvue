@@ -153,7 +153,7 @@ export function defineDataTableColumns<TData>(): DataTableColumnHelper<TData> {
       if (cell) {
         // Reading `row[key]` here, rather than casting `context.getValue()`,
         // keeps `value` typed without an assertion. It is the same read the
-        // pipeline's `getCellValue` performs for an accessorKey column.
+        // pipeline's `getDataTableCellValue` performs for an accessorKey column.
         def.cell = (context) => cell(typedContext(context, context.row[key]))
       }
       return def

@@ -128,6 +128,7 @@ function clearSaved(): void {
 
 <style scoped>
 .security-form {
+  container: security-form / inline-size;
   max-inline-size: 38rem;
 }
 
@@ -203,7 +204,7 @@ function clearSaved(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container security-form (min-width: 30rem) {
   .security-form__actions {
     align-items: center;
     display: flex;

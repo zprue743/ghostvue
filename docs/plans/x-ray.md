@@ -55,7 +55,7 @@ export interface GhostXray {
   /** What the panel shows for one element, as plain data. */
   describe(element: Element): GhostXrayPart | undefined
   /** GhostVue warnings since the page loaded, newest first, at most 100. */
-  diagnostics(): readonly GhostXrayDiagnostic[]
+  diagnostics(): readonly GhostDiagnostic[]
   /** The container that holds focus now, or `null`. */
   focusTrap(): Element | null
   /** Removes the overlay, listeners and observers. */
@@ -81,18 +81,14 @@ export interface GhostXrayPart {
   }[]
   /** Stylesheets that the browser did not let the inspector read. */
   unreadableSheets: number
-  diagnostics: readonly GhostXrayDiagnostic[]
-}
-
-export interface GhostXrayDiagnostic {
-  code: string
-  level: 'warn' | 'error'
-  message: string
-  url: string
+  diagnostics: readonly GhostDiagnostic[]
 }
 
 export function startGhostXray(options?: GhostXrayOptions): GhostXray
 ```
+
+`GhostDiagnostic` is the type that
+[`onGhostDiagnostic`](../tooling/diagnostics.md) uses.
 
 It is a separate entry point of `@ghostvue/vue`, not a new package. The start is
 explicit; nothing starts by itself. A second call returns the running inspector.

@@ -100,6 +100,7 @@ const events = [
 
 <style scoped>
 .activity-feed {
+  container: activity-feed / inline-size;
   display: grid;
 }
 
@@ -169,7 +170,7 @@ const events = [
   font-variant-numeric: tabular-nums;
 }
 
-@container ghost-demo (min-width: 28rem) {
+@container activity-feed (min-width: 28rem) {
   .activity-feed__row {
     align-items: center;
     grid-template-columns: auto minmax(0, 1fr) auto;

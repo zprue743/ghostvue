@@ -18,7 +18,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-menubar.manifest.json
   - packages/vue/manifests/ghost-menubar-menu.manifest.json
@@ -74,7 +74,7 @@ The approved [nested-menu contract](/specs/submenu) covers child menus and switc
 > side are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 
-> **Proposed for 0.9.0, not approved:** marks for checked items and submenus,
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** marks for checked items and submenus,
 > and danger items.
 > See [Additions for 0.9.0](/specs/dropdown-menu#additions-0-9-0) in the
 > dropdown menu specification.

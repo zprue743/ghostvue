@@ -55,13 +55,11 @@
     --_ghost-progress-fill: var(--ghost-action-danger-bg);
   }
 
-  /* At the shared 0.35 pulse trough status fills drop under 3:1; 0.8 keeps it. */
   :where(
     .ghost-theme .ghost-progress[data-tone='success'],
     .ghost-themed-scope .ghost-progress[data-tone='success']
   ) {
     --_ghost-progress-fill: var(--ghost-status-success-fg);
-    --_ghost-progress-pulse-trough: 0.8;
   }
 
   :where(
@@ -69,7 +67,6 @@
     .ghost-themed-scope .ghost-progress[data-tone='warning']
   ) {
     --_ghost-progress-fill: var(--ghost-status-warning-fg);
-    --_ghost-progress-pulse-trough: 0.8;
   }
 
   :where(
@@ -137,7 +134,8 @@
    * Text color moves every fill away from the track, but cannot show on a fill
    * that is already text-colored (Mono accent), so the core is half track. At
    * half opacity each tone shows the band in every flagship, and every point of
-   * it keeps 3:1 against the track.
+   * it keeps 3:1 against the track. An unknown value draws the same band, but
+   * only under reduced motion, where the rule below gives it `content`.
    */
   :where(
     .ghost-theme
@@ -145,6 +143,17 @@
       > [data-part='indicator'],
     .ghost-themed-scope
       .ghost-progress[data-active]:not([data-state])
+      > [data-part='indicator']
+  )::after {
+    content: '';
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-progress:is([data-active], [data-state='indeterminate'])
+      > [data-part='indicator'],
+    .ghost-themed-scope
+      .ghost-progress:is([data-active], [data-state='indeterminate'])
       > [data-part='indicator']
   )::after {
     /* Two spinner turns: slower than the unknown-value sweep, still in step. */
@@ -164,7 +173,6 @@
       transparent
     );
     block-size: 100%;
-    content: '';
     display: block;
     opacity: 0.5;
     /* Rests outside the fill, so a stopped animation leaves a plain bar. */
@@ -182,18 +190,29 @@
         .ghost-progress[data-state='indeterminate']
         [data-part='indicator']
     ) {
-      animation: ghost-progress-pulse var(--ghost-action-spinner-duration)
-        var(--ghost-motion-easing-standard) infinite;
+      /* The fill itself stays opaque: a faded one drops under 3:1. */
+      animation: none;
       inline-size: 100%;
-      transform: none;
+      overflow: hidden;
     }
 
     :where(
       .ghost-theme
-        .ghost-progress[data-active]:not([data-state])
+        .ghost-progress[data-state='indeterminate']
         > [data-part='indicator'],
       .ghost-themed-scope
-        .ghost-progress[data-active]:not([data-state])
+        .ghost-progress[data-state='indeterminate']
+        > [data-part='indicator']
+    )::after {
+      content: '';
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-progress:is([data-active], [data-state='indeterminate'])
+        > [data-part='indicator'],
+      .ghost-themed-scope
+        .ghost-progress:is([data-active], [data-state='indeterminate'])
         > [data-part='indicator']
     )::after {
       animation: ghost-progress-active-pulse
@@ -213,8 +232,12 @@
 
     /* Forced colors drop gradients; the band is already system colors here. */
     :where(
-      .ghost-theme .ghost-progress[data-active] > [data-part='indicator'],
-      .ghost-themed-scope .ghost-progress[data-active] > [data-part='indicator']
+      .ghost-theme
+        .ghost-progress:is([data-active], [data-state='indeterminate'])
+        > [data-part='indicator'],
+      .ghost-themed-scope
+        .ghost-progress:is([data-active], [data-state='indeterminate'])
+        > [data-part='indicator']
     )::after {
       forced-color-adjust: none;
     }
@@ -246,15 +269,6 @@
   @keyframes ghost-progress-active-pulse {
     50% {
       opacity: 0.5;
-    }
-  }
-
-  @keyframes ghost-progress-pulse {
-    50% {
-      opacity: var(
-        --_ghost-progress-pulse-trough,
-        var(--ghost-action-spinner-opacity)
-      );
     }
   }
 }

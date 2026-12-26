@@ -1,5 +1,4 @@
-import { parseIsoDate } from './date-picker-value'
-import { isQueryPeriod, QUERY_PERIODS } from './query-builder-period'
+import { isQueryPeriod, QUERY_PERIODS } from './query-builder-period.js'
 import type {
   GhostQueryDeepReadonly,
   GhostQueryDraft,
@@ -18,12 +17,13 @@ import type {
   GhostQueryTagOperator,
   GhostQueryValidationResult,
   GhostQueryValue,
-} from './ghost-query-builder'
+} from './query-builder.js'
+import { isIsoCalendarDate } from './query-builder-match.js'
 
 /*
  * Framework-neutral expression model for the query builder
  * (docs/components/query-builder-spec.md §Field schema, §Draft,
- * §Validation, §Consumer data). No Vue import: parsing, validation,
+ * §Validation, §Consumer data). Parsing, validation,
  * normalization, frozen snapshots and pure tree edits live here so
  * `validateQueryExpression` can run on a server and `useGhostQueryBuilder`
  * adds only reactivity.
@@ -234,14 +234,13 @@ export function describeQueryValue(value: unknown): string {
 const describe = describeQueryValue
 
 /*
- * Dates use the date picker's strict ISO parser, so the model accepts exactly
- * the dates the date editor can show: `YYYY-MM-DD`, years 0001–9999, and a
- * real calendar day (spec §Composition: dates convert with `parseDate`).
- * A separate validator would drift; `Date.UTC`, for one, maps years 0–99 to
- * 1900–1999.
+ * The model accepts exactly the dates the date editor can show: `YYYY-MM-DD`,
+ * years 0001–9999, and a real calendar day (spec §Composition). The date
+ * picker's `parseIsoDate` applies the same rule but needs the date library; a
+ * test in `@ghostvue/vue` pins that both agree.
  */
 function isIsoDate(value: unknown): value is string {
-  return typeof value === 'string' && parseIsoDate(value) !== null
+  return typeof value === 'string' && isIsoCalendarDate(value)
 }
 
 /**

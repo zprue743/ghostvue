@@ -255,7 +255,8 @@ button.copy.copied .ghost-copy-icon__check {
  * `display: none`, so the live region stays in the accessibility tree and its
  * first message is announced.
  */
-.ghost-example__copy-status {
+.ghost-example__copy-status,
+.ghost-example__setup-status {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -265,7 +266,8 @@ button.copy.copied .ghost-copy-icon__check {
 }
 
 /* Failure stays visible on its own row under the label until the next try. */
-.ghost-example__copy-status[data-state='failed'] {
+.ghost-example__copy-status[data-state='failed'],
+.ghost-example__setup-status[data-state='failed'] {
   position: static;
   flex-basis: 100%;
   inline-size: auto;
@@ -459,14 +461,12 @@ button.copy.copied .ghost-copy-icon__check {
 }
 
 /*
- * Query container for the demo. `container-type: inline-size` adds inline
- * size and style containment but no layout containment, so this box is not a
- * containing block for positioned descendants (the portal=false e2e fixture
- * guards that). Do not add `position`, `transform`, `filter` or `contain`
- * here.
+ * Holds the preview width. It is no query container: an example brings its
+ * own, so that its copied source needs nothing from this page. Do not add
+ * `position`, `transform`, `filter` or `contain` here: positioned descendants
+ * would no longer use the canvas (the portal=false e2e fixture guards that).
  */
 .ghost-example__viewport {
-  container: ghost-demo / inline-size;
   min-inline-size: 0;
 }
 
@@ -648,6 +648,36 @@ button.copy.copied .ghost-copy-icon__check {
  * Top of a playground example's open source, above the strip: names it as the
  * original SFC so it is not read as the current settings.
  */
+.ghost-example__setup {
+  border-block-end: 1px solid var(--ghost-border-muted);
+}
+
+.ghost-example__setup-summary {
+  padding: 0.5rem 1.25rem;
+  color: var(--ghost-text-muted);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.ghost-example__setup-summary:focus-visible {
+  outline: 2px solid var(--ghost-focus-ring-color);
+  outline-offset: -2px;
+}
+
+/* Lines wrap, so the block never scrolls and needs no Tab stop. */
+.ghost-example__setup-code {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background-color: var(--vp-code-block-bg);
+  color: var(--vp-code-block-color);
+  font-family: var(--docs-font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 .ghost-example__source-note {
   margin: 0;
   padding: var(--_demo-inset-block) var(--_demo-inset);

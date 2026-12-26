@@ -19,6 +19,7 @@
     "export type {\n  GhostFormEmits,\n  GhostFormExposed,\n  GhostFormInvalidPayload,\n  GhostFormProps,\n  GhostFormSlotProps,\n  GhostFormSubmitPayload,\n  GhostFormSubmitResult,\n  GhostFormValidateFieldsOptions,\n  GhostFormValidateFieldsResult,\n  GhostFormValidateResult,\n  GhostFormValidateTrigger,\n  StandardSchemaV1,\n  UseGhostFormOptions,\n  UseGhostFormReturn,\n} from '@ghostvue/vue'"
   ],
   "themes": {
+    "noRecipeReason": "It renders a plain form element. The fields inside it bring their own styles.",
     "shared": ["GhostForm"]
   },
   "examples": [

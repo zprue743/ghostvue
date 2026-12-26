@@ -44,7 +44,7 @@ import {
   withQueryRule,
   type QueryExpressionSnapshot,
   type QuerySchema,
-} from './query-builder-model'
+} from '@ghostvue/core/query'
 import { useGhostId } from './use-ghost-id'
 
 type FrozenDraft = GhostQueryDeepReadonly<GhostQueryDraft>

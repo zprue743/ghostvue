@@ -3,7 +3,8 @@
 - Status: accepted
 - Date: 2026-12-25
 - Accepted: 2026-12-25 by @zprue743, as merged in
-  [PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not implemented yet.
+  [PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Built for `0.9.0`,
+  starting with `@ghostvue/core/query`.
 - Decision owners: repository maintainers
 
 ## Context

@@ -1,5 +1,5 @@
-import type { GhostQueryPeriod } from './ghost-query-builder'
-import { isIsoCalendarDate } from './query-builder-match'
+import type { GhostQueryPeriod } from './query-builder.js'
+import { isIsoCalendarDate } from './query-builder-match.js'
 
 /*
  * Relative dates (docs/components/query-builder-spec.md §Relative dates).

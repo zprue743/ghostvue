@@ -214,6 +214,7 @@ function resetSaved(): void {
 <style scoped>
 /* The form owns its measure; the card shrinks with the preview on phones. */
 .prefs {
+  container: prefs / inline-size;
   max-inline-size: 42rem;
 }
 
@@ -338,11 +339,10 @@ function resetSaved(): void {
 }
 
 /*
- * Wide previews put both actions on one row at the end. Driven by the
- * preview width, not the viewport, through the docs and playground
- * `ghost-demo` container.
+ * A wide form puts both actions on one row at the end. The width is that of
+ * the form (`container` on `.prefs`), not of the window.
  */
-@container ghost-demo (min-width: 30rem) {
+@container prefs (min-width: 30rem) {
   .prefs__actions {
     align-items: center;
     display: flex;

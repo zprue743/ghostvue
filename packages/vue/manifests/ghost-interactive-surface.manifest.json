@@ -114,6 +114,6 @@
   "spec": {
     "path": "docs/components/interactive-surface-spec.md",
     "status": "approved",
-    "evidence": "Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups."
+    "evidence": "Approved with ADR 0009 (accepted 2026-11-11). v1 ships spotlight only; tilt and magnetic are follow-ups. zprue743 approved the 0.9.0 review on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only."
   }
 }

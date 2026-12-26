@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Collapsible focus fixture</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      // The default theme beside Vue on every playground page keeps the order
+      // of the built stylesheets. See number-input-focus.html.
+      import '@ghostvue/themes/default.css'
+      import CollapsibleFocusFixture from './src/CollapsibleFocusFixture.vue'
+
+      createApp(CollapsibleFocusFixture).mount('#app')
+    </script>
+  </body>
+</html>

@@ -12,6 +12,17 @@ import { describe, expect, it } from 'vitest'
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const vuePackageDir = resolve(repositoryRoot, 'packages/vue')
 
+// The unit test jobs run without built packages, so the consumer builds below
+// take the core entry points from source, as vitest.config.ts does.
+const resolveCoreFromSource = {
+  alias: [
+    {
+      find: /^@ghostvue\/core\/([\w-]+)$/,
+      replacement: join(repositoryRoot, 'packages/core/src/$1.ts'),
+    },
+  ],
+}
+
 describe('@ghostvue/vue external runtime dependencies', () => {
   it('externalizes @internationalized/date, preserves the identity of the re-exported date helpers, and tree-shakes unused calendar code', async () => {
     const loaded = await loadConfigFromFile(
@@ -107,6 +118,7 @@ describe('@ghostvue/vue external runtime dependencies', () => {
         root: consumerDir,
         logLevel: 'silent',
         plugins: [vue()],
+        resolve: resolveCoreFromSource,
         // Lib mode leaves NODE_ENV intact, so set it as an application build
         // does. Otherwise the development messages stay in the bundle, and
         // one of them mentions CalendarDate.
@@ -149,6 +161,7 @@ describe('@ghostvue/vue external runtime dependencies', () => {
         root: consumerDir,
         logLevel: 'silent',
         plugins: [vue()],
+        resolve: resolveCoreFromSource,
         build: {
           outDir: dateConsumerOutDir,
           emptyOutDir: true,

@@ -2,6 +2,9 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { readThemeStylesheets } from '../../../scripts/lib/theme-stylesheets.js'
+import { createRecipeLayers, layerBase } from './lib/recipe-layers.js'
+
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const sourceDir = resolve(packageRoot, 'src')
 const sourcePath = resolve(sourceDir, 'default.css')
@@ -64,11 +67,16 @@ await writeFile(outputCssPath, concatenated)
 // Opt-in path (#386): the shared base and one file per component recipe, so
 // an app can pair a single palette with only the recipes it renders. The
 // recipe files are the same sources `default.css` concatenates, published
-// as `@ghostvue/themes/recipes/<slug>.css` (`ghost-` prefix dropped).
+// as `@ghostvue/themes/recipes/<slug>.css` (`ghost-` prefix dropped), in layers
+// that keep their order whichever file loads first (lib/recipe-layers.js).
 await writeFile(
   outputBasePath,
-  await inlineLocalImports(await readFile(basePath, 'utf8'), sourceDir),
+  layerBase(
+    await inlineLocalImports(await readFile(basePath, 'utf8'), sourceDir),
+  ),
 )
+const { recipes } = await readThemeStylesheets(resolve(packageRoot, '../..'))
+const layerRecipe = createRecipeLayers(recipes)
 await mkdir(outputRecipesDir, { recursive: true })
 for (const file of await readdir(sourceDir)) {
   const match = /^ghost-([\w-]+\.css)$/.exec(file)
@@ -76,7 +84,10 @@ for (const file of await readdir(sourceDir)) {
   const recipePath = resolve(sourceDir, file)
   await writeFile(
     resolve(outputRecipesDir, match[1]),
-    await inlineLocalImports(await readFile(recipePath, 'utf8'), sourceDir),
+    layerRecipe(
+      match[1].slice(0, -'.css'.length),
+      await inlineLocalImports(await readFile(recipePath, 'utf8'), sourceDir),
+    ),
   )
 }
 await copyFile(tokensPath, outputTokensPath)

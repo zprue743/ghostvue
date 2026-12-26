@@ -36,7 +36,7 @@ const selected = ref('profile')
 <style scoped>
 .tabs {
   display: grid;
-  gap: var(--ghost-space-stack-sm);
+  gap: var(--ghost-space-stack-sm, 0.5rem);
 }
 
 /* Bare state styles keyed on the parts' data hooks; copy and restyle. */
