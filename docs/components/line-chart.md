@@ -316,6 +316,61 @@ key in the handler itself, not later.
 - Screen readers hear only the chart they are in. The other one has its own cells
   and table.
 
+## Zoom into a period {#zoom}
+
+The chart draws the points it gets. To zoom, pass fewer: the part of `points` that the
+reader chose, and the values that belong to it. A [`GhostSlider`](./slider.md) with
+`range` is the control.
+
+<GhostExample id="line-chart/zoom" />
+
+```vue
+<script setup lang="ts">
+const shown = ref<readonly [number, number]>([0, weeks.length - 1])
+
+const points = computed(() => weeks.slice(shown.value[0], shown.value[1] + 1))
+const series = computed(() =>
+  orders.map((entry) => ({
+    ...entry,
+    values: entry.values.slice(shown.value[0], shown.value[1] + 1),
+  })),
+)
+</script>
+
+<template>
+  <GhostLineChart
+    label="Orders by week"
+    :points="points"
+    :series="series"
+    :y-domain="[0, 600]"
+  />
+  <GhostSlider
+    v-model="shown"
+    range
+    :max="weeks.length - 1"
+    :format-value="(position) => weeks[position]?.label ?? ''"
+    aria-label="Week"
+  />
+</template>
+```
+
+- **Set `yDomain`.** Otherwise the scale follows the largest value shown, and a line
+  changes its height although its numbers did not change.
+- **Say which period is shown**, in text next to the slider. The example also says it to
+  screen readers after a button is pressed. The slider needs no such message, because
+  `format-value` makes each handle read out its week.
+- **Add buttons for whole steps.** "Earlier" and "Later" move by one period, which is
+  slow with two handles. Use `aria-disabled` at the ends, not `disabled`, so a pressed
+  button keeps focus.
+- **Keep the keys of the points.** The chart finds its `Tab` stop, the readout and the
+  table rows by key, so they stay on the same week while others come and go. The table
+  and the summary hold only the shown period.
+- [Keep the handles apart](./slider.md#range-mode) when a very short period makes no
+  sense. The example shows at least four weeks.
+
+Dragging in the plot does not select a period. On a touch screen that gesture already
+moves the readout, and it would need a second way for the keyboard.
+
 ## Save as an image or CSV {#export}
 
 `chartToSvg` and `chartToPng` turn a line, bar, combo or scatter chart into a file.
@@ -937,8 +992,8 @@ and so does the direction until the chart mounts.
 
 ## Not in this release {#not-yet}
 
-Date ticks that the chart computes itself, zoom and selection, downsampling,
-smooth curves, stacked areas, live value announcements, dual or
+Date ticks that the chart computes itself, selecting a range by dragging in the
+plot (a [slider](#zoom) picks a period instead), downsampling, smooth curves, stacked areas, live value announcements, dual or
 logarithmic axes, thresholds that recolor or flag values, and a themed
 `GhostLineChart` in `@ghostvue/themes`. See the specification's non-goals. For bars, use
 [GhostBarChart](./bar-chart.md).
