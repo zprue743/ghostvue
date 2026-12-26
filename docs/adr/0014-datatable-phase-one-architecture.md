@@ -1,8 +1,8 @@
 # ADR 0014: DataTable phase-one architecture
 
-- Status: accepted (Zac approved in chat on 2026-11-23; recorded in [PR #272](https://github.com/zprue743/ghostvue/pull/272))
+- Status: accepted (@zprue743 approved in chat on 2026-11-23; recorded in [PR #272](https://github.com/zprue743/ghostvue/pull/272))
 - Date: 2026-11-22
-- Decision owners: repository maintainers (Zac sign-off required)
+- Decision owners: repository maintainers (@zprue743 sign-off required)
 - Relates to: [GHO-35](https://linear.app/ghost-vue/issue/GHO-35),
   [ADR 0003](./0003-public-component-api-conventions.md) (naming),
   [ADR 0004](./0004-headless-styled-layering.md) (headless layering),
@@ -40,7 +40,7 @@ Forces:
    in memory while rendering **only the current page** to the DOM (not 10k `<tr>`
    nodes). Virtualization is explicitly deferred.
 
-On 2026-11-17, Zac approved **option A**: a Vue-first composable plus native
+On 2026-11-17, @zprue743 approved **option A**: a Vue-first composable plus native
 `GhostTable` composition, typed column accessors, and stable row IDs. PR
 #265 review (2026-11-22) endorses that direction with additional constraints below.
 
@@ -117,7 +117,7 @@ remote dataset. Server-backed global sort/filter still requires the correspondin
 1** with `pageCount === 1`. When **`rowCount > 0`** but the visible page slice is
 empty after page-local filter, **keep `pageIndex`** (spec recorded acceptance).
 
-**Pagination clamping (Zac approved):** full-local filter clamp, local `data`
+**Pagination clamping (@zprue743 approved):** full-local filter clamp, local `data`
 refresh clamp, **`retry()`**, and server **`stateChange`** when clamping
 `pageIndex` after `rowCount`-driven `pageCount` changes — recorded in the
 component spec.
@@ -249,5 +249,5 @@ default; premature extraction risks another slightly different virtualizer
 ## Compatibility implications
 
 - Additive `@ghostvue/vue` exports when implemented; no `GhostTable` changes.
-- This ADR is accepted and the spec is **`specStatus: approved`** (Zac approved
+- This ADR is accepted and the spec is **`specStatus: approved`** (@zprue743 approved
   in chat on 2026-11-23; recorded in [PR #272](https://github.com/zprue743/ghostvue/pull/272)).

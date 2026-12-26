@@ -4,11 +4,11 @@ Identifiers updated for the GhostVue rebrand (ADR 0010).
 
 - Status: accepted
 - Date: 2026-11-11
-- Decision owners: Zac Pruett, repository maintainers
+- Decision owners: @zprue743, repository maintainers
 - Relates to: [ADR 0007](./0007-token-pipeline.md) (pipeline, `data-ghost-*`,
   CSS names); GHO-68 / GHO-61f
 
-Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zac-2026-11-11).
+Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue743-2026-11-11).
 
 > **Approved amendment (2026-12-25), implemented:** `defineTheme` also runs in
 > the browser through its own entry, `@ghostvue/themes/define/browser`. See
@@ -41,7 +41,7 @@ switching with no SSR flash, nested scoped themes, three flagship themes
 switcher that dogfoods a flagship. The generator is a new public contract:
 wrong delivery, scoping, or contrast rules would freeze a bad API.
 
-Constraints: no new browser runtime dependency without Zac's approval;
+Constraints: no new browser runtime dependency without @zprue743's approval;
 do not mutate consumer data; do not expose internal DOM as the
 customization API; `default` stays the authored DTCG source of truth.
 
@@ -69,7 +69,7 @@ shipping only a Vite plugin (locks non-Vite consumers).
 `culori` stays out of the **browser** graph. The Node generator may keep
 using it. **Do not add `culori` as a runtime dependency of
 `@ghostvue/themes`'s main entry.** Promoting it to a browser dependency
-needs Zac's approval ([dependency policy](../standards/dependencies.md)). It was
+needs @zprue743's approval ([dependency policy](../standards/dependencies.md)). It was
 given on 2026-12-25 for the opt-in
 [browser entry](#browser-generation-amendment) only.
 
@@ -271,13 +271,13 @@ Stay in `@ghostvue/themes`. No new package.
 | `@ghostvue/themes/default.css`                      | recipes + `default` tokens                                      | CSS                                                          |
 
 Main entry must not re-export `defineTheme`, so app bundles cannot pull
-`culori` by accident. **New browser runtime dependency: none, unless Zac
+`culori` by accident. **New browser runtime dependency: none, unless @zprue743
 approves an isomorphic generator.**
 
 ## Alternatives considered
 
 **Runtime (browser) generation.** Rejected for v1. Bundle cost, SSR
-flash, and a new runtime `culori` dependency. Revisit only with Zac's
+flash, and a new runtime `culori` dependency. Revisit only with @zprue743's
 approval.
 
 **Hand-tuned DTCG overlays as the flagship source.** Rejected as the
@@ -317,7 +317,7 @@ emitting the same variables. Headless `@ghostvue/vue` is unchanged. No
 browser dependency added. Accessibility: AA remains a hard fail for every
 generated theme.
 
-## Decision record (Zac, 2026-11-11)
+## Decision record (@zprue743, 2026-11-11)
 
 1. **Node-only.** `defineTheme` runs in Node. `culori` stays a
    `devDependency` of `@ghostvue/themes`. No new runtime dependency.

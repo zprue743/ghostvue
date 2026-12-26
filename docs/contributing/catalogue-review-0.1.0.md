@@ -1,6 +1,6 @@
 # Catalogue review for 0.1.0
 
-This is the evidence record for [#311](https://github.com/zprue743/ghostvue/issues/311). Zac approved #311 on November 27, 2026. The checks below document the evidence for the catalogue review.
+This is the evidence record for [#311](https://github.com/zprue743/ghostvue/issues/311). @zprue743 approved #311 on November 27, 2026. The checks below document the evidence for the catalogue review.
 
 ## Capture sets
 
@@ -50,7 +50,7 @@ A Chromium spot check at 200% root text size found no preview overflow or inters
 
 ## Sign-off
 
-- [x] Zac gave maintainer sign-off for #311.
+- [x] @zprue743 gave maintainer sign-off for #311.
 - The [visual rubric](./examples.md#review-a-showcase) and accessibility checks above provide the review criteria. Automated checks and live assistive technology evidence should be identified by how they were collected.
 - [x] The Share focus-order and dark Archive contrast findings have fixes and focused regression evidence.
 - [ ] Merge [the contribution standards](https://github.com/zprue743/ghostvue/pull/406) and close #311.

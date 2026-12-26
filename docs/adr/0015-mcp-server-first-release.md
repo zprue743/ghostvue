@@ -2,10 +2,10 @@
 
 - Status: accepted
 - Date: 2026-11-22
-- Accepted: 2026-11-23, on Zac's Nov 22, 2026 approval of the GHO-17 contract
+- Accepted: 2026-11-23, on @zprue743's Nov 22, 2026 approval of the GHO-17 contract
   and the merge of PR #268 (`docs(spec): GHO-17 @ghostvue/mcp first-release
 contract`). The `packages/mcp` scaffold (GHO-225) implements decision 1.
-- Decision owners: Zac (product), repository maintainers
+- Decision owners: @zprue743 (product), repository maintainers
 
 > **Amended 2026-12-23:** the bin also runs each read-only tool once from the
 > command line. See [Amendment: one-shot commands](#amendment-one-shot-commands).

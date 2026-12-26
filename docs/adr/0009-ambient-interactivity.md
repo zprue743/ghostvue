@@ -4,13 +4,13 @@ Identifiers updated for the GhostVue rebrand (ADR 0010).
 
 - Status: accepted
 - Date: 2026-11-11
-- Decision owners: Zac Pruett, repository maintainers
+- Decision owners: @zprue743, repository maintainers
 - Relates to: [ADR 0004](./0004-headless-styled-layering.md) (layering),
   [ADR 0007](./0007-token-pipeline.md) (tokens, `--ghost-motion-intensity`),
   [ADR 0008](./0008-define-theme.md) (flagships); GHO-62
 
 Accepted 2026-11-11 with the answers in
-[Decision record](#decision-record-zac-2026-11-11). v1 ships **spotlight
+[Decision record](#decision-record-zprue743-2026-11-11). v1 ships **spotlight
 only**; tilt and magnetic are follow-ups.
 
 ## Context
@@ -209,7 +209,7 @@ Additive. Package is unpublished (`0.0.0`). Headless `GhostButton` is unchanged.
 Themed `GhostButton` gains an optional `interactive` prop; omitting it leaves
 markup and snapshots identical. No new runtime dependency.
 
-## Decision record (Zac, 2026-11-11)
+## Decision record (@zprue743, 2026-11-11)
 
 1. **`GhostButton` opt-in.** Themed `GhostButton` may set `data-interactive="spotlight"`.
    Off by default. Not a global button treatment.
