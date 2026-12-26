@@ -85,6 +85,23 @@ form.getFieldError('nonExistentPath')
 // @ts-expect-error invalid nested field path is rejected
 void form.validateField('nested.wrong')
 
+async function checkStep(): Promise<void> {
+  const step = await form.validateFields(['count', 'nested.tags'], {
+    focusInvalid: true,
+  })
+  if (step.status === 'invalid') {
+    const issues: readonly StandardSchemaV1.Issue[] = step.issues
+    markUsed(issues)
+  }
+  // @ts-expect-error only an invalid result carries issues
+  markUsed(step.issues)
+  const status: 'valid' | 'invalid' | 'superseded' = step.status
+  markUsed(status)
+  // @ts-expect-error step paths are checked by GhostFormFieldPath<TValues>
+  await form.validateFields(['nested.wrong'])
+}
+void checkStep()
+
 useGhostForm({
   schema,
   // @ts-expect-error values.count must be string (InferInput), not number

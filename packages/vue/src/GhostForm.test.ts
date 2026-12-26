@@ -654,6 +654,179 @@ describe('GhostForm', () => {
   })
 })
 
+describe('GhostForm validateFields', () => {
+  interface Step {
+    email: string
+    plan: string
+    name: string
+  }
+
+  const stepSchema: StandardSchemaV1<Step> = {
+    '~standard': {
+      version: 1,
+      vendor: 'test',
+      validate(raw) {
+        const data = raw as Step
+        const issues: StandardSchemaV1.Issue[] = []
+        if (!data.email.includes('@')) {
+          issues.push({ message: 'Enter an email.', path: ['email'] })
+        }
+        if (!data.plan)
+          issues.push({ message: 'Choose a plan.', path: ['plan'] })
+        if (!data.name.trim())
+          issues.push({ message: 'Enter a name.', path: ['name'] })
+        return issues.length > 0 ? { issues } : { value: data }
+      },
+    },
+  }
+
+  function mountStep(values: Step) {
+    const formRef = ref<GhostFormExposed<typeof stepSchema, Step> | null>(null)
+    const wrapper = mount(
+      defineComponent({
+        components: {
+          GhostField,
+          GhostFieldControl,
+          GhostFieldError,
+          GhostFieldLabel,
+          GhostForm,
+          GhostInput,
+          GhostRadioGroup,
+          GhostRadioGroupItem,
+        },
+        setup: () => ({ schema: stepSchema, values, formRef }),
+        template: `
+          <GhostForm ref="formRef" v-slot="{ validateFields }" :schema="schema" :values="values">
+            <GhostField name="email">
+              <GhostFieldLabel>Email</GhostFieldLabel>
+              <GhostFieldControl v-slot="field">
+                <GhostInput v-bind="field" v-model="values.email" data-test="email" />
+              </GhostFieldControl>
+              <GhostFieldError data-test="email-error" />
+            </GhostField>
+            <GhostField name="plan">
+              <GhostFieldLabel>Plan</GhostFieldLabel>
+              <GhostFieldControl v-slot="field">
+                <GhostRadioGroup v-bind="field" v-model="values.plan">
+                  <GhostRadioGroupItem value="pro" data-test="radio-pro" />
+                  <GhostRadioGroupItem value="team" data-test="radio-team" />
+                </GhostRadioGroup>
+              </GhostFieldControl>
+              <GhostFieldError />
+            </GhostField>
+            <GhostField name="name">
+              <GhostFieldLabel>Name</GhostFieldLabel>
+              <GhostFieldControl v-slot="field">
+                <GhostInput v-bind="field" v-model="values.name" data-test="name" />
+              </GhostFieldControl>
+              <GhostFieldError data-test="name-error" />
+            </GhostField>
+            <button type="button" data-test="next" @click="validateFields(['plan', 'name'], { focusInvalid: true })">Next</button>
+          </GhostForm>
+        `,
+      }),
+      { attachTo: document.body },
+    )
+    return { wrapper, formRef }
+  }
+
+  it('focuses the first invalid control of the step, not an older error elsewhere', async () => {
+    const values = reactive<Step>({
+      email: 'ada@example.com',
+      plan: '',
+      name: '',
+    })
+    const { wrapper, formRef } = mountStep(values)
+    // An older server error earlier in the page.
+    formRef.value?.setFieldErrors('email', ['Email is taken.'])
+    await flushPromises()
+    expect(wrapper.get('[data-test="email"]').attributes('aria-invalid')).toBe(
+      'true',
+    )
+
+    const next = wrapper.get('[data-test="next"]')
+    ;(next.element as HTMLElement).focus()
+    await next.trigger('click')
+    await flushPromises()
+
+    // Plan is a radio group: its first enabled radio takes focus.
+    expect(document.activeElement).toBe(
+      wrapper.get('[data-test="radio-pro"]').element,
+    )
+    expect(wrapper.get('[data-test="email-error"]').text()).toBe(
+      'Email is taken.',
+    )
+
+    values.plan = 'pro'
+    await flushPromises()
+    const result = await formRef.value?.validateFields(['plan', 'name'], {
+      focusInvalid: true,
+    })
+    await flushPromises()
+    expect(result?.status).toBe('invalid')
+    const name = wrapper.get('[data-test="name"]')
+    expect(document.activeElement).toBe(name.element)
+    expect(name.attributes('aria-invalid')).toBe('true')
+    const errorId =
+      wrapper.get('[data-test="name-error"]').attributes('id') ?? ''
+    expect(errorId).not.toBe('')
+    expect(name.attributes('aria-describedby')).toContain(errorId)
+    expect(wrapper.get('[data-test="name-error"]').text()).toBe('Enter a name.')
+    wrapper.unmount()
+  })
+
+  it('keeps focus where it is without focusInvalid and when the step is valid', async () => {
+    const values = reactive<Step>({ email: 'broken', plan: 'pro', name: '' })
+    const { wrapper, formRef } = mountStep(values)
+    const next = wrapper.get('[data-test="next"]')
+    ;(next.element as HTMLElement).focus()
+
+    expect((await formRef.value?.validateFields(['name']))?.status).toBe(
+      'invalid',
+    )
+    await flushPromises()
+    expect(document.activeElement).toBe(next.element)
+
+    values.name = 'Ada'
+    await flushPromises()
+    expect(
+      await formRef.value?.validateFields(['plan', 'name'], {
+        focusInvalid: true,
+      }),
+    ).toEqual({ status: 'valid' })
+    await flushPromises()
+    expect(document.activeElement).toBe(next.element)
+    // The email outside the step stays unrevealed.
+    expect(
+      wrapper.get('[data-test="email"]').attributes('aria-invalid'),
+    ).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('does not move focus for a superseded check', async () => {
+    const values = reactive<Step>({ email: '', plan: '', name: '' })
+    const { wrapper, formRef } = mountStep(values)
+    const next = wrapper.get('[data-test="next"]')
+    ;(next.element as HTMLElement).focus()
+
+    const pending = formRef.value?.validateFields(['name'], {
+      focusInvalid: true,
+    })
+    const result = await pending
+    // A synchronous schema answers at once; reset before the DOM update
+    // supersedes the focus move.
+    expect(result?.status).toBe('invalid')
+    const late = formRef.value?.validateFields(['plan'], { focusInvalid: true })
+    formRef.value?.reset()
+    expect(await late).toEqual({ status: 'superseded' })
+    await flushPromises()
+    expect(document.activeElement).toBe(
+      wrapper.get('[data-test="name"]').element,
+    )
+    wrapper.unmount()
+  })
+})
+
 function createDeferred(): {
   promise: Promise<StandardSchemaV1.Result<{ name: string }>>
   resolve(value?: StandardSchemaV1.Result<{ name: string }>): void

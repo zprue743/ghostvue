@@ -1517,9 +1517,9 @@ decisions for `#420`:
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
 > [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Design approval only. Where a part differs from the text above, it
-> replaces it once it ships. [Server errors stay](#form-app-errors) and
-> [Errors follow their row](#form-row-state) are implemented; the other parts are not
-> yet.
+> replaces it once it ships. [Server errors stay](#form-app-errors),
+> [Errors follow their row](#form-row-state) and [Check a step](#form-validate-fields)
+> are implemented; [Forms without a schema](#form-without-schema) is not yet.
 
 | Part                                             | What changes for a user                                             | New public API                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |

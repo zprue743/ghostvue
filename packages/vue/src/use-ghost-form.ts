@@ -38,6 +38,8 @@ import {
   type GhostFormRootAttributes,
   type GhostFormSubmitPayload,
   type GhostFormSubmitResult,
+  type GhostFormValidateFieldsOptions,
+  type GhostFormValidateFieldsResult,
   type GhostFormValidateResult,
   type StandardSchemaV1,
   type UseGhostFormOptions,
@@ -395,12 +397,20 @@ function resolveHtmlFormElement(
   return null
 }
 
-function focusFirstInvalidControl(formEl: HTMLFormElement): void {
+/** `path` is one of `paths`, or below one of them. */
+function isCoveredPath(path: string, paths: readonly string[]): boolean {
+  return paths.some((root) => path === root || path.startsWith(`${root}.`))
+}
+
+function focusFirstInvalidControl(
+  formEl: HTMLFormElement,
+  accept: (candidate: HTMLElement) => boolean = () => true,
+): void {
   const candidates = formEl.querySelectorAll<HTMLElement>(
     '[aria-invalid="true"]',
   )
   for (const candidate of candidates) {
-    if (isDisabledElement(candidate)) {
+    if (isDisabledElement(candidate) || !accept(candidate)) {
       continue
     }
     if (isFocusable(candidate)) {
@@ -455,6 +465,8 @@ export function useGhostForm<
   interface ControlSourceEntry {
     readonly path: string
     readonly source: GhostControlErrorSource
+    /** The field's element, to tell which path a control in the page belongs to. */
+    readonly root?: (() => Element | null) | undefined
   }
   const controlSources = shallowRef<readonly ControlSourceEntry[]>([])
 
@@ -507,9 +519,9 @@ export function useGhostForm<
     return result
   }
 
-  function markControlsAttempted(path?: string): void {
+  function markControlsAttempted(paths?: readonly string[]): void {
     for (const entry of controlSources.value) {
-      if (path === undefined || entry.path === path) {
+      if (paths === undefined || paths.includes(entry.path)) {
         entry.source.markAttempted()
       }
     }
@@ -528,8 +540,8 @@ export function useGhostForm<
   }
 
   const controlErrorBridge: GhostFormErrorBridge = {
-    register(path, source) {
-      const entry: ControlSourceEntry = { path, source }
+    register(path, source, root) {
+      const entry: ControlSourceEntry = { path, source, root }
       controlSources.value = [...controlSources.value, entry]
       return () => {
         controlSources.value = controlSources.value.filter(
@@ -559,7 +571,25 @@ export function useGhostForm<
 
   let validationEpoch = 0
   let submitEpoch = 0
+  // Counts the explicit requests (submit, validate, validateFields, reset and
+  // unmount) that make a running validateFields() answer unnecessary. Checks
+  // for an edit or a blur do not count: the step still needs its answer.
+  let explicitEpoch = 0
   let isUnmounted = false
+
+  /** The latest pass of runValidationPass, so an overtaken step check can wait for it. */
+  let latestPass: {
+    readonly runId: number
+    readonly done: Promise<ValidationPassOutcome>
+  } | null = null
+
+  interface PendingStep {
+    /** The step's paths, kept at the current index of their rows. */
+    paths: readonly string[]
+  }
+  // Steps waiting for an answer. Any pass that answers them, also one started
+  // by an edit, reveals the issues below their paths.
+  const pendingSteps = new Set<PendingStep>()
 
   function isDisposed(): boolean {
     return isUnmounted
@@ -663,6 +693,9 @@ export function useGhostForm<
         if (target !== path) isMoved = true
       }
       return isMoved ? next : paths
+    }
+    for (const step of pendingSteps) {
+      step.paths = step.paths.flatMap((path) => follow(path) ?? [])
     }
     revealedPaths = movePaths(revealedPaths)
     touchedPaths.value = movePaths(touchedPaths.value)
@@ -869,13 +902,26 @@ export function useGhostForm<
     return schema['~standard'].validate(currentValues, schemaOptions)
   }
 
-  async function runValidationPass(revealAll: boolean): Promise<{
+  interface ValidationPassOutcome {
     aborted: boolean
     result?: StandardSchemaV1.Result<TOutput>
     partitioned?: PartitionedIssues
     follow?: (path: string) => string | null
-  }> {
+  }
+
+  function runValidationPass(
+    revealAll: boolean,
+  ): Promise<ValidationPassOutcome> {
     syncPaths()
+    const runId = validationEpoch + 1
+    const done = runValidationPassAt(revealAll)
+    latestPass = { runId, done }
+    return done
+  }
+
+  async function runValidationPassAt(
+    revealAll: boolean,
+  ): Promise<ValidationPassOutcome> {
     const started = latest
     const runId = ++validationEpoch
     // Errors set, or answered, while this check runs wait for the next one.
@@ -926,6 +972,9 @@ export function useGhostForm<
     )
     for (const path of Object.keys(partitioned.byPath)) {
       trackPath(path)
+      for (const step of pendingSteps) {
+        if (isCoveredPath(path, step.paths)) revealedPaths.add(path)
+      }
     }
     applyPartitionedResult(partitioned, revealAll || hasSubmitted.value)
     dropAppErrors(answered)
@@ -943,6 +992,7 @@ export function useGhostForm<
   }
 
   async function validate(): Promise<GhostFormValidateResult<TOutput>> {
+    explicitEpoch += 1
     hasSubmittedState.value = true
     dropAppErrors(appErrors.value.values())
     markControlsAttempted()
@@ -975,7 +1025,7 @@ export function useGhostForm<
     revealedPaths.add(key)
     const appError = appErrors.value.get(key)
     if (appError) dropAppErrors([appError])
-    markControlsAttempted(key)
+    markControlsAttempted([key])
     const outcome = await runValidationPass(hasSubmitted.value)
     if (outcome.aborted || !outcome.partitioned) {
       return []
@@ -987,12 +1037,120 @@ export function useGhostForm<
     ]
   }
 
+  /** The path of the field an invalid control in the page belongs to. */
+  function controlPath(
+    candidate: HTMLElement,
+    formEl: HTMLFormElement,
+  ): string | null {
+    const roots = new Map<Element, string>()
+    for (const entry of controlSources.value) {
+      const root = entry.root?.()
+      if (root) roots.set(root, entry.path)
+    }
+    for (
+      let node: Element | null = candidate;
+      node && node !== formEl;
+      node = node.parentElement
+    ) {
+      const path = roots.get(node)
+      if (path !== undefined) return path
+    }
+    // A control bound with `fieldProps(path)` carries the path as its name.
+    return candidate.getAttribute('name')
+  }
+
+  async function validateFields(
+    paths: readonly GhostFormFieldPath<TValues>[],
+    fieldsOptions: GhostFormValidateFieldsOptions = {},
+  ): Promise<GhostFormValidateFieldsResult> {
+    if (isDisposed()) return { status: 'superseded' }
+    const callId = ++explicitEpoch
+    const isSuperseded = () => isDisposed() || callId !== explicitEpoch
+    const keys = [...new Set<string>(paths)].filter(Boolean)
+    if (keys.length === 0) return { status: 'valid' }
+
+    syncPaths()
+    for (const key of keys) {
+      trackPath(key)
+      revealedPaths.add(key)
+    }
+    dropAppErrors(
+      [...appErrors.value].flatMap(([key, error]) =>
+        key && isCoveredPath(key, keys) ? [error] : [],
+      ),
+    )
+    markControlsAttempted(
+      controlSources.value
+        .map((entry) => entry.path)
+        .filter((path) => isCoveredPath(path, keys)),
+    )
+
+    const step: PendingStep = { paths: keys }
+    pendingSteps.add(step)
+    let outcome: ValidationPassOutcome
+    try {
+      let runId = validationEpoch + 1
+      let pass = runValidationPass(hasSubmitted.value)
+      for (;;) {
+        try {
+          outcome = await pass
+        } catch (error) {
+          if (isSuperseded()) return { status: 'superseded' }
+          throw error
+        }
+        if (isSuperseded()) return { status: 'superseded' }
+        if (!outcome.aborted && runId === validationEpoch) break
+        // A check for an edit, a blur or validateField() overtook this one:
+        // its answer covers these paths too. Without a newer pass (all errors
+        // were cleared) ask again.
+        if (latestPass && latestPass.runId > runId) {
+          runId = latestPass.runId
+          pass = latestPass.done
+        } else {
+          runId = validationEpoch + 1
+          pass = runValidationPass(hasSubmitted.value)
+        }
+      }
+    } finally {
+      pendingSteps.delete(step)
+    }
+
+    const current = step.paths
+    const issues = [
+      ...(outcome.partitioned?.allIssues ?? []).filter((issue) => {
+        const path = resolveIssuePath(issue)
+        return path !== null && isCoveredPath(path, current)
+      }),
+      ...[...controlErrorsByPath.value.keys()]
+        .filter((path) => isCoveredPath(path, current))
+        .flatMap((path) => controlIssuesFor(path)),
+    ]
+    if (issues.length === 0) return { status: 'valid' }
+
+    if (fieldsOptions.focusInvalid) {
+      await nextTick()
+      const formEl = element.value
+      if (
+        formEl?.isConnected &&
+        !isSuperseded() &&
+        !isFocusInExternalTrappedScope(formEl)
+      ) {
+        focusFirstInvalidControl(formEl, (candidate) => {
+          const path = controlPath(candidate, formEl)
+          return path !== null && isCoveredPath(path, step.paths)
+        })
+      }
+    }
+    return { status: 'invalid', issues }
+  }
+
   async function submit(
     event: SubmitEvent | null = null,
   ): Promise<GhostFormSubmitResult<TOutput>> {
     if (isSubmittingState.value || isDisposed()) {
       return { status: 'ignored' }
     }
+    explicitEpoch += 1
 
     // Taken before validation: `output` comes from these values, and an edit
     // during an async check does not always restart it.
@@ -1207,6 +1365,7 @@ export function useGhostForm<
 
   function resetCoreState(): void {
     validationEpoch += 1
+    explicitEpoch += 1
     submitEpoch += 1
     isValidatingState.value = false
     isSubmittingState.value = false
@@ -1470,6 +1629,7 @@ export function useGhostForm<
   onBeforeUnmount(() => {
     isUnmounted = true
     validationEpoch += 1
+    explicitEpoch += 1
     submitEpoch += 1
     isValidatingState.value = false
     isSubmittingState.value = false
@@ -1504,6 +1664,7 @@ export function useGhostForm<
     fieldProps,
     validate,
     validateField,
+    validateFields,
     submit,
     reset,
     clearErrors,
