@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostTabsContextKey,
@@ -137,6 +138,7 @@ const triggerAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(disabled),
     id: triggerId.value,
     role: 'tab',
     // Keep the consumer class beside the part class instead of replacing it.

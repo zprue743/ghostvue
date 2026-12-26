@@ -15,6 +15,7 @@ import {
   nextTick,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostSelectContextKey,
@@ -228,6 +229,7 @@ const optionAttrs = computed(() => {
 
   return {
     ...rest,
+    ...disabledClickGuard(optionDisabled),
     id: optionId.value,
     role: 'option',
     'aria-selected': selected ? 'true' : 'false',

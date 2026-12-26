@@ -13,6 +13,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostMenubarContextKey,
@@ -137,6 +138,7 @@ const triggerAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(disabled),
     id: triggerId.value,
     role: customRole ?? 'menuitem',
     'aria-haspopup': 'menu',

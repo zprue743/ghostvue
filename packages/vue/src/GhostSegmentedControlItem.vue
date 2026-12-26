@@ -12,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostSegmentedControlContextKey,
@@ -137,6 +138,7 @@ const itemAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(itemDisabled.value),
     id: itemId.value,
     class: extraClass
       ? ['ghost-segmented-control-item', extraClass]
