@@ -10,10 +10,17 @@
     "family": "toggle-group",
     "root": "GhostToggleGroup"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostToggleGroupItemElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostToggleGroupItemElement",
+      "type": "GhostToggleGroupItemElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component for the toggle control.",

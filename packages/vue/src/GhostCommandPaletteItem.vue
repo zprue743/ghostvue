@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostCommandPaletteItemElement = 'div'"
+>
 import {
   computed,
   nextTick,
@@ -19,31 +23,37 @@ import type {
   GhostCommandPaletteItemElement,
   GhostCommandPaletteItemExposed,
 } from './ghost-command-palette'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import { createRegistrationOwner } from './registration-owner'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Stable command identity, unique within the palette; emitted on `command`. */
-      id: string
-      /** Excluded from highlight and activation. */
-      disabled?: boolean
-      /** Plain-text label for assistive technology; falls back to the item's text. */
-      textValue?: string | undefined
-      /** Tag name or component rendered for the option. */
-      as?: GhostCommandPaletteItemElement | undefined
-    } & /* @vue-ignore */ GhostHostAttributes<'div', 'id'>
-  >(),
+const {
+  id,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- satisfies vue/require-default-prop
+  textValue = undefined,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- satisfies vue/require-default-prop
+  as = undefined,
+} = defineProps<
   {
-    disabled: false,
-    textValue: undefined,
-    as: undefined,
-  },
-)
+    /** Stable command identity, unique within the palette; emitted on `command`. */
+    id: string
+    /** Excluded from highlight and activation. */
+    disabled?: boolean
+    /** Plain-text label for assistive technology; falls back to the item's text. */
+    textValue?: string | undefined
+    /** Tag name or component rendered for the option. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostCommandPaletteItemElement | undefined
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'div',
+    'id' | 'disabled' | 'textValue' | 'as'
+  >
+>()
 
 const context = injectCommandPaletteContext('GhostCommandPaletteItem')
 
@@ -56,10 +66,10 @@ const optionId = useGhostId('ghost-command-palette-item')
 const element = computed(() => resolveDialogHtmlElement(hostRef.value))
 
 const resolvedTextValue = computed(() => {
-  if (props.textValue) {
-    return props.textValue
+  if (textValue) {
+    return textValue
   }
-  return element.value?.textContent.trim() ?? props.id
+  return element.value?.textContent.trim() ?? id
 })
 
 function getElement(): HTMLElement | null {
@@ -80,7 +90,7 @@ function register(id: string): void {
   context.registerItem(
     id,
     resolvedTextValue.value,
-    props.disabled,
+    disabled,
     optionId.value,
     getElement,
   )
@@ -99,17 +109,17 @@ function syncRegistration(): void {
   if (!mounted) {
     return
   }
-  if (registeredId !== props.id) {
+  if (registeredId !== id) {
     unregister()
-    register(props.id)
+    register(id)
     return
   }
-  context.setItemTextValue(props.id, resolvedTextValue.value)
-  context.setItemDisabled(props.id, props.disabled)
+  context.setItemTextValue(id, resolvedTextValue.value)
+  context.setItemDisabled(id, disabled)
 }
 
 watch(
-  () => [props.id, props.disabled] as const,
+  () => [id, disabled] as const,
   () => {
     syncRegistration()
   },
@@ -140,10 +150,10 @@ onUnmounted(() => {
   unregister()
 })
 
-const isHighlighted = computed(() => context.activeItemId.value === props.id)
+const isHighlighted = computed(() => context.activeItemId.value === id)
 
 const itemAttrs = computed(() => {
-  const itemDisabled = context.isItemDisabled(props.id)
+  const itemDisabled = context.isItemDisabled(id)
   return {
     ...attrs,
     id: optionId.value,
@@ -160,7 +170,7 @@ const itemAttrs = computed(() => {
         ? 'active'
         : undefined,
     'data-highlighted': isHighlighted.value ? '' : undefined,
-    'data-value': props.id,
+    'data-value': id,
     class: ['ghost-command-palette-item', attrs.class],
   }
 })
@@ -171,17 +181,17 @@ function handleMouseDown(event: MouseEvent): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  if (event.button !== 0 || context.isItemDisabled(props.id)) {
+  if (event.button !== 0 || context.isItemDisabled(id)) {
     return
   }
-  context.activateCommand(props.id)
+  context.activateCommand(id)
 }
 
 function handlePointerMove(): void {
-  if (context.isItemDisabled(props.id)) {
+  if (context.isItemDisabled(id)) {
     return
   }
-  context.setActiveItem(props.id)
+  context.setActiveItem(id)
 }
 
 defineExpose<GhostCommandPaletteItemExposed>(

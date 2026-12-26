@@ -335,11 +335,13 @@ keep an element-only `as`.
 <GhostLink :as="RouterLink" v-bind="{ to: '/settings' }">Settings</GhostLink>
 ```
 
-- **Exceptions.** `GhostButton`, menu items, tab triggers, listbox options, the
-  select, combobox and command palette triggers and the calendar's navigation
-  buttons accept `as` without typed target attributes. This is a gap with its own tasks.
-- **Checked by.** `PolymorphicAs.vue`, with one component target, one element
-  target and one expected error for each part.
+- **Exceptions.** `GhostButton` has no `as`; use `GhostLink` with
+  `appearance="button"` for a link that looks like a button. Calendar days type
+  only their default button, because the grid owns their selection and focus.
+- **Checked by.** The `PolymorphicAs*.vue` fixtures, with one component target,
+  one element target and one expected error for each part, and
+  `tests/integration/polymorphic-as.test.ts`, which lists every component that
+  takes `as`.
 - **Migration.** Typing a target can reject an attribute the target never
   supported, such as `href` on a button. The Changeset says so.
 

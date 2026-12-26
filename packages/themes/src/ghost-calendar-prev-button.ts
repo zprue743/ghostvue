@@ -2,10 +2,11 @@ import { defineComponent, h, ref } from 'vue'
 
 import {
   GhostCalendarPrevButton as GhostUnstyledCalendarPrevButton,
+  type GhostCalendarNavButtonElement,
   type GhostCalendarPartExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostCalendarPrevButtonComponent = defineComponent({
   name: 'GhostCalendarPrevButton',
@@ -45,7 +46,8 @@ const GhostCalendarPrevButtonComponent = defineComponent({
  * slot content to replace the chevron.
  */
 export const GhostCalendarPrevButton =
-  GhostCalendarPrevButtonComponent as GhostThemedComponent<
+  GhostCalendarPrevButtonComponent as GhostThemedPolymorphicComponent<
     typeof GhostCalendarPrevButtonComponent,
-    typeof GhostUnstyledCalendarPrevButton
+    GhostCalendarNavButtonElement,
+    'button'
   >

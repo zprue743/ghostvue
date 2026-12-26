@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostListboxOptionElement = 'div'"
+>
 import {
   computed,
   inject,
@@ -10,7 +14,7 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostListboxContextKey,
   resolveListboxHtmlElement,
@@ -25,29 +29,34 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Host element. Use `li` inside a `ul` / `ol` root. */
-      as?: GhostListboxOptionElement
-      /** Identity of the option. Unique within the root; `''` is unsupported. */
-      value: string
-      /** Text used for typeahead; defaults to the trimmed text content. */
-      textValue?: string | undefined
-      /** The option cannot be focused or selected. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'div'>
-  >(),
+const {
+  as = 'div',
+  value,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- satisfies vue/require-default-prop
+  textValue = undefined,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'div',
-    textValue: undefined,
-    disabled: false,
-  },
-)
+    /** Host element. Use `li` inside a `ul` / `ol` root. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostListboxOptionElement
+    /** Identity of the option. Unique within the root; `''` is unsupported. */
+    value: string
+    /** Text used for typeahead; defaults to the trimmed text content. */
+    textValue?: string | undefined
+    /** The option cannot be focused or selected. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'div',
+    'as' | 'value' | 'textValue' | 'disabled'
+  >
+>()
 
 defineSlots<{
   /** Option content; receives `selected`, `disabled`, `active`, and `focused`. */
-  default(props: GhostListboxOptionSlotProps): unknown
+  default?(props: GhostListboxOptionSlotProps): unknown
 }>()
 
 const injected = inject(ghostListboxContextKey)
@@ -65,12 +74,11 @@ const defaultId = useGhostId('ghost-listbox-option')
 
 function createRecord(): ListboxOptionRecord {
   return {
-    value: props.value,
+    value,
     getElement: () => element.value,
-    isDisabled: () => props.disabled,
+    isDisabled: () => disabled,
     // Read lazily at typeahead time, so content updates are always current.
-    getTextValue: () =>
-      props.textValue ?? element.value?.textContent.trim() ?? '',
+    getTextValue: () => textValue ?? element.value?.textContent.trim() ?? '',
   }
 }
 
@@ -80,7 +88,7 @@ let record = createRecord()
 let unregister = listbox.registerOption(record)
 
 watch(
-  () => props.value,
+  () => value,
   () => {
     unregister()
     record = createRecord()
@@ -97,20 +105,20 @@ onBeforeUnmount(() => {
   unregister()
 })
 
-const selected = computed(() => listbox.isSelected(props.value))
-const disabled = computed(() => listbox.isOptionDisabled(props.value, record))
+const selected = computed(() => listbox.isSelected(value))
+const isDisabled = computed(() => listbox.isOptionDisabled(value, record))
 const active = computed(
-  () => !disabled.value && listbox.activeValue.value === props.value,
+  () => !isDisabled.value && listbox.activeValue.value === value,
 )
 // focusedValue is only a string, so a later duplicate (disabled, never the
 // owner) must not read it as its own focus.
 const focused = computed(
-  () => !disabled.value && listbox.focusedValue.value === props.value,
+  () => !isDisabled.value && listbox.focusedValue.value === value,
 )
 
 const slotProps = computed<GhostListboxOptionSlotProps>(() => ({
   selected: selected.value,
-  disabled: disabled.value,
+  disabled: isDisabled.value,
   active: active.value,
   focused: focused.value,
 }))
@@ -127,11 +135,11 @@ const optionAttrs = computed(() => {
     // The listbox renders the roving tab stop itself (no aria-activedescendant).
     tabindex: active.value ? 0 : -1,
     'aria-selected': selected.value ? 'true' : 'false',
-    'aria-disabled': disabled.value ? 'true' : undefined,
+    'aria-disabled': isDisabled.value ? 'true' : undefined,
     'data-part': 'option',
     'data-state': selected.value ? 'checked' : undefined,
-    'data-disabled': disabled.value ? '' : undefined,
-    'data-value': props.value,
+    'data-disabled': isDisabled.value ? '' : undefined,
+    'data-value': value,
   }
   // Consumer class/style merge; consumer listeners stay on the element and
   // run before the listbox's delegated handlers on the root.
