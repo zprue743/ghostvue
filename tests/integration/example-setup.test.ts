@@ -6,6 +6,7 @@ import { join } from 'node:path/posix'
 import { describe, expect, it } from 'vitest'
 
 import { ghostExamples, ghostExampleSourcePath } from '../../examples/registry'
+import { exampleSandbox, sandboxExamplePath } from '../../examples/sandbox'
 import { exampleSetup, extraPackages } from '../../examples/setup'
 import { copiedScreen, installedPackages } from '../support/copied-app'
 
@@ -127,6 +128,92 @@ import Example from './basic.vue'
 createApp(Example).mount('#app')
 `,
     )
+  })
+
+  it('starts with the settings of its playground', () => {
+    expect(
+      exampleSetup('button/basic', 'headless', { size: 'lg', loading: true }),
+    ).toBe(
+      `// npm install @ghostvue/vue
+import { createApp } from 'vue'
+
+import Example from './basic.vue'
+
+createApp(Example, {
+  size: 'lg',
+  loading: true,
+}).mount('#app')
+`,
+    )
+  })
+})
+
+describe('the sandbox of an example', () => {
+  const manifest = (path: string) =>
+    JSON.parse(readFileSync(path, 'utf8')) as {
+      version: string
+      dependencies: Record<string, string>
+      devDependencies: Record<string, string>
+    }
+
+  it('holds the copied file and the setup that the page shows', () => {
+    const settings = { tone: 'neutral' }
+    const files = exampleSandbox({
+      id: 'button/themed',
+      layer: 'themed',
+      title: 'Save & <close>',
+      source: 'the source',
+      settings,
+    })
+    expect(Object.keys(files).sort()).toEqual([
+      'index.html',
+      'package.json',
+      'src/main.ts',
+      'src/themed.vue',
+      'vite.config.ts',
+    ])
+    expect(sandboxExamplePath('button/themed')).toBe('src/themed.vue')
+    expect(files['src/themed.vue']).toBe('the source')
+    expect(files['src/main.ts']).toBe(
+      exampleSetup('button/themed', 'themed', settings),
+    )
+    expect(files['index.html']).toContain(
+      '<title>Save &amp; &lt;close></title>',
+    )
+  })
+
+  it('installs the packages of its setup, in versions this repository uses', () => {
+    const root = manifest('package.json')
+    const problems = examples.flatMap(({ id, layer }) => {
+      const files = exampleSandbox({
+        id,
+        layer,
+        title: id,
+        source: '',
+        settings: {},
+      })
+      const { dependencies, devDependencies } = JSON.parse(
+        files['package.json'] ?? '',
+      ) as ReturnType<typeof manifest>
+      const expected = [
+        'vue',
+        ...installedPackages({ 'main.ts': files['src/main.ts'] ?? '' }),
+      ]
+      const wrong = Object.entries({ ...dependencies, ...devDependencies })
+        .filter(([name, range]) => {
+          const own = /^@ghostvue\/(\w+)$/u.exec(name)?.[1]
+          if (own) {
+            return range !== manifest(`packages/${own}/package.json`).version
+          }
+          const major = root.devDependencies[name]?.split('.')[0]
+          return !major || !range.startsWith(`^${major}.`)
+        })
+        .map(([name, range]) => `${id}: ${name} ${range}`)
+      return Object.keys(dependencies).sort().join() === expected.sort().join()
+        ? wrong
+        : [...wrong, `${id}: ${Object.keys(dependencies).join()}`]
+    })
+    expect(problems).toEqual([])
   })
 })
 

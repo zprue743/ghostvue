@@ -490,7 +490,7 @@ test.describe('docs code blocks', () => {
       })
       await expect(copyBtn).toBeVisible()
       // One copy control per example: the fence's own VP button stays hidden.
-      await expect(region.getByRole('button')).toHaveCount(1)
+      await expect(region.getByRole('button', { name: /^Copy/ })).toHaveCount(1)
       await expect(sourceFence.locator('button.copy')).toBeHidden()
 
       const fence = page.locator(STANDALONE_FENCE).first()

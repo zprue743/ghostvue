@@ -50,8 +50,14 @@ export async function copiedScreen(page: string): Promise<CopiedFiles> {
   return Object.fromEntries(files) as CopiedFiles
 }
 
-/** Packages in the `// npm install` line of a `main.ts`. */
+/** Packages in `package.json`, or in the `// npm install` line of a `main.ts`. */
 export function installedPackages(files: CopiedFiles): string[] {
+  if (files['package.json']) {
+    const { dependencies } = JSON.parse(files['package.json']) as {
+      dependencies: Record<string, string>
+    }
+    return Object.keys(dependencies)
+  }
   const line = /^\/\/ npm install (.+)$/mu.exec(files['main.ts'] ?? '')
   if (!line?.[1]) throw new Error('main.ts names no packages to install.')
   return line[1].split(' ')
@@ -93,9 +99,11 @@ export async function serveCopiedApps(
             await writeFile(file, content)
           }),
         )
-        await writeFile(
-          join(app, 'index.html'),
-          `<!doctype html>
+        // A sandbox is a whole project and has a page of its own.
+        if (!files['index.html'])
+          await writeFile(
+            join(app, 'index.html'),
+            `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -112,18 +120,15 @@ export async function serveCopiedApps(
   </body>
 </html>
 `,
-        )
+          )
         await Promise.all(
-          [
-            'vue',
-            ...installedPackages(files).filter(
-              (specifier) => !specifier.startsWith('@ghostvue/'),
-            ),
-          ].map(async (specifier) => {
-            const link = join(root, name, 'node_modules', specifier)
-            await mkdir(dirname(link), { recursive: true })
-            await symlink(resolve('node_modules', specifier), link, 'dir')
-          }),
+          [...new Set(['vue', ...installedPackages(files)])]
+            .filter((specifier) => !specifier.startsWith('@ghostvue/'))
+            .map(async (specifier) => {
+              const link = join(root, name, 'node_modules', specifier)
+              await mkdir(dirname(link), { recursive: true })
+              await symlink(resolve('node_modules', specifier), link, 'dir')
+            }),
         )
       }),
     )

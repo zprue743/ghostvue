@@ -165,6 +165,19 @@ load first, and the theme on `<html>`, where overlays in `<body>` find it too.
 writes it from the example's id and layer. When an example imports another
 package, add the package to `extraPackages` in that file.
 
+**Open in StackBlitz**, below it, sends the same two files as a small Vite
+project to stackblitz.com in a new tab. Nothing goes there before the click.
+[`examples/sandbox.ts`](https://github.com/zprue743/ghostvue/blob/master/examples/sandbox.ts)
+writes the project with the GhostVue version of the page, so an example that
+uses an unreleased API runs there only after the release. A package in
+`extraPackages` also needs its version in that file.
+
+When the example has a props playground, both take the settings the reader
+chose: `main.ts` passes them as props of the app's root, and the copied file
+stays the original. `tests/e2e/docs-example-sandbox.spec.ts` takes the project
+from the request, builds it in an empty folder, and compares it with the
+configured example on the page.
+
 An example brings everything else itself, for example its `GhostToastProvider`
 or the element that `portal-to` names. The screens under `docs/examples/` have
 these in their own `*App.vue` and `main.ts`, which are among the files under
