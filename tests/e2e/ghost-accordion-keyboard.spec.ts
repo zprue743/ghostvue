@@ -74,4 +74,34 @@ playgroundTest.describe('GhostAccordion keyboard', () => {
       await expect(second).toBeFocused()
     },
   )
+
+  playgroundTest(
+    'arrow keys, Home and End skip an item that the application hides @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      await waitForExamplePreview(page, playgroundUrl, 'accordion/basic')
+      const shipping = page.getByRole('button', { name: 'Shipping regions' })
+      const returns = page.getByRole('button', { name: 'Returns window' })
+      const warranty = page.getByRole('button', { name: 'Warranty terms' })
+      const hide = (text: string, hidden: boolean) =>
+        page
+          .locator('[data-part="item"]', { hasText: text })
+          .evaluate((item: HTMLElement, value) => {
+            item.style.display = value ? 'none' : ''
+          }, hidden)
+
+      await hide('Returns window', true)
+      await shipping.focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(warranty).toBeFocused()
+
+      await hide('Returns window', false)
+      await hide('Shipping regions', true)
+      await page.keyboard.press('ArrowDown')
+      await expect(returns).toBeFocused()
+      await page.keyboard.press('End')
+      await expect(warranty).toBeFocused()
+      await page.keyboard.press('Home')
+      await expect(returns).toBeFocused()
+    },
+  )
 })

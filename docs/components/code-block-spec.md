@@ -3,6 +3,7 @@ schemaVersion: 1.0.0
 component: GhostCodeBlock
 components:
   - GhostCodeBlock
+  - GhostCodeLines
 packages:
   - '@ghostvue/vue'
   - '@ghostvue/themes'
@@ -11,6 +12,7 @@ approval:
   evidence: 'zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-code-block.manifest.json
+  - packages/vue/manifests/ghost-code-lines.manifest.json
   - packages/themes/manifests/ghost-code-block.manifest.json
 sections:
   purpose:
@@ -62,7 +64,7 @@ unresolvedQuestions: []
 > The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** keyboard access to a block
+> **Amendment (approved 2026-12-26, implemented):** keyboard access to a block
 > with a limited height, line numbers and highlighted lines as an optional part, and
 > `wrap`. See the [amendment](#code-block-0-9-0-amendment), which also says what
 > stays a recipe and what waits.
@@ -108,11 +110,9 @@ This specification makes those solutions public:
   (inline styles or classes). The recipe paints the surface, border, header,
   and default text color only. The documentation shows a dual-theme Shiki
   setup that follows `data-ghost-mode`, as an example, not a contract.
-- **Line numbers, line highlighting, diff markers, and word wrap.** Each
-  depends on per-line markup that differs between highlighters. The stable
-  hooks let a consumer add them with CSS; the documentation shows line
-  numbers and highlighted lines on per-line markup rendered from Shiki's
-  `codeToTokens`. A later spec can add them.
+- **Diff markers.** [`GhostDiff`](/specs/diff) shows changes. Line numbers,
+  highlighted lines and word wrap were non-goals in `0.4.0` and came with the
+  [0.9.0 amendment](#code-block-0-9-0-amendment).
 - **Tabs between several files or languages.** Compose `GhostTabs` around
   several code blocks.
 - **Editing.** A code block is read-only. Code editors are out of scope.
@@ -448,11 +448,11 @@ composable reads that from `titleRef`.
 
 Three independent pieces of state:
 
-| State             | Values                     | Owner                                              |
-| ----------------- | -------------------------- | -------------------------------------------------- |
-| Clipboard         | `idle`, `copied`, `failed` | Internal (`useGhostClipboard`), read via slots     |
-| Fold              | `collapsed`, `expanded`    | Controlled or uncontrolled (`expanded`)            |
-| Viewport overflow | `none`, `horizontal`       | Measured after mount ([Composition](#composition)) |
+| State             | Values                                   | Owner                                              |
+| ----------------- | ---------------------------------------- | -------------------------------------------------- |
+| Clipboard         | `idle`, `copied`, `failed`               | Internal (`useGhostClipboard`), read via slots     |
+| Fold              | `collapsed`, `expanded`                  | Controlled or uncontrolled (`expanded`)            |
+| Viewport overflow | `none`, `horizontal`, `vertical`, `both` | Measured after mount ([Composition](#composition)) |
 
 Clipboard transitions: `idle → idle` (a new `copy()` resets first) `→ copied →
 idle` (timer) or `→ failed`. `copied` or `failed` `→ idle` on the next
@@ -661,7 +661,7 @@ Stable styling hooks (recorded in the manifest's `styling` block):
 | root `data-fold`                                          | `collapsed`, `expanded`; absent when the fold is inactive                                  |
 | copy and status `data-state`                              | `idle`, `copied`, `failed`                                                                 |
 | code and fold toggle `data-state`                         | `collapsed`, `expanded`; absent on code when the fold is inactive                          |
-| viewport `data-overflow`                                  | `none`, `horizontal`                                                                       |
+| viewport `data-overflow`                                  | `none`, `horizontal`, `vertical`, `both` ([amendment](#code-height))                       |
 | code class `language-<language>`                          | when `language` is set                                                                     |
 | `--ghost-code-block-fold-lines` (custom property on code) | the `foldLines` value while the fold is active                                             |
 
@@ -1229,9 +1229,10 @@ or a release inclusion decision.
 ## Lines, wrapping and height amendment {#code-block-0-9-0-amendment}
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and not
-> implemented yet. Design approval only. Everything above this section describes
-> what ships today. Where the two differ, this section replaces it once it ships.
+> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), design approval
+> only. It is implemented, except for the
+> [highlighter recipe](#code-highlighter), which ships with the diff amendment.
+> Where it differs from the sections above, this section applies.
 
 ### What changes
 
@@ -1329,6 +1330,9 @@ interface GhostCodeLine {
   wide as the longest line.
 - **Fold and scrolling** work as before: each line is one line box tall. Numbers
   scroll with their line.
+- **Line breaks** are inside the line they end. Between two boxes a browser drops
+  them or counts them twice, and a manual selection then loses or doubles the
+  blank lines.
 - **Hooks.** `data-part` `lines`, `line` and `line-number`, and
   `data-highlighted` on a highlighted line. Without a theme the numbers are in
   the text, are as wide as the largest one, and cannot be selected.

@@ -10,7 +10,18 @@ import {
   defineDataTableColumns,
   type DataTableRowId,
   type GhostInputExposed,
+  type GhostDataTableSize,
+  type GhostDataTableVariant,
 } from '@ghostvue/themes'
+
+/*
+ * Optional so the sample runs as-is; the docs props playground passes them
+ * to try other table treatments. The defaults are what this sample renders.
+ */
+const { size = 'sm', variant = 'card' } = defineProps<{
+  size?: GhostDataTableSize
+  variant?: GhostDataTableVariant
+}>()
 
 type InvoiceStatus = 'Paid' | 'Open' | 'Past due'
 
@@ -176,8 +187,8 @@ async function clearSearch(): Promise<void> {
     enable-row-selection
     enable-row-expansion
     sticky-header
-    size="sm"
-    variant="card"
+    :size
+    :variant
     aria-label="Invoices"
   >
     <GhostDataTablePreset

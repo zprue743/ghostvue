@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  focusFirstEnabledAccordionTrigger,
   getDirectAccordionTriggers,
   handleAccordionHeaderKeydown,
   isDirectAccordionTrigger,
@@ -115,4 +116,38 @@ describe('accordion-header-keyboard', () => {
       root.remove()
     },
   )
+
+  // jsdom focuses hidden elements; `ghost-accordion-keyboard.spec.ts` covers
+  // them in a browser. Disabled ones take the same path.
+  it('skips triggers that do not take focus', () => {
+    const root = document.createElement('div')
+    root.innerHTML = ['a', 'b', 'c', 'd']
+      .map((id) => {
+        const header = `<h3 data-part="header"><button data-part="trigger" id="${id}"></button></h3>`
+        return id === 'a' || id === 'c'
+          ? `<div data-part="item">${header.replace('<button', '<button disabled')}</div>`
+          : `<div data-part="item">${header}</div>`
+      })
+      .join('')
+    document.body.appendChild(root)
+    root.addEventListener('keydown', (event) => {
+      handleAccordionHeaderKeydown(event, root)
+    })
+
+    const press = (key: string) => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }),
+      )
+      return document.activeElement?.id
+    }
+
+    expect(focusFirstEnabledAccordionTrigger(root)).toBe(true)
+    expect(document.activeElement?.id).toBe('b')
+    expect(press('ArrowDown')).toBe('d')
+    expect(press('ArrowDown')).toBe('b')
+    expect(press('ArrowUp')).toBe('d')
+    expect(press('Home')).toBe('b')
+    expect(press('End')).toBe('d')
+    root.remove()
+  })
 })

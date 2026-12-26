@@ -13,6 +13,15 @@ import {
   GhostTableRow,
 } from '@ghostvue/themes'
 
+/*
+ * Optional so the sample runs as-is; the docs props playground passes them
+ * to try other states. The defaults are what this sample renders.
+ */
+const { size = 'sm', disabled } = defineProps<{
+  size?: 'sm' | 'md' | 'lg'
+  disabled?: boolean
+}>()
+
 type InvoiceStatus = 'paid' | 'open' | 'past-due'
 
 interface Invoice {
@@ -138,7 +147,8 @@ const statusTone: Record<InvoiceStatus, 'success' | 'neutral' | 'danger'> = {
         <GhostPagination
           v-model="page"
           :page-count="pageCount"
-          size="sm"
+          :size
+          :disabled="disabled === true"
           aria-label="Invoice pages"
         />
       </div>

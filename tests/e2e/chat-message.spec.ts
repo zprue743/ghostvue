@@ -422,6 +422,370 @@ test.describe('GhostChatMessage themed recipe', () => {
   }
 })
 
+/*
+ * The caret of a streaming reply. The recipe is measured on a message of the
+ * sides example whose status and bubble content the test sets, because the
+ * status changes too fast in the streaming example to compare two layouts.
+ */
+test.describe('GhostChatMessage streaming caret', () => {
+  const openMessage = async (
+    page: Page,
+    playgroundUrl: string,
+  ): Promise<Locator> => {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'chat-message/sides',
+    )
+    return preview.getByRole('article').first()
+  }
+
+  /** Sets the message up and returns the tags that draw a caret. */
+  const caretsOf = (message: Locator, status: string, html: string) =>
+    message.evaluate(
+      (root, state) => {
+        const bubble = root.querySelector('[data-part="bubble"]')
+        if (!bubble) throw new Error('no bubble')
+        root.setAttribute('data-status', state.status)
+        bubble.innerHTML = state.html
+        return [bubble, ...bubble.querySelectorAll('*')]
+          .filter((el) => {
+            const style = getComputedStyle(el, '::after')
+            return (
+              style.content === '""' &&
+              Number.parseFloat(style.borderInlineEndWidth) > 0
+            )
+          })
+          .map((el) => el.id || el.tagName.toLowerCase())
+      },
+      { status, html },
+    )
+
+  test('only a streaming message has a caret, and one rule turns it off', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const message = await openMessage(page, playgroundUrl)
+    const prose = '<div class="ghost-prose"><p id="end">Fixed.</p></div>'
+    for (const status of ['complete', 'typing']) {
+      expect(await caretsOf(message, status, 'Fixed.')).toEqual([])
+      expect(await caretsOf(message, status, prose)).toEqual([])
+    }
+    expect(await caretsOf(message, 'streaming', 'Fixed.')).toEqual(['div'])
+    expect(await caretsOf(message, 'streaming', prose)).toEqual(['end'])
+
+    const caret = () =>
+      message.locator('[data-part="bubble"]').evaluate((bubble) => {
+        const style = getComputedStyle(bubble, '::after')
+        return {
+          same: style.borderInlineEndColor === getComputedStyle(bubble).color,
+          animation: style.animationName,
+        }
+      })
+    await caretsOf(message, 'streaming', 'Fixed.')
+    expect(await caret()).toEqual({ same: true, animation: 'none' })
+    await page.emulateMedia({ forcedColors: 'active' })
+    expect(await caret()).toEqual({ same: true, animation: 'none' })
+
+    // The rule from docs/components/chat-message.md.
+    await page.addStyleTag({
+      content: `
+        .ghost-chat-message[data-status='streaming'] > [data-part='bubble']::after,
+        .ghost-chat-message[data-status='streaming']
+          > [data-part='bubble']
+          > .ghost-prose
+          :is(p, li, h1, h2, h3, h4, h5, h6)::after {
+          content: none;
+        }`,
+    })
+    expect(await caretsOf(message, 'streaming', 'Fixed.')).toEqual([])
+    expect(await caretsOf(message, 'streaming', prose)).toEqual([])
+  })
+
+  test('the caret stands at the end of the last prose block', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const message = await openMessage(page, playgroundUrl)
+    const prose = (html: string) => `<div class="ghost-prose">${html}</div>`
+    for (const [html, expected] of [
+      ['<p>One</p><p id="end">Two</p>', ['end']],
+      ['<p>One</p><h3 id="end">Two</h3>', ['end']],
+      ['<p>One</p><ul><li>a</li><li id="end">b</li></ul>', ['end']],
+      ['<ol><li>a</li><li><p>b</p><p id="end">c</p></li></ol>', ['end']],
+      [
+        '<ul><li>a<ul><li>b</li></ul></li><li>c<ul><li>d</li><li id="end">e</li></ul></li></ul>',
+        ['end'],
+      ],
+      ['<blockquote><p>One</p><p id="end">Two</p></blockquote>', ['end']],
+      ['<p>One</p><pre><code>two</code></pre>', []],
+      ['<ul><li>a</li><li>b<pre><code>two</code></pre></li></ul>', []],
+      ['<p>One</p><table><tbody><tr><td>two</td></tr></tbody></table>', []],
+    ] as const) {
+      expect(await caretsOf(message, 'streaming', prose(html)), html).toEqual(
+        expected,
+      )
+    }
+    // Text or an element after the prose block takes the caret back.
+    expect(
+      await caretsOf(
+        message,
+        'streaming',
+        `${prose('<p>One</p>')}<em>Two</em>`,
+      ),
+    ).toEqual(['div'])
+    expect(await caretsOf(message, 'streaming', prose(''))).toEqual(['div'])
+  })
+
+  test('the caret moves no text at any width @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const message = await openMessage(page, playgroundUrl)
+    const moved = await message.evaluate((root) => {
+      const bubble = root.querySelector<HTMLElement>('[data-part="bubble"]')
+      const list = root.closest<HTMLElement>('ol')
+      if (!bubble || !list) throw new Error('parts missing')
+      const text =
+        'The export is fixed. It still says pending because the job runs ' +
+        'hourly: https://example.com/exports/2026/03/monthly-report-totals'
+      const samples = [
+        text,
+        `${text} `,
+        `${text} <strong>Try again.</strong>`,
+        `<div class="ghost-prose"><p>${text}</p></div>`,
+        `<div class="ghost-prose"><ul><li>One<ul><li>${text}</li></ul></li></ul></div>`,
+      ]
+      const layout = () => {
+        const range = document.createRange()
+        range.selectNodeContents(bubble)
+        const words = [...range.getClientRects()]
+          .filter((rect) => rect.width > 0)
+          .map((rect) => `${rect.left.toFixed(1)},${rect.top.toFixed(1)}`)
+        const box = bubble.getBoundingClientRect()
+        return `${box.width.toFixed(1)}x${box.height.toFixed(1)} ${words.join(' ')}`
+      }
+      const result: string[] = []
+      for (const [index, html] of samples.entries()) {
+        bubble.innerHTML = html
+        for (let width = 200; width <= 560; width += 5) {
+          list.style.inlineSize = `${String(width)}px`
+          root.setAttribute('data-status', 'complete')
+          const without = layout()
+          root.setAttribute('data-status', 'streaming')
+          if (layout() !== without) {
+            result.push(`${String(index)} at ${String(width)}`)
+          }
+        }
+      }
+      return result
+    })
+    expect(moved).toEqual([])
+
+    // Before the first word the caret holds one line open.
+    const heights = await message.evaluate((root) => {
+      const bubble = root.querySelector('[data-part="bubble"]')
+      if (!bubble) throw new Error('no bubble')
+      const heightWith = (html: string) => {
+        bubble.innerHTML = html
+        return bubble.getBoundingClientRect().height
+      }
+      return [heightWith(''), heightWith('Word')]
+    })
+    expect(heights[0]).toBeCloseTo(heights[1] ?? 0, 1)
+  })
+
+  test('the caret is neither read out nor copied @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const message = await openMessage(page, playgroundUrl)
+    const read = async (status: string) => {
+      await caretsOf(message, status, 'The export is fixed.')
+      return {
+        tree: await message.ariaSnapshot(),
+        copied: await message
+          .locator('[data-part="bubble"]')
+          .evaluate((bubble) => {
+            getSelection()?.selectAllChildren(bubble)
+            return getSelection()?.toString()
+          }),
+      }
+    }
+    const complete = await read('complete')
+    expect(complete.copied).toBe('The export is fixed.')
+    expect(await read('streaming')).toEqual(complete)
+  })
+})
+
+test.describe('GhostChatMessage days, groups and versions', () => {
+  async function openHistory(page: Page, playgroundUrl: string) {
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'chat-message/history',
+    )
+    const button = (name: string | RegExp) =>
+      preview.getByRole('button', { name })
+    return {
+      preview,
+      button,
+      status: preview.getByRole('status'),
+      reply: preview.getByRole('article', { name: /^Assistant/ }),
+      previous: button('Previous version'),
+      next: button('Next version'),
+      names: () =>
+        preview.getByRole('article').evaluateAll((articles) =>
+          articles.map((article) => {
+            const id = article.getAttribute('aria-labelledby')
+            const header = id ? document.getElementById(id) : null
+            return (
+              article.getAttribute('aria-label') ??
+              [...(header?.children ?? [])].map((el) => el.textContent).join()
+            )
+          }),
+        ),
+    }
+  }
+
+  test('switches versions by keyboard, keeps focus at the ends, and announces the position @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { previous, next, reply, status } = await openHistory(
+      page,
+      playgroundUrl,
+    )
+    // The newest version until someone chooses, without an announcement.
+    await expect(reply).toContainText('3 of 3')
+    await expect(status).toHaveText('')
+    await expect(next).toHaveAttribute('aria-disabled', 'true')
+
+    await previous.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Version 2 of 3')
+    await expect(reply).toContainText('Exports count the last month twice.')
+    await page.keyboard.press('Space')
+    await expect(status).toHaveText('Version 1 of 3')
+    await expect(previous).toHaveAttribute('aria-disabled', 'true')
+    await expect(previous).toBeFocused()
+
+    // At the end a press does nothing, not even a second announcement.
+    await status.locator('span').evaluate((spoken) => {
+      spoken.setAttribute('data-spoken', '')
+    })
+    await page.keyboard.press('Enter')
+    await expect(reply).toContainText('1 of 3')
+    await expect(previous).toBeFocused()
+    await expect(status.locator('[data-spoken]')).toHaveCount(1)
+
+    await page.keyboard.press('Tab')
+    await expect(next).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Version 2 of 3')
+    await expect(previous).not.toHaveAttribute('aria-disabled')
+  })
+
+  test('a chosen version stays while messages and versions come, and gives way when it is removed', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { button, previous, next, reply, status } = await openHistory(
+      page,
+      playgroundUrl,
+    )
+    // Without a choice the newest version is shown, also a new one.
+    await button('Receive a message').click()
+    await expect(reply).toContainText('Fixed: export totals.')
+    await expect(reply).toContainText('4 of 4')
+
+    await previous.click()
+    await previous.click()
+    const second = 'Exports count the last month twice.'
+    await expect(reply).toContainText(second)
+    await button('Receive a message').click()
+    await button('Load earlier').click()
+    await expect(reply).toContainText(second)
+    await expect(reply).toContainText('2 of 5')
+
+    // The next version takes the place of the removed one, or the one before.
+    const remove = button('Remove version')
+    await remove.focus()
+    await page.keyboard.press('Enter')
+    await expect(reply).toContainText('no longer count the last month twice')
+    await expect(status).toHaveText('Version 2 of 4')
+    await next.click()
+    await next.click()
+    await expect(reply).toContainText('4 of 4')
+    await remove.focus()
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Version 3 of 3')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Version 1 of 1')
+    await page.keyboard.press('Enter')
+    await expect(reply).toContainText('Totals are wrong.')
+    await expect(remove).toBeFocused()
+    await expect(remove).toHaveAttribute('aria-disabled', 'true')
+
+    // Whoever asks for a new version sees it.
+    await button('Try again').click()
+    await expect(reply).toContainText('in exports and previews')
+    await expect(status).toHaveText('Version 2 of 2')
+  })
+
+  test('groups and days follow the messages', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, button, names } = await openHistory(page, playgroundUrl)
+    const headings = preview.getByRole('heading')
+    await expect(headings).toHaveText(['Monday 2 March', 'Tuesday 3 March'])
+    await expect(preview.getByRole('list')).toHaveCount(2)
+    await expect(
+      preview.getByRole('list').first().getByRole('listitem'),
+    ).toHaveCount(2)
+    // The first message after midnight has its author again.
+    expect(await names()).toEqual([
+      'Ada Lovelace,23:41',
+      'Ada Lovelace, 23:43',
+      'Ada Lovelace,00:02',
+      'You,08:15',
+      'Assistant,08:16',
+    ])
+
+    // A continued message has no avatar and lines up with its group.
+    const lefts = await preview
+      .getByRole('list')
+      .first()
+      .locator('[data-part="bubble"]')
+      .evaluateAll((bubbles) =>
+        bubbles.map((bubble) => bubble.getBoundingClientRect().left),
+      )
+    expect(lefts[1]).toBeCloseTo(lefts[0] ?? 0, 1)
+
+    // An earlier message by the same author takes the head of the group over.
+    await button('Load earlier').click()
+    expect((await names()).slice(0, 4)).toEqual([
+      'You,23:30',
+      'Ada Lovelace,23:39',
+      'Ada Lovelace, 23:41',
+      'Ada Lovelace, 23:43',
+    ])
+
+    // Without its first message, the next one starts the group.
+    await button('Take back').click()
+    expect((await names()).slice(0, 3)).toEqual([
+      'You,23:30',
+      'Ada Lovelace,23:41',
+      'Ada Lovelace, 23:43',
+    ])
+    await button('Receive a message').click()
+    expect((await names()).at(-1)).toBe('Ada Lovelace,08:20')
+    await scanAxe(page, 'chat-message/history')
+  })
+})
+
 test.describe('GhostChatMessage headless example', () => {
   test('styles both sides and a typing reply without a recipe, and passes axe', async ({
     page,

@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostCodeLines",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "Line numbers and highlighted lines for the default slot of GhostCodeBlock. The text comes from the block around it, so the lines on screen are the lines Copy writes. Numbers and the hidden word for a highlight are text for assistive technology and stay out of a selection. The line slot replaces the text of one line, for highlighted tokens.",
+  "summary": "Line numbers and highlighted lines for a code block.",
+  "relations": {
+    "family": "code-block",
+    "root": "GhostCodeBlock"
+  },
+  "props": [
+    {
+      "name": "highlightedLines",
+      "type": "readonly number[]",
+      "default": "[]",
+      "required": false,
+      "description": "Lines to highlight, by the number that is shown: with `startLine` 40, the\nfirst line is 40. Order, repeats and numbers outside the code do not\nmatter.",
+      "deprecated": false
+    },
+    {
+      "name": "numbers",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Shows the numbers. `false` keeps only the highlights.",
+      "deprecated": false
+    },
+    {
+      "name": "startLine",
+      "type": "number",
+      "default": 1,
+      "required": false,
+      "description": "Number of the first line. A whole number of 0 or more; any other value\nwarns in development and counts from 1.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "line",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "line",
+          "type": "GhostCodeLine",
+          "description": "The line: its shown number, its position from 0 and its text."
+        }
+      ],
+      "description": "Replaces the text of one line, for highlighted tokens. Phrasing content with the same characters as `line.text`, without a line break or `<pre>`."
+    }
+  ],
+  "exposed": [],
+  "host": {
+    "kind": "renderless"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCodeBlock"
+        ],
+        "required": false,
+        "description": "Without it nothing renders. The text whose lines are shown, and the word for a highlighted line."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST265",
+    "GHOST266"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "lines",
+        "description": "Holds every line. Attributes on GhostCodeLines are ignored."
+      },
+      {
+        "name": "line",
+        "description": "One line of the code, with its line break at the end."
+      },
+      {
+        "name": "line-number",
+        "description": "The number before a line, as text that cannot be selected. Absent with numbers set to false."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-code-block-number-size",
+        "description": "Set inline on the lines part: the width of the largest number, in ch. Not set with numbers set to false."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-highlighted",
+        "values": [],
+        "description": "On a line that highlightedLines names."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "generic",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/code-block-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-01 on condition that every change recommended by an independent review was applied; all were applied, recorded in PR #705: https://github.com/zprue743/ghostvue/pull/705. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only."
+  }
+}

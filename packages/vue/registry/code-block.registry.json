@@ -11,13 +11,15 @@
   },
   "vueBarrel": [
     "export { default as GhostCodeBlock } from './GhostCodeBlock.vue'",
+    "export { default as GhostCodeLines } from './GhostCodeLines.vue'",
     "export { useGhostCodeBlock } from './use-ghost-code-block'",
-    "export type {\n  GhostCodeBlockCopySettledEvent,\n  GhostCodeBlockEmits,\n  GhostCodeBlockExposed,\n  GhostCodeBlockMessages,\n  GhostCodeBlockProps,\n  GhostCodeBlockSlots,\n  UseGhostCodeBlockOptions,\n  UseGhostCodeBlockReturn,\n} from './ghost-code-block'",
+    "export type {\n  GhostCodeBlockCopySettledEvent,\n  GhostCodeBlockEmits,\n  GhostCodeBlockExposed,\n  GhostCodeBlockMessages,\n  GhostCodeBlockProps,\n  GhostCodeBlockSlots,\n  GhostCodeLine,\n  GhostCodeLinesProps,\n  GhostCodeLinesSlots,\n  UseGhostCodeBlockOptions,\n  UseGhostCodeBlockReturn,\n} from './ghost-code-block'",
     "export { useGhostClipboard, writeClipboardText } from './use-ghost-clipboard'",
     "export type {\n  GhostClipboardAnnouncement,\n  GhostClipboardMessages,\n  GhostClipboardState,\n  UseGhostClipboardOptions,\n  UseGhostClipboardReturn,\n} from './ghost-clipboard'"
   ],
   "themesBarrel": [
-    "export {\n  GhostCodeBlock,\n  type GhostCodeBlockCopySettledEvent,\n  type GhostCodeBlockExposed,\n  type GhostCodeBlockMessages,\n} from './ghost-code-block'"
+    "export {\n  GhostCodeBlock,\n  type GhostCodeBlockCopySettledEvent,\n  type GhostCodeBlockExposed,\n  type GhostCodeBlockMessages,\n} from './ghost-code-block'",
+    "export {\n  GhostCodeLines,\n  type GhostCodeLine,\n  type GhostCodeLinesProps,\n  type GhostCodeLinesSlots,\n} from '@ghostvue/vue'"
   ],
   "examples": [
     {
@@ -29,13 +31,19 @@
     {
       "id": "code-block/line-numbers",
       "title": "Line numbers and highlighted lines",
-      "description": "Lines 40 to 53 of a file rendered one element per line from codeToTokens-shaped tokens, numbered from 40, with three highlighted lines marked by a bar, a bold number and screen reader text, folded after eleven lines.",
+      "description": "Lines 40 to 53 of a file in GhostCodeLines, numbered from 40, with highlighter tokens in the line slot and three highlighted lines marked by a bar, a bold number and screen reader text, folded after eleven lines.",
       "layer": "themed"
     },
     {
       "id": "code-block/files",
       "title": "File tabs",
       "description": "Three files of one guide behind GhostTabs, each with its own line numbers, highlighted lines and fold. The files can be sorted and closed, and the next file opens when the open one is closed.",
+      "layer": "themed"
+    },
+    {
+      "id": "code-block/build-log",
+      "title": "Log with a limited height",
+      "description": "A build log in a viewport of 14rem that scrolls by keyboard in both directions, with a Wrap lines toggle in the actions slot.",
       "layer": "themed"
     },
     {
@@ -62,5 +70,8 @@
       "description": "The unstyled GhostCodeBlock from @ghostvue/vue styled only through data-part and data-state hooks.",
       "layer": "headless"
     }
-  ]
+  ],
+  "themes": {
+    "shared": ["GhostCodeLines"]
+  }
 }

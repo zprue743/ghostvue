@@ -243,6 +243,86 @@
   }
 
   /*
+   * GhostCodeLines: one grid column as wide as the longest line and at least
+   * as wide as the viewport, so a highlight spans the full scroll width.
+   * `vertical-align` removes the baseline gap under the grid, so the fold
+   * clips whole lines.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+      > [data-part='code']
+      > [data-part='lines']
+  ) {
+    display: inline-grid;
+    min-inline-size: 100%;
+    vertical-align: top;
+  }
+
+  /*
+   * The number hangs in the line's start padding, so a wrapped line goes on
+   * beside its number. Half a character keeps the number off the highlight bar.
+   * The block size keeps a blank line without a number.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+      > [data-part='code']
+      > [data-part='lines']
+      > [data-part='line']
+  ) {
+    min-block-size: 1lh;
+    padding-inline-start: calc(
+      var(--ghost-code-block-number-size, 0ch) + 1.5ch
+    );
+    border-inline-start: var(--ghost-focus-ring-width) solid transparent;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+      > [data-part='code']
+      > [data-part='lines']
+      > [data-part='line']
+      > [data-part='line-number']
+  ) {
+    margin-inline: calc(-1ch - var(--ghost-code-block-number-size, 0ch)) 1ch;
+    color: var(--ghost-text-muted);
+  }
+
+  /*
+   * A bar and a bold number besides the tint. The bar is a border, so it stays
+   * in forced colors, where backgrounds are dropped.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+      > [data-part='code']
+      > [data-part='lines']
+      > [data-highlighted]
+  ) {
+    background-color: var(--ghost-surface-muted-bg);
+    border-inline-start-color: var(--ghost-border-primary);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-code-block
+      > [data-part='viewport']
+      > [data-part='code']
+      > [data-part='lines']
+      > [data-highlighted]
+      > [data-part='line-number']
+  ) {
+    color: var(--ghost-text-default);
+    font-weight: var(--ghost-type-weight-bold);
+  }
+
+  /*
    * Collapsed fade over the last visible line. It is a sticky block after
    * the code inside the scrolling `<pre>`: sticky at the inline start and as
    * wide as the content box, it stays over the visible extent while the code
@@ -311,6 +391,17 @@
         > [data-part='copy'][data-state='copied']
     )::before {
       border-color: ButtonText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-code-block
+        > [data-part='viewport']
+        > [data-part='code']
+        > [data-part='lines']
+        > [data-highlighted]
+    ) {
+      border-inline-start-color: Highlight;
     }
 
     /* Clipped text ends at a hard edge instead of a fade. */

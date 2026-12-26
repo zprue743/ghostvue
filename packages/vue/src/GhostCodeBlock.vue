@@ -1,11 +1,18 @@
 <script setup lang="ts">
-import { computed, useAttrs, type FunctionalComponent, type VNode } from 'vue'
+import {
+  computed,
+  provide,
+  useAttrs,
+  type FunctionalComponent,
+  type VNode,
+} from 'vue'
 
-import type {
-  GhostCodeBlockEmits,
-  GhostCodeBlockExposed,
-  GhostCodeBlockProps,
-  GhostCodeBlockSlots,
+import {
+  ghostCodeBlockContextKey,
+  type GhostCodeBlockEmits,
+  type GhostCodeBlockExposed,
+  type GhostCodeBlockProps,
+  type GhostCodeBlockSlots,
 } from './ghost-code-block'
 import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -15,7 +22,7 @@ import { isEmptyChildren } from './vnode-content'
 /*
  * Headless code block (docs/components/code-block-spec.md): a header with a
  * title, language label, consumer actions and a copy button; a `<pre>`
- * viewport that scrolls horizontally; a `<code>` element around the
+ * viewport that scrolls; a `<code>` element around the
  * consumer's highlighted markup; and an optional fold toggle. The component
  * never calls `v-html` (D3): highlighter output reaches it through the
  * default slot, so the trust decision stays in the consumer's template.
@@ -32,6 +39,7 @@ const props = withDefaults(
     language: undefined,
     copyable: true,
     foldLines: undefined,
+    wrap: false,
     expanded: undefined,
     defaultExpanded: false,
     copiedDuration: 2000,
@@ -54,6 +62,7 @@ const block = useGhostCodeBlock({
   language: () => props.language,
   copyable: () => props.copyable,
   foldLines: () => props.foldLines,
+  wrap: () => props.wrap,
   expanded: () => props.expanded,
   defaultExpanded: props.defaultExpanded,
   copiedDuration: () => props.copiedDuration,
@@ -90,10 +99,15 @@ const {
   foldToggleProps,
 } = block
 
+provide(ghostCodeBlockContextKey, {
+  code: () => props.code,
+  messages: () => resolvedMessages.value,
+})
+
 /*
  * Consumer class and style merge with the component's; other attributes and
  * listeners (including a native `@copy`) fall through to the root. The
- * component owns data-part, data-language and data-fold.
+ * component owns data-part, data-language, data-fold and data-wrap.
  */
 const rootBindings = computed(() => ({
   ...attrs,

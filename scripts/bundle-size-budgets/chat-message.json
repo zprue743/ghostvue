@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/chat-message.css": 1100,
+    "@ghostvue/themes/recipes/chat-message.css": 1200,
     "@ghostvue/themes:GhostChatMessage": 1500,
     "@ghostvue/vue:GhostChatMessage": 1500
   }

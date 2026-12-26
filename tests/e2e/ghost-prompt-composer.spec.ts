@@ -170,6 +170,75 @@ test.describe('GhostPromptComposer', () => {
     },
   )
 
+  /*
+   * The simulated reply waits 600 ms, then sends chunks of uneven size and
+   * spacing: 'Low', and 90 ms later ' tide is at 14:20 today', and 320 ms
+   * later ' and at'. The page clock is stepped, so Stop falls between two.
+   */
+  test('a stopped reply keeps its text, and its late chunks reach no message', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+    const field = input(preview)
+    const reply = preview.getByRole('article', { name: /^Assistant/ }).last()
+    // The composer has a status region of its own, for its files.
+    const status = preview.getByRole('status').first()
+    const articles = preview.getByRole('article')
+    const before = await articles.count()
+    const bubble = reply.locator('[data-part="bubble"]')
+
+    await field.focus()
+    await page.keyboard.type('And today?')
+    await page.keyboard.press('Enter')
+    await expect(reply).toHaveAttribute('data-status', 'typing')
+    await expect(status).toHaveText('Assistant is replying')
+    await page.clock.runFor(700)
+    await expect(bubble).toHaveText('Low tide is at 14:20 today')
+    await expect(reply).toHaveAttribute('data-status', 'streaming')
+    // Arriving text leaves focus where the person is.
+    await expect(field).toBeFocused()
+
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(reply).toHaveAttribute('data-status', 'complete')
+    await expect(reply).toContainText('Stopped')
+    await expect(status).toHaveText('Reply stopped')
+    await expect(field).toBeFocused()
+
+    // The next reply is on its way when the late chunk of the first comes.
+    const stopped = articles.nth(before + 1)
+    await page.keyboard.type('And tomorrow?')
+    await page.keyboard.press('Enter')
+    await expect(articles).toHaveCount(before + 4)
+    await page.clock.runFor(500)
+    await expect(stopped).toContainText('Low tide is at 14:20 today')
+    await expect(stopped).not.toContainText('and at')
+    await expect(reply).toHaveAttribute('data-status', 'typing')
+
+    // Stopped before the first word, it leaves no empty message behind.
+    await stopButton(preview).focus()
+    await page.keyboard.press('Enter')
+    await expect(articles).toHaveCount(before + 3)
+    await expect(status).toHaveText('Reply stopped')
+    await page.clock.runFor(10_000)
+    await expect(articles).toHaveCount(before + 3)
+    await expect(status).toHaveText('Reply stopped')
+    await expect(stopped).not.toContainText('and at')
+
+    // Left alone, a reply arrives in full.
+    await field.focus()
+    await page.keyboard.type('Again?')
+    await page.keyboard.press('Enter')
+    for (let step = 0; step < 40; step += 1) await page.clock.runFor(100)
+    await expect(reply).toHaveAttribute('data-status', 'complete')
+    await expect(bubble).toContainText('so leave the island by 15:15')
+    await expect(status).toHaveText('Assistant replied')
+    await expect(stopButton(preview)).toHaveCount(0)
+  })
+
   test(
     'attaches files, waits for a retried upload, and sends one draft',
     { tag: '@cross-browser' },

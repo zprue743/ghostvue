@@ -1,7 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { GhostTextarea } from '@ghostvue/themes'
+import { GhostTextarea, type GhostTextareaSize } from '@ghostvue/themes'
+
+/*
+ * Optional so the sample runs as-is; the docs props playground passes them
+ * to try other states. The defaults are what this sample renders.
+ */
+const {
+  size = 'lg',
+  disabled,
+  invalid,
+} = defineProps<{
+  size?: GhostTextareaSize
+  disabled?: boolean
+  invalid?: boolean
+}>()
 
 const bio = ref('')
 </script>
@@ -12,7 +26,9 @@ const bio = ref('')
     <GhostTextarea
       id="themed-bio"
       v-model="bio"
-      size="lg"
+      :size
+      :disabled
+      :invalid
       placeholder="A short bio"
     />
   </div>

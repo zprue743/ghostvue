@@ -4,11 +4,14 @@
   "name": "GhostCodeBlock",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless code block for documentation-style content: a header with a title, language label, consumer actions and a Copy button with a polite status announcement and a select-the-code fallback when the write fails; a <pre> viewport that scrolls horizontally and becomes a named tab stop only while it overflows; the consumer's highlighted markup in the default slot inside <code> (no v-html, no bundled highlighter); and an optional fold that clips long samples visually. useGhostCodeBlock exposes the same behavior for custom markup, and useGhostClipboard and writeClipboardText ship the clipboard contract for any other copy control.",
+  "description": "Headless code block for documentation-style content: a header with a title, language label, consumer actions and a Copy button with a polite status announcement and a select-the-code fallback when the write fails; a <pre> viewport that scrolls, or wraps long lines, and becomes a named tab stop only while its text overflows its width or a height limit; the consumer's highlighted markup in the default slot inside <code> (no v-html, no bundled highlighter); and an optional fold that clips long samples visually. useGhostCodeBlock exposes the same behavior for custom markup, and useGhostClipboard and writeClipboardText ship the clipboard contract for any other copy control.",
   "summary": "Code sample with a copy button, scrolling, and optional folding.",
   "relations": {
     "family": "code-block",
-    "root": "GhostCodeBlock"
+    "root": "GhostCodeBlock",
+    "members": [
+      "GhostCodeLines"
+    ]
   },
   "props": [
     {
@@ -83,6 +86,14 @@
       "type": "string",
       "required": false,
       "description": "Header title, usually a file name. Names the copy button and, through the\ntitle element, the code region. Replaces the native `title` attribute.",
+      "deprecated": false
+    },
+    {
+      "name": "wrap",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "`false` keeps each line on one row and scrolls sideways. `true` wraps long\nlines, also inside a word that is longer than the row. Copy is the same.",
       "deprecated": false
     }
   ],
@@ -202,7 +213,7 @@
       },
       {
         "name": "viewport",
-        "description": "The <pre>, dir=ltr, horizontal scroll container (overflow-x: auto). A named region and tab stop only after mount, while it overflows horizontally and holds no tabbable descendants."
+        "description": "The <pre>, dir=ltr, the scroll container (overflow-x: auto). Limit its max-block-size to scroll a long sample. A named region and tab stop only after mount, while it overflows and holds no tabbable descendants. With wrap it carries white-space: pre-wrap."
       },
       {
         "name": "code",
@@ -259,9 +270,16 @@
         "name": "data-overflow",
         "values": [
           "none",
-          "horizontal"
+          "horizontal",
+          "vertical",
+          "both"
         ],
-        "description": "On the viewport: measured horizontal overflow, none on the server."
+        "description": "On the viewport: the directions in which the text is measured to overflow, none on the server. Less than a quarter of a line of height does not count."
+      },
+      {
+        "name": "data-wrap",
+        "values": [],
+        "description": "On the root while wrap is set."
       }
     ]
   },
@@ -365,6 +383,11 @@
             {
               "spec": "tests/e2e/ghost-code-block.spec.ts",
               "title": "GhostCodeBlock @component:GhostCodeBlock › long line: the viewport is a named tab stop, arrows scroll it, and the page never scrolls sideways at 320px",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-code-block.spec.ts",
+              "title": "GhostCodeBlock @component:GhostCodeBlock › limited height: each direction of overflow makes a named tab stop, and End shows the last line @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
