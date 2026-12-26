@@ -617,6 +617,7 @@
     "board/move-to",
     "board/sprint-planning",
     "board/schedule-round-trip",
+    "board/one-issue-several-views",
     "board/limits",
     "board/quick-add",
     "board/columns"

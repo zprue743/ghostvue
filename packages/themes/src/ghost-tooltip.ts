@@ -31,6 +31,10 @@ const GhostTooltipComponent = defineComponent({
       type: Boolean,
       default: false,
     },
+    disabled: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: {
     'update:open': (open: boolean) => typeof open === 'boolean',
@@ -52,6 +56,7 @@ const GhostTooltipComponent = defineComponent({
             : {}),
           closeDelay: props.closeDelay,
           disableHoverableContent: props.disableHoverableContent,
+          disabled: props.disabled,
           'onUpdate:open': (next: boolean) => {
             emit('update:open', next)
           },

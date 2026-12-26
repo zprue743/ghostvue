@@ -62,4 +62,10 @@ export function evaluatePlainContrast(
   toneShare?: number,
 ): ContrastResult[]
 
+/** Contrast of a danger menu item at rest, focused and hovered. */
+export function evaluateMenuDangerContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+  textToken?: string,
+): ContrastResult[]
+
 export function formatContrastReport(results: ContrastResult[]): string

@@ -20,8 +20,8 @@ and press `Enter` to run a command.
 
 Each brief has an icon-only **Actions** trigger whose accessible name includes
 the brief title. The menu groups **Edit title** and **Duplicate**, then the
-status action, and sets **Archive** apart after a separator in the danger text
-color. Every action changes the list and is announced in the `role="status"`
+status action, and sets **Archive** apart after a separator with
+[`tone="danger"`](#danger-items). Every action changes the list and is announced in the `role="status"`
 line. Focus follows the outcome: **Edit title** moves focus to the title field,
 **Save**, **Cancel**, and `Escape` return it to the row's trigger, and
 **Archive** moves it to the next row's trigger (or **Undo archive** when the
@@ -34,12 +34,60 @@ contrast while the panel opens. It scales into place with normal motion and
 only fades when reduced motion is requested. Closing plays the same motion in
 reverse.
 
+### Icons, shortcuts and descriptions {#item-content}
+
+An item takes any content. **Duplicate** in the example has an icon, a second
+line and a shortcut:
+
+```vue
+<GhostDropdownMenuItem
+  aria-keyshortcuts="Control+D"
+  aria-describedby="duplicate-hint"
+  @select="duplicate"
+>
+  <CopyIcon aria-hidden="true" />
+  <span>
+    <span>Duplicate</span>
+    <span id="duplicate-hint" aria-hidden="true">Creates a draft</span>
+  </span>
+  <span aria-hidden="true">Ctrl D</span>
+</GhostDropdownMenuItem>
+```
+
+- **Put the label first** among the visible texts. Typing `du` finds the item by
+  the start of its text, and skips anything with `aria-hidden="true"`.
+- **Keep the description out of the name** with `aria-hidden="true"`. The item's
+  `aria-describedby` still reads it. The item is then called "Duplicate", not "Duplicate Creates a
+  draft".
+- **`aria-keyshortcuts` announces the shortcut and does nothing else.** Your app
+  handles the key. The example listens on the row's trigger.
+
+### Danger items {#danger-items}
+
+Set `tone="danger"` on a themed item that deletes something or cannot be undone.
+Its text takes the danger color and stays readable while the item is hovered or
+focused. Color alone does not carry the message, so name the action in the label,
+such as **Delete invoice**. `GhostContextMenuItem` and `GhostMenubarItem` have the
+same prop.
+
+<!-- @generated docs-api:themes/ghost-dropdown-menu-item begin -->
+
+<!-- Source: packages/themes/manifests/ghost-dropdown-menu-item.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostDropdownMenuItem` API, which it forwards:
+
+| Prop   | Type                        | Default     | Description                                                                                                         |
+| ------ | --------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `GhostDropdownMenuItemTone` | `"neutral"` | Color of the text. `danger` marks an item that deletes or cannot be undone. The label still has to name the action. |
+
+<!-- @generated docs-api:themes/ghost-dropdown-menu-item end -->
+
 ## Nested actions
 
 <GhostExample id="dropdown-menu/nested-export" />
 
 Place `GhostSubmenu` inside the menu content and give `GhostSubmenuTrigger`
-a visible label. The child uses ordinary dropdown items, including
+a visible label. The themed trigger shows a chevron at its inline end. The child uses ordinary dropdown items, including
 toggleable checkboxes and radio items. Use `portal` on
 `GhostSubmenuContent` when an ancestor would clip the child. The accessible
 name and focus behavior still follow the trigger with a custom `portalTo`.
@@ -109,10 +157,34 @@ child declines to close, opening a sibling leaves that branch in place.
 The inbox **View** menu changes how the list above it reads. It labels its checkbox group and radio group with
 `GhostDropdownMenuLabel` through `aria-labelledby`. Checkbox items toggle
 without closing, and the summary line updates as you go. Choosing a sort order
-or **Reset view** closes the menu and returns focus to **View**. The
-theme does not draw a check mark, so the example renders its own `aria-hidden`
-indicator in a fixed-width slot; `aria-checked` carries the state for
-assistive technology.
+or **Reset view** closes the menu and returns focus to **View**.
+
+### Marks {#marks}
+
+The theme marks a checked checkbox item with a check, a checked radio item with a
+dot, and a submenu trigger with a chevron. An unchecked item keeps the space, so its
+label does not move when it is toggled. The marks are painted: they add no text, and
+`aria-checked` and `aria-expanded` carry the state for assistive technology.
+
+- **Line up a plain item** with an empty indicator, as **Reset view** does:
+
+  ```vue
+  <GhostDropdownMenuItem @select="resetView">
+    <span data-part="item-indicator" aria-hidden="true" />
+    Reset view
+  </GhostDropdownMenuItem>
+  ```
+
+- **Use your own mark** in a direct child with `data-part="item-indicator"`, or
+  `data-part="expand-indicator"` on a submenu trigger. The default mark is then gone
+  for that item. Keep the element while the item is unchecked and change only its
+  content. The [context menu example](./context-menu.md#file-actions) shows a pin.
+- **Remove a mark** with `content: none` on the item's `::before`, or on the
+  submenu trigger's `::after`.
+
+Headless menus from `@ghostvue/vue` get no marks, also inside a themed page or a
+themed menu. The chevron follows the `dir` of the menu. A portaled menu for a
+right-to-left region of a left-to-right page needs `dir` on its content.
 
 ::: tip Checkbox item model
 `GhostDropdownMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both

@@ -30,6 +30,7 @@ manifests:
   - packages/vue/manifests/ghost-dropdown-menu-radio-group.manifest.json
   - packages/vue/manifests/ghost-dropdown-menu-radio-item.manifest.json
   - packages/themes/manifests/ghost-dropdown-menu.manifest.json
+  - packages/themes/manifests/ghost-dropdown-menu-item.manifest.json
 sections:
   purpose:
     applicable: true
@@ -598,21 +599,22 @@ one example with all three:
 ```vue
 <GhostDropdownMenuItem
   aria-keyshortcuts="Control+D"
-  aria-labelledby="duplicate-label"
   aria-describedby="duplicate-hint"
   @select="duplicate"
 >
   <CopyIcon aria-hidden="true" />
   <span>
-    <span id="duplicate-label">Duplicate</span>
-    <span id="duplicate-hint">Creates a draft</span>
+    <span>Duplicate</span>
+    <span id="duplicate-hint" aria-hidden="true">Creates a draft</span>
   </span>
   <span aria-hidden="true">Ctrl D</span>
 </GhostDropdownMenuItem>
 ```
 
 The label comes first among the visible texts, because typeahead starts there.
-`aria-labelledby` keeps the description out of the name.
+`aria-hidden` keeps the description out of the name, and `aria-describedby` still
+reads it. `aria-labelledby` would do that too, but axe reports the item, because its
+visible text is longer than its name (`label-content-name-mismatch`).
 
 ### Acceptance cases {#additions-acceptance-cases}
 

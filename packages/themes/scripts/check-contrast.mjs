@@ -5,6 +5,7 @@ import { compileThemeTokens } from './lib/token-files.js'
 import {
   chartScaleOrderFailures,
   evaluateContrast,
+  evaluateMenuDangerContrast,
   evaluatePlainContrast,
   evaluateSoftContrast,
   formatContrastReport,
@@ -33,6 +34,7 @@ for (const catalog of catalogs) {
     ...evaluateContrast(catalog.tokens),
     ...evaluateSoftContrast(catalog.tokens),
     ...evaluatePlainContrast(catalog.tokens),
+    ...evaluateMenuDangerContrast(catalog.tokens),
   ]
   const failures = results.filter((result) => !result.passesWcagAa)
   console.log(`\n# ${catalog.name}`)

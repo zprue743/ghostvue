@@ -2,8 +2,9 @@
 
 **Status:** approved by @zprue743 on 2026-12-25; target 0.9.0. Proposed and
 independently reviewed in
-[#1107](https://github.com/zprue743/ghostvue/pull/1107). Built tool by tool;
-the [MCP server page](/tooling/mcp-server) describes what ships.
+[#1107](https://github.com/zprue743/ghostvue/pull/1107). Implemented;
+the [MCP server page](/tooling/mcp-server) describes what ships. "Today" in this
+note is the 0.8.0 server.
 
 **Related:** [first MCP release](/plans/gho-17-mcp-first-release) (the 1.0.0
 tool contract), [ADR 0015](/adr/0015-mcp-server-first-release),
