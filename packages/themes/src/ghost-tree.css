@@ -220,6 +220,8 @@
     .ghost-tree-trigger[data-themed][data-checked='true']
   )::before {
     content: '\2713';
+    /* An empty text alternative keeps the mark out of the row's name. */
+    content: '\2713' / '';
   }
 
   :where(

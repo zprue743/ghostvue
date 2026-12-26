@@ -30,14 +30,18 @@ async function openExample(page: Page) {
   }
 }
 
-/** The painted box, which is a pseudo-element. */
+/** The painted box, which is a pseudo-element, without its text alternative. */
 function boxStyle(row: ReturnType<Page['locator']>) {
   return row.evaluate((element) => {
     const { backgroundColor, borderTopColor, content } = getComputedStyle(
       element,
       '::before',
     )
-    return { backgroundColor, borderTopColor, content }
+    return {
+      backgroundColor,
+      borderTopColor,
+      content: content.split(' / ')[0],
+    }
   })
 }
 
@@ -57,6 +61,8 @@ test.describe(
           'billing/close': 'false',
         })
         await expect(page.locator('[aria-selected]')).toHaveCount(0)
+        // The painted check mark is not read as part of the name.
+        await expect(item('billing/view')).toHaveAccessibleName('View invoices')
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
           [],
         )
