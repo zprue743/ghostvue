@@ -1,7 +1,9 @@
 # Development diagnostics: `onGhostDiagnostic`
 
 **Status:** Approved by @zprue743 on 2026-12-26 as merged in
-[PR #1213](https://github.com/zprue743/ghostvue/pull/1213). Not built or exported yet.
+[PR #1213](https://github.com/zprue743/ghostvue/pull/1213). Built as
+[`onGhostDiagnostic`](../tooling/diagnostics.md). The rest of this note is the
+proposal as approved, so "today" describes GhostVue before the change.
 
 ## Problem
 
