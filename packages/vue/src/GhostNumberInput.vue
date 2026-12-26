@@ -3,7 +3,10 @@ import { computed, useAttrs, useTemplateRef } from 'vue'
 
 import { useConfigField } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import type { GhostNumberInputExposed } from './ghost-number-input'
+import type {
+  GhostNumberInputExposed,
+  GhostNumberInputOutOfRange,
+} from './ghost-number-input'
 import { useNativeFormReset } from './form-reset'
 import { useGhostNumberInput } from './use-ghost-number-input'
 
@@ -17,6 +20,7 @@ const props = withDefaults(
       min?: number | undefined
       max?: number | undefined
       step?: number
+      outOfRange?: GhostNumberInputOutOfRange
       /**
        * Locale for `Intl.NumberFormat`. When not set, the nearest
        * `GhostConfigProvider` decides, then the runtime default.
@@ -40,6 +44,7 @@ const props = withDefaults(
     min: undefined,
     max: undefined,
     step: 1,
+    outOfRange: 'clamp',
     locale: undefined,
     formatOptions: undefined,
     disabled: false,
@@ -53,6 +58,13 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'update:modelValue': [value: number | null]
+}>()
+
+defineSlots<{
+  /** Icon in the decrement button, in place of `−`. */
+  decrement?(): unknown
+  /** Icon in the increment button, in place of `+`. */
+  increment?(): unknown
 }>()
 
 const element = useTemplateRef<HTMLInputElement>('element')
@@ -84,6 +96,7 @@ const {
   min: () => props.min,
   max: () => props.max,
   step: () => props.step,
+  outOfRange: () => props.outOfRange,
   locale: useConfigField('locale', () => props.locale),
   formatOptions: () => props.formatOptions,
   disabled: () => props.disabled,
@@ -193,9 +206,9 @@ defineExpose<GhostNumberInputExposed>({
 
 <template>
   <span v-bind="rootBindings">
-    <button v-bind="decrementProps">−</button>
+    <button v-bind="decrementProps"><slot name="decrement">−</slot></button>
     <input ref="element" v-bind="inputBindings" />
-    <button v-bind="incrementProps">+</button>
+    <button v-bind="incrementProps"><slot name="increment">+</slot></button>
     <input ref="formInput" v-bind="hiddenInputProps" />
   </span>
 </template>

@@ -1,0 +1,203 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostCitation",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed citation marker: small and raised by position, so the line height does not change, with the hover card's surface for its preview. The description is cut after four lines. Coarse pointers get a larger target. Adds data-themed on the link and on the preview, and no wrapper element. Behavior matches @ghostvue/vue GhostCitation.",
+  "summary": "Styled numbered link to a source with a small preview.",
+  "relations": {
+    "family": "citation",
+    "root": "GhostCitation",
+    "wraps": {
+      "name": "GhostCitation",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "description",
+      "type": "string",
+      "required": false,
+      "description": "A short excerpt for the preview.",
+      "deprecated": false
+    },
+    {
+      "name": "href",
+      "type": "string",
+      "required": true,
+      "description": "The source's address: `http:`, `https:`, relative, or a fragment on this page. Anything else is not linked.",
+      "deprecated": false
+    },
+    {
+      "name": "index",
+      "type": "number | string",
+      "required": true,
+      "description": "The marker, shown as `[1]`. The same source keeps the same `index` everywhere.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostCitationMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "required": false,
+      "description": "The source's title, used in the link's name and the preview. Replaces the native `title` attribute.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostCitationSource",
+      "props": [
+        {
+          "name": "host",
+          "type": "string | undefined",
+          "description": "Host the address names, without a leading `www.`; undefined for a relative address."
+        },
+        {
+          "name": "index",
+          "type": "number | string",
+          "description": "The marker's number or letter."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "description": "The `title` prop."
+        }
+      ],
+      "description": "Replaces `[1]`. Text only; the accessible name still comes from `messages.label`, so keep the visible text part of it."
+    },
+    {
+      "name": "preview",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "description",
+          "type": "string | undefined",
+          "description": "The `description` prop."
+        },
+        {
+          "name": "host",
+          "type": "string | undefined",
+          "description": "Host the address names, without a leading `www.`; undefined for a relative address."
+        },
+        {
+          "name": "index",
+          "type": "number | string",
+          "description": "The marker's number or letter."
+        },
+        {
+          "name": "title",
+          "type": "string | undefined",
+          "description": "The `title` prop."
+        }
+      ],
+      "description": "Replaces the preview content. May hold links and buttons."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the link."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The link after mount; null before mount and for an address that is not linked."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Moves focus to the link. Does nothing without one."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The link (a with an href). Consumer class, style, attributes and listeners land here. A span with data-unlinked when the address is not linked."
+      },
+      {
+        "name": "preview-title",
+        "description": "The title in the default preview."
+      },
+      {
+        "name": "preview-description",
+        "description": "The description in the default preview."
+      },
+      {
+        "name": "preview-host",
+        "description": "Host the link leads to, in the default preview. Absent for a relative address."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "data-state on the link while its preview is shown."
+      },
+      {
+        "name": "closed",
+        "description": "data-state on the link while its preview is hidden. A link without a preview has no data-state."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-action-primary-bg",
+        "description": "Marker color."
+      },
+      {
+        "name": "--ghost-action-primary-bg-hover",
+        "description": "Marker color on hover and focus."
+      },
+      {
+        "name": "--ghost-text-muted",
+        "description": "Host in the preview, and a marker that is not linked."
+      },
+      {
+        "name": "--ghost-focus-ring-color",
+        "description": "Focus ring of the marker."
+      },
+      {
+        "name": "--ghost-space-gap-xs",
+        "description": "Gap between the preview's lines."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "link",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/link/",
+    "keyboard": {
+      "Tab": "Moves focus to the marker. The preview opens after 700 ms. From the marker, moves into a preview that has controls, and otherwise on.",
+      "Enter": "Follows the link.",
+      "Escape": "Closes the preview. Focus stays on the link."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "citation/source-list",
+    "citation/custom-preview",
+    "citation/chat-message"
+  ],
+  "spec": {
+    "path": "docs/components/citation-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the GhostCitation specification (C1–C9) for 0.9.0 on 2026-12-25, with the changes from an independent review applied. The specification was merged in PR #1083: https://github.com/zprue743/ghostvue/pull/1083. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

@@ -1,0 +1,111 @@
+/*
+ * Themed GhostCitation: a small raised marker in running text and the content
+ * of its preview. The preview's surface is ghost-hover-card.css.
+ */
+@layer ghostvue-theme {
+  /* Raised by position, not vertical-align, so the line keeps its height. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-citation,
+    .ghost-citation[data-themed]
+  ) {
+    border-radius: var(--ghost-radius-sm);
+    color: var(--ghost-text-muted);
+    font-size: 0.75em;
+    font-weight: var(--ghost-type-weight-medium);
+    inset-block-start: -0.4em;
+    line-height: 0;
+    position: relative;
+    text-decoration: none;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
+    a.ghost-citation[data-themed]
+  ) {
+    color: var(--ghost-action-primary-bg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
+    a.ghost-citation[data-themed]
+  ):where(:hover, :focus-visible) {
+    color: var(--ghost-action-primary-bg-hover);
+    text-decoration: underline;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
+    a.ghost-citation[data-themed]
+  ):where(:focus-visible) {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    /* On the marker's edge, so the ring stays off the words beside it. */
+    outline-offset: 0;
+  }
+
+  /* A larger target. The negative margin keeps the text where it is. */
+  @media (pointer: coarse) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
+      a.ghost-citation[data-themed]
+    ) {
+      margin-inline: -0.5em;
+      padding: 0.75em 0.5em;
+    }
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+    .ghost-citation-preview[data-themed]
+  ) {
+    display: grid;
+    gap: var(--ghost-space-gap-xs);
+    max-inline-size: min(20rem, calc(100vw - 2 * var(--ghost-space-inset-md)));
+    overflow-wrap: anywhere;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+      .ghost-citation-preview[data-themed]
+    )
+    > :where([data-part='preview-title']) {
+    font-weight: var(--ghost-type-weight-semibold);
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+      .ghost-citation-preview[data-themed]
+    )
+    > :where([data-part='preview-description']) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+      .ghost-citation-preview[data-themed]
+    )
+    > :where([data-part='preview-host']) {
+    color: var(--ghost-text-muted);
+  }
+
+  @media (forced-colors: active) {
+    /* The action token becomes ButtonFace, which is invisible on Canvas. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope) a.ghost-citation,
+      a.ghost-citation[data-themed]
+    ) {
+      color: LinkText;
+    }
+
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-citation-preview,
+        .ghost-citation-preview[data-themed]
+      )
+      > :where([data-part='preview-host']) {
+      color: CanvasText;
+    }
+  }
+}

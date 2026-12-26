@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "editable",
+  "docs": {
+    "title": "GhostEditable",
+    "specStatus": "approved",
+    "link": "/components/editable",
+    "specLink": "/specs/editable",
+    "category": "forms",
+    "sidebarLabel": "Editable"
+  },
+  "vueBarrel": [
+    "export { default as GhostEditable } from './GhostEditable.vue'",
+    "export type {\n  GhostEditableCancelDetail,\n  GhostEditableCancelReason,\n  GhostEditableCommitOn,\n  GhostEditableExposed,\n  GhostEditableMessages,\n  GhostEditableProps,\n} from './ghost-editable'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostEditable,\n  type GhostEditableCancelDetail,\n  type GhostEditableCancelReason,\n  type GhostEditableCommitOn,\n  type GhostEditableExposed,\n  type GhostEditableMessages,\n  type GhostEditableProps,\n  type GhostEditableSize,\n} from './ghost-editable'"
+  ],
+  "examples": [
+    {
+      "id": "editable/page-title",
+      "title": "Page title",
+      "description": "A heading that opens a field in place and rejects an empty title.",
+      "layer": "themed"
+    },
+    {
+      "id": "editable/form-field",
+      "title": "Field with Save and Cancel",
+      "description": "Leaving the field keeps the draft until Save or Cancel, and the form submits the saved value.",
+      "layer": "themed"
+    },
+    {
+      "id": "editable/failed-save",
+      "title": "Failed save",
+      "description": "The app puts the old value back when the server refuses, and offers to try again.",
+      "layer": "themed"
+    },
+    {
+      "id": "editable/inside-overlays",
+      "title": "In a popover and a dialog",
+      "description": "Escape ends only the edit, and closing the overlay settles it once.",
+      "layer": "themed"
+    },
+    {
+      "id": "editable/headless",
+      "title": "Headless editable text",
+      "description": "The same behavior with your own CSS and display slot.",
+      "layer": "headless"
+    }
+  ]
+}

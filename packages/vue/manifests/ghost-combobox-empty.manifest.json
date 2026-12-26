@@ -55,7 +55,7 @@
     "parts": [
       {
         "name": "empty",
-        "description": "Empty message, shown only while the list is open, not loading and has no options."
+        "description": "Empty message, shown only while the list is open or fading out, not loading and has no options."
       }
     ],
     "states": [],

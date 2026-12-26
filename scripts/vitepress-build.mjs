@@ -41,7 +41,7 @@ if (isHeapAbort(result)) {
   console.error(
     `\nThe docs build ran out of memory (NODE_OPTIONS="${nodeOptions}").\n` +
       'Raise the limit for this run, for example:\n' +
-      '  NODE_OPTIONS=--max-old-space-size=6144 pnpm docs:build',
+      '  NODE_OPTIONS=--max-old-space-size=8192 pnpm docs:build',
   )
 }
 

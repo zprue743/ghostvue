@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import {
   nextTick,
-  onBeforeUpdate,
+  onBeforeUnmount,
   onMounted,
-  onUpdated,
   provide,
   useAttrs,
   useTemplateRef,
@@ -73,25 +72,43 @@ provide(ghostTagGroupContextKey, {
 })
 
 // Vue reorders keyed tags by moving their elements, and a moved element loses
-// focus although its tag stays mounted.
-let focused: HTMLElement | null = null
-onBeforeUpdate(() => {
-  const active = element.value?.ownerDocument.activeElement
-  focused =
-    active instanceof HTMLElement &&
-    active !== element.value &&
-    element.value?.contains(active)
-      ? active
-      : null
-})
-onUpdated(() => {
+// focus although its tag stays mounted. An observer also sees the updates of a
+// component inside the group that renders the list, which never reach the group.
+let focused: Element | null = null
+let observer: MutationObserver | undefined
+
+function trackFocus(event: FocusEvent): void {
+  focused = event.target instanceof Element ? event.target : null
+}
+
+function trackBlur(): void {
+  // Chromium also blurs a moved element. That move is complete when this runs,
+  // while a blur on purpose gets here before a later update can move the tag.
+  queueMicrotask(() => {
+    restoreMovedFocus(observer?.takeRecords() ?? [])
+    if (!focused?.contains(focused.ownerDocument.activeElement)) focused = null
+  })
+}
+
+function restoreMovedFocus(records: readonly MutationRecord[]): void {
+  const target = focused
   if (
-    focused?.isConnected &&
-    focused.ownerDocument.activeElement === focused.ownerDocument.body
+    target instanceof HTMLElement &&
+    target.isConnected &&
+    target.ownerDocument.activeElement === target.ownerDocument.body &&
+    records.some((record) =>
+      Array.from(record.addedNodes).some((node) => node.contains(target)),
+    )
   )
-    focused.focus({ preventScroll: true })
-  focused = null
+    target.focus({ preventScroll: true })
+}
+
+onMounted(() => {
+  if (!element.value) return
+  observer = new MutationObserver(restoreMovedFocus)
+  observer.observe(element.value, { childList: true, subtree: true })
 })
+onBeforeUnmount(() => observer?.disconnect())
 
 onMounted(() => {
   if (
@@ -116,6 +133,8 @@ defineExpose<GhostTagGroupExposed>({
     data-part="root"
     role="list"
     tabindex="-1"
+    @focusin="trackFocus"
+    @focusout="trackBlur"
   >
     <slot />
   </ul>

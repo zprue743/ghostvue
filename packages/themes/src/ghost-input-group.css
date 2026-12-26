@@ -1,0 +1,342 @@
+/*
+ * Themed GhostInputGroup: one frame that looks like a GhostInput of the same
+ * size, around an input that gives up its own. Private --_ghost-input-group-*
+ * properties are per-instance wiring, not a public API.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-input-group,
+    .ghost-themed-scope .ghost-input-group
+  ) {
+    --_ghost-input-group-min-size: var(--ghost-control-size-md-min);
+    --_ghost-input-group-padding-block: var(
+      --ghost-control-size-md-padding-block
+    );
+    --_ghost-input-group-padding-inline: var(
+      --ghost-control-size-md-padding-inline
+    );
+    --_ghost-input-group-font-size: var(--ghost-control-size-md-font);
+    --_ghost-input-group-background: var(--ghost-surface-bg);
+    --_ghost-input-group-border-color: var(--ghost-border-default);
+    --_ghost-input-group-color: var(--ghost-text-default);
+    --_ghost-input-group-text-color: var(--ghost-text-muted);
+
+    align-items: center;
+    background-color: var(--_ghost-input-group-background);
+    border: var(--ghost-border-hairline-width) solid
+      var(--_ghost-input-group-border-color);
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: var(--_ghost-input-group-color);
+    cursor: text;
+    display: inline-flex;
+    font-family: var(--ghost-type-family-sans);
+    font-feature-settings: var(--ghost-type-feature-default);
+    font-size: var(--_ghost-input-group-font-size);
+    font-weight: var(--ghost-type-weight-regular);
+    letter-spacing: var(--ghost-type-letter-normal);
+    line-height: var(--ghost-action-label-line);
+    max-inline-size: 100%;
+    min-block-size: var(--_ghost-input-group-min-size);
+    min-inline-size: 0;
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        background-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard),
+        border-color var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard),
+        color var(--ghost-action-duration) var(--ghost-motion-easing-standard),
+        box-shadow var(--ghost-action-duration)
+          var(--ghost-motion-easing-standard);
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-input-group[data-size='sm'],
+    .ghost-themed-scope .ghost-input-group[data-size='sm']
+  ) {
+    --_ghost-input-group-min-size: var(--ghost-control-size-sm-min);
+    --_ghost-input-group-padding-block: var(
+      --ghost-control-size-sm-padding-block
+    );
+    --_ghost-input-group-padding-inline: var(
+      --ghost-control-size-sm-padding-inline
+    );
+    --_ghost-input-group-font-size: var(--ghost-control-size-sm-font);
+  }
+
+  :where(
+    .ghost-theme .ghost-input-group[data-size='lg'],
+    .ghost-themed-scope .ghost-input-group[data-size='lg']
+  ) {
+    --_ghost-input-group-min-size: var(--ghost-control-size-lg-min);
+    --_ghost-input-group-padding-block: var(
+      --ghost-control-size-lg-padding-block
+    );
+    --_ghost-input-group-padding-inline: var(
+      --ghost-control-size-lg-padding-inline
+    );
+    --_ghost-input-group-font-size: var(--ghost-control-size-lg-font);
+  }
+
+  :where(
+    .ghost-theme .ghost-input-group[data-block],
+    .ghost-themed-scope .ghost-input-group[data-block]
+  ) {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  /*
+   * The first and last child keep the full inset at the frame's edge. Both
+   * are inherited, so they reach a themed part through its scope span.
+   */
+  :where(
+    .ghost-theme .ghost-input-group > :first-child,
+    .ghost-themed-scope .ghost-input-group > :first-child
+  ) {
+    --_ghost-input-group-start: var(--_ghost-input-group-padding-inline);
+  }
+
+  :where(
+    .ghost-theme .ghost-input-group > :last-child,
+    .ghost-themed-scope .ghost-input-group > :last-child
+  ) {
+    --_ghost-input-group-end: var(--_ghost-input-group-padding-inline);
+  }
+
+  /*
+   * One class of specificity, where a recipe root has none, so the frame wins
+   * over the GhostInput recipe whichever stylesheet loads last. Only the
+   * group's own control matches: a direct child, or a themed one inside its
+   * scope span. An input in an addon's inline popover keeps its own frame.
+   */
+  .ghost-input:where(
+    .ghost-theme .ghost-input-group > .ghost-themed-scope > *,
+    .ghost-themed-scope .ghost-input-group > .ghost-themed-scope > *
+  ),
+  input:where(
+    .ghost-theme .ghost-input-group > *,
+    .ghost-themed-scope .ghost-input-group > *
+  ) {
+    align-self: stretch;
+    animation: none;
+    appearance: none;
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    box-sizing: border-box;
+    color: inherit;
+    cursor: inherit;
+    /* Half the frame first, then the rest: text wraps only past the other half. */
+    flex: 1 1 50%;
+    font: inherit;
+    font-feature-settings: inherit;
+    letter-spacing: inherit;
+    margin: 0;
+    min-block-size: 0;
+    min-inline-size: 50%;
+    outline: none;
+    padding-block: var(--_ghost-input-group-padding-block);
+    padding-inline: var(--_ghost-input-group-start, var(--ghost-space-gap-sm))
+      var(--_ghost-input-group-end, var(--ghost-space-gap-sm));
+  }
+
+  :where(
+    .ghost-theme .ghost-input-group-text,
+    .ghost-themed-scope .ghost-input-group-text
+  ) {
+    align-items: center;
+    color: var(--_ghost-input-group-text-color);
+    display: inline-flex;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    padding-inline: var(--_ghost-input-group-start, 0px)
+      var(--_ghost-input-group-end, 0px);
+  }
+
+  /*
+   * Room for the button's own ring inside the frame. A trigger can wrap its
+   * button, so any depth matches, except in an addon's inline popover.
+   */
+  :where(
+    .ghost-theme .ghost-input-group .ghost-button,
+    .ghost-themed-scope .ghost-input-group .ghost-button
+  ):not(:where(.ghost-input-group [data-part='content'] *)) {
+    flex: none;
+    margin-inline: var(--ghost-space-gap-xs);
+  }
+
+  :where(
+    .ghost-theme .ghost-input-group:hover,
+    .ghost-themed-scope .ghost-input-group:hover
+  ) {
+    --_ghost-input-group-border-color: var(--ghost-border-strong);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-input-group:has(
+        > .ghost-themed-scope > .ghost-input[readonly],
+        > input[readonly]
+      ),
+    .ghost-themed-scope
+      .ghost-input-group:has(
+        > .ghost-themed-scope > .ghost-input[readonly],
+        > input[readonly]
+      )
+  ) {
+    --_ghost-input-group-background: var(--ghost-surface-muted-bg);
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-input-group:is(
+        [data-state='disabled'],
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+      ),
+    .ghost-themed-scope
+      .ghost-input-group:is(
+        [data-state='disabled'],
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+      )
+  ) {
+    --_ghost-input-group-background: var(--ghost-action-disabled-bg);
+    --_ghost-input-group-border-color: var(--ghost-action-disabled-border);
+    --_ghost-input-group-color: var(--ghost-action-disabled-fg);
+    --_ghost-input-group-text-color: var(--ghost-action-disabled-fg);
+
+    cursor: not-allowed;
+  }
+
+  :where(
+    .ghost-theme
+      .ghost-input-group:is(
+        [data-state='invalid'],
+        :has(
+          > .ghost-themed-scope > .ghost-input[aria-invalid='true'],
+          > input[aria-invalid='true']
+        )
+      ):not(
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+      ),
+    .ghost-themed-scope
+      .ghost-input-group:is(
+        [data-state='invalid'],
+        :has(
+          > .ghost-themed-scope > .ghost-input[aria-invalid='true'],
+          > input[aria-invalid='true']
+        )
+      ):not(
+        :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+      )
+  ) {
+    --_ghost-input-group-border-color: var(--ghost-border-danger);
+    --_ghost-input-group-focus-color: var(--ghost-border-danger);
+  }
+
+  /* Only the control rings the frame. A focused button keeps its own ring. */
+  :where(
+    .ghost-theme
+      .ghost-input-group:has(
+        > .ghost-themed-scope
+          > .ghost-input:is(
+            :focus-visible,
+            [data-visual-state='focus-visible']
+          ),
+        > input:is(:focus-visible, [data-visual-state='focus-visible'])
+      ),
+    .ghost-themed-scope
+      .ghost-input-group:has(
+        > .ghost-themed-scope
+          > .ghost-input:is(
+            :focus-visible,
+            [data-visual-state='focus-visible']
+          ),
+        > input:is(:focus-visible, [data-visual-state='focus-visible'])
+      )
+  ) {
+    box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+      var(--ghost-focus-ring-contrast);
+    outline: var(--ghost-focus-ring-width) solid
+      var(--_ghost-input-group-focus-color, var(--ghost-focus-ring-color));
+    outline-offset: var(--ghost-focus-ring-offset);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: ghost-input-group-focus-enter var(--ghost-focus-ring-duration)
+        var(--ghost-motion-easing-decelerate) both;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-input-group,
+      .ghost-themed-scope .ghost-input-group
+    ) {
+      --_ghost-input-group-text-color: FieldText;
+
+      background-color: Field;
+      border-color: FieldText;
+      color: FieldText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-input-group:is(
+          [data-state='disabled'],
+          :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+        ),
+      .ghost-themed-scope
+        .ghost-input-group:is(
+          [data-state='disabled'],
+          :has(> .ghost-themed-scope > .ghost-input:disabled, > input:disabled)
+        )
+    ) {
+      --_ghost-input-group-text-color: GrayText;
+
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-input-group:has(
+          > .ghost-themed-scope
+            > .ghost-input:is(
+              :focus-visible,
+              [data-visual-state='focus-visible']
+            ),
+          > input:is(:focus-visible, [data-visual-state='focus-visible'])
+        ),
+      .ghost-themed-scope
+        .ghost-input-group:has(
+          > .ghost-themed-scope
+            > .ghost-input:is(
+              :focus-visible,
+              [data-visual-state='focus-visible']
+            ),
+          > input:is(:focus-visible, [data-visual-state='focus-visible'])
+        )
+    ) {
+      animation: none;
+      box-shadow: none;
+      outline-color: Highlight;
+    }
+  }
+
+  @keyframes ghost-input-group-focus-enter {
+    from {
+      box-shadow: 0 0 0 0 var(--ghost-focus-ring-contrast);
+      outline-offset: 0;
+    }
+
+    to {
+      box-shadow: 0 0 0 var(--ghost-focus-ring-offset)
+        var(--ghost-focus-ring-contrast);
+      outline-offset: var(--ghost-focus-ring-offset);
+    }
+  }
+}

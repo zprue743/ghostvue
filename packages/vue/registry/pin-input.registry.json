@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "pin-input",
+  "docs": {
+    "title": "GhostPinInput",
+    "specStatus": "approved",
+    "link": "/components/pin-input",
+    "specLink": "/specs/pin-input",
+    "category": "forms",
+    "sidebarLabel": "PIN input"
+  },
+  "vueBarrel": [
+    "export { default as GhostPinInput } from './GhostPinInput.vue'",
+    "export {\n  useGhostPinInput,\n  type GhostPinInputInputProps,\n  type GhostPinInputRootProps,\n  type UseGhostPinInputReturn,\n} from './use-ghost-pin-input'",
+    "export type {\n  GhostPinInputCell,\n  GhostPinInputCharacters,\n  GhostPinInputExposed,\n  GhostPinInputProps,\n  UseGhostPinInputOptions,\n} from './ghost-pin-input'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostPinInput,\n  type GhostPinInputCell,\n  type GhostPinInputCharacters,\n  type GhostPinInputExposed,\n  type GhostPinInputSize,\n} from './ghost-pin-input'"
+  ],
+  "examples": [
+    {
+      "id": "pin-input/sign-in-code",
+      "title": "Sign-in code",
+      "description": "A six-digit code in a form that sends itself when the code is full, with a submit button beside it.",
+      "layer": "themed"
+    },
+    {
+      "id": "pin-input/wrong-code",
+      "title": "Wrong code",
+      "description": "The field is read-only while the app checks the code. A wrong code is cleared and explained.",
+      "layer": "themed"
+    },
+    {
+      "id": "pin-input/masked",
+      "title": "Masked PIN",
+      "description": "A four-digit PIN the person knows, with hidden characters.",
+      "layer": "themed"
+    },
+    {
+      "id": "pin-input/states",
+      "title": "Sizes and states",
+      "description": "Three sizes, letters and digits, and invalid, read-only and disabled fields.",
+      "layer": "themed"
+    },
+    {
+      "id": "pin-input/headless",
+      "title": "Headless",
+      "description": "The unstyled field with cells the example draws, split in two groups.",
+      "layer": "headless"
+    }
+  ]
+}

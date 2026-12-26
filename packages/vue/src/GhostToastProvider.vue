@@ -34,7 +34,7 @@ if (process.env.NODE_ENV !== 'production') {
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
   defineProps<{
-    /** Default auto-dismiss interval in ms for informational toasts. `0` persists. */
+    /** Default auto-dismiss interval in ms. `0` persists. Not used for toasts with an action or `type: 'error'`. */
     duration?: number
     /** Maximum number of visible toasts; later toasts wait in FIFO order. */
     limit?: number

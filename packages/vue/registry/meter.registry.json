@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "meter",
+  "docs": {
+    "title": "GhostMeter",
+    "specStatus": "approved",
+    "link": "/components/meter",
+    "specLink": "/specs/meter",
+    "category": "feedback",
+    "sidebarLabel": "Meter"
+  },
+  "vueBarrel": [
+    "export { default as GhostMeter } from './GhostMeter.vue'",
+    "export { useGhostMeter } from './use-ghost-meter'",
+    "export type { GhostMeterContext, GhostMeterExposed, GhostMeterIndicatorProps, GhostMeterLevel, GhostMeterProps, GhostMeterRootProps, UseGhostMeterOptions, UseGhostMeterReturn } from './ghost-meter'"
+  ],
+  "themesBarrel": [
+    "export { GhostMeter, type GhostMeterExposed, type GhostMeterSize } from './ghost-meter'"
+  ],
+  "examples": [
+    {
+      "id": "meter/storage-quota",
+      "title": "Storage quota",
+      "description": "A quota with two warning points. The text beside the bar and the value text both say the level.",
+      "layer": "themed"
+    },
+    {
+      "id": "meter/battery-levels",
+      "title": "Battery levels",
+      "description": "Small bars where a high value is good, and a device that has not reported yet.",
+      "layer": "themed"
+    },
+    {
+      "id": "meter/headless",
+      "title": "Headless",
+      "description": "The unstyled meter with a fill that follows data-level.",
+      "layer": "headless"
+    },
+    {
+      "id": "meter/composable",
+      "title": "Composable",
+      "description": "A row of five blocks from the same measurement, with its own text.",
+      "layer": "headless"
+    }
+  ]
+}

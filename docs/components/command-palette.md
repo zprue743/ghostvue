@@ -41,12 +41,9 @@ or sort, and they do not nest. Item order in the DOM is the highlight order.
 ### Open with a keyboard shortcut {#keyboard-shortcut}
 
 The palette does not intercept keys while it is closed. Register the shortcut
-yourself. The example adds a `keydown` listener on `window` that calls the
-exposed `open()` from a template ref (setting `v-model:open` works too). It
-skips presses that another handler already claimed (`event.defaultPrevented`)
-or that belong to an IME composition, then calls `preventDefault()` so the
-browser does not also handle the key. Remove the listener when the component
-unmounts.
+with [`useGhostHotkeys`](../hotkeys.md). The example's handler calls the exposed
+`open()` from a template ref (setting `v-model:open` works too), and
+`allowInEditable` lets it answer from a text field.
 
 Mod+K is the usual binding. This docs site already uses Mod+K for its own
 search, so the examples bind Mod+J. Give each shortcut a single owner, so one

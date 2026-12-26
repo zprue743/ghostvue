@@ -220,13 +220,14 @@ function handleClick(event: MouseEvent): void {
 
 /** Opens the list when needed, then moves the highlight if it is open. */
 function openAndMoveActive(direction: 1 | -1): void {
-  context.open()
   if (context.isOpen.value) {
     context.moveActive(direction)
     return
   }
-  // A parent that controls `open` answers in its next update. If it refuses,
-  // the closed list must not keep a highlight.
+  context.open()
+  // After the next update. A list that reopens while it fades out still holds its
+  // old options until then, and a parent that controls `open` answers in it. If
+  // the parent refuses, the closed list must not keep a highlight.
   void nextTick(() => {
     if (context.isOpen.value) {
       context.moveActive(direction)

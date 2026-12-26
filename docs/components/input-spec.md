@@ -46,10 +46,10 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (approved 2026-12-25, not implemented yet):** a fix for typing with an input
+> **Amendment (approved 2026-12-25):** a fix for typing with an input
 > method when the app changes the text, and the reasons for adding no clear button,
 > counter, spinner or mask. See [Composition and extras](#input-composition-amendment).
-> Everything above that section describes what ships today.
+> The typing fix is implemented; the two new guide examples are not yet.
 
 ## Purpose and user problems
 
@@ -466,7 +466,9 @@ None blocking.
 ## Composition and extras (approved) {#input-composition-amendment}
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
-> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. One fix and no new API.
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), design approval only. One fix and no new API.
+> The fix is implemented. The two guide examples (the counter and formatting on `change`)
+> are not yet.
 
 ### Typing with an input method {#input-composition}
 
@@ -474,11 +476,11 @@ People who write Japanese, Chinese or Korean, and many who use a phone keyboard,
 word in steps before it is final. During that time the browser owns the text in the
 field.
 
-Today the component writes the model back after every `input` event, also during such a
-composition. That is harmless while the parent stores the text as it is. When the parent
-changes it, the write breaks the composition. Checked in Chromium with a parent that
-stores uppercase text: composing "kan" leaves `KKAKANKAN` in the field. With a parent
-that limits the length, the composition is cut off.
+Before `0.9.0` the component wrote the model back after every `input` event, also during
+such a composition. That was harmless while the parent stored the text as it is. When the
+parent changed it, the write broke the composition. Checked in Chromium with a parent that
+stores uppercase text: composing "kan" left `KKAKANKAN` in the field. With a parent
+that limits the length, the composition was cut off.
 
 - **While composing, the component does not write to the field,** neither after an
   `input` event nor because `modelValue` changed. The model still updates on each

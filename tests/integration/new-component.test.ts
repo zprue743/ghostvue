@@ -26,6 +26,7 @@ import {
   scaffoldComponent,
   type ScaffoldResult,
 } from '../../scripts/lib/new-component.js'
+import { DOCS_BUILD_HEAP_MB } from '../../scripts/lib/docs-build-heap.js'
 import { resolvePackageManagerInvocation } from '../../scripts/lib/package-manager.js'
 
 const repositoryRoot = process.cwd()
@@ -127,8 +128,11 @@ async function copyRepository() {
  * 2 CPUs `--concurrency auto` lints on the main thread, so the nested lint ran
  * out of memory there. CI runners have enough memory for a larger default.
  * Only the nested environment is raised; the root `lint` script is unchanged.
+ *
+ * The docs build in the copy takes this limit as the caller's choice, so it
+ * must not be below what `scripts/lib/docs-build-heap.js` asks for.
  */
-const nestedHeapMib = 4096
+const nestedHeapMib = DOCS_BUILD_HEAP_MB
 const heapFlag = /--max[-_]old[-_]space[-_]size=(\d+)/gu
 
 function nestedNodeOptions(inherited = '') {

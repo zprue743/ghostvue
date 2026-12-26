@@ -43,6 +43,12 @@
       "title": "Card limits, a move shortcut and moving several cards",
       "description": "The app limits In progress to two cards and applies that one rule to every way of moving a card: Move to… and dragging warn first and are rejected with the reason, Alt+Shift with an arrow key moves the focused card, and a menu moves all selected cards or none.",
       "layer": "themed"
+    },
+    {
+      "id": "board/quick-add",
+      "title": "Quick add in a column footer and a move shortcut",
+      "description": "The headless board with the app's quick-add form in the columnFooter slot. Adding keeps focus in the field and announces the new card's position; Alt+Shift with an arrow key moves the focused card. In progress takes two cards: adding to it, the shortcut and Move to… are refused with the reason, and the records and focus stay as they were.",
+      "layer": "headless"
     }
   ]
 }

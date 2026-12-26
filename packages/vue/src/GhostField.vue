@@ -3,8 +3,8 @@ import {
   computed,
   inject,
   nextTick,
-  onBeforeUnmount,
-  onBeforeUpdate,
+  onMounted,
+  onUpdated,
   provide,
   shallowRef,
   useAttrs,
@@ -23,6 +23,7 @@ import {
   type GhostFieldErrorBridge,
 } from './control-error-bridge'
 import { logGhostCode } from './dev-codes'
+import { getFieldPartCount } from './field-part-count'
 import {
   ghostFieldContextKey,
   type GhostFieldContext,
@@ -31,7 +32,15 @@ import {
 } from './ghost-field'
 import { ghostFormContextKey } from './ghost-form'
 import type { GhostHostAttributes } from './ghost-host-attributes'
-import { useGhostField, type GhostFieldRootProps } from './use-ghost-field'
+import GhostFieldDescription from './GhostFieldDescription.vue'
+import GhostFieldError from './GhostFieldError.vue'
+import GhostFieldLabel from './GhostFieldLabel.vue'
+import { useFocusLeave } from './use-focus-leave'
+import {
+  useFieldControlProps,
+  useGhostField,
+  type GhostFieldRootProps,
+} from './use-ghost-field'
 
 defineOptions({
   inheritAttrs: false,
@@ -44,6 +53,12 @@ const props = withDefaults(
       id?: string | undefined
       /** Canonical dot-path key associating this field with an ancestor `GhostForm`. */
       name?: string | undefined
+      /** Label text, rendered in a `GhostFieldLabel` before the slot. */
+      label?: string | undefined
+      /** Hint text, rendered in a `GhostFieldDescription` after the label. */
+      description?: string | undefined
+      /** First message of the field, which makes it invalid while it is not empty. */
+      error?: string | undefined
       /** Propagates disabled semantics to the control. */
       disabled?: boolean
       /** Propagates invalid semantics and root `data-state`; overrides form state when explicitly boolean. */
@@ -55,6 +70,9 @@ const props = withDefaults(
   {
     id: undefined,
     name: undefined,
+    label: undefined,
+    description: undefined,
+    error: undefined,
     disabled: false,
     invalid: undefined,
     required: false,
@@ -64,25 +82,6 @@ const props = withDefaults(
 defineSlots<{ default?: (props: GhostFieldSlotProps) => unknown }>()
 
 const attrs = useAttrs()
-
-if (process.env.NODE_ENV !== 'production') {
-  // `label` is not a prop, so `<GhostField label="Email">` type-checks (host
-  // attributes are open) and renders `<div label="Email">`, leaving the control
-  // unnamed. GHOST125 points at GhostFieldLabel instead. The attribute still
-  // falls through as before; the warning only explains it. It runs once per
-  // instance: the setup check covers the first render and server rendering, and
-  // a changed attribute re-renders the field, so `onBeforeUpdate` catches a
-  // label added after mount.
-  let warnedLabelAttr = false
-  const checkLabelAttr = () => {
-    if (warnedLabelAttr || !('label' in attrs)) return
-    warnedLabelAttr = true
-    logGhostCode('GHOST125')
-  }
-  checkLabelAttr()
-  onBeforeUpdate(checkLabelAttr)
-}
-
 const rootRef = useTemplateRef<HTMLElement>('root')
 const formContext = inject(ghostFormContextKey, null)
 
@@ -141,7 +140,7 @@ const formMergesControls = computed(() =>
   Boolean(formBridge && formContext && fieldName.value),
 )
 
-const unhiddenErrors = computed<readonly string[]>(() => {
+const ownErrors = computed<readonly string[]>(() => {
   const name = fieldName.value
   if (formMergesControls.value && formContext && name) {
     return formContext.getFieldErrors(name)
@@ -149,6 +148,12 @@ const unhiddenErrors = computed<readonly string[]>(() => {
   const formMessages =
     formContext && name ? formContext.getFieldErrors(name) : []
   return resolveFieldMessages(formMessages, controlErrors.value)
+})
+
+const unhiddenErrors = computed<readonly string[]>(() => {
+  const { error } = props
+  if (!error) return ownErrors.value
+  return [error, ...ownErrors.value.filter((message) => message !== error)]
 })
 
 const resolvedInvalid = computed(() => {
@@ -202,7 +207,9 @@ const descriptionId = computed(
 )
 const errorId = computed(() => customErrorId.value ?? defaultErrorId.value)
 
-const descriptionRegistered = shallowRef(false)
+// The slot renders before the description part has reported itself, so the server
+// markup would leave out the link without this.
+const descriptionRegistered = shallowRef(Boolean(props.description?.trim()))
 const errorRegistered = shallowRef(false)
 const errorVisible = shallowRef(false)
 
@@ -270,104 +277,83 @@ const fieldErrorBridge: GhostFieldErrorBridge = {
 attachFieldErrorBridge(fieldContext, fieldErrorBridge)
 provide(ghostFieldContextKey, fieldContext)
 
-let activePopup: HTMLElement | null = null
-let activePopupListener: ((event: FocusEvent) => void) | null = null
-let isUnmounted = false
+const controlProps = useFieldControlProps(fieldContext)
 
-function cleanupPopupListener(): void {
-  if (activePopup && activePopupListener) {
-    activePopup.removeEventListener('focusout', activePopupListener)
-  }
-  activePopup = null
-  activePopupListener = null
+// Getters, so that a field renders again for a new description or error only when
+// its slot uses `control`.
+const slotProps: GhostFieldSlotProps = {
+  get control() {
+    return controlProps.value
+  },
+  get labelId() {
+    return labelId.value
+  },
+  get invalid() {
+    return invalid.value
+  },
+  get error() {
+    return fieldError.value
+  },
+  get errors() {
+    return fieldErrors.value
+  },
+  get touched() {
+    return fieldTouched.value
+  },
+  get dirty() {
+    return fieldDirty.value
+  },
 }
 
-onBeforeUnmount(() => {
-  isUnmounted = true
-  cleanupPopupListener()
-})
+if (process.env.NODE_ENV !== 'production') {
+  const partCount = getFieldPartCount(fieldContext)
+  const warnedParts = new Set<string>()
 
-function findControlledPopupTarget(
-  root: HTMLElement,
-  related: EventTarget | null,
-): HTMLElement | null {
-  if (!(related instanceof Element) || typeof document === 'undefined') {
-    return null
+  const warnRepeatedPart = (
+    part: string,
+    count: number,
+    prop: string | false | undefined,
+  ): void => {
+    if (!prop || count < 2 || warnedParts.has(part)) return
+    warnedParts.add(part)
+    logGhostCode('GHOST126', { part, prop })
   }
-  const hosts: Element[] = []
-  if (root.hasAttribute('aria-controls')) {
-    hosts.push(root)
+  const checkParts = (): void => {
+    const { label, description, error } = props
+    warnRepeatedPart('GhostFieldLabel', partCount.label, label && 'label')
+    warnRepeatedPart(
+      'GhostFieldDescription',
+      partCount.description,
+      description && 'description',
+    )
+    warnRepeatedPart(
+      'GhostFieldError',
+      partCount.error,
+      label ? 'label' : error !== undefined && 'error',
+    )
   }
-  hosts.push(...root.querySelectorAll('[aria-controls]'))
-  for (const host of hosts) {
-    const raw = host.getAttribute('aria-controls')
-    if (!raw) continue
-    for (const id of raw.trim().split(/\s+/)) {
-      if (!id) continue
-      const candidate = document.getElementById(id)
-      if (candidate?.contains(related)) {
-        return candidate
-      }
-    }
-  }
-  return null
+  onMounted(checkParts)
+  onUpdated(checkParts)
+
+  onMounted(() => {
+    void nextTick(() => {
+      const root = rootRef.value
+      const id = controlId.value
+      if (!root || !props.label || root.ownerDocument.getElementById(id)) return
+      // Not found from the document inside a shadow root.
+      if (root.querySelector(`[id=${JSON.stringify(id)}]`)) return
+      logGhostCode('GHOST127', { label: props.label })
+    })
+  })
 }
 
-function handleFocusOut(event: FocusEvent): void {
-  if (!formContext || !fieldName.value) {
-    return
-  }
-  const root = rootRef.value
-  if (!root) {
-    return
-  }
-  const related = event.relatedTarget
-  if (related instanceof Node && root.contains(related)) {
-    return
-  }
-
-  const popup = findControlledPopupTarget(root, related)
-  if (popup) {
-    cleanupPopupListener()
-    const capturedName = fieldName.value
-    const onPopupFocusOut = (popupEvent: FocusEvent): void => {
-      const next = popupEvent.relatedTarget
-      if (next instanceof Node) {
-        if (popup.contains(next)) {
-          return
-        }
-        cleanupPopupListener()
-        if (root.contains(next)) {
-          return
-        }
-        if (fieldName.value === capturedName) {
-          formContext.blurField(capturedName)
-        }
-        return
-      }
-      cleanupPopupListener()
-      void nextTick(() => {
-        if (isUnmounted) {
-          return
-        }
-        const active = document.activeElement
-        if (active && (root.contains(active) || popup.contains(active))) {
-          return
-        }
-        if (fieldName.value === capturedName) {
-          formContext.blurField(capturedName)
-        }
-      })
-    }
-    activePopup = popup
-    activePopupListener = onPopupFocusOut
-    popup.addEventListener('focusout', onPopupFocusOut)
-    return
-  }
-
-  cleanupPopupListener()
-  formContext.blurField(fieldName.value)
-}
+const handleFocusOut = useFocusLeave(
+  () => rootRef.value,
+  () => (formContext ? fieldName.value : undefined),
+  (name) => {
+    formContext?.blurField(name)
+  },
+)
 
 const rootBindings = computed(() => {
   const rest: Record<string, unknown> = {}
@@ -407,12 +393,11 @@ defineExpose<GhostFieldExposed>({
     v-bind="rootBindings"
     @focusout="handleFocusOut"
   >
-    <slot
-      :invalid="invalid"
-      :error="fieldError"
-      :errors="fieldErrors"
-      :touched="fieldTouched"
-      :dirty="fieldDirty"
-    />
+    <GhostFieldLabel v-if="label">{{ label }}</GhostFieldLabel>
+    <GhostFieldDescription v-if="description">{{
+      description
+    }}</GhostFieldDescription>
+    <slot v-bind="slotProps" />
+    <GhostFieldError v-if="label || error !== undefined" />
   </div>
 </template>
