@@ -40,7 +40,8 @@ createApp(App).mount('#app')
 
 ## 2. Look up before you write
 
-Run these in the project. They need no network and print JSON. When the
+Run these in the project, with `@ghostvue/mcp` installed there. They need no
+network and print JSON. When the
 `ghostvue` MCP server is connected, call its tools instead: they have the same
 names with underscores, such as `get_component`.
 

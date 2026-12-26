@@ -636,6 +636,11 @@ state on the four shipped palettes and three brand colors, `#0f766e`, `#767676`
 and `#e11d48`. `defineTheme` checks token pairs only, so measure this text
 yourself when your brand color is lighter than those.
 
+Hover and press also move a solid fill toward the color of its label. A label
+that just passes 4.5:1 at rest therefore falls below it in those states: white on
+`#767676` goes from 4.5:1 to 4.1:1 on press. A label with at least 6:1 at rest
+stays above 4.5:1 while hovered and pressed.
+
 Radius and motion duration tokens are recalculated on every element from
 `--ghost-roundness` and `--ghost-motion-intensity`. You can also set one of them
 on a wrapper, and it reaches the components inside:

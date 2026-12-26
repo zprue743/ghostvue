@@ -1,5 +1,5 @@
 ---
-'@ghostvue/mcp': patch
+'@ghostvue/mcp': minor
 ---
 
 `list_components` finds a component however its name is written, such as

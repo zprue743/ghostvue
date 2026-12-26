@@ -180,6 +180,26 @@ describe('useGhostTree tab stop and registry', () => {
     expect(tree.tabStopValue.value).toBe('a')
   })
 
+  it('checks few items per registration to find the tab stop', () => {
+    for (const defaultValue of [undefined, 'item-2']) {
+      const tree = withTree({ defaultValue })
+      const isDisabled = vi.fn((index: number) => index === 0)
+      const total = 200
+      const stops: (string | undefined)[] = []
+      for (let index = 0; index < total; index++) {
+        tree.registerNode(
+          record(`item-${String(index)}`, {
+            isDisabled: () => isDisabled(index),
+          }),
+        )
+        // Every item that renders reads the stop.
+        stops.push(tree.tabStopValue.value)
+      }
+      expect(stops.at(-1)).toBe(defaultValue ?? 'item-1')
+      expect(isDisabled.mock.calls.length).toBeLessThan(total * 5)
+    }
+  })
+
   it('reports no navigable values for unmounted records', () => {
     const tree = withTree()
     tree.registerNode(record('a'))
