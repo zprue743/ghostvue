@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { GhostCitation } from '@ghostvue/vue'
+import { GhostCitation, type GhostCitationMessages } from '@ghostvue/vue'
 
 const sources = [
   {
@@ -10,6 +10,12 @@ const sources = [
   },
   { index: 2, href: 'https://weather.example.net/today' },
 ]
+
+// The marker shows the site, so the site is part of the link's name too.
+const messages: Partial<GhostCitationMessages> = {
+  label: ({ index, title, host }) =>
+    `Source ${index} ${host ?? ''}${title ? `: ${title}` : ''}`,
+}
 </script>
 
 <template>
@@ -19,6 +25,7 @@ const sources = [
       v-for="source in sources"
       :key="source.index"
       class="citation-headless__marker"
+      :messages="messages"
       v-bind="source"
     >
       <template #default="{ index, host }">{{ index }} {{ host }}</template>
