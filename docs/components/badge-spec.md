@@ -49,6 +49,10 @@ contract first implemented for [GHO-75](https://linear.app/ghost-vue/issue/GHO-7
 and the `success` and `warning` tones approved on 2026-11-29 (see
 [Post-approval amendments](#post-approval-amendments)).
 
+> **Amendment (proposed for `0.9.0`, not approved):** a dot, and a way to place a
+> badge on the corner of another element. See
+> [Dot and corner placement](#badge-0-9-0-amendment).
+
 ## Purpose and user problems
 
 `GhostBadge` is a compact, non-interactive label for short status and metadata
@@ -354,3 +358,79 @@ reuses `data-part` / class / omitted default `data-*` visual hooks from
   the `neutral` default are unchanged, and `info` stays out of scope. The
   contract was amended here first, in a docs-only change, before the recipe,
   types, manifest, and docs page change.
+
+## Dot and corner placement (proposed) {#badge-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+
+| Request                     | Answer                                                       | Cost                                                      |
+| --------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
+| An unread or presence dot   | [Addition](#badge-dot): `dot` on the themed badge            | About 0.15 kB, script and CSS, gzipped (estimate)         |
+| A count or dot on a corner  | [Addition](#badge-corner): one value of the layout utilities | About 0.15 kB in a stylesheet that apps import themselves |
+| A badge that can be removed | Ships today as [`GhostTag`](/specs/tag)                      | None                                                      |
+
+### Dot {#badge-dot}
+
+Themed `GhostBadge` in `@ghostvue/themes`. The headless badge does not change.
+
+| Prop  | Type      | Default | Contract                                                                                                 |
+| ----- | --------- | ------- | -------------------------------------------------------------------------------------------------------- |
+| `dot` | `boolean` | `false` | Draws a filled circle in the tone's color. Slot text is hidden visually and still read. Sets `data-dot`. |
+
+- The color is the fill of the `solid` variant for the same tone. `variant` has no
+  effect on a dot, because a pale or outlined dot is hard to see.
+- `size` works as before: 8px for `sm`, 10px for `md`.
+- A dot without slot content is decoration and says nothing. A dot that carries
+  meaning needs words, either in the slot or in the name of the element it
+  belongs to, but not in both.
+- Forced colors draw the dot in `CanvasText`. Tones then look alike, which is
+  another reason for the words.
+
+### Corner placement {#badge-corner}
+
+The opt-in `@ghostvue/themes/recipes/layout.css` gets a fourth layout. It works
+for a badge, a dot or any other small element, on any host.
+
+```vue
+<span data-layout="corner">
+  <GhostButton icon-only variant="ghost" aria-label="Notifications, 3 unread">
+    <GhostIcon :path="bell" />
+  </GhostButton>
+  <GhostBadge tone="danger" variant="solid" aria-hidden="true">3</GhostBadge>
+</span>
+```
+
+| Hook                          | Values                              | Contract                                                                                                      |
+| ----------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `data-layout="corner"`        |                                     | The wrapper is as large as its first child. The last child sits centered on the top corner at the inline end. |
+| `data-layout-corner`          | `start` (default), `end`            | The block side: `end` is the bottom corner.                                                                   |
+| `--ghost-layout-corner-inset` | A length or percentage, default `0` | Moves the last child toward the middle. `15%` puts it on the edge of a round avatar.                          |
+
+- The wrapper holds exactly two children: the host, then the indicator.
+- The indicator does not take pointer input, so a press on it reaches the host.
+  An indicator that is itself a control is not supported.
+- It gets a 2px ring in `--ghost-surface-bg`, so a dot stays distinct on a photo.
+- It takes no space, so it can overlap what is next to the wrapper by half its
+  size. The app leaves room for it.
+- `data-layout-gap` has no effect here. The attributes are typed where the other
+  layout attributes are.
+
+### Behavior and evidence {#badge-0-9-0-evidence}
+
+| Must hold                                                                                   | Would break it                                                                     | Evidence                                                                                  |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Each tone's dot has at least 3:1 against the surface, light and dark, in the four flagships | A soft tint is used for the dot                                                    | Contrast check of the five fills. They measure between 6.1:1 and 17.9:1 today             |
+| Slot text of a dot is read once and not shown; an empty dot adds nothing                    | "3 unread" is read from the button and again from the badge                        | Accessibility tree test for a dot with text, an empty dot and the example above           |
+| The indicator is on the inline-end corner in both directions                                | It stays on the right in a right-to-left page                                      | Browser test of the center point, `dir` `ltr` and `rtl`, `start` and `end`, tolerance 1px |
+| It works with themed and headless children                                                  | The themed badge's `display: contents` wrapper gets the position and nothing moves | The same test with a themed badge, a headless badge and a plain `span`                    |
+| A press on the indicator activates the host                                                 | The badge covers the corner of the button                                          | Browser test that clicks the center of the badge                                          |
+| Without the new attributes nothing changes                                                  | An existing badge or layout moves                                                  | Wrapper unit test and the current screenshots                                             |
+
+### Not added {#badge-not-added}
+
+- **A remove button.** [`GhostTag`](/specs/tag) has it, with names and focus
+  handling. A badge stays non-interactive.
+- **A maximum count such as "99+".** The app writes the text.
+- **`lg` and `info`.** See
+  [Themed sizes and tones](../plans/themed-sizes-and-tones.md).

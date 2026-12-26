@@ -48,6 +48,10 @@ unresolvedQuestions: []
 **Status:** Approved with ADR 0009 (accepted 2026-11-11). v1 ships
 spotlight only; tilt and magnetic are follow-ups.
 
+> **Reviewed for `0.9.0` (proposed, not approved):** tilt, magnetic pull and a
+> border glow are not added. See
+> [Tilt, magnetic pull and border glow](#interactive-surface-0-9-0-review).
+
 ## Purpose and user problems
 
 `GhostInteractiveSurface` makes a host notice the pointer. A glow follows the
@@ -180,3 +184,38 @@ link to ADR 0009. Playground exercises the published API.
 Additive minor Changesets for `@ghostvue/vue` and `@ghostvue/themes`.
 Existing themed `GhostButton` snapshots stay unchanged when the prop is
 omitted.
+
+## Tilt, magnetic pull and border glow (proposed) {#interactive-surface-0-9-0-review}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** The proposal is to add no effect and to
+> document what the public variables already allow.
+
+| Request       | Answer                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Magnetic pull | Not added. It moves a control while someone aims at it, so the place they press is no longer where it was drawn. That is a cost for people with a tremor, for decoration.                               |
+| Tilt          | Not added. It needs an inner element that the button and the card do not have, because a tilted host would change the box that the pointer is measured against. The app can tilt its own inner element. |
+| Border glow   | Not added. It is a few lines of CSS on `--ghost-pointer-x` and `--ghost-pointer-y`, and each brand wants another one.                                                                                   |
+
+[ADR 0009](../adr/0009-ambient-interactivity.md) named tilt and magnetic pull as
+follow-ups. This closes that for `0.9.0` without ruling them out later. The
+spotlight stays the only value of `effects`.
+
+The documentation gains one example, a card with a border glow and a slight tilt of
+an inner element, in the app's own CSS:
+
+```css
+.plan[data-state='tracking'] .plan-face {
+  transform: perspective(60rem) rotateY(calc(var(--ghost-pointer-nx) * 4deg))
+    rotateX(calc(var(--ghost-pointer-ny) * -4deg));
+}
+```
+
+`data-state="tracking"` is never set under reduced motion or with a coarse pointer,
+so the example needs no media query of its own. An app that wants its own effect
+without the glow sets `--ghost-interactive-spotlight-color: transparent`.
+
+| Must hold                                                                                                     | Would break it                                             | Evidence                                                                       |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| The four `--ghost-pointer-*` variables and the state attribute keep their meaning                             | A change to how the glow moves drops or renames a variable | Vue test of the four variables on enter and move, and of the state on leave    |
+| The example does not move under reduced motion or with a coarse pointer, and its link stays where it is drawn | The host itself is tilted                                  | Browser test of the example in both modes, and a click at the edge of the card |

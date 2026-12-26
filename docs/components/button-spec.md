@@ -48,6 +48,10 @@ unresolvedQuestions: []
 Rebased onto ADRs 0002–0005 as `GhostButton` / `useGhostButton`, with a themed
 wrapper in `@ghostvue/themes`.
 
+> **Amendment (proposed for `0.9.0`, not approved):** a loading button hides
+> everything but its loading mark. See
+> [Loading content and extra slots](#button-0-9-0-amendment).
+
 ## Purpose and user problems
 
 `GhostButton` provides the foundational action primitive for toolbar, retry,
@@ -296,3 +300,54 @@ dragged overlays use semantic `state.layer.*` tokens. `aria-pressed` and
 None blocking. Token pipeline, ramps, elevation, motion, density, the
 GhostButton reference theme, and flagship `defineTheme` generation have landed
 (ADR 0007, ADR 0008, GHO-63–GHO-68).
+
+## Loading content and extra slots (proposed) {#button-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+
+| Request                                 | Answer                                                     | Cost                                   |
+| --------------------------------------- | ---------------------------------------------------------- | -------------------------------------- |
+| Loading mark drawn over colored content | [Fix](#button-loading-content), theme only                 | Below 0.1 kB of CSS gzipped (estimate) |
+| Leading and trailing slots              | [Not needed](#button-not-added), the slot does it          | One more example                       |
+| A default spinner that can be replaced  | Ships today, see [Rendering](#rendering-and-customization) | None                                   |
+
+### Fix: loading content {#button-loading-content}
+
+A loading themed button makes its text transparent and draws the ring over it.
+Content with its own color stays visible under the ring: the logo of a "Sign in
+with …" button, an image, a badge or a keyboard hint.
+
+While `loading` is set, the theme hides every element in the slot, whatever its
+color, except `data-part="loading-indicator"`, which stays visible at any depth.
+The button keeps its size, and the hidden content still names it. Nothing changes
+in `@ghostvue/vue`.
+
+| Must hold                                                             | Would break it                                  | Evidence                                                                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Only the loading mark is visible in a loading button                  | A red logo shows through the ring               | Browser test with an icon that has its own `fill`, an image and a `GhostBadge`, per variant |
+| A custom mark is visible as a direct child and inside another element | Its parent is hidden, so the button looks empty | The same test with both positions                                                           |
+| Size and accessible name are the same with and without `loading`      | `display: none` drops the text from the name    | Bounding box and accessible name before, during and after loading                           |
+| The spotlight layer and the focus ring do not change                  | The glow vanishes while loading                 | Existing interactive and focus tests                                                        |
+
+### Not added {#button-not-added}
+
+- **`leading` and `trailing` slots.** The default slot already lays its content
+  out in a row with the theme's gap, on both sides of the label. Two slots would
+  be a second way to do the same thing.
+
+  ```vue
+  <GhostButton>
+    <GhostIcon :path="calendar" />
+    Choose dates
+    <GhostIcon :path="chevronDown" />
+  </GhostButton>
+  ```
+
+- **A loading slot.** `data-part="loading-indicator"` in the default slot
+  replaces the ring.
+- **`success` and `warning` tones.** See
+  [Themed sizes and tones](../plans/themed-sizes-and-tones.md#tones).
+
+The documentation gains one runnable example with icons on both sides and a
+custom loading mark.

@@ -46,6 +46,10 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed for `0.9.0`, not approved):** the themed card follows the
+> theme's elevation and material attributes. See
+> [Elevation, material and padding](#card-0-9-0-amendment).
+
 ## Purpose and user problems
 
 `GhostCard` is a composable surface container with optional **header**, **content**,
@@ -265,3 +269,52 @@ to existing public APIs.
 ## Open architectural questions
 
 None blocking v1. GHO-38 may later standardize additional `data-ghost-*` hooks.
+
+## Elevation, material and padding (proposed) {#card-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+
+| Request                  | Answer                                                           | Cost                                   |
+| ------------------------ | ---------------------------------------------------------------- | -------------------------------------- |
+| Elevation                | [Fix](#card-elevation): the existing attribute works on the card | About 0.1 kB of CSS gzipped (estimate) |
+| A glass or grain surface | The same fix                                                     | In the figure above                    |
+| Padding                  | [Not needed](#card-not-added): one line in the app               | One example                            |
+| `variant`                | [Not now](#card-not-added)                                       | None                                   |
+
+### Fix: elevation and material {#card-elevation}
+
+The theme has attributes for surfaces, [`data-elevation`](../themes/elevation.md)
+and `data-material`. On a plain element they work. On a themed `GhostCard` the
+card's own background, border and shadow win, so `data-elevation="4"` looks the
+same as `data-elevation="0"`, and glass is opaque.
+
+After the fix, a themed card that carries one of these attributes looks like a
+plain element that carries it, and keeps its own radius, padding and layout:
+
+```vue
+<GhostCard data-elevation="0">Flat, inside another card</GhostCard>
+<GhostCard data-elevation="3">Raised</GhostCard>
+```
+
+A card without the attributes does not change. There is no new prop: the attribute
+falls through today, on the headless and the themed card.
+
+| Must hold                                                                               | Would break it                                        | Evidence                                                                      |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
+| For each elevation and material, background, border and shadow equal a plain element's  | Level 4 has the shadow of level 1                     | Browser test that compares computed styles with a plain `div`, light and dark |
+| Without an attribute, the card is unchanged                                             | The dark highlight appears on every card              | The current screenshots                                                       |
+| An attribute on a card does not reach a card inside it                                  | A flat card flattens its children                     | The same test with a nested card                                              |
+| It does not depend on the order in which the app imports `base.css` and the card recipe | It works with `default.css` and not with single files | The same test with both import paths                                          |
+| The card has a visible edge in forced colors at every level                             | Level 0 has no border                                 | Browser test with forced colors                                               |
+
+### Not added {#card-not-added}
+
+- **`padding`.** The recipe has zero specificity, so a class wins without
+  `!important`: `.dense { padding: var(--ghost-space-inset-sm) }`. The
+  documentation shows it.
+- **`variant` and an `elevation` prop.** Elevation 0, elevation 1 and the
+  materials cover the looks that were asked for, and a prop would be a second name
+  for an attribute that works on every surface.
+- **A font family.** A card is a container for the app's content and takes the
+  font around it, which is the theme's inside a theme host.
