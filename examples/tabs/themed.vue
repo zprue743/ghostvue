@@ -4,7 +4,16 @@ import {
   GhostTabsContent,
   GhostTabsList,
   GhostTabsTrigger,
+  type GhostTabsListSize,
 } from '@ghostvue/themes'
+
+/*
+ * Optional so the sample runs as-is; the docs props playground passes them
+ * to size the tab strip. The defaults are what this sample renders.
+ */
+const { size = 'md' } = defineProps<{
+  size?: GhostTabsListSize
+}>()
 </script>
 
 <template>
@@ -15,7 +24,7 @@ import {
       flowing beside it inside a flex or grid parent.
     -->
     <div class="tabs">
-      <GhostTabsList aria-label="Project">
+      <GhostTabsList :size aria-label="Project">
         <GhostTabsTrigger value="overview">Overview</GhostTabsTrigger>
         <GhostTabsTrigger value="members">Members</GhostTabsTrigger>
         <GhostTabsTrigger value="audit">Audit log</GhostTabsTrigger>

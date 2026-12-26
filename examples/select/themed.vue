@@ -7,7 +7,16 @@ import {
   GhostSelectOption,
   GhostSelectTrigger,
   GhostSelectValue,
+  type GhostSelectTriggerSize,
 } from '@ghostvue/themes'
+
+/*
+ * Optional so the sample runs as-is; the docs props playground passes them
+ * to size both triggers. The defaults are what this sample renders.
+ */
+const { size = 'md' } = defineProps<{
+  size?: GhostSelectTriggerSize
+}>()
 
 const pageSize = ref<string | undefined>('25')
 const sort = ref<string | undefined>('updated')
@@ -18,7 +27,7 @@ const sort = ref<string | undefined>('updated')
     <div class="toolbar__control">
       <span id="toolbar-sort-label" class="toolbar__label">Sort by</span>
       <GhostSelect v-model="sort" placeholder="Sort by">
-        <GhostSelectTrigger aria-labelledby="toolbar-sort-label">
+        <GhostSelectTrigger :size aria-labelledby="toolbar-sort-label">
           <GhostSelectValue />
         </GhostSelectTrigger>
         <GhostSelectContent :offset="6">
@@ -32,7 +41,7 @@ const sort = ref<string | undefined>('updated')
     <div class="toolbar__control toolbar__control--narrow">
       <span id="toolbar-rows-label" class="toolbar__label">Rows per page</span>
       <GhostSelect v-model="pageSize" placeholder="Rows per page">
-        <GhostSelectTrigger aria-labelledby="toolbar-rows-label">
+        <GhostSelectTrigger :size aria-labelledby="toolbar-rows-label">
           <GhostSelectValue />
         </GhostSelectTrigger>
         <GhostSelectContent :offset="6">

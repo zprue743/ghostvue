@@ -328,9 +328,9 @@ import is easy to miss. Reorder it as in the outline above.
 ## Props playgrounds
 
 A few examples opt into a typed props playground: a row of controls above
-the canvas that changes chosen props on the live demo. Today these are
-`button/action-bar` (size, loading), `button/themed` (size, tone, variant)
-and `input/search` (size, disabled, invalid). A playground is an explicit
+the canvas that changes chosen props on the live demo. The registry in
+`demo-playgrounds.ts` lists them; it covers controls such as buttons, inputs,
+switches and ratings, and views such as tabs and the data table. A playground is an explicit
 adapter in `apps/docs/.vitepress/theme/demo-playgrounds.ts`; examples without
 one are unchanged.
 
