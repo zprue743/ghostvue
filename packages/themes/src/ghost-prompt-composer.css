@@ -8,7 +8,7 @@
 @layer ghostvue-theme {
   :where(.ghost-prompt-composer[data-themed]) {
     background-color: var(--ghost-elevation-1-bg);
-    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-control-border);
     border-radius: var(--ghost-radius-lg);
     box-sizing: border-box;
     color: var(--ghost-surface-fg);

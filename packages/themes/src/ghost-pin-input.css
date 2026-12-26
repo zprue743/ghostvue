@@ -8,7 +8,7 @@
     --_ghost-pin-input-size: var(--ghost-control-size-md-min);
     --_ghost-pin-input-font-size: var(--ghost-control-size-md-font);
     --_ghost-pin-input-background: var(--ghost-surface-bg);
-    --_ghost-pin-input-border-color: var(--ghost-border-default);
+    --_ghost-pin-input-border-color: var(--ghost-control-border);
     --_ghost-pin-input-color: var(--ghost-text-default);
 
     box-sizing: border-box;

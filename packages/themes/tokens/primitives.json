@@ -61,6 +61,13 @@
         "$description": "Dark-mode elevation 5 fill for the highest floating layer."
       }
     },
+    "control": {
+      "border": {
+        "$type": "color",
+        "$value": "#828fa1",
+        "$description": "Light-mode edge of form controls, between neutral 400 and 500. At least 3:1 on the canvas and lighter than the hover border."
+      }
+    },
     "shadow": {
       "ambient": {
         "$type": "color",

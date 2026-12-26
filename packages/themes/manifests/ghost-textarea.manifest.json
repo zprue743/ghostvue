@@ -167,7 +167,7 @@
         "description": "Placeholder color."
       },
       {
-        "name": "--ghost-border-default",
+        "name": "--ghost-control-border",
         "description": "Resting border color."
       },
       {

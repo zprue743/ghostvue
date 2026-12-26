@@ -458,6 +458,21 @@ Details settled with the build:
 Component tokens, the `default` theme, the flagship palettes and browser
 generation are out of scope.
 
+### Addition: `control.border` (2026-12-26) {#control-border}
+
+Form controls drew their resting border with `border.default`, about 1.7:1 on
+the page in light mode. They now read `control.border`, which `defineTheme`
+derives: in light mode a neutral between steps 400 and 500 on the theme's hue,
+in dark mode neutral 700. It joins the override list.
+
+- The generated color is checked at 3:1 on `surface.bg`. When a theme overrides
+  only `surface.bg` and the derived color no longer reaches 3:1 there, the
+  quietest neutral step that does replaces it.
+- An override is used as written and not checked, and it may be translucent. A
+  quieter edge is a choice a theme may make, unlike an unreadable text color.
+- It does not follow a `border.default` override, which is usually a quiet line
+  color.
+
 ## Amendment: browser generation and theme transitions (2026-12-03) {#browser-generation-amendment}
 
 > [!IMPORTANT]

@@ -231,12 +231,13 @@ The default, `ink: 'fixed'`, generates the same CSS as before.
 | `border.strong`, `border.hairline`         | Emphasized lines, and the thin line around cards, menus and other panels                           |
 | `border.primary`                           | Lines in the brand color                                                                           |
 | `border.focus`                             | The focus color. It also sets the focus ring, `focus.ring.color`                                   |
+| `control.border`                           | The resting border of text fields and select triggers. It does not follow `border.default`         |
 
 - **Both modes.** Every entry needs `light` and `dark`. An unknown token, or an
   entry with one mode, throws a `DefineThemeError` that names the token.
 - **Exact colors.** Values are absolute CSS colors, written to the sheet as hex.
   A color outside sRGB throws, because hex would change it. Colors must be opaque,
-  except on borders other than `border.focus`.
+  except on `control.border` and on borders other than `border.focus`.
 - **Contrast.** Overrides are applied before the contrast check. A generated text
   color that no longer reads on an overridden surface is replaced with one that
   does, which can be the darkest or lightest candidate, so set `text.muted` and
@@ -244,6 +245,9 @@ The default, `ink: 'fixed'`, generates the same CSS as before.
   replaced: if one falls below 4.5:1 on a surface it is checked against,
   `defineTheme` throws and names the pair. `border.focus` needs 3:1 on
   `surface.bg`. Other borders are not checked, as with generated themes.
+- **Form control borders.** The generated `control.border` is at least 3:1 on
+  `surface.bg`, also on one that you set. If you set `control.border` yourself,
+  it is used as written, so a theme can choose a quieter edge on purpose.
 - **Chart colors.** The four [chart series colors](../architecture/tokens.md#chart-colors)
   are the same in every theme, so `defineTheme` does not check them on a
   `surface.bg` or `surface.muted.bg` that you set. Check them yourself: 3:1 is

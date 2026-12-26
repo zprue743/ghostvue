@@ -775,6 +775,36 @@ describe('defineTheme overrides', () => {
     expect(withOverrides([])).toThrow(/overrides must be an object/)
   })
 
+  it('keeps form control borders at 3:1 on a page color the theme sets', () => {
+    const rowsOf = (overrides: NonNullable<DefineThemeInput['overrides']>) =>
+      evaluateContrast(defineTheme({ ...base, overrides }).tokens).filter(
+        ({ fg }) => fg === 'control.border',
+      )
+    const surface = { light: '#dcdcdc', dark: '#2a2a2a' }
+    const rows = rowsOf({ 'surface.bg': surface })
+    expect(rows).toHaveLength(2)
+    for (const { wcag } of rows) {
+      expect(wcag).toBeGreaterThanOrEqual(3)
+      // The quietest step that passes, not the strongest color there is.
+      expect(wcag).toBeLessThan(5)
+    }
+  })
+
+  it('uses a control.border override as written, also below 3:1', () => {
+    for (const color of [
+      { light: '#ddd0b8', dark: '#3d3222' },
+      { light: '#0000001a', dark: '#ffffff1a' },
+    ]) {
+      const { tokens } = defineTheme({
+        ...base,
+        overrides: { 'control.border': color, 'surface.bg': panel },
+      })
+      expect(
+        tokens.find(({ name }) => name === 'control.border')?.value,
+      ).toMatchObject(color)
+    }
+  })
+
   it('keeps paletteCss complete when both modes get the same button glow', () => {
     const theme = defineTheme({
       name: 'acme',

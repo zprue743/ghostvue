@@ -73,7 +73,7 @@
     .ghost-date-picker-input[data-themed]
   ) {
     --_ghost-date-picker-input-bg: var(--ghost-surface-bg);
-    --_ghost-date-picker-input-border: var(--ghost-border-default);
+    --_ghost-date-picker-input-border: var(--ghost-control-border);
     --_ghost-date-picker-input-fg: var(--ghost-text-default);
 
     appearance: none;

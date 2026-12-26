@@ -270,6 +270,7 @@
     --ghost-chart-series-1: var(--_ghost-light, #b06100)var(--_ghost-dark, #bc6900);
     --ghost-chart-series-2: var(--_ghost-light, #4e1500)var(--_ghost-dark, #ffded2);
     --ghost-chart-series-3: var(--_ghost-light, #2370ea)var(--_ghost-dark, #2e79f5);
+    --ghost-control-border: var(--_ghost-light, #828fa1)var(--_ghost-dark, #60666e);
     --ghost-elevation-0-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0d1219);
     --ghost-elevation-1-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #1b2128);
     --ghost-elevation-1-border: var(--_ghost-light, oklch(0.254 0.028 257.5 / 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
@@ -405,6 +406,7 @@
       --ghost-chart-series-1: var(--_ghost-light, #b06100)var(--_ghost-dark, #bc6900);
       --ghost-chart-series-2: var(--_ghost-light, #4e1500)var(--_ghost-dark, #ffded2);
       --ghost-chart-series-3: var(--_ghost-light, #2370ea)var(--_ghost-dark, #2e79f5);
+      --ghost-control-border: var(--_ghost-light, #828fa1)var(--_ghost-dark, #60666e);
       --ghost-elevation-0-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0d1219);
       --ghost-elevation-1-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #1b2128);
       --ghost-elevation-1-border: var(--_ghost-light, oklch(0.254 0.028 257.5 / 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
@@ -920,6 +922,7 @@
       --ghost-chart-series-1: CanvasText;
       --ghost-chart-series-2: CanvasText;
       --ghost-chart-series-3: CanvasText;
+      --ghost-control-border: CanvasText;
       --ghost-elevation-0-bg: Canvas;
       --ghost-elevation-0-border: CanvasText;
       --ghost-elevation-1-bg: Canvas;
@@ -1028,6 +1031,7 @@
         --ghost-chart-series-1: CanvasText;
         --ghost-chart-series-2: CanvasText;
         --ghost-chart-series-3: CanvasText;
+        --ghost-control-border: CanvasText;
         --ghost-elevation-0-bg: Canvas;
         --ghost-elevation-0-border: CanvasText;
         --ghost-elevation-1-bg: Canvas;
