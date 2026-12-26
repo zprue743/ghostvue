@@ -2445,7 +2445,9 @@ times shown, as the decision requires.
   `proposed.start` of the outstanding request, which the disabled fields
   show) is outside the current `range`. Condition 3 does not apply: an
   optimistic update can make the authoritative start equal to the requested
-  one, and the note must not vanish mid-request.
+  one, and the note must not vanish mid-request. A request that changes only
+  the [length](#scheduler-additions-resize) proposes no other start, so it
+  shows no note.
 - **Updated with the end preview.** The note is recomputed whenever the end
   preview's draft instant changes: when Start time loses focus with text in
   it, when the Date field commits a date, and when an occurrence is chosen.

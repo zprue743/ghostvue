@@ -109,3 +109,20 @@ test('undo never overwrites a change from a teammate', async ({
   await expect(row(preview, 'Design')).toContainText('June 1 to June 3')
   await expect(row(preview, 'Release')).toContainText('June 1 to June 14')
 })
+
+test('the undo keys in the date editor belong to its fields', async ({
+  page,
+  playgroundUrl,
+}) => {
+  const preview = await openExample(page, playgroundUrl)
+  await dragBar(page, preview, 'Design', 3, 1)
+  await expect(row(preview, 'Design')).toContainText('June 2 to June 4')
+  await page.keyboard.press('Enter')
+  const editor = page.getByRole('dialog', { name: 'Edit dates: Design' })
+  await expect(editor.getByRole('textbox', { name: 'Start' })).toBeFocused()
+  await page.keyboard.press('Control+z')
+  await page.keyboard.press('Escape')
+  await expect(editor).toBeHidden()
+  await expect(row(preview, 'Design')).toBeFocused()
+  await expect(row(preview, 'Design')).toContainText('June 2 to June 4')
+})

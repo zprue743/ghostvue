@@ -38,6 +38,8 @@ interface Host {
   recipe?: 'manual'
   /** Column IDs, comma separated; also gives every column a toggle. */
   collapsed?: string
+  /** Any value adds a field and a button below the cards of each column. */
+  footer?: string
 }
 
 async function openRecipe(
@@ -53,6 +55,7 @@ async function openRecipe(
     'dir',
     'recipe',
     'collapsed',
+    'footer',
   ] as const) {
     const value = host[key]
     if (value) url.searchParams.set(key, value)
@@ -542,6 +545,19 @@ test.describe('Board recipe @component:GhostBoard', () => {
     await page.keyboard.press('Escape')
     await page.mouse.up()
     await expect(column).toHaveCSS('border-top-color', idle)
+  })
+
+  test('a wide column footer never makes the cards wider than their column', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const region = await openRecipe(page, playgroundUrl, { footer: 'wide' })
+    const overflow = await region
+      .locator('[data-part="column"]')
+      .evaluateAll((columns) =>
+        columns.map((column) => column.scrollWidth - column.clientWidth),
+      )
+    expect(overflow).toEqual([0, 0, 0, 0])
   })
 
   test('density changes column gaps and card spacing', async ({

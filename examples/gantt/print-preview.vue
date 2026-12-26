@@ -519,6 +519,7 @@ ${hideDays}`
         :dependencies="dependencies"
         :range="range"
         :today="today"
+        :portal-to="host ?? 'body'"
         @edit-request="onEditRequest"
       >
         <template #bar="{ task }">{{ task.title }}</template>
