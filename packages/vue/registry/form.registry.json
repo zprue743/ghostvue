@@ -12,11 +12,11 @@
   "vueBarrel": [
     "export { default as GhostForm } from './GhostForm.vue'",
     "export { useGhostForm } from './use-ghost-form'",
-    "export {\n  ghostFormContextKey,\n  type GhostFormContext,\n  type GhostFormDataState,\n  type GhostFormEmits,\n  type GhostFormExposed,\n  type GhostFormFieldBindings,\n  type GhostFormFieldPath,\n  type GhostFormInvalidPayload,\n  type GhostFormProps,\n  type GhostFormRootAttributes,\n  type GhostFormSlotProps,\n  type GhostFormSubmitPayload,\n  type GhostFormSubmitResult,\n  type GhostFormValidateResult,\n  type GhostFormValidateTrigger,\n  type StandardSchemaV1,\n  type UseGhostFormOptions,\n  type UseGhostFormReturn,\n} from './ghost-form'"
+    "export {\n  ghostFormContextKey,\n  type GhostFormContext,\n  type GhostFormDataState,\n  type GhostFormEmits,\n  type GhostFormExposed,\n  type GhostFormFieldBindings,\n  type GhostFormFieldPath,\n  type GhostFormInvalidPayload,\n  type GhostFormProps,\n  type GhostFormRootAttributes,\n  type GhostFormSlotProps,\n  type GhostFormSubmitPayload,\n  type GhostFormSubmitResult,\n  type GhostFormValidateFieldsOptions,\n  type GhostFormValidateFieldsResult,\n  type GhostFormValidateResult,\n  type GhostFormValidateTrigger,\n  type StandardSchemaV1,\n  type UseGhostFormOptions,\n  type UseGhostFormReturn,\n} from './ghost-form'"
   ],
   "themesBarrel": [
     "export { GhostForm, useGhostForm } from '@ghostvue/vue'",
-    "export type {\n  GhostFormEmits,\n  GhostFormExposed,\n  GhostFormInvalidPayload,\n  GhostFormProps,\n  GhostFormSlotProps,\n  GhostFormSubmitPayload,\n  GhostFormSubmitResult,\n  GhostFormValidateResult,\n  GhostFormValidateTrigger,\n  StandardSchemaV1,\n  UseGhostFormOptions,\n  UseGhostFormReturn,\n} from '@ghostvue/vue'"
+    "export type {\n  GhostFormEmits,\n  GhostFormExposed,\n  GhostFormInvalidPayload,\n  GhostFormProps,\n  GhostFormSlotProps,\n  GhostFormSubmitPayload,\n  GhostFormSubmitResult,\n  GhostFormValidateFieldsOptions,\n  GhostFormValidateFieldsResult,\n  GhostFormValidateResult,\n  GhostFormValidateTrigger,\n  StandardSchemaV1,\n  UseGhostFormOptions,\n  UseGhostFormReturn,\n} from '@ghostvue/vue'"
   ],
   "themes": {
     "shared": ["GhostForm"]
