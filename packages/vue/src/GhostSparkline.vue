@@ -75,7 +75,7 @@ if (process.env.NODE_ENV !== 'production') {
       ),
     (position) => {
       if (position < 0) return
-      logGhostCode('GHOST230', {
+      logGhostCode('GHOST257', {
         position: String(position),
         value: String(props.values[position]),
       })
@@ -88,7 +88,7 @@ if (process.env.NODE_ENV !== 'production') {
       return isValidDomain(props.valueDomain) ? undefined : ends
     },
     (domain) => {
-      if (domain !== undefined) logGhostCode('GHOST231', { domain })
+      if (domain !== undefined) logGhostCode('GHOST258', { domain })
     },
     { immediate: true },
   )

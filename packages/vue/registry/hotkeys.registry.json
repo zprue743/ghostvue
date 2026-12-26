@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "hotkeys",
+  "vueBarrel": [
+    "export { useGhostHotkeys } from './use-ghost-hotkeys'",
+    "export type { GhostHotkey, UseGhostHotkeysOptions } from './ghost-hotkeys'"
+  ],
+  "examples": [
+    {
+      "id": "hotkeys/command-palette",
+      "title": "Command palette and page shortcuts",
+      "description": "Mod+K opens the palette from anywhere, single keys work on the page only, and a switch turns them off.",
+      "layer": "themed"
+    }
+  ]
+}

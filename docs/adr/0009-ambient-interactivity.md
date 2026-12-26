@@ -229,12 +229,11 @@ markup and snapshots identical. No new runtime dependency.
 ## Amendment: glow on solid buttons {#solid-button-glow}
 
 > **Approved 2026-12-25** by @zprue743 in [PR
-> #1084](https://github.com/zprue743/ghostvue/pull/1084), not implemented yet.
-> Until it ships, the glow on a solid primary button has the color of the
-> button's own fill, so it cannot be seen.
+> #1084](https://github.com/zprue743/ghostvue/pull/1084), implemented. The colors
+> are the `action.<tone>.spotlight` tokens.
 
-The glow color is an alias of `action.primary.bg`. That was visible while the
-primary fill was a gradient. The default fill is flat now.
+The glow color was an alias of `action.primary.bg` everywhere. That was visible
+while the primary fill was a gradient. The default fill is flat now.
 
 1. **Solid buttons get their own glow color.** The theme sets one for each tone
    of the solid `GhostButton`, in each palette and mode. At the shipped

@@ -57,19 +57,12 @@ function commandInputs(tool: GhostvueTool): CommandInput[] {
   )
 }
 
-/**
- * A tool's one required input can be given without its option name, as in
- * `search-docs "color mode"`. With none or several there is no obvious
- * meaning for a bare value, so it is refused.
- */
+/** The input a bare value fills, as in `search-docs "color mode"`. */
 function positionalInput(
   tool: GhostvueTool,
   inputs: readonly CommandInput[],
 ): CommandInput | undefined {
-  const required = tool.descriptor.inputSchema.required ?? []
-  return required.length === 1
-    ? inputs.find((input) => input.property === required[0])
-    : undefined
+  return inputs.find((input) => input.property === tool.bareInput)
 }
 
 /**
@@ -92,11 +85,19 @@ function toInputValue(
   return value
 }
 
-/** Tool arguments from a command line, or `'help'` when it asks for help. */
+/** What a command line asks for. */
+export interface CommandCall {
+  /** Tool arguments. */
+  readonly args: Record<string, unknown>
+  /** Indent the result for a person to read. */
+  readonly pretty: boolean
+}
+
+/** The call a command line describes, or `'help'` when it asks for help. */
 export function parseCommandArgs(
   tool: GhostvueTool,
   args: readonly string[],
-): Record<string, unknown> | 'help' {
+): CommandCall | 'help' {
   const inputs = commandInputs(tool)
   const usageError = (message: string) =>
     // parseArgs messages can span lines.
@@ -104,10 +105,11 @@ export function parseCommandArgs(
       `${message.replace(/\s*\n\s*/g, ' ')} Try ${commandName(tool)} --help.`,
     )
 
-  // Every input takes a value, booleans included (`--include-source false`):
+  // Every tool input takes a value, booleans included (`--include-source false`):
   // one rule to learn, and it can express a default-true input's `false`.
   const options: ParseArgsOptionsConfig = {
     help: { type: 'boolean', short: 'h' },
+    pretty: { type: 'boolean' },
   }
   for (const { option, type } of inputs) {
     options[option] = { type: 'string', multiple: type === 'array' }
@@ -158,7 +160,7 @@ export function parseCommandArgs(
     }
     toolArgs[positional.property] = toInputValue(positional.type, first)
   }
-  return toolArgs
+  return { args: toolArgs, pretty: values['pretty'] === true }
 }
 
 /** Help for one command, from the tool's descriptions. */
@@ -186,10 +188,12 @@ export function commandHelpText(binName: string, tool: GhostvueTool): string {
 
 ${tool.descriptor.description ?? ''}
 
-Prints the result of the ${tool.name} tool as JSON.
+Prints the result of the ${tool.name} tool as one line of JSON.
 
 Options:
 ${options.join('\n')}
+  --pretty
+      Indent the JSON.
 `
 }
 
@@ -221,14 +225,14 @@ export function writeOutput(stdout: Writable, text: string): Promise<void> {
  */
 export async function runCommand(options: {
   readonly tool: GhostvueTool
-  readonly args: Record<string, unknown>
+  readonly call: CommandCall
   readonly stamp: GhostvueStamp
   readonly stdout: Writable
   readonly stderr: Writable
   readonly log: DiagnosticLog
 }): Promise<number> {
-  const { tool, stamp, stdout, stderr, log } = options
-  const result = await tool.call(options.args, { stamp }, log)
+  const { tool, call, stamp, stdout, stderr, log } = options
+  const result = await tool.call(call.args, { stamp }, log)
   if (result.isError === true) {
     for (const block of result.content) {
       if (block.type === 'text') stderr.write(`${block.text}\n`)
@@ -237,7 +241,7 @@ export async function runCommand(options: {
   }
   await writeOutput(
     stdout,
-    `${JSON.stringify(result.structuredContent, null, 2)}\n`,
+    `${JSON.stringify(result.structuredContent, null, call.pretty ? 2 : undefined)}\n`,
   )
   return 0
 }

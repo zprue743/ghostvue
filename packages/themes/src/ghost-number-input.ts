@@ -1,9 +1,10 @@
-import { defineComponent, h, ref, type PropType } from 'vue'
+import { defineComponent, h, ref, type PropType, type SlotsType } from 'vue'
 
 import {
   GhostNumberInput as GhostUnstyledNumberInput,
   type GhostNumberInputExposed,
   type GhostNumberInputFormatOptions,
+  type GhostNumberInputOutOfRange,
 } from '@ghostvue/vue'
 
 import type { GhostInputSize } from './ghost-input'
@@ -24,6 +25,10 @@ const GhostNumberInputComponent = defineComponent({
     min: { type: Number as PropType<number | undefined>, default: undefined },
     max: { type: Number as PropType<number | undefined>, default: undefined },
     step: { type: Number, default: 1 },
+    outOfRange: {
+      type: String as PropType<GhostNumberInputOutOfRange>,
+      default: 'clamp',
+    },
     locale: {
       type: String as PropType<string | undefined>,
       default: undefined,
@@ -45,7 +50,11 @@ const GhostNumberInputComponent = defineComponent({
     'update:modelValue': (value: number | null) =>
       value === null || typeof value === 'number',
   },
-  setup(props, { attrs, emit, expose }) {
+  slots: Object as SlotsType<{
+    decrement: Record<string, never>
+    increment: Record<string, never>
+  }>,
+  setup(props, { attrs, emit, expose, slots }) {
     const inner = ref<GhostNumberInputExposed | null>(null)
 
     expose({
@@ -83,32 +92,37 @@ const GhostNumberInputComponent = defineComponent({
           'data-block': props.block ? '' : undefined,
         },
         [
-          h(GhostUnstyledNumberInput, {
-            ...inputAttrs,
-            ref: inner,
-            ...(props.modelValue !== undefined
-              ? { modelValue: props.modelValue }
-              : {}),
-            defaultValue: props.defaultValue,
-            ...(props.min === undefined ? {} : { min: props.min }),
-            ...(props.max === undefined ? {} : { max: props.max }),
-            step: props.step,
-            ...(props.locale === undefined ? {} : { locale: props.locale }),
-            ...(props.formatOptions === undefined
-              ? {}
-              : { formatOptions: props.formatOptions }),
-            disabled: props.disabled,
-            readonly: props.readonly,
-            invalid: props.invalid,
-            required: props.required,
-            decrementLabel: props.decrementLabel,
-            incrementLabel: props.incrementLabel,
-            'onUpdate:modelValue': (value: number | null) => {
-              emit('update:modelValue', value)
+          h(
+            GhostUnstyledNumberInput,
+            {
+              ...inputAttrs,
+              ref: inner,
+              ...(props.modelValue !== undefined
+                ? { modelValue: props.modelValue }
+                : {}),
+              defaultValue: props.defaultValue,
+              ...(props.min === undefined ? {} : { min: props.min }),
+              ...(props.max === undefined ? {} : { max: props.max }),
+              step: props.step,
+              outOfRange: props.outOfRange,
+              ...(props.locale === undefined ? {} : { locale: props.locale }),
+              ...(props.formatOptions === undefined
+                ? {}
+                : { formatOptions: props.formatOptions }),
+              disabled: props.disabled,
+              readonly: props.readonly,
+              invalid: props.invalid,
+              required: props.required,
+              decrementLabel: props.decrementLabel,
+              incrementLabel: props.incrementLabel,
+              'onUpdate:modelValue': (value: number | null) => {
+                emit('update:modelValue', value)
+              },
+              'data-size': props.size === 'md' ? undefined : props.size,
+              'data-block': props.block ? '' : undefined,
             },
-            'data-size': props.size === 'md' ? undefined : props.size,
-            'data-block': props.block ? '' : undefined,
-          }),
+            slots,
+          ),
         ],
       )
     }

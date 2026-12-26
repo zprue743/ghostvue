@@ -77,8 +77,8 @@
     "portal": "never"
   },
   "warnings": [
-    "GHOST230",
-    "GHOST231"
+    "GHOST257",
+    "GHOST258"
   ],
   "styling": {
     "parts": [

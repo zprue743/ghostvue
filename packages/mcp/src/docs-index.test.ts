@@ -29,7 +29,8 @@ function search(
   return searchDocsIndex(buildDocsIndex(pages), {
     query,
     limit: options.limit ?? 10,
-    section: options.section,
+    includes: (page) =>
+      options.section === undefined || page.section === options.section,
   })
 }
 

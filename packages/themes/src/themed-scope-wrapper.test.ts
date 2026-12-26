@@ -5,6 +5,8 @@ import { defineComponent, h, type Component, type VNode } from 'vue'
 
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
+import { GhostPromptComposer } from './ghost-prompt-composer'
+import { GhostInputGroup } from './ghost-input-group'
 import {
   useThemedScopeWrapper,
   type ThemedScopeShape,
@@ -38,6 +40,8 @@ const helperFile = './themed-scope-wrapper.ts'
  * want. A file is listed here only when the bypass is deliberate.
  */
 const bypassAllowlist: Record<string, string> = {
+  './ghost-alert-dialog.ts':
+    'The scope node is the dialog surface itself, so `attrs` and the scope id already land on it.',
   './ghost-calendar.ts':
     'The headless calendar root renders no element, so `class` and `style` land on the scope container itself.',
   './ghost-number-input.ts':
@@ -185,20 +189,40 @@ const mountContext: Record<
   }
 > = {
   GhostAvatar: { props: { name: 'Ada Lovelace' } },
+  GhostAvatarGroup: {
+    props: { 'aria-label': 'Reviewers', items: [{ id: 'a', name: 'Ada' }] },
+  },
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
   GhostDiff: { props: { before: 'a', after: 'b' } },
+  GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
   GhostInput: { props: { 'aria-label': 'Name' } },
+  GhostInputGroupText: {
+    wrap: (child) => h(GhostInputGroup, null, { default: child }),
+  },
   GhostLink: { props: { href: '/docs' } },
   GhostPagination: { props: { pageCount: 3 } },
   GhostProgress: { props: { value: 40, 'aria-label': 'Upload' } },
   GhostSlider: { props: { 'aria-label': 'Volume' } },
   GhostStepper: { props: { steps: [{ value: 'a', label: 'A' }] } },
+  GhostPromptComposerInput: {
+    props: { 'aria-label': 'Message' },
+    wrap: (child) => h(GhostPromptComposer, null, child),
+  },
+  GhostPromptComposerStop: {
+    wrap: (child) => h(GhostPromptComposer, { busy: true }, child),
+  },
+  GhostPromptComposerSubmit: {
+    wrap: (child) => h(GhostPromptComposer, null, child),
+  },
   GhostSwitch: { props: { 'aria-label': 'Wi-Fi' } },
   GhostTextarea: { props: { 'aria-label': 'Notes' } },
   GhostToolbar: { props: { 'aria-label': 'Format' } },
+  GhostTransfer: {
+    props: { items: [], sourceLabel: 'Available', targetLabel: 'Granted' },
+  },
 }
 
 /**
@@ -287,7 +311,7 @@ describe('Styling themed components from your app (docs/themes/default.md)', () 
   const rowLabels: Record<ThemedScopeShape, string> = {
     contents: '`display: contents` span',
     table: '`div` around a table',
-    'code-block': '`div` around a code block or diff',
+    'code-block': '`div` around a code block, diff or tool call',
   }
 
   // First two cells of each row in the wrapper table, keyed by the first.

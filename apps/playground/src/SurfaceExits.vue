@@ -4,14 +4,17 @@ import { ref } from 'vue'
 import * as themed from '@ghostvue/themes'
 import * as headless from '@ghostvue/vue'
 
+import ListExits from './ListExits.vue'
+
 /*
- * Browser fixture for the exits of menus and submenus
+ * Browser fixture for the exits of menus, submenus and lists
  * (tests/e2e/surface-exits.spec.ts; presence spec, "Exits for menus and
  * lists"). The query picks the host, so each test loads the case it measures:
  *
- * - `kind`: `dropdown` (default), `context` or `menubar`.
+ * - `kind`: `dropdown` (default), `context`, `menubar`, `select` or `combobox`.
  * - `inline`: present to render every surface without a portal.
  * - `headless`: present to use the parts without a theme.
+ * - `grouped`: present to put the combobox options in a group.
  */
 const query = new URLSearchParams(location.search)
 const kind = query.get('kind') ?? 'dropdown'
@@ -55,9 +58,17 @@ function record(name: string, open: boolean): void {
 <template>
   <div class="surface-exits">
     <button type="button" data-testid="before">Before</button>
+    <ListExits
+      v-if="mounted && (kind === 'select' || kind === 'combobox')"
+      :kind="kind"
+      :portal="portal"
+      :unthemed="isHeadless"
+      :grouped="query.has('grouped')"
+      @open="record('list', $event)"
+    />
     <component
       :is="kind === 'menubar' ? parts.GhostMenubar : 'div'"
-      v-if="mounted"
+      v-else-if="mounted"
       v-bind="kind === 'menubar' ? { 'aria-label': 'Document' } : {}"
     >
       <component
@@ -106,7 +117,13 @@ function record(name: string, open: boolean): void {
         </component>
       </component>
     </component>
-    <button type="button" data-testid="after">After</button>
+    <button
+      v-if="kind !== 'select' && kind !== 'combobox'"
+      type="button"
+      data-testid="after"
+    >
+      After
+    </button>
     <button type="button" data-testid="unmount" @click="mounted = false">
       Unmount
     </button>

@@ -197,7 +197,7 @@ describe('GhostSparkline', () => {
       vi.spyOn(console, 'warn').mockImplementation(() => undefined)
       const wrapper = mountTrend({ values: [1, null, NaN, Infinity] })
       expect(warnings()).toHaveLength(1)
-      expect(warnings()[0]).toContain('GHOST230')
+      expect(warnings()[0]).toContain('GHOST257')
       expect(warnings()[0]).toContain('values[2] is NaN')
       expect(wrapper.attributes('aria-label')).toBe(
         'Closures: 1, 3 of 4 values missing, including the latest.',
@@ -213,7 +213,7 @@ describe('GhostSparkline', () => {
       expect(warnings()).toEqual([])
       await wrapper.setProps({ valueDomain: [10, 0] })
       expect(warnings()).toHaveLength(1)
-      expect(warnings()[0]).toContain('GHOST231')
+      expect(warnings()[0]).toContain('GHOST258')
       expect(warnings()[0]).toContain('[10, 0]')
       wrapper.unmount()
     })

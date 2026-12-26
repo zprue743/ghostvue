@@ -97,15 +97,11 @@ describe('GhostCombobox', () => {
     )
     await flushPromises()
 
+    // The key that opens the list also highlights the first option.
     expect(input.attributes('aria-expanded')).toBe('true')
-    input.element.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key: 'ArrowDown',
-        bubbles: true,
-        cancelable: true,
-      }),
+    expect(input.attributes('aria-activedescendant')).toBe(
+      wrapper.get('[role="option"]').attributes('id'),
     )
-    await flushPromises()
 
     input.element.dispatchEvent(
       new KeyboardEvent('keydown', {

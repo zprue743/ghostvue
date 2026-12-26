@@ -497,6 +497,18 @@ function click(selector: string): ExampleStep {
   }
 }
 
+/** Types into a text field. */
+function type(selector: string, text: string): ExampleStep {
+  return () => {
+    const field = find(selector)
+    if (!(field instanceof HTMLTextAreaElement)) {
+      throw new Error(`${selector} is not a textarea`)
+    }
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+}
+
 /** Opens a GhostSelect from its trigger and clicks the option with `value`. */
 function choose(triggerSelector: string, value: string): ExampleStep {
   return async () => {
@@ -537,6 +549,19 @@ function clickUntilGone(selector: string): ExampleStep {
   }
 }
 
+/** Types `value` into the first match and presses Enter in it. */
+function enter(selector: string, value: string): ExampleStep {
+  return async () => {
+    const input = find(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    )
+  }
+}
+
 /** Clicks the checkbox inside the label whose text starts with `text`. */
 function toggle(text: string): ExampleStep {
   return () => {
@@ -552,6 +577,11 @@ function toggle(text: string): ExampleStep {
 }
 
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
+  /* Sending a prompt starts a reply, which shows Stop. */
+  'prompt-composer/headless': [
+    type('.composer-plain textarea', 'Hello'),
+    click('.composer-plain [data-part="submit"]'),
+  ],
   /*
    * Ask to move Crash on save to Done, then close the dialog while the request
    * is outstanding: the card shows its pending move status.
@@ -566,6 +596,20 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
   'pie-chart/missing-parts': [pick('empty')],
   // An empty bucket has no segments, so the chart shows its empty slot.
   'bullet-chart/storage': [toggle('Show an empty bucket')],
+  /*
+   * An editable text shows its field only during an edit, its buttons only
+   * when an edit waits for them, and its message only for a refused draft.
+   */
+  'editable/form-field': [click('[data-part="trigger"]')],
+  'editable/page-title': [
+    click('[data-part="trigger"]'),
+    enter('.ghost-editable [data-part="input"]', ''),
+  ],
+  /* Taking the only report out leaves an empty list with its text. */
+  'transfer/form': [
+    click('[data-part="target"] [role="option"]'),
+    click('[data-part="remove"]'),
+  ],
   /*
    * Charting an empty response stands in for a source that returned nothing,
    * so the line chart shows its empty state.
@@ -596,6 +640,11 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="add-rule"]'),
     click('button[type="submit"]'),
   ],
+  /*
+   * Asking starts a reply that has no summary yet, so the reasoning shows its
+   * plain label in place of the button.
+   */
+  'reasoning/streaming': [click('.reasoning-demo button')],
 }
 
 async function runExampleSteps(

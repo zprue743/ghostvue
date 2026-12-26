@@ -157,12 +157,11 @@ mechanics. In addition:
 - Every model has a default prop. A control without one cannot be used
   uncontrolled.
 - One interaction emits one update per model.
-- The empty value depends on what the model holds. A control that picks an option
-  by its key, such as `GhostSelect`, uses `undefined` for no choice. It sets
-  `allowControlledUndefined`, so that a parent can clear it, and
-  `allowControlledAdoption`, so that a parent can start with an empty ref. A control that parses
-  a value, such as `GhostNumberInput` or `GhostDatePicker`, uses `null`. Text uses
-  `''`, and an array model uses `[]`.
+- The empty value depends on what the model holds. A control that picks an
+  option by its key, such as `GhostSelect`, uses `undefined` for no choice. It
+  sets `allowControlledUndefined`, so that a parent can clear it. A control that
+  parses a value, such as `GhostNumberInput` or `GhostDatePicker`, uses `null`.
+  Text uses `''`, and an array model uses `[]`.
 - A control that parses input keeps an unfinished draft out of its model.
 
 ```ts
@@ -170,18 +169,16 @@ mechanics. In addition:
 const time = shallowRef<Time | null>(null) // <GhostTimePicker v-model="time" />
 
 // Counterexample: for a parsed value, `undefined` means "not controlled", so
-// the first choice switches modes and reports GHOST001.
+// clearing it switches modes and reports GHOST001.
 const time = shallowRef<Time | undefined>()
 ```
 
 - **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
   items keep `checked` with `defaultChecked`. These are gaps to close, not
   exceptions: `GhostNavigationShell` has no `defaultOpen`, `GhostScheduler` no
-  default for `selectedEvents`, and the charts none
-  for `valuesTableOpen`. `GhostSelect` and the other option controls report
-  GHOST001 when a ref starts empty, `GhostRadioGroup` and `GhostTabs` cannot be
-  cleared by their parent, and `GhostCalendar` emits `undefined` for an empty date
-  although it accepts `null`.
+  default for `selectedEvents`, and the charts none for `valuesTableOpen`.
+  `GhostRadioGroup` and `GhostTabs` cannot be cleared by their parent, and
+  `GhostCalendar` emits `undefined` for an empty date although it accepts `null`.
 - **Checked by.** The component's controlled and uncontrolled Vue tests, and
   `no-undeclared-v-model` in the ESLint plugin for consumers. Nothing checks
   that each model has a default; the manifest lists both, so `pnpm manifests`

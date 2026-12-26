@@ -13,6 +13,9 @@
     "export { default as GhostConfigProvider } from './GhostConfigProvider.vue'",
     "export {\n  provideGhostConfig,\n  useGhostConfig,\n  type GhostConfigMessages,\n  type GhostConfigOptions,\n  type GhostConfigProviderProps,\n  type GhostLinkResolver,\n} from './ghost-config-provider'"
   ],
+  "themes": {
+    "headlessOnlyReason": "Renders nothing. It gives the components inside it one locale, direction, portal target, messages and link resolver."
+  },
   "examples": [
     {
       "id": "config-provider/shared-locale",

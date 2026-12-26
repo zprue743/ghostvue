@@ -81,7 +81,7 @@ tokens that alias them.
 
 ### action
 
-::: details Show 56 action tokens
+::: details Show 59 action tokens
 
 | Token | CSS | Type | Light | Dark | Description |
 | --- | --- | --- | --- | --- | --- |
@@ -92,6 +92,7 @@ tokens that alias them.
 | `action.danger.fg` | `--ghost-action-danger-fg` | color | `#ffffff` | `#0f172a` | Content color on a solid danger action. |
 | `action.danger.gradient.from` | `--ghost-action-danger-gradient-from` | color | `#b91c1c` | `#f87171` | Danger action gradient start. Must meet WCAG AA with action.danger.fg. |
 | `action.danger.gradient.to` | `--ghost-action-danger-gradient-to` | color | `#b91c1c` | `#f87171` | Danger action gradient end. Single-hue default; must meet WCAG AA with action.danger.fg. |
+| `action.danger.spotlight` | `--ghost-action-danger-spotlight` | color | `#000000` | `#ffffff` | Spotlight glow on a solid danger button. Differs from the fill and keeps action.danger.fg readable. |
 | `action.disabled.bg` | `--ghost-action-disabled-bg` | color | `#d9dee6` | `#464b50` | Unavailable action background. Desaturated; still meets WCAG AA with action.disabled.fg. |
 | `action.disabled.border` | `--ghost-action-disabled-border` | color | `#bcc4d1` | `#60666e` | Unavailable action border. |
 | `action.disabled.fg` | `--ghost-action-disabled-fg` | color | `#334155` | `#d3dce7` | Unavailable action foreground. Reduced emphasis, still legible. |
@@ -117,6 +118,7 @@ tokens that alias them.
 | `action.neutral.fg` | `--ghost-action-neutral-fg` | color | `#ffffff` | `#0f172a` | Content color on a solid neutral action. |
 | `action.neutral.gradient.from` | `--ghost-action-neutral-gradient-from` | color | `#334155` | `#cbd5e1` | Neutral action gradient start. Must meet WCAG AA with action.neutral.fg. |
 | `action.neutral.gradient.to` | `--ghost-action-neutral-gradient-to` | color | `#334155` | `#cbd5e1` | Neutral action gradient end. Single-hue default; must meet WCAG AA with action.neutral.fg. |
+| `action.neutral.spotlight` | `--ghost-action-neutral-spotlight` | color | `#000000` | `#ffffff` | Spotlight glow on a solid neutral button. Differs from the fill and keeps action.neutral.fg readable. |
 | `action.primary.bg` | `--ghost-action-primary-bg` | color | `#1d4ed8` | `#60a5fa` | Solid primary action background. Maps to GhostButton tone accent. |
 | `action.primary.bg.active` | `--ghost-action-primary-bg-active` | color | `#05217d` | `#a8ceff` | Solid primary action background on press. |
 | `action.primary.bg.hover` | `--ghost-action-primary-bg-hover` | color | `#0d35ae` | `#80b8ff` | Solid primary action background on hover. |
@@ -124,6 +126,7 @@ tokens that alias them.
 | `action.primary.fg` | `--ghost-action-primary-fg` | color | `#ffffff` | `#0f172a` | Content color on a solid primary action. |
 | `action.primary.gradient.from` | `--ghost-action-primary-gradient-from` | color | `#1d4ed8` | `#60a5fa` | Primary action gradient start. Must meet WCAG AA with action.primary.fg. |
 | `action.primary.gradient.to` | `--ghost-action-primary-gradient-to` | color | `#1d4ed8` | `#60a5fa` | Primary action gradient end. Single-hue default; must meet WCAG AA with action.primary.fg. |
+| `action.primary.spotlight` | `--ghost-action-primary-spotlight` | color | `#000000` | `#ffffff` | Spotlight glow on a solid primary button. Differs from the fill and keeps action.primary.fg readable. |
 | `action.radius` | `--ghost-action-radius` | dimension | `0.375rem` | `0.375rem` | Action corner radius. Follows --ghost-roundness. |
 | `action.shadow` | `--ghost-action-shadow` | shadow | `0px 1px 2px 0px oklch(0.254 0.028 257.5 / 0.08), 0px 1px 3px 0px oklch(0.254 0.028 257.5 / 0.14)` | `0px 1px 2px 0px oklch(0.08 0.02 258 / 0.28), 0px 1px 2px 0px oklch(0.08 0.02 258 / 0.16)` | Rest elevation on solid actions. |
 | `action.shadow.press` | `--ghost-action-shadow-press` | shadow | `0px 0px 0px 0px transparent` | `0px 0px 0px 0px transparent` | Compressed elevation on a pressed solid action. |
@@ -269,7 +272,7 @@ tokens that alias them.
 | --- | --- | --- | --- | --- | --- |
 | `interactive.leave.spring` | `--ghost-interactive-leave-spring` | spring | `linear(0, 0.0043 0.8264%, 0.036 2.4793%, 0.1271 4.9587%, 0.6578 14.876%, 0.8392 19.0083%, 0.9867 23.9669%, 1.0328 26.4463%, 1.063 28.9256%, 1.0832 32.2314%, 1.0853 36.3636%, 1.0164 52.8926%, 0.9952 62.8099%, 1)` | `linear(0, 0.0043 0.8264%, 0.036 2.4793%, 0.1271 4.9587%, 0.6578 14.876%, 0.8392 19.0083%, 0.9867 23.9669%, 1.0328 26.4463%, 1.063 28.9256%, 1.0832 32.2314%, 1.0853 36.3636%, 1.0164 52.8926%, 0.9952 62.8099%, 1)` | Leave-settle easing for pointer-reactive surfaces. |
 | `interactive.leave.spring.duration` | `--ghost-interactive-leave-spring-duration` | duration | `504ms` | `504ms` | Settle duration when a pointer-reactive surface returns to rest. |
-| `interactive.spotlight.color` | `--ghost-interactive-spotlight-color` | color | `#1d4ed8` | `#60a5fa` | Spotlight glow color. Mono hairline uses chroma-0 primary through this alias. |
+| `interactive.spotlight.color` | `--ghost-interactive-spotlight-color` | color | `#1d4ed8` | `#60a5fa` | App-set spotlight glow color, used unchanged everywhere. Unset, the glow is action.primary.bg, and action.*.spotlight on a solid button. Not declared by the stylesheets. |
 | `interactive.spotlight.opacity` | `--ghost-interactive-spotlight-opacity` | number | `0.28` | `0.28` | Peak spotlight opacity before --ghost-motion-intensity. 0 hides the glow. |
 | `interactive.spotlight.size` | `--ghost-interactive-spotlight-size` | dimension | `10rem` | `10rem` | Spotlight glow diameter. Subtle default; defineTheme interactivity resizes it. |
 

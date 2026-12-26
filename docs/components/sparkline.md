@@ -45,7 +45,7 @@ says so. Never pass 0 for a week without data: that is a measurement.
 
 A value with no measured value on either side is drawn as a dot. A value that is not a
 finite number is treated as missing, and development builds warn
-([GHOST230](../warnings.md#ghost230)). When nothing is measured, there is no line, the
+([GHOST257](../warnings.md#ghost230)). When nothing is measured, there is no line, the
 name says "No data" and the root has `data-empty`.
 
 ## Compare several {#compare}
@@ -58,7 +58,7 @@ compare them, give all of them the same `valueDomain`:
 
 A value outside the domain is drawn at the edge, and the summary still states it. A
 domain that is not two finite, ascending numbers is ignored
-([GHOST231](../warnings.md#ghost231)).
+([GHOST258](../warnings.md#ghost231)).
 
 ## Summary text {#summary}
 

@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { wcagContrastRatio } from '../support/wcag-contrast'
 import { startStaticServer } from './static-server'
 
 const screenshotOptions = {
@@ -8,6 +9,35 @@ const screenshotOptions = {
 }
 
 const tag = '@component:GhostInteractiveSurface'
+
+/** A point inside the inline padding, so no text covers it. */
+const SAMPLE_X = 6
+
+/** The painted color halfway down `target`, as `#rrggbb`. */
+async function paintedColor(page: Page, target: Locator): Promise<string> {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Target has no box')
+  const image = await page.screenshot({
+    animations: 'disabled',
+    clip: {
+      x: Math.floor(box.x + SAMPLE_X),
+      y: Math.floor(box.y + box.height / 2),
+      width: 1,
+      height: 1,
+    },
+  })
+  return page.evaluate(
+    async (source) => {
+      const bitmap = await createImageBitmap(await (await fetch(source)).blob())
+      const context = new OffscreenCanvas(1, 1).getContext('2d')
+      if (!context) throw new Error('2D canvas context is required')
+      context.drawImage(bitmap, 0, 0)
+      const [r = 0, g = 0, b = 0] = context.getImageData(0, 0, 1, 1).data
+      return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`
+    },
+    `data:image/png;base64,${image.toString('base64')}`,
+  )
+}
 
 test.describe('ambient interactivity', { tag }, () => {
   test.use({
@@ -87,6 +117,90 @@ test.describe('ambient interactivity', { tag }, () => {
     }
   })
 
+  for (const mode of ['light', 'dark'] as const) {
+    test(`the glow shows on a solid button of every tone, ${mode}`, async ({
+      page,
+    }) => {
+      const playground = await startStaticServer('apps/playground/dist')
+
+      try {
+        await page.goto(playground.url)
+        await page.getByTestId('ambient-stage').evaluate((element, value) => {
+          element.setAttribute('data-ghost-mode', value)
+        }, mode)
+        const button = page.getByTestId('ambient-button-spotlight')
+        await button.scrollIntoViewIfNeeded()
+        const box = await button.boundingBox()
+        if (!box) throw new Error('opt-in button has no box')
+        await page.mouse.move(box.x + SAMPLE_X, box.y + box.height / 2)
+        await expect(button).toHaveAttribute(
+          'data-interactive-state',
+          'tracking',
+        )
+
+        for (const tone of ['primary', 'neutral', 'danger']) {
+          await button.evaluate((element, value) => {
+            element.setAttribute('data-tone', value)
+          }, tone)
+          const glow = button.locator('[data-part="glow"]')
+          const withGlow = await paintedColor(page, button)
+          await glow.evaluate((element) => {
+            element.style.visibility = 'hidden'
+          })
+          const without = await paintedColor(page, button)
+          await glow.evaluate((element) => {
+            element.style.visibility = ''
+          })
+          // Both are the hovered fill, so only the glow can differ.
+          expect(
+            wcagContrastRatio(withGlow, without),
+            `${tone}: ${withGlow} and ${without}`,
+          ).toBeGreaterThanOrEqual(1.1)
+        }
+      } finally {
+        await playground.close()
+      }
+    })
+  }
+
+  test('a glow color set by the app is used unchanged on a solid button and a surface', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+      await page.evaluate(() => {
+        document.documentElement.style.setProperty(
+          '--ghost-interactive-spotlight-color',
+          '#c026d3',
+        )
+      })
+      for (const id of ['ambient-button-spotlight', 'ambient-spotlight']) {
+        const target = page.getByTestId(id)
+        await target.scrollIntoViewIfNeeded()
+        // The full glow without :hover, whose layer would tint the color.
+        await target.evaluate((element, x) => {
+          element.style.setProperty('--ghost-pointer-x', `${String(x)}px`)
+          element.style.setProperty(
+            '--ghost-pointer-y',
+            `${String(element.clientHeight / 2)}px`,
+          )
+          const glow = element.querySelector('[data-part="glow"]')
+          if (glow instanceof HTMLElement) glow.style.opacity = '1'
+        }, SAMPLE_X)
+        const painted = await paintedColor(page, target)
+        // One pixel off the center of the gradient, so nearly the same color.
+        expect(
+          wcagContrastRatio(painted, '#c026d3'),
+          `${id}: ${painted}`,
+        ).toBeLessThan(1.03)
+      }
+    } finally {
+      await playground.close()
+    }
+  })
+
   test(
     'snapshots the opted-in spotlight button',
     { tag: '@visual' },
@@ -99,8 +213,8 @@ test.describe('ambient interactivity', { tag }, () => {
 
         const button = page.getByTestId('ambient-button-spotlight')
         await button.scrollIntoViewIfNeeded()
-        // Freeze the glow without :hover. Tolerance is for CI font AA; a
-        // missing glow is a much larger share of this clip.
+        // Freeze the glow without :hover. The wide tolerance is for CI font AA;
+        // the tests above check that the glow is there.
         await button.evaluate((element) => {
           element.style.boxSizing = 'border-box'
           element.style.height = '40px'

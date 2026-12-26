@@ -39,8 +39,10 @@ api.dismissAll()
 
 // @ts-expect-error title is required
 api.toast({ description: 'No title' })
-// @ts-expect-error only 'default' and 'error'
+api.toast({ title: 'x', type: 'success' })
 api.toast({ title: 'x', type: 'warning' })
+// @ts-expect-error 'default', 'success', 'warning' and 'error' only
+api.toast({ title: 'x', type: 'info' })
 // @ts-expect-error only 'default' and 'urgent'
 api.toast({ title: 'x', urgency: 'assertive' })
 // @ts-expect-error id cannot be changed by update

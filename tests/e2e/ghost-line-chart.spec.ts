@@ -1,6 +1,7 @@
 import type { CDPSession, Locator, Page } from '@playwright/test'
 
 import { axeScan, expectNoAxeViolations } from '../support/axe'
+import { doubleTextSize, expectChartTextFits } from '../support/chart-text'
 import { waitForExamplePreview } from '../support/examples'
 import {
   expect,
@@ -611,6 +612,35 @@ test.describe('GhostLineChart @component:GhostLineChart', () => {
           () => document.documentElement.scrollWidth <= window.innerWidth,
         ),
       ).toBe(true)
+    }
+  })
+
+  test('labels and readouts fit at 200% text size in every example', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await doubleTextSize(page)
+    for (const width of [375, 960]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const id of [
+        'line-chart/weekly-closures',
+        'line-chart/limit-line',
+        'line-chart/read-only',
+        'line-chart/small',
+        'line-chart/irregular-dates',
+        'line-chart/area-and-step',
+        'line-chart/bands-and-marks',
+        'line-chart/show-and-hide',
+        'line-chart/linked-charts',
+      ] as const) {
+        const preview = await waitForExamplePreview(page, playgroundUrl, id)
+        const charts = preview.locator('[data-ghost-line-chart]')
+        await expect(charts.first()).toBeVisible()
+        for (const chart of await charts.all()) {
+          await test.step(`${id} at ${String(width)} pixels`, () =>
+            expectChartTextFits(page, chart))
+        }
+      }
     }
   })
 

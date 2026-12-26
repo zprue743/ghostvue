@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "tsBuildInfoFile": null,
+    // The command is the whole interface, so the tarball carries neither type
+    // declarations nor maps that point at src/ files it does not include.
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false
+  },
+  "exclude": ["src/**/*.test.ts", "src/**/*.fixture.ts"],
+  "references": []
+}

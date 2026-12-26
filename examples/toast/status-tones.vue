@@ -1,18 +1,11 @@
 <script setup lang="ts">
-import { defineComponent, shallowReactive, type SlotsType } from 'vue'
+import { defineComponent, type SlotsType } from 'vue'
 
 import {
   GhostButton,
-  GhostToast,
-  GhostToastAction,
-  GhostToastClose,
-  GhostToastDescription,
   GhostToastProvider,
-  GhostToastTitle,
   GhostToastViewport,
   useGhostToast,
-  type GhostToastId,
-  type GhostToastTone,
   type UseGhostToastReturn,
 } from '@ghostvue/themes'
 
@@ -28,30 +21,24 @@ const ToastApi = defineComponent({
   },
 })
 
-const SAVE_TOAST_ID = 'save-status'
 const STORAGE_TOAST_ID = 'storage-status'
 
-// Tone per toast id, because a toast record carries no tone. Each entry is
-// written before toast(), so the first render already has it, and removed in
-// onDismiss, so the map does not grow.
-const tones = shallowReactive(new Map<GhostToastId, GhostToastTone>())
-
+// The themed toast takes its color from `type`.
 function saveChanges({ toast }: UseGhostToastReturn) {
-  tones.set(SAVE_TOAST_ID, 'success')
   toast({
-    id: SAVE_TOAST_ID,
+    id: 'save-status',
+    type: 'success',
     title: 'Changes saved',
     description: 'Everyone in the workspace sees the new version.',
-    onDismiss: () => tones.delete(SAVE_TOAST_ID),
   })
 }
 
-// The tone does not keep this toast on screen; its action does. Without an
+// The type does not keep this toast on screen; its action does. Without an
 // action, pass `duration: null` to keep a warning until it is dismissed.
 function uploadVideo({ dismiss, toast }: UseGhostToastReturn) {
-  tones.set(STORAGE_TOAST_ID, 'warning')
   toast({
     id: STORAGE_TOAST_ID,
+    type: 'warning',
     title: 'Storage almost full',
     description: 'The video uploaded, but only 200 MB is left.',
     action: {
@@ -60,7 +47,6 @@ function uploadVideo({ dismiss, toast }: UseGhostToastReturn) {
         dismiss(STORAGE_TOAST_ID)
       },
     },
-    onDismiss: () => tones.delete(STORAGE_TOAST_ID),
   })
 }
 </script>
@@ -79,35 +65,7 @@ function uploadVideo({ dismiss, toast }: UseGhostToastReturn) {
         </div>
       </ToastApi>
 
-      <!-- Toasts without an entry in the map keep the default tone. -->
-      <GhostToastViewport :portal="false">
-        <template #toast="{ toast }">
-          <GhostToast :toast="toast" :tone="tones.get(toast.id)">
-            <GhostToastTitle>{{ toast.title }}</GhostToastTitle>
-            <GhostToastDescription v-if="toast.description">
-              {{ toast.description }}
-            </GhostToastDescription>
-            <GhostToastAction v-if="toast.action">
-              {{ toast.action.label }}
-            </GhostToastAction>
-            <GhostToastClose aria-label="Dismiss">
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                viewBox="0 0 16 16"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.5"
-                stroke-linecap="round"
-              >
-                <path d="M4 4l8 8M12 4l-8 8" />
-              </svg>
-            </GhostToastClose>
-          </GhostToast>
-        </template>
-      </GhostToastViewport>
+      <GhostToastViewport :portal="false" />
     </div>
   </GhostToastProvider>
 </template>

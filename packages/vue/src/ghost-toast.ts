@@ -1,13 +1,16 @@
 import type { ComputedRef, InjectionKey, Ref, ShallowRef } from 'vue'
 
+import type { GhostPortalTarget } from './ghost-portal'
+
 /** Store id of one toast. Generated ids look like `${storeKey}:auto:${n}`. */
 export type GhostToastId = string
 
 /**
- * Visual tone hook. `'error'` toasts always persist until dismissed. It is not
- * an ARIA role: urgency of the announcement is set by {@link GhostToastUrgency}.
+ * What the toast reports. The themed toast colors it from this, and only
+ * `'error'` also persists until dismissed. It is not an ARIA role: urgency of
+ * the announcement is set by {@link GhostToastUrgency}.
  */
-export type GhostToastType = 'default' | 'error'
+export type GhostToastType = 'default' | 'success' | 'warning' | 'error'
 
 /**
  * Which live region announces the toast when it becomes visible. Only
@@ -46,16 +49,20 @@ export interface GhostToastOptions {
   /** How soon a screen reader announces the message. */
   urgency?: GhostToastUrgency
   /**
-   * Auto-dismiss override for informational toasts (no `action`, not
-   * `type: 'error'`). `null` or `0` persists; a positive number is
-   * milliseconds. Ignored, with a development warning, on persisting toasts.
+   * Time on screen in milliseconds; `null` or `0` persists. Without it the
+   * provider's `duration` applies, except to a toast with an `action`, which then
+   * persists. `type: 'error'` always persists and ignores it with a development
+   * warning.
    */
   duration?: number | null
   /** Primary message. Required and non-empty after trimming. */
   title: string
   /** Optional supporting text, shown and announced after the title. */
   description?: string
-  /** Optional action. A toast with an action persists until dismissed. */
+  /**
+   * Optional action. The toast persists unless `duration` is passed with the
+   * action or after it.
+   */
   action?: GhostToastActionOptions
   /** Called once when the toast leaves the store, for any reason. */
   onDismiss?: () => void
@@ -117,7 +124,8 @@ export interface UseGhostToastReturn {
 /** Props for {@link GhostToastProvider}. */
 export interface GhostToastProviderProps {
   /**
-   * Default auto-dismiss interval for informational toasts. `0` persists.
+   * Default auto-dismiss interval. `0` persists. Not used for toasts with an
+   * action or `type: 'error'`.
    * Non-finite or negative values warn in development and use `8000`.
    * @default 8000
    */
@@ -146,10 +154,16 @@ export interface GhostToastViewportProps {
    */
   as?: GhostToastViewportElement
   /**
-   * Teleport the region and both announcers to `document.body` after mount.
+   * Teleport the region to `portalTo`, and both announcers to `document.body`,
+   * after mount.
    * @default true
    */
   portal?: boolean
+  /**
+   * Where the region is mounted when `portal` is on. When not set, the nearest
+   * `GhostConfigProvider` decides, then `'body'`.
+   */
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Slot props of the {@link GhostToastViewport} `default` slot. */

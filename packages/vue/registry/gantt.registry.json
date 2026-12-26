@@ -11,7 +11,7 @@
   },
   "vueBarrel": [
     "export { default as GhostGantt } from './GhostGantt.vue'",
-    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
+    "export type {\n  GanttDateFormatter,\n  GanttDependency,\n  GanttDependencyTextContext,\n  GanttDependencyType,\n  GanttDirection,\n  GanttEditIntent,\n  GanttEditRequest,\n  GanttExposed,\n  GanttGestureKind,\n  GanttMessages,\n  GanttMilestone,\n  GanttRange,\n  GanttSchedule,\n  GanttScheduledDates,\n  GanttSelectionMode,\n  GanttSpan,\n  GanttTask,\n  GanttTaskAttrs,\n  GanttTaskDetailsContext,\n  GanttTaskError,\n  GanttTaskId,\n  GanttTaskSlotProps,\n  GanttTimeScale,\n  GanttUnscheduled,\n  GhostGanttEmits,\n  GhostGanttProps,\n  GhostGanttSlots,\n} from './ghost-gantt'"
   ],
   "examples": [
     {
@@ -36,6 +36,24 @@
       "id": "gantt/undo",
       "title": "Undo and redo accepted changes",
       "description": "The app keeps a history of the date changes it accepted. Undo and Redo work with buttons and with Ctrl or Command and Z, the parent's span follows, and a step is refused when a teammate has changed the task since.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/time-scale",
+      "title": "Time scales",
+      "description": "A year of work with a control for days, weeks, months and quarters. The focused task keeps its place on screen when the scale changes. Bars can be dragged by days and weeks; Edit dates works at every scale.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/dependency-types",
+      "title": "Dependency types and lag",
+      "description": "One link of each type with its lag. Each row says which edges a link joins, and the connector is drawn between the same two edges. The chart never moves a date to satisfy a link.",
+      "layer": "themed"
+    },
+    {
+      "id": "gantt/working-days",
+      "title": "Working days, progress and baseline",
+      "description": "Weekends and a holiday are hatched, and a worked Saturday is not. A line in each bar shows how much is done, and a thin line below it the approved dates. Each row's description says the same in words.",
       "layer": "themed"
     }
   ]

@@ -1,0 +1,139 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostToastViewport",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostToastViewport: a fixed stack in the corner that placement picks, with themed default content for each record. Region, announcements, focus and timers stay on the headless viewport.",
+  "summary": "Styled corner stack for notifications.",
+  "relations": {
+    "family": "toast",
+    "root": "GhostToastProvider",
+    "wraps": {
+      "name": "GhostToastViewport",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostToastViewportElement",
+      "default": "div",
+      "required": false,
+      "description": "Host element. Use `section` when the region should be a landmark.",
+      "deprecated": false
+    },
+    {
+      "name": "portal",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "Teleport the region and both announcers to `document.body` after mount.",
+      "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "default": "body",
+      "required": false,
+      "description": "Where the region is mounted when `portal` is on. Takes a selector or an element.",
+      "deprecated": false
+    },
+    {
+      "name": "placement",
+      "type": "'top-start' | 'top' | 'top-end' | 'bottom-start' | 'bottom' | 'bottom-end'",
+      "default": "bottom-end",
+      "required": false,
+      "description": "Corner of the stack. `start` and `end` follow the text direction; `top` and `bottom` are centered. The order of the toasts stays the same. No effect with `portal` off.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostToastViewportSlotProps",
+      "props": [
+        {
+          "name": "dismiss",
+          "type": "(id: GhostToastId) => void",
+          "description": "Dismisses a toast by id."
+        },
+        {
+          "name": "toasts",
+          "type": "readonly GhostToastRecord[]",
+          "description": "Visible toasts, oldest first."
+        }
+      ],
+      "description": "Replaces the whole stack. Render one `GhostToast` per item, keyed by `id`."
+    },
+    {
+      "name": "toast",
+      "receivesBindings": true,
+      "bindingType": "GhostToastViewportItemSlotProps",
+      "props": [
+        {
+          "name": "dismiss",
+          "type": "(id: GhostToastId) => void",
+          "description": "Dismisses a toast by id."
+        },
+        {
+          "name": "toast",
+          "type": "GhostToastRecord",
+          "description": "One visible toast record."
+        }
+      ],
+      "description": "Content of one toast, rendered per visible record (keyed by `id`)."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Region host after mount."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "viewport",
+        "description": "Fixed stack with .ghost-toast-viewport. data-inline (portal false) keeps it in normal flow."
+      }
+    ],
+    "states": [
+      {
+        "name": "placement",
+        "description": "data-placement names the corner. Omitted for bottom-end and with portal off."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-space-inset-lg",
+        "description": "Distance from the window edges."
+      },
+      {
+        "name": "--ghost-space-gap-sm",
+        "description": "Space between toasts."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/alert/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-label"
+    ]
+  },
+  "examples": [
+    "toast-viewport/inline-section"
+  ],
+  "spec": {
+    "path": "docs/components/toast-spec.md",
+    "status": "approved",
+    "evidence": "Zac approved resolved decisions in chat on 2026-11-22; recorded in PR #270. The status tone amendment was approved on 2026-12-24 under the 0.8.0 pull request decisions that zprue743 delegated, with the proposed option for both review questions, recorded in PR #996: https://github.com/zprue743/ghostvue/pull/996."
+  }
+}

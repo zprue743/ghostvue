@@ -33,10 +33,10 @@ describe('packed @ghostvue/mcp', () => {
     expect(output).toMatch(/Packed ghostvue-mcp-\S+\.tgz: \d+ entries/)
     expect(output).toContain('Within budget')
     expect(output).toContain(
-      'listed get_component, get_examples, get_tokens, list_components, search_docs',
+      'listed get_component, get_doc, get_examples, get_tokens, list_components, search_docs',
     )
     expect(output).toContain(
-      'called list_components, get_component, get_examples, search_docs, get_tokens; manifestSchemaId https://ghostvue.dev/schemas/v1/manifest.schema.json.',
+      'called list_components, get_component, get_examples, get_examples, search_docs, get_doc, get_tokens; manifestSchemaId https://ghostvue.dev/schemas/v1/manifest.schema.json.',
     )
 
     const leaked = (await readdir(tmpdir())).filter(

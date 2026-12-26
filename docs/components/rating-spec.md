@@ -9,7 +9,9 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, accepting the choices listed under "Open architectural questions", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-rating.manifest.json
+  - packages/themes/manifests/ghost-rating.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,7 +45,8 @@ unresolvedQuestions: []
 
 # GhostRating specification
 
-**Status:** Approved for 0.9.0 on 2026-12-25. Not implemented yet.
+**Status:** Approved for 0.9.0 on 2026-12-25 and implemented. The manual
+screen reader checks are open.
 
 **Related:** [GhostRadioGroup](/specs/radio-group), whose native radio behavior
 this control follows, and [GhostNumberInput](/specs/number-input).
@@ -180,7 +183,7 @@ Native radio behavior, with no custom arrow handling:
 
 | Key                        | Behavior                                                                                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ArrowDown` / `ArrowUp`    | Next / previous step, focused and chosen, in every engine and direction. Wraps.                                                                         |
+| `ArrowDown` / `ArrowUp`    | Next / previous step, focused and chosen, in every engine and direction. Chromium and Firefox wrap at the ends, WebKit stops.                           |
 | `ArrowRight` / `ArrowLeft` | Next / previous step in LTR. Mirrored in RTL by Chromium and Firefox and not by WebKit, as recorded for [GhostRadioGroup](/specs/radio-group#keyboard). |
 | `Space`                    | Chooses the focused step. With `clearable`, clears the checked one.                                                                                     |
 | `Delete` / `Backspace`     | With `clearable`, clears. Otherwise not handled.                                                                                                        |

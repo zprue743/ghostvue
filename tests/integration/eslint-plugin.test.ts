@@ -143,13 +143,13 @@ import { GhostTabsTrigger } from '${source}'
         lookupComponentContract('@ghostvue/themes', name) === undefined,
     )
     expect(unresolved).toEqual([])
-    // A Vue-only part must not gain a themed contract from its shared manifest.
-    expect(themedExports.has('GhostTableHeaderCell')).toBe(false)
+    // A Vue-only component must not gain a themed contract from its shared manifest.
+    expect(themedExports.has('GhostPortal')).toBe(false)
     expect(
-      lookupComponentContract('@ghostvue/vue', 'GhostTableHeaderCell'),
+      lookupComponentContract('@ghostvue/vue', 'GhostPortal'),
     ).toBeDefined()
     expect(
-      lookupComponentContract('@ghostvue/themes', 'GhostTableHeaderCell'),
+      lookupComponentContract('@ghostvue/themes', 'GhostPortal'),
     ).toBeUndefined()
   })
 

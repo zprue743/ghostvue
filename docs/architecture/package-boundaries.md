@@ -9,6 +9,8 @@ shared <- core <- vue <- themes (optional; may depend on vue)
           mcp (optional Node-only tooling; ADR 0015)
 
 nuxt (optional integration) -> vue (peer), themes (optional peer)
+
+cli (Node-only command `ghostvue`; no edge in either direction)
 ```
 
 `mcp` may depend on `core` only among `@ghostvue/*` packages. It does not import
@@ -54,6 +56,14 @@ not list `core` in a production dependency group.
   group (including devDependencies), and the `mcp-no-vue` rule in
   `.dependency-cruiser.mjs` rejects those imports in source, mirroring
   `eslint-plugin`. No package may depend on `@ghostvue/mcp`.
+- **`cli` (`ghostvue`, [contract](../plans/cli.md))** is a Node-only command line
+  tool that runs inside other people's projects. It is separate from `mcp`
+  because that server promises to be read-only, and later commands of this tool
+  write files. It has no dependency at all, neither internal nor from npm, and no
+  package may depend on it or import it: the command is its only interface
+  (`commandOnly` in the catalog), so it declares no `exports`. The rules
+  `cli-no-internal-dependencies` and `no-imports-from-cli` in
+  `.dependency-cruiser.mjs` check the imports. It is not on the release train yet.
 
 Themed Vue components belong in `themes`. Headless composables and thin
 unstyled components belong in `vue`. Do not add a third package merely to
@@ -62,9 +72,9 @@ host styled twins.
 `scripts/workspace-packages.mjs` is the executable catalog of package
 responsibilities and allowed internal dependencies. Its `publishable` flag
 marks the npm release train (`vue`, `themes`, `nuxt`, `eslint-plugin`, `mcp`);
-`core` and `shared` are internal, never released, and no publishable package
-may list them in a production dependency group (see
-[releases](../contributing/releases.md#publication-status)). Manifest edges and
+`core` and `shared` are internal, never released, `cli` waits for its first
+publication, and no publishable package may list any of them in a production
+dependency group (see [releases](../contributing/releases.md#publication-status)). Manifest edges and
 source-level import boundaries (layering, no circular imports, no cross-package
 relative imports, and no direct imports from `dist`) are enforced by
 `scripts/check-package-boundaries.mjs` and `.dependency-cruiser.mjs`

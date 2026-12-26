@@ -57,8 +57,6 @@ const addOns: readonly Option[] = [
 ]
 
 // No plan is preselected, so the form can be submitted empty and turn invalid.
-// The group keeps its own value and reports changes: binding v-model to
-// undefined and setting it later would switch it to controlled (GHOST001).
 const plan = ref<string>()
 const selectedAddOns = ref<string[]>([])
 const planMissing = ref(false)
@@ -74,8 +72,7 @@ const summary = computed(() => {
   return `${[chosen, ...extras].map((option) => option.name).join(' + ')}: $${String(total)} a month`
 })
 
-function choosePlan(next: string): void {
-  plan.value = next
+function choosePlan(): void {
   planMissing.value = false
 }
 
@@ -90,6 +87,7 @@ function submit(): void {
   <form class="plan" @submit.prevent="submit">
     <!-- Pick one: the legend names the group, each card names its option. -->
     <GhostRadioGroup
+      v-model="plan"
       name="plan"
       :invalid="planMissing"
       :aria-describedby="planMissing ? 'plan-error' : undefined"

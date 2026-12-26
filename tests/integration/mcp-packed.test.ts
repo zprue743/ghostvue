@@ -194,7 +194,7 @@ createInterface({ input: process.stdin }).on('line', (line) => {
 const stamp = { version: '0.0.0', assetBundleId: 'sha256:abc' }
 
 describe('runMcpStdioSmoke', () => {
-  it('requires exactly the five GhostVue tools', async () => {
+  it('requires exactly the six GhostVue tools', async () => {
     const script = await fakeServer({
       tools: MCP_TOOL_NAMES.slice(1),
       callResult: {},
@@ -206,7 +206,7 @@ describe('runMcpStdioSmoke', () => {
         cwd: tmpdir(),
         assetBundleId: stamp.assetBundleId,
       }),
-    ).rejects.toThrow(/Expected tools get_component, get_examples/)
+    ).rejects.toThrow(/Expected tools get_component, get_doc, get_examples/)
   })
 
   it('rejects structured content that breaks the declared outputSchema', async () => {
@@ -297,12 +297,18 @@ describe('runMcpStdioSmoke', () => {
 })
 
 describe('runMcpCommandSmoke', () => {
-  // Prints the arguments it was given, as JSON.
-  const script = 'console.log(JSON.stringify({ argv: process.argv.slice(1) }))'
-  const smoke = (structuredContent: Record<string, unknown>) =>
+  // Prints the arguments it was given, as JSON, indented with --pretty.
+  const script = `
+const argv = process.argv.slice(1).filter((value) => value !== '--pretty')
+const pretty = argv.length + 1 < process.argv.length
+console.log(JSON.stringify({ argv }, null, pretty ? 2 : undefined))`
+  const smoke = (
+    structuredContent: Record<string, unknown>,
+    printer = script,
+  ) =>
     runMcpCommandSmoke({
       command: process.execPath,
-      args: ['-e', script, '--'],
+      args: ['-e', printer, '--'],
       cwd: tmpdir(),
       results: [
         {
@@ -325,5 +331,14 @@ describe('runMcpCommandSmoke', () => {
     await expect(smoke({ argv: [] })).rejects.toThrow(
       'get-examples printed a different result than get_examples',
     )
+  })
+
+  it.each([
+    ['null, 2', 'get-examples printed more than one line'],
+    ['null, 0', 'get-examples --pretty printed one line'],
+  ])('checks the layout of %s', async (layout, message) => {
+    await expect(
+      smoke({ a: 1 }, `console.log(JSON.stringify({ a: 1 }, ${layout}))`),
+    ).rejects.toThrow(message)
   })
 })

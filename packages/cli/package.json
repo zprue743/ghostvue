@@ -1,0 +1,35 @@
+{
+  "name": "ghostvue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Command line tool that recognizes a Vite or Nuxt project and what it needs for GhostVue.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zprue743/ghostvue.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "ghostvue",
+    "vue",
+    "nuxt",
+    "cli"
+  ],
+  "type": "module",
+  "bin": {
+    "ghostvue": "./dist/bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1"
+  }
+}
