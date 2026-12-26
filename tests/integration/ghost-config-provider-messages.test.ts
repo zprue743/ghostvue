@@ -123,6 +123,17 @@ const rows: Record<Family, Row> = {
     fallback: 'No cards',
     headlessOnly: true,
   },
+  citation: {
+    render: (part, props) =>
+      h(part('GhostCitation'), {
+        index: 1,
+        href: 'https://example.com/guide',
+        ...props,
+      }),
+    member: 'label',
+    callable: true,
+    fallback: 'Source 1',
+  },
   codeBlock: {
     render: (part, props) =>
       h(part('GhostCodeBlock'), { code: 'pnpm add', ...props }),
@@ -210,6 +221,15 @@ const rows: Record<Family, Row> = {
     fallback: 'Series',
     headlessOnly: true,
   },
+  promptComposer: {
+    render: (part, props) =>
+      h(part('GhostPromptComposer'), props, () => [
+        h(part('GhostPromptComposerInput'), { 'aria-label': 'Message' }),
+        h(part('GhostPromptComposerSubmit')),
+      ]),
+    member: 'send',
+    fallback: 'Send',
+  },
   queryBuilder: {
     render: (part, props) =>
       h(part('GhostQueryBuilder'), {
@@ -220,6 +240,12 @@ const rows: Record<Family, Row> = {
     member: 'emptyRoot',
     fallback: 'No conditions. All issues match.',
     headlessOnly: true,
+  },
+  reasoning: {
+    render: (part, props) =>
+      h(part('GhostReasoning'), props, () => 'Compared both plans.'),
+    member: 'complete',
+    fallback: 'Reasoning',
   },
   scheduler: {
     render: (part, props) =>
@@ -267,6 +293,17 @@ const rows: Record<Family, Row> = {
     member: 'removeLabel',
     callable: true,
     fallback: 'Remove bug',
+  },
+  toolCall: {
+    render: (part, props) =>
+      h(part('GhostToolCall'), {
+        callId: 'call-1',
+        name: 'read_file',
+        status: 'awaiting-approval',
+        ...props,
+      }),
+    member: 'approve',
+    fallback: 'Approve',
   },
 }
 

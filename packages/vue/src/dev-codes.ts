@@ -877,6 +877,28 @@ export const ghostCodes = {
     relatedDocs: './components/data-grid.md#cell-controls',
   },
   // Reserved range GHOST170–GHOST179: Form and date components
+  // Reserved range GHOST180–GHOST189: AI chat components
+  GHOST180: {
+    level: 'warn',
+    title: 'GhostCitation address is not linked',
+    message:
+      'GhostCitation {index} has an href that is not a web address, so it renders as text: {href} Pass an http: or https: address, a relative address, or a fragment such as #source-1.',
+    relatedDocs: './components/citation.md#addresses',
+  },
+  GHOST181: {
+    level: 'warn',
+    title: 'GhostToolCall value cannot be shown',
+    message:
+      'GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.',
+    relatedDocs: './components/tool-call.md#input-and-result',
+  },
+  GHOST182: {
+    level: 'warn',
+    title: 'GhostPromptComposerInput without an accessible name',
+    message:
+      'GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.',
+    relatedDocs: './components/prompt-composer.md#name-the-input',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',
@@ -1021,6 +1043,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST170',
     last: 'GHOST179',
   },
+  // GhostReasoning, GhostCitation, GhostToolCall and GhostPromptComposer
+  // (their specs in docs/components/).
+  { component: 'AI chat components', first: 'GHOST180', last: 'GHOST189' },
   // GhostTag, GhostColorSwatch, GhostRating, GhostEditable, GhostTransfer,
   // GhostMention, GhostColorPicker and GhostTreeSelect (their specs in
   // docs/components/). The gap leaves room for components developed at the same time.

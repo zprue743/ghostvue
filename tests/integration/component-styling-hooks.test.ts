@@ -497,6 +497,18 @@ function click(selector: string): ExampleStep {
   }
 }
 
+/** Types into a text field. */
+function type(selector: string, text: string): ExampleStep {
+  return () => {
+    const field = find(selector)
+    if (!(field instanceof HTMLTextAreaElement)) {
+      throw new Error(`${selector} is not a textarea`)
+    }
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+}
+
 /** Opens a GhostSelect from its trigger and clicks the option with `value`. */
 function choose(triggerSelector: string, value: string): ExampleStep {
   return async () => {
@@ -542,6 +554,11 @@ function toggle(text: string): ExampleStep {
 }
 
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
+  /* Sending a prompt starts a reply, which shows Stop. */
+  'prompt-composer/headless': [
+    type('.composer-plain textarea', 'Hello'),
+    click('.composer-plain [data-part="submit"]'),
+  ],
   /*
    * Ask to move Crash on save to Done, then close the dialog while the request
    * is outstanding: the card shows its pending move status.
@@ -582,6 +599,11 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="add-rule"]'),
     click('button[type="submit"]'),
   ],
+  /*
+   * Asking starts a reply that has no summary yet, so the reasoning shows its
+   * plain label in place of the button.
+   */
+  'reasoning/streaming': [click('.reasoning-demo button')],
 }
 
 async function runExampleSteps(

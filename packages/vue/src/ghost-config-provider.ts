@@ -16,6 +16,7 @@ import type { GhostAlertDialogMessages } from './ghost-alert-dialog'
 import type { GhostAvatarGroupMessages } from './ghost-avatar-group'
 import type { BarChartMessages } from './ghost-bar-chart'
 import type { BoardMessages } from './ghost-board'
+import type { GhostCitationMessages } from './ghost-citation'
 import type { GhostCodeBlockMessages } from './ghost-code-block'
 import type { GhostComboboxMessages } from './ghost-combobox'
 import type { GhostCopyButtonMessages } from './ghost-copy-button'
@@ -25,11 +26,14 @@ import type { GanttMessages } from './ghost-gantt'
 import type { LineChartMessages } from './ghost-line-chart'
 import type { GhostLinkElement } from './ghost-link'
 import type { GhostPortalTarget } from './ghost-portal'
+import type { GhostPromptComposerMessages } from './ghost-prompt-composer'
 import type { GhostQueryBuilderMessages } from './ghost-query-builder'
+import type { GhostReasoningMessages } from './ghost-reasoning'
 import type { SchedulerMessages } from './ghost-scheduler'
 import type { GhostSelectMessages } from './ghost-select'
 import type { GhostSliderMessages } from './ghost-slider'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
+import type { GhostToolCallMessages } from './ghost-tool-call'
 
 /**
  * Turns the `href` of a {@link GhostLink} into the application's router link: the
@@ -53,6 +57,7 @@ export interface GhostConfigMessages {
   avatarGroup?: Partial<GhostAvatarGroupMessages> | undefined
   barChart?: Partial<BarChartMessages> | undefined
   board?: Partial<BoardMessages> | undefined
+  citation?: Partial<GhostCitationMessages> | undefined
   codeBlock?: Partial<GhostCodeBlockMessages> | undefined
   combobox?: Partial<GhostComboboxMessages> | undefined
   commandPalette?: Partial<GhostComboboxMessages> | undefined
@@ -61,11 +66,14 @@ export interface GhostConfigMessages {
   fileUpload?: Partial<GhostFileUploadMessages> | undefined
   gantt?: Partial<GanttMessages> | undefined
   lineChart?: Partial<LineChartMessages> | undefined
+  promptComposer?: Partial<GhostPromptComposerMessages> | undefined
   queryBuilder?: Partial<GhostQueryBuilderMessages> | undefined
+  reasoning?: Partial<GhostReasoningMessages> | undefined
   scheduler?: Partial<SchedulerMessages> | undefined
   select?: Partial<GhostSelectMessages> | undefined
   slider?: Partial<GhostSliderMessages> | undefined
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
+  toolCall?: Partial<GhostToolCallMessages> | undefined
 }
 
 /**

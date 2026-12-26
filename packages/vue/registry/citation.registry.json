@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "citation",
+  "docs": {
+    "title": "GhostCitation",
+    "specStatus": "approved",
+    "link": "/components/citation",
+    "specLink": "/specs/citation",
+    "category": "utilities",
+    "sidebarLabel": "Citation"
+  },
+  "vueBarrel": [
+    "export { default as GhostCitation } from './GhostCitation.vue'",
+    "export type {\n  GhostCitationExposed,\n  GhostCitationMessages,\n  GhostCitationProps,\n  GhostCitationSlots,\n  GhostCitationSource,\n} from './ghost-citation'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostCitation,\n  type GhostCitationExposed,\n  type GhostCitationMessages,\n  type GhostCitationProps,\n  type GhostCitationSlots,\n  type GhostCitationSource,\n} from './ghost-citation'"
+  ],
+  "examples": [
+    {
+      "id": "citation/source-list",
+      "title": "Cited paragraph",
+      "description": "Numbered markers in running text with a preview on hover and focus, and the list of sources below.",
+      "layer": "themed"
+    },
+    {
+      "id": "citation/custom-preview",
+      "title": "Custom preview",
+      "description": "A preview slot with the publication date and a button that saves the source.",
+      "layer": "themed"
+    },
+    {
+      "id": "citation/chat-message",
+      "title": "In a chat message",
+      "description": "An assistant reply that cites two sources, with its source list in the message footer.",
+      "layer": "themed"
+    },
+    {
+      "id": "citation/headless",
+      "title": "Headless",
+      "description": "Unstyled markers named after their site, styled by consumer CSS.",
+      "layer": "headless"
+    }
+  ]
+}

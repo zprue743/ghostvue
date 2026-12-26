@@ -81,6 +81,10 @@
     "diff",
     "navigation-shell",
     "icon",
+    "reasoning",
+    "citation",
+    "tool-call",
+    "prompt-composer",
     "tag"
   ],
   "vueBarrel": [
@@ -427,6 +431,10 @@
     "ghost-diff.css",
     "ghost-navigation-shell.css",
     "ghost-icon.css",
+    "ghost-reasoning.css",
+    "ghost-citation.css",
+    "ghost-tool-call.css",
+    "ghost-prompt-composer.css",
     "ghost-tag.css"
   ],
   "themesOptInCssRecipes": [

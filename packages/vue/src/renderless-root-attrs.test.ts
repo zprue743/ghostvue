@@ -229,6 +229,15 @@ describe('renderless root attributes (GHOST124)', () => {
     ])
   })
 
+  it('does not report the scope ids Vue adds while server rendering', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const app = createSSRApp({
+      render: () => h(GhostDrawer, { 'data-v-7a7a37b1': '' }, slotContent),
+    })
+    await renderToString(app)
+    expect(ghost124Warnings(warn)).toEqual([])
+  })
+
   it('logs nothing in production', () => {
     vi.stubEnv('NODE_ENV', 'production')
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

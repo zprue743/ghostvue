@@ -73,6 +73,9 @@ strip and the panel stays. The panel is still a tab stop and draws the same
 focus ring as the tabs. Keep the default `variant="framed"` when the tabs sit
 on the page by themselves.
 
+For tabs around code, one per file, see
+[Switch between files](./code-block.md#files) on the code block page.
+
 ## Themed use
 
 <GhostExample id="tabs/themed" />

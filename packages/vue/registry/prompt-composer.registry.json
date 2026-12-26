@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "prompt-composer",
+  "docs": {
+    "title": "GhostPromptComposer",
+    "specStatus": "approved",
+    "link": "/components/prompt-composer",
+    "specLink": "/specs/prompt-composer",
+    "category": "utilities",
+    "sidebarLabel": "Prompt composer"
+  },
+  "vueBarrel": [
+    "export { default as GhostPromptComposer } from './GhostPromptComposer.vue'",
+    "export { default as GhostPromptComposerInput } from './GhostPromptComposerInput.vue'",
+    "export { default as GhostPromptComposerStop } from './GhostPromptComposerStop.vue'",
+    "export { default as GhostPromptComposerSubmit } from './GhostPromptComposerSubmit.vue'",
+    "export type {\n  GhostPromptComposerDraft,\n  GhostPromptComposerExposed,\n  GhostPromptComposerInputExposed,\n  GhostPromptComposerInputProps,\n  GhostPromptComposerMessages,\n  GhostPromptComposerProps,\n  GhostPromptComposerSlotProps,\n  GhostPromptComposerStopExposed,\n  GhostPromptComposerStopProps,\n  GhostPromptComposerSubmitExposed,\n  GhostPromptComposerSubmitProps,\n} from './ghost-prompt-composer'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostPromptComposer,\n  type GhostPromptComposerDraft,\n  type GhostPromptComposerExposed,\n  type GhostPromptComposerMessages,\n  type GhostPromptComposerProps,\n  type GhostPromptComposerSlotProps,\n} from './ghost-prompt-composer'",
+    "export {\n  GhostPromptComposerInput,\n  type GhostPromptComposerInputExposed,\n  type GhostPromptComposerInputProps,\n} from './ghost-prompt-composer-input'",
+    "export {\n  GhostPromptComposerStop,\n  type GhostPromptComposerStopExposed,\n  type GhostPromptComposerStopProps,\n} from './ghost-prompt-composer-stop'",
+    "export {\n  GhostPromptComposerSubmit,\n  type GhostPromptComposerSubmitExposed,\n  type GhostPromptComposerSubmitProps,\n} from './ghost-prompt-composer-submit'"
+  ],
+  "examples": [
+    {
+      "id": "prompt-composer/text-only",
+      "title": "Text and Stop",
+      "description": "Write the next question while a simulated reply runs, stop the reply, and send once it has ended.",
+      "layer": "themed"
+    },
+    {
+      "id": "prompt-composer/attachments",
+      "title": "Attachments",
+      "description": "Paste, drop or choose files. One simulated upload fails and offers Retry, and Send waits for every upload.",
+      "layer": "themed"
+    },
+    {
+      "id": "prompt-composer/model-picker",
+      "title": "Model picker and token count",
+      "description": "The app's own controls in the composer: a model menu, a token count that blocks a prompt that is too long, and Stop.",
+      "layer": "themed"
+    },
+    {
+      "id": "prompt-composer/failed-draft",
+      "title": "Restore a failed draft",
+      "description": "A request fails. The draft comes back if the field is still empty, and the log offers Retry if it is not.",
+      "layer": "themed"
+    },
+    {
+      "id": "prompt-composer/headless",
+      "title": "Headless",
+      "description": "An unstyled composer with attachments, styled by consumer CSS through classes and data attributes.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import { defineComponent, h, type Component, type VNode } from 'vue'
 
 import defaultThemeDoc from '../../../docs/themes/default.md?raw'
 import { GhostDataTable } from './ghost-data-table'
+import { GhostPromptComposer } from './ghost-prompt-composer'
 import {
   useThemedScopeWrapper,
   type ThemedScopeShape,
@@ -188,6 +189,7 @@ const mountContext: Record<
   GhostCheckbox: { props: { 'aria-label': 'Agree' } },
   GhostCodeBlock: { props: { code: 'pnpm add ghostvue' } },
   GhostDiff: { props: { before: 'a', after: 'b' } },
+  GhostToolCall: { props: { callId: 'call-1', name: 'read_file' } },
   GhostDataTablePreset: { props: { columns: [] }, wrap: insideDataTable },
   GhostDataTableTable: { props: { columns: [] }, wrap: insideDataTable },
   GhostInput: { props: { 'aria-label': 'Name' } },
@@ -196,6 +198,16 @@ const mountContext: Record<
   GhostProgress: { props: { value: 40, 'aria-label': 'Upload' } },
   GhostSlider: { props: { 'aria-label': 'Volume' } },
   GhostStepper: { props: { steps: [{ value: 'a', label: 'A' }] } },
+  GhostPromptComposerInput: {
+    props: { 'aria-label': 'Message' },
+    wrap: (child) => h(GhostPromptComposer, null, child),
+  },
+  GhostPromptComposerStop: {
+    wrap: (child) => h(GhostPromptComposer, { busy: true }, child),
+  },
+  GhostPromptComposerSubmit: {
+    wrap: (child) => h(GhostPromptComposer, null, child),
+  },
   GhostSwitch: { props: { 'aria-label': 'Wi-Fi' } },
   GhostTextarea: { props: { 'aria-label': 'Notes' } },
   GhostToolbar: { props: { 'aria-label': 'Format' } },
@@ -287,7 +299,7 @@ describe('Styling themed components from your app (docs/themes/default.md)', () 
   const rowLabels: Record<ThemedScopeShape, string> = {
     contents: '`display: contents` span',
     table: '`div` around a table',
-    'code-block': '`div` around a code block or diff',
+    'code-block': '`div` around a code block, diff or tool call',
   }
 
   // First two cells of each row in the wrapper table, keyed by the first.

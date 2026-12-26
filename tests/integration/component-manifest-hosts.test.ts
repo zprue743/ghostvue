@@ -31,10 +31,13 @@ interface BehaviorManifest {
 }
 
 const {
+  GhostCitation,
   GhostCombobox,
   GhostComboboxTrigger,
   GhostContextMenuGroup,
   GhostMenubarGroup,
+  GhostPromptComposer,
+  GhostPromptComposerStop,
   GhostSegmentedControl,
   GhostHoverCard,
   GhostHoverCardContent,
@@ -52,11 +55,18 @@ const render =
 
 /** Parts that no example renders, renders in every place, or only after a delay. */
 const partMounts: Record<string, Component> = {
+  'citation without a destination': render(() => [
+    h(GhostCitation, { index: 1, href: '' }),
+    h(themed.GhostCitation, { index: 1, href: '' }),
+  ]),
   'combobox trigger': render(() =>
     h(GhostCombobox, null, () => h(GhostComboboxTrigger)),
   ),
   'context menu group': render(() => h(GhostContextMenuGroup)),
   'menubar group': render(() => h(GhostMenubarGroup)),
+  'prompt composer stop button': render(() =>
+    h(GhostPromptComposer, { busy: true }, () => h(GhostPromptComposerStop)),
+  ),
   'segmented control indicator': render(() =>
     h(GhostSegmentedControl, { 'aria-label': 'View' }, () =>
       h(GhostSegmentedControlIndicator),

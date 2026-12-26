@@ -985,6 +985,32 @@ Related: [./components/data-grid.md#cell-controls](./components/data-grid.md#cel
 
 <!-- Reserved range GHOST170–GHOST179: Form and date components -->
 
+<!-- Reserved range GHOST180–GHOST189: AI chat components -->
+
+## GHOST180
+
+**Warning:** GhostCitation address is not linked
+
+GhostCitation {index} has an href that is not a web address, so it renders as text: {href} Pass an http: or https: address, a relative address, or a fragment such as #source-1.
+
+Related: [./components/citation.md#addresses](./components/citation.md#addresses)
+
+## GHOST181
+
+**Warning:** GhostToolCall value cannot be shown
+
+GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.
+
+Related: [./components/tool-call.md#input-and-result](./components/tool-call.md#input-and-result)
+
+## GHOST182
+
+**Warning:** GhostPromptComposerInput without an accessible name
+
+GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.
+
+Related: [./components/prompt-composer.md#name-the-input](./components/prompt-composer.md#name-the-input)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190
