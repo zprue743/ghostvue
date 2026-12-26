@@ -51,6 +51,10 @@ unresolvedQuestions: []
 > clear answer when the app changes or shortens an entry, and pasted lists with one tag per line. See
 > [Loading, answers and lists](#tags-input-amendment), which wins where it differs.
 
+> **Amendment (proposed for `0.9.0`, not approved):** a themed `size`, and a field
+> as tall as the inputs beside it. See
+> [Size and height](#tags-input-0-9-0-amendment).
+
 ## Purpose and user problems
 
 A Vue author needs a labelled field for editable strings such as project
@@ -542,3 +546,36 @@ A patch Changeset for `@ghostvue/vue`. No names or types change. Estimated size:
 2. Judge an add by what the list shows afterwards.
 3. Always split a paste at line breaks.
 4. Add no props.
+
+## Size and height (proposed) {#tags-input-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+> [Themed sizes and tones](../plans/themed-sizes-and-tones.md) explains which
+> controls get a size and which do not.
+
+**Fix.** A themed tags input is 48px tall with the default density, and a themed
+`GhostInput` beside it is 36px. With one row of tags, or none, the tags input takes
+the height of the input. This changes how every themed tags input looks.
+
+**Addition.** Themed `GhostTagsInput` in `@ghostvue/themes`:
+
+| Prop   | Type                   | Default | Contract                                                                                                    |
+| ------ | ---------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `size` | `'sm' \| 'md' \| 'lg'` | `'md'`  | Height of one row, font size and tag height follow `control.size.<size>`. Exported as `GhostTagsInputSize`. |
+
+- `data-size` for `sm` and `lg` only, no `size` attribute in the DOM, and nothing on
+  the headless component, as for the select's
+  [Control size amendment](/specs/select#control-size-amendment).
+- More rows make the field taller by one tag row each.
+- The remove button is at least 24 by 24px with a fine pointer. With a coarse pointer
+  it keeps its 44px, and a field with tags may then be taller than an input.
+- There is no `block`. The field already fills its container.
+
+The cost is about 0.15 kB, script and CSS, gzipped (estimate).
+
+| Must hold                                                                                                                                | Would break it                              | Evidence                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------- |
+| With a fine pointer, at each size and density, the field is as tall as a `GhostInput` of that size, empty and with one tag, within 0.5px | The field grows when the first tag is added | The size parity browser fixture that Select uses, with two rows added |
+| Remove buttons keep their minimum size and do not overlap                                                                                | An `sm` tag has a 16px target               | Browser test of the bounding boxes, fine and coarse pointer           |
+| Long tags wrap inside the field at 320px                                                                                                 | A fixed height cuts them off                | The existing overflow test, at each size                              |
