@@ -383,7 +383,9 @@ defineExpose<GhostHeatmapExposed>({
       </div>
       <div
         ref="scroller"
+        role="region"
         data-part="scroller"
+        :aria-label="label"
         style="overflow-x: auto"
         @keydown.capture="readDirection"
         @focusin="revealCell"

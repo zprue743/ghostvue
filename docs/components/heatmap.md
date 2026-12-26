@@ -160,7 +160,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostHeatmap` | `data-part="legend-sample"`         | aria-hidden, empty element for the shade of the level.                                                                                                                   |
 | `GhostHeatmap` | `data-part="readout-band"`          | Space above the grid that holds the readout, with showValues off. Reserve its height in CSS, and leave no gap to the scroller. A pointer inside it keeps the inspection. |
 | `GhostHeatmap` | `data-part="readout"`               | aria-hidden text of the inspected cell. Holds the readout slot.                                                                                                          |
-| `GhostHeatmap` | `data-part="scroller"`              | Region around the table that scrolls sideways. A focused cell is scrolled into view, clear of headers that stay in place.                                                |
+| `GhostHeatmap` | `data-part="scroller"`              | Region around the table that scrolls sideways, named by label. A focused cell is scrolled into view, clear of headers that stay in place.                                |
 | `GhostHeatmap` | `data-part="grid"`                  | The &lt;table role="grid"&gt;. Receives every pointer, click and key event.                                                                                              |
 | `GhostHeatmap` | `data-part="column-header"`         | Header of one point. The first one is the corner: a header with seriesLabel, and an empty cell without it.                                                               |
 | `GhostHeatmap` | `data-part="row"`                   | One series, as a &lt;tr&gt;.                                                                                                                                             |
@@ -199,7 +199,8 @@ values. Every cell has a name with its row, its column and its number, such as "
 | Escape               | Hide the line above the grid, with the numbers off      |
 
 When the page reads right to left, the columns start at the right, and Left and Right
-follow the screen. A wide table scrolls in its own region, and the page does not.
+follow the screen. A wide table scrolls in its own region, which has the heatmap's `label`
+as its name, and the page does not scroll.
 
 A shade is never the only place where a number is: it is in the cell or in the line above
 the grid, and always in the name.
