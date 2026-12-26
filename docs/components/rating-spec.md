@@ -183,7 +183,7 @@ Native radio behavior, with no custom arrow handling:
 
 | Key                        | Behavior                                                                                                                                                |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ArrowDown` / `ArrowUp`    | Next / previous step, focused and chosen, in every engine and direction. Wraps.                                                                         |
+| `ArrowDown` / `ArrowUp`    | Next / previous step, focused and chosen, in every engine and direction. Chromium and Firefox wrap at the ends, WebKit stops.                           |
 | `ArrowRight` / `ArrowLeft` | Next / previous step in LTR. Mirrored in RTL by Chromium and Firefox and not by WebKit, as recorded for [GhostRadioGroup](/specs/radio-group#keyboard). |
 | `Space`                    | Chooses the focused step. With `clearable`, clears the checked one.                                                                                     |
 | `Delete` / `Backspace`     | With `clearable`, clears. Otherwise not handled.                                                                                                        |

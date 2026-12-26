@@ -225,8 +225,8 @@
     "keyboard": {
       "Tab": "Enters the checked radio, else the first, then leaves the group. A read-only rating is not a stop.",
       "Shift+Tab": "Leaves the group backwards.",
-      "ArrowDown": "Chooses and focuses the next step. Wraps.",
-      "ArrowUp": "Chooses and focuses the previous step. Wraps.",
+      "ArrowDown": "Chooses and focuses the next step. Chromium and Firefox wrap after the last; WebKit stops.",
+      "ArrowUp": "Chooses and focuses the previous step. Wraps like ArrowDown.",
       "ArrowRight": "Next step in LTR. Chromium and Firefox mirror it in RTL; WebKit does not.",
       "ArrowLeft": "Previous step in LTR. Mirrored like ArrowRight.",
       "Space": "Chooses the focused step. With clearable, clears the chosen one.",

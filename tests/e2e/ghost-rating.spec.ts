@@ -103,7 +103,10 @@ test.describe('GhostRating @component:GhostRating', () => {
   test('arrow keys, the spoken score and the submitted score agree @cross-browser', async ({
     page,
     playgroundUrl,
+    browserName,
   }) => {
+    // The arrows of native radios stop at the ends in WebKit.
+    const wraps = browserName !== 'webkit'
     const group = await openFeedback(page, playgroundUrl)
     expect(await submitted(page)).toBe('')
     await step(group, 1).focus()
@@ -114,8 +117,8 @@ test.describe('GhostRating @component:GhostRating', () => {
       ['ArrowDown', 3],
       ['ArrowLeft', 2],
       ['ArrowUp', 1],
-      ['ArrowUp', 5],
-      ['ArrowDown', 1],
+      ['ArrowUp', wraps ? 5 : 1],
+      ['ArrowDown', wraps ? 1 : 2],
     ] as const) {
       await page.keyboard.press(key)
       await expectScore(page, group, value)
