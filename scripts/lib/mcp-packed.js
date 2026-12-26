@@ -19,8 +19,8 @@ const execFileAsync = promisify(execFile)
 
 /**
  * Installed-size budget for production `node_modules`, excluding the bundled
- * GhostVue data in `dist/assets/` (GHO-17 plan §7, approved by Zac Nov 22,
- * 2026). The 2026-11-22 measurement was ~16.6 MiB.
+ * GhostVue data in `dist/assets/` (GHO-17 plan §7, approved by the maintainer
+ * Nov 22, 2026). The 2026-11-22 measurement was ~16.6 MiB.
  */
 export const MCP_INSTALL_SIZE_BUDGET_BYTES = 18 * 1024 * 1024
 
