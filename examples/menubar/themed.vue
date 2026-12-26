@@ -72,11 +72,9 @@ function setLayout(value: string): void {
             </GhostMenubarTrigger>
             <GhostMenubarContent aria-label="File" :offset="6">
               <GhostMenubarItem @select="newDraft">
-                <span class="menubar__indicator" aria-hidden="true" />
                 New draft
               </GhostMenubarItem>
               <GhostMenubarItem @select="duplicateDocument">
-                <span class="menubar__indicator" aria-hidden="true" />
                 Duplicate
               </GhostMenubarItem>
               <GhostMenubarSeparator decorative />
@@ -104,7 +102,6 @@ function setLayout(value: string): void {
                 </GhostSubmenuContent>
               </GhostSubmenu>
               <GhostMenubarItem disabled>
-                <span class="menubar__indicator" aria-hidden="true" />
                 Publish (read-only)
               </GhostMenubarItem>
             </GhostMenubarContent>
@@ -116,16 +113,13 @@ function setLayout(value: string): void {
             </GhostMenubarTrigger>
             <GhostMenubarContent aria-label="Edit" :offset="6">
               <GhostMenubarItem @select="runAction('Undid last change')">
-                <span class="menubar__indicator" aria-hidden="true" />
                 Undo
               </GhostMenubarItem>
               <GhostMenubarItem @select="runAction('Redid change')">
-                <span class="menubar__indicator" aria-hidden="true" />
                 Redo
               </GhostMenubarItem>
               <GhostMenubarSeparator decorative />
               <GhostMenubarItem @select="runAction('Opened find & replace')">
-                <span class="menubar__indicator" aria-hidden="true" />
                 Find &amp; replace
               </GhostMenubarItem>
             </GhostMenubarContent>
@@ -138,15 +132,9 @@ function setLayout(value: string): void {
             <GhostMenubarContent aria-label="View" :offset="6">
               <GhostMenubarLabel>Editor</GhostMenubarLabel>
               <GhostMenubarCheckboxItem v-model:checked="wordWrap">
-                <span class="menubar__indicator" aria-hidden="true">
-                  {{ wordWrap ? '✓' : '' }}
-                </span>
                 Word wrap
               </GhostMenubarCheckboxItem>
               <GhostMenubarCheckboxItem v-model:checked="lineNumbers">
-                <span class="menubar__indicator" aria-hidden="true">
-                  {{ lineNumbers ? '✓' : '' }}
-                </span>
                 Line numbers
               </GhostMenubarCheckboxItem>
               <GhostMenubarSeparator decorative />
@@ -156,15 +144,9 @@ function setLayout(value: string): void {
                 @update:model-value="setLayout"
               >
                 <GhostMenubarRadioItem value="comfortable">
-                  <span class="menubar__indicator" aria-hidden="true">
-                    {{ layout === 'comfortable' ? '●' : '' }}
-                  </span>
                   Comfortable
                 </GhostMenubarRadioItem>
                 <GhostMenubarRadioItem value="compact">
-                  <span class="menubar__indicator" aria-hidden="true">
-                    {{ layout === 'compact' ? '●' : '' }}
-                  </span>
                   Compact
                 </GhostMenubarRadioItem>
               </GhostMenubarRadioGroup>
@@ -221,11 +203,5 @@ function setLayout(value: string): void {
 .editor-shell__status {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-xs);
-}
-
-.menubar__indicator {
-  display: inline-block;
-  inline-size: 1em;
-  text-align: center;
 }
 </style>

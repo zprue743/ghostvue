@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { computed, onUnmounted, provide, shallowRef, watchEffect } from 'vue'
+import {
+  computed,
+  onUnmounted,
+  provide,
+  shallowRef,
+  watch,
+  watchEffect,
+} from 'vue'
 
 import { ghostHoverCardContextKey } from './ghost-hover-card'
 import { useGhostHoverCard } from './use-ghost-hover-card'
@@ -33,6 +40,8 @@ const props = withDefaults(
     closeDelay?: number
     /** When `true`, `Escape` dismisses the open card via `useDismissableLayer`. */
     closeOnEscape?: boolean
+    /** Keeps pointer and focus from opening the card, and closes an open one. The triggers keep working. */
+    disabled?: boolean
   }>(),
   {
     open: undefined,
@@ -40,6 +49,7 @@ const props = withDefaults(
     openDelay: 700,
     closeDelay: 300,
     closeOnEscape: true,
+    disabled: false,
   },
 )
 
@@ -65,7 +75,7 @@ const {
   contentId: defaultContentId,
 } = useGhostHoverCard({
   open: () => props.open,
-  defaultOpen: () => props.defaultOpen,
+  defaultOpen: () => props.defaultOpen && !props.disabled,
   onOpenChange: (next) => {
     emit('update:open', next)
   },
@@ -83,6 +93,7 @@ const shared = useSharedHoverTriggers({
   close,
   openDelay: () => props.openDelay,
   closeDelay: () => props.closeDelay,
+  isDisabled: () => props.disabled,
   contentElement: () => contentElement.value,
 })
 const { activeValue, anchor } = shared
@@ -121,7 +132,7 @@ function shouldRemainOpen(): boolean {
 
 function scheduleOpen(): void {
   clearCloseTimer()
-  if (isOpen.value) {
+  if (isOpen.value || props.disabled) {
     return
   }
   clearOpenTimer()
@@ -257,6 +268,14 @@ watchEffect(() => {
     contentFocus.value = false
   }
 })
+
+// Runs before the parts update, so focus inside the card can still leave it.
+watch(
+  () => props.disabled,
+  (isDisabled) => {
+    if (isDisabled) hideImmediate()
+  },
+)
 
 onUnmounted(() => {
   clearOpenTimer()

@@ -10,6 +10,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { jsonBytes } from './compact.js'
 import { type GhostvueStamp } from './contract.js'
 import { type ToolErrorEnvelope } from './errors.js'
 import { createGetExamplesTool } from './get-examples.js'
@@ -464,6 +465,25 @@ describe('get_examples', () => {
       message: 'No example with id button/missing.',
       data: { tool: 'get_examples', ghostvueVersion: '0.1.0' },
     })
+  })
+
+  it.each([
+    [{ id: 'buton/basic' }, ['button/basic']],
+    [{ id: 'button/icon' }, ['button/icon-only']],
+    [{ id: 'button/icon', layer: 'themed' }, undefined],
+    [{ id: 'nothing/like-it' }, undefined],
+  ])('suggests the ids close to %j', async (args, suggestions) => {
+    const { data } = envelopeOf(await callTool(args))
+
+    expect(data).toHaveProperty('tool', 'get_examples')
+    expect(data.suggestions).toEqual(suggestions)
+  })
+
+  it('keeps the error for a very long id short', async () => {
+    const result = await callTool({ id: 'x'.repeat(5000) })
+
+    expect(envelopeOf(result).code).toBe('NOT_FOUND')
+    expect(jsonBytes(envelopeOf(result))).toBeLessThanOrEqual(1024)
   })
 
   it('never resolves an id outside the catalog, such as a relative path', async () => {

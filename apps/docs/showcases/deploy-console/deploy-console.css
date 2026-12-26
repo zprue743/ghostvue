@@ -62,12 +62,6 @@
   gap: var(--ghost-space-gap-xs);
 }
 
-.deploy-menu__indicator {
-  display: inline-block;
-  inline-size: 1em;
-  text-align: center;
-}
-
 .deploy-menu__label {
   flex: 1;
 }
