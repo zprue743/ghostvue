@@ -453,7 +453,12 @@ Two attributes on the app's own elements, as direct children of a themed
 ```vue
 <GhostDialogContent>
   <GhostDialogTitle>Edit profile</GhostDialogTitle>
-  <form id="profile" data-part="body" @submit.prevent="save">
+  <form
+    id="profile"
+    data-part="body"
+    aria-label="Profile details"
+    @submit.prevent="save"
+  >
     <!-- fields -->
   </form>
   <div data-part="footer">
@@ -488,16 +493,19 @@ Two attributes on the app's own elements, as direct children of a themed
 
 #### Accessibility {#scrolling-body-accessibility}
 
-Roles, names and keys do not change. A focused control
+The theme changes no roles, names or keys. A focused control
 [scrolls into view](#focus-scrolls-into-view) inside the body and the footer never
 covers it (WCAG 2.2
 [2.4.11 Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html)).
 
+The app gives every body a role and an accessible name, because it scrolls on its
+own. A `form` with a name has the role `form`, and needs no other. Any other
+element gets `role="region"`.
+
 A body that holds only text, such as terms to read, has nothing to focus, so the
-keyboard could not scroll it. The app gives that body `tabindex="0"`,
-`role="region"` and an accessible name. The body is then a `Tab` stop, and it gets
-the initial focus when it is the first one; `initialFocus` can name another
-element. The guide shows this next to the form.
+keyboard could not scroll it. The app also gives that body `tabindex="0"`. The body
+is then a `Tab` stop, and it gets the initial focus when it is the first one;
+`initialFocus` can name another element. The guide shows this next to the form.
 Axe reports a body without it (`scrollable-region-focusable`).
 
 #### Acceptance cases {#scrolling-body-acceptance-cases}
@@ -511,6 +519,7 @@ Browser cases, in a dialog, a side drawer and a bottom drawer.
 | `Tab` on the last control shows the first one, `Shift+Tab` the reverse, and a far `initialFocus` target is visible on open; the page does not scroll | The first field has focus 900px above the visible part              | Browser test in all three engines, with and without a body, in a long page |
 | At 320 x 490 with a description of 600 characters the body can still be used                                                                         | The body is 2px high                                                | Browser test at that size                                                  |
 | At 320 x 256 every control can be scrolled into view                                                                                                 | The title and footer fill the window and the body has no height     | Browser test at that size                                                  |
+| Every body in the guide, examples and showcases has a role and a name                                                                                | A screen reader user lands in an unnamed scrolling area             | Browser test on the examples: `form` or `region` by name                   |
 | A text-only body with the documented attributes scrolls with the arrow keys                                                                          | The guide's example has no stop, so only a pointer reaches the text | Browser test on the example, and axe                                       |
 | `Enter` in a field and the footer button each submit once                                                                                            | The button is outside the form without `form`, and does nothing     | Browser test on the example                                                |
 | Surfaces without the attributes, headless surfaces and `GhostAlertDialog` look the same                                                              | The rule matches any `[data-part='body']` and changes alert dialogs | Existing visual baselines, plus one headless dialog inside a theme host    |
