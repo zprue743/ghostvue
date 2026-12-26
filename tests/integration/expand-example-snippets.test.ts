@@ -7,11 +7,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { compileTemplate, parse } from 'vue/compiler-sfc'
 
 import {
+  bindExampleMeta,
   bindExampleSourceHtml,
   expandExampleSnippets,
   keepExampleSourceMarkup,
   toExampleSourceBinding,
 } from '../../apps/docs/.vitepress/expand-example-snippets'
+import { ghostExampleById } from '../../examples/registry'
 
 function count(haystack: string, needle: string): number {
   return haystack.split(needle).length - 1
@@ -105,6 +107,7 @@ describe('bindExampleSourceHtml', () => {
           },
         )
         bindExampleSourceHtml(instance)
+        bindExampleMeta(instance)
       },
     })
     render = ({ keepMarkup = false } = {}) => {
@@ -142,13 +145,27 @@ describe('bindExampleSourceHtml', () => {
   it('binds the host source as one v-html string with the same wrapper', () => {
     const html = render()
     const host =
-      /<GhostExample id="button\/themed">([\s\S]*?)<\/GhostExample>/.exec(
+      /<GhostExample id="button\/themed"[^>]*>([\s\S]*?)<\/GhostExample>/.exec(
         html,
       )?.[1]
 
     expect(host?.trim()).toMatch(
       /^<div class="language-vue vp-adaptive-theme" v-html="[^"]+"><\/div>$/,
     )
+  })
+
+  it('writes the catalog entry of the example on its host', () => {
+    const { title, description, layer } =
+      ghostExampleById('button/themed') ?? {}
+    const bound = /<GhostExample id="button\/themed" :meta="([^"]+)">/.exec(
+      render(),
+    )?.[1]
+
+    expect(JSON.parse(bound?.replaceAll('&quot;', '"') ?? '')).toEqual({
+      title,
+      description,
+      layer,
+    })
   })
 
   it('compiles the slot to one element instead of a vnode per token', () => {
@@ -168,7 +185,7 @@ describe('bindExampleSourceHtml', () => {
   it('shows the same code text as the markup render, which search keeps', () => {
     const markup = render({ keepMarkup: true })
     const markupHost =
-      /<GhostExample id="button\/themed">([\s\S]*?)<\/GhostExample>/.exec(
+      /<GhostExample id="button\/themed"[^>]*>([\s\S]*?)<\/GhostExample>/.exec(
         markup,
       )?.[1]
     const bound = /v-html="([^"]+)"/.exec(render())?.[1] ?? ''

@@ -21,11 +21,12 @@ const DIST = 'apps/docs/.vitepress/dist'
 /*
  * Startup JavaScript budgets in bytes, decoded (what the browser parses) and
  * gzipped (about what it transfers). Measured 2026-12-26 on the home page, the
- * larger of the two: 648,170 decoded and 215,905 gzipped, plus about 10%. A new
+ * larger of the two: 599,641 decoded and 202,814 gzipped, plus about 10%. A new
  * component does not count unless the page uses it, so before raising a budget
- * check what the docs theme started to import.
+ * check what the docs theme started to import. A new example counts with the
+ * few bytes of its loader; its title and description are on its own page.
  */
-const STARTUP_BUDGET = { decoded: 715_000, gzip: 238_000 }
+const STARTUP_BUDGET = { decoded: 660_000, gzip: 224_000 }
 
 /** Opens every example SFC, and never survives compilation or highlighting. */
 const RAW_SFC_MARKER = '<script setup'
