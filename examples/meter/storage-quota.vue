@@ -1,8 +1,21 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 
-import { GhostButton, GhostCard, GhostMeter } from '@ghostvue/themes'
+import {
+  GhostButton,
+  GhostCard,
+  GhostMeter,
+  type GhostMeterSize,
+} from '@ghostvue/themes'
 import { useGhostMeter } from '@ghostvue/vue'
+
+/*
+ * Optional so the sample runs as-is; the docs props playground passes it to
+ * size the bar. The default is what this sample renders.
+ */
+const { size = 'lg' } = defineProps<{
+  size?: GhostMeterSize
+}>()
 
 const used = shallowRef(38)
 
@@ -38,7 +51,7 @@ const amount = computed(() => `${String(used.value)} of 50 GB used`)
       :value="used"
       :value-text="`${amount}, ${status}`"
       aria-labelledby="meter-storage-quota"
-      size="lg"
+      :size
     />
     <div class="quota__actions">
       <GhostButton size="sm" variant="outline" @click="used += 5">

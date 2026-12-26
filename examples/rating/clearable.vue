@@ -1,7 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import { GhostRating } from '@ghostvue/themes'
+import { GhostRating, type GhostRatingSize } from '@ghostvue/themes'
+
+/*
+ * Optional so the sample runs as-is; the docs props playground passes them
+ * to try other states. The defaults are what this sample renders.
+ */
+const {
+  size = 'sm',
+  disabled,
+  readonly,
+} = defineProps<{
+  size?: GhostRatingSize
+  disabled?: boolean
+  readonly?: boolean
+}>()
 
 const minimum = ref<number | null>(3)
 const hotels = [
@@ -21,7 +35,9 @@ const matches = computed(() =>
     <GhostRating
       v-model="minimum"
       clearable
-      size="sm"
+      :size
+      :disabled
+      :readonly
       aria-labelledby="minimum-stars"
       aria-describedby="minimum-stars-hint"
     />

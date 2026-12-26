@@ -1,10 +1,33 @@
 import type { AllowedComponentProps, VNodeProps } from 'vue'
 
-import type { GhostButton, GhostInput } from '@ghostvue/themes'
+import type {
+  GhostButton,
+  GhostDataTable,
+  GhostInput,
+  GhostMeter,
+  GhostNumberInput,
+  GhostPagination,
+  GhostRadioGroup,
+  GhostRating,
+  GhostSpinner,
+  GhostSwitch,
+  GhostTabsList,
+  GhostTextarea,
+} from '@ghostvue/themes'
 
 import type ButtonActionBarExample from '../../../../examples/button/action-bar.vue'
 import type ButtonThemedExample from '../../../../examples/button/themed.vue'
 import type InputSearchExample from '../../../../examples/input/search.vue'
+import type DataTableThemedInvoicesExample from '../../../../examples/data-table/themed-invoices.vue'
+import type MeterStorageQuotaExample from '../../../../examples/meter/storage-quota.vue'
+import type NumberInputThemedExample from '../../../../examples/number-input/themed.vue'
+import type PaginationThemedExample from '../../../../examples/pagination/themed.vue'
+import type RadioGroupThemedExample from '../../../../examples/radio-group/themed.vue'
+import type RatingClearableExample from '../../../../examples/rating/clearable.vue'
+import type SpinnerTableRefreshExample from '../../../../examples/spinner/table-refresh.vue'
+import type SwitchFormExample from '../../../../examples/switch/form.vue'
+import type TabsThemedExample from '../../../../examples/tabs/themed.vue'
+import type TextareaThemedExample from '../../../../examples/textarea/themed.vue'
 
 /**
  * Typed props playgrounds for docs examples.
@@ -182,10 +205,213 @@ const inputSearch = {
   DemoPlaygroundProps<typeof InputSearchExample, typeof GhostInput>
 >
 
+const dataTableThemed = {
+  component: 'GhostDataTable',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Density',
+      options: ['sm', 'md'],
+      default: 'sm',
+    },
+    {
+      kind: 'choice',
+      prop: 'variant',
+      label: 'Variant',
+      options: ['plain', 'card'],
+      default: 'card',
+    },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<
+    typeof DataTableThemedInvoicesExample,
+    typeof GhostDataTable
+  >
+>
+
+const meterStorageQuota = {
+  component: 'GhostMeter',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'lg',
+    },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof MeterStorageQuotaExample, typeof GhostMeter>
+>
+
+const numberInputThemed = {
+  component: 'GhostNumberInput',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'lg',
+    },
+    { kind: 'switch', prop: 'disabled', label: 'Disabled', default: false },
+    { kind: 'switch', prop: 'invalid', label: 'Invalid', default: false },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof NumberInputThemedExample, typeof GhostNumberInput>
+>
+
+const paginationThemed = {
+  component: 'GhostPagination',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'sm',
+    },
+    { kind: 'switch', prop: 'disabled', label: 'Disabled', default: false },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof PaginationThemedExample, typeof GhostPagination>
+>
+
+const radioGroupThemed = {
+  component: 'GhostRadioGroup',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'orientation',
+      label: 'Orientation',
+      options: ['horizontal', 'vertical'],
+      default: 'horizontal',
+    },
+    { kind: 'switch', prop: 'disabled', label: 'Disabled', default: false },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof RadioGroupThemedExample, typeof GhostRadioGroup>
+>
+
+const ratingClearable = {
+  component: 'GhostRating',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'sm',
+    },
+    { kind: 'switch', prop: 'disabled', label: 'Disabled', default: false },
+    { kind: 'switch', prop: 'readonly', label: 'Read-only', default: false },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof RatingClearableExample, typeof GhostRating>
+>
+
+const spinnerTableRefresh = {
+  component: 'GhostSpinner',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'md',
+    },
+    {
+      kind: 'choice',
+      prop: 'tone',
+      label: 'Tone',
+      options: ['accent', 'neutral', 'danger'],
+      default: 'accent',
+    },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof SpinnerTableRefreshExample, typeof GhostSpinner>
+>
+
+const switchForm = {
+  component: 'GhostSwitch',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'md',
+    },
+    {
+      kind: 'choice',
+      prop: 'tone',
+      label: 'Tone',
+      options: ['accent', 'neutral', 'danger'],
+      default: 'accent',
+    },
+    { kind: 'switch', prop: 'disabled', label: 'Disabled', default: false },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof SwitchFormExample, typeof GhostSwitch>
+>
+
+const tabsThemed = {
+  component: 'GhostTabsList',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'md',
+    },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof TabsThemedExample, typeof GhostTabsList>
+>
+
+const textareaThemed = {
+  component: 'GhostTextarea',
+  controls: [
+    {
+      kind: 'choice',
+      prop: 'size',
+      label: 'Size',
+      options: ['sm', 'md', 'lg'],
+      default: 'lg',
+    },
+    { kind: 'switch', prop: 'disabled', label: 'Disabled', default: false },
+    { kind: 'switch', prop: 'invalid', label: 'Invalid', default: false },
+  ],
+} satisfies DemoPlayground<
+  // eslint-disable-next-line @typescript-eslint/no-generated-empty-object-type -- ESLint types `.vue` imports through the env.d.ts shim; vue-tsc checks the real props.
+  DemoPlaygroundProps<typeof TextareaThemedExample, typeof GhostTextarea>
+>
+
 const demoPlaygrounds: Readonly<Record<string, DemoPlaygroundSpec>> = {
   'button/action-bar': buttonActionBar,
   'button/themed': buttonThemed,
+  'data-table/themed-invoices': dataTableThemed,
   'input/search': inputSearch,
+  'meter/storage-quota': meterStorageQuota,
+  'number-input/themed': numberInputThemed,
+  'pagination/themed': paginationThemed,
+  'radio-group/themed': radioGroupThemed,
+  'rating/clearable': ratingClearable,
+  'spinner/table-refresh': spinnerTableRefresh,
+  'switch/form': switchForm,
+  'tabs/themed': tabsThemed,
+  'textarea/themed': textareaThemed,
 }
 
 /** The playground registered for an example id, if it opted in. */
