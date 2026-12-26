@@ -110,12 +110,7 @@ const status = computed(() => {
     <template #header>
       <label class="settings-pages__field">
         <span>Find a setting</span>
-        <GhostInput
-          v-model="query"
-          type="search"
-          placeholder="Passkeys"
-          block
-        />
+        <GhostInput v-model="query" type="search" block />
       </label>
     </template>
 

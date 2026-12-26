@@ -194,10 +194,12 @@ function load(value: string) {
   padding: 0;
 }
 
+/* The negative margin keeps the larger target from making the row taller. */
 .role-permissions__chevron {
   flex: none;
   inline-size: 1.5rem;
   justify-content: center;
+  margin-block: calc(var(--ghost-space-inset-xs) * -1);
   min-block-size: 1.5rem;
   padding: 0;
 }
