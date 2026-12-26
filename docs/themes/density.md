@@ -116,6 +116,8 @@ size with density through `control.size.*.font` (medium weight `500` on
 
 Set the knob on any subtree. Radius `calc()` is redeclared on descendants so
 a nested `--ghost-roundness` re-evaluates, matching `--ghost-motion-intensity`.
+To change one radius instead of all of them, set its token on a wrapper; see
+[overrides](./default.md#customize-tokens) for how far it reaches.
 
 ## Live demo
 

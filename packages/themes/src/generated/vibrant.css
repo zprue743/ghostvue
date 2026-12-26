@@ -140,6 +140,10 @@
     --ghost-radius-pill: calc(999px * var(--ghost-roundness, 1));
     --ghost-radius-sm: calc(0.25rem * var(--ghost-roundness, 1));
     --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
+    --_ghost-duration-scale: var(--ghost-motion-intensity, 1);
+    --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-intensity-baseline, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
+    --_ghost-radius-scale: var(--ghost-roundness, 1);
+    --_ghost-radius-own: calc(0.375rem * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0.25rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1));
   }
 
   @scope (:where([data-ghost-theme='vibrant'])) to (.ghost-theme, [data-ghost-theme]) {
@@ -167,6 +171,10 @@
       --ghost-radius-pill: calc(999px * var(--ghost-roundness, 1));
       --ghost-radius-sm: calc(0.25rem * var(--ghost-roundness, 1));
       --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
+      --_ghost-duration-scale: var(--ghost-motion-intensity, 1);
+      --_ghost-duration-own: calc(120ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-intensity-baseline, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(700ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1)) calc(0ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(400ms * var(--ghost-motion-intensity, 1)) calc(250ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(120ms * var(--ghost-motion-intensity, 1)) calc(1204ms * var(--ghost-motion-intensity, 1)) calc(583ms * var(--ghost-motion-intensity, 1)) calc(504ms * var(--ghost-motion-intensity, 1)) calc(40ms * var(--ghost-motion-intensity, 1));
+      --_ghost-radius-scale: var(--ghost-roundness, 1);
+      --_ghost-radius-own: calc(0.375rem * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0.25rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1));
     }
   }
 
@@ -508,6 +516,7 @@
     --ghost-radius-md: calc(0.25rem * var(--ghost-roundness, 1));
     --ghost-radius-sm: calc(0px * var(--ghost-roundness, 1));
     --ghost-radius-xl: calc(0.5rem * var(--ghost-roundness, 1));
+    --_ghost-radius-own: calc(0.25rem * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0.25rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1));
   }
 
   @scope (:where([data-ghost-theme='vibrant'])) to (.ghost-theme, [data-ghost-theme]) {
@@ -517,6 +526,7 @@
       --ghost-radius-md: calc(0.25rem * var(--ghost-roundness, 1));
       --ghost-radius-sm: calc(0px * var(--ghost-roundness, 1));
       --ghost-radius-xl: calc(0.5rem * var(--ghost-roundness, 1));
+      --_ghost-radius-own: calc(0.25rem * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0.25rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1));
     }
   }
 
@@ -582,6 +592,7 @@
     --ghost-radius-md: calc(0.375rem * var(--ghost-roundness, 1));
     --ghost-radius-sm: calc(0.25rem * var(--ghost-roundness, 1));
     --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
+    --_ghost-radius-own: calc(0.375rem * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0.25rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1));
   }
 
   @scope (:where([data-ghost-theme='vibrant'])) to (.ghost-theme, [data-ghost-theme]) {
@@ -591,6 +602,7 @@
       --ghost-radius-md: calc(0.375rem * var(--ghost-roundness, 1));
       --ghost-radius-sm: calc(0.25rem * var(--ghost-roundness, 1));
       --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
+      --_ghost-radius-own: calc(0.375rem * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0.25rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1));
     }
   }
 
@@ -656,6 +668,7 @@
     --ghost-radius-md: calc(0.5rem * var(--ghost-roundness, 1));
     --ghost-radius-sm: calc(0.375rem * var(--ghost-roundness, 1));
     --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
+    --_ghost-radius-own: calc(0.5rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1));
   }
 
   @scope (:where([data-ghost-theme='vibrant'])) to (.ghost-theme, [data-ghost-theme]) {
@@ -665,6 +678,7 @@
       --ghost-radius-md: calc(0.5rem * var(--ghost-roundness, 1));
       --ghost-radius-sm: calc(0.375rem * var(--ghost-roundness, 1));
       --ghost-radius-xl: calc(0.75rem * var(--ghost-roundness, 1));
+      --_ghost-radius-own: calc(0.5rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1)) calc(0.5rem * var(--ghost-roundness, 1)) calc(0px * var(--ghost-roundness, 1)) calc(999px * var(--ghost-roundness, 1)) calc(0.375rem * var(--ghost-roundness, 1)) calc(0.75rem * var(--ghost-roundness, 1));
     }
   }
 
@@ -714,6 +728,47 @@
         --ghost-control-size-lg-min: 2.75rem;
         --ghost-control-size-md-min: 2.75rem;
         --ghost-control-size-sm-min: 2.75rem;
+      }
+    }
+  }
+
+  @container style(--_ghost-radius-scale: var(--ghost-roundness, 1)) and (not style(--_ghost-radius-own: var(--ghost-action-radius) var(--ghost-radius-lg) var(--ghost-radius-md) var(--ghost-radius-none) var(--ghost-radius-pill) var(--ghost-radius-sm) var(--ghost-radius-xl))) {
+    @scope (:where([data-ghost-theme='vibrant'])) to (.ghost-theme, [data-ghost-theme]) {
+      :where(:not([data-ghost-density])) {
+        --ghost-action-radius: inherit;
+        --ghost-radius-lg: inherit;
+        --ghost-radius-md: inherit;
+        --ghost-radius-none: inherit;
+        --ghost-radius-pill: inherit;
+        --ghost-radius-sm: inherit;
+        --ghost-radius-xl: inherit;
+        --_ghost-radius-scale: inherit;
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @container style(--_ghost-duration-scale: var(--ghost-motion-intensity, 1)) and (not style(--_ghost-duration-own: var(--ghost-action-duration) var(--ghost-action-spinner-duration) var(--ghost-focus-ring-duration) var(--ghost-interactive-leave-spring-duration) var(--ghost-motion-duration-expressive) var(--ghost-motion-duration-fast) var(--ghost-motion-duration-instant) var(--ghost-motion-duration-moderate) var(--ghost-motion-duration-slow) var(--ghost-motion-enter-duration) var(--ghost-motion-exit-duration) var(--ghost-motion-fade-duration) var(--ghost-motion-spring-bouncy-duration) var(--ghost-motion-spring-gentle-duration) var(--ghost-motion-spring-snappy-duration) var(--ghost-motion-stagger))) {
+      @scope (:where([data-ghost-theme='vibrant'])) to (.ghost-theme, [data-ghost-theme]) {
+        :where(*) {
+          --ghost-action-duration: inherit;
+          --ghost-action-spinner-duration: inherit;
+          --ghost-focus-ring-duration: inherit;
+          --ghost-interactive-leave-spring-duration: inherit;
+          --ghost-motion-duration-expressive: inherit;
+          --ghost-motion-duration-fast: inherit;
+          --ghost-motion-duration-instant: inherit;
+          --ghost-motion-duration-moderate: inherit;
+          --ghost-motion-duration-slow: inherit;
+          --ghost-motion-enter-duration: inherit;
+          --ghost-motion-exit-duration: inherit;
+          --ghost-motion-fade-duration: inherit;
+          --ghost-motion-spring-bouncy-duration: inherit;
+          --ghost-motion-spring-gentle-duration: inherit;
+          --ghost-motion-spring-snappy-duration: inherit;
+          --ghost-motion-stagger: inherit;
+          --_ghost-duration-scale: inherit;
+        }
       }
     }
   }

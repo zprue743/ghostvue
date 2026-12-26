@@ -87,6 +87,57 @@ test.describe('ambient interactivity', { tag }, () => {
     }
   })
 
+  test('the glow fades out where the pointer left, without coming back', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+
+    try {
+      await page.goto(playground.url)
+      const spotlight = page.getByTestId('ambient-spotlight')
+      await expect(spotlight).toHaveAttribute('data-state', 'idle')
+      await spotlight.scrollIntoViewIfNeeded()
+      const box = await spotlight.boundingBox()
+      if (!box) throw new Error('spotlight has no box')
+      await page.mouse.move(box.x + 48, box.y + 36)
+      await expect(spotlight).toHaveAttribute('data-state', 'tracking')
+
+      // Read the fade at fixed times instead of racing it.
+      const fade = await spotlight.evaluate(async (element) => {
+        const glow = element.querySelector('[data-part="glow"]')
+        if (!glow) throw new Error('missing glow')
+        const read = () => ({
+          opacity: Number(getComputedStyle(glow).opacity),
+          translate: getComputedStyle(glow, '::before').translate,
+        })
+        const before = read()
+        element.dispatchEvent(new PointerEvent('pointerleave'))
+        await new Promise(requestAnimationFrame)
+        const [transition] = glow.getAnimations()
+        if (!transition) throw new Error('the glow does not fade')
+        transition.pause()
+        const duration = Number(
+          transition.effect?.getComputedTiming().duration ?? 0,
+        )
+        const steps = [...Array(21).keys()].map((step) => {
+          transition.currentTime = (duration * step) / 21
+          return read()
+        })
+        return { before, steps }
+      })
+
+      expect(fade.before.opacity).toBeGreaterThan(0)
+      const opacities = fade.steps.map(({ opacity }) => opacity)
+      expect(opacities).toEqual([...opacities].sort((a, b) => b - a))
+      expect(opacities.at(-1)).toBeLessThan(fade.before.opacity / 4)
+      for (const { translate } of fade.steps) {
+        expect(translate).toBe(fade.before.translate)
+      }
+    } finally {
+      await playground.close()
+    }
+  })
+
   test('opted-in GhostButton tracks on data-interactive-state', async ({
     page,
   }) => {

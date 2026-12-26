@@ -788,6 +788,88 @@ function renderForcedColors(tokens) {
 }
 
 /*
+ * Radius and duration tokens are declared on every element below a host so a
+ * nested --ghost-roundness or --ghost-motion-intensity rescales them (see
+ * renderHostAndDescendantsBlock). On its own that would also discard a value
+ * an app sets on a wrapper, such as `--ghost-radius-md: 12px`, because each
+ * element inside declares the token again.
+ *
+ * Every element therefore also records the values the theme computes there
+ * (`own`, one list per group). The tokens differ from that list exactly when
+ * something outside this layer set one of them, or passed such a value down.
+ * A style query compares the two on the parent and switches the group to
+ * `inherit`, so the override travels like any other token until something
+ * nearer sets a value.
+ *
+ * `scale` records the knob the inherited values were computed with. When a
+ * nested element changes the knob, the elements below it see a different one,
+ * stop inheriting, and compute their own values again. An element with
+ * `data-ghost-density` starts from that density's radii for the same reason.
+ * A query cannot see the element it styles, so a knob set directly on an
+ * element that inherits an override takes effect below that element only.
+ *
+ * One query per group rather than per token: a query per token costs
+ * measurable style time on every element of a large page. Engines without
+ * style queries for custom properties skip the rule and keep the theme's
+ * values below the wrapper.
+ */
+const RADIUS_OVERRIDES = {
+  name: 'radius',
+  knob: ROUNDNESS_VAR,
+  target: `:where(:not([${DENSITY_ATTRIBUTE}]))`,
+}
+const DURATION_OVERRIDES = {
+  name: 'duration',
+  knob: MOTION_INTENSITY_VAR,
+  target: ':where(*)',
+}
+
+function overrideVar(group, part) {
+  return `--_ghost-${group.name}-${part}`
+}
+
+/** The theme's own value of every token in the group, as one declaration. */
+function renderOwnValues(group, tokens, valueOf) {
+  if (tokens.length === 0) return ''
+  return `${overrideVar(group, 'own')}: ${tokens.map(valueOf).join(' ')};`
+}
+
+function modeCssValue(token, varying) {
+  const light = cssRuntimeValue(token, token.value.light)
+  if (!varying.includes(token)) return light
+  return modeSwitchedValue(light, cssRuntimeValue(token, token.value.dark))
+}
+
+/** What the group's style query compares with, at the default density. */
+function renderOverrideSignature(group, tokens, varying) {
+  if (tokens.length === 0) return ''
+  return joinDeclarations(
+    `${overrideVar(group, 'scale')}: var(${group.knob}, 1);`,
+    renderOwnValues(group, tokens, (token) => modeCssValue(token, varying)),
+  )
+}
+
+/** Keeps an override of the group on the elements below it. */
+function renderInheritedOverrides(cssHost, group, tokens) {
+  if (tokens.length === 0) return ''
+  const scale = overrideVar(group, 'scale')
+  const own = overrideVar(group, 'own')
+  const now = tokens.map((token) => `var(${token.cssVar})`).join(' ')
+  const inherited = [...tokens.map((token) => token.cssVar), scale]
+  return cssBlock(
+    `@container style(${scale}: var(${group.knob}, 1)) and (not style(${own}: ${now}))`,
+    [
+      scopeToNearestHost(cssHost, [
+        cssRule(
+          group.target,
+          inherited.map((name) => `${name}: inherit;`).join('\n'),
+        ),
+      ]),
+    ],
+  )
+}
+
+/*
  * The token set's own "no shadow" value (see action.shadow.press). A zero,
  * transparent shadow rather than `none` keeps comma-separated recipe values
  * such as `var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight)`
@@ -854,6 +936,20 @@ function splitDensityTokens(tokens) {
   }
 }
 
+/**
+ * Density-sensitive radii, plus the radius signature at that density (see
+ * the scaled-token override comment above).
+ */
+function renderDensityRadii(tokens, round, density) {
+  if (round.length === 0) return ''
+  return joinDeclarations(
+    renderDensityProperties(round, density),
+    renderOwnValues(RADIUS_OVERRIDES, roundnessTokens(tokens), (token) =>
+      cssRuntimeValue(token, densityCssValue(token, density)),
+    ),
+  )
+}
+
 function renderDensityCss(tokens, cssHost) {
   const { rest, round } = splitDensityTokens(tokens)
   return TOKEN_DENSITIES.map((density) => {
@@ -867,7 +963,7 @@ function renderDensityCss(tokens, cssHost) {
       renderHostAndDescendantsBlock(
         cssHost,
         selectors,
-        renderDensityProperties(round, density),
+        renderDensityRadii(tokens, round, density),
       ),
     ]
       .filter(Boolean)
@@ -890,7 +986,7 @@ function renderUnsetDensityCss(tokens, cssHost, defaultDensity) {
     renderHostAndDescendantsBlock(
       cssHost,
       selectors,
-      renderDensityProperties(round, defaultDensity),
+      renderDensityRadii(tokens, round, defaultDensity),
     ),
   ]
     .filter(Boolean)
@@ -961,6 +1057,12 @@ export function renderTokenCss(allTokens, options = {}) {
   const invariantDescendantVars = joinDeclarations(
     renderCustomProperties(durations.invariant, 'light'),
     renderCustomProperties(radii.invariant, 'light'),
+    renderOverrideSignature(
+      DURATION_OVERRIDES,
+      durationTokenList,
+      durations.varying,
+    ),
+    renderOverrideSignature(RADIUS_OVERRIDES, radiusTokens, radii.varying),
   )
   const varyingVars = renderModeVaryingProperties(rest.varying)
   const varyingDescendantVars = renderModeVaryingProperties([
@@ -1025,6 +1127,17 @@ export function renderTokenCss(allTokens, options = {}) {
     renderUnsetDensityCss(tokens, cssHost, defaultDensity),
     renderDensityCss(tokens, cssHost),
     renderCoarsePointerCss(tokens, cssHost, defaultDensity),
+    renderInheritedOverrides(cssHost, RADIUS_OVERRIDES, radiusTokens),
+    // Under reduced motion every element keeps the theme's reduced durations.
+    durationTokenList.length > 0
+      ? cssBlock('@media (prefers-reduced-motion: no-preference)', [
+          renderInheritedOverrides(
+            cssHost,
+            DURATION_OVERRIDES,
+            durationTokenList,
+          ),
+        ])
+      : '',
     renderHighDprCss(tokens, cssHost),
     reducedMotionBlock,
     forcedColorsBlock,

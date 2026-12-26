@@ -572,11 +572,33 @@ and `#e11d48`. `defineTheme` checks token pairs only, so measure this text
 yourself when your brand color is lighter than those.
 
 Radius and motion duration tokens are recalculated on every element from
-`--ghost-roundness` and `--ghost-motion-intensity`, so a wrapper rule such as
-`--ghost-action-radius: 999px` never reaches the components inside it. Scale
-them with those two properties (see [roundness](./density.md#roundness) and
-[motion](./motion.md)), or set `border-radius` on one component through a
-class.
+`--ghost-roundness` and `--ghost-motion-intensity`. You can also set one of them
+on a wrapper, and it reaches the components inside:
+
+```css
+.toolbar {
+  --ghost-action-radius: 999px;
+}
+```
+
+The value holds until something nearer sets another one:
+
+- the same token on a nested element;
+- a nested `--ghost-roundness` (radii) or `--ghost-motion-intensity`
+  (durations) with a different value. Below that element, every radius or
+  duration is computed from the theme again. Set the property on an element
+  around the component, not on the component itself;
+- a nested `data-ghost-density`, which sets the radii of that density;
+- a nested theme host.
+
+Under `prefers-reduced-motion: reduce`, components keep the theme's short
+durations whatever the wrapper sets.
+
+This uses container style queries (Chrome and Edge 111, Safari 18, Firefox
+151). In older browsers, components inside the wrapper keep the theme's
+radii and durations. To cover those too, use the two scaling properties (see
+[roundness](./density.md#roundness) and [motion](./motion.md)), or set
+`border-radius` on a component through a class.
 
 Internal `--_ghost-*` properties are implementation details and are not
 supported theme APIs. `data-visual-state` is a docs/snapshot preview hook, not

@@ -384,7 +384,8 @@ vue-tsc. Vue has no types for `data-*` attributes, so the theme utility
 attributes are typed by GhostVue itself, and those types apply only when they
 are part of your program:
 
-- `data-gradient` and `data-material` load with `@ghostvue/themes`, so any
+- The theme's own attributes, from `data-ghost-mode` to `data-elevation` and
+  `data-motion`, load with `@ghostvue/themes`, so any
   file that imports from it brings them in. An app that imports components
   only from `@ghostvue/themes/components` or `@ghostvue/vue` needs the first
   reference below.
