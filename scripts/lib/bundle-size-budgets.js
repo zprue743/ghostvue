@@ -9,9 +9,10 @@
  * Every component adds to the {@link SHARED_TOTALS}. If each pull request
  * edited those limits directly they would conflict, and after a careless
  * conflict resolution only one of the raises would survive. A family file
- * therefore records what it adds in `sharedGrowth`, and the limit of a total
- * is its `shared.json` value plus every family's growth. Two raises merged
- * independently add up.
+ * therefore records what it adds in `sharedGrowth`. `shared.json` holds each
+ * total's limit and, in `sizes`, the size measured when that limit was set.
+ * Both move up by the recorded growth of every family, so the room under a
+ * total stays the same however many raises merge independently.
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -34,11 +35,7 @@ export const SHARED_TOTALS = [
   '@ghostvue/themes/default.css',
 ]
 
-/**
- * Room `size:write` leaves under a shared total. Restoring the room a pull
- * request used, rather than only fitting under the limit, is what lets several
- * pull requests that each fit alone also fit together.
- */
+/** Room `size:write --tighten` leaves under a shared total. */
 export const SHARED_ROOM = 0.01
 
 /** @param {number} limit */
@@ -60,7 +57,7 @@ function parseBudgetFile(name, value) {
     throw new Error(`${file}: expected an object with "limits"`)
   }
   for (const [section, entries] of Object.entries(value)) {
-    if (section !== 'limits' && section !== 'sharedGrowth') {
+    if (!['limits', 'sharedGrowth', 'sizes'].includes(section)) {
       throw new Error(`${file}: unknown section "${section}"`)
     }
     if (!entries || typeof entries !== 'object' || Array.isArray(entries)) {
@@ -70,17 +67,26 @@ function parseBudgetFile(name, value) {
       if (!Number.isInteger(bytes) || bytes <= 0) {
         throw new Error(`${file}: "${id}" must be a positive whole number`)
       }
-      if (section === 'sharedGrowth' && !SHARED_TOTALS.includes(id)) {
+      if (section !== 'limits' && !SHARED_TOTALS.includes(id)) {
         throw new Error(`${file}: "${id}" is not a shared total`)
       }
     }
   }
-  const { limits = {}, sharedGrowth = {} } =
-    /** @type {Partial<BudgetFile>} */ (value)
+  const {
+    limits = {},
+    sharedGrowth = {},
+    sizes,
+  } = /** @type {Partial<BudgetFile>} */ (value)
   if (name === SHARED_BUDGETS && Object.keys(sharedGrowth).length > 0) {
     throw new Error(`${file}: change the limit instead of adding sharedGrowth`)
   }
-  return { limits, sharedGrowth }
+  if (name !== SHARED_BUDGETS) {
+    if (sizes) throw new Error(`${file}: only shared.json records sizes`)
+    return { limits, sharedGrowth }
+  }
+  const unsized = SHARED_TOTALS.find((id) => id in limits && !sizes?.[id])
+  if (unsized) throw new Error(`${file}: "${unsized}" has no recorded size`)
+  return { limits, sharedGrowth, sizes }
 }
 
 /**
@@ -135,6 +141,23 @@ export function combineBudgets(files) {
     }
   }
   return limits
+}
+
+/**
+ * Size each shared total is accounted for at: its size when the limit was set
+ * plus the growth recorded since. A larger measurement is unrecorded growth.
+ *
+ * @param {BudgetFiles} files
+ * @returns {Record<string, number>}
+ */
+export function recordedSizes(files) {
+  const sizes = { ...files[SHARED_BUDGETS]?.sizes }
+  for (const file of Object.values(files)) {
+    for (const [id, bytes] of Object.entries(file.sharedGrowth)) {
+      sizes[id] = (sizes[id] ?? 0) + bytes
+    }
+  }
+  return sizes
 }
 
 /**
@@ -193,7 +216,7 @@ export function budgetFileFor(id, exportFamilies) {
  *   and limits without a fixture are removed.
  * - `family` names the component being worked on. Its limits are also lowered
  *   when they are looser than the rule (a scaffold's provisional limits), and
- *   it records the growth of any shared total left with too little room.
+ *   it records whatever a shared total grew beyond its recorded size.
  * - `tighten` lowers every limit looser than the rule and folds the recorded
  *   growth back into `shared.json`. It edits many files, so it is meant for a
  *   quiet moment such as before a release. It never raises a passing limit.
@@ -229,6 +252,7 @@ export function updateBudgetFiles({
       {
         limits: withFixture(file.limits),
         sharedGrowth: withFixture(file.sharedGrowth),
+        ...(file.sizes ? { sizes: withFixture(file.sizes) } : {}),
       },
     ]),
   )
@@ -249,25 +273,32 @@ export function updateBudgetFiles({
   const known = combineBudgets(next)
   for (const { id, gzipBytes } of results) {
     if (id in known) continue
-    fileNamed(budgetFileFor(id, exportFamilies)).limits[id] =
-      SHARED_TOTALS.includes(id)
-        ? gzipBytes + sharedRoom(gzipBytes)
-        : proposeBudget(gzipBytes)
+    const file = fileNamed(budgetFileFor(id, exportFamilies))
+    if (SHARED_TOTALS.includes(id)) {
+      file.limits[id] = gzipBytes + sharedRoom(gzipBytes)
+      file.sizes = { ...file.sizes, [id]: gzipBytes }
+    } else {
+      file.limits[id] = proposeBudget(gzipBytes)
+    }
   }
 
   const limits = combineBudgets(next)
+  const sizes = recordedSizes(next)
   for (const id of SHARED_TOTALS) {
     const gzipBytes = measured.get(id)
     const limit = limits[id]
-    if (gzipBytes === undefined || limit === undefined) continue
-    const wanted =
-      Math.ceil(gzipBytes / BUDGET_ROUNDING_BYTES) * BUDGET_ROUNDING_BYTES +
-      sharedRoom(gzipBytes)
+    const size = sizes[id]
+    if (gzipBytes === undefined || limit === undefined || size === undefined) {
+      continue
+    }
     if (tighten) {
-      fileNamed(SHARED_BUDGETS).limits[id] = Math.min(limit, wanted)
-    } else if (family && wanted > limit) {
+      const shared = fileNamed(SHARED_BUDGETS)
+      // Never raises a limit; one that already fails keeps failing.
+      shared.limits[id] = Math.min(limit, gzipBytes + sharedRoom(gzipBytes))
+      shared.sizes = { ...shared.sizes, [id]: gzipBytes }
+    } else if (family && gzipBytes > size) {
       const { sharedGrowth } = fileNamed(family)
-      sharedGrowth[id] = (sharedGrowth[id] ?? 0) + wanted - limit
+      sharedGrowth[id] = (sharedGrowth[id] ?? 0) + gzipBytes - size
     }
   }
   if (tighten) for (const file of Object.values(next)) file.sharedGrowth = {}
@@ -282,12 +313,13 @@ function sortEntries(entries) {
 }
 
 /** @param {BudgetFile} file */
-export function serializeBudgetFile({ limits, sharedGrowth }) {
+export function serializeBudgetFile({ limits, sharedGrowth, sizes }) {
   const value = {
     limits: sortEntries(limits),
     ...(Object.keys(sharedGrowth).length > 0
       ? { sharedGrowth: sortEntries(sharedGrowth) }
       : {}),
+    ...(sizes ? { sizes: sortEntries(sizes) } : {}),
   }
   return `${JSON.stringify(value, null, 2)}\n`
 }

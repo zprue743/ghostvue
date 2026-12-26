@@ -19,5 +19,12 @@
     "@ghostvue/themes/vibrant.css": 6100,
     "@ghostvue/vue": 247900,
     "@ghostvue/vue/resolver": 1200
+  },
+  "sizes": {
+    "@ghostvue/themes": 184679,
+    "@ghostvue/themes/components": 184679,
+    "@ghostvue/themes/default.css": 38136,
+    "@ghostvue/vue": 236826,
+    "@ghostvue/vue/resolver": 1122
   }
 }

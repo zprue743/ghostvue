@@ -681,6 +681,16 @@ describe('component scaffolding', () => {
         'packages/vue/registry/primitives.registry.json',
       ])
 
+      // Size limits are part of the plan, so a leftover file stops the run
+      // before anything is written.
+      const budgetsPath = join(root, 'scripts/bundle-size-budgets')
+      await mkdir(budgetsPath, { recursive: true })
+      await writeFile(join(budgetsPath, 'scaffold-probe.json'), '{}\n')
+      await expect(scaffoldComponent(root, 'ScaffoldProbe')).rejects.toThrow(
+        'Refusing to overwrite scripts/bundle-size-budgets/scaffold-probe.json',
+      )
+      expect(await readdir(join(root, 'packages/vue'))).toEqual(['registry'])
+
       // Only the spec is kept: any other existing planned path still stops
       // the run before anything is written.
       const vuePath = join(root, 'packages/vue/src/GhostScaffoldProbe.vue')

@@ -78,7 +78,8 @@ family. Five of those grow with every component: the `@ghostvue/vue`,
 `@ghostvue/vue/resolver`, `@ghostvue/themes` and `@ghostvue/themes/components`
 entries, and `@ghostvue/themes/default.css`. A family file records what it adds
 to them under `sharedGrowth`, and the budget of each is its `shared.json` value
-plus all recorded growth:
+plus all recorded growth. `sizes` in `shared.json` is what each total measured
+when that budget was set, so the tool can tell how much a change adds:
 
 ```json
 {
@@ -88,10 +89,10 @@ plus all recorded growth:
 ```
 
 Raises from separate pull requests therefore add up instead of overwriting each
-other. `size:write --for` records growth when a change leaves less than 1% of
-room under a shared total, which keeps room for other open pull requests. The
-check prints a warning, but does not fail, when that room is used up. Several
-pull requests that ignore the warning can still exceed a shared total together.
+other, and no pull request uses up the room of another. `size:write --for`
+records everything a total grew beyond its recorded size. The check prints a
+warning, but does not fail, when more than 100 bytes are unrecorded. Several pull
+requests that ignore the warning can still exceed a shared total together.
 
 `pnpm size:write --tighten` lowers every loose budget and folds recorded growth
 back into `shared.json`. It never raises a budget that passes. It edits many

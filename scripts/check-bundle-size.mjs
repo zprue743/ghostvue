@@ -37,16 +37,18 @@ import {
 } from './lib/bundle-size.js'
 import {
   SHARED_BUDGETS,
-  SHARED_TOTALS,
   combineBudgets,
   readBudgetFiles,
   readExportFamilies,
-  sharedRoom,
+  recordedSizes,
   updateBudgetFiles,
   writeBudgetFiles,
 } from './lib/bundle-size-budgets.js'
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url))
+
+/** Smaller unrecorded growth is not worth a warning on every run. */
+const UNRECORDED_GROWTH_NOTICE_BYTES = 100
 
 const args = process.argv.slice(2)
 const write = args.includes('--write')
@@ -144,7 +146,8 @@ if (write) {
   )
 }
 
-const budgets = combineBudgets(await readBudgetFiles(repositoryRoot))
+const budgetFiles = await readBudgetFiles(repositoryRoot)
+const budgets = combineBudgets(budgetFiles)
 const evaluation = evaluateBudgets(results, budgets)
 
 for (const row of evaluation.rows) {
@@ -158,15 +161,15 @@ for (const id of evaluation.stale) {
   console.error(`stale   ${id}  budget has no fixture`)
 }
 
-const crowded = evaluation.rows.filter(
+const sizes = recordedSizes(budgetFiles)
+const grown = evaluation.rows.filter(
   (row) =>
-    SHARED_TOTALS.includes(row.id) &&
-    row.budget !== undefined &&
-    row.budget - row.gzipBytes < sharedRoom(row.gzipBytes),
+    row.gzipBytes >
+    (sizes[row.id] ?? row.gzipBytes) + UNRECORDED_GROWTH_NOTICE_BYTES,
 )
-if (crowded.length > 0) {
+if (grown.length > 0) {
   console.warn(
-    `\nLittle room left in ${crowded.map((row) => row.id).join(', ')}. If this change adds to them, run \`pnpm size:write --for <family>\` so it still fits after other pull requests merge.`,
+    `\n${grown.map((row) => row.id).join(', ')} grew beyond the recorded size. If this change adds to them, run \`pnpm size:write --for <family>\` so it still fits after other pull requests merge.`,
   )
 }
 

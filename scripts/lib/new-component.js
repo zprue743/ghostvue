@@ -658,6 +658,26 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
   // An approved spec precedes implementation; never template over it.
   if (keptSpec) files.delete(specPath)
 
+  // Limits for the size check. The shared stylesheet is limited under its own
+  // entry, so a themed import is budgeted without it.
+  if (existsSync(join(repositoryRoot, BUNDLE_SIZE_BUDGETS_DIRECTORY))) {
+    files.set(
+      `${BUNDLE_SIZE_BUDGETS_DIRECTORY}/${slug}.json`,
+      stableStringify({
+        limits: {
+          [`@ghostvue/vue:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
+          ...(headlessOnly
+            ? {}
+            : {
+                [`@ghostvue/themes:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
+                [`@ghostvue/themes/recipes/${slug}.css`]:
+                  SCAFFOLD_RECIPE_BUDGET_BYTES,
+              }),
+        },
+      }),
+    )
+  }
+
   // Validate the complete plan before writing: a partial collision must not
   // leave half a component or silently replace a contributor's existing work.
   const familyRegistryPath = `packages/vue/registry/${slug}.registry.json`
@@ -735,26 +755,6 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
       stableStringify(primitives),
     ],
   ])
-
-  // Limits for the size check. The shared stylesheet is limited under its own
-  // entry, so a themed import is budgeted without it.
-  if (existsSync(join(repositoryRoot, BUNDLE_SIZE_BUDGETS_DIRECTORY))) {
-    files.set(
-      `${BUNDLE_SIZE_BUDGETS_DIRECTORY}/${slug}.json`,
-      stableStringify({
-        limits: {
-          [`@ghostvue/vue:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
-          ...(headlessOnly
-            ? {}
-            : {
-                [`@ghostvue/themes:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
-                [`@ghostvue/themes/recipes/${slug}.css`]:
-                  SCAFFOLD_RECIPE_BUDGET_BYTES,
-              }),
-        },
-      }),
-    )
-  }
 
   // themed-scope-wrapper.test.ts requires every wrapper that renders through
   // useThemedScopeWrapper('contents') to be listed in this docs table row.

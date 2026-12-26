@@ -33,8 +33,9 @@ const exportFamilies = new Map([
 function budgetFiles(): Record<'shared' | 'button' | 'badge', BudgetFile> {
   return {
     shared: {
-      limits: { [VUE]: 101_000 },
+      limits: { [VUE]: 110_000 },
       sharedGrowth: {},
+      sizes: { [VUE]: 100_000 },
     },
     button: {
       limits: { [BUTTON]: 720 },
@@ -84,7 +85,7 @@ describe('combining budget files', () => {
       ...files.badge,
       sharedGrowth: { ...files.badge.sharedGrowth, [VUE]: 500 },
     }
-    expect(combineBudgets(files)[VUE]).toBe(101_800)
+    expect(combineBudgets(files)[VUE]).toBe(110_800)
   })
 
   it('rejects an entry with a limit in two files', () => {
@@ -157,33 +158,47 @@ describe('updating budget files', () => {
   it('never raises a shared total without a family to record it', () => {
     const next = updateBudgetFiles({
       files: budgetFiles(),
-      results: measured({ [VUE]: 105_000 }),
+      results: measured({ [VUE]: 115_000 }),
       exportFamilies,
     })
-    expect(combineBudgets(next)[VUE]).toBe(101_000)
+    expect(combineBudgets(next)[VUE]).toBe(110_000)
   })
 
-  it('keeps shared totals passing when changes that fit alone are combined', () => {
-    const base = budgetFiles()
-    const grow = (family: string, bytes: number) =>
-      updateBudgetFiles({
-        files: base,
-        results: measured({ [VUE]: 100_000 + bytes }),
-        exportFamilies,
-        family,
-      })
-    const button = grow('button', 900)
-    const badge = grow('badge', 800)
-    // Each change alone fits under the old limit; their sum does not.
-    expect(100_000 + 900 + 800).toBeGreaterThan(101_000)
+  it.each([
+    ['exhausts the room', 9000, 8000],
+    ['leaves room in each change', 6000, 6000],
+  ])(
+    'keeps the room under a shared total when combined growth %s',
+    (_, buttonBytes, badgeBytes) => {
+      const base = budgetFiles()
+      const grow = (family: string, bytes: number) =>
+        updateBudgetFiles({
+          files: base,
+          results: measured({ [VUE]: 100_000 + bytes }),
+          exportFamilies,
+          family,
+        })
+      // Each change alone fits under the old limit; their sum does not.
+      expect(100_000 + buttonBytes + badgeBytes).toBeGreaterThan(110_000)
+      const merged = {
+        ...base,
+        button: grow('button', buttonBytes)['button'] ?? base.button,
+        badge: grow('badge', badgeBytes)['badge'] ?? base.badge,
+      }
+      const size = 100_000 + buttonBytes + badgeBytes
+      expect(combineBudgets(merged)[VUE]).toBe(size + 10_000)
 
-    const merged = {
-      ...base,
-      button: button['button'] ?? base.button,
-      badge: badge['badge'] ?? base.badge,
-    }
-    expect(combineBudgets(merged)[VUE]).toBeGreaterThanOrEqual(101_700)
-  })
+      // Growth already recorded is not recorded again.
+      expect(
+        updateBudgetFiles({
+          files: merged,
+          results: measured({ [VUE]: size }),
+          exportFamilies,
+          family: 'button',
+        })['button'],
+      ).toEqual(merged.button)
+    },
+  )
 
   it('tightens every limit and folds growth into shared.json', () => {
     const files = budgetFiles()
@@ -198,7 +213,11 @@ describe('updating budget files', () => {
       tighten: true,
     })
     expect(next).toEqual({
-      shared: { limits: { [VUE]: 101_000 }, sharedGrowth: {} },
+      shared: {
+        limits: { [VUE]: 101_000 },
+        sharedGrowth: {},
+        sizes: { [VUE]: 100_000 },
+      },
       button: { limits: { [BUTTON]: 720 }, sharedGrowth: {} },
       badge: { limits: { [BADGE]: 500 }, sharedGrowth: {} },
     })
