@@ -6,6 +6,7 @@ import {
   expectNoAxeViolations,
   expectScrollbarCompensation,
   playgroundAxeScope,
+  gotoPlaygroundSection,
 } from '../support'
 import { startStaticServer } from './static-server'
 
@@ -24,7 +25,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     try {
       await page.emulateMedia({ reducedMotion })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
       // Keep the transitions active long enough to inspect them on a busy CI worker.
       // Scoped to the open state so the exit keeps its token durations.
       await page.addStyleTag({
@@ -65,7 +66,7 @@ test.describe('GhostDialog', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       const trigger = page.getByTestId('dialog-basic-trigger')
       const overlay = page.getByTestId('dialog-basic-overlay')
@@ -120,7 +121,7 @@ test.describe('GhostDialog', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       const trigger = page.getByTestId('dialog-locked-trigger')
       const overlay = page.getByTestId('dialog-locked-overlay')
@@ -152,7 +153,7 @@ test.describe('GhostDialog', () => {
 
     try {
       await page.setViewportSize({ width: 1024, height: 600 })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       const before = await page.evaluate(() => {
         window.scrollTo(0, 120)
@@ -244,7 +245,7 @@ test.describe('GhostDialog', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       const outerTrigger = page.getByTestId('dialog-nested-outer-trigger')
       const outerContent = page.getByTestId('dialog-nested-outer-content')
@@ -281,7 +282,7 @@ test.describe('GhostDialog', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       const dialogTrigger = page.getByTestId('dialog-popovers-trigger')
       const dialogContent = page.getByTestId('dialog-popovers-content')
@@ -331,7 +332,7 @@ test.describe('GhostDialog', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       const dialogTrigger = page.getByTestId('dialog-popovers-trigger')
       const dialogContent = page.getByTestId('dialog-popovers-content')
@@ -384,7 +385,7 @@ test.describe('GhostDialog', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
 
       // 1. modal=false leaves background active, renders no overlay, locks no scroll.
       const nonModalTrigger = page.getByTestId('dialog-nonmodal-trigger')
@@ -456,7 +457,7 @@ test.describe('GhostDialog', () => {
 
     try {
       await page.setViewportSize({ width: 1024, height: 600 })
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
       await page.addStyleTag({ content: 'html { overflow-y: scroll; }' })
 
       const before = await page.evaluate(() => {
@@ -584,7 +585,7 @@ test.describe('GhostDialog', () => {
 
       try {
         await page.setViewportSize({ width: 1024, height: 600 })
-        await page.goto(playground.url)
+        await gotoPlaygroundSection(page, playground.url, 'Dialog')
         if (mode === 'html-overflow-y-scroll') {
           await page.addStyleTag({ content: 'html { overflow-y: scroll; }' })
         }
@@ -689,7 +690,7 @@ test.describe('GhostDialog deferred focus entry', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
       // Some playground fixtures carry their own inert subtrees.
       const inertBefore = await page.locator('[inert]').count()
       const { trigger, content } = await openDeferred(page)
@@ -740,7 +741,7 @@ test.describe('GhostDialog deferred focus entry', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
       const { trigger, content } = await openDeferred(page)
       await page.keyboard.press('Escape')
       await expect(content).toHaveCount(0)
@@ -756,7 +757,7 @@ test.describe('GhostDialog deferred focus entry', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
       const { trigger, content } = await openDeferred(page)
       await markReady(page)
 
@@ -793,7 +794,7 @@ test.describe('GhostDialog deferred focus entry', () => {
       const playground = await startStaticServer('apps/playground/dist')
 
       try {
-        await page.goto(playground.url)
+        await gotoPlaygroundSection(page, playground.url, 'Dialog')
         const { trigger, content } = await openDeferred(page)
         await markReady(page)
         await page.getByTestId(`dialog-deferred-${action}-trigger`).click()
@@ -817,7 +818,7 @@ test.describe('GhostDialog deferred focus entry', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'Dialog')
       const { trigger, content } = await openDeferred(page)
       await markReady(page)
 

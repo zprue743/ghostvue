@@ -51,6 +51,13 @@ starts `apps/playground/dist` via `startStaticServer` and closes it after each
 test. Use `gotoPlayground(page, playgroundUrl)` for the composite playground
 home. Example previews use `waitForExamplePreview` or `axeScan`.
 
+Prefer `gotoPlaygroundSection(page, playgroundUrl, 'Dialog')` for a test that stays
+inside one section: it opens `DialogReference.vue` alone. The home renders every
+component, and WebKit on a loaded CI runner is then slow enough to miss timeouts.
+
+Docs pages are server-rendered. Await `waitForHydration(page)` before the first key
+press or click, or it can arrive before the handlers do and get lost.
+
 Axe scans of the playground home must be scoped with
 `expectNoAxeViolations(page, { include: playgroundAxeScope('popover') })`.
 The scope is the component's `<section aria-labelledby="<component>-heading">`

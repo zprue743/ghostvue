@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test'
 
 import { expectNoAxeViolations } from '../support/axe'
-import { docsTest as test, expect } from '../support/docs'
+import { docsTest as test, expect, waitForHydration } from '../support/docs'
 
 /*
  * One invoice action definition feeds the action row, the row menu, the
@@ -66,6 +66,7 @@ for (const build of builds) {
       await page.emulateMedia({ reducedMotion: 'reduce' })
       await page.goto(`${docsUrl}${build.path}`)
       await expect(billing(page).table).toBeVisible()
+      await waitForHydration(page)
     })
 
     test('runs the selection from the command palette and returns focus @cross-browser', async ({

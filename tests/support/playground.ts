@@ -36,6 +36,22 @@ export async function gotoPlayground(
 }
 
 /**
+ * Opens one section of the playground home on its own page: `'Dialog'` shows
+ * `DialogReference.vue`. Prefer it to {@link gotoPlayground} for a test that
+ * stays inside one section. The home renders every component, which makes
+ * WebKit so slow on a busy CI runner that tests miss their timeouts.
+ */
+export async function gotoPlaygroundSection(
+  page: Page,
+  playgroundUrl: string,
+  name: string,
+): Promise<void> {
+  await page.goto(`${playgroundUrl}/section.html?name=${name}`)
+  // The section arrives in its own chunk, after the load event.
+  await expect(page.locator('#main > :nth-child(2)')).toBeAttached()
+}
+
+/**
  * Axe `include` selectors for one component's section of the playground home:
  * the `<section aria-labelledby="<component>-heading">` plus every
  * `<component>-*-content` and `<component>-*-overlay` test id, because overlay

@@ -58,6 +58,13 @@ export default defineConfig({
           new URL('./packages/themes/src/ghost-$1.css', import.meta.url),
         ),
       },
+      // Palettes that an example offers, built from the tokens into `generated/`.
+      {
+        find: /^@ghostvue\/themes\/(calm|vibrant|mono)\.css$/,
+        replacement: fileURLToPath(
+          new URL('./packages/themes/src/generated/$1.css', import.meta.url),
+        ),
+      },
       // Docs theme SFCs import the themed recipes by package name; exact match
       // so CSS subpaths (`@ghostvue/themes/default.css`) are not rewritten.
       {

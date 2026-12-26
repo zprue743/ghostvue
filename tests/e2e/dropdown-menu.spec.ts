@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { startStaticServer } from './static-server'
-import {
-  AxeBuilder,
-  expectNoAxeViolations,
-  playgroundAxeScope,
-} from '../support'
+import { AxeBuilder, gotoPlaygroundSection } from '../support'
 
 test.describe('GhostDropdownMenu', () => {
   test('passes axe, opens with menu semantics, arrow/typeahead navigation, escape, items, checkbox, and radio', async ({
@@ -14,7 +10,7 @@ test.describe('GhostDropdownMenu', () => {
     const playground = await startStaticServer('apps/playground/dist')
 
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'DropdownMenu')
 
       const trigger = page.getByTestId('dropdown-basic-trigger')
       const content = page.getByTestId('dropdown-basic-content')
@@ -27,9 +23,8 @@ test.describe('GhostDropdownMenu', () => {
 
       await trigger.scrollIntoViewIfNeeded()
 
-      await expectNoAxeViolations(page, {
-        include: playgroundAxeScope('dropdown-menu'),
-      })
+      const closedAxe = await new AxeBuilder({ page }).analyze()
+      expect(closedAxe.violations).toEqual([])
 
       await trigger.click()
       await expect(content).toBeVisible()
@@ -129,7 +124,7 @@ test.describe('nested DropdownMenu', () => {
   }) => {
     const playground = await startStaticServer('apps/playground/dist')
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'DropdownMenu')
       const trigger = page.getByRole('button', { name: 'Nested file actions' })
       const root = page.getByRole('menu', { name: 'Nested file actions' })
       const exportItem = page.getByRole('menuitem', { name: 'Export file' })
@@ -218,7 +213,7 @@ test.describe('nested DropdownMenu', () => {
   }) => {
     const playground = await startStaticServer('apps/playground/dist')
     try {
-      await page.goto(playground.url)
+      await gotoPlaygroundSection(page, playground.url, 'DropdownMenu')
       const fixture = page.getByTestId('nested-dropdown-fixture')
       await fixture.evaluate((element) => {
         element.setAttribute('dir', 'rtl')
