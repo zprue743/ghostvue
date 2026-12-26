@@ -33,6 +33,12 @@
       "layer": "themed"
     },
     {
+      "id": "code-block/files",
+      "title": "File tabs",
+      "description": "Three files of one guide behind GhostTabs, each with its own line numbers, highlighted lines and fold. The files can be sorted and closed, and the next file opens when the open one is closed.",
+      "layer": "themed"
+    },
+    {
       "id": "code-block/shell",
       "title": "Shell commands",
       "description": "Install commands whose $ prompts render but are left out of the copied text through copyText, with an icon in the copy slot.",
