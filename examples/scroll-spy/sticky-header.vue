@@ -67,10 +67,10 @@ const panel = ref<HTMLElement | null>(null)
   <div class="guide-frame">
     <div class="guide">
       <!--
-      A linked section stops 80px below the top, under the 64px header. The
-      reading line is a few pixels lower, so that section is the marked one,
-      however short it is.
-    -->
+        A linked section stops 80px below the top, under the 64px header. The
+        reading line is a few pixels lower, so that section is the marked one,
+        however short it is.
+      -->
       <GhostScrollSpy
         label="On this page"
         :container="panel"
@@ -110,6 +110,7 @@ const panel = ref<HTMLElement | null>(null)
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
 .guide-frame {
   container: guide-frame / inline-size;
 }
