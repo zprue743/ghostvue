@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { dirname, resolve } from 'node:path'
 
 import { expect, test, type Page } from '@playwright/test'
 
@@ -11,8 +11,21 @@ import { expect, test, type Page } from '@playwright/test'
  */
 const menus = ['dropdown-menu', 'context-menu', 'menubar'] as const
 
-const themeFile = (name: string) =>
-  readFile(resolve(process.cwd(), 'packages/themes/dist', name), 'utf8')
+const themesSrc = resolve(process.cwd(), 'packages/themes/src')
+
+/**
+ * A source sheet with its relative imports inlined, as the package build does.
+ * CI's browser jobs have no `packages/themes/dist`.
+ */
+async function themeFile(name: string): Promise<string> {
+  const path = resolve(themesSrc, name)
+  let css = await readFile(path, 'utf8')
+  for (const [statement, file = ''] of css.matchAll(/@import '(\.[^']+)';/g)) {
+    const imported = await themeFile(resolve(dirname(path), file))
+    css = css.replace(statement, () => imported)
+  }
+  return css
+}
 
 const separator =
   '<hr class="ghost-separator" data-part="separator" data-orientation="horizontal" />'
@@ -54,11 +67,14 @@ test('menu separators keep their margin in every stylesheet order', async ({
 }) => {
   const expected = { marginTop: '4px', marginBottom: '4px', fillsRow: true }
   const all = await themeFile('default.css')
-  const base = [await themeFile('tokens.css'), await themeFile('base.css')]
-  const rule = await themeFile('recipes/separator.css')
+  const base = [
+    await themeFile('generated/tokens.css'),
+    await themeFile('base.css'),
+  ]
+  const rule = await themeFile('ghost-separator.css')
 
   for (const menu of menus) {
-    const recipe = await themeFile(`recipes/${menu}.css`)
+    const recipe = await themeFile(`ghost-${menu}.css`)
     for (const [order, styles] of Object.entries({
       'default.css': [all],
       'separator first': [...base, rule, recipe],
