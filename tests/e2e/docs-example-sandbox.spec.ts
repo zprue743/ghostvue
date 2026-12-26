@@ -103,7 +103,10 @@ async function openSandbox(page: Page, frame: Locator): Promise<CopiedFiles> {
   const sandbox = page.context().waitForEvent('page')
   const request = page
     .context()
-    .waitForEvent('request', (sent) => sent.url().includes('stackblitz.com'))
+    .waitForEvent(
+      'request',
+      (sent) => new URL(sent.url()).hostname === 'stackblitz.com',
+    )
   // One Tab after the setup, so the reader meets the two ways to run it together.
   await frame.getByText('Run it in your app', { exact: true }).focus()
   await page.keyboard.press('Tab')
