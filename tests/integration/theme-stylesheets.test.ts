@@ -7,7 +7,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 
 import { h, type Component, type VNode } from 'vue'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -40,17 +40,17 @@ const root = process.cwd()
 /** Family of each component, from the headless manifests. */
 async function readFamilies(): Promise<Map<string, string>> {
   const directory = join(root, 'packages/vue/manifests')
-  const manifests = await Promise.all(
-    (await readdir(directory)).map(
-      async (file) =>
-        JSON.parse(await readFile(join(directory, file), 'utf8')) as {
-          name: string
-          relations: { family: string }
-        },
-    ),
-  )
   return new Map(
-    manifests.map(({ name, relations }) => [name, relations.family]),
+    await Promise.all(
+      (await readdir(directory)).map(async (file) => {
+        const { name, relations } = JSON.parse(
+          await readFile(join(directory, file), 'utf8'),
+        ) as { name: string; relations?: { family: string } }
+        // A new component has none before its specification is approved.
+        const slug = file.replace(/^ghost-|\.manifest\.json$/gu, '')
+        return [name, relations?.family ?? slug] as const
+      }),
+    ),
   )
 }
 
@@ -216,6 +216,36 @@ describe('stylesheets of @ghostvue/themes', () => {
           order.indexOf(specifier),
         )
       }
+    }
+  })
+
+  it('name a new component after itself until it has a specification', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'ghostvue-theme-stylesheets-'))
+    const files = {
+      'packages/themes/package.json': { exports: {} },
+      'packages/vue/registry/primitives.registry.json': {
+        themesCssImports: ['ghost-probe.css', 'ghost-gone.css'],
+        themesOptInCssRecipes: [],
+        themesCssRequires: {},
+      },
+      'packages/vue/manifests/ghost-probe.manifest.json': {
+        name: 'GhostProbe',
+      },
+    }
+    try {
+      for (const [file, content] of Object.entries(files)) {
+        await mkdir(dirname(join(root, file)), { recursive: true })
+        await writeFile(join(root, file), JSON.stringify(content))
+      }
+      const { recipes, violations } = await readThemeStylesheets(root)
+      expect(recipes).toMatchObject([
+        { specifier: recipe('probe'), family: 'probe' },
+      ])
+      expect(violations).toEqual([
+        expect.stringContaining('ghost-gone.css has no component manifest'),
+      ])
+    } finally {
+      await rm(root, { recursive: true, force: true })
     }
   })
 

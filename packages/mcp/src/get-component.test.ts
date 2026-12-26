@@ -371,6 +371,34 @@ describe('get_component stylesheets', () => {
     })
   })
 
+  it('are found for a new component that has no specification yet', async () => {
+    const { get } = await component({
+      families: { rating: ['GhostStarRating'] },
+      fields: { GhostStarRating: { relations: undefined } },
+      recipes: [
+        {
+          specifier: recipe('star-rating'),
+          family: 'star-rating',
+          includedInDefault: true,
+          scope: 'self',
+          requires: [{ specifier: sheet('base') }],
+        },
+      ],
+    })
+    const { families } = await get({ name: 'GhostStarRating', package: themes })
+
+    expect(families[0]).toMatchObject({
+      family: 'star-rating',
+      root: 'GhostStarRating',
+      styles: {
+        imports: [
+          { specifier: sheet('base') },
+          { specifier: recipe('star-rating') },
+        ],
+      },
+    })
+  })
+
   it('are the base alone for a family without a recipe', async () => {
     expect(await stylesOf('GhostForm', themes)).toMatchObject({
       includedInDefault: true,

@@ -148,10 +148,9 @@ export async function readThemeStylesheets(repositoryRoot) {
   const families = await Promise.all(
     files.map(async (file) => {
       const { relations } = await readJson(join(manifests, file))
-      return [
-        file.replace(/^ghost-|\.manifest\.json$/gu, ''),
-        relations?.family,
-      ]
+      const slug = file.replace(/^ghost-|\.manifest\.json$/gu, '')
+      // A new component has no relations before its specification is approved.
+      return [slug, relations?.family ?? slug]
     }),
   )
   const { recipes, violations } = buildRecipeRecords({

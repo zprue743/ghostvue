@@ -80,9 +80,13 @@ export function placeOf(
 ): ComponentPlace {
   const { headless, themed } = manifestsOf(catalog, pkg, name)
   const relations = (headless ?? themed)?.relations
-  // A component whose specification is a draft has no family yet.
-  if (relations === undefined)
-    return { family: name, root: name, names: [name] }
+  // A component whose specification is a draft has no family yet. Its recipe
+  // is recorded under the name of its files, which the family will have.
+  if (relations === undefined) {
+    const files = catalog.entries.find((entry) => entry.name === name)?.family
+    const family = files?.replace(/^ghost-/u, '') ?? name
+    return { family, root: name, names: [name] }
+  }
   const { family, root } = relations
   const members =
     manifestOf(catalog, '@ghostvue/vue', root)?.relations?.members ?? []

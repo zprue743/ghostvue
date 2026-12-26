@@ -25,7 +25,8 @@ type Named = Record<string, unknown> & { name: string; description: string }
 interface Manifest {
   readonly name: string
   readonly status: string
-  readonly relations: {
+  /** None before the specification is approved. */
+  readonly relations?: {
     readonly family: string
     readonly root: string
     readonly members?: readonly string[]
@@ -302,7 +303,7 @@ describe.each<Package>(['@ghostvue/vue', '@ghostvue/themes'])(
       const seen = new Set<string>()
       for (const name of exported[pkg]) {
         const headless = manifests['@ghostvue/vue'].get(name)
-        if (headless?.relations.root !== name) continue
+        if (headless?.relations?.root !== name) continue
         const names = [name, ...(headless.relations.members ?? [])]
         const has = names.filter((each) => exported[pkg].has(each))
         const lacks = names.filter((each) => !exported[pkg].has(each))
@@ -322,7 +323,7 @@ describe.each<Package>(['@ghostvue/vue', '@ghostvue/themes'])(
       }
       // Only parts whose root the package does not export are left.
       for (const name of exported[pkg]) {
-        const rootName = manifests['@ghostvue/vue'].get(name)?.relations.root
+        const rootName = manifests['@ghostvue/vue'].get(name)?.relations?.root
         if (rootName !== undefined && exported[pkg].has(rootName))
           expect(seen).toContain(name)
       }
