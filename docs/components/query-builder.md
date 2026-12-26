@@ -607,8 +607,9 @@ The builder sends no requests. Your app searches, usually with a
 - **Report text that is not a choice yet** with `setPending`, so Apply cannot
   use the previous people without notice.
 - **Show slow and failed searches, and ignore late answers.** A search for "m"
-  can answer after the one for "mar". The example keeps an answer only while its
-  `requestId` is the latest.
+  can answer after the one for "mar". The example numbers its searches and keeps
+  only the latest answer. The combobox's own `requestId` starts again when the
+  condition changes to another field and back, so it is not enough here.
 
 Any non-empty string is valid, so the builder cannot tell a deleted person from
 one that has not loaded. The server that runs the filter must check the ids. An
