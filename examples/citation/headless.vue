@@ -14,7 +14,7 @@ const sources = [
 // The marker shows the site, so the site is part of the link's name too.
 const messages: Partial<GhostCitationMessages> = {
   label: ({ index, title, host }) =>
-    `Source ${index} ${host ?? ''}${title ? `: ${title}` : ''}`,
+    `Source ${String(index)} ${host ?? ''}${title ? `: ${title}` : ''}`,
 }
 </script>
 
