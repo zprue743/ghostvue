@@ -102,6 +102,9 @@ async function save(invitation: Invitation, node?: FormKitNode): Promise<void> {
   const rejection = await sendInvitation(invitation)
   saving.value = false
   if (rejection) {
+    // The fields stay editable during a save, so the answer may be about an
+    // address that is no longer there.
+    if (invitation.email !== values.value.email) return
     node?.setErrors([], { email: rejection })
     await focusFirstInvalid(node)
     return

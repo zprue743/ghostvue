@@ -62,11 +62,24 @@ for (const library of libraries) {
         await expect(role).not.toHaveAttribute('aria-invalid', 'true')
       }
 
+      // An answer about an address that was changed meanwhile is ignored.
+      const invite = page.getByRole('button', { name: /Invite/ })
+      await page.clock.install()
+      await page.clock.pauseAt(Date.now() + 60_000)
+      await email.press('Enter')
+      await expect(invite).toHaveAttribute('aria-busy', 'true')
+      // VeeValidate reads the values a few milliseconds after the submit.
+      await page.clock.runFor(20)
+      await email.fill('grace@example.com')
+      await page.clock.runFor(1000)
+      await expect(invite).not.toHaveAttribute('aria-busy', 'true')
+      await expect(email).not.toHaveAttribute('aria-invalid', 'true')
+      await page.clock.resume()
+      await email.fill('taken@example.com')
+
       // The save keeps the focus, and its answer lands on the field.
       await email.press('Enter')
-      await expect(
-        page.getByRole('button', { name: /Invite/ }),
-      ).toHaveAttribute('aria-busy', 'true')
+      await expect(invite).toHaveAttribute('aria-busy', 'true')
       await expect(email).toBeFocused()
       await expect(email).toHaveAccessibleDescription(serverError)
       await expect(status).toHaveText('')

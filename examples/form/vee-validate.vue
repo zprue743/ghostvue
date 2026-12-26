@@ -79,6 +79,9 @@ const save = handleSubmit(
     status.value = ''
     const rejection = await sendInvitation(values)
     if (rejection) {
+      // The fields stay editable during a save, so the answer may be about an
+      // address that is no longer there.
+      if (values.email !== email.value) return
       emailServerError.value = rejection
       await focusFirstInvalid()
       return
