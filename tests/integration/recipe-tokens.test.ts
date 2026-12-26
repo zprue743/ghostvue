@@ -8,10 +8,25 @@ import { h } from 'vue'
 import { GhostCard } from '../../packages/themes/src'
 import {
   collectEmittedTokens,
+  collectFamilyProperties,
+  collectManifestProperties,
   RUNTIME_GHOST_VARS,
   themesSrcDir,
   tokensCssPath,
 } from '../support/ghost-tokens'
+
+/** Authored CSS and component source of the themes and vue packages. */
+function readPackageSource(): string {
+  return ['packages/themes/src', 'packages/vue/src']
+    .flatMap((directory) =>
+      readdirSync(directory, { recursive: true, encoding: 'utf8' })
+        .filter(
+          (name) => /\.(css|vue|ts)$/.test(name) && !name.endsWith('.test.ts'),
+        )
+        .map((name) => readFileSync(join(directory, name), 'utf8')),
+    )
+    .join('\n')
+}
 
 describe('theme recipe token references', () => {
   it('resolves every var(--ghost-...) in theme recipes to an emitted token', () => {
@@ -38,6 +53,26 @@ describe('theme recipe token references', () => {
     }
 
     expect(unresolved).toEqual([])
+  })
+
+  it('declares only runtime properties that package source uses', () => {
+    const emitted = collectEmittedTokens()
+    const manifest = collectManifestProperties()
+    const family = collectFamilyProperties()
+    const source = readPackageSource()
+    const isUsed = (name: string) =>
+      new RegExp(`${name}(?![a-z0-9-])`).test(source)
+
+    // A stale or misspelled name would let a recipe read it unnoticed.
+    expect(
+      [...manifest, ...family].filter(
+        (name) => !emitted.has(name) && !isUsed(name),
+      ),
+    ).toEqual([])
+    // A family file holds only what no manifest or token already declares.
+    expect(
+      [...family].filter((name) => emitted.has(name) || manifest.has(name)),
+    ).toEqual([])
   })
 
   it('uses authored spacing tokens in GhostCard so padding and margins resolve', () => {

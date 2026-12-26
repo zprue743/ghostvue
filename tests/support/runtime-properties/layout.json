@@ -1,0 +1,3 @@
+{
+  "--ghost-layout-min": "Set by the app: minimum grid track width, read with a 16rem fallback. The utilities only reset it on children of a layout."
+}
