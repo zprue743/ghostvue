@@ -64,18 +64,25 @@ const TITLE_SIZE = 16
 export type BarChartSizedPart =
   'reference-label' | 'reference-band-label' | 'value-label'
 
-/** What {@link drawBarChart} reads. Positions count in `index`. */
+/**
+ * The options that {@link drawBarChart} takes as the app sets them. It reads
+ * nothing else from the object, so reactive props stay free to change.
+ */
+export interface BarChartDrawingOptions {
+  readonly orientation: BarChartOrientation
+  readonly layout: BarChartLayout
+  readonly pointLabel?: string | undefined
+  readonly valueLabel?: string | undefined
+  readonly valueDomain?: readonly [number, number] | undefined
+}
+
+/** What else {@link drawBarChart} reads. Positions count in `index`. */
 export interface BarChartDrawingInput extends LineChartSize {
   readonly index: ChartIndex
   /** From `stackPoints`. */
   readonly stacks: readonly BarChartStack[]
   readonly geometry: BarChartGeometry
   readonly dir: LineChartDirection
-  readonly orientation: BarChartOrientation
-  readonly layout: BarChartLayout
-  readonly pointLabel?: string | undefined
-  readonly valueLabel?: string | undefined
-  readonly valueDomain?: readonly [number, number] | undefined
   /** From `keepReferenceLines` and `keepReferenceBands`. */
   readonly referenceLines: readonly LineChartReferenceLine[]
   readonly referenceBands: readonly LineChartReferenceBand[]
@@ -226,29 +233,37 @@ const referencePart = ({ band }: BarChartReferenceLayout) =>
  * The whole layout of `GhostBarChart`, with the parts that its pointer rules
  * need besides the drawing.
  */
-export function drawBarChart({
-  index,
-  stacks,
-  layout,
-  valueDomain,
-  referenceLines,
-  referenceBands,
-  textSize,
-  ...input
-}: BarChartDrawingInput): {
+export function drawBarChart(
+  {
+    orientation,
+    layout,
+    pointLabel,
+    valueLabel,
+    valueDomain,
+  }: BarChartDrawingOptions,
+  {
+    index,
+    stacks,
+    referenceLines,
+    referenceBands,
+    textSize,
+    ...input
+  }: BarChartDrawingInput,
+): {
   readonly drawing: BarChartDrawing
   readonly frame: BarChartFrame
   readonly segments: BarChartSegments
   /** Height above the bars, before labels of references take some of it. */
   readonly readoutHeight: number
 } {
-  const { geometry, orientation, pointLabel, valueLabel, formatAxis } = input
+  const { geometry, formatAxis } = input
   const { series, points, values } = index
   const { textScale } = geometry
   const vertical = orientation === 'vertical'
   const titleSize = TITLE_SIZE * textScale
   const options: BarChartFrameOptions = {
     ...input,
+    orientation,
     pointTitleSize: pointLabel ? titleSize : 0,
     valueTitleSize: valueLabel ? titleSize : 0,
     pointCount: points.length,
@@ -537,36 +552,37 @@ export function layoutBarChart(
     measureText,
   } = options
   const stacks = stackPoints(index, orientation, layout)
-  const { drawing } = drawBarChart({
-    ...options,
-    index,
-    stacks,
-    orientation,
-    layout,
-    geometry: {
-      ...defaultBarChartGeometry(geometry?.textScale ?? 1),
-      ...geometry,
+  const { drawing } = drawBarChart(
+    { ...options, orientation, layout },
+    {
+      ...options,
+      index,
+      stacks,
+      geometry: {
+        ...defaultBarChartGeometry(geometry?.textScale ?? 1),
+        ...geometry,
+      },
+      dir: options.dir ?? 'ltr',
+      referenceLines: keepReferenceLines(options.referenceLines ?? []),
+      referenceBands: keepReferenceBands(options.referenceBands ?? []),
+      valueLabels: options.valueLabels
+        ? barValueLabels(
+            index,
+            stacks,
+            layout,
+            ({ value }) => formatValue(value),
+            (i) => {
+              const { total, incomplete } = at(stacks, i)
+              if (total === undefined) return undefined
+              const text = formatValue(total)
+              return incomplete ? incompleteTotal(text) : text
+            },
+          )
+        : [],
+      textSize: (part, text) => measureText?.(text, part),
+      formatAxis: layout === 'percent' ? formatShare : formatValue,
     },
-    dir: options.dir ?? 'ltr',
-    referenceLines: keepReferenceLines(options.referenceLines ?? []),
-    referenceBands: keepReferenceBands(options.referenceBands ?? []),
-    valueLabels: options.valueLabels
-      ? barValueLabels(
-          index,
-          stacks,
-          layout,
-          ({ value }) => formatValue(value),
-          (i) => {
-            const { total, incomplete } = at(stacks, i)
-            if (total === undefined) return undefined
-            const text = formatValue(total)
-            return incomplete ? incompleteTotal(text) : text
-          },
-        )
-      : [],
-    textSize: (part, text) => measureText?.(text, part),
-    formatAxis: layout === 'percent' ? formatShare : formatValue,
-  })
+  )
   const patterns: Partial<Record<BarChartPattern, PatternTile>> = {}
   for (const { pattern } of drawing.series) {
     const tile = patternTile(pattern)

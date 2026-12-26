@@ -2,7 +2,12 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { indexChart, niceStep, observationAt } from './chart-model.js'
+import {
+  findChartInputIssues,
+  indexChart,
+  niceStep,
+  observationAt,
+} from './chart-model.js'
 import {
   LINE_CHART_GEOMETRY,
   computeYScale,
@@ -86,7 +91,7 @@ describe('indexChart', () => {
       [2, 1, 3, 0, 3, 0],
     ])
     expect(index.values.every((row) => row.length === 52)).toBe(true)
-    expect(index.issues).toEqual([])
+    expect(findChartInputIssues(teamSeries(), weeks)).toEqual([])
   })
 
   it('passes the original records through unchanged', () => {
@@ -117,14 +122,15 @@ describe('indexChart', () => {
       },
       { key: 'a', label: 'A again', values: [{ pointKey: 'p1', value: 5 }] },
     ]
-    const index = indexChart(series, [
+    const twice = [
       { key: 'p1', label: 'One' },
       { key: 'p1', label: 'One again' },
-    ])
+    ]
+    const index = indexChart(series, twice)
     expect(index.series.map((entry) => entry.label)).toEqual(['A'])
     expect(index.points.map((entry) => entry.label)).toEqual(['One'])
     expect(index.values).toEqual([[1]])
-    expect(index.issues).toEqual([
+    expect(findChartInputIssues(series, twice)).toEqual([
       { kind: 'duplicate-point', key: 'p1' },
       { kind: 'duplicate-value', seriesKey: 'a', pointKey: 'p1' },
       { kind: 'duplicate-series', key: 'a' },
@@ -132,29 +138,27 @@ describe('indexChart', () => {
   })
 
   it('drops unknown points and non-finite values, leaving the slot missing', () => {
-    const index = indexChart(
-      [
-        {
-          key: 'a',
-          label: 'A',
-          values: [
-            { pointKey: 'nowhere', value: 1 },
-            { pointKey: 'p1', value: Number.NaN },
-            { pointKey: 'p2', value: Infinity },
-          ],
-        },
-      ],
-      [
-        { key: 'p1', label: 'One' },
-        { key: 'p2', label: 'Two' },
-      ],
-    )
-    expect(index.values).toEqual([[undefined, undefined]])
-    expect(index.issues.map((issue) => issue.kind)).toEqual([
-      'unknown-point',
-      'non-finite',
-      'non-finite',
-    ])
+    const series: LineChartSeries[] = [
+      {
+        key: 'a',
+        label: 'A',
+        values: [
+          { pointKey: 'nowhere', value: 1 },
+          { pointKey: 'p1', value: Number.NaN },
+          { pointKey: 'p2', value: Infinity },
+          // Not a repeated value: the one before it was dropped.
+          { pointKey: 'p2', value: 3 },
+        ],
+      },
+    ]
+    const two = [
+      { key: 'p1', label: 'One' },
+      { key: 'p2', label: 'Two' },
+    ]
+    expect(indexChart(series, two).values).toEqual([[undefined, 3]])
+    expect(
+      findChartInputIssues(series, two).map((issue) => issue.kind),
+    ).toEqual(['unknown-point', 'non-finite', 'non-finite'])
   })
 })
 

@@ -815,13 +815,11 @@ if (process.env.NODE_ENV !== 'production') {
   })
   warnAboutChartData({
     index,
+    input: () => [[...props.bars, ...props.lines], props.points],
     size: ['GhostComboChart', 60],
     ...clippedOn('valueAxis'),
   })
-  warnAboutChartData({
-    index: computed(() => ({ ...index.value, issues: [] })),
-    ...clippedOn('lineAxis'),
-  })
+  warnAboutChartData({ index, ...clippedOn('lineAxis') })
   watch(
     () => {
       const { scale, lineScale } = plan.value

@@ -54,21 +54,22 @@ function model(
   width = 640,
 ) {
   const index = indexChart(seriesFor(rows), pointsFor(rows))
-  return drawBarChart({
-    index,
-    stacks: stackPoints(index, orientation, layout),
-    width,
-    height: 320,
-    geometry: BAR_CHART_GEOMETRY,
-    dir,
-    orientation,
-    layout,
-    referenceLines: [],
-    referenceBands: [],
-    valueLabels: [],
-    textSize: () => undefined,
-    formatAxis: String,
-  })
+  return drawBarChart(
+    { orientation, layout },
+    {
+      index,
+      stacks: stackPoints(index, orientation, layout),
+      width,
+      height: 320,
+      geometry: BAR_CHART_GEOMETRY,
+      dir,
+      referenceLines: [],
+      referenceBands: [],
+      valueLabels: [],
+      textSize: () => undefined,
+      formatAxis: String,
+    },
+  )
 }
 
 describe('grouped slots', () => {

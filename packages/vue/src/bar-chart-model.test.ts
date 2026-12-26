@@ -55,22 +55,22 @@ function chart(
     })),
     points,
   )
-  return drawBarChart({
-    index,
-    stacks: stackPoints(index, orientation),
-    width: options.width ?? 640,
-    height: options.height ?? 320,
-    geometry: BAR_CHART_GEOMETRY,
-    dir,
-    orientation,
-    layout: 'stacked',
-    valueDomain: domain,
-    referenceLines: [],
-    referenceBands: [],
-    valueLabels: [],
-    textSize: () => undefined,
-    formatAxis: String,
-  })
+  return drawBarChart(
+    { orientation, layout: 'stacked', valueDomain: domain },
+    {
+      index,
+      stacks: stackPoints(index, orientation),
+      width: options.width ?? 640,
+      height: options.height ?? 320,
+      geometry: BAR_CHART_GEOMETRY,
+      dir,
+      referenceLines: [],
+      referenceBands: [],
+      valueLabels: [],
+      textSize: () => undefined,
+      formatAxis: String,
+    },
+  )
 }
 
 const findings = [

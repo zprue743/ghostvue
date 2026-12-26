@@ -33,19 +33,22 @@ const sixWeekSeries = () =>
 
 /** What the chart lays out, so that presses resolve against the real frame. */
 function layOut(index: ChartIndex, width: number, height: number) {
-  return drawLineChart({
-    index,
-    width,
-    height,
-    geometry: LINE_CHART_GEOMETRY,
-    dir: 'ltr',
-    directLabels: true,
-    referenceLines: [],
-    referenceBands: [],
-    marks: [],
-    markWidths: [],
-    formatValue: String,
-  })
+  return drawLineChart(
+    {},
+    {
+      index,
+      width,
+      height,
+      geometry: LINE_CHART_GEOMETRY,
+      dir: 'ltr',
+      directLabels: true,
+      referenceLines: [],
+      referenceBands: [],
+      marks: [],
+      markWidths: [],
+      formatValue: String,
+    },
+  )
 }
 
 function fixtureFrame(width = 960, height = 320, count = weeks.length) {

@@ -299,8 +299,7 @@ onMounted(measureTexts)
 watch([sizedTexts, size, geometry], measureTexts, { flush: 'post' })
 
 const plan = computed(() =>
-  drawBarChart({
-    ...props,
+  drawBarChart(props, {
     ...size.value,
     index: index.value,
     stacks: stacks.value,
@@ -607,6 +606,7 @@ const tableRows = computed(() =>
 
 if (process.env.NODE_ENV !== 'production') {
   warnAboutChartData({
+    input: () => [props.series, props.points],
     codes: {
       duplicateKey: 'GHOST150',
       duplicateValue: 'GHOST151',

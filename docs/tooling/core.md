@@ -316,8 +316,9 @@ and [save themselves as an image](../components/line-chart.md#export).
 `@ghostvue/core/chart-parts` has the functions that the GhostVue charts share.
 Take them for a chart of your own that should look and round like the others:
 
-- `indexChart` turns sparse series into rows with one slot per point, and in
-  development lists repeated and unknown keys in `issues`.
+- `indexChart` turns sparse series into rows with one slot per point.
+  `findChartInputIssues` lists what it leaves out: repeated and unknown keys,
+  and values that are not finite numbers.
 - `computeScale` chooses the domain and round ticks for a range of values.
 - `linePath`, `markerPath`, `seriesCues` and `patternTile` give the lines,
   markers, dashes and bar patterns.

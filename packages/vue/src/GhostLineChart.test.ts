@@ -131,19 +131,22 @@ const W4 = 'Platform, Week 4, Jan 25 to Jan 31: 6'
 
 /* Marker centers at the initial 640 × 320 layout, as the chart computes them. */
 function centerOf(seriesIndex: number, pointIndex: number) {
-  const { centers } = drawLineChart({
-    index: indexLineChart(teamSeries(), weeks),
-    width: 640,
-    height: 320,
-    geometry: LINE_CHART_GEOMETRY,
-    dir: 'ltr',
-    directLabels: true,
-    referenceLines: [],
-    referenceBands: [],
-    marks: [],
-    markWidths: [],
-    formatValue: String,
-  })
+  const { centers } = drawLineChart(
+    {},
+    {
+      index: indexLineChart(teamSeries(), weeks),
+      width: 640,
+      height: 320,
+      geometry: LINE_CHART_GEOMETRY,
+      dir: 'ltr',
+      directLabels: true,
+      referenceLines: [],
+      referenceBands: [],
+      marks: [],
+      markWidths: [],
+      formatValue: String,
+    },
+  )
   const center = centers[seriesIndex]?.[pointIndex]
   if (!center) throw new Error('missing value')
   return center

@@ -1,5 +1,6 @@
 import {
   asMeasured,
+  findChartInputIssues,
   isValidDomain,
   observationAt,
   slotKey,
@@ -1009,6 +1010,8 @@ const MAX_SERIES = 8
 export function warnAboutChartData(options: {
   readonly codes: ChartWarningCodes
   readonly index: ComputedRef<ChartIndex>
+  /** What the app passed, to report what the index leaves out. */
+  readonly input?: () => Parameters<typeof findChartInputIssues>
   /** The fixed domain prop, used or not. */
   readonly domain: () => readonly [number, number] | undefined
   readonly isUsableDomain?: (domain: readonly [number, number]) => boolean
@@ -1044,7 +1047,7 @@ export function warnAboutChartData(options: {
     )
   }
   watch(
-    () => index.value.issues,
+    () => (options.input ? findChartInputIssues(...options.input()) : []),
     (issues) => {
       for (const issue of issues) {
         switch (issue.kind) {

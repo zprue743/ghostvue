@@ -13,9 +13,6 @@ import type {
  * line chart's; the bar chart's are aliases of them.
  */
 
-// Bundlers replace the expression below, and a worker may have no `process`.
-declare const process: { readonly env: { readonly NODE_ENV?: string } }
-
 /**
  * Indexed read for positions the caller has already bounded. A miss is a
  * programming error in this module, never a data problem.
@@ -28,7 +25,7 @@ export function at<T>(list: readonly T[], index: number): T {
 
 // ---- Indexing --------------------------------------------------------------------------
 
-/** A dropped input, reported once per data change as a development warning. */
+/** An input that {@link indexChart} drops. */
 export type ChartInputIssue =
   | { readonly kind: 'duplicate-series'; readonly key: LineChartSeriesKey }
   | { readonly kind: 'duplicate-point'; readonly key: LineChartPointKey }
@@ -60,7 +57,6 @@ export interface ChartIndex<
   readonly pointPosition: ReadonlyMap<LineChartPointKey, number>
   /** Dense series × point table; `undefined` is a missing observation. */
   readonly values: readonly (readonly (number | undefined)[])[]
-  readonly issues: readonly ChartInputIssue[]
   /**
    * Place of each series in the full list. Only set while some are hidden:
    * the app counts in the list it passed, and layout in the shown ones.
@@ -71,7 +67,8 @@ export interface ChartIndex<
 /**
  * Builds the dense value table. Duplicate series keys, point keys and values
  * are dropped first-wins; values whose point is unknown or whose value is not
- * finite are dropped and leave the slot missing.
+ * finite are dropped and leave the slot missing. {@link findChartInputIssues}
+ * lists them.
  */
 export function indexChart<
   TSeries extends LineChartSeries,
@@ -80,20 +77,10 @@ export function indexChart<
   seriesInput: readonly TSeries[],
   pointsInput: readonly TPoint[],
 ): ChartIndex<TSeries, TPoint> {
-  const issues: ChartInputIssue[] = []
-  // Issues only feed development warnings, so production bundles drop them.
-  // Each is built in a function, or the property reads would stay behind.
-  const report = (issue: () => ChartInputIssue) => {
-    if (typeof process === 'object' && process.env.NODE_ENV !== 'production')
-      issues.push(issue())
-  }
   const points: TPoint[] = []
   const pointPosition = new Map<LineChartPointKey, number>()
   for (const point of pointsInput) {
-    if (pointPosition.has(point.key)) {
-      report(() => ({ kind: 'duplicate-point', key: point.key }))
-      continue
-    }
+    if (pointPosition.has(point.key)) continue
     pointPosition.set(point.key, points.length)
     points.push(point)
   }
@@ -102,48 +89,62 @@ export function indexChart<
   const seriesPosition = new Map<LineChartSeriesKey, number>()
   const values: (number | undefined)[][] = []
   for (const entry of seriesInput) {
-    if (seriesPosition.has(entry.key)) {
-      report(() => ({ kind: 'duplicate-series', key: entry.key }))
-      continue
-    }
+    if (seriesPosition.has(entry.key)) continue
     seriesPosition.set(entry.key, series.length)
     series.push(entry)
     const row = new Array<number | undefined>(points.length).fill(undefined)
-    for (const measured of entry.values) {
-      const position = pointPosition.get(measured.pointKey)
-      if (position === undefined) {
-        report(() => ({
-          kind: 'unknown-point',
-          seriesKey: entry.key,
-          pointKey: measured.pointKey,
-        }))
+    for (const { pointKey, value } of entry.values) {
+      const position = pointPosition.get(pointKey)
+      if (
+        position === undefined ||
+        row[position] !== undefined ||
+        // Also false for a value that is not a number, such as untyped text.
+        !Number.isFinite(value)
+      )
         continue
-      }
-      // Also false for a value that is not a number, such as untyped text.
-      if (!Number.isFinite(measured.value)) {
-        report(() => ({
-          kind: 'non-finite',
-          seriesKey: entry.key,
-          pointKey: measured.pointKey,
-          value: measured.value,
-        }))
-        continue
-      }
-      if (row[position] !== undefined) {
-        report(() => ({
-          kind: 'duplicate-value',
-          seriesKey: entry.key,
-          pointKey: measured.pointKey,
-        }))
-        continue
-      }
       // Adding 0 turns -0, as in a negated count of 0, into 0.
-      row[position] = measured.value + 0
+      row[position] = value + 0
     }
     values.push(row)
   }
 
-  return { series, points, seriesPosition, pointPosition, values, issues }
+  return { series, points, seriesPosition, pointPosition, values }
+}
+
+/**
+ * What {@link indexChart} drops, in input order. Apart from it, so that only
+ * an app that asks for the list pays for it: the components do in development.
+ */
+export function findChartInputIssues(
+  series: readonly LineChartSeries[],
+  points: readonly LineChartPoint[],
+): ChartInputIssue[] {
+  const issues: ChartInputIssue[] = []
+  const pointKeys = new Set<LineChartPointKey>()
+  for (const { key } of points) {
+    if (pointKeys.has(key)) issues.push({ kind: 'duplicate-point', key })
+    pointKeys.add(key)
+  }
+
+  const seriesKeys = new Set<LineChartSeriesKey>()
+  for (const { key: seriesKey, values } of series) {
+    if (seriesKeys.has(seriesKey)) {
+      issues.push({ kind: 'duplicate-series', key: seriesKey })
+      continue
+    }
+    seriesKeys.add(seriesKey)
+    const measured = new Set<LineChartPointKey>()
+    for (const { pointKey, value } of values) {
+      if (!pointKeys.has(pointKey))
+        issues.push({ kind: 'unknown-point', seriesKey, pointKey })
+      else if (!Number.isFinite(value))
+        issues.push({ kind: 'non-finite', seriesKey, pointKey, value })
+      else if (measured.has(pointKey))
+        issues.push({ kind: 'duplicate-value', seriesKey, pointKey })
+      else measured.add(pointKey)
+    }
+  }
+  return issues
 }
 
 /** Builds the observation record for one slot of the index. */

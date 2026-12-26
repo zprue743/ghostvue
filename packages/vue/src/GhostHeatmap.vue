@@ -291,6 +291,7 @@ const CELL_STYLE = { minWidth: '24px', height: '24px' }
 
 if (process.env.NODE_ENV !== 'production') {
   warnAboutChartData({
+    input: () => [props.series, props.points],
     codes: {
       duplicateKey: 'GHOST250',
       duplicateValue: 'GHOST251',

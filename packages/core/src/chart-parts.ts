@@ -10,6 +10,7 @@ export {
   asMeasured,
   at,
   computeScale,
+  findChartInputIssues,
   indexChart,
   intervalsIn,
   isValidDomain,
@@ -52,7 +53,10 @@ export type {
   LineChartMarkerCenters,
 } from './line-chart-model.js'
 export { drawLineChart, keepReferencePoints } from './line-chart-layout.js'
-export type { LineChartDrawingInput } from './line-chart-layout.js'
+export type {
+  LineChartDrawingInput,
+  LineChartDrawingOptions,
+} from './line-chart-layout.js'
 export {
   BAR_CHART_GEOMETRY,
   barSpan,
@@ -84,4 +88,7 @@ export type {
   BarChartStack,
 } from './bar-chart-model.js'
 export { barValueLabels, drawBarChart } from './bar-chart-layout.js'
-export type { BarChartDrawingInput } from './bar-chart-layout.js'
+export type {
+  BarChartDrawingInput,
+  BarChartDrawingOptions,
+} from './bar-chart-layout.js'

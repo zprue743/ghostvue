@@ -41,18 +41,25 @@ import {
 /* Room for the axis titles, added to the axis areas when a title is set. */
 const TITLE_SIZE = 16
 
-/** What {@link drawLineChart} reads. Positions count in `index`. */
+/**
+ * The options that {@link drawLineChart} takes as the app sets them. It reads
+ * nothing else from the object, so reactive props stay free to change.
+ */
+export interface LineChartDrawingOptions {
+  readonly xLabel?: string | undefined
+  readonly yLabel?: string | undefined
+  readonly yDomain?: readonly [number, number] | undefined
+  readonly curve?: 'linear' | 'step' | undefined
+  readonly area?: boolean | undefined
+}
+
+/** What else {@link drawLineChart} reads. Positions count in `index`. */
 export interface LineChartDrawingInput extends LineChartSize {
   readonly index: ChartIndex
   readonly geometry: LineChartGeometry
   readonly dir: LineChartDirection
-  readonly xLabel?: string | undefined
-  readonly yLabel?: string | undefined
-  readonly yDomain?: readonly [number, number] | undefined
   /** From `pointRatios`. */
   readonly ratios?: readonly number[] | undefined
-  readonly curve?: 'linear' | 'step' | undefined
-  readonly area?: boolean | undefined
   readonly directLabels: boolean
   /** From `keepReferenceLines` and `keepReferenceBands`. */
   readonly referenceLines: readonly LineChartReferenceLine[]
@@ -148,19 +155,17 @@ export interface LineChartDrawing extends LineChartSize {
  * The whole layout of `GhostLineChart`, with the parts that its pointer rules
  * need besides the drawing.
  */
-export function drawLineChart({
-  index,
-  geometry,
-  xLabel,
-  yLabel,
-  yDomain,
-  curve,
-  area,
-  referenceLines,
-  referenceBands,
-  formatValue,
-  ...input
-}: LineChartDrawingInput): {
+export function drawLineChart(
+  { xLabel, yLabel, yDomain, curve, area }: LineChartDrawingOptions,
+  {
+    index,
+    geometry,
+    referenceLines,
+    referenceBands,
+    formatValue,
+    ...input
+  }: LineChartDrawingInput,
+): {
   readonly drawing: LineChartDrawing
   readonly frame: LineChartFrame
   readonly centers: LineChartMarkerCenters
@@ -217,12 +222,12 @@ export function drawLineChart({
     const cues = seriesCues(entry, seriesIndex)
     const lines: string[] = []
     const areas: string[] = []
-    const isolated: (number | undefined)[] = []
+    const isolated = new Set<number | undefined>()
     for (const run of seriesRuns(values[row] ?? [])) {
       const ends = run.flatMap((pointIndex) => centers[row]?.[pointIndex] ?? [])
       const [first, second] = ends
       if (!first || !second) {
-        isolated.push(run[0])
+        isolated.add(run[0])
         continue
       }
       const line = linePath(ends, curve === 'step')
@@ -241,7 +246,7 @@ export function drawLineChart({
           key: point.key,
           pointIndex,
           d: markerPath(cues.marker, center.x, center.y),
-          isolated: isolated.includes(pointIndex),
+          isolated: isolated.has(pointIndex),
           clipped: center.clipped,
         },
       ]
@@ -402,7 +407,7 @@ export function layoutLineChart<TPoint extends LineChartPoint>(
   const index = indexChart(options.series, options.points)
   const { pointPosition, geometry, measureText } = options
   const marks = keepReferencePoints(options.referencePoints ?? [], index)
-  return drawLineChart({
+  return drawLineChart(options, {
     ...options,
     index,
     geometry: {

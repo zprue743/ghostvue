@@ -205,8 +205,7 @@ const showDirectLabels = computed(
 )
 
 const plan = computed(() =>
-  drawLineChart({
-    ...props,
+  drawLineChart(props, {
     ...size.value,
     index: index.value,
     geometry: geometry.value,
@@ -379,14 +378,11 @@ function measureMarks(): void {
 onMounted(measureMarks)
 watch([referencePoints, size, geometry], measureMarks, { flush: 'post' })
 
-const gridStyle = computed((): CSSProperties => {
-  const { region, width, height } = drawing.value
-  return {
-    position: 'absolute',
-    ...percentBox(region, { left: 0, top: 0, width, height }),
-    touchAction: 'pan-y',
-  }
-})
+const gridStyle = computed((): CSSProperties => ({
+  position: 'absolute',
+  ...percentBox(drawing.value.region, { ...drawing.value, left: 0, top: 0 }),
+  touchAction: 'pan-y',
+}))
 
 const bandStyle = computed((): CSSProperties => {
   const { region, height } = drawing.value
@@ -517,6 +513,7 @@ const tableRows = computed(() =>
 
 if (process.env.NODE_ENV !== 'production') {
   warnAboutChartData({
+    input: () => [props.series, props.points],
     codes: {
       duplicateKey: 'GHOST112',
       duplicateValue: 'GHOST113',

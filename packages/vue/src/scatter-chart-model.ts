@@ -165,7 +165,6 @@ export function scatterIndex<TSeries extends GhostScatterChartSeries>(
     seriesPosition: new Map(rows.map(({ key }, i) => [key, i])),
     pointPosition: new Map(points.map(({ key }, i) => [key, i])),
     values: rows.map(() => values),
-    issues: [],
   }
 }
 
