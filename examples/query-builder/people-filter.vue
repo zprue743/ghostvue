@@ -109,11 +109,13 @@ async function loadPeople(ids: readonly string[]) {
  * ------------------------------------------------------------------------- */
 
 interface Search {
-  requestId: number
+  request: number
   state: 'idle' | 'loading' | 'done' | 'failed'
   results: readonly GhostQueryChoiceOption[]
 }
 const searches = reactive(new Map<string, Search>())
+// Counts for all editors: a new editor of the same rule must not reuse a number.
+let lastRequest = 0
 
 const resultsOf = (slot: PeopleSlot) =>
   searches.get(slot.rule.id)?.results ?? []
@@ -129,10 +131,8 @@ function emptyText(slot: PeopleSlot): string {
   }
 }
 
-async function onSearch(
-  slot: PeopleSlot,
-  { query, requestId }: { query: string; requestId: number },
-) {
+async function onSearch(slot: PeopleSlot, { query }: { query: string }) {
+  const request = ++lastRequest
   const typed = query.trim().toLowerCase()
   const id = slot.rule.id
   const previous = searches.get(id)?.results ?? []
@@ -141,14 +141,14 @@ async function onSearch(
     typed === '' ? null : 'Choose people from the list or clear the search.',
   )
   if (typed === '') {
-    searches.set(id, { requestId, state: 'idle', results: [] })
+    searches.set(id, { request, state: 'idle', results: [] })
     return
   }
-  searches.set(id, { requestId, state: 'loading', results: previous })
+  searches.set(id, { request, state: 'loading', results: previous })
   // An answer counts only while its request is the latest one.
   const finish = (state: Search['state'], results: Search['results']) => {
-    if (searches.get(id)?.requestId !== requestId) return
-    searches.set(id, { requestId, state, results })
+    if (searches.get(id)?.request !== request) return
+    searches.set(id, { request, state, results })
   }
   try {
     finish('done', await searchPeople(typed))
