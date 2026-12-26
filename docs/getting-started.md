@@ -16,7 +16,7 @@ Each installed package also includes its release notes, in
 ## Install
 
 Install both packages. `@ghostvue/vue` holds the accessible behavior and
-`@ghostvue/themes` adds the styled wrappers and stylesheets used below. Vue 3.5
+`@ghostvue/themes` adds the styled wrappers and stylesheets used below. Vue 3.5.30
 or newer is a peer dependency, and `@ghostvue/themes` peers on `@ghostvue/vue`
 so both share one copy. The GhostVue packages share one version; keep them on
 the same release.
@@ -387,7 +387,7 @@ Content-Security-Policy: script-src 'self'; style-src 'self'; style-src-attr 'un
 ### Auto-imports and Nuxt
 
 Named imports stay the primary API, and the steps above work unchanged in
-any Vue 3.5 app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
+any supported Vue app. For Nuxt apps, `@ghostvue/nuxt` auto-imports headless
 `Ghost*` components and `useGhost*` composables from `@ghostvue/vue` and adds
 no CSS by default. To get the themed result from this guide through
 auto-imports, set `components: 'themed'`, `css: 'auto'` and

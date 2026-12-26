@@ -217,7 +217,7 @@ anything is on npm. The archives are the exact tarballs the dry run staged.
       changelog previews in the evidence artifact. Repeat the dry run on the
       final `0.1.0` release candidate.
 - [x] **Support matrix.** #335 ran the packed consumer checks on Node 22.
-      The Vue peer range is `^3.5.0`.
+      The Vue peer range was `^3.5.0`. It is `^3.5.30` from 0.9.0 on.
 - [x] **Explicit publication authorization.** The maintainer authorized
       `0.1.0` and approved the protected deployment. The
       [verification evidence](https://github.com/zprue743/ghostvue/issues/383)

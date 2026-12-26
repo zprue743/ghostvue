@@ -200,7 +200,40 @@ export interface MountObservation {
   barChart?: BarChartObservation
   linkTriggers?: LinkTriggersObservation
   dropzoneClicks?: DropzoneClicksObservation
+  pinInput?: PinInputObservation
+  promptComposer?: PromptComposerObservation
+  pieChart?: PieChartObservation
+  coreQuery?: string | null
   errors?: string[]
+}
+
+export interface PinStateObservation {
+  cells?: (string | null)[]
+  submits?: (string | null)[]
+}
+
+export interface PinInputObservation {
+  themed?: boolean
+  label?: string | null
+  partial?: PinStateObservation
+  full?: PinStateObservation
+}
+
+export interface ComposerButtonsObservation {
+  stop?: boolean
+}
+
+export interface PromptComposerObservation {
+  themed?: boolean
+  sent?: (string | null)[]
+  draft?: string | null
+  busy?: ComposerButtonsObservation
+  idle?: ComposerButtonsObservation
+}
+
+export interface PieChartObservation {
+  slices?: number | null
+  table?: string[]
 }
 
 export interface VirtualWindowObservation {

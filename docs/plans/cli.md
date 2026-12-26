@@ -100,7 +100,7 @@ interface DetectResult {
     | 'invalid-package-json'
     | 'several-candidates' // a workspace root
     | 'no-supported-framework' // neither Vite with Vue nor Nuxt
-    | 'vue-too-old' // below 3.5
+    | 'vue-too-old' // below 3.5.30
     | 'nuxt-too-old' // below 4.6
     | 'unknown-version' // not installed, and no version in the range
   candidates: string[] // for several-candidates, otherwise empty

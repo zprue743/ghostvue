@@ -11,7 +11,7 @@ components for forms, overlays, tables, and more. Bring your own styles with
 
 ## Quickstart
 
-In a Vue 3.5+ app, install the headless package:
+In an app with Vue 3.5.30 or newer, install the headless package:
 
 ```bash
 pnpm add @ghostvue/vue

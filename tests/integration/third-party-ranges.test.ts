@@ -63,3 +63,27 @@ describe('third-party runtime ranges (#348)', () => {
     },
   )
 })
+
+describe('the lowest supported Vue version', () => {
+  const range = String(readManifest('vue').peerDependencies?.['vue'])
+  const minimum = range.replace(/^\^/, '')
+
+  it('is the same peer range in both component packages', () => {
+    expect(range).toMatch(/^\^\d+\.\d+\.\d+$/)
+    expect(readManifest('themes').peerDependencies?.['vue']).toBe(range)
+  })
+
+  it.each([
+    ['README.md', `Vue ${minimum} or newer`],
+    ['docs/auto-imports.md', `\`${range}\``],
+    ['docs/getting-started.md', `Vue ${minimum} or newer`],
+    ['examples/sandbox.ts', `vue: '${range}'`],
+    ['packages/cli/README.md', `Vue ${minimum} or later`],
+    ['packages/cli/src/detect.ts', `minimumVue = '${minimum}'`],
+    ['packages/themes/README.md', `Vue \`${range}\``],
+    ['packages/vue/README.md', `Vue \`${range}\``],
+  ])('is what %s says', (file, text) => {
+    const words = readFileSync(`${root}/${file}`, 'utf8').replace(/\s+/g, ' ')
+    expect(words).toContain(text)
+  })
+})

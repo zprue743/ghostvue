@@ -14,7 +14,7 @@ live previews.
 pnpm add @ghostvue/vue @ghostvue/themes
 ```
 
-Vue `^3.5.0` is a peer dependency.
+Vue `^3.5.30` is a peer dependency.
 
 ## Usage
 
