@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/floating-action-bar.css": 770,
+    "@ghostvue/themes:GhostFloatingActionBar": 6300,
+    "@ghostvue/vue:GhostFloatingActionBar": 6000
+  }
+}
