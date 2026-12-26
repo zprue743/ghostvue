@@ -64,7 +64,8 @@ for (const directory of packageDirectories) {
 
   for (const dependencyName of dependencyGroups.flatMap(Object.keys)) {
     if (
-      dependencyName.startsWith('@ghostvue/') &&
+      (dependencyName.startsWith('@ghostvue/') ||
+        catalogByName.has(dependencyName)) &&
       !allowedDependencies.has(dependencyName)
     ) {
       violations.push(`${packageJson.name} may not depend on ${dependencyName}`)

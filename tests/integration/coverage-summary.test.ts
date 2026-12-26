@@ -53,6 +53,7 @@ describe('coverage summary', () => {
         '| Scope | Lines | Statements | Functions | Branches |',
         '| --- | --- | --- | --- | --- |',
         '| Total | 80.00% PASS | 90.00% | 70.00% | 33.33% |',
+        '| packages/cli/src | 100.00% PASS | 100.00% | 100.00% | 100.00% |',
         '| packages/core/src | 80.00% PASS | 88.88% | 50.00% | 100.00% |',
         // A cataloged package with no measured files reports as fully covered.
         '| packages/eslint-plugin/src | 100.00% PASS | 100.00% | 100.00% | 100.00% |',

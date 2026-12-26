@@ -72,6 +72,7 @@ async function copyRepository() {
     'packages/nuxt',
     'packages/eslint-plugin',
     'packages/mcp',
+    'packages/cli',
     'apps/docs',
     'apps/nuxt-fixture',
     'apps/playground',
