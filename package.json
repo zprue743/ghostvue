@@ -67,7 +67,7 @@
     "test:visual:docker": "node scripts/test-visual-docker.mjs",
     "test:visual:update": "pnpm test:visual --update-snapshots",
     "test:watch": "vitest",
-    "typecheck": "pnpm -r --if-present typecheck",
+    "typecheck": "pnpm --filter @ghostvue/core typecheck && pnpm -r --filter=!@ghostvue/core --if-present typecheck",
     "typecheck:root": "vue-tsc -p tsconfig.tests.json",
     "verify": "pnpm verify:static && pnpm verify:unit && pnpm verify:build",
     "verify:build": "pnpm build && pnpm verify:packages && pnpm docs:build && pnpm docs:links",
