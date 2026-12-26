@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation."
+  evidence: "zprue743 approved the whole specification on 2026-12-01, on the condition that every change recommended by the first spec review is applied; this PR applies all of them, including the three review decisions (value type `TStep['value']`, no uncontrolled programmatic move in 0.4.0, the GhostForm superseded-result follow-up as non-blocking). Recorded in PR #707: https://github.com/zprue743/ghostvue/pull/707. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only."
 manifests:
   - packages/vue/manifests/ghost-stepper.manifest.json
   - packages/themes/manifests/ghost-stepper.manifest.json
@@ -50,8 +50,8 @@ unresolvedQuestions: []
 > contract the build implements. The build's manifests are listed in the
 > frontmatter, and the [usage page](./stepper.md) documents the shipped API.
 
-> **Amendment (proposed 2026-12-26, not approved):** two wizard recipes, with no change to the component,
-> are proposed in the [Wizard recipes amendment](#wizard-recipes-amendment).
+> **Amendment (approved 2026-12-26, not implemented yet):** two wizard recipes, with no change to the component,
+> are specified in the [Wizard recipes amendment](#wizard-recipes-amendment).
 
 ## Purpose and user problems
 
@@ -922,11 +922,10 @@ None blocking. Decisions taken in review:
   then the recipe decides from committed form state and refuses the move while
   the form is pending.
 
-## Wizard recipes amendment (proposed) {#wizard-recipes-amendment}
+## Wizard recipes amendment {#wizard-recipes-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Documents only. `GhostStepper` does
-> not change.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. Documents only. `GhostStepper` does not change.
 
 ### Checking a step is already covered {#stepper-validation-covered}
 
@@ -936,7 +935,7 @@ whether to apply `update:modelValue`, and
 focus the first error, and says when another check took over. The
 [usage page](./stepper.md#themed-use) and the booking example use it.
 
-This specification still describes the older recipe. On approval:
+This specification still describes the older recipe. With the examples:
 
 - Points 3 to 5 of [Optional link to `GhostForm`](#optional-link-to-ghostform) and the limitation
   below them become: call `validateFields(step.fields)`, move only for `valid`, and keep the
