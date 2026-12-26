@@ -3,7 +3,7 @@
   lang="ts"
   generic="TTarget extends GhostBreadcrumbLinkElement = 'a'"
 >
-import { computed, inject, useAttrs, useTemplateRef } from 'vue'
+import { computed, inject, mergeProps, useTemplateRef } from 'vue'
 
 import {
   ghostBreadcrumbContextKey,
@@ -35,18 +35,13 @@ if (!context) {
   throw new Error('GhostBreadcrumbLink must be used inside GhostBreadcrumb')
 }
 
-const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveBreadcrumbHtmlElement(hostRef.value))
 
-const linkAttrs = computed(() => {
-  const rest: Record<string, unknown> = { ...attrs }
-  return {
-    ...rest,
-    class: 'ghost-breadcrumb-link',
-    'data-part': 'link',
-  }
-})
+const linkAttrs = {
+  class: 'ghost-breadcrumb-link',
+  'data-part': 'link',
+}
 
 defineExpose<GhostBreadcrumbLinkExposed>({
   get element() {
@@ -62,7 +57,7 @@ defineExpose<GhostBreadcrumbLinkExposed>({
 </script>
 
 <template>
-  <component :is="as" ref="host" v-bind="linkAttrs">
+  <component :is="as" ref="host" v-bind="mergeProps($attrs, linkAttrs)">
     <slot />
   </component>
 </template>
