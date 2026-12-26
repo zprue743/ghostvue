@@ -29,8 +29,9 @@ const THEMED = '@ghostvue/themes'
 const MANIFEST_SUFFIX = '.manifest.json'
 const USUAL_EXPOSED = ['element', 'focus', 'blur']
 
-/** `NodeTypes.ELEMENT` of the Vue compiler. */
+/** `NodeTypes.ELEMENT` and `NodeTypes.COMMENT` of the Vue compiler. */
 const ELEMENT = 1
+const COMMENT = 3
 
 const HEADER = `# GhostVue component signatures
 
@@ -157,19 +158,23 @@ function shortSource(element) {
   const { start, source } = element.loc
   /** @type {[from: number, to: number][]} */
   const cuts = []
+  /** @param {TemplateNode} node */
+  const cut = (node) =>
+    cuts.push([
+      node.loc.start.offset - start.offset,
+      node.loc.end.offset - start.offset,
+    ])
   /** @param {ElementNode} parent */
   const visit = (parent) => {
     const seen = new Set()
     for (const node of parent.children) {
+      if (node.type === COMMENT) cut(node)
       if (node.type !== ELEMENT) continue
       const isStructural = node.props.some(({ name }) =>
         ['if', 'else-if', 'else', 'for'].includes(name),
       )
       if (node.tag.startsWith('Ghost') && seen.has(node.tag) && !isStructural) {
-        cuts.push([
-          node.loc.start.offset - start.offset,
-          node.loc.end.offset - start.offset,
-        ])
+        cut(node)
         continue
       }
       seen.add(node.tag)
@@ -186,7 +191,6 @@ function shortSource(element) {
   }
   const indentation = ' '.repeat(start.column - 1)
   return (kept + source.slice(position))
-    .replace(/<!--[\s\S]*?-->/gu, '')
     .replace(/\s+class="[^"]*"/gu, '')
     .split('\n')
     .filter((line) => line.trim() !== '')
@@ -219,7 +223,11 @@ async function smallestUsage(repositoryRoot, name, exampleIds) {
         visit(node.children)
       }
     }
-    visit(parse(source).descriptor.template?.ast?.children ?? [])
+    const { descriptor } = parse(source, {
+      // Production builds drop comments from the tree, but not from the source.
+      templateParseOptions: { comments: true },
+    })
+    visit(descriptor.template?.ast?.children ?? [])
   }
   const [first, ...rest] = usages
   if (first === undefined) {
