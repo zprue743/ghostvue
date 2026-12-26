@@ -62,9 +62,9 @@ unresolvedQuestions: []
 > positions follow the label font size, and the geometry variables also take
 > `rem`. See [Text size](#line-chart-text-size).
 
-> **Additions (approved 2026-12-25, being implemented one at a time):** irregular point spacing,
-> areas and steps, bands and marked points, a legend that hides series, linked
-> charts and image export. See
+> **Additions (approved 2026-12-25, implemented except for the larger-data
+> measurements):** irregular point spacing, areas and steps, bands and marked
+> points, a legend that hides series, linked charts and image export. See
 > [0.9.0 additions](#line-chart-additions).
 
 > **Amendment (approved 2026-12-25, implemented):** an opt-in stylesheet,

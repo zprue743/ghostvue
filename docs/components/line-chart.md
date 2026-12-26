@@ -316,6 +316,56 @@ key in the handler itself, not later.
 - Screen readers hear only the chart they are in. The other one has its own cells
   and table.
 
+## Save as an image or CSV {#export}
+
+`chartToSvg` and `chartToPng` turn a line, bar, combo or scatter chart into a file.
+They are functions, so an app that never exports a chart does not download them.
+
+<GhostExample id="line-chart/export" />
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { chartToPng, chartToSvg, type LineChartExposed } from '@ghostvue/vue'
+
+const chart = useTemplateRef<LineChartExposed>('chart')
+
+async function save() {
+  if (!chart.value) return
+  const svg = chartToSvg(chart.value, { title: 'Tickets by week' }) // a string
+  const png = await chartToPng(chart.value, { scale: 3 }) // a Blob
+}
+</script>
+```
+
+Both take the chart's template ref or its root element. The picture is the chart as it
+looks now: its size, theme, shown series, bands and marks. The guide line, the readout,
+focus and opened rings and the dimming of other series are left out.
+
+| Option       | Default                          |                                                                |
+| ------------ | -------------------------------- | -------------------------------------------------------------- |
+| `title`      | none                             | Drawn above the chart, in several lines when it is long.       |
+| `legend`     | `true`                           | Draws the legend of the shown series. It adds height.          |
+| `background` | the first opaque color behind it | Any CSS color.                                                 |
+| `scale`      | `2`, only for `chartToPng`       | Pixels per CSS pixel. A larger number gives a sharper picture. |
+
+- **The SVG needs nothing from the page.** Colors and text styles are written into it.
+  Fonts are named, not embedded, so a machine without your font shows another one.
+- **A PNG never has your web font.** Browsers do not load fonts for such a picture.
+- **Both throw when there is nothing to draw:** without points, with every series
+  hidden, before the chart is mounted or while it is not displayed, and on the server.
+  `chartToPng` also rejects when the browser cannot make a picture that large.
+- **The file is a picture.** Its name is the title, or the chart's `label`. Give it
+  alternative text, or the numbers beside it, where you use it.
+- The functions return data and start no download. The example shows how to save it.
+- With a Content Security Policy, `chartToPng` needs `data:` in `img-src`.
+
+**For CSV you need no function of the library.** Your app has `points` and `series`
+already. The example writes one row per point and one column per series, leaves the
+cell of a missing value empty, and follows the
+[rules of the data table's export](/plans/csv-export#serializer) for quotes and for
+labels that a spreadsheet would run as a formula.
+
 ## Zero versus missing {#zero-and-missing}
 
 A measured `0` has a marker on the baseline, a cell named "Design, Week 4: 0",

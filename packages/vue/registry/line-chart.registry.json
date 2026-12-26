@@ -11,7 +11,9 @@
   },
   "vueBarrel": [
     "export { default as GhostLineChart } from './GhostLineChart.vue'",
-    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceBand,\n  LineChartReferenceBandText,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartReferencePoint,\n  LineChartReferencePointText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
+    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceBand,\n  LineChartReferenceBandText,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartReferencePoint,\n  LineChartReferencePointText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'",
+    "export { chartToPng, chartToSvg } from './chart-export'",
+    "export type { ChartImageOptions, ChartImageSource } from './chart-export'"
   ],
   "examples": [
     {
@@ -66,6 +68,12 @@
       "id": "line-chart/linked-charts",
       "title": "Two linked charts",
       "description": "Response time as lines above requests as columns, for the same ten weeks. Pointing at a week or moving to it with the arrow keys shows that week in both charts, and one Escape closes both readouts.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/export",
+      "title": "Save as an image or CSV",
+      "description": "Two buttons save the chart as it looks now, as an SVG or a PNG file with a title and the legend. A third one writes the numbers as CSV from the same points and series, with an empty cell where a week has no value.",
       "layer": "headless"
     },
     {

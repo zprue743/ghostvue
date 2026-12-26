@@ -92,6 +92,8 @@ build order, not package boundaries.
 `master` (`packages/vue/src/index.ts`, `@ghostvue/vue`) value exports:
 `CalendarDate`,
 `CalendarDateTime`,
+`chartToPng`,
+`chartToSvg`,
 `dataTableSpacerKeys`,
 `defineDataTableColumns`,
 `defineQueryFields`,

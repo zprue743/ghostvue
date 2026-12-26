@@ -1,5 +1,7 @@
 import { createApp } from 'vue'
 
+import { chartToPng, chartToSvg } from '@ghostvue/vue'
+
 import '@ghostvue/themes/default.css'
 import '@ghostvue/themes/calm.css'
 import '@ghostvue/themes/vibrant.css'
@@ -12,10 +14,14 @@ import { applyExamplesHost, resolveExamplesHost } from './examples-host'
 
 /*
  * Browser fixture for the opt-in line and bar chart recipes
- * (tests/e2e/chart-recipe.spec.ts). Token host attributes go on <body> beside
+ * (tests/e2e/chart-recipe.spec.ts) and the image export
+ * (tests/e2e/chart-export.spec.ts), which calls the two functions on `window`.
+ * Token host attributes go on <body> beside
  * `.ghost-theme`, so a flagship palette named there wins over the default
  * tokens `.ghost-theme` hosts.
  */
+Object.assign(window, { chartToPng, chartToSvg })
+
 const params = new URLSearchParams(window.location.search)
 applyExamplesHost(document.body, resolveExamplesHost(window.location.search))
 if (params.get('dir') === 'rtl') {

@@ -775,6 +775,7 @@ defineExpose<GhostScatterChartExposed>({
             <!-- Once more, above the marks that cover it. -->
             <g
               data-part="series"
+              data-inspected
               :data-series-index="readout.entry.seriesIndex"
               :data-marker="readout.entry.marker"
             >

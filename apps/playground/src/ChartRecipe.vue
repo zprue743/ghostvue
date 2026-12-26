@@ -3,8 +3,11 @@ import { computed } from 'vue'
 
 import {
   GhostBarChart,
+  GhostComboChart,
   GhostLineChart,
+  GhostScatterChart,
   type BarChartSeries,
+  type GhostScatterChartSeries,
   type LineChartPoint,
   type LineChartReferenceBand,
   type LineChartReferenceLine,
@@ -19,6 +22,9 @@ import {
  * again, a missing value, a reference line, a band, an opened value, a legend
  * of buttons and an open values table. The line chart adds an area and a
  * marked point.
+ *
+ * `combo` and `scatter` have no recipe. They are here for the image export
+ * (tests/e2e/chart-export.spec.ts), with colors and a height of their own.
  *
  * The `my-chart` class only gives the cascade test a single-class consumer
  * selector to aim at.
@@ -64,6 +70,20 @@ const shared = {
   activatable: true,
   'opened-point': { seriesKey: 'mail', pointKey: 'wed' },
 }
+
+const bubbles: GhostScatterChartSeries[] = ['North', 'South'].map(
+  (label, seriesIndex) => ({
+    key: label.toLowerCase(),
+    label,
+    points: [1, 2, 3, 4].map((n) => ({
+      key: String(n),
+      label: `Shop ${String(n)}`,
+      x: n * 10 + seriesIndex * 4,
+      y: ((n * 7) % 5) + seriesIndex,
+      size: n * 20,
+    })),
+  }),
+)
 </script>
 
 <template>
@@ -76,6 +96,25 @@ const shared = {
     x-label="Day"
     y-label="Requests"
   />
+  <GhostComboChart
+    v-else-if="chart === 'combo'"
+    class="my-chart plain-chart"
+    label="Requests by day"
+    :points="points"
+    :bars="series.slice(0, 2)"
+    :lines="series.slice(2, 3)"
+    interactive-legend
+  />
+  <GhostScatterChart
+    v-else-if="chart === 'scatter'"
+    class="my-chart plain-chart"
+    label="Shops"
+    x-label="Visitors"
+    y-label="Rating"
+    size-label="Sales"
+    :series="bubbles"
+    interactive-legend
+  />
   <GhostBarChart
     v-else
     v-bind="shared"
@@ -86,3 +125,19 @@ const shared = {
     value-label="Requests"
   />
 </template>
+
+<style>
+.plain-chart [data-part='plot'] {
+  block-size: 20rem;
+}
+.plain-chart [data-series-index='0'] {
+  color: var(--ghost-chart-series-0);
+}
+.plain-chart [data-series-index='1'] {
+  color: var(--ghost-chart-series-1);
+}
+.plain-chart [data-dimmed] {
+  opacity: 0.25;
+  transition: opacity 150ms;
+}
+</style>

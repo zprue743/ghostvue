@@ -103,6 +103,12 @@ The chart is made for up to 500 points in up to 8 series, and development builds
 that ([GHOST241](../warnings.md#ghost241)). Every point is an element that the keyboard and a
 screen reader can reach. Show fewer, for example the latest ones, or count them in groups.
 
+## Save as an image or CSV {#export}
+
+`chartToSvg` and `chartToPng` turn the chart into a file, with its legend and the
+note about sizes.
+[Save as an image or CSV](./line-chart.md#export) describes both.
+
 ## Text {#text}
 
 `format-x`, `format-y` and `format-size` write the numbers. They get the point too, but not

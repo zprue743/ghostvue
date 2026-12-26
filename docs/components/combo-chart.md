@@ -98,6 +98,11 @@ origin: activation.origin })` on the template ref.
 `linked-point` and `inspect` link the chart with others, and `interactive-legend` lets
 readers hide a series. Both work as in the [bar chart](./bar-chart.md).
 
+## Save as an image or CSV {#export}
+
+`chartToSvg` and `chartToPng` turn the chart into a file, with its patterns, lines and both axes.
+[Save as an image or CSV](./line-chart.md#export) describes both.
+
 ## Styling {#styling}
 
 Give `[data-part='plot']` a height in your CSS; the chart measures it. Everything is drawn in

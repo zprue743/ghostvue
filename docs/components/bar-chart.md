@@ -210,6 +210,11 @@ total. Patterns stay with their series.
 next to a line chart. See [the example and the rules](./line-chart.md#linked-charts) in
 the line chart guide.
 
+## Save as an image or CSV {#export}
+
+`chartToSvg` and `chartToPng` turn the chart into a file, with its patterns, totals and value labels.
+[Save as an image or CSV](./line-chart.md#export) describes both.
+
 ## Zero and missing values {#zero-and-missing}
 
 In a stack, a zero and a missing value both just make the bar shorter, so the
