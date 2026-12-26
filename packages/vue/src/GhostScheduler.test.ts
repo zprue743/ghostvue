@@ -4584,6 +4584,108 @@ describe('GhostScheduler direct dragging', () => {
       ])
     })
 
+    it('keeps both drafts across a reopened pending resize after an optimistic update, so a retry is the same request', async () => {
+      const pending: Deferred[] = []
+      const original: Appointment = {
+        id: 'workshop',
+        title: 'Workshop',
+        start: june8('09:00:30'),
+        end: june8('10:00:30'),
+        editable: true,
+      }
+      const harness = mountScheduler({
+        events: [original],
+        resizable: true,
+        requestReschedule: (request) =>
+          new Promise<SchedulerOutcome>((resolve, reject) => {
+            // Optimistic: the proposal is shown before the answer.
+            harness.events.value = [
+              {
+                ...original,
+                start: request.proposed.start,
+                end: request.proposed.end,
+              },
+            ]
+            pending.push({
+              request,
+              resolve: resolve as (outcome: unknown) => void,
+              reject,
+            })
+          }),
+      })
+      await openEditor('workshop')
+      await typeDuration('90')
+      await save()
+      cancelButton()?.click()
+      await settle()
+      await openEditor('workshop')
+      expect(must(durationInput()).value).toBe('90')
+      // The app restores its record in the same tick as rejecting.
+      harness.events.value = [original]
+      must(pending[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      expect(q('[data-scheduler-part="reschedule-error"]')).not.toBeNull()
+      await save()
+      expect(pending).toHaveLength(2)
+      expect(describeRequest(must(pending[1]).request)).toEqual(
+        describeRequest(must(pending[0]).request),
+      )
+      expect(describeRequest(must(pending[1]).request).proposed).toEqual([
+        '2027-06-08T09:00:30-05:00[America/Chicago]',
+        '2027-06-08T10:30:30-05:00[America/Chicago]',
+      ])
+    })
+
+    it('discards a length edit when resizable stops allowing the event while pending', async () => {
+      const harness = mountScheduler({ resizable: true })
+      await openEditor('workshop')
+      await typeDuration('90')
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      harness.resizable.value = false
+      await settle()
+      expect(durationInput()).toBeNull()
+      // The request already made is unchanged.
+      expect(endsAt()).toBe('Ends 10:30 AM. 1 hour 30 minutes.')
+      must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      harness.resizable.value = true
+      await settle()
+      expect(must(durationInput()).value).toBe('60')
+      expect(endsAt()).toBe('Ends 10:00 AM. 1 hour.')
+      // Nothing is left to request.
+      await save()
+      expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+      expect(editor()).toBeNull()
+    })
+
+    it('reopens a pending end-edge resize with its start untouched', async () => {
+      const harness = mountForDrag({
+        events: [
+          {
+            id: 'odd',
+            title: 'Odd start',
+            start: june8('09:00:30'),
+            end: june8('10:00:30'),
+            editable: true,
+          },
+        ],
+        resizable: true,
+      })
+      const pointerId = await startResize('odd', 30)
+      await release(pointerId, 30)
+      await openEditor('odd')
+      must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      await save()
+      expect(
+        describeRequest(must(harness.deferred[1]).request).proposed[0],
+      ).toBe('2027-06-08T09:00:30-05:00[America/Chicago]')
+      expect(describeRequest(must(harness.deferred[1]).request)).toEqual(
+        describeRequest(must(harness.deferred[0]).request),
+      )
+    })
+
     it('reopens a pending resize with its requested length, disabled', async () => {
       const harness = mountScheduler({ resizable: true })
       await openEditor('workshop')

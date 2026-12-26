@@ -210,6 +210,23 @@ function readDuration(text: string): number | undefined {
     : undefined
 }
 
+/*
+ * The edited length Save uses. Text that still reads the whole minutes of
+ * the kept length keeps that length exactly, so a reopened pending request
+ * whose length has seconds, such as an end dragged to 10:30 from 9:00:30, is
+ * retried unchanged after a rejection.
+ */
+function editedDuration(state: SchedulerEditorState): number | undefined {
+  const typed = readDuration(state.durationText)
+  const kept = state.durationMs
+  // Only a value Save accepts can stand for the kept length.
+  return typed !== undefined &&
+    kept !== undefined &&
+    typed === Math.floor(kept / MINUTE_MS) * MINUTE_MS
+    ? kept
+    : typed
+}
+
 function exactDuration(event: SchedulerEvent): number {
   return instantMs(event.end) - instantMs(event.start)
 }
@@ -234,6 +251,18 @@ interface OutstandingRequest<TEvent extends SchedulerEvent> {
   readonly request: SchedulerRequest
   /** The record when the request was made, for out-of-view announcements. */
   readonly event: TEvent
+  /*
+   * Which of the two drafts the request changed. A reopened pending editor
+   * takes them from here, not from the records, which an optimistic update
+   * may already show, nor from the field text, which drops seconds.
+   */
+  readonly edits: RequestEdits
+}
+
+/** Which drafts a request changed: the start, the length, or both. */
+interface RequestEdits {
+  readonly start: boolean
+  readonly duration: boolean
 }
 
 /** A focus target resolved by ID at the moment focus moves. */
@@ -824,13 +853,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         {
           eventId: id,
           phase: 'pending',
-          untouched: false,
+          // An unedited start stays the authoritative instant, with its
+          // seconds, so a retry after a rejection does not move it.
+          untouched: !request.edits.start,
           date: null,
           timeText: '',
           occurrence: undefined,
           typed: undefined,
           durationText: String(Math.floor(requestedMs / MINUTE_MS)),
-          durationEdited: requestedMs !== entry.endMs - entry.startMs,
+          durationEdited: request.edits.duration && isResizable(entry.event),
           durationMs: requestedMs,
           errors: {},
           error: undefined,
@@ -1089,7 +1120,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     // Checked last, and only when edited, so an event of 30 seconds or 40
     // days can still be moved (spec "Changing the length").
     const durationMs = durationEdited
-      ? readDuration(state.durationText)
+      ? editedDuration(state)
       : exactDuration(entry.event)
     if (durationEdited) {
       classified = { ...classified, durationMs }
@@ -1142,7 +1173,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       },
       'field',
     )
-    issueRequest(entry.event, request, requestReschedule)
+    issueRequest(entry.event, request, requestReschedule, {
+      start: !startUntouched,
+      duration: durationEdited,
+    })
   }
 
   /*
@@ -1157,6 +1191,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     requestReschedule: (
       request: SchedulerRequest,
     ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>,
+    edits: RequestEdits,
   ): void {
     const id = request.eventId
     const token = (requestSeq += 1)
@@ -1164,6 +1199,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       token,
       request,
       event,
+      edits,
     })
     lateErrors.value = withEntry(lateErrors.value, id, undefined)
     let result: SchedulerOutcome | PromiseLike<SchedulerOutcome>
@@ -1278,8 +1314,15 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       // Rejection while open: back to Editing with the draft. Times seen now
       // are the authoritative ones; changes made while pending are not
       // another cause's change.
+      // An unedited length is the restored record's own; an edit that
+      // `resizable` no longer allows was discarded with its field.
+      const durationDraft =
+        state.durationEdited && isResizable(entry.event)
+          ? {}
+          : durationFields(entry.event)
       editor.value = {
         ...state,
+        ...durationDraft,
         phase: 'editing',
         requested: undefined,
         error: reason,
@@ -1517,6 +1560,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
             timeZone.value,
           ),
       requestReschedule,
+      // The end edge changes only the length; a move only the start.
+      { start: !resize, duration: resize },
     )
   }
 
@@ -2043,7 +2088,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   watch(editorResizable, (resizable) => {
     const state = editor.value
     const event = editorRecord.value
-    if (resizable || !state || !event || state.phase !== 'editing') return
+    // Also while pending: the request already made is unchanged, but the
+    // draft a rejection returns to must not keep the discarded edit.
+    if (resizable || !state || !event) return
     const active = activeDocument()?.activeElement
     const inField =
       active instanceof HTMLElement &&
@@ -2053,7 +2100,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       ...durationFields(event),
       errors: { ...state.errors, duration: undefined },
     }
-    if (inField) focusField('time')
+    // A pending editor's fields are disabled, so focus is on its buttons.
+    if (inField && state.phase === 'editing') focusField('time')
   })
 
   /** The proposed interval while the draft names one instant and a usable length. */
