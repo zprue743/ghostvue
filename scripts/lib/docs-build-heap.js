@@ -7,7 +7,7 @@
  * memory". This is a floor, not a fixed size: a machine whose default is
  * already larger keeps it, so CI never builds with less headroom than before.
  *
- * With about 85 component guides the build needs more than 4 GiB, which is
+ * With about 80 component guides the build needs more than 4 GiB, which is
  * Node's own default on a 16 GB CI runner. It grows with every page.
  */
 export const DOCS_BUILD_HEAP_MB = 6144

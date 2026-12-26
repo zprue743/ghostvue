@@ -109,6 +109,7 @@ test('every documented key moves or edits the active cell @cross-browser', async
   await expect.poll(() => readCells(preview)).toBe('12[_]___')
   await page.keyboard.type('3456')
   await page.keyboard.press('Tab')
+  await expect(input).not.toBeFocused()
   await page.keyboard.press('Shift+Tab')
   await expect(input).toBeFocused()
   await expect.poll(() => readCells(preview)).toBe('12345[6]')
