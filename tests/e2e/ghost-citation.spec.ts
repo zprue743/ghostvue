@@ -247,7 +247,7 @@ test.describe('GhostCitation', () => {
   })
 
   /* WCAG 2.5.8 Target Size: 24px, or that much room around it. */
-  for (const id of [SOURCE_LIST, CHAT])
+  for (const id of [SOURCE_LIST, CHAT] as const)
     test(`the source links of ${id} are large enough to tap`, async ({
       page,
       playgroundUrl,
