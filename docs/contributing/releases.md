@@ -29,6 +29,8 @@ packages under the `@ghostvue` npm scope: `@ghostvue/vue`, `@ghostvue/themes`,
 `@ghostvue/nuxt`, `@ghostvue/eslint-plugin`, and `@ghostvue/mcp`. These are the
 entries with `publishable: true` in `scripts/workspace-packages.mjs`
 (`publishableWorkspacePackages`), which every release script and test reads.
+`ghostvue` (`packages/cli`) is not published yet: see
+[before the first release](../plans/cli.md#first-release).
 `@ghostvue/core` and `@ghostvue/shared` are internal (`publishable: false`): they
 stay in the catalog for boundary and adapter checks, have no `publishConfig`,
 and no published package may depend on them (GHO-217). The maintainer approved

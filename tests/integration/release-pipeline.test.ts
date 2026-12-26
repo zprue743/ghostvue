@@ -264,7 +264,7 @@ function pendingChangesetBumps(): Map<string, Set<string>> {
     const source = readFileSync(`${root}/.changeset/${file}`, 'utf8')
     const frontmatter = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ''
     for (const [, name = '', bump = ''] of frontmatter.matchAll(
-      /^['"]?(@ghostvue\/[\w-]+)['"]?:\s*(\w+)\s*$/gm,
+      /^['"]?(@ghostvue\/[\w-]+|ghostvue)['"]?:\s*(\w+)\s*$/gm,
     )) {
       bumps.set(name, (bumps.get(name) ?? new Set()).add(bump))
     }
@@ -273,7 +273,7 @@ function pendingChangesetBumps(): Map<string, Set<string>> {
 }
 
 describe('release train', () => {
-  it('is the five public packages; core and shared stay internal (GHO-217)', () => {
+  it('is the five public packages; core, shared and the unpublished command stay internal (GHO-217)', () => {
     expect(publishableWorkspacePackages.map(({ name }) => name)).toEqual([
       '@ghostvue/vue',
       '@ghostvue/themes',
@@ -285,7 +285,7 @@ describe('release train', () => {
       workspacePackages
         .filter(({ publishable }) => !publishable)
         .map(({ name }) => name),
-    ).toEqual(['@ghostvue/shared', '@ghostvue/core'])
+    ).toEqual(['@ghostvue/shared', '@ghostvue/core', 'ghostvue'])
   })
 
   it('keeps internal packages private, unprepared for npm, and out of every published dependency group', () => {

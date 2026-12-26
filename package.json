@@ -19,7 +19,7 @@
     "bench:registry": "vitest bench --run tests/bench/select-combobox-registry.bench.ts",
     "bench:scheduler": "vitest bench --run tests/bench/scheduler-model.bench.ts",
     "build": "pnpm build:packages && pnpm --filter @ghostvue/playground build",
-    "build:packages": "pnpm --filter @ghostvue/* --filter !@ghostvue/docs --filter !@ghostvue/playground --filter !@ghostvue/mcp --if-present build && pnpm --filter @ghostvue/mcp build && node scripts/write-manifest-collection.mjs --workspace",
+    "build:packages": "pnpm --filter @ghostvue/* --filter ghostvue --filter !@ghostvue/docs --filter !@ghostvue/playground --filter !@ghostvue/mcp --if-present build && pnpm --filter @ghostvue/mcp build && node scripts/write-manifest-collection.mjs --workspace",
     "published-exports": "node scripts/check-published-exports.mjs",
     "mcp:packed": "node scripts/mcp-packed-smoke.mjs",
     "consumer:packed": "node scripts/consumer-packed-smoke.mjs",

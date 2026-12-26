@@ -181,7 +181,7 @@ The `changes` job classifies pull request diffs via
   On 4 CPUs it takes about 21 minutes and peaks at about 7 GB of memory, most
   of it the two ESLint workers in the nested `pnpm lint`. On 2 CPUs ESLint uses
   one process and the peak is about 5 GB, but the run can exceed the test's
-  27-minute deadline for the nested verify; the stage log then shows which
+  31-minute deadline for the nested verify; the stage log then shows which
   stage ran out of time. The nested `pnpm lint` runs typed ESLint rules over the
   whole copy, which needs more than Node's default heap limit of about 2 GB on
   a 7 GB machine. The test raises the heap limit to 4 GB for the commands it

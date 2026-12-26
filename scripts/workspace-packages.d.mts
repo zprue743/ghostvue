@@ -5,9 +5,11 @@ export interface WorkspacePackage {
   /**
    * True for packages on the npm release train. False for internal packages
    * that stay private and are never released (`@ghostvue/core`,
-   * `@ghostvue/shared`).
+   * `@ghostvue/shared`), and for `ghostvue` until its first publication.
    */
   publishable: boolean
+  /** True when the package's `bin` command is its only interface. */
+  commandOnly?: boolean
   allowedDependencies: string[]
   /**
    * Package names (workspace or external) this package must never declare in
