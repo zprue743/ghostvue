@@ -56,6 +56,41 @@ function tabStops(page: Page) {
     )
 }
 
+/** How many elements the browser styles again when `change` runs. */
+async function restyledElements(page: Page, change: () => void) {
+  const browser = page.context().browser()
+  if (!browser) throw new Error('Tracing needs a browser')
+  await browser.startTracing(page, { categories: ['devtools.timeline'] })
+  await page.evaluate(change)
+  await page.evaluate(() => document.body.getBoundingClientRect())
+  const trace = JSON.parse(String(await browser.stopTracing())) as {
+    traceEvents: { name: string; args?: { elementCount?: number } }[]
+  }
+  return trace.traceEvents
+    .filter(({ name }) => name === 'UpdateLayoutTree')
+    .reduce((sum, { args }) => sum + (args?.elementCount ?? 0), 0)
+}
+
+test('the theme styles a changed row again, not the whole tree', async ({
+  page,
+}) => {
+  await openExample(page, 'themed')
+  const rows = await page.getByRole('tree').evaluate((tree) => {
+    const row = tree.querySelector('[data-ghost-tree-value="tokens"]')
+    if (!row) throw new Error('No row to copy')
+    tree.append(...Array.from({ length: 300 }, () => row.cloneNode(true)))
+    return tree.children.length
+  })
+  expect(rows).toBeGreaterThan(300)
+  const restyled = await restyledElements(page, () => {
+    document
+      .querySelector('[role="tree"] > :nth-last-child(5)')
+      ?.setAttribute('data-state', 'checked')
+  })
+  expect(restyled).toBeGreaterThan(0)
+  expect(restyled).toBeLessThan(30)
+})
+
 test.describe('GhostTree recipes', { tag: '@component:GhostTree' }, () => {
   test(
     'lazy children: late and failed answers stay with their folder',

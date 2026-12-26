@@ -153,20 +153,22 @@
     min-inline-size: 0;
   }
 
-  /* Items that only lead to a match are context. */
+  /*
+   * Items that only lead to a match are context. `:has()` is on the popup and
+   * not on `.ghost-tree`: the browser tests this selector on every tree of the
+   * page, and a tree tested for `:has()` is styled again as a whole when one
+   * of its rows changes.
+   */
   :where(
     .ghost-theme
-      .ghost-tree-select-content
-      .ghost-tree:has([data-match])
+      .ghost-tree-select-content:has([data-match])
       .ghost-tree-item:not([data-match])
       > .ghost-tree-trigger:not([data-selected]),
     .ghost-themed-scope
-      .ghost-tree-select-content
-      .ghost-tree:has([data-match])
+      .ghost-tree-select-content:has([data-match])
       .ghost-tree-item:not([data-match])
       > .ghost-tree-trigger:not([data-selected]),
-    .ghost-tree-select-content[data-themed]
-      .ghost-tree:has([data-match])
+    .ghost-tree-select-content[data-themed]:has([data-match])
       .ghost-tree-item:not([data-match])
       > .ghost-tree-trigger:not([data-selected])
   ) {
