@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostNavigationShellTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless menu button of GhostNavigationShell. Opens the drawer, and is rendered only in the narrow layout and before the shell mounts.",
   "summary": "Menu button that opens the navigation drawer.",
+  "relations": {
+    "family": "navigation-shell",
+    "root": "GhostNavigationShell"
+  },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostNavigationShellTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
@@ -29,6 +40,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Button content. Falls back to the text Menu."
     }
@@ -53,6 +65,26 @@
       "description": "Focuses the menu button."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "button"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostNavigationShell"
+        ],
+        "required": true,
+        "description": "Width and open state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

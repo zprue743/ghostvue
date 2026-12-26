@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostRadioGroupItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One option of GhostRadioGroup: a native `<input type=\"radio\">` that takes its `name`, `checked`, `disabled`, and `required` state from the group. Name it with a wrapping `<label>` or `for`/`id`.",
   "summary": "One radio button choice in a group.",
+  "relations": {
+    "family": "radio-group",
+    "root": "GhostRadioGroup"
+  },
   "props": [
     {
       "name": "disabled",
@@ -46,6 +50,32 @@
       "description": "Focuses the radio input without checking it."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "input"
+  },
+  "form": {
+    "control": "native",
+    "externalOwner": true,
+    "emptySubmission": "omitted",
+    "reset": {
+      "uncontrolled": "default-value",
+      "controlled": "requests-default"
+    }
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostRadioGroup"
+        ],
+        "required": true,
+        "description": "Selected value, name and disabled state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

@@ -4,7 +4,16 @@ import { dirname, join } from 'node:path'
 
 import { format, resolveConfig } from 'prettier'
 
-import { pascalToKebab, serializeManifest } from './component-manifests.js'
+import {
+  deriveRelations,
+  loadSpecFamilies,
+} from './component-manifest-relations.js'
+import {
+  CURRENT_SCHEMA_VERSION,
+  pascalToKebab,
+  serializeManifest,
+} from './component-manifests.js'
+import { readPublicValueExportNames } from './component-registries.js'
 import { loadApprovedSpecMetadata } from './component-specs.js'
 import {
   beginMarker,
@@ -83,10 +92,14 @@ export function componentIdentity(input) {
   return { name, suffix, slug }
 }
 
-function manifest(name, packageName, slug, { headlessOnly = false } = {}) {
+function manifest(
+  name,
+  packageName,
+  slug,
+  { headlessOnly = false, relations } = {},
+) {
   return {
-    // 1.2.0 is the first schemaVersion with `summary`.
-    schemaVersion: '1.2.0',
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     source: packageName === '@ghostvue/vue' ? 'generated' : 'handwritten',
     name,
     package: packageName,
@@ -97,10 +110,18 @@ function manifest(name, packageName, slug, { headlessOnly = false } = {}) {
       'Neutral content container. Widget behavior is not implemented yet.',
     // Docs catalog card copy: 12 words or fewer, checked by `pnpm manifests`.
     summary: 'Neutral content container.',
+    ...(relations ? { relations } : {}),
     props: [],
     models: [],
     events: [],
-    slots: [{ name: 'default', props: [], description: 'Container content.' }],
+    slots: [
+      {
+        name: 'default',
+        receivesBindings: false,
+        props: [],
+        description: 'Container content.',
+      },
+    ],
     exposed: [
       {
         name: 'element',
@@ -109,6 +130,15 @@ function manifest(name, packageName, slug, { headlessOnly = false } = {}) {
         description: 'Root element after mount; null before mount.',
       },
     ],
+    // A themed wrapper inherits these from the headless manifest.
+    ...(packageName === '@ghostvue/vue'
+      ? {
+          host: { kind: 'native', element: 'div' },
+          form: { control: 'none' },
+          setup: { providers: [], portal: 'never' },
+          warnings: [],
+        }
+      : {}),
     styling: {
       parts: [{ name: 'root', description: 'Neutral content container.' }],
       states: [],
@@ -310,15 +340,27 @@ export async function scaffoldComponent(
 ) {
   const { name, suffix, slug } = componentIdentity(input)
   const base = `ghost-${slug}`
-  const vueManifest = manifest(name, '@ghostvue/vue', slug, { headlessOnly })
-  const themesManifest = manifest(name, '@ghostvue/themes', slug)
   const specPath = `docs/components/${slug}-spec.md`
   const keptSpec = await pathExists(join(repositoryRoot, specPath))
+  // `pnpm manifests` derives `spec` and `relations` from approved frontmatter
+  // for generated and handwritten (themed) manifests alike; write the same
+  // fields so neither new manifest is stale on its first check.
+  const families = keptSpec ? await loadSpecFamilies(repositoryRoot) : []
+  const exported = keptSpec
+    ? await readPublicValueExportNames(repositoryRoot)
+    : {}
+  const scaffoldManifest = (packageName) =>
+    manifest(name, packageName, slug, {
+      headlessOnly,
+      relations: deriveRelations(
+        { name, package: packageName },
+        families,
+        exported,
+      ),
+    })
+  const vueManifest = scaffoldManifest('@ghostvue/vue')
+  const themesManifest = scaffoldManifest('@ghostvue/themes')
   if (keptSpec) {
-    // `pnpm manifests` derives `spec` from approved frontmatter for generated
-    // and handwritten (themed) manifests alike (see mergeManifest and
-    // withApprovedSpec in component-manifests.js); write the same field so
-    // neither new manifest is stale on its first check.
     const approved = (await loadApprovedSpecMetadata(repositoryRoot)).get(name)
     if (approved?.status === 'approved') {
       const spec = {
@@ -386,7 +428,12 @@ export function use${name}() {
     'data-part': 'root',
     'data-${base}': '',
   }
-  return { element, rootProps }
+  return {
+    /** Root element after mount; null before mount. */
+    element,
+    /** Attributes for the root element. */
+    rootProps,
+  }
 }
 `,
     ],

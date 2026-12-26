@@ -111,6 +111,7 @@ export interface UseGhostAccordionOptions {
   collapsible?: MaybeRefOrGetter<boolean>
   modelValue?: MaybeRefOrGetter<GhostAccordionValue>
   defaultValue?: MaybeRefOrGetter<GhostAccordionValue>
+  /** Called with the new value. */
   onValueChange?: (value: GhostAccordionValue) => void
 }
 
@@ -119,7 +120,9 @@ export interface UseGhostAccordionReturn {
   modelValue: WritableComputedRef<GhostAccordionValue>
   type: ComputedRef<GhostAccordionType>
   collapsible: ComputedRef<boolean>
+  /** Whether the item with this value is open. */
   isItemOpen: (value: string) => boolean
+  /** Opens or closes the item with this value. */
   setItemOpen: (value: string, open: boolean) => void
 }
 

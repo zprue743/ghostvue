@@ -133,8 +133,11 @@ export function useGhostScrollArea(
   element: Ref<HTMLElement | null>,
 ): {
   as: ComputedRef<GhostScrollAreaElement>
+  /** Which edges have more content. */
   overflow: Ref<GhostScrollAreaOverflowState>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostScrollAreaRootProps>
+  /** Measures the overflow again before the next frame. */
   scheduleOverflowMeasure: () => void
   stuck: Readonly<Ref<boolean>>
   scrollToBottom: (options?: GhostScrollAreaScrollToBottomOptions) => void

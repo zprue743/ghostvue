@@ -62,8 +62,9 @@ const messages: GhostConfigMessages = {
 ```
 
 A key is the root component's name without `Ghost`: `barChart`, `board`,
-`codeBlock`, `combobox`, `commandPalette`, `diff`, `fileUpload`, `gantt`,
-`lineChart`, `queryBuilder`, `scheduler`, `select`, `slider` and `tagsInput`.
+`codeBlock`, `combobox`, `commandPalette`, `copyButton`, `diff`, `fileUpload`,
+`gantt`, `lineChart`, `queryBuilder`, `scheduler`, `select`, `slider` and
+`tagsInput`.
 The members are those of the component's own `messages` prop. The combobox and
 the command palette have separate keys, although their members are the same.
 

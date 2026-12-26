@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostPagination",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed pagination wrapper around @ghostvue/vue GhostPagination. Adds size styling via data-size.",
   "summary": "Styled pagination controls in several sizes.",
+  "relations": {
+    "family": "pagination",
+    "root": "GhostPagination",
+    "wraps": {
+      "name": "GhostPagination",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -28,6 +36,7 @@
   "slots": [
     {
       "name": "page",
+      "receivesBindings": true,
       "props": [
         {
           "name": "current",
@@ -44,6 +53,7 @@
     },
     {
       "name": "ellipsis",
+      "receivesBindings": true,
       "props": [
         {
           "name": "placement",

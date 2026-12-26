@@ -12,6 +12,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join, posix } from 'node:path'
 
 import { MANIFEST_PACKAGES } from './component-manifests.js'
+import { atLeast } from './schema-version.js'
 
 /** Playwright project whose results count as automated keyboard evidence. */
 export const KEYBOARD_EVIDENCE_PROJECT = 'chromium-e2e'
@@ -40,31 +41,6 @@ function keyboardOf(manifest) {
     ? manifest.accessibility.keyboard
     : undefined
   return isRecord(keyboard) ? keyboard : {}
-}
-
-function parseVersion(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(version))
-  return match ? match.slice(1).map(Number) : null
-}
-
-/**
- * True when semver `version` is `minimum` or later. Shared with the other
- * `pnpm manifests` checks that gate a field on the schemaVersion that
- * introduced it (summary in `manifest-descriptions.js`).
- *
- * @param {unknown} version
- * @param {string} minimum
- * @returns {boolean}
- */
-export function atLeast(version, minimum) {
-  const actual = parseVersion(version)
-  const required = parseVersion(minimum)
-  if (!actual || !required) return false
-  for (let index = 0; index < 3; index += 1) {
-    if (actual[index] !== required[index])
-      return actual[index] > required[index]
-  }
-  return true
 }
 
 /**

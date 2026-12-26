@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostInlineAlert",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Inline contextual feedback with optional live-region semantics. useGhostInlineAlert supplies root bindings; GhostInlineAlert renders title, message, and actions slots.",
   "summary": "Message in the page for success, warnings, or errors.",
+  "relations": {
+    "family": "inline-alert",
+    "root": "GhostInlineAlert"
+  },
   "props": [
     {
       "name": "announce",
@@ -37,16 +41,19 @@
   "slots": [
     {
       "name": "actions",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional action controls such as GhostButton. Children stay focusable."
     },
     {
       "name": "message",
+      "receivesBindings": false,
       "props": [],
       "description": "Primary supporting copy."
     },
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Optional heading. Rendered as h1–h6 from headingLevel."
     }
@@ -59,6 +66,18 @@
       "description": "Root element after mount; null before mount."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

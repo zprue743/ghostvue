@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCheckboxCard",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostCheckboxCard: a bordered card on the GhostCard surface tokens, with a doubled primary border and selected tint when chosen, one focus ring on the card, and forced-colors cues that do not rely on backgrounds.",
   "summary": "Styled checkbox card that highlights when chosen.",
+  "relations": {
+    "family": "choice-card",
+    "root": "GhostRadioCard",
+    "wraps": {
+      "name": "GhostCheckboxCard",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],

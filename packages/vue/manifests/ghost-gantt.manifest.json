@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and dependencies of four types with lag (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker, in a day, week, month or quarter scale. Optional non-working days, progress and baseline dates are drawn and described with each row. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
   "summary": "Headless Gantt chart with keyboard rows, Edit dates, and bar dragging.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
   "props": [
     {
       "name": "defaultExpanded",
@@ -156,6 +160,8 @@
   "slots": [
     {
       "name": "bar",
+      "receivesBindings": true,
+      "bindingType": "GanttTaskSlotProps",
       "props": [
         {
           "name": "error",
@@ -192,11 +198,14 @@
     },
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Content of the empty chart."
     },
     {
       "name": "task",
+      "receivesBindings": true,
+      "bindingType": "GanttTaskSlotProps",
       "props": [
         {
           "name": "error",
@@ -245,6 +254,29 @@
       "type": "(id: string) => boolean",
       "description": "Focuses a visible row and makes it the Tab target. `false` if hidden or absent."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "treegrid"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST045",
+    "GHOST046",
+    "GHOST047",
+    "GHOST048",
+    "GHOST049",
+    "GHOST050",
+    "GHOST077",
+    "GHOST078"
   ],
   "styling": {
     "parts": [

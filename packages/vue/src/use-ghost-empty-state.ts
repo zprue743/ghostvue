@@ -20,8 +20,11 @@ export interface GhostEmptyStateRootProps {
  */
 export function useGhostEmptyState(options: UseGhostEmptyStateOptions = {}): {
   as: ComputedRef<GhostEmptyStateElement>
+  /** Heading element for the title, from the heading level. */
   headingTag: ComputedRef<`h${GhostEmptyStateHeadingLevel}`>
+  /** Id for the title element. */
   titleId: ComputedRef<string>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostEmptyStateRootProps>
 } {
   const generatedTitleId = useGhostId('ghost-empty-state-title')

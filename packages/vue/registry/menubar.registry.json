@@ -21,7 +21,7 @@
     "export { default as GhostMenubarCheckboxItem } from './GhostMenubarCheckboxItem.vue'",
     "export { default as GhostMenubarRadioGroup } from './GhostMenubarRadioGroup.vue'",
     "export { default as GhostMenubarRadioItem } from './GhostMenubarRadioItem.vue'",
-    "export { useGhostMenubar } from './use-ghost-menubar'",
+    "export { useGhostMenubar, type UseGhostMenubarOptions } from './use-ghost-menubar'",
     "export { useGhostMenubarMenu } from './use-ghost-menubar-menu'",
     "export type {\n  GhostMenubarCheckboxItemElement,\n  GhostMenubarCheckboxItemExposed,\n  GhostMenubarCheckboxItemProps,\n  GhostMenubarContentElement,\n  GhostMenubarContentExposed,\n  GhostMenubarContentProps,\n  GhostMenubarContext,\n  GhostMenubarElement,\n  GhostMenubarExposed,\n  GhostMenubarFlipOptions,\n  GhostMenubarGroupElement,\n  GhostMenubarGroupProps,\n  GhostMenubarItemElement,\n  GhostMenubarItemExposed,\n  GhostMenubarItemProps,\n  GhostMenubarLabelElement,\n  GhostMenubarLabelProps,\n  GhostMenubarMenuContext,\n  GhostMenubarMenuInternalContext,\n  GhostMenubarMenuProps,\n  GhostMenubarMenuRadioGroupContext,\n  GhostMenubarMenuRegistration,\n  GhostMenubarMenuSlotProps,\n  GhostMenubarOffsetOptions,\n  GhostMenubarPadding,\n  GhostMenubarPlacement,\n  GhostMenubarProps,\n  GhostMenubarRadioGroupElement,\n  GhostMenubarRadioGroupProps,\n  GhostMenubarRadioItemElement,\n  GhostMenubarRadioItemExposed,\n  GhostMenubarRadioItemProps,\n  GhostMenubarSeparatorElement,\n  GhostMenubarSeparatorProps,\n  GhostMenubarShiftOptions,\n  GhostMenubarStrategy,\n  GhostMenubarTriggerElement,\n  GhostMenubarTriggerExposed,\n  GhostMenubarTriggerProps,\n  UseGhostMenubarMenuOptions,\n  UseGhostMenubarMenuReturn,\n} from './ghost-menubar'"
   ],

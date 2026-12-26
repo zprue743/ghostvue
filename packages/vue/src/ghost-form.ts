@@ -285,49 +285,76 @@ export interface GhostFormSlotProps<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
+  /** Messages by field path, from the schema, the controls and `setFieldErrors`. */
   readonly fieldErrors: Readonly<Record<string, readonly string[]>>
+  /** Messages that belong to no single field. */
   readonly formErrors: readonly string[]
+  /** Issues of the last validation and of the controls. */
   readonly issues: readonly StandardSchemaV1.Issue[]
+  /** No message is present. Also `true` before the first validation. */
   readonly isValid: boolean
+  /** At least one field or form message is present. */
   readonly isInvalid: boolean
+  /** A validation is running. */
   readonly isValidating: boolean
+  /** A submit attempt is running: its validation or the `onSubmit` handler. */
   readonly isSubmitting: boolean
+  /** Validation or submission is running. */
   readonly isPending: boolean
+  /** Any value differs from its initial value. */
   readonly isDirty: boolean
+  /** The form was submitted or validated since mount or reset. */
   readonly hasSubmitted: boolean
+  /** Number of submit attempts since mount or reset. */
   readonly submitCount: number
+  /** First message of a field, or `undefined`. */
   readonly getFieldError: (
     path: GhostFormFieldPath<TValues>,
   ) => string | undefined
+  /** Every message of a field. */
   readonly getFieldErrors: (
     path: GhostFormFieldPath<TValues>,
   ) => readonly string[]
+  /** Issues of a field, from the schema and its control. */
   readonly getFieldIssues: (
     path: GhostFormFieldPath<TValues>,
   ) => readonly StandardSchemaV1.Issue[]
+  /** Whether a field has a message. */
   readonly isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean
+  /** Whether a field lost focus or was marked with `touchField`. */
   readonly isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean
+  /** Whether a field's value differs from its initial value. */
   readonly isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean
+  /** Bindings for the control of a field. */
   readonly fieldProps: (
     path: GhostFormFieldPath<TValues>,
   ) => GhostFormFieldBindings
+  /** Validates every value. */
   readonly validate: () => Promise<
     GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>
   >
+  /** Validates and returns the issues of one field. */
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /** Validates, then calls `onSubmit` or `onInvalid`. */
   readonly submit: (
     event?: SubmitEvent | null,
   ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>
+  /** Clears messages, touched and dirty state and calls `onReset`, where the app restores its values. */
   readonly reset: () => void
+  /** Clears the messages of one field, or all of them. */
   readonly clearErrors: (path?: GhostFormFieldPath<TValues>) => void
+  /** Shows messages from outside the schema on a field, such as a server's. */
   readonly setFieldErrors: (
     path: GhostFormFieldPath<TValues> | (string & {}),
     messages: readonly string[],
   ) => void
+  /** Shows messages that belong to no single field. */
   readonly setFormErrors: (messages: readonly string[]) => void
+  /** Marks a field as touched. */
   readonly touchField: (path: GhostFormFieldPath<TValues>) => void
+  /** Reports that a field lost focus. */
   readonly blurField: (path: GhostFormFieldPath<TValues>) => void
 }
 
@@ -408,13 +435,16 @@ export interface UseGhostFormOptions<
    * @default true
    */
   provideContext?: boolean
+  /** Called with the parsed values once validation passes. */
   onSubmit?: (
     payload: GhostFormSubmitPayload<
       StandardSchemaV1.InferOutput<TSchema>,
       TValues
     >,
   ) => unknown
+  /** Called when a submit fails validation. */
   onInvalid?: (payload: GhostFormInvalidPayload<TValues>) => void
+  /** Called after the form resets. */
   onReset?: (event: Event | null) => void
 }
 
@@ -424,7 +454,9 @@ export interface UseGhostFormReturn<
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
   readonly element: Ref<HTMLFormElement | null>
+  /** Function ref for the form element. */
   readonly formRef: (el: Element | ComponentPublicInstance | null) => void
+  /** Attributes and listeners for the form element. */
   readonly formProps: ComputedRef<GhostFormRootAttributes>
   readonly fieldErrors: ComputedRef<Readonly<Record<string, readonly string[]>>>
   readonly formErrors: ComputedRef<readonly string[]>
