@@ -9,21 +9,43 @@
     .ghost-themed-scope .ghost-card,
     .ghost-card[data-themed]
   ) {
-    --_ghost-card-bg: var(--ghost-elevation-1-bg);
-    --_ghost-card-border: var(--ghost-elevation-1-border);
     --_ghost-card-radius: var(--ghost-radius-md);
-    --_ghost-card-shadow: var(--ghost-elevation-1-shadow);
     --_ghost-card-padding: var(--ghost-space-inset-md);
 
-    background-color: var(--_ghost-card-bg);
-    border: var(--ghost-border-hairline-width) solid var(--_ghost-card-border);
     border-radius: var(--_ghost-card-radius);
-    box-shadow: var(--_ghost-card-shadow);
     box-sizing: border-box;
     color: var(--ghost-surface-fg);
     display: block;
     padding: var(--_ghost-card-padding);
     position: relative;
+  }
+
+  /*
+   * The card's own surface steps aside for the `data-elevation` and
+   * `data-material` utilities (recipes.css), so those win in either import
+   * order. A material keeps the card's shadow, and its border unless it is
+   * glass, which brings one.
+   */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-card,
+    .ghost-card[data-themed]
+  ):where(:not([data-elevation], [data-material])) {
+    background-color: var(--ghost-elevation-1-bg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-card,
+    .ghost-card[data-themed]
+  ):where(:not([data-elevation], [data-material='glass'])) {
+    border: var(--ghost-border-hairline-width) solid
+      var(--ghost-elevation-1-border);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-card,
+    .ghost-card[data-themed]
+  ):where(:not([data-elevation])) {
+    box-shadow: var(--ghost-elevation-1-shadow);
   }
 
   :where(

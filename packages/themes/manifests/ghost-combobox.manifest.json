@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCombobox",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostCombobox root, input, trigger, and list surfaces using --ghost-* tokens.",
   "summary": "Styled combobox with input and suggestion list.",
   "relations": {

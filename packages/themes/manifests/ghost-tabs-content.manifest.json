@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostTabsContent",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostTabsContent tab panel. The framed variant draws the raised, bordered, padded panel; the plain variant drops the frame for a panel inside a card or code block.",
   "summary": "Styled tab panel.",
   "relations": {

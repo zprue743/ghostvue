@@ -143,8 +143,7 @@ The mode decides the model type, so a consumer never narrows a union by hand:
   `enableRowSelection`: it only ever selects several rows, so there is no mode to
   choose.
 - **Checked by.** Strict-template fixtures (`ModelUnions.vue`,
-  `ModelNarrowing.vue`). `Tree`, `Accordion`, `ToggleGroup`,
-  `Calendar` and `DatePicker` still emit wide unions and need rows there.
+  `ModelNarrowing.vue`).
 - **Migration.** Narrow what the control emits and keep accepting the wider prop
   type, as `GhostSlider` does. A consumer who bound a wide ref then still
   compiles, and one who binds a ref that cannot hold the payload gets an error.
@@ -219,8 +218,8 @@ select triggers. A control that already fills its container, such as
   because it sits inside text. `GhostDataTable` offers `sm` and `md`, which set
   row density. Review when either gains a size.
 - **Checked by.** `GhostControlSizeConsumer.vue` for the values. Nothing checks
-  that a control has both props; `Combobox`, `DatePicker` and `TagsInput` have
-  neither.
+  that a control has both props. `Combobox` and `TagsInput` have `size` and no
+  `block`, because they already fill their container.
 - **Migration.** Both props are additive. Without them the control looks as it
   does today.
 

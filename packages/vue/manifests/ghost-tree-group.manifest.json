@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTreeGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Nested role=\"group\" child container (default <ul>) inside a GhostTreeItem. Registering it makes the item a branch. Reuses GhostCollapsible disclosure mechanics: hidden while collapsed (deferred until the themed height transition ends), aria-labelledby to the item trigger.",
   "summary": "Nested list of child items under a tree branch.",
   "relations": {
@@ -43,19 +43,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

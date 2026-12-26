@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCheckboxGroup",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostCheckboxGroup with fieldset reset and vertical stack spacing. Adds no visual props or per-component tokens.",
   "summary": "Styled checkbox group with vertical spacing.",
   "relations": {
@@ -96,7 +96,9 @@
     "checkbox-group/room-extras",
     "checkbox-group/basic",
     "checkbox-group/form",
-    "checkbox-group/field"
+    "checkbox-group/field",
+    "checkbox-group/at-least-one",
+    "checkbox-group/row"
   ],
   "spec": {
     "path": "docs/components/checkbox-group-spec.md",

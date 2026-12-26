@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostEmptyState",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostEmptyState with centered layout and token typography. Sets data-themed on the inner root.",
   "summary": "Styled empty state with centered layout.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSegmentedControl",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostSegmentedControl root with sliding indicator and equal-width segments.",
   "summary": "Styled segmented control with a sliding highlight.",
   "relations": {
@@ -72,8 +72,12 @@
         "description": "Indicator surface."
       },
       {
-        "name": "--ghost-motion-duration-fast",
-        "description": "Indicator slide duration; disabled under reduced motion."
+        "name": "--ghost-motion-spring-gentle",
+        "description": "Curve of the indicator's slide and resize; disabled under reduced motion."
+      },
+      {
+        "name": "--ghost-motion-spring-gentle-duration",
+        "description": "Duration of the indicator's slide and resize."
       }
     ],
     "attributes": [

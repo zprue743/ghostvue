@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostContextMenuContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating menu surface that opens at the pointer and moves focus among its items. Give it an accessible name with aria-label.",
   "summary": "Menu that opens where the right-click happened.",
   "relations": {

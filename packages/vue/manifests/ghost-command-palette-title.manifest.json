@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCommandPaletteTitle",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Accessible palette name (h2 by default) linked to the content with aria-labelledby, and reused as the input name when the input has none. Visually hide it for icon-only designs; there is no hidden default title.",
   "summary": "Name of the command palette for screen readers and sighted users.",
   "relations": {
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Name of the palette."
     }
   ],
   "exposed": [
@@ -35,19 +35,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

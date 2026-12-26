@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToastDescription",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Optional supporting copy of a toast (div), announced after the title.",
   "summary": "Supporting text in a notification.",
   "relations": {
@@ -65,7 +65,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": [],
+  "examples": [
+    "toast/countdown"
+  ],
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",

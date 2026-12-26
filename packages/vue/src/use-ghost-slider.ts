@@ -1,5 +1,7 @@
 import {
   computed,
+  nextTick,
+  onScopeDispose,
   shallowRef,
   toValue,
   watch,
@@ -50,6 +52,8 @@ export interface GhostSliderThumbProps {
   'aria-orientation': 'vertical' | undefined
   style: CSSProperties
   onKeydown: (event: KeyboardEvent) => void
+  onKeyup: (event: KeyboardEvent) => void
+  onBlur: () => void
   onPointerdown: (event: PointerEvent) => void
 }
 
@@ -277,6 +281,59 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     value.value = valueWithThumb(index, rawNext)
   }
 
+  /**
+   * The change a person is making. `heldBy` has the key or the pointers that
+   * keep it going, `asked` tells whether it requested an update. `from` is
+   * unknown after a form reset, until the next request.
+   */
+  let change:
+    | {
+        from: GhostSliderValue | undefined
+        heldBy: Set<string | number>
+        asked: boolean
+      }
+    | undefined
+
+  function holdChange(holder: string | number): void {
+    change ??= { from: value.value, heldBy: new Set(), asked: false }
+    change.heldBy.add(holder)
+  }
+
+  function requestValue(next: GhostSliderValue): void {
+    if (valuesEqual(value.value, next)) return
+    if (change) {
+      change.from ??= value.value
+      change.asked = true
+    }
+    value.value = next
+  }
+
+  function releaseChange(holder: string | number): void {
+    if (change?.heldBy.delete(holder) && change.heldBy.size === 0) endChange()
+  }
+
+  function endChange(): void {
+    const from = change?.asked ? change.from : undefined
+    change = undefined
+    if (from === undefined) return
+    // A controlled value is only known once the parent has rendered.
+    void nextTick(() => {
+      if (disposed || valuesEqual(from, value.value)) return
+      options.onCommit?.(value.value)
+    })
+  }
+
+  watch(
+    () => isDisabled.value || inDisabledFieldset.value,
+    (disabled) => {
+      if (disabled) endChange()
+    },
+  )
+  let disposed = false
+  onScopeDispose(() => {
+    disposed = true
+  })
+
   function largeStep(): number {
     const { min, max } = bounds.value
     const span = max - min
@@ -292,28 +349,27 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   )
 
   function movementForKey(key: string): number | 'min' | 'max' | undefined {
-    const horizontal = orientation.value === 'horizontal'
-    const vertical = orientation.value === 'vertical'
-    const dir = readDirection()
-
-    if (key === 'Home') return 'min'
-    if (key === 'End') return 'max'
-
-    const page = largeStep()
-    if (key === 'PageUp') return page
-    if (key === 'PageDown') return -page
-
-    if (horizontal) {
-      const towardMax = dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-      const towardMin = dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-      if (key === towardMax) return step.value
-      if (key === towardMin) return -step.value
+    switch (key) {
+      case 'Home':
+        return 'min'
+      case 'End':
+        return 'max'
+      case 'PageUp':
+        return largeStep()
+      case 'PageDown':
+        return -largeStep()
+      case 'ArrowUp':
+        return step.value
+      case 'ArrowDown':
+        return -step.value
+      case 'ArrowRight':
+      case 'ArrowLeft':
+        return (key === 'ArrowRight') === (readDirection() !== 'rtl')
+          ? step.value
+          : -step.value
+      default:
+        return undefined
     }
-    if (vertical) {
-      if (key === 'ArrowUp') return step.value
-      if (key === 'ArrowDown') return -step.value
-    }
-    return undefined
   }
 
   function onThumbKeydown(index: 0 | 1, event: KeyboardEvent): void {
@@ -330,12 +386,21 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     const move = movementForKey(event.key)
     if (move === undefined) return
     event.preventDefault()
-    setThumbValue(
+    const next = valueWithThumb(
       index,
       typeof move === 'string'
         ? bounds.value[move]
         : thumbValueAt(index) + move,
     )
+    // Only the first key holds a change: it ends when that key comes up.
+    if (!change && !valuesEqual(value.value, next)) holdChange(event.key)
+    requestValue(next)
+  }
+
+  function onThumbBlur(): void {
+    for (const holder of change?.heldBy ?? []) {
+      if (typeof holder === 'string') releaseChange(holder)
+    }
   }
 
   function thumbValueAt(index: 0 | 1): number {
@@ -483,6 +548,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
     let requested: GhostSliderValue | undefined
     const moveTo = ({ clientX, clientY }: PointerEvent): void => {
       if (ignoresInput()) return
+      holdChange(event.pointerId)
       const position = positionFromPointer(clientX, clientY)
       if (stacked !== undefined) {
         if (position === stacked) return
@@ -493,12 +559,13 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       const next = valueWithThumb(index, position)
       if (requested !== undefined && valuesEqual(requested, next)) return
       requested = next
-      value.value = next
+      requestValue(next)
     }
     const onUp = (): void => {
       target.removeEventListener('pointermove', moveTo)
       target.removeEventListener('pointerup', onUp)
       target.removeEventListener('pointercancel', onUp)
+      releaseChange(event.pointerId)
       if (typeof target.releasePointerCapture === 'function') {
         try {
           target.releasePointerCapture(event.pointerId)
@@ -527,7 +594,9 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
       // too would emit the same update twice.
       startPointerDrag(index, event, thumb)
     } else {
-      setThumbValue(index, next)
+      holdChange(event.pointerId)
+      requestValue(valueWithThumb(index, next))
+      releaseChange(event.pointerId)
     }
   }
 
@@ -581,6 +650,7 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
             ? `${labelledBy} ${endLabelIds.minimum}`
             : `${labelledBy} ${endLabelIds.maximum}`
           : labelledBy
+      const formatted = options.formatValue?.(thumbValueAt(thumbIndex))
       items.push({
         'data-part': 'thumb',
         'data-thumb-index': thumbIndex === 0 ? '0' : '1',
@@ -589,7 +659,9 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
         'aria-valuemin': String(aria.min),
         'aria-valuemax': String(aria.max),
         'aria-valuenow': String(thumbValueAt(thumbIndex)),
-        'aria-valuetext': !isRange.value ? customText : undefined,
+        'aria-valuetext':
+          (isRange.value ? undefined : customText) ??
+          (formatted === '' ? undefined : formatted),
         // Name and value text are separate: valuetext never substitutes for a name.
         'aria-labelledby': thumbLabelledBy,
         'aria-label': thumbLabelledBy == null ? thumbAccessibleName : undefined,
@@ -600,6 +672,10 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
         onKeydown: (event) => {
           onThumbKeydown(thumbIndex, event)
         },
+        onKeyup: (event) => {
+          releaseChange(event.key)
+        },
+        onBlur: onThumbBlur,
         onPointerdown: (event) => {
           startPointerDrag(thumbIndex, event)
         },
@@ -643,6 +719,12 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   })
 
   function applyFormReset(): void {
+    // A reset undoes a change in progress. Moving on starts from the value the
+    // parent has accepted by then, which need not be the baseline.
+    if (change) {
+      change.asked = false
+      change.from = undefined
+    }
     value.value = resetBaseline
   }
 

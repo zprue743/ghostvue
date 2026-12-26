@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTooltipTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Hover/focus trigger anchoring supplemental tooltip content.",
   "summary": "Element that shows a tooltip on hover or focus.",
   "relations": {
@@ -119,7 +119,29 @@
     },
     "requiredAriaAttributes": [
       "aria-describedby"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Tab moves focus to a tooltip trigger and shows the tooltip",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

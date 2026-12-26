@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSegmentedControlItem",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed segment item with transparent background; selected label uses foreground token.",
   "summary": "Styled option in a segmented control.",
   "relations": {

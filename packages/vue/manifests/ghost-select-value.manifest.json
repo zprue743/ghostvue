@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSelectValue",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Shows the selected option labels, or the placeholder while nothing is selected.",
   "summary": "Shows the chosen option, or a placeholder, inside the trigger.",
   "relations": {

@@ -40,7 +40,9 @@
  *    sheets (ADR 0008 shared palette sheet) for one, four, and eight palettes;
  *    each size is printed. The packed `@ghostvue/vue` must also export every
  *    name in the committed registries, answer the server's queries the same
- *    way, and share its functions with `@ghostvue/core`.
+ *    way, and share its functions with `@ghostvue/core`. A last page is the app
+ *    that the packed `@ghostvue/mcp` skill tells an agent to write: its files
+ *    are taken from the text, type-checked, built, and its form is used.
  * 3. `@ghostvue/nuxt`: a Nuxt app that uses only module auto-imports. The
  *    headless default is built and server-rendered; the themed opt-in is
  *    prepared and must resolve tags to `@ghostvue/themes`.
@@ -66,7 +68,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -87,7 +89,9 @@ import {
   themedBuildCssProblems,
   viteAppMountProblems,
   viteOptInMountProblems,
+  viteSkillMountProblems,
 } from './lib/consumer-packed.js'
+import { PUBLISHED_SKILL_PATH, skillFiles } from './lib/consumer-skill.js'
 import { execPackageManagerSync } from './lib/package-manager.js'
 import { buildWorkspaceForSmoke } from './lib/smoke-build.js'
 import { ensureWorkspaceBuilt } from './lib/workspace-build-lock.js'
@@ -269,6 +273,7 @@ const viteOutDirs = {
   'all-in': 'dist',
   'opt-in': 'dist-opt-in',
   palettes: 'dist-palettes',
+  skill: 'dist-skill',
 }
 
 /**
@@ -276,7 +281,7 @@ const viteOutDirs = {
  * emitted.
  *
  * @param {string} app
- * @param {'all-in' | 'opt-in' | 'palettes'} variant
+ * @param {'all-in' | 'opt-in' | 'palettes' | 'skill'} variant
  * @returns {Promise<{ outDir: string, stylesheets: string[] }>}
  */
 async function buildViteVariant(app, variant) {
@@ -389,12 +394,13 @@ async function checkCoreConsumer(temporary, tarballs) {
  * consumer keeps nothing but `@ghostvue/core` in its `node_modules`.
  *
  * @param {string} cwd
+ * @param {'typescript/bin/tsc' | 'vue-tsc/bin/vue-tsc.js'} [compiler]
  */
-function runTypeScript(cwd) {
+function runTypeScript(cwd, compiler = 'typescript/bin/tsc') {
   try {
     execFileSync(
       process.execPath,
-      [join(root, 'node_modules/typescript/bin/tsc'), '-p', cwd],
+      [join(root, 'node_modules', compiler), '-p', cwd],
       { cwd, encoding: 'utf8', stdio: 'pipe' },
     )
   } catch (error) {
@@ -624,6 +630,72 @@ async function checkSharedPalettePages(app) {
 }
 
 /**
+ * Follow the packed skill for app builders to the letter: write the files that
+ * it shows into an app that has only the packed packages, check their types,
+ * build them, and use the form.
+ *
+ * @param {string} app Installed Vite consumer.
+ * @param {string} mcpTarball
+ */
+async function checkSkillApp(app, mcpTarball) {
+  const skill = execFileSync(
+    'tar',
+    ['-xzOf', basename(mcpTarball), `package/${PUBLISHED_SKILL_PATH}`],
+    { cwd: dirname(mcpTarball), encoding: 'utf8' },
+  )
+  const { 'index.html': html = '', ...sources } = skillFiles(skill)
+  const project = join(app, 'skill')
+  for (const [path, content] of Object.entries(sources)) {
+    await mkdir(dirname(join(project, path)), { recursive: true })
+    await writeFile(join(project, path), content)
+  }
+  // The text shows the `<html>` element only; the rest is what Vite creates.
+  const page = html.replace(
+    '></html>',
+    `>
+  <head>
+    <meta charset="UTF-8" />
+    <title>GhostVue packed consumer (skill)</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/skill/src/main.ts"></script>
+  </body>
+</html>`,
+  )
+  await writeFile(join(app, 'skill.html'), `<!doctype html>\n${page}`)
+  await writeFile(
+    join(project, 'tsconfig.json'),
+    JSON.stringify({
+      compilerOptions: {
+        module: 'ESNext',
+        moduleResolution: 'Bundler',
+        target: 'ESNext',
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        types: ['vite/client'],
+      },
+      include: ['src'],
+    }),
+  )
+  runTypeScript(project, 'vue-tsc/bin/vue-tsc.js')
+
+  const { outDir, stylesheets } = await buildViteVariant(app, 'skill')
+  assertNoProblems(
+    'The app that the skill shows emitted incomplete theme CSS',
+    themedBuildCssProblems(stylesheets.join('\n'), { flagship: 'calm' }),
+  )
+  assertNoProblems(
+    'The app that the skill shows does not work',
+    viteSkillMountProblems(mountViteVariant(app, [outDir, 'skill.html'])),
+  )
+  console.log(
+    'Skill for agents: the app in the packed SKILL.md type-checked and built with the packed packages; its form stopped an empty submit, showed the server error on the field, and sent the corrected address.',
+  )
+}
+
+/**
  * @param {string} temporary
  * @param {Record<string, string>} tarballs
  * @param {Record<string, string>} pins
@@ -702,6 +774,7 @@ async function checkViteApp(temporary, tarballs, pins, serverAnswers) {
   console.log(
     `CSS size, opt-in calm.css + base.css + 4 recipes: ${formatCssSize(optInSize)}`,
   )
+  await checkSkillApp(app, tarballs['@ghostvue/mcp'] ?? '')
   await checkSharedPalettePages(app)
   await checkVueExports(app, serverAnswers)
 }

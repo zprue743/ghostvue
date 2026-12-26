@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCommandPaletteContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Dialog surface (role=\"dialog\") composing the shared dialog focus scope, scroll lock, inert background, and dismissal. Focuses the command input on open by default and hosts the polite live region. Unmounted while closed. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, scroll lock, and background inert release immediately.",
   "summary": "Dialog window that holds the search field and command list.",
   "relations": {
@@ -79,7 +79,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Palette parts: the title, the input, and the list of commands."
     }
   ],
   "exposed": [
@@ -87,7 +87,7 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
@@ -99,7 +99,7 @@
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

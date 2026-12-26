@@ -278,6 +278,7 @@ const guides: Guide[] = [
     order: [
       [SUMMARY_ID, 'themed'],
       ['card/themed', 'themed'],
+      ['card/surfaces', 'themed'],
       ['card/basic', 'headless'],
       ['card/actions', 'headless'],
       ['card/link', 'headless'],

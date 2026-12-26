@@ -3,8 +3,8 @@
   "source": "generated",
   "name": "GhostScrollSpyLink",
   "package": "@ghostvue/vue",
-  "status": "experimental",
-  "description": "Public GhostScrollSpyLink component.",
+  "status": "beta",
+  "description": "Link to one section. While that section is active it carries `aria-current=\"location\"` and `data-state=\"active\"`. A plain click scrolls to the section and the root updates the active id.",
   "summary": "Link to a section that highlights while that section is in view.",
   "relations": {
     "family": "scroll-spy",
@@ -23,7 +23,7 @@
       "type": "GhostLinkElement | TTarget",
       "default": "a",
       "required": false,
-      "description": "Declared prop `as`.",
+      "description": "Element or component to render. Defaults to `a`; a router link component receives the resolved `href`.",
       "deprecated": false
     },
     {
@@ -31,7 +31,7 @@
       "type": "boolean",
       "default": false,
       "required": false,
-      "description": "Declared prop `disabled`.",
+      "description": "Removes the `href`, blocks activation, and leaves the link out of the active section tracking.",
       "deprecated": false
     },
     {
@@ -39,14 +39,14 @@
       "type": "string",
       "default": "",
       "required": false,
-      "description": "Declared prop `href`.",
+      "description": "Address of the link. Defaults to `#` followed by `target`.",
       "deprecated": false
     },
     {
       "name": "target",
       "type": "string",
       "required": true,
-      "description": "Declared prop `target`.",
+      "description": "Id of the section the link points to, with or without `#`.",
       "deprecated": false
     }
   ],
@@ -68,7 +68,7 @@
           "description": "Id of the section, without `#`."
         }
       ],
-      "description": "Primary content."
+      "description": "Link text."
     }
   ],
   "exposed": [
@@ -76,19 +76,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

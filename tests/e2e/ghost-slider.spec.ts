@@ -396,14 +396,18 @@ test.describe('GhostSlider', () => {
           Math.abs((after.thumbs[1]?.centerX ?? 0) - after.track.centerX),
         ).toBeLessThan(1)
 
-        // Only ArrowUp/ArrowDown step a vertical slider; horizontal arrows are
-        // ignored in either direction.
+        // All four arrows step it. The horizontal pair follows the direction.
         await high.focus()
         await expect(high, dir).toBeFocused()
         await page.keyboard.press('ArrowUp')
         await expect(high, dir).toHaveAttribute('aria-valuenow', '61')
-        await page.keyboard.press('ArrowLeft')
-        await page.keyboard.press('ArrowRight')
+        const [more, less] =
+          dir === 'rtl'
+            ? ['ArrowLeft', 'ArrowRight']
+            : ['ArrowRight', 'ArrowLeft']
+        await page.keyboard.press(more)
+        await expect(high, dir).toHaveAttribute('aria-valuenow', '62')
+        await page.keyboard.press(less)
         await expect(high, dir).toHaveAttribute('aria-valuenow', '61')
         await page.keyboard.press('ArrowDown')
         await expect(high, dir).toHaveAttribute('aria-valuenow', '60')

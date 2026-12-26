@@ -1,0 +1,20 @@
+{
+  "name": "GhostFixture",
+  "package": "@ghostvue/vue",
+  "status": "beta",
+  "description": "Written description of GhostFixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "accessibility": {
+    "keyboard": {}
+  },
+  "examples": ["fixture/basic"],
+  "spec": {
+    "path": "docs/components/fixture-spec.md",
+    "status": "approved",
+    "evidence": "Approved for the fixture."
+  }
+}

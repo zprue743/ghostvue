@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTableBody",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native tbody section that holds the data rows. Wrap body rows in it explicitly so server and client markup match.",
   "summary": "Body section that holds a table's data rows.",
   "relations": {

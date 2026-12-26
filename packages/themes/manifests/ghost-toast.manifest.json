@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostToast",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed toast stack: a themed GhostToastViewport that positions the portaled region as a fixed corner stack and renders each record as a themed GhostToast, plus the themed GhostToast root with variant and tone hooks and enter-only motion. Provider, title, description, action, close, and useGhostToast are re-exported from @ghostvue/vue; all timers, queueing, announcements, and focus behavior stay on the headless parts.",
   "summary": "Styled notifications that stack in the screen corner.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSelectTrigger",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostSelectTrigger with the ghost-select-trigger surface and a default chevron at its inline end. Takes its content width unless a GhostField or grid cell stretches it, or block is set.",
   "summary": "Styled button that opens the select list.",
   "relations": {
@@ -40,19 +40,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "styling": {

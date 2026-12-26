@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCalendar",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers around the headless GhostCalendar parts. The root adds a .ghost-themed-scope container, and importing from @ghostvue/themes loads the default month-grid stylesheet.",
   "summary": "Styled month calendar for picking dates.",
   "relations": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCodeLines",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Line numbers and highlighted lines for the default slot of GhostCodeBlock. The text comes from the block around it, so the lines on screen are the lines Copy writes. Numbers and the hidden word for a highlight are text for assistive technology and stay out of a selection. The line slot replaces the text of one line, for highlighted tokens.",
   "summary": "Line numbers and highlighted lines for a code block.",
   "relations": {

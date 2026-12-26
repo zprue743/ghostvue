@@ -6,6 +6,9 @@ import {
   GhostComboboxInput,
   GhostComboboxOption,
   GhostComboboxTrigger,
+  GhostDatePicker,
+  GhostDatePickerInput,
+  GhostDatePickerTrigger,
   GhostInput,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
@@ -17,6 +20,11 @@ import {
   GhostTabs,
   GhostTabsList,
   GhostTabsTrigger,
+  GhostTagsInput,
+  GhostTimePicker,
+  GhostTimePickerContent,
+  GhostTimePickerInput,
+  GhostTimePickerTrigger,
   GhostToggleGroup,
   GhostToggleGroupItem,
 } from '@ghostvue/themes'
@@ -25,13 +33,16 @@ import {
  * Browser fixture for the shared control size scale. Each density row holds
  * one toolbar per size with a GhostButton, a GhostInput and the controls that
  * take `size` (segmented control, toggle group, tab list, select trigger,
- * combobox input and trigger), so one spec compares every control with the
+ * combobox input and trigger, date and time picker, tags input), so one spec compares every control with the
  * input beside it.
  * Toolbars align to the start, never stretch, so each control keeps its own
  * height. The last section holds the vertical and unequal-label cases.
  */
 const densities = ['compact', 'comfortable', 'spacious'] as const
 const sizes = ['sm', 'md', 'lg'] as const
+const tagsInputs = { 'tags-input-empty': [], 'tags-input-one': ['urgent'] }
+const manyTags = ['a', 'b', 'c', 'design', 'frontend', 'platform', 'research']
+const longTag = 'platform'.repeat(9)
 </script>
 
 <template>
@@ -122,7 +133,66 @@ const sizes = ['sm', 'md', 'lg'] as const
           <GhostComboboxOption value="ada">Ada</GhostComboboxOption>
         </GhostComboboxContent>
       </GhostCombobox>
+      <GhostDatePicker>
+        <GhostDatePickerInput
+          :size="size"
+          :aria-label="`Due date ${density} ${size}`"
+          data-control="date-picker-input"
+          placeholder="YYYY-MM-DD"
+        />
+        <GhostDatePickerTrigger
+          :size="size"
+          :aria-label="`Choose due date ${density} ${size}`"
+          data-control="date-picker-trigger"
+        />
+      </GhostDatePicker>
+      <GhostTimePicker>
+        <GhostTimePickerInput
+          :size="size"
+          :aria-label="`Start time ${density} ${size}`"
+          data-control="time-picker-input"
+        />
+        <GhostTimePickerTrigger
+          :size="size"
+          :aria-label="`Show start times ${density} ${size}`"
+          data-control="time-picker-trigger"
+        />
+        <GhostTimePickerContent />
+      </GhostTimePicker>
+      <!-- Class reaches the root of a tags input, other attributes its entry. -->
+      <GhostTagsInput
+        v-for="(tags, name) in tagsInputs"
+        :key="name"
+        :size="size"
+        :default-value="tags"
+        :class="['tags', name]"
+        :aria-label="`${name} ${density} ${size}`"
+      />
     </div>
+  </section>
+
+  <section aria-labelledby="tags-title" data-testid="tag-rows">
+    <h2 id="tags-title">Tag rows</h2>
+    <template v-for="density in densities" :key="density">
+      <div
+        v-for="size in sizes"
+        :key="size"
+        :data-ghost-density="density"
+        :data-testid="`tag-rows-${density}-${size}`"
+        class="phone"
+      >
+        <GhostTagsInput
+          :size="size"
+          :default-value="manyTags"
+          :aria-label="`Rows ${density} ${size}`"
+        />
+        <GhostTagsInput
+          :size="size"
+          :default-value="[longTag]"
+          :aria-label="`Long tag ${density} ${size}`"
+        />
+      </div>
+    </template>
   </section>
 
   <section aria-labelledby="layouts-title" data-testid="layouts">
@@ -202,6 +272,14 @@ body {
   align-items: flex-start;
   display: flex;
   inline-size: 12rem;
+}
+
+.tags {
+  inline-size: 18rem;
+}
+
+.phone {
+  inline-size: 320px;
 }
 
 .narrow {

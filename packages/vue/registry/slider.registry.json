@@ -32,6 +32,18 @@
       "layer": "themed"
     },
     {
+      "id": "slider/marks",
+      "title": "Marks with labels",
+      "description": "A storage slider with labeled marks in its slot, a spoken unit from formatValue, and a price that follows commit.",
+      "layer": "themed"
+    },
+    {
+      "id": "slider/value-bubble",
+      "title": "Value bubble",
+      "description": "Opening hours with a bubble over each thumb while the slider is hovered or focused.",
+      "layer": "themed"
+    },
+    {
       "id": "slider/basic",
       "title": "Single value",
       "description": "Headless numeric slider with stepped values.",

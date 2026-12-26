@@ -1,4 +1,11 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="
+    Type extends GhostToggleGroupType = 'single',
+    Value extends string = string
+  "
+>
 import { computed, provide, useAttrs, useTemplateRef, watch } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -7,6 +14,8 @@ import {
   resolveToggleGroupHtmlElement,
   type GhostToggleGroupElement,
   type GhostToggleGroupExposed,
+  type GhostToggleGroupModelValue,
+  type GhostToggleGroupType,
   type GhostToggleGroupValue,
 } from './ghost-toggle-group'
 import { applyToggleGroupSelectionTabStops } from './sync-toggle-group-selection-tab-stops'
@@ -20,12 +29,19 @@ defineOptions({
 const props = withDefaults(
   defineProps<
     {
-      /** Single vs multiple pressed items. */
-      type?: 'single' | 'multiple'
+      /**
+       * Single vs multiple pressed items. Sets the `update:modelValue` payload:
+       * a `string` or `undefined`, or a `string[]` in multiple mode.
+       */
+      // The SFC compiler reads the runtime types from the plain halves of these
+      // intersections, not from the generic ones.
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      type?: Type & GhostToggleGroupType
       /** Controlled selection; shape follows `type`. */
-      modelValue?: GhostToggleGroupValue
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      modelValue?: (Value & string) | readonly Value[] | undefined
       /** Initial selection when `modelValue` is omitted. */
-      defaultValue?: GhostToggleGroupValue
+      defaultValue?: string | readonly string[] | undefined
       /** Arrow-key roving layout, rendered as `data-orientation` on the root. */
       orientation?: 'horizontal' | 'vertical'
       /** Explicit text direction for horizontal arrow keys. When omitted, they follow the computed CSS `direction`. */
@@ -37,7 +53,8 @@ const props = withDefaults(
     } & /* @vue-ignore */ GhostHostAttributes<'div', 'dir'>
   >(),
   {
-    type: 'single',
+    // The generic default is `'single'` too; only the type needs help.
+    type: 'single' as never,
     modelValue: undefined,
     defaultValue: undefined,
     orientation: 'horizontal',
@@ -48,11 +65,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  'update:modelValue': [value: GhostToggleGroupValue]
+  'update:modelValue': [value: GhostToggleGroupModelValue<Type, Value>]
 }>()
 
 defineSlots<{
-  default(): unknown
+  default?(): unknown
 }>()
 
 const attrs = useAttrs()
@@ -60,14 +77,18 @@ const hostRef = useTemplateRef('host')
 const element = computed(() => resolveToggleGroupHtmlElement(hostRef.value))
 
 const group = useGhostToggleGroup({
-  type: () => props.type,
-  modelValue: () => props.modelValue,
-  defaultValue: () => props.defaultValue,
+  type: () => props.type ?? 'single',
+  // Never written to: multiple mode always emits a new array.
+  modelValue: () => props.modelValue as GhostToggleGroupValue,
+  defaultValue: () => props.defaultValue as GhostToggleGroupValue,
   orientation: () => props.orientation,
   dir: () => props.dir,
   disabled: () => props.disabled,
   onValueChange: (next) => {
-    emit('update:modelValue', next)
+    // Sound for the mode: `toggle` builds an array in multiple mode and one
+    // string or `undefined` otherwise.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs the cast; ESLint compares only the constraints
+    emit('update:modelValue', next as GhostToggleGroupModelValue<Type, Value>)
   },
 })
 

@@ -7,11 +7,13 @@
 import { h } from 'vue'
 
 import {
+  GhostAccordion,
   GhostCalendar,
   GhostCombobox,
   GhostDatePicker,
   GhostSelect,
   GhostSlider,
+  GhostToggleGroup,
   GhostTree,
 } from '../src'
 
@@ -126,7 +128,30 @@ const selectProps: NonNullable<Parameters<typeof GhostSelect>[0]> = {
   name: 'region',
 }
 
+// `type="multiple"` is what makes a toggle group or an accordion emit an array.
+const marks = h(GhostToggleGroup<'multiple'>, {
+  type: 'multiple',
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostToggleGroup<'multiple'>` needs `type`.
+const markAsMarks = h(GhostToggleGroup<'multiple'>, {})
+const panels = h(GhostAccordion<'multiple'>, {
+  type: 'multiple',
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostAccordion<'multiple'>` needs `type`.
+const panelAsPanels = h(GhostAccordion<'multiple'>, {})
+const inferredToggleGroup = h(GhostToggleGroup, { type: 'multiple' })
+const inferredAccordion = h(GhostAccordion, { type: 'multiple' })
+
 markUsed(
+  marks,
+  markAsMarks,
+  panels,
+  panelAsPanels,
+  inferredToggleGroup,
+  inferredAccordion,
+
   manyPaths,
   onePathAsMany,
   stay,

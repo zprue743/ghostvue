@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTreeTrigger",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Non-focusable row or disclosure target (default <span>, no role or tabindex) inside GhostTreeItem, so the tree has no nested interactive controls. action=\"both\" selects and toggles (with expandOnClick), \"toggle\" only toggles expansion, \"select\" only selects. Non-toggle triggers label the item through aria-labelledby; focus() delegates to the owning item.",
   "summary": "Clickable row that selects or expands a tree item.",
   "relations": {
@@ -100,19 +100,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the tree item."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the tree item, which holds focus for the trigger."
     }
   ],
   "host": {

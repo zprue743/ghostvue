@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFieldError",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Error message for the control. While it has content it is an alert, and the control lists its id in aria-describedby.",
   "summary": "Error message shown when a field's value is invalid.",
   "relations": {

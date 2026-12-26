@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDialogDescription",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Accessible description for GhostDialogContent. Registers its id on context so Content links via aria-describedby automatically.",
   "summary": "Supporting text that explains the dialog's purpose.",
   "relations": {
