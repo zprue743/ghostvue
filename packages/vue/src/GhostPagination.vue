@@ -121,15 +121,13 @@ function control(
     return plainLinkHost(attrs, resolvePlainLink(attrs, resolveLink.value))
   }
   // Nowhere to go: no address, so the role and the tab stop are stated.
-  return {
-    as: 'a',
-    attrs: {
-      ...link,
-      role: 'link',
-      'aria-disabled': 'true',
-      tabindex: props.disabled ? -1 : 0,
-    },
+  const attrs = {
+    ...link,
+    role: 'link',
+    'aria-disabled': 'true',
+    tabindex: props.disabled ? -1 : 0,
   }
+  return { as: 'a', attrs }
 }
 
 const first = computed(() => control(firstProps.value, 1))
