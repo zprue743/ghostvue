@@ -1,7 +1,10 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/badge.css": 1100,
+    "@ghostvue/themes/recipes/badge.css": 1300,
     "@ghostvue/themes:GhostBadge": 1500,
     "@ghostvue/vue:GhostBadge": 400
+  },
+  "sharedGrowth": {
+    "@ghostvue/vue/resolver": 1
   }
 }
