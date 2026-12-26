@@ -443,6 +443,13 @@ describe('GhostToolCall focus (T8)', () => {
     await nextTick()
     expect(document.activeElement).toBe(trigger(wrapper).element)
   })
+
+  it('moves focus from the details to the button when the app closes them', async () => {
+    const wrapper = mountCall({ status: 'complete', output: 'x', open: true })
+    part(wrapper, 'copy').element.focus()
+    await wrapper.setProps({ open: false })
+    expect(document.activeElement).toBe(trigger(wrapper).element)
+  })
 })
 
 describe('GhostToolCall payload (T9)', () => {

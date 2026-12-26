@@ -54,8 +54,8 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The [default disclosure mark amendment](#default-disclosure-mark-amendment)
 was approved separately.
 
-> **Amendment (approved 2026-12-26, not implemented yet):** value types that follow `type`, focus that
-> survives closing, and an opt-in `lazy` prop are specified in the
+> **Amendment (approved 2026-12-26):** value types that follow `type` (not implemented yet), focus that
+> survives closing (implemented), and an opt-in `lazy` prop (not implemented yet) are specified in the
 > [Panels and value types amendment](#panels-and-types-amendment).
 
 ## Purpose and user problems
@@ -481,7 +481,7 @@ does not need a new slot or prop.
 ## Panels and value types amendment {#panels-and-types-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. Two fixes and one opt-in prop.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. The focus fix is implemented, the value types and `lazy` are not yet. Two fixes and one opt-in prop.
 
 ### Fix: value types follow `type` {#accordion-value-types}
 

@@ -60,6 +60,8 @@ tokens. Optional height transitions respect `prefers-reduced-motion`; set
 ## Accessibility
 
 - Disclosure semantics: no `aria-haspopup`, no focus move on toggle.
+- A control inside the panel, such as "Show less", can close it: focus then moves
+  to the trigger instead of being lost. Focus elsewhere is never moved.
 - Collapsed content is hidden with the native `hidden` attribute.
 - Root and trigger `disabled` prevent activation.
 

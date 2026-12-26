@@ -161,6 +161,17 @@ describe('GhostReasoning focus (R5)', () => {
     await nextTick()
     expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
   })
+
+  it('moves focus from the content to the button when the app closes it', async () => {
+    const wrapper = mount(GhostReasoning, {
+      attachTo: document.body,
+      props: { status: 'complete', open: true },
+      slots: { default: () => h('a', { href: '#source' }, 'Source') },
+    })
+    wrapper.get('a').element.focus()
+    await wrapper.setProps({ open: false })
+    expect(document.activeElement).toBe(wrapper.get('button').element)
+  })
 })
 
 describe('GhostReasoning content (R6, R7)', () => {
