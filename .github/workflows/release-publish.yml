@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       expected_version:
-        description: Exact version committed in all five package manifests (X.Y.Z).
+        description: Exact version committed in all six package manifests (X.Y.Z).
         required: true
         type: string
 

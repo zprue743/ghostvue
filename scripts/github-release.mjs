@@ -16,6 +16,74 @@ function changelogSection(markdown, version) {
     .trim()
 }
 
+// GitHub refuses a release body over 125,000 characters.
+const maxNotesLength = 120_000
+
+/** Split a changelog section into its headings and its list entries. */
+function changelogBlocks(section) {
+  const blocks = []
+  for (const line of section.split('\n')) {
+    const heading = line.startsWith('### ')
+    if (heading || line.startsWith('- ')) {
+      blocks.push({ heading, lines: [line] })
+    } else if (blocks.length > 0) {
+      blocks.at(-1).lines.push(line)
+    }
+  }
+  return blocks.map(({ heading, lines }) => ({
+    heading,
+    text: lines.join('\n').trim(),
+  }))
+}
+
+/**
+ * Each entry appears once, under the first package that lists it, with the names
+ * of the others. Bumps of sibling packages say nothing to a reader.
+ */
+export function releaseNotes({ intro, packages, version, changelogUrl }) {
+  const owners = new Map()
+  const parsed = packages.map(({ name, directory, section }) => {
+    const blocks = changelogBlocks(section).filter(
+      ({ text }) => !text.startsWith('- Updated dependencies'),
+    )
+    for (const { heading, text } of blocks) {
+      if (heading) continue
+      if (!owners.has(text)) owners.set(text, new Set())
+      owners.get(text).add(name)
+    }
+    return { name, directory, blocks }
+  })
+
+  const render = (withEntries) =>
+    [
+      intro,
+      ...parsed.map(({ name, directory, blocks }) => {
+        const lines = [
+          `## ${name}`,
+          `[Install from npm](https://www.npmjs.com/package/${name}/v/${version}) · [Changelog](${changelogUrl(directory)})`,
+        ]
+        if (!withEntries) return lines.join('\n\n')
+        let heading
+        for (const block of blocks) {
+          if (block.heading) {
+            heading = block.text
+            continue
+          }
+          const [first, ...others] = owners.get(block.text)
+          if (first !== name) continue
+          if (heading) lines.push(heading)
+          heading = undefined
+          const also = others.map((other) => `\`${other}\``).join(', ')
+          lines.push(also ? `${block.text}\n\n  Also in ${also}.` : block.text)
+        }
+        return lines.join('\n\n')
+      }),
+    ].join('\n\n') + '\n'
+
+  const notes = render(true)
+  return notes.length <= maxNotesLength ? notes : render(false)
+}
+
 export async function createRelease({
   GITHUB_REF,
   GITHUB_REPOSITORY,
@@ -71,19 +139,23 @@ export async function createRelease({
     }
   }
 
-  const notes = [
-    `[Verified npm publication](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})`,
-  ]
-  for (const { name, directory } of publishableWorkspacePackages) {
-    const changelog = await readFile(
-      `packages/${directory}/CHANGELOG.md`,
-      'utf8',
-    )
-    const changes = changelogSection(changelog, EXPECTED_VERSION)
-    notes.push(
-      `## ${name}\n\n[Install from npm](https://www.npmjs.com/package/${name}/v/${EXPECTED_VERSION})\n\n${changes}`,
-    )
-  }
+  const packages = await Promise.all(
+    publishableWorkspacePackages.map(async ({ name, directory }) => ({
+      name,
+      directory,
+      section: changelogSection(
+        await readFile(`packages/${directory}/CHANGELOG.md`, 'utf8'),
+        EXPECTED_VERSION,
+      ),
+    })),
+  )
+  const notes = releaseNotes({
+    intro: `[Verified npm publication](https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})`,
+    packages,
+    version: EXPECTED_VERSION,
+    changelogUrl: (directory) =>
+      `https://github.com/${GITHUB_REPOSITORY}/blob/${tag}/packages/${directory}/CHANGELOG.md`,
+  })
   execFileSync(
     'gh',
     [
@@ -100,7 +172,7 @@ export async function createRelease({
       '-',
       channel === 'latest' ? '--latest' : '--latest=false',
     ],
-    { input: notes.join('\n\n') + '\n', stdio: ['pipe', 'inherit', 'inherit'] },
+    { input: notes, stdio: ['pipe', 'inherit', 'inherit'] },
   )
 }
 

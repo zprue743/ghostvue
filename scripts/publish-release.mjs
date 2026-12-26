@@ -29,7 +29,7 @@ export function distributionTag(ref, version) {
   throw new Error('Release version does not match the selected branch.')
 }
 
-/** Resolve and verify just the five tarballs from this workflow run. */
+/** Resolve and verify just the tarballs from this workflow run. */
 export async function releaseTarballs(evidenceDir, sha, version) {
   const summary = JSON.parse(
     await readFile(join(evidenceDir, 'summary.json'), 'utf8'),

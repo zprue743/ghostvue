@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { createRelease } from '../../scripts/github-release.mjs'
+import { createRelease, releaseNotes } from '../../scripts/github-release.mjs'
 
 vi.mock('node:child_process', { spy: true })
 vi.mock('node:fs/promises', { spy: true })
@@ -98,4 +98,52 @@ it('keeps a later maintenance line off the latest release badge', async () => {
   )
   expect(options.input).toContain('- Fix the alert')
   expect(options.input).not.toContain('Minor release')
+})
+
+function notesFor(sections) {
+  return releaseNotes({
+    intro: 'Intro',
+    packages: Object.entries(sections).map(([directory, section]) => ({
+      name: `@ghostvue/${directory}`,
+      directory,
+      section,
+    })),
+    version: '0.9.0',
+    changelogUrl: (directory) => `https://example.com/${directory}`,
+  })
+}
+
+it('lists an entry shared by packages once and leaves out sibling bumps', () => {
+  const notes = notesFor({
+    vue: '### Minor Changes\n\n- abc: Add a tag\n\n  - with a detail\n\n### Patch Changes\n\n- def: Fix a menu\n- Updated dependencies [abc]\n  - @ghostvue/core@0.9.0',
+    themes:
+      '### Minor Changes\n\n- abc: Add a tag\n\n  - with a detail\n\n### Patch Changes\n\n- fed: Fix a color',
+  })
+
+  expect(notes).toBe(
+    [
+      'Intro',
+      '## @ghostvue/vue',
+      '[Install from npm](https://www.npmjs.com/package/@ghostvue/vue/v/0.9.0) · [Changelog](https://example.com/vue)',
+      '### Minor Changes',
+      '- abc: Add a tag',
+      '  - with a detail',
+      '  Also in `@ghostvue/themes`.',
+      '### Patch Changes',
+      '- def: Fix a menu',
+      '## @ghostvue/themes',
+      '[Install from npm](https://www.npmjs.com/package/@ghostvue/themes/v/0.9.0) · [Changelog](https://example.com/themes)',
+      '### Patch Changes',
+      '- fed: Fix a color\n',
+    ].join('\n\n'),
+  )
+})
+
+it('links to the changelogs when the notes are too long for GitHub', () => {
+  const notes = notesFor({
+    vue: `### Minor Changes\n\n- ${'a'.repeat(125_000)}`,
+  })
+
+  expect(notes.length).toBeLessThan(1000)
+  expect(notes).toContain('[Changelog](https://example.com/vue)')
 })
