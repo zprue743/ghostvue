@@ -200,6 +200,11 @@ export interface GhostComboboxContext {
 export const ghostComboboxContextKey: InjectionKey<GhostComboboxContext> =
   Symbol('ghost-combobox')
 
+/** Id of the external form that owns the root's submitted value, if any. */
+export const ghostComboboxFormKey: InjectionKey<
+  ComputedRef<string | undefined>
+> = Symbol('ghost-combobox-form')
+
 export const ghostComboboxGroupLabelKey: InjectionKey<{
   setLabelId: (id: string | null) => void
 }> = Symbol('ghost-combobox-group-label')

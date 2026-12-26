@@ -144,7 +144,7 @@ Themed `@ghostvue/themes`:
 | `search`        | `string \| undefined`             | `undefined` | Controlled query text in the input. Omit for uncontrolled search field.                                                              |
 | `defaultSearch` | `string`                          | `''`        | Initial query when `search` is omitted.                                                                                              |
 | `name`          | `string`                          | `undefined` | `name` of the visually hidden submit mirror. When omitted, no mirror is rendered and the combobox submits nothing.                   |
-| `form`          | `string`                          | `undefined` | Id of an external `<form>` that the submit mirror belongs to.                                                                        |
+| `form`          | `string`                          | `undefined` | Id of an external `<form>` that the submit mirror and the input belong to.                                                           |
 | `disabled`      | `boolean`                         | `false`     | Disables input, trigger, and options.                                                                                                |
 | `required`      | `boolean`                         | `false`     | `aria-required` on the input, and native `required` on the submit mirror when `name` is set.                                         |
 | `invalid`       | `boolean`                         | `false`     | Sets `aria-invalid` on the combobox input.                                                                                           |

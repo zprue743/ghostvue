@@ -15,6 +15,7 @@ import {
 
 import {
   ghostComboboxContextKey,
+  ghostComboboxFormKey,
   ghostComboboxListboxId,
   resolveComboboxHtmlElement,
   type GhostComboboxContext,
@@ -42,6 +43,7 @@ if (!injected) {
   throw new Error('GhostComboboxInput must be used inside GhostCombobox')
 }
 const context: GhostComboboxContext = injected
+const ownerForm = inject(ghostComboboxFormKey, undefined)
 
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
@@ -163,6 +165,8 @@ const inputAttrs = computed(() => {
     // falls through instead of being overwritten with `undefined`.
     placeholder: context.placeholder.value ?? attrs['placeholder'],
     autocomplete: attrs['autocomplete'] ?? 'off',
+    // Enter submits the form that owns the value, not the one around the input.
+    form: attrs['form'] ?? ownerForm?.value,
   }
 
   // eslint-disable-next-line @typescript-eslint/dot-notation -- fallthrough attrs use an index signature
