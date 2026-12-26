@@ -116,7 +116,9 @@
       background-color: var(--ghost-border-default);
       block-size: var(--ghost-border-hairline-width);
       border: none;
-      margin-block: var(--ghost-space-gap-xs);
+      /* The separator recipe reads this too, so file order does not matter. */
+      --_ghost-separator-margin: var(--ghost-space-gap-xs) 0;
+      margin: var(--_ghost-separator-margin);
       padding: 0;
 
       @media (forced-colors: active) {

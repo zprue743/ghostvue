@@ -413,8 +413,9 @@ autoFocus: true, restoreFocus: true }`. Even when open at mount (`defaultOpen`
 ## Additions for 0.9.0 (proposed) {#additions-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved and not implemented.** Nothing in this section ships
-> today. It adds one theme style for `GhostDialogContent` and
+> **Proposed, not approved and not implemented**, apart from one bug fix:
+> [`Tab` that wraps](#focus-scrolls-into-view) already shows the control it moves
+> to. The section adds one theme style for `GhostDialogContent` and
 > `GhostDrawerContent` in `@ghostvue/themes`, and corrects how the focus scope in
 > `@ghostvue/vue` scrolls.
 
@@ -429,16 +430,21 @@ to line them up.
 
 ### Focus scrolls into view (fix) {#focus-scrolls-into-view}
 
-The focus scope moves focus with `preventScroll`, so that opening an overlay
-never scrolls the page. Inside a surface that scrolls, that hides the focused
-control: in a themed dialog with 40 fields, `Tab` on the last button goes to the
-first field, which stays above the visible part. The same happens with
-`Shift+Tab` on the first field and with an `initialFocus` far down.
+The focus scope moved focus with `preventScroll`, so that opening an overlay
+never scrolls the page. Inside a surface that scrolls, that hid the focused
+control: in a themed dialog with 40 fields, `Tab` on the last button went to the
+first field, which stayed above the visible part.
 
-Whenever the scope moves focus inside its surface, it then scrolls the surface,
-and any scrolling element inside it, by the least that shows the control. The
-page never scrolls. A control that is already visible scrolls nothing. This holds
-for every overlay with a focus scope, themed or not.
+**Fixed: `Tab` and `Shift+Tab` that wrap.** The scope now focuses the control at
+the other end without `preventScroll`, so the browser shows it the way it does for
+every other `Tab`. This holds for every overlay with a focus trap, themed or not.
+
+**Proposed: `initialFocus`.** When an overlay opens with an `initialFocus` target
+that its surface has scrolled out of view, the scope scrolls the surface, and any
+scrolling element inside it, by the least that shows the target. The page never
+scrolls. A target that is already visible scrolls nothing. Without `initialFocus`
+an overlay still opens at its start, also when its only control is below a long
+text, so that people read the text first.
 
 ### Scrolling body and footer {#scrolling-body}
 
