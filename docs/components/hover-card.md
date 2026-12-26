@@ -85,6 +85,13 @@ the card at once.
 For short hints without links or buttons, share a
 [tooltip](./tooltip.md#shared) instead.
 
+## Turn a card off {#disabled}
+
+Set `disabled` on `GhostHoverCard` to stop the card and keep its triggers. Links
+still navigate and buttons still click, and a trigger no longer announces a popup. An
+open card closes at once, and focus inside it goes to its trigger. The rules are the
+same as for [a tooltip](./tooltip.md#disabled).
+
 ## Advanced: headless composition
 
 ### Basic use
@@ -127,13 +134,14 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 <!-- Source: packages/vue/manifests/ghost-hover-card.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop            | Type      | Default | Description                                                                  |
-| --------------- | --------- | ------- | ---------------------------------------------------------------------------- |
-| `closeDelay`    | `number`  | `300`   | Milliseconds before hiding after hover/focus leaves the trigger and content. |
-| `closeOnEscape` | `boolean` | `true`  | When `true`, `Escape` dismisses the open card via `useDismissableLayer`.     |
-| `defaultOpen`   | `boolean` | `false` | Initial open state when `open` is omitted.                                   |
-| `open`          | `boolean` | —       | Controlled open state. Omit for uncontrolled mode.                           |
-| `openDelay`     | `number`  | `700`   | Milliseconds before showing after hover or focus begins.                     |
+| Prop            | Type      | Default | Description                                                                                       |
+| --------------- | --------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `closeDelay`    | `number`  | `300`   | Milliseconds before hiding after hover/focus leaves the trigger and content.                      |
+| `closeOnEscape` | `boolean` | `true`  | When `true`, `Escape` dismisses the open card via `useDismissableLayer`.                          |
+| `defaultOpen`   | `boolean` | `false` | Initial open state when `open` is omitted.                                                        |
+| `disabled`      | `boolean` | `false` | Keeps pointer and focus from opening the card, and closes an open one. The triggers keep working. |
+| `open`          | `boolean` | —       | Controlled open state. Omit for uncontrolled mode.                                                |
+| `openDelay`     | `number`  | `700`   | Milliseconds before showing after hover or focus begins.                                          |
 
 | Slot      | Slot props                                                               | Description                                                                 |
 | --------- | ------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -151,8 +159,8 @@ exposed members, styling hooks, CSS variables, and executable examples.
 
 ### `GhostHoverCard` (root)
 
-Supports `openDelay`, `closeDelay`, and `closeOnEscape`. Emits `update:open` with
-`(open: boolean)`. The default slot receives
+Supports `openDelay`, `closeDelay`, `closeOnEscape`, and [`disabled`](#disabled).
+Emits `update:open` with `(open: boolean)`. The default slot receives
 `{ open: boolean, close: () => void, activeValue: string | undefined }`.
 
 `GhostHoverCard` renders no element, so `class`, `style` and other attributes on

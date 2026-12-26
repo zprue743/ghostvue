@@ -18,7 +18,8 @@ key). The menu opens at the row with focus on its first item. Move to
 **Duplicate** with the arrow keys and press `Enter`: a copy appears below the
 file, the `role="status"` footer names it, and focus returns to the row that
 opened the menu. **Pin to top** toggles without closing the menu and updates
-the pinned badge. The themed `GhostContextMenuContent` sets `data-themed` so
+the pinned badge. It shows a pin instead of the theme's check, from a direct child
+with `data-part="item-indicator"`. The themed `GhostContextMenuContent` sets `data-themed` so
 portaled panels receive elevation-3 tokens outside a `.ghost-theme` host.
 
 `GhostContextMenuTrigger` renders a `<span>` from both `@ghostvue/themes` and
@@ -30,6 +31,21 @@ another element, such as `as="div"` around a block of content.
 on it have nowhere to go and are dropped. Put them on `GhostContextMenuTrigger`
 or `GhostContextMenuContent`. In development, passing them logs
 [GHOST124](../warnings.md#ghost124).
+
+Checked items and submenu triggers have [default marks](./dropdown-menu.md#marks),
+and `tone="danger"` colors an item that [deletes something](./dropdown-menu.md#danger-items).
+
+<!-- @generated docs-api:themes/ghost-context-menu-item begin -->
+
+<!-- Source: packages/themes/manifests/ghost-context-menu-item.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostContextMenuItem` API, which it forwards:
+
+| Prop   | Type                       | Default     | Description                                                                                                         |
+| ------ | -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `GhostContextMenuItemTone` | `"neutral"` | Color of the text. `danger` marks an item that deletes or cannot be undone. The label still has to name the action. |
+
+<!-- @generated docs-api:themes/ghost-context-menu-item end -->
 
 ::: tip Checkbox item model
 `GhostContextMenuCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both

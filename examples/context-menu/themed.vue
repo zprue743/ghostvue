@@ -153,7 +153,6 @@ function setDensity(value: string): void {
               </GhostSubmenuContent>
             </GhostSubmenu>
             <GhostContextMenuItem @select="duplicateFile(file)">
-              <span class="context-menu__indicator" aria-hidden="true" />
               Duplicate
             </GhostContextMenuItem>
             <GhostContextMenuSeparator decorative />
@@ -161,8 +160,12 @@ function setDensity(value: string): void {
               :checked="file.pinned"
               @update:checked="setPinned(file, $event)"
             >
-              <span class="context-menu__indicator" aria-hidden="true">
-                {{ file.pinned ? '✓' : '' }}
+              <!-- Replaces the theme's check mark. Kept while unpinned, so the
+                label does not move. -->
+              <span data-part="item-indicator" aria-hidden="true">
+                <svg v-if="file.pinned" class="pin-mark" viewBox="0 0 16 16">
+                  <path d="M5.5 2.5h5M6.5 2.5v4l-2 3h7l-2-3v-4M8 9.5v4" />
+                </svg>
               </span>
               Pin to top
             </GhostContextMenuCheckboxItem>
@@ -178,21 +181,9 @@ function setDensity(value: string): void {
                       @update:model-value="setDensity"
                     >
                       <GhostContextMenuRadioItem value="compact">
-                        <span
-                          class="context-menu__indicator"
-                          aria-hidden="true"
-                        >
-                          {{ density === 'compact' ? '●' : '' }}
-                        </span>
                         Compact
                       </GhostContextMenuRadioItem>
                       <GhostContextMenuRadioItem value="comfortable">
-                        <span
-                          class="context-menu__indicator"
-                          aria-hidden="true"
-                        >
-                          {{ density === 'comfortable' ? '●' : '' }}
-                        </span>
                         Comfortable
                       </GhostContextMenuRadioItem>
                     </GhostContextMenuRadioGroup>
@@ -291,9 +282,12 @@ function setDensity(value: string): void {
   font-size: var(--ghost-type-size-xs);
 }
 
-.context-menu__indicator {
-  display: inline-block;
-  inline-size: 1em;
-  text-align: center;
+.pin-mark {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
 }
 </style>

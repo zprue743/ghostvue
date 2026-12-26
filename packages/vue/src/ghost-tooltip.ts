@@ -77,6 +77,12 @@ export interface GhostTooltipProps {
    * @default false
    */
   disableHoverableContent?: boolean
+  /**
+   * Keeps pointer and focus from opening the tooltip, and closes an open one
+   * without waiting for `closeDelay`. The triggers themselves keep working.
+   * @default false
+   */
+  disabled?: boolean
 }
 
 /** Props passed to the {@link GhostTooltip} default slot. */

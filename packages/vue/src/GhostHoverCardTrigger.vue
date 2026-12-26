@@ -140,6 +140,11 @@ const isActive = computed(
     (shared === undefined || shared.activeTrigger.value === sharedTrigger),
 )
 
+// A disabled root opens nothing, so its triggers announce no popup.
+const hasPopup = computed(
+  () => context.isOpen.value || !context.sharedTriggers?.isDisabled(),
+)
+
 const triggerAttrs = computed(() => {
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
@@ -164,14 +169,16 @@ const triggerAttrs = computed(() => {
   const base: Record<string, unknown> = {
     ...rest,
     id: triggerId.value,
-    'aria-haspopup': 'dialog',
-    'aria-expanded': String(isActive.value),
     'data-part': 'trigger',
     'data-state': isActive.value ? 'open' : 'closed',
   }
 
-  if (!shared || isActive.value) {
-    base['aria-controls'] = context.contentId.value
+  if (hasPopup.value) {
+    base['aria-haspopup'] = 'dialog'
+    base['aria-expanded'] = String(isActive.value)
+    if (!shared || isActive.value) {
+      base['aria-controls'] = context.contentId.value
+    }
   }
 
   if (isNativeButtonTag.value) {

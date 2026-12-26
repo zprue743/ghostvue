@@ -586,21 +586,10 @@ function setTab(value: string): void {
               @update:model-value="setTab"
             >
               <GhostMenubarRadioItem value="overview">
-                <span class="deploy-menu__indicator" aria-hidden="true">{{
-                  tab === 'overview' ? '●' : ''
-                }}</span>
                 Overview
               </GhostMenubarRadioItem>
-              <GhostMenubarRadioItem value="logs">
-                <span class="deploy-menu__indicator" aria-hidden="true">{{
-                  tab === 'logs' ? '●' : ''
-                }}</span>
-                Logs
-              </GhostMenubarRadioItem>
+              <GhostMenubarRadioItem value="logs"> Logs </GhostMenubarRadioItem>
               <GhostMenubarRadioItem value="settings">
-                <span class="deploy-menu__indicator" aria-hidden="true">{{
-                  tab === 'settings' ? '●' : ''
-                }}</span>
                 Settings
               </GhostMenubarRadioItem>
             </GhostMenubarRadioGroup>
