@@ -869,6 +869,25 @@ function renderInheritedOverrides(cssHost, group, tokens) {
   )
 }
 
+/**
+ * Progress updates run at the palette's designed speed (see cssRuntimeValue),
+ * which the indicator computes for itself. An override of another duration
+ * must not replace that with its parent's value; one of this token still does.
+ */
+function renderProgressUpdateDuration(cssHost, tokens, varying) {
+  const fast = tokens.find((token) => token.name === 'motion.duration.fast')
+  if (!fast) return ''
+  const themeValue = `${fast.cssVar}: ${modeCssValue(fast, varying)}`
+  return cssBlock(`@container style(${themeValue})`, [
+    scopeToNearestHost(cssHost, [
+      cssRule(
+        ":where(.ghost-progress > [data-part='indicator'])",
+        `${themeValue};`,
+      ),
+    ]),
+  ])
+}
+
 /*
  * The token set's own "no shadow" value (see action.shadow.press). A zero,
  * transparent shadow rather than `none` keeps comma-separated recipe values
@@ -1135,6 +1154,11 @@ export function renderTokenCss(allTokens, options = {}) {
             cssHost,
             DURATION_OVERRIDES,
             durationTokenList,
+          ),
+          renderProgressUpdateDuration(
+            cssHost,
+            durationTokenList,
+            durations.varying,
           ),
         ])
       : '',

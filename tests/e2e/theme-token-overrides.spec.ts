@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { expect, test, type Page } from '@playwright/test'
 
 import { builtInPaletteSheets } from '../../packages/themes/scripts/lib/define-theme.js'
@@ -151,6 +153,43 @@ test.describe('radius and duration overrides on a wrapper', () => {
     const restored = await readProbes(page)
     expect(restored['nested']).toEqual(restored['sibling'])
     expect(restored['local']).toEqual(restored['sibling'])
+  })
+
+  test('keep the speed of progress updates, unless they set it', async ({
+    page,
+  }) => {
+    // Calm shortens durations, but not those of progress.
+    const progress = (id: string) =>
+      `<div class="ghost-progress"><i data-part="indicator" data-probe="${id}"></i></div>`
+    await page.setContent(`<div class="ghost-theme" data-ghost-theme="calm">
+      ${progress('plain')}
+      <div class="panel">${progress('other')}</div>
+      <div style="--ghost-motion-duration-fast: 300ms">${progress('own')}</div>
+      <div class="panel"><div class="calm">${progress('knob')}</div></div>
+    </div>`)
+    const recipe = readFileSync(
+      'packages/themes/src/ghost-progress.css',
+      'utf8',
+    )
+    for (const content of [
+      ...split,
+      recipe,
+      '.panel { --ghost-motion-enter-duration: 900ms; }',
+      '.calm { --ghost-motion-intensity: 0.3; }',
+    ]) {
+      await page.addStyleTag({ content })
+    }
+    const probes = await readProbes(page)
+    const durations = Object.entries(probes).map(([id, probe]) => [
+      id,
+      probe[2],
+    ])
+    expect(Object.fromEntries(durations)).toEqual({
+      plain: '0.12s',
+      other: '0.12s',
+      own: '0.3s',
+      knob: '0.06s',
+    })
   })
 
   test('do not lengthen durations inside under reduced motion', async ({

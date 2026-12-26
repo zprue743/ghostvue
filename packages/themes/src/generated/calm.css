@@ -818,6 +818,14 @@
         }
       }
     }
+
+    @container style(--ghost-motion-duration-fast: calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1))) {
+      @scope (:where([data-ghost-theme='calm'])) to (.ghost-theme, [data-ghost-theme]) {
+        :where(.ghost-progress > [data-part='indicator']) {
+          --ghost-motion-duration-fast: calc(120ms * var(--ghost-motion-intensity, 1) / var(--_ghost-progress-update-baseline, 1));
+        }
+      }
+    }
   }
 
   @media (min-resolution: 2dppx), (-webkit-min-device-pixel-ratio: 2) {
