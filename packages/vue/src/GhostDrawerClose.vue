@@ -5,7 +5,7 @@
 >
 import { useTemplateRef } from 'vue'
 
-import { noteEarlyCancellation } from './click-cancellation'
+import { watchEarlyCancellation } from './click-cancellation'
 import { injectDialogPartsContext, useDialogClosePart } from './dialog-shared'
 import {
   ghostDrawerContextKey,
@@ -68,7 +68,7 @@ defineExpose<GhostDrawerCloseExposed>(exposed)
     :is="as"
     ref="host"
     v-bind="closeAttrs"
-    @click.capture="noteEarlyCancellation"
+    @vue:mounted="watchEarlyCancellation"
     @click="onClick"
     @keydown="onKeydown"
   >

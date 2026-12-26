@@ -5,7 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
-import { noteEarlyCancellation } from './click-cancellation'
+import { watchEarlyCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostDropdownMenuContextKey,
@@ -123,7 +123,7 @@ defineExpose<GhostDropdownMenuRadioItemExposed>({
     :is="as"
     ref="host"
     v-bind="itemAttrs"
-    @click.capture="noteEarlyCancellation"
+    @vue:mounted="watchEarlyCancellation"
     @click="handleClick"
   >
     <slot />

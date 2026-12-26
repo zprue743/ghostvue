@@ -1,12 +1,23 @@
+import type { VNode } from 'vue'
+
 const cancelledEarly = new WeakSet<Event>()
 
-/**
- * Capture listener of a part that uses {@link watchClickCancellation}. It runs
- * before the listeners of the `as` target, so a click that is cancelled by now
- * was cancelled by the application, and a router link will not follow it.
- */
-export function noteEarlyCancellation(event: Event): void {
+function noteEarlyCancellation(event: Event): void {
   if (event.defaultPrevented) cancelledEarly.add(event)
+}
+
+/**
+ * `@vue:mounted` hook of the target of a part that uses
+ * {@link watchClickCancellation}. The capture listener runs before the
+ * listeners of the target, so a click that is cancelled by then was cancelled
+ * by the application, and a router link will not follow it.
+ *
+ * It is not a `@click.capture` listener: Vue skips the second of its listeners
+ * on an element when the event is as old as that listener, which is always the
+ * case in an application's tests that hold the clock.
+ */
+export function watchEarlyCancellation(vnode: VNode): void {
+  ;(vnode.el as Node).addEventListener('click', noteEarlyCancellation, true)
 }
 
 /**

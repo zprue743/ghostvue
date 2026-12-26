@@ -6,7 +6,7 @@
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import {
-  noteEarlyCancellation,
+  watchEarlyCancellation,
   watchClickCancellation,
 } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
@@ -172,7 +172,7 @@ defineExpose<GhostPopoverCloseExposed>({
     :is="as"
     ref="host"
     v-bind="closeAttrs"
-    @click.capture="noteEarlyCancellation"
+    @vue:mounted="watchEarlyCancellation"
     @click="handleClick"
     @keydown="handleKeydown"
   >

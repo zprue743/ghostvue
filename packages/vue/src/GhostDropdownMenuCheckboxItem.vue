@@ -5,7 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
-import { noteEarlyCancellation } from './click-cancellation'
+import { watchEarlyCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostDropdownMenuContextKey,
@@ -127,7 +127,7 @@ defineExpose<GhostDropdownMenuCheckboxItemExposed>({
     :is="as"
     ref="host"
     v-bind="itemAttrs"
-    @click.capture="noteEarlyCancellation"
+    @vue:mounted="watchEarlyCancellation"
     @click="handleClick"
     @keydown="handleKeydown"
   >

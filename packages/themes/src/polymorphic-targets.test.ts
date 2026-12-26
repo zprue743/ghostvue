@@ -52,6 +52,7 @@ let wrapper: VueWrapper | undefined
 afterEach(() => {
   wrapper?.unmount()
   wrapper = undefined
+  vi.useRealTimers()
 })
 
 async function mountWithRouter(render: () => VNode) {
@@ -153,6 +154,25 @@ describe.each(menus)('$name as a RouterLink', ({ render }) => {
     expect(router.currentRoute.value.path).toBe(path)
     expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(true)
   })
+
+  // Vue skips a second listener of its own for an event as old as the listener.
+  it.each([
+    ['a router link', { as: RouterLink, to: '/billing' }],
+    ['a plain item', {}],
+  ])(
+    'closes the menu while an application holds the clock: %s',
+    async (_, props) => {
+      vi.useFakeTimers({ toFake: ['Date'] })
+      const { wrapper } = await mountWithRouter(() => render(props))
+      // `trigger()` dates its events ahead to avoid this.
+      wrapper.get<HTMLElement>('[role="menuitem"]').element.click()
+      await flushPromises()
+
+      expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(
+        false,
+      )
+    },
+  )
 
   it('is marked disabled and does not emit while disabled', async () => {
     const onSelect = vi.fn()
