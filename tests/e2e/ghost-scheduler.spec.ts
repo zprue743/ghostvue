@@ -26,6 +26,7 @@ type ExampleId =
   | 'scheduler/read-only-day'
   | 'scheduler/resize-events'
   | 'scheduler/business-hours'
+  | 'scheduler/new-appointment'
 
 async function openExample(
   page: Page,
@@ -2064,5 +2065,439 @@ test.describe('GhostScheduler business hours, zones and scrolling @component:Gho
     const box = await list.boundingBox()
     expect(box?.height).toBeGreaterThan(60)
     await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+  })
+})
+
+/*
+ * Drawing a new event (spec "Drawing a new event" and its guardrails). The
+ * example shows 8:00 AM on June 8 to 6:00 PM on June 9 with a tune-up from
+ * 9:00 to 10:30 AM and a wheel build from 1:00 to 3:00 PM on June 8.
+ */
+test.describe('GhostScheduler drawing @component:GhostScheduler', () => {
+  async function openAppointments(page: Page, playgroundUrl: string) {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/new-appointment',
+    )
+    const grid = preview.getByRole('grid', { name: 'Repair stand' })
+    await grid.scrollIntoViewIfNeeded()
+    const draft = grid.locator('[data-part="draft-interval"]')
+    const kept = grid.locator('[data-part="selected-interval"]')
+    /* The page position of a time, in hours after 8:00 AM. */
+    const at = async (hours: number) => {
+      const box = await grid.boundingBox()
+      if (!box) throw new Error('No grid')
+      const top = await grid.evaluate(
+        (element) => element.clientTop - element.scrollTop,
+      )
+      return { x: box.x + box.width * 0.6, y: box.y + top + hours * HOUR }
+    }
+    const draw = async (from: number, to: number) => {
+      const start = await at(from)
+      const end = await at(to)
+      await page.mouse.move(start.x, start.y)
+      await page.mouse.down()
+      await page.mouse.move(end.x, end.y, { steps: 6 })
+    }
+    const form = page.getByRole('dialog', { name: 'New appointment' })
+    return {
+      preview,
+      grid,
+      draft,
+      kept,
+      at,
+      draw,
+      form,
+      work: form.getByRole('textbox', { name: 'Work' }),
+      date: form.getByRole('combobox', { name: 'Date' }),
+      start: form.getByLabel('Start'),
+      length: form.getByRole('textbox', { name: 'Length in minutes' }),
+      add: form.getByRole('button', { name: 'Add appointment' }),
+      cancel: form.getByRole('button', { name: 'Cancel' }),
+      rows: grid.locator('[data-event-id]'),
+    }
+  }
+  type Appointments = Awaited<ReturnType<typeof openAppointments>>
+
+  const expectTimes = async (
+    { form, start, length, date }: Appointments,
+    day: string,
+    time: string,
+    minutes: string,
+  ) => {
+    await expect(form).toBeVisible()
+    await expect(date).toHaveText(day)
+    await expect(start).toHaveValue(time)
+    await expect(length).toHaveValue(minutes)
+  }
+
+  test('a drawn span opens the form with its times, and Cancel leaves nothing @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const example = await openAppointments(page, playgroundUrl)
+    const { draw, draft, kept, form, work, cancel, rows } = example
+    // 11:05 to 11:50 AM snaps outward to 11:00 AM to 12:00 PM.
+    await draw(3 + 5 / 60, 3 + 50 / 60)
+    await expect(draft).toHaveText(
+      'Tuesday, June 8 at 11:00 AM to Tuesday, June 8 at 12:00 PM',
+    )
+    expect(
+      await draft.evaluate((element) => element.getBoundingClientRect().height),
+    ).toBeCloseTo(HOUR, 0)
+    await expect(form).toBeHidden()
+    await page.mouse.up()
+    await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+    await expect(draft).toHaveCount(0)
+    await expect(kept).toHaveCount(1)
+    await expect(work).toBeFocused()
+
+    await cancel.click()
+    await expect(form).toBeHidden()
+    await expect(kept).toHaveCount(0)
+    await expect(rows).toHaveCount(3)
+
+    // Upwards gives the same span.
+    await draw(3 + 50 / 60, 3 + 5 / 60)
+    await page.mouse.up()
+    await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+  })
+
+  test('a click draws nothing, and focus stays where it was', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, at, form, draft, draw } = await openAppointments(
+      page,
+      playgroundUrl,
+    )
+    const button = preview.getByRole('button', { name: 'New appointment' })
+    await button.focus()
+    const { x, y } = await at(3.5)
+    await page.mouse.click(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + 3)
+    await page.mouse.up()
+    await expect(draft).toHaveCount(0)
+    await expect(form).toBeHidden()
+    await expect(button).toBeFocused()
+
+    await draw(3, 4)
+    await expect(draft).toBeVisible()
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+    await expect(button).toBeFocused()
+  })
+
+  test('one pixel inside an event moves it, one pixel outside draws, also on shading', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const example = await openAppointments(page, playgroundUrl)
+    const { grid, at, draft, form, cancel } = example
+    const tuneUp = row(grid, 'tune-up')
+    const box = await tuneUp.boundingBox()
+    if (!box) throw new Error('No row')
+    const { x } = await at(0)
+    const drag = async (y: number, dy: number) => {
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x, y + dy, { steps: 6 })
+    }
+
+    for (const inside of [box.y + 1, box.y + box.height - 1]) {
+      await drag(inside, HOUR / 2)
+      await expect(tuneUp).toHaveAttribute('data-state', 'previewing')
+      await expect(draft).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await page.mouse.up()
+    }
+    for (const [outside, dy, time] of [
+      [box.y - 1, -HOUR / 2 + 2, '08:30'],
+      [box.y + box.height + 1, HOUR / 2 - 2, '10:30'],
+    ] as const) {
+      await drag(outside, dy)
+      await expect(draft).toBeVisible()
+      await expect(tuneUp).not.toHaveAttribute('data-state', 'previewing')
+      await page.mouse.up()
+      await expectTimes(example, 'Tuesday, June 8', time, '30')
+      await cancel.click()
+      await expect(form).toBeHidden()
+    }
+
+    // The closed night can be drawn on; the page refuses it on Save.
+    await grid.evaluate((element, hour) => {
+      element.scrollTop = 9 * hour
+    }, HOUR)
+    await example.draw(12, 13)
+    await page.mouse.up()
+    await expectTimes(example, 'Tuesday, June 8', '20:00', '60')
+    await example.work.fill('Night job')
+    await example.add.click()
+    await expect(form).toContainText('The workshop is closed at that time.')
+    await expect(example.start).toBeFocused()
+  })
+
+  test('Escape, lost capture, blur, a hidden page and another view cancel without a form', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid, at, draw, draft, kept, form } =
+      await openAppointments(page, playgroundUrl)
+    // Pressed from script: the pointer is busy drawing.
+    const show = (name: string) =>
+      preview.getByRole('button', { name }).evaluate((button) => {
+        ;(button as HTMLElement).click()
+      })
+    const interruptions: [string, () => Promise<unknown>][] = [
+      ['Escape', () => page.keyboard.press('Escape')],
+      [
+        'lost capture',
+        async () => {
+          await grid.evaluate((element) => {
+            for (const id of [1, 2, 3]) {
+              if (element.hasPointerCapture(id)) {
+                element.releasePointerCapture(id)
+              }
+            }
+          })
+          // The browser reports the loss with the next pointer event.
+          const { x, y } = await at(4)
+          await page.mouse.move(x, y + 2)
+        },
+      ],
+      [
+        'blur',
+        () => page.evaluate(() => window.dispatchEvent(new Event('blur'))),
+      ],
+      [
+        'hidden page',
+        () =>
+          page.evaluate(() => {
+            Object.defineProperty(document, 'visibilityState', {
+              configurable: true,
+              get: () => 'hidden',
+            })
+            document.dispatchEvent(new Event('visibilitychange'))
+            Reflect.deleteProperty(document, 'visibilityState')
+          }),
+      ],
+      ['another view', () => show('Agenda')],
+    ]
+    for (const [name, interrupt] of interruptions) {
+      await draw(3, 4)
+      await expect(draft, name).toBeVisible()
+      await interrupt()
+      await expect(draft, name).toHaveCount(0)
+      await page.mouse.up()
+      // Long enough for a late call to open the form.
+      await page.waitForTimeout(100)
+      await expect(form, name).toBeHidden()
+      await expect(kept, name).toHaveCount(0)
+    }
+    await show('Timeline')
+    await expect(grid).toBeVisible()
+    await expect(draft).toHaveCount(0)
+  })
+
+  test('Enter and the exposed methods do nothing while a span is drawn', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const example = await openAppointments(page, playgroundUrl)
+    const { grid, draw, draft } = example
+    await row(grid, 'tune-up').focus()
+    await draw(3, 4)
+    await expect(draft).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(editor(page)).toBeHidden()
+
+    /*
+     * No page offers these calls during a press, so the test finds the
+     * scheduler's public instance through the mounted tree.
+     */
+    const answers = await page.evaluate(() => {
+      interface Node {
+        component?: { exposed?: Record<string, unknown>; subTree: Node } | null
+        children?: unknown
+      }
+      const find = (node: Node): Record<string, unknown> | undefined => {
+        const exposed = node.component?.exposed
+        if (exposed && 'scrollToTime' in exposed) return exposed
+        const inner = node.component
+          ? [node.component.subTree]
+          : Array.isArray(node.children)
+            ? (node.children as unknown[]).filter(
+                (child): child is Node =>
+                  typeof child === 'object' && child !== null,
+              )
+            : []
+        for (const child of inner) {
+          const found = find(child)
+          if (found) return found
+        }
+        return undefined
+      }
+      const root = Array.from(document.querySelectorAll('*')).find(
+        (element) => '__vue_app__' in element && '_vnode' in element,
+      ) as unknown as { _vnode: Node } | undefined
+      const exposed = root && find(root._vnode)
+      if (!exposed) throw new Error('No scheduler instance')
+      const call = (name: string, argument: unknown) =>
+        (exposed[name] as (value: unknown) => unknown)(argument)
+      return [call('openReschedule', 'tune-up'), call('focusEvent', 'wheel')]
+    })
+    expect(answers).toEqual([false, false])
+    await expect(row(grid, 'tune-up')).toBeFocused()
+    await expect(draft).toBeVisible()
+    await page.mouse.up()
+    await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+  })
+
+  test('a taken time keeps the form and adds nothing; another time is added and focused', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { grid, draw, form, work, start, add, rows, kept } =
+      await openAppointments(page, playgroundUrl)
+    // Drawn from the free hour into the wheel build.
+    await draw(4, 5.5)
+    await page.mouse.up()
+    await page.keyboard.type('Flat tire')
+    await page.keyboard.press('Enter')
+    await expect(form).toContainText(
+      'The stand is taken by Wheel build at that time.',
+    )
+    await expect(start).toBeFocused()
+    await expect(start).toHaveAttribute('aria-invalid', 'true')
+    await expect(work).toHaveValue('Flat tire')
+    await expect(rows).toHaveCount(3)
+    await expect(kept).toHaveCount(1)
+
+    await start.fill('11:00')
+    await add.click()
+    await expect(form).toBeHidden()
+    await expect(rows).toHaveCount(4)
+    await expect(kept).toHaveCount(0)
+    const added = row(grid, 'new-1')
+    await expect(added).toBeFocused()
+    await expect(added).toHaveAccessibleName(
+      'Flat tire Tuesday, June 8 at 11:00 AM to Tuesday, June 8 at 12:30 PM, 1 hour 30 minutes',
+    )
+  })
+
+  for (const view of ['timeline', 'agenda'] as const) {
+    test(`the New appointment form works by keyboard in the ${view}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const example = await openAppointments(page, playgroundUrl)
+      const { preview, grid, form, work, date, start, length } = example
+      const button = preview.getByRole('button', { name: 'New appointment' })
+      if (view === 'agenda') {
+        await preview.getByRole('button', { name: 'Agenda' }).focus()
+        await page.keyboard.press('Enter')
+        await expect(
+          preview.getByRole('region', { name: 'Repair stand' }),
+        ).toBeVisible()
+      }
+      await button.focus()
+      await page.keyboard.press('Enter')
+      await expect(work).toBeFocused()
+      await expectNoAxeViolations(page, { include: '[role="dialog"]' })
+
+      // Canceling returns to the button.
+      await page.keyboard.press('Escape')
+      await expect(form).toBeHidden()
+      await expect(button).toBeFocused()
+
+      await page.keyboard.press('Enter')
+      await expect(work).toBeFocused()
+      // Without a title nothing is added.
+      await page.keyboard.press('Enter')
+      await expect(form).toContainText('Enter what the appointment is for.')
+      await expect(work).toBeFocused()
+      await page.keyboard.type('New chain')
+      await page.keyboard.press('Tab')
+      await expect(date).toBeFocused()
+      await page.keyboard.press('Enter')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await expect(date).toHaveText('Wednesday, June 9')
+      await page.keyboard.press('Tab')
+      await expect(start).toBeFocused()
+      await page.keyboard.type('0130PM')
+      await expect(start).toHaveValue('13:30')
+      await length.focus()
+      await replaceText(page, '45')
+      await page.keyboard.press('Enter')
+      await expect(form).toBeHidden()
+      const added =
+        view === 'timeline' ? row(grid, 'new-1') : item(preview, 'new-1')
+      await expect(added).toContainText('New chain')
+      await expect(added).toContainText('1:30 PM')
+      await expect(added).toContainText('45 minutes')
+      if (view === 'timeline') await expect(added).toBeFocused()
+      else await expect(added.locator(':focus')).toHaveCount(1)
+      await expect(added).toBeInViewport()
+      await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+    })
+  }
+
+  test.describe('touch', () => {
+    test.use({ hasTouch: true })
+
+    test('a swipe scrolls, a tap does nothing, a hold draws and a second touch cancels', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const example = await openAppointments(page, playgroundUrl)
+      const { grid, at, draft, form, cancel } = example
+      const touch = touchscreen(await page.context().newCDPSession(page))
+
+      const from = await at(4.5)
+      await touch.start(from.x, from.y)
+      for (let step = 1; step <= 6; step += 1) {
+        await touch.move(from.x, from.y - step * 10)
+      }
+      await touch.end()
+      await expect.poll(() => gridScroll(grid)).toBeGreaterThan(0)
+      await page.waitForTimeout(600)
+      await grid.evaluate((element) => {
+        element.scrollTop = 0
+      })
+      const free = await at(3)
+      await touch.start(free.x, free.y + 1)
+      await touch.end()
+      await expect(draft).toHaveCount(0)
+      await expect(form).toBeHidden()
+
+      await touch.start(free.x, free.y + 1)
+      await page.waitForTimeout(650)
+      for (let step = 1; step <= 4; step += 1) {
+        await touch.move(free.x, free.y + (step * (HOUR - 2)) / 4)
+      }
+      await expect(draft).toBeVisible()
+      expect(await gridScroll(grid)).toBe(0)
+      await touch.end()
+      await expectTimes(example, 'Tuesday, June 8', '11:00', '60')
+      await cancel.click()
+      await expect(form).toBeHidden()
+
+      await touch.start(free.x, free.y + 1)
+      await page.waitForTimeout(650)
+      await touch.move(free.x, free.y + HOUR / 2)
+      await expect(draft).toBeVisible()
+      await touch.second(free.x, free.y + HOUR / 2, {
+        x: free.x + 40,
+        y: free.y,
+      })
+      await expect(draft).toHaveCount(0)
+      await touch.end()
+      await page.waitForTimeout(100)
+      await expect(form).toBeHidden()
+    })
   })
 })
