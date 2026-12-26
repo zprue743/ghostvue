@@ -267,20 +267,30 @@ function scriptStages(
  * and its report is deleted with the copy, but collecting it takes about a
  * quarter of the test time. The CI jobs `verify-unit`, `verify-integration`
  * and `verify` measure coverage.
+ *
+ * Before the size check it runs the scaffold's own next step,
+ * `pnpm size:write --for <family>`. New components add to the shared totals,
+ * which may have less room left than two scaffolds need.
  */
 async function runFullVerify(root: string) {
   const { scripts } = JSON.parse(
     await readFile(join(root, 'package.json'), 'utf8'),
   ) as { scripts: Record<string, string> }
-  const stages = scriptStages(scripts, 'verify').map((stage) =>
-    stage.filter((argument) => argument !== '--coverage'),
-  )
+  const stages = scriptStages(scripts, 'verify')
+    .map((stage) => stage.filter((argument) => argument !== '--coverage'))
+    .flatMap((stage) =>
+      stage.join(' ') === 'size'
+        ? [['size:write', '--for', 'scaffold-probe'], stage]
+        : [stage],
+    )
   expect(stages.map((stage) => stage.join(' '))).toEqual(
     expect.arrayContaining([
       'lint',
       'typecheck',
       'exec node scripts/run-vitest-ci.mjs build-exclude',
       'contrast',
+      'size:write --for scaffold-probe',
+      'size',
       'docs:build',
     ]),
   )
