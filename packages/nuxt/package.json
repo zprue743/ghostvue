@@ -39,16 +39,21 @@
   "peerDependencies": {
     "@ghostvue/themes": "workspace:^",
     "@ghostvue/vue": "workspace:^",
+    "@nuxtjs/color-mode": "^4.0.0",
     "nuxt": "^4.6.0"
   },
   "peerDependenciesMeta": {
     "@ghostvue/themes": {
+      "optional": true
+    },
+    "@nuxtjs/color-mode": {
       "optional": true
     }
   },
   "devDependencies": {
     "@ghostvue/themes": "workspace:*",
     "@ghostvue/vue": "workspace:*",
+    "@nuxtjs/color-mode": "4.1.0",
     "nuxt": "4.6.4",
     "vite": "8.4.0"
   }
