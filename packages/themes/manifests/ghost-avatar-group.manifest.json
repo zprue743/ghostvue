@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostAvatarGroup",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed avatar group: the headless GhostAvatarGroup with overlapping themed avatars and a round count. Importing it loads the default stylesheet and scopes styles to this instance.",
+  "summary": "Styled row of overlapping avatars with a count.",
+  "relations": {
+    "family": "avatar-group",
+    "root": "GhostAvatarGroup",
+    "wraps": {
+      "name": "GhostAvatarGroup",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "items",
+      "type": "readonly TItem[]",
+      "required": true,
+      "description": "The people, in display order. Extra fields reach the slots.",
+      "deprecated": false
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "required": false,
+      "description": "The most avatars to show; the count comes in addition. Rounded down.\nOmitted, all are shown.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostAvatarGroupMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "total",
+      "type": "number",
+      "required": false,
+      "description": "The real size of the group when `items` holds only some of it. Ignored when\nit is below `items.length`.",
+      "deprecated": false
+    },
+    {
+      "name": "size",
+      "type": "'sm' | 'md' | 'lg'",
+      "default": "md",
+      "required": false,
+      "description": "Size of the default avatars and of the count. An avatar in the item slot takes its own size. The default omits data-size.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "item",
+      "receivesBindings": true,
+      "bindingType": "GhostAvatarGroupItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Slot prop `index`."
+        },
+        {
+          "name": "item",
+          "type": "TItem",
+          "description": "Slot prop `item`."
+        }
+      ],
+      "description": "One person. Replaces the avatar and its hidden name, so it supplies the name. Nothing around it is hidden from assistive technology."
+    },
+    {
+      "name": "overflow",
+      "receivesBindings": true,
+      "bindingType": "GhostAvatarGroupOverflowSlotProps<TItem>",
+      "props": [
+        {
+          "name": "hiddenCount",
+          "type": "number",
+          "description": "The number of people who are not shown."
+        },
+        {
+          "name": "hiddenItems",
+          "type": "readonly TItem[]",
+          "description": "The loaded people who are not shown. Shorter than the count with `total`."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "`messages.overflow` for the count."
+        }
+      ],
+      "description": "The count of hidden people. Replaces the visible count and its hidden label."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLUListElement | null",
+      "description": "The list after mount; null before mount and while there is nobody."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The list. Consumer attributes land here."
+      },
+      {
+        "name": "item",
+        "description": "List item of one shown person."
+      },
+      {
+        "name": "overflow",
+        "description": "List item of the count, rendered only when someone is hidden."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-avatar-group-overlap",
+        "description": "Share of an avatar that its neighbor covers, as a number. Defaults to 0.25; 0 turns the overlap off."
+      },
+      {
+        "name": "--ghost-avatar-group-ring",
+        "description": "Color of the ring around each avatar. Defaults to the page surface; set it to the color behind the group."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "list",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "avatar-group/project-members",
+    "avatar-group/event-guests",
+    "avatar-group/show-everyone"
+  ],
+  "spec": {
+    "path": "docs/components/avatar-group-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

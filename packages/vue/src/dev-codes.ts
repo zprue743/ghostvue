@@ -898,6 +898,48 @@ export const ghostCodes = {
     message:
       'Several active useGhostHotkeys shortcuts use the keys {keys} and nothing but their order decides which one answers. Give one of them a within element, disable one, or change its keys.',
     relatedDocs: './hotkeys.md#one-handler',
+  // Reserved range GHOST210–GHOST229: Layout and feedback components
+  GHOST210: {
+    level: 'warn',
+    title: 'GhostMeter without an accessible name',
+    message:
+      'GhostMeter has no accessible name, so a value such as "94%" is announced without what it measures. Pass aria-labelledby with the id of visible text, or aria-label.',
+    relatedDocs: './components/meter.md#name',
+  },
+  GHOST211: {
+    level: 'warn',
+    title: 'GhostMeter numbers cannot be used',
+    message:
+      'GhostMeter cannot use its input: {problems}. Without a usable value, min and max it renders an empty track that assistive technology skips; a threshold is ignored. When a measurement can be missing, render your own text instead of the meter.',
+    relatedDocs: './components/meter.md#missing-values',
+  },
+  GHOST212: {
+    level: 'warn',
+    title: 'GhostAvatarGroup without an accessible name',
+    message:
+      'GhostAvatarGroup has no accessible name, so its list of people is announced without what they belong to. Pass aria-labelledby with the id of a visible heading, or aria-label.',
+    relatedDocs: './components/avatar-group.md#accessibility',
+  },
+  GHOST213: {
+    level: 'warn',
+    title: 'GhostAvatarGroup max cannot be used',
+    message:
+      'GhostAvatarGroup max is {max}, which is not a count, so every avatar is shown. Pass 0 or a positive number, or omit max to show everyone.',
+    relatedDocs: './components/avatar-group.md#project-members',
+  },
+  GHOST214: {
+    level: 'warn',
+    title: 'Duplicate GhostAvatarGroup item id',
+    message:
+      'GhostAvatarGroup has more than one item with the id "{id}". Give every person a unique, stable id; with duplicates, an avatar can show the wrong person after the list changes.',
+    relatedDocs: './components/avatar-group.md#project-members',
+  },
+  GHOST215: {
+    level: 'warn',
+    title: 'GhostAlertDialog action failed',
+    message:
+      'The action of GhostAlertDialog threw or rejected, so the dialog shows messages.failed and stays open. This is reported in development only; to report it in production, catch it in the action and throw it again. The error: {error}',
+    relatedDocs: './components/alert-dialog.md#failure',
   },
 } as const satisfies Record<string, GhostCodeEntry>
 
@@ -989,6 +1031,14 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
   },
   // Application shortcuts (docs/plans/hotkeys.md).
   { component: 'useGhostHotkeys', first: 'GHOST230', last: 'GHOST231' },
+  // GhostMeter, GhostAvatarGroup, GhostAlertDialog, GhostFloatingActionBar,
+  // GhostSplitter, GhostCarousel, GhostNavigationMenu and GhostTour (their
+  // specs in docs/components/).
+  {
+    component: 'Layout and feedback components',
+    first: 'GHOST210',
+    last: 'GHOST229',
+  },
 ]
 
 /**

@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostAvatarGroup",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless list of people as avatars, with a count of the rest. It shows the first max items in the app's order and counts the others, or the rest of total when only some people are loaded. Every shown person is read by full name, whatever the state of the image, and the count is read as a phrase from messages.overflow. The item and overflow slots replace the default avatar and count for links, buttons or a popover. Renders nothing when there is nobody.",
+  "summary": "Row of avatars with a count of the people not shown.",
+  "relations": {
+    "family": "avatar-group",
+    "root": "GhostAvatarGroup"
+  },
+  "typeParameters": [
+    {
+      "name": "TItem",
+      "constraint": "GhostAvatarGroupItem",
+      "description": "Inferred from `items`."
+    }
+  ],
+  "props": [
+    {
+      "name": "items",
+      "type": "readonly TItem[]",
+      "required": true,
+      "description": "The people, in display order. Extra fields reach the slots.",
+      "deprecated": false
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "required": false,
+      "description": "The most avatars to show; the count comes in addition. Rounded down.\nOmitted, all are shown.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostAvatarGroupMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "total",
+      "type": "number",
+      "required": false,
+      "description": "The real size of the group when `items` holds only some of it. Ignored when\nit is below `items.length`.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "item",
+      "receivesBindings": true,
+      "bindingType": "GhostAvatarGroupItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Slot prop `index`."
+        },
+        {
+          "name": "item",
+          "type": "TItem",
+          "description": "Slot prop `item`."
+        }
+      ],
+      "description": "One person. Replaces the avatar and its hidden name, so it supplies the name. Nothing around it is hidden from assistive technology."
+    },
+    {
+      "name": "overflow",
+      "receivesBindings": true,
+      "bindingType": "GhostAvatarGroupOverflowSlotProps<TItem>",
+      "props": [
+        {
+          "name": "hiddenCount",
+          "type": "number",
+          "description": "The number of people who are not shown."
+        },
+        {
+          "name": "hiddenItems",
+          "type": "readonly TItem[]",
+          "description": "The loaded people who are not shown. Shorter than the count with `total`."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "description": "`messages.overflow` for the count."
+        }
+      ],
+      "description": "The count of hidden people. Replaces the visible count and its hidden label."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLUListElement | null",
+      "description": "The list after mount; null before mount and while there is nobody."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "ul"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST212",
+    "GHOST213",
+    "GHOST214"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The list. Consumer attributes land here."
+      },
+      {
+        "name": "item",
+        "description": "List item of one shown person."
+      },
+      {
+        "name": "overflow",
+        "description": "List item of the count, rendered only when someone is hidden."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "list",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/structural-roles/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "avatar-group/headless"
+  ],
+  "spec": {
+    "path": "docs/components/avatar-group-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

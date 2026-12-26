@@ -1,0 +1,73 @@
+/*
+ * Themed GhostMeter. The track and thickness match GhostProgress, so the two
+ * line up on one page. The level picks the fill; it is never the only signal,
+ * because the app says the level in text (docs/components/meter-spec.md, M4).
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-meter) {
+    --_ghost-meter-fill: var(--ghost-action-primary-bg);
+    --_ghost-meter-size: var(--ghost-track-thickness-md);
+
+    /* Muted, not default: dark fills are under 3:1 on the default border. */
+    background-color: var(--ghost-border-muted);
+    block-size: var(--_ghost-meter-size);
+    border-radius: var(--ghost-radius-pill);
+    box-sizing: border-box;
+    inline-size: 100%;
+    overflow: hidden;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-meter
+      > [data-part='indicator']
+  ) {
+    background-color: var(--_ghost-meter-fill);
+    block-size: 100%;
+    border-radius: inherit;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-meter[data-level='optimum']
+  ) {
+    --_ghost-meter-fill: var(--ghost-status-success-fg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-meter[data-level='suboptimum']
+  ) {
+    --_ghost-meter-fill: var(--ghost-status-warning-fg);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-meter[data-level='critical']
+  ) {
+    --_ghost-meter-fill: var(--ghost-status-danger-fg);
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-meter[data-size='sm']) {
+    --_ghost-meter-size: var(--ghost-track-thickness-sm);
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-meter[data-size='lg']) {
+    --_ghost-meter-size: var(--ghost-track-thickness-lg);
+  }
+
+  /* The levels look alike here; the text next to the bar tells them apart. */
+  @media (forced-colors: active) {
+    :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-meter) {
+      background-color: Canvas;
+      /* Outside the box, so the thin track keeps its whole thickness. */
+      outline: var(--ghost-border-hairline-width) solid CanvasText;
+    }
+
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-meter
+        > [data-part='indicator']
+    ) {
+      background-color: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+}

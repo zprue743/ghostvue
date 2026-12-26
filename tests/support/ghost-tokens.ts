@@ -33,6 +33,13 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostGantt: day offsets, spans, progress, row counts and
   // connector geometry, plus the app-owned scale and Task column width the
   // Gantt recipe reads with a fallback and never declares.
+  // App-owned overlap share and ring color of GhostAvatarGroup, read with
+  // fallbacks.
+  '--ghost-avatar-group-overlap',
+  '--ghost-avatar-group-ring',
+  // Set inline by GhostGantt: day offsets, spans, row counts and connector
+  // geometry, plus the app-owned scale and Task column width the Gantt
+  // recipe reads with a fallback and never declares.
   '--ghost-gantt-range-days',
   '--ghost-gantt-offset',
   '--ghost-gantt-days',

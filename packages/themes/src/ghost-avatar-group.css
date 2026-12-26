@@ -1,0 +1,104 @@
+/*
+ * Themed GhostAvatarGroup. The avatars bring their own recipe
+ * (ghost-avatar.css); this one overlaps them and draws the count.
+ *
+ * Two public properties: --ghost-avatar-group-overlap, the share of an avatar
+ * that its neighbor covers, and --ghost-avatar-group-ring, the color of the
+ * surface behind the group.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-avatar-group) {
+    --_ghost-avatar-group-size: var(--ghost-control-size-md-min);
+    --_ghost-avatar-group-font-size: var(--ghost-control-size-md-font);
+    --_ghost-avatar-group-pull: calc(
+      var(--_ghost-avatar-group-size) * var(--ghost-avatar-group-overlap, 0.25)
+    );
+
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    /* Every entry is pulled back, so each wrapped row starts at the same edge. */
+    padding-inline-start: var(--_ghost-avatar-group-pull);
+    row-gap: var(--ghost-space-gap-xs);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-avatar-group[data-size='sm']
+  ) {
+    --_ghost-avatar-group-size: var(--ghost-control-size-sm-min);
+    --_ghost-avatar-group-font-size: var(--ghost-control-size-sm-font);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-avatar-group[data-size='lg']
+  ) {
+    --_ghost-avatar-group-size: var(--ghost-control-size-lg-min);
+    --_ghost-avatar-group-font-size: var(--ghost-control-size-lg-font);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-avatar-group
+      > :is([data-part='item'], [data-part='overflow'])
+  ) {
+    border-radius: var(--ghost-radius-pill);
+    box-shadow: 0 0 0 calc(var(--ghost-border-hairline-width) * 2)
+      var(--ghost-avatar-group-ring, var(--ghost-surface-bg));
+    display: flex;
+    margin-inline-start: calc(-1 * var(--_ghost-avatar-group-pull));
+    position: relative;
+  }
+
+  /* Above both neighbors, so the focus ring of a link or button is whole. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-avatar-group
+      > :is([data-part='item'], [data-part='overflow'])
+  ):focus-within {
+    z-index: 1;
+  }
+
+  /* The built-in count. Content of the `overflow` slot keeps its own look. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-avatar-group
+      > [data-part='overflow']
+      > [aria-hidden='true']:first-child
+  ) {
+    align-items: center;
+    /* As the avatar's fallback, so the count reads as one more of the row. */
+    background-color: color-mix(
+      in oklab,
+      var(--ghost-action-neutral-bg) calc(100% * var(--ghost-state-mix-soft)),
+      var(--ghost-surface-bg)
+    );
+    block-size: var(--_ghost-avatar-group-size);
+    border-radius: inherit;
+    box-sizing: border-box;
+    color: var(--ghost-action-neutral-bg);
+    display: inline-flex;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--_ghost-avatar-group-font-size);
+    font-weight: var(--ghost-type-weight-medium);
+    justify-content: center;
+    line-height: var(--ghost-type-line-tight);
+    /* A circle that grows into a pill for a long count. */
+    min-inline-size: var(--_ghost-avatar-group-size);
+    padding-inline: var(--ghost-space-gap-sm);
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-avatar-group
+        > [data-part='overflow']
+        > [aria-hidden='true']:first-child
+    ) {
+      background-color: Canvas;
+      border: var(--ghost-border-hairline-width) solid CanvasText;
+      color: CanvasText;
+    }
+  }
+}
