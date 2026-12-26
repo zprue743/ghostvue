@@ -20,6 +20,8 @@ export interface ResolvedGhostComponent {
 type ElementHandler = (
   element: AST.VElement,
   component: ResolvedGhostComponent,
+  /** Resolves another element of the template, such as a child. */
+  resolve: (element: AST.VElement) => ResolvedGhostComponent | undefined,
 ) => void
 
 /**
@@ -178,28 +180,92 @@ export function createGhostTemplateVisitor(
   }
 
   let bindings: TemplateBindings | undefined
+  const resolve = (
+    element: AST.VElement,
+  ): ResolvedGhostComponent | undefined => {
+    // Template traversal runs after the script body is parsed, so the
+    // import list is complete the first time an element is visited.
+    bindings ??= collectBindings(
+      context.sourceCode.ast,
+      services.getDocumentFragment(),
+    )
+    const binding = resolveTag(element.rawName, bindings)
+    if (!binding) return undefined
+    const contract = lookupComponentContract(
+      binding.packageName,
+      binding.exportName,
+    )
+    return contract
+      ? {
+          name: binding.exportName,
+          packageName: binding.packageName,
+          contract,
+        }
+      : undefined
+  }
   return services.defineTemplateBodyVisitor({
     VElement(element) {
-      // Template traversal runs after the script body is parsed, so the
-      // import list is complete the first time an element is visited.
-      bindings ??= collectBindings(
-        context.sourceCode.ast,
-        services.getDocumentFragment(),
-      )
-      const binding = resolveTag(element.rawName, bindings)
-      if (!binding) return
-      const contract = lookupComponentContract(
-        binding.packageName,
-        binding.exportName,
-      )
-      if (!contract) return
-      handler(element, {
-        name: binding.exportName,
-        packageName: binding.packageName,
-        contract,
-      })
+      const component = resolve(element)
+      if (component) handler(element, component, resolve)
     },
   })
+}
+
+/**
+ * Name that a plain attribute or `v-bind:name` sets, as written. `undefined`
+ * for other directives, object spreads, dynamic arguments, and `.prop`/`.attr`
+ * bindings, which carry no static prop name.
+ */
+export function staticAttributeName(
+  attribute: AST.VAttribute | AST.VDirective,
+): string | undefined {
+  if (!attribute.directive) return attribute.key.rawName
+  const { name, argument, modifiers } = attribute.key
+  if (name.name !== 'bind' || argument?.type !== 'VIdentifier') return undefined
+  return modifiers.some(
+    (modifier) => modifier.name === 'prop' || modifier.name === 'attr',
+  )
+    ? undefined
+    : argument.rawName
+}
+
+/** A value written in the template; `undefined` when it is computed. */
+export type TemplateLiteral = string | number | boolean | undefined
+
+/**
+ * Literal that an attribute from {@link staticAttributeName} passes. An
+ * attribute without a value passes an empty string.
+ */
+export function staticAttributeValue(
+  attribute: AST.VAttribute | AST.VDirective,
+): TemplateLiteral {
+  if (!attribute.directive) return attribute.value?.value ?? ''
+  const expression = attribute.value?.expression
+  if (expression?.type === 'Literal') {
+    const { value } = expression
+    return typeof value === 'string' ||
+      typeof value === 'number' ||
+      typeof value === 'boolean'
+      ? value
+      : undefined
+  }
+  return expression?.type === 'TemplateLiteral' &&
+    expression.expressions.length === 0
+    ? (expression.quasis[0]?.value.cooked ?? undefined)
+    : undefined
+}
+
+/**
+ * Whether `v-bind="object"` or `:[name]` on the element can set attributes
+ * that the template does not show.
+ */
+export function hasUnresolvedAttributes(element: AST.VElement): boolean {
+  return element.startTag.attributes.some(
+    (attribute) =>
+      attribute.directive &&
+      attribute.key.name.name === 'bind' &&
+      attribute.key.argument?.type !== 'VIdentifier',
+  )
 }
 
 /**
