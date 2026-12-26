@@ -5,6 +5,7 @@ import type {
   LineChartObservation,
   LineChartPoint,
   LineChartPointKey,
+  LineChartPointRef,
   LineChartSeries,
   LineChartSeriesKey,
 } from './ghost-line-chart'
@@ -216,6 +217,13 @@ export function slotKey(seriesKey: string, pointKey: string): string {
   return JSON.stringify([seriesKey, pointKey])
 }
 
+/** {@link slotKey} of a reference, or `undefined` without one. */
+export function refKey(ref: LineChartPointRef): string
+export function refKey(ref: LineChartPointRef | undefined): string | undefined
+export function refKey(ref: LineChartPointRef | undefined): string | undefined {
+  return ref && slotKey(ref.seriesKey, ref.pointKey)
+}
+
 // ---- Value scale -----------------------------------------------------------------------
 
 export interface ChartScale {
@@ -330,9 +338,7 @@ export function computeScale(
   const first = Math.ceil(low / step - 1e-9)
   for (let i = 0; i < MAX_TICKS; i++) {
     const tick = roundTo((first + i) * step, decimals)
-    if (tick > high + step * 1e-9) break
-    const previous = ticks[ticks.length - 1]
-    if (previous !== undefined && tick <= previous) break
+    if (tick > high + step * 1e-9 || tick <= (ticks[i - 1] ?? -Infinity)) break
     ticks.push(tick)
   }
   return { domain: [low, high], ticks, fixed }

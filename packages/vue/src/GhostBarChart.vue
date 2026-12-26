@@ -54,6 +54,7 @@ import {
   percent,
   px,
   shareText,
+  refKey,
   slotKey,
   tickIndices,
   type ChartIndex,
@@ -564,11 +565,7 @@ const summary = computed(() => {
     .join(' ')
 })
 
-const openedKey = computed(() =>
-  props.openedPoint
-    ? slotKey(props.openedPoint.seriesKey, props.openedPoint.pointKey)
-    : undefined,
-)
+const openedKey = computed(() => refKey(props.openedPoint))
 
 // ---- Interaction -----------------------------------------------------------------------
 

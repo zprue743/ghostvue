@@ -12,7 +12,13 @@ import {
   type CSSProperties,
 } from 'vue'
 
-import { asMeasured, percent, slotKey, type ChartIndex } from './chart-model'
+import {
+  asMeasured,
+  percent,
+  refKey,
+  slotKey,
+  type ChartIndex,
+} from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigMessages } from './ghost-config-provider'
 import type {
@@ -406,11 +412,7 @@ const legend = computed(() =>
   })),
 )
 
-const openedKey = computed(() =>
-  props.openedPoint
-    ? slotKey(props.openedPoint.seriesKey, props.openedPoint.pointKey)
-    : undefined,
-)
+const openedKey = computed(() => refKey(props.openedPoint))
 
 // ---- Drawing ---------------------------------------------------------------------------
 
@@ -951,7 +953,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               data-part="reference-band-label"
               :data-reference-index="band.index"
               :x="drawing.referenceLabelX"
-              :y="px(band.labelY)"
+              :y="band.labelY"
               :text-anchor="drawing.labelAnchor"
               dominant-baseline="middle"
               fill="currentColor"
@@ -991,7 +993,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               data-part="reference-label"
               :data-reference-index="reference.index"
               :x="drawing.referenceLabelX"
-              :y="px(reference.labelY)"
+              :y="reference.labelY"
               :text-anchor="drawing.labelAnchor"
               dominant-baseline="middle"
               fill="currentColor"
@@ -1014,8 +1016,8 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             <text
               data-part="reference-point-label"
               :data-reference-index="markIndex"
-              :x="px(mark.labelX)"
-              :y="px(mark.labelY)"
+              :x="mark.labelX"
+              :y="mark.labelY"
               :text-anchor="mark.anchor"
               dominant-baseline="middle"
               fill="currentColor"

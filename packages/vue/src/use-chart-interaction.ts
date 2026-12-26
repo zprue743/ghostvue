@@ -21,6 +21,7 @@ import {
   moveForKey,
   observationAt,
   repairTabStop,
+  refKey,
   slotKey,
   slotStop,
   type ChartIndex,
@@ -88,10 +89,7 @@ export function useChartMeasurement<Geometry extends object>(
   measure: () => void
 } {
   const { elements } = options
-  const size = shallowRef<LineChartSize>({
-    width: options.initialSize.width,
-    height: options.initialSize.height,
-  })
+  const size = shallowRef<LineChartSize>({ ...options.initialSize })
   const geometry: ShallowRef<Geometry> = shallowRef(options.defaultGeometry)
   // Follows a `dir` change on an ancestor; `measure` picks up any other change.
   const { dir, read: readDir } = useTextDirection(elements.root, options.dir)
@@ -116,11 +114,10 @@ export function useChartMeasurement<Geometry extends object>(
       Math.max(1, (tick ? fontSize(tick) : 0) / LABEL_SIZE),
       fontSize(root.ownerDocument.documentElement),
     )
-    if (!sameGeometry(nextGeometry, geometry.value))
+    if (!sameLengths(nextGeometry, geometry.value))
       geometry.value = nextGeometry
-    if (width !== size.value.width || height !== size.value.height) {
-      size.value = { width, height }
-    }
+    const nextSize = { width, height }
+    if (!sameLengths(nextSize, size.value)) size.value = nextSize
   }
 
   function scheduleMeasure(): void {
@@ -159,7 +156,7 @@ function fontSize(element: Element): number {
 }
 
 /* Both hold only numbers, in the order of the same defaults. */
-function sameGeometry(a: object, b: object): boolean {
+function sameLengths(a: object, b: object): boolean {
   return String(Object.values(a)) === String(Object.values(b))
 }
 
@@ -266,11 +263,7 @@ export function useChartInteraction<
   const plotFocused = shallowRef(false)
   const focusVisibleKey = shallowRef<string | undefined>()
 
-  const tabStopKey = computed(() =>
-    tabStop.value
-      ? slotKey(tabStop.value.seriesKey, tabStop.value.pointKey)
-      : undefined,
-  )
+  const tabStopKey = computed(() => refKey(tabStop.value))
 
   /* Elements by slot key, and the reverse, kept by per-key ref callbacks. */
   const cellElements = new Map<string, HTMLElement>()
@@ -316,7 +309,7 @@ export function useChartInteraction<
   /** Focuses a rendered slot and makes it the Tab stop. */
   function focusSlot(slot: ChartSlot): boolean {
     const stop = stopAt(renderedIndex, slot)
-    const element = cellElements.get(slotKey(stop.seriesKey, stop.pointKey))
+    const element = cellElements.get(refKey(stop))
     if (!element) return false
     tabStop.value = stop
     return focusElement(element)
@@ -397,8 +390,7 @@ export function useChartInteraction<
     }
     // The toggle can also go away because the table is now always shown.
     if (before.toggle) return
-    const button =
-      before.button && tableButtons.get(slotKey(stop.seriesKey, stop.pointKey))
+    const button = before.button && tableButtons.get(refKey(stop))
     if (button) focusElement(button)
     else focusSlot(stop)
   })
@@ -498,7 +490,7 @@ export function useChartInteraction<
     const rendered = renderedSlot(slot)
     if (rendered) tabStop.value = stopAt(renderedIndex, rendered)
     focusVisibleKey.value = matchesFocusVisible(target)
-      ? slotKey(slot.seriesKey, slot.pointKey)
+      ? refKey(slot)
       : undefined
   }
 
@@ -656,18 +648,14 @@ export function useChartInteraction<
       current.focused && renderedSlot(current.focused),
       touch,
     )
-    const slot = {
-      seriesIndex: resolved.seriesIndex,
-      pointIndex: resolved.pointIndex,
-    }
-    focusSlot(slot)
+    focusSlot(resolved)
     if (touch) {
       // A first tap only focuses; a tap on the already focused observation acts.
-      if (resolved.onFocused) activateOrAnnounce(slot, 'plot')
+      if (resolved.onFocused) activateOrAnnounce(resolved, 'plot')
       return
     }
     const measured = asMeasured(
-      observationAt(renderedIndex, slot.seriesIndex, slot.pointIndex),
+      observationAt(renderedIndex, resolved.seriesIndex, resolved.pointIndex),
     )
     if (
       measured
@@ -675,7 +663,7 @@ export function useChartInteraction<
           (options.isActivatable(measured) || resolved.onFocused)
         : resolved.onFocused
     ) {
-      activateOrAnnounce(slot, 'plot')
+      activateOrAnnounce(resolved, 'plot')
     }
   }
 
@@ -688,10 +676,14 @@ export function useChartInteraction<
     return target instanceof Node && options.keepsInspection(target)
   }
 
-  function endInspection(): void {
-    if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
+  function dropMove(): void {
+    cancelAnimationFrame(moveFrame)
     moveFrame = 0
     pendingMove = undefined
+  }
+
+  function endInspection(): void {
+    dropMove()
     pointerLeft = true
     pointerSlot.value = undefined
     pressActivates.value = false
@@ -700,13 +692,9 @@ export function useChartInteraction<
 
   function onGridPointerleave(event: PointerEvent): void {
     // Moving onto the readout band keeps the inspection and freezes it.
-    if (event.pointerType !== 'touch' && staysInspecting(event.relatedTarget)) {
-      if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
-      moveFrame = 0
-      pendingMove = undefined
-      return
-    }
-    endInspection()
+    if (event.pointerType !== 'touch' && staysInspecting(event.relatedTarget))
+      dropMove()
+    else endInspection()
   }
 
   /** For the element around the grid whose own leave ends the inspection. */
@@ -744,12 +732,7 @@ export function useChartInteraction<
   /** What the user inspects in this chart. */
   const ownSlot = computed<ChartSlot | undefined>(() => {
     if (isEmpty()) return undefined
-    if (pointerSlot.value) return pointerSlot.value
-    if (!plotFocused.value || !tabStop.value) return undefined
-    return {
-      seriesIndex: tabStop.value.seriesIndex,
-      pointIndex: tabStop.value.pointIndex,
-    }
+    return pointerSlot.value ?? (plotFocused.value ? tabStop.value : undefined)
   })
   const ownRef = computed<LineChartPointRef | undefined>(() => {
     const slot = ownSlot.value
@@ -761,11 +744,7 @@ export function useChartInteraction<
       : undefined
   })
   /* Marks the cell. A link changes no cell, so this never follows one. */
-  const inspectedKey = computed(() =>
-    ownRef.value
-      ? slotKey(ownRef.value.seriesKey, ownRef.value.pointKey)
-      : undefined,
-  )
+  const inspectedKey = computed(() => refKey(ownRef.value))
 
   /*
    * Linked charts: `linkedPoint` and the user's own inspection both choose the
@@ -787,7 +766,7 @@ export function useChartInteraction<
   /* Key of the last `inspect`, `undefined` after a stop. A link clears it. */
   let reported: string | undefined
   function report(ref: LineChartPointRef | undefined): void {
-    const key = ref && slotKey(ref.seriesKey, ref.pointKey)
+    const key = refKey(ref)
     if (key === reported) return
     reported = key
     options.onInspect(ref)
@@ -855,7 +834,7 @@ export function useChartInteraction<
   ): boolean {
     const slot = renderedSlot(ref)
     if (!slot) return false
-    const key = slotKey(ref.seriesKey, ref.pointKey)
+    const key = refKey(ref)
     if (!cellElements.has(key)) return false
     if (focusOptions?.origin === 'table') {
       const button = tableButtons.get(key)
@@ -876,10 +855,7 @@ export function useChartInteraction<
     renderedIndex = index.value
   })
 
-  onBeforeUnmount(() => {
-    if (moveFrame !== 0) cancelAnimationFrame(moveFrame)
-    moveFrame = 0
-  })
+  onBeforeUnmount(dropMove)
 
   return {
     tabStopKey,
