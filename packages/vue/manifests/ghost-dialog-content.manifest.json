@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDialogContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Headless dialog surface for GhostDialog. Composes GhostPortal, useScrollLock, useInertOthers, useDismissableLayer, useFocusScope, and useGhostPresence, and is unmounted while closed. After logical close it stays mounted with data-state=\"closed\", inert, and pointer-events: none only while its own CSS exit transition or animation runs (useGhostPresence), then unmounts; focus, dismissal, scroll lock, and background inert release immediately.",
   "summary": "The dialog window itself, which keeps focus inside while open.",
   "relations": {

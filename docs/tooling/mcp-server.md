@@ -273,8 +273,8 @@ internal and can move or change shape in any release.
   "name": "GhostDialog",
   "summary": "Window over the page that asks for focus or a decision.",
   "packages": {
-    "@ghostvue/vue": "experimental",
-    "@ghostvue/themes": "experimental"
+    "@ghostvue/vue": "beta",
+    "@ghostvue/themes": "beta"
   }
 }
 ```
@@ -349,7 +349,7 @@ family, in the order asked:
     {
       "name": "GhostButton",
       "summary": "Styled button with variants, tones, sizes, and an icon-only option.",
-      "status": "experimental",
+      "status": "beta",
       "props": ["size?: 'sm' | 'md' | 'lg' = \"md\" // Control size.", "…"],
       "slots": [
         "default() // Button label and optional decorative content such as an icon."

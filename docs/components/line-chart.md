@@ -12,7 +12,7 @@ and positions but no colors: import the ready-made
 [theme recipe](#theme-recipe), or bring your own CSS through the
 [styling hooks](#styling). The full contract is the
 [GhostLineChart specification](/specs/line-chart). The component is
-`experimental`.
+`beta`.
 
 <GhostExample id="line-chart/read-only" />
 

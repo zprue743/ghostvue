@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSelectOption",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One selectable option in the list. Focus moves onto it with the arrow keys.",
   "summary": "One option people can choose.",
   "relations": {

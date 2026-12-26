@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostAccordionItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One accordion section. Wires a controlled `GhostCollapsible` to the root value under its `value`, and combines its own `disabled` with the root `disabled`.",
   "summary": "One expandable section of an accordion.",
   "relations": {

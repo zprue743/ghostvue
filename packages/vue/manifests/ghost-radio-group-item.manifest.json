@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostRadioGroupItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One option of GhostRadioGroup: a native `<input type=\"radio\">` that takes its `name`, `checked`, `disabled`, and `required` state from the group. Name it with a wrapping `<label>` or `for`/`id`.",
   "summary": "One radio button choice in a group.",
   "relations": {

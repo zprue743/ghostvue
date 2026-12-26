@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSegmentedControl",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostSegmentedControl root with sliding indicator and equal-width segments.",
   "summary": "Styled segmented control with a sliding highlight.",
   "relations": {

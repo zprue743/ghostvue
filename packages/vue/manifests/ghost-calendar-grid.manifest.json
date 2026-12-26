@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCalendarGrid",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "`role=\"grid\"` month matrix with a weekday header row and one row per week, labelled by the heading. Owns the grid keys and the single roving Tab stop. Consumer attributes fall through to the grid element.",
   "summary": "Month grid of days, arranged by week.",
   "relations": {

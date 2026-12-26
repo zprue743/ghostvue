@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostSlider",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostSlider. Same behavioral props plus tone and size. Importing it loads the default stylesheet and scopes track, range, and thumb recipes to this instance.",
   "summary": "Styled slider with tones and sizes.",
   "relations": {

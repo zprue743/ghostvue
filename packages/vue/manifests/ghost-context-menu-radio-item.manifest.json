@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostContextMenuRadioItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "One choice in a radio group. Choosing it closes the menu unless the handler prevents the event.",
   "summary": "One choice in a set of single-choice menu options.",
   "relations": {

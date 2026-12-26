@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostComboboxContent",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostComboboxContent with the ghost-combobox-content surface. The list opens under the input, lined up with its start edge, and is at least as wide as the input.",
   "summary": "Styled popup list of suggestions for the combobox.",
   "relations": {

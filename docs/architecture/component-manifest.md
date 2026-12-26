@@ -276,9 +276,10 @@ evidence part (`scripts/lib/component-status.js`):
 | `stable`                        | Any `beta` rule fails, or `manual` or `assistiveTechnology` verification is not `passed`                                                                                    |
 | `experimental` and `deprecated` | Never; no evidence is required                                                                                                                                              |
 
-A compound part or themed wrapper follows its root: it fails when it declares
-a status above its root's, and the root's examples and `automatedKeyboard`
-record can supply its `examples` and keyboard evidence. See
+A compound part or themed wrapper follows its root: it fails when its status
+differs from its root's without a recorded reason, and the root's examples and
+`automatedKeyboard` record can supply its `examples` and keyboard evidence. A
+usage guide that states another status than the manifests fails as well. See
 [parts and themed wrappers](../standards/component-stability.md#parts-and-themed-wrappers).
 
 The check rejects a status the evidence does not support. It never infers or

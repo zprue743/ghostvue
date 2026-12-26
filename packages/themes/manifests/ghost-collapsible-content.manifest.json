@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostCollapsibleContent",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostCollapsibleContent disclosure panel. The framed variant draws the bordered, padded panel under its trigger; the plain variant drops the frame for a panel inside a card or code block.",
   "summary": "Styled show-and-hide panel.",
   "relations": {

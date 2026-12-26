@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostProgress",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostProgress. Same behavioral props plus tone, size, and active. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written because the wrapper is a .ts defineComponent.",
   "summary": "Styled progress bar with tones, sizes, and active motion.",
   "relations": {

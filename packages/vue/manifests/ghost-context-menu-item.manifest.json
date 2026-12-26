@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostContextMenuItem",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Action in the menu. Selecting it closes the menu unless the handler prevents the event.",
   "summary": "One action in the menu.",
   "relations": {

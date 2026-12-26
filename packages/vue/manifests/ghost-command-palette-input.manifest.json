@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCommandPaletteInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Combobox query field. Its keyboard handling mirrors GhostComboboxInput, except that Enter activates the highlighted command instead of selecting it. Typing writes the root search and emits search.",
   "summary": "Search field for finding a command.",
   "relations": {
@@ -43,19 +43,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the input."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Native input element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the input."
     }
   ],
   "host": {

@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostBreadcrumbEllipsis",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Popover disclosure for collapsed middle breadcrumb segments.",
   "summary": "Menu that reveals breadcrumb steps hidden to save space.",
   "relations": {
@@ -26,13 +26,13 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Breadcrumb links listed in the popover."
     },
     {
       "name": "icon",
       "receivesBindings": false,
       "props": [],
-      "description": "Named slot `icon`."
+      "description": "Content of the button that opens the list. Defaults to an ellipsis character."
     }
   ],
   "exposed": [
@@ -40,19 +40,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the button that opens the list."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered element around the button, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the button that opens the list."
     }
   ],
   "host": {
@@ -96,7 +96,50 @@
     },
     "requiredAriaAttributes": [
       "aria-label"
-    ]
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Enter opens the breadcrumb ellipsis and Escape closes it",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Space opens the breadcrumb ellipsis and Escape closes it",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Escape": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Enter opens the breadcrumb ellipsis and Escape closes it",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter on a link": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Enter on a link in the breadcrumb ellipsis follows it, closes the list and returns focus",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
   "examples": [],
   "spec": {

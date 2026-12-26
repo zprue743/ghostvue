@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToastTitle",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Primary line of a toast (div). Announced through the viewport live region, not by its own role.",
   "summary": "Main line of a notification.",
   "relations": {
@@ -65,7 +65,9 @@
     "keyboard": {},
     "requiredAriaAttributes": []
   },
-  "examples": [],
+  "examples": [
+    "toast/countdown"
+  ],
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",

@@ -1,0 +1,20 @@
+{
+  "name": "GhostFixture",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Written description of GhostFixture.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "accessibility": {
+    "keyboard": {}
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/fixture-spec.md",
+    "status": "approved",
+    "evidence": "Approved for the fixture."
+  }
+}

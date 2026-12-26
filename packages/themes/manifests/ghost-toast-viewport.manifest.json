@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostToastViewport",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed GhostToastViewport: a fixed stack in the corner that placement picks, with themed default content for each record. Region, announcements, focus and timers stay on the headless viewport.",
   "summary": "Styled corner stack for notifications.",
   "relations": {
