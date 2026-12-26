@@ -2285,30 +2285,30 @@ Let `C` be a sortable column (`canSort(C) === true`) and `enableMultiSort === tr
 | **Single** (`multi === false`) | Primary (`index === 0`, `len > 1`) | Collapse to single-column sort and advance direction: `asc` → `[{ id: C, desc: true }]`; `desc` → `[]`.                                          |
 | **Single** (`multi === false`) | Secondary (`index > 0`, `len > 1`) | Collapse to single-column sort starting ascending: `[{ id: C, desc: false }]`.                                                                   |
 
-#### Local multi-column pipeline (`sortRows`)
+#### Local multi-column pipeline (`sortDataTableRows`)
 
 When `manualSorting` is `false`:
 
-- `sortRows` accepts `sorting: readonly DataTableColumnSort[]` and
-  `columnsById: ReadonlyMap<string, DataTableColumnDef<TData>>`.
+- `sortDataTableRows` from `@ghostvue/core/table` accepts the columns,
+  `sorting: readonly DataTableColumnSort[]` and the text comparator.
 - **Single-column fast path:** When `sorting.length === 1`, execute the existing
   phase-one single-column decorate-and-sort path with zero extra allocations.
 - **Multi-column decorate-once:** For `sorting.length > 1`, resolve the active
-  sortable columns (`isColumnSortable(col)`). Decorate each row **once** with
+  sortable columns (`isDataTableColumnSortable(col)`). Decorate each row **once** with
   its extracted values for those active columns (`O(n * k)` accessor calls,
   never `O(n log n * k)`).
 - **Comparator chain:** Compare column `0`, then `1`, ..., then `k - 1` until a
   non-zero result is found:
   - Per-column `sortUndefined` (`'first' | 'last' | false`, default `'last'`)
     applies at that column's comparison tier (`'first'` and `'last'` stay
-    absolute and do not invert with `desc`, matching phase-one `sortRows`).
-  - Per-column `sortFn` or `compareValues` runs next, multiplied by
+    absolute and do not invert with `desc`, matching phase one).
+  - Per-column `sortFn` or the default comparator runs next, multiplied by
     `entry.desc ? -1 : 1`.
   - If all active columns compare equal (`0`), ES2019+ stable `Array.prototype.sort`
     preserves `coreRows` input order.
 - **Immutability & memoization:** Consumer row objects and `data` remain
   untouched; filtering, pagination, selection, and expansion still never re-run
-  `sortRows`.
+  `sortDataTableRows`.
 
 #### Server mode, `stateChange`, and URL serialization
 
@@ -2473,7 +2473,7 @@ When `enableMultiSort` is `true`:
 
 ### Test plan (required for `0.3.0` implementation gate)
 
-- **Unit (`use-ghost-data-table.test.ts` / `data-table-processing.test.ts`):**
+- **Unit (`use-ghost-data-table.test.ts` / `table-model.test.ts`):**
   - Multi-column sort ordering (2 and 3 columns, mixed `asc`/`desc`, tie-breaking,
     stable fallback on total ties, per-column `sortUndefined` `'first' | 'last' | false`,
     custom `sortFn`).

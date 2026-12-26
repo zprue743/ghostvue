@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="TData">
+import { isGlobalFilterColumn } from '@ghostvue/core/table'
 import { computed, provide, shallowRef, watch } from 'vue'
 
-import { participatesInGlobalFilter } from './data-table-processing'
 import { useDataTableSlotBindings } from './data-table-slot-bindings'
 import type {
   DataTableColumnSort,
@@ -201,7 +201,7 @@ provide(ghostDataTableContextKey, {
   resetRowSelection: table.resetRowSelection,
   rowExpansionEnabled: () => table.rowExpansionEnabled.value,
   disabled: () => table.disabled.value,
-  hasGlobalFilterColumns: () => props.columns.some(participatesInGlobalFilter),
+  hasGlobalFilterColumns: () => props.columns.some(isGlobalFilterColumn),
   enableMultiSort: () => table.enableMultiSort.value,
   // Multi-sort queries carry exactly the honored entries.
   sortCount: () => table.query.value.sorting.length,

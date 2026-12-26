@@ -196,6 +196,9 @@ export async function verifyComponent({
           jsx: 'preserve',
           types: ['vite/client', 'node'],
           paths: {
+            '@ghostvue/core/*': [
+              join(repositoryRoot, 'packages/core/src/*.ts'),
+            ],
             '@ghostvue/vue': [
               join(repositoryRoot, 'packages/vue/src/index.ts'),
             ],

@@ -1,17 +1,29 @@
-import type { GhostDiffLine } from './ghost-diff'
+/** One line of a line diff. */
+export interface GhostDiffLine {
+  /** Whether the line was added, removed, or is the same in both texts. */
+  change: 'added' | 'removed' | 'unchanged'
+  /** The line's text, without its line ending. */
+  text: string
+  /** 1-based line number in `before`; `null` for an added line. */
+  beforeLine: number | null
+  /** 1-based line number in `after`; `null` for a removed line. */
+  afterLine: number | null
+}
 
 /** Result of {@link computeLineDiff}. */
-export interface LineDiff {
+export interface GhostLineDiff {
   /** Every line of both texts; removed lines come first within a change. */
   lines: readonly GhostDiffLine[]
+  /** Number of added lines. */
   added: number
+  /** Number of removed lines. */
   removed: number
   /** Unchanged lines whose line ending differs between the two texts. */
   lineEndingChanges: number
 }
 
 /** A run of skipped unchanged lines, or one line to show. */
-export type LineDiffRow =
+export type GhostLineDiffRow =
   | { kind: 'line'; key: string; line: GhostDiffLine }
   | { kind: 'gap'; key: string; count: number }
 
@@ -21,7 +33,7 @@ export type LineDiffRow =
  * stored positions, so two unrelated files cost time in proportion to their
  * length instead of its square (docs/components/diff-spec.md, "Performance").
  */
-export const LINE_DIFF_SEARCH_LIMIT = 1000
+const SEARCH_LIMIT = 1000
 
 /** Below every valid position, also after the `+ 1` of a removal step. */
 const UNREACHABLE = -2
@@ -186,11 +198,16 @@ function furthestIndex(current: Int32Array, step: number): number {
  * Line diff of two texts. The unchanged and removed lines are the lines of
  * `before` in order, and the unchanged and added lines those of `after`.
  */
-export function computeLineDiff(
+export function computeLineDiff(before: string, after: string): GhostLineDiff {
+  return computeLineDiffWithin(before, after, SEARCH_LIMIT)
+}
+
+/** {@link computeLineDiff} with its own search limit, for tests. */
+export function computeLineDiffWithin(
   before: string,
   after: string,
-  limit: number = LINE_DIFF_SEARCH_LIMIT,
-): LineDiff {
+  limit: number,
+): GhostLineDiff {
   const old = splitLines(before)
   const next = splitLines(after)
   const ids = new Map<string, number>()
@@ -260,12 +277,13 @@ export function computeLineDiff(
 
 /**
  * Rows to show: every changed line, the unchanged lines within `context` lines
- * of one, and one gap for each remaining run of unchanged lines.
+ * of one, and one gap for each remaining run of unchanged lines. `Infinity`
+ * keeps every line.
  */
 export function toLineDiffRows(
   lines: readonly GhostDiffLine[],
-  context: number,
-): LineDiffRow[] {
+  context = 3,
+): GhostLineDiffRow[] {
   const shown = new Uint8Array(lines.length)
   let sinceChange = Infinity
   lines.forEach((line, index) => {
@@ -278,7 +296,7 @@ export function toLineDiffRows(
     if (untilChange <= context) shown[index] = 1
   }
 
-  const rows: LineDiffRow[] = []
+  const rows: GhostLineDiffRow[] = []
   lines.forEach((line, index) => {
     const lineKey = `${String(line.beforeLine ?? '')}:${String(line.afterLine ?? '')}`
     if (shown[index]) {

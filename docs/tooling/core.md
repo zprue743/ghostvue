@@ -1,0 +1,319 @@
+# Rules on a server
+
+`@ghostvue/core` holds the rules behind GhostVue components as plain
+functions. It has no Vue in it, so an API route, a worker or a script gives the
+same answer as the screen.
+
+```bash
+pnpm add @ghostvue/core
+```
+
+An app that uses `@ghostvue/vue` already has it: the Vue package is built on it
+and exports the same functions. Install it by name only where you do not use
+Vue, and keep both packages on the same version.
+
+Each part has its own entry point, so a server loads only what it imports.
+There is no `@ghostvue/core` root import.
+
+| Entry point                | What it does                                                                | Component                                           |
+| -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- |
+| `@ghostvue/core/board`     | Groups cards into columns and checks a move                                 | [GhostBoard](../components/board.md)                |
+| `@ghostvue/core/diff`      | Compares two texts line by line                                             | [GhostDiff](../components/diff.md)                  |
+| `@ghostvue/core/gantt`     | Checks a date change, the task tree and dependencies                        | [GhostGantt](../components/gantt.md)                |
+| `@ghostvue/core/query`     | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md) |
+| `@ghostvue/core/scheduler` | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)        |
+| `@ghostvue/core/table`     | Filters, sorts and pages rows for the query of a table                      | [GhostDataTable](../components/data-table.md)       |
+
+The functions take plain data and return plain data. They keep no state and do
+not read the clock, the time zone or the language of the machine.
+
+## Filter records with a query {#query}
+
+A browser sends the expression that `GhostQueryBuilder` applied. Check it
+against your own field list first, because a request can contain anything:
+
+```ts
+import {
+  defineQueryFields,
+  matchQueryExpression,
+  validateQueryExpression,
+} from '@ghostvue/core/query'
+
+export const issueFields = defineQueryFields([
+  { id: 'title', label: 'Title', type: 'text' },
+  { id: 'estimate', label: 'Estimate', type: 'number', min: 0 },
+  { id: 'dueDate', label: 'Due date', type: 'date' },
+] as const)
+
+export async function searchIssues(request: Request): Promise<Response> {
+  const result = validateQueryExpression(await request.json(), issueFields)
+  if (result.status !== 'valid') {
+    return Response.json(result, { status: 400 })
+  }
+  const issues = await loadIssues()
+  return Response.json(
+    issues.filter((issue) => matchQueryExpression(result.expression, issue)),
+  )
+}
+```
+
+- `valid` gives an expression that is safe to run.
+- `needs-repair` lists each problem with the id of its condition, for example a
+  field that no longer exists.
+- `malformed` means that the input is not a filter at all.
+
+Put the field list in a file that both the server and the screen import, so
+they cannot disagree. [Match records](../components/query-builder.md#matching)
+explains how each comparison treats missing and wrong-typed values. For a
+database, see
+[Translate for a server](../components/query-builder.md#server-translation).
+
+A filter with a relative date, such as "this week", needs to know which day it
+is. Pass `resolvePeriod` with
+[`resolveQueryPeriod`](../components/query-builder.md#periods) and the user's date.
+
+The entry point also exports the functions that the builder uses to edit a
+draft, such as `updateQueryNode`. A script can use them to change a stored
+filter, for example to remove a condition on a deleted field.
+
+## Compare two texts {#diff}
+
+`computeLineDiff` gives the lines and counts that `GhostDiff` shows. Use it to
+list changed files with their counts, or to write a diff into an email or a log,
+without rendering a component:
+
+```ts
+import { computeLineDiff, toLineDiffRows } from '@ghostvue/core/diff'
+
+const diff = computeLineDiff(file.before, file.after)
+const summary = `${file.path} +${String(diff.added)} -${String(diff.removed)}`
+
+const signs = { added: '+', removed: '-', unchanged: ' ' }
+const text = toLineDiffRows(diff.lines).map((row) =>
+  row.kind === 'gap'
+    ? `(${String(row.count)} unchanged lines)`
+    : `${signs[row.line.change]} ${row.line.text}`,
+)
+```
+
+`toLineDiffRows` keeps three unchanged lines around each change, like the
+component. Pass another number, or `Infinity` for every line, as its second
+argument. [How lines are compared](../components/diff.md#comparison) applies here
+too: `lineEndingChanges` counts the lines that differ only in their line ending.
+
+## Check a board move {#board}
+
+`GhostBoard` sends one `BoardMoveRequest` per move. By the time it reaches your
+server, someone else may have moved a card, so check it against the records you
+have now:
+
+```ts
+import {
+  indexBoard,
+  isUnchangedBoardMove,
+  isValidBoardPlacement,
+  type BoardMoveOutcome,
+  type BoardMoveRequest,
+} from '@ghostvue/core/board'
+
+export async function moveCard(
+  request: BoardMoveRequest,
+): Promise<BoardMoveOutcome> {
+  const { cardId, toColumnId, placement } = request
+  const board = indexBoard(await loadColumns(), await loadCards())
+  if (!board.entryById.has(cardId)) {
+    return { status: 'rejected', message: 'This card no longer exists.' }
+  }
+  if (!isValidBoardPlacement(board, cardId, toColumnId, placement)) {
+    return { status: 'rejected', message: 'The column has changed. Try again.' }
+  }
+  if (!isUnchangedBoardMove(board, cardId, toColumnId, placement)) {
+    await saveMove(request)
+  }
+  return { status: 'accepted' }
+}
+```
+
+- `isValidBoardPlacement` accepts the end of a column, or a place before a card
+  that is in that column now. It says nothing about who may move the card, so
+  check that yourself.
+- `indexBoard` groups the cards in array order, like the component, and lists
+  duplicate ids and unknown columns in `problems`. Pass the cards that the
+  person saw if the board shows a filtered list.
+- `boardPosition` gives the place of a card, for example "2 of 5".
+
+## Check a new event time {#scheduler}
+
+`GhostScheduler` proposes a time and your application books it. A server can
+use the same overlap rules before it saves. Times travel as text in JSON, so
+turn them into `ZonedDateTime` values first:
+
+```ts
+import {
+  findScheduleOverlaps,
+  layoutSchedule,
+  parseZonedDateTime,
+  type SchedulerOutcome,
+} from '@ghostvue/core/scheduler'
+
+const sameRoom = (a: Meeting, b: Meeting) => a.room === b.room
+
+export async function reschedule(
+  id: string,
+  body: { start: string; end: string },
+): Promise<SchedulerOutcome> {
+  const proposed = {
+    start: parseZonedDateTime(body.start),
+    end: parseZonedDateTime(body.end),
+  }
+  if (proposed.end.compare(proposed.start) <= 0) {
+    return { status: 'rejected', message: 'The end must be after the start.' }
+  }
+  const meeting = await loadMeeting(id)
+  const day = layoutSchedule(await loadMeetings(proposed), proposed, 'UTC')
+  const [conflict] = findScheduleOverlaps(day, meeting, proposed, sameRoom)
+  if (conflict) {
+    return { status: 'rejected', message: `${conflict.title} is in that room.` }
+  }
+  await saveMeeting(id, proposed)
+  return { status: 'accepted' }
+}
+```
+
+- `toString()` writes a `ZonedDateTime` with its offset and zone, and
+  `parseZonedDateTime` reads it back. The offset tells the two passes through a
+  repeated hour apart, so `01:30-05:00` and `01:30-06:00` do not overlap on the
+  day the clocks go back.
+- Check the order of the two times yourself, as above. For a range that ends
+  before it starts, `layoutSchedule` lists no events, so nothing overlaps.
+- `layoutSchedule` leaves out events outside its range, duplicates and events
+  that end before they start, and lists the last two in `problems`. The zone you
+  pass decides only which local day an event is listed under.
+- `classifyTypedTime` tells whether a local date and time happens once, twice or
+  not at all in a zone. Use it when a form or an import sends a time without an
+  offset.
+- `buildSchedulerRequest` moves an event to a new start and keeps its elapsed
+  length, also across a clock change. Pass a number of milliseconds as its last
+  argument for a new length.
+
+## Check a Gantt edit {#gantt}
+
+`GhostGantt` proposes new dates for one task, and your application saves them. A
+server can check the request against the task as it is now. Dates travel as
+`YYYY-MM-DD` text in JSON, so turn them into `CalendarDate` values first:
+
+```ts
+import {
+  deriveGanttEditIntent,
+  effectiveGanttSchedule,
+  isValidGanttRange,
+  parseDate,
+  type GanttSpan,
+} from '@ghostvue/core/gantt'
+
+export async function changeDates(
+  taskId: string,
+  body: { start: string; finish: string },
+): Promise<{ status: 'saved' | 'unchanged' | 'rejected' }> {
+  const proposed: GanttSpan = {
+    kind: 'span',
+    start: parseDate(body.start),
+    finish: parseDate(body.finish),
+  }
+  const task = await loadTask(taskId)
+  if (!task?.editable || !isValidGanttRange(proposed)) {
+    return { status: 'rejected' }
+  }
+  const intent = deriveGanttEditIntent(effectiveGanttSchedule(task), proposed)
+  if (!intent) return { status: 'unchanged' }
+  await saveDates(taskId, proposed, intent)
+  return { status: 'saved' }
+}
+```
+
+- `finish` is inclusive: June 1 to June 3 is three days. `parseDate` throws for
+  text that is not a calendar date.
+- `deriveGanttEditIntent` tells what the edit did, for example `move` or
+  `change-finish`. Work it out on the server instead of trusting the request,
+  because the task may have changed in the meantime.
+- `buildGanttHierarchy` puts the tasks in display order and lists repeated ids,
+  missing parents and loops in `problems`. Use it to find the parents whose
+  dates you roll up.
+- `checkGanttDependencies` lists repeated ids, unknown types and lags that are
+  not whole days. It does not check dates or loops, and neither does the chart:
+  `GANTT_DEPENDENCY_EDGES` tells which edges a type links, so that you can apply
+  your own rule.
+
+## Answer a table query {#table}
+
+With `manualSorting`, `manualFiltering` and `manualPagination`,
+`GhostDataTable` leaves the work to your server and sends its query. For rows
+that fit in memory, these functions give the page that a local table would show:
+
+```ts
+import {
+  filterDataTableRows,
+  mapDataTableRows,
+  resolveDataTablePage,
+  sortDataTableRows,
+  type DataTableDataColumn,
+  type DataTableQueryState,
+} from '@ghostvue/core/table'
+
+const columns: DataTableDataColumn<Invoice>[] = [
+  { id: 'customer', accessorKey: 'customer' },
+  { id: 'amount', accessorKey: 'amount' },
+]
+const compareText = new Intl.Collator('en').compare
+
+export async function findInvoices(
+  query: DataTableQueryState,
+): Promise<{ rows: Invoice[]; total: number }> {
+  const all = mapDataTableRows(await loadInvoices(), (invoice) => invoice.id)
+  const matching = filterDataTableRows(all, columns, query)
+  const page = resolveDataTablePage(query.pagination, matching.length)
+  const rows = sortDataTableRows(matching, columns, query.sorting, compareText)
+    .slice(page.start, page.end)
+    .map((entry) => entry.row)
+  return { rows, total: matching.length }
+}
+```
+
+- Check the shape of a request before you use it, and limit `pageSize`: a
+  request can ask for every row. Entries for a column that is not in your list
+  are ignored.
+- `sortDataTableRows` needs a function that compares two texts, because the
+  order of names depends on the language. A table that sorts in the browser uses
+  the reader's language, so pass that language if both have to agree.
+- A `DataTableColumnDef` list from `@ghostvue/vue` works here too. Keep `cell`
+  render functions out of a list that a server imports, because they need Vue.
+- A filter value that is a `Date` in the browser arrives as text. Turn it back
+  into a date in the `filterFn` of the column.
+- Your rows are not copied or changed. Each function returns a new list, or the
+  same list if there is nothing to do.
+
+For [Select every matching row](../components/data-table.md#select-all-matching),
+filter with the query of the selection and leave out the excluded ids:
+
+```ts
+import {
+  filterDataTableRows,
+  type DataTableRow,
+  type DataTableRowId,
+  type DataTableSelection,
+} from '@ghostvue/core/table'
+
+function selectedIds(
+  all: readonly DataTableRow<Invoice>[],
+  selection: DataTableSelection,
+): DataTableRowId[] {
+  if (selection.mode === 'ids') return [...selection.ids]
+  const excluded = new Set(selection.excludedIds)
+  return filterDataTableRows(all, columns, selection.query)
+    .map((entry) => entry.rowId)
+    .filter((id) => !excluded.has(id))
+}
+```
+
+Check that the person may act on each of these rows. The rules say nothing about
+permissions.

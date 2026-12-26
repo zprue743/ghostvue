@@ -19,6 +19,7 @@ const docsMainSidebar: LlmsSidebarGroup['items'] = [
       { text: 'Introduction', link: '/philosophy' },
       { text: 'Nuxt & auto-imports', link: '/auto-imports' },
       { text: 'Keyboard shortcuts', link: '/hotkeys' },
+      { text: 'Rules on a server', link: '/tooling/core' },
       { text: 'ESLint plugin', link: '/tooling/eslint-plugin' },
       // GHO-48: the consumer AI guide sits under Docs; the MCP reference stays
       // under Contribute > Architecture because llms.txt needs unique pages.
