@@ -62,15 +62,17 @@ Run a fast static/typecheck smoke without launching Chromium:
 pnpm eval --skip-browser --tasks login-form,paginated-table
 ```
 
-Run a manual bounded comparison against a live model (local terminal only):
+Run a manual bounded comparison against a live model (local terminal only). With the default limits the worst case of this command is $2.67. A model with higher prices needs tighter limits, fewer tasks, or a larger approved budget:
 
 ```bash
 ANTHROPIC_API_KEY=... pnpm eval \
   --provider anthropic \
-  --model claude-sonnet-4-20250514 \
+  --model claude-haiku-4-5-20251001 \
   --budget 5 \
   --allow-paid
 ```
+
+Only models with a pinned price in `scripts/lib/eval/budget.js` can run. When a provider retires one, replace its entry there.
 
 ### CLI flags
 
@@ -167,7 +169,7 @@ A maintainer's live run follows the safeguards in [Safety and budget enforcement
 ```bash
 ANTHROPIC_API_KEY=... pnpm eval --experiment snippet-feedback \
   --provider anthropic \
-  --model claude-sonnet-4-20250514 \
+  --model claude-sonnet-4-6 \
   --conditions docs+mcp \
   --repeats 5 \
   --repair-budget 1 \
@@ -195,7 +197,7 @@ If preflight rejects the run, it spends nothing; reduce `--repeats`, `--tasks`, 
 
 `pnpm eval:lookups` counts the tokens in the MCP responses an agent reads to use one component: a name search, the full contract, and example source. It runs the built server offline and calls no model. The eight lookups in `scripts/lib/eval/lookup-tokens.js` are fixed so counts stay comparable between releases. Each is measured with one example fetched by `id`, which the [discovery sequence](./ai-agents.md#discovery-sequence) recommends, and with every example for the component. The run fails if the two do not return the same source.
 
-`scripts/lib/eval/lookup-token-baseline.json` holds the approved counts, with the GhostVue and tokenizer versions that produced them. At 0.8.0 the eight lookups took 66,984 visible `o200k_base` tokens by `id` and 162,369 with every example, a 59% reduction. Across all 410 examples, listing a component's examples without source and then fetching one was smaller than fetching them all in 403 cases.
+`scripts/lib/eval/lookup-token-baseline.json` holds the approved counts, with the GhostVue and tokenizer versions that produced them. The command prints the current counts next to them: each lookup, the total by `id` and with every example, and for how many of all examples it takes fewer tokens to list a component's examples without source and then fetch one than to fetch them all. These counts change with every new example, so quote them together with the commit they come from.
 
 Every count is recorded for `o200k_base` and `cl100k_base`, in two channels:
 
