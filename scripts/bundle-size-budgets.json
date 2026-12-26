@@ -207,7 +207,7 @@
   "@ghostvue/vue:GhostSplitterHandle": 1900,
   "@ghostvue/vue:GhostSplitterPanel": 920,
   "@ghostvue/vue:GhostStepper": 3000,
-  "@ghostvue/vue:GhostSubmenu": 2400,
+  "@ghostvue/vue:GhostSubmenu": 3500,
   "@ghostvue/vue:GhostSubmenuContent": 12400,
   "@ghostvue/vue:GhostSubmenuTrigger": 1000,
   "@ghostvue/vue:GhostSwitch": 1900,
