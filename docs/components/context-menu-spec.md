@@ -30,6 +30,7 @@ manifests:
   - packages/vue/manifests/ghost-context-menu-radio-group.manifest.json
   - packages/vue/manifests/ghost-context-menu-radio-item.manifest.json
   - packages/themes/manifests/ghost-context-menu.manifest.json
+  - packages/themes/manifests/ghost-context-menu-item.manifest.json
 sections:
   purpose:
     applicable: true

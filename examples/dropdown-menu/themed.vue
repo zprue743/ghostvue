@@ -73,21 +73,10 @@ function resetView(): void {
           <GhostDropdownMenuLabel :id="showLabelId"
             >Show</GhostDropdownMenuLabel
           >
-          <!--
-            The theme does not draw a check mark, so each item renders its own
-            indicator. aria-checked already carries the state; the glyph is
-            hidden from assistive technology.
-          -->
           <GhostDropdownMenuCheckboxItem v-model:checked="unreadFirst">
-            <span class="view-menu__check" aria-hidden="true">
-              {{ unreadFirst ? '✓' : '' }}
-            </span>
             Unread on top
           </GhostDropdownMenuCheckboxItem>
           <GhostDropdownMenuCheckboxItem v-model:checked="previews">
-            <span class="view-menu__check" aria-hidden="true">
-              {{ previews ? '✓' : '' }}
-            </span>
             Message previews
           </GhostDropdownMenuCheckboxItem>
         </GhostDropdownMenuGroup>
@@ -105,15 +94,13 @@ function resetView(): void {
             :key="option.value"
             :value="option.value"
           >
-            <span class="view-menu__check" aria-hidden="true">
-              {{ sort === option.value ? '●' : '' }}
-            </span>
             {{ option.label }}
           </GhostDropdownMenuRadioItem>
         </GhostDropdownMenuRadioGroup>
         <GhostDropdownMenuSeparator />
         <GhostDropdownMenuItem @select="resetView">
-          <span class="view-menu__check" aria-hidden="true" />
+          <!-- Empty, so the label lines up with the items above. -->
+          <span data-part="item-indicator" aria-hidden="true" />
           Reset view
         </GhostDropdownMenuItem>
       </GhostDropdownMenuContent>
@@ -150,12 +137,5 @@ function resetView(): void {
   color: var(--ghost-text-muted);
   font-size: var(--ghost-type-size-sm);
   line-height: var(--ghost-type-line-normal);
-}
-
-/* A fixed-width slot keeps labels aligned whether or not an item is checked. */
-.view-menu__check {
-  flex: none;
-  inline-size: 1em;
-  text-align: center;
 }
 </style>

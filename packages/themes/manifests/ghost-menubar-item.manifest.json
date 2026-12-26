@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostMenubarItem",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed menubar item. The danger tone is for an item that deletes or cannot be undone.",
+  "summary": "Styled action in a menubar.",
+  "relations": {
+    "family": "menubar",
+    "root": "GhostMenubar",
+    "wraps": {
+      "name": "GhostMenubarItem",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "as",
+      "type": "GhostMenubarItemElement | TTarget",
+      "default": "div",
+      "required": false,
+      "description": "Element or component to render.",
+      "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Skips the item in keyboard movement and ignores activation.",
+      "deprecated": false
+    },
+    {
+      "name": "tone",
+      "type": "GhostMenubarItemTone",
+      "default": "neutral",
+      "required": false,
+      "description": "Color of the text. `danger` marks an item that deletes or cannot be undone. The label still has to name the action.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "select",
+      "payloadType": "Event",
+      "description": "Fires with the triggering event when the item is activated. Prevent it to keep the menu open."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Item label and optional decorative graphics."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "item",
+        "description": "The menubar menu item element with role=menuitem."
+      }
+    ],
+    "states": [],
+    "cssProperties": [
+      {
+        "name": "--ghost-status-danger-fg",
+        "description": "Text color with the danger tone."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "Present while the item is disabled; absent otherwise."
+      },
+      {
+        "name": "data-tone",
+        "values": [
+          "danger"
+        ],
+        "description": "Set when `tone` is `danger`; absent otherwise."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "menuitem",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/menubar/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/menubar-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved the specification on 2026-12-17, together with the rest of the menus family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation."
+  }
+}

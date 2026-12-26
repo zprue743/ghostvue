@@ -69,11 +69,11 @@
       },
       {
         "name": "checkbox-item",
-        "description": "Toggle item rendered by GhostMenubarCheckboxItem."
+        "description": "Toggle item rendered by GhostMenubarCheckboxItem. Its ::before paints a check in currentColor while checked and keeps the same space empty while not; set content: none on it to remove both."
       },
       {
         "name": "radio-item",
-        "description": "Single-choice item rendered by GhostMenubarRadioItem."
+        "description": "Single-choice item rendered by GhostMenubarRadioItem. Its ::before paints a dot in currentColor while checked and keeps the same space empty while not; set content: none on it to remove both."
       },
       {
         "name": "label",
@@ -85,11 +85,19 @@
       },
       {
         "name": "sub-trigger",
-        "description": "Themed submenu trigger."
+        "description": "Themed submenu trigger. Its ::after paints a chevron in currentColor at the inline end; set content: none on it to remove the mark."
       },
       {
         "name": "sub-content",
         "description": "Themed child menu surface. A child longer than the window is capped to it and scrolls."
+      },
+      {
+        "name": "item-indicator",
+        "description": "Consumer opt-in: a direct child of an item with this data-part. It is as wide as the default mark, and replaces it in a checkbox or radio item. Mark it aria-hidden; leave it empty to line a plain item up."
+      },
+      {
+        "name": "expand-indicator",
+        "description": "Consumer opt-in: decorative artwork placed as a direct child of a submenu trigger with this data-part replaces the default chevron. Mark it aria-hidden."
       }
     ],
     "states": [
@@ -122,6 +130,10 @@
       {
         "name": "--ghost-focus-ring-color",
         "description": "Focus-visible outline color on items."
+      },
+      {
+        "name": "--ghost-action-icon-size",
+        "description": "Size of the marks on checked items and submenu triggers."
       }
     ],
     "attributes": [

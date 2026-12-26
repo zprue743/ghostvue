@@ -25,6 +25,21 @@ the menu, and choosing a radio item closes it. Themed content sets `data-themed`
 `.ghost-menubar-content` picks up elevation-3 tokens and item hover and focus
 styles in light and dark mode.
 
+Checked items and submenu triggers have [default marks](./dropdown-menu.md#marks),
+and `tone="danger"` colors an item that [deletes something](./dropdown-menu.md#danger-items).
+
+<!-- @generated docs-api:themes/ghost-menubar-item begin -->
+
+<!-- Source: packages/themes/manifests/ghost-menubar-item.manifest.json. Run pnpm docs:api:write after it changes. -->
+
+`@ghostvue/themes` adds these to the headless `GhostMenubarItem` API, which it forwards:
+
+| Prop   | Type                   | Default     | Description                                                                                                         |
+| ------ | ---------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `tone` | `GhostMenubarItemTone` | `"neutral"` | Color of the text. `danger` marks an item that deletes or cannot be undone. The label still has to name the action. |
+
+<!-- @generated docs-api:themes/ghost-menubar-item end -->
+
 ::: tip Checkbox item model
 `GhostMenubarCheckboxItem` binds its state with `v-model:checked` or plain `v-model`. Both
 names stay in sync; if you bind both, `checked` decides what the item shows.

@@ -52,6 +52,14 @@
       "required": false,
       "description": "Immediate hide on leave when true.",
       "deprecated": false
+    },
+    {
+      "name": "disabled",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Keeps pointer and focus from opening the tooltip, and closes an open one. The triggers keep working.",
+      "deprecated": false
     }
   ],
   "models": [
