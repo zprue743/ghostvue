@@ -35,8 +35,11 @@ export interface HostRecord {
   attributesPart?: string
 }
 
-/** Attribute that no component handles, so it lands where others would. */
-const PROBE = 'data-host-probe'
+/**
+ * Attribute that no component handles, so it lands where others would. It is
+ * not a `data-*` one, because `GhostEditable` keeps those on its root.
+ */
+const PROBE = 'host-probe'
 
 /** Headless components with a manifest, one of which is not a public export. */
 export const headlessComponents: Readonly<Record<string, unknown>> = {
@@ -45,7 +48,7 @@ export const headlessComponents: Readonly<Record<string, unknown>> = {
 }
 
 /** Manifest key of a component, by the object that an example renders. */
-const names = new Map<unknown, string>()
+export const componentKeys = new Map<unknown, string>()
 for (const [packageName, exported] of [
   ['@ghostvue/vue', headlessComponents],
   ['@ghostvue/themes', themed],
@@ -57,9 +60,9 @@ for (const [packageName, exported] of [
     if (
       /^Ghost[A-Z]/.test(name) &&
       typeof value === 'object' &&
-      !names.has(value)
+      !componentKeys.has(value)
     )
-      names.set(value, `${packageName}:${name}`)
+      componentKeys.set(value, `${packageName}:${name}`)
   }
 }
 
@@ -149,7 +152,7 @@ export async function observeHosts(
   let live: { name: string; instance: ComponentInternalInstance }[] = []
 
   transformVNodeArgs((args) => {
-    const name = names.get(args[0])
+    const name = componentKeys.get(args[0])
     if (!name) return args
     const [type, props, ...rest] = args
     const previous = props?.onVnodeMounted
@@ -202,31 +205,62 @@ export async function observeHosts(
     }
   }
 
+  try {
+    await visitExamples(extra, {
+      beforeMount: () => {
+        live = []
+      },
+      onChange: record,
+    })
+  } finally {
+    transformVNodeArgs()
+  }
+  return observed
+}
+
+/**
+ * Mounts every example and the given extra components one after the other,
+ * opens what they can open, and calls `onChange` after every step.
+ */
+export async function visitExamples(
+  extra: Readonly<Record<string, Component>>,
+  {
+    beforeMount,
+    open,
+    onChange,
+  }: {
+    beforeMount?: () => void
+    /** Selector of buttons to press first, such as one that opens an editor. */
+    open?: string
+    onChange: (source: string) => void
+  },
+): Promise<void> {
   const visit = async (source: string, component: Component) => {
     const host = document.createElement('div')
     document.body.append(host)
-    live = []
+    beforeMount?.()
     const app = createApp({ render: () => h(component) })
     app.mount(host)
     await settle()
-    record(source)
+    onChange(source)
+    const opener = open && document.querySelector<HTMLElement>(open)
+    if (opener) {
+      opener.click()
+      await settle()
+      onChange(source)
+    }
     // One overlay often closes another, so look after every step.
     await openEverything(source, () => {
-      record(source)
+      onChange(source)
     })
     app.unmount()
     document.body.replaceChildren()
   }
 
-  try {
-    for (const [file, load] of Object.entries(exampleModules))
-      await visit(file.slice(2, -4), (await load()).default)
-    for (const [name, component] of Object.entries(extra))
-      await visit(name, component)
-  } finally {
-    transformVNodeArgs()
-  }
-  return observed
+  for (const [file, load] of Object.entries(exampleModules))
+    await visit(file.slice(2, -4), (await load()).default)
+  for (const [name, component] of Object.entries(extra))
+    await visit(name, component)
 }
 
 /** Differences between a `host` record and what was rendered. */

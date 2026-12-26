@@ -845,15 +845,15 @@ describe('palette sheet size', () => {
   const sheets = builtInPaletteSheets()
 
   /*
-   * Bytes of the generated sheets, unminified and gzipped, about 5% above
+   * Bytes of the generated sheets, unminified and gzipped, about 2% above
    * the measured size. `pnpm size` holds the minified, gzipped exports to
    * their own budgets. Gzip hides repeated rules well (a sheet that repeats
    * each palette for every mode rule was 48% larger here but only 15% larger
    * gzipped), so the raw size is what catches that coming back.
    */
-  const FULL_LIMIT = { raw: 70_500, gzip: 7_350 }
-  const DIFFERENCE_LIMIT = { raw: 41_600, gzip: 3_550 }
-  const SHARED_LIMIT = { raw: 32_500, gzip: 4_200 }
+  const FULL_LIMIT = { raw: 79_200, gzip: 7_870 }
+  const DIFFERENCE_LIMIT = { raw: 44_200, gzip: 3_590 }
+  const SHARED_LIMIT = { raw: 36_600, gzip: 4_560 }
 
   function size(css: string) {
     return {

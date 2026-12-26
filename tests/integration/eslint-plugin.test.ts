@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import ghostvue from '../../packages/eslint-plugin/src/index.js'
 import { lookupComponentContract } from '../../packages/eslint-plugin/src/component-index.js'
+import { isAllowedNonPropAttribute } from '../../packages/eslint-plugin/src/native-attributes.js'
 import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
 
@@ -183,4 +184,42 @@ import { GhostTabsTrigger } from '${source}'
       expect(gaps).toEqual([])
     },
   )
+
+  // The host check of component manifests renders every component. A record the
+  // attribute table does not know would silently fall back to the loose check.
+  it('knows the attributes of every element the manifests record as a host', () => {
+    const elements = [
+      ...new Set(
+        (['@ghostvue/vue', '@ghostvue/themes'] as const).flatMap(
+          (packageName) =>
+            Object.keys(headless).flatMap((name) => {
+              const element = lookupComponentContract(packageName, name)?.host
+                ?.element
+              return element ? [element] : []
+            }),
+        ),
+      ),
+    ]
+    expect(elements).toEqual(
+      expect.arrayContaining(['button', 'input', 'div', 'td']),
+    )
+    expect(
+      elements.filter((element) =>
+        isAllowedNonPropAttribute('shadowrootmode', element),
+      ),
+    ).toEqual([])
+  })
+
+  it('takes the host of a themed wrapper from the component it wraps', () => {
+    expect(
+      lookupComponentContract('@ghostvue/themes', 'GhostButton')?.host,
+    ).toEqual({ element: 'button', polymorphic: false })
+    expect(
+      lookupComponentContract('@ghostvue/themes', 'GhostCard')?.host,
+    ).toEqual({ element: 'article', polymorphic: true })
+    // Attributes of the number input go to its inner input, not to the root.
+    expect(
+      lookupComponentContract('@ghostvue/vue', 'GhostNumberInput')?.host,
+    ).toBeNull()
+  })
 })

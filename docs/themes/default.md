@@ -128,25 +128,49 @@ loads until you import them.
   A component without a recipe stays unstyled; nothing fails at runtime. These
   recipes style the themed parts, not the headless ones. See
   [which import each recipe needs](#recipe-imports).
-- **Families that need more than one recipe.** `GhostDatePicker` renders the calendar
-  recipe's parts, so import both `date-picker.css` and `calendar.css`.
-  `GhostAlertDialog` is a dialog with two buttons, so import `dialog.css` and
-  `button.css` as well as `alert-dialog.css`.
-  `GhostAvatarGroup` renders avatars, so import `avatar.css` as well as
-  `avatar-group.css`.
-  `GhostCopyButton` uses the button recipe, so import `button.css` as well as
-  `copy-button.css`.
-  `GhostNavigationShell` opens a drawer on narrow screens, so import
-  `drawer.css` as well as `navigation-shell.css`.
-  `GhostLink` with `appearance="button"` uses the button recipe, so import
-  `button.css` as well as `link.css`. `GhostReasoning` is a disclosure, so
-  import `collapsible.css` as well as `reasoning.css`. `GhostCitation` previews
-  its source in a hover card, so import `hover-card.css` as well as
-  `citation.css`. `GhostToolCall` is built from other components, so import
-  `badge.css`, `button.css`, `code-block.css` and `collapsible.css` as well as
-  `tool-call.css`. `GhostPromptComposer` uses `button.css` and `textarea.css`,
-  and `file-upload.css` with attachments, as well as `prompt-composer.css`.
-  `GhostInteractiveSurface` needs only `base.css`.
+- **Families that need more recipes.** Some components render others, so they
+  need those recipes too. `GhostInteractiveSurface` needs only `base.css`.
+
+  | Recipe                 | Also import, before it                                                                                                                          |
+  | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `accordion.css`        | `collapsible.css`                                                                                                                               |
+  | `alert-dialog.css`     | `button.css`, `dialog.css`                                                                                                                      |
+  | `avatar-group.css`     | `avatar.css`                                                                                                                                    |
+  | `breadcrumb.css`       | `popover.css` for `GhostBreadcrumbEllipsis`                                                                                                     |
+  | `checkbox-card.css`    | `checkbox.css`                                                                                                                                  |
+  | `citation.css`         | `hover-card.css`                                                                                                                                |
+  | `color-picker.css`     | `popover.css`, `select.css`, `color-swatch.css`, `input.css`, `slider.css`                                                                      |
+  | `copy-button.css`      | `button.css`                                                                                                                                    |
+  | `data-table.css`       | `table.css`, and for `GhostDataTablePreset` also `checkbox.css`, `input.css`, `empty-state.css`                                                 |
+  | `date-picker.css`      | `dialog.css`, `calendar.css`                                                                                                                    |
+  | `date-time-picker.css` | `radio-group.css` for `GhostDateTimePickerOccurrence`                                                                                           |
+  | `link.css`             | `button.css` for `appearance="button"`                                                                                                          |
+  | `mention.css`          | `textarea.css` for `GhostMentionInput`                                                                                                          |
+  | `navigation-shell.css` | `drawer.css`                                                                                                                                    |
+  | `prompt-composer.css`  | `button.css`, `textarea.css`                                                                                                                    |
+  | `radio-card.css`       | `radio-group.css`                                                                                                                               |
+  | `reasoning.css`        | `collapsible.css`                                                                                                                               |
+  | `scroll-spy.css`       | `link.css`                                                                                                                                      |
+  | `tool-call.css`        | `badge.css`, `button.css`, `code-block.css`, `collapsible.css`                                                                                  |
+  | `tour.css`             | `button.css`, `dialog.css`                                                                                                                      |
+  | `transfer.css`         | `button.css`, `listbox.css`, and `input.css` for `filterable`                                                                                   |
+  | `tree-select.css`      | `select.css`, `input.css`, `tree.css`                                                                                                           |
+  | `board.css`            | `button.css`, `dialog.css`, `inline-alert.css`, `field.css`, `select.css`                                                                       |
+  | `data-grid.css`        | `table.css`                                                                                                                                     |
+  | `gantt.css`            | `button.css`, `dialog.css`, `calendar.css`, `date-picker.css`                                                                                   |
+  | `query-builder.css`    | `button.css`, `checkbox.css`, `dialog.css`, `input.css`, `number-input.css`, `radio-group.css`, `select.css`, `calendar.css`, `date-picker.css` |
+  | `scheduler.css`        | `button.css`, `dialog.css`, `input.css`, `inline-alert.css`, `field.css`, `radio-group.css`, `calendar.css`, `date-picker.css`                  |
+
+  Parts that you put into another component need their own recipe as well. For
+  example, attachments in a `GhostPromptComposer` are parts of `GhostFileUpload`,
+  so import `file-upload.css` before `prompt-composer.css`. In the same way, the
+  date and time fields of a `GhostDateTimePicker` need `date-picker.css` and
+  `time-picker.css`.
+
+  Tools can read the same list from `recipes` in
+  `@ghostvue/themes/manifest.json`. See
+  [Stylesheets](../architecture/component-manifest.md#stylesheets).
+
 - **Prose.** `recipes/prose.css` styles long-form HTML inside a
   `.ghost-prose` element; it has no component. See [Prose](./prose.md).
 - **Opt-in recipes.** Some recipes theme a headless composite from
@@ -576,11 +600,33 @@ and `#e11d48`. `defineTheme` checks token pairs only, so measure this text
 yourself when your brand color is lighter than those.
 
 Radius and motion duration tokens are recalculated on every element from
-`--ghost-roundness` and `--ghost-motion-intensity`, so a wrapper rule such as
-`--ghost-action-radius: 999px` never reaches the components inside it. Scale
-them with those two properties (see [roundness](./density.md#roundness) and
-[motion](./motion.md)), or set `border-radius` on one component through a
-class.
+`--ghost-roundness` and `--ghost-motion-intensity`. You can also set one of them
+on a wrapper, and it reaches the components inside:
+
+```css
+.toolbar {
+  --ghost-action-radius: 999px;
+}
+```
+
+The value holds until something nearer sets another one:
+
+- the same token on a nested element;
+- a nested `--ghost-roundness` (radii) or `--ghost-motion-intensity`
+  (durations) with a different value. Below that element, every radius or
+  duration is computed from the theme again. Set the property on an element
+  around the component, not on the component itself;
+- a nested `data-ghost-density`, which sets the radii of that density;
+- a nested theme host.
+
+Under `prefers-reduced-motion: reduce`, components keep the theme's short
+durations whatever the wrapper sets.
+
+This uses container style queries (Chrome and Edge 111, Safari 18, Firefox
+151). In older browsers, components inside the wrapper keep the theme's
+radii and durations. To cover those too, use the two scaling properties (see
+[roundness](./density.md#roundness) and [motion](./motion.md)), or set
+`border-radius` on a component through a class.
 
 Internal `--_ghost-*` properties are implementation details and are not
 supported theme APIs. `data-visual-state` is a docs/snapshot preview hook, not

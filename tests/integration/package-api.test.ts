@@ -2,7 +2,7 @@
 
 import { resolve } from 'node:path'
 
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 // @ts-expect-error -- no hand-written declarations
 import { readPublicValueExportNames as readNames } from '../../scripts/lib/component-registries.js'
@@ -10,6 +10,11 @@ import {
   readPackageApi,
   type ComposableRecord,
 } from '../../scripts/lib/package-api.js'
+
+vi.mock('typescript', async (importOriginal) => {
+  const { shareSourceFiles } = await import('../support/shared-source-files')
+  return shareSourceFiles(await importOriginal())
+})
 
 const panelManifest = {
   name: 'GhostPanel',

@@ -10,11 +10,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   COMPONENT_EXPORTS_FILE,
   COMPONENT_IMPORT_PATHS,
+  THEME_STYLESHEETS_FILE,
 } from '../../packages/mcp/scripts/lib/asset-bundle.js'
 import { createComponentTools } from '../../packages/mcp/src/components.js'
 import { type GhostvueTool } from '../../packages/mcp/src/tool.js'
 import * as themed from '../../packages/themes/src/index'
 import * as headless from '../../packages/vue/src/index'
+import { readThemeStylesheets } from '../../scripts/lib/theme-stylesheets.js'
 
 /**
  * #531: a consumer of the published packages looks up themed compound parts
@@ -59,6 +61,11 @@ beforeAll(async () => {
       },
     }),
   )
+  const { palettes, recipes } = await readThemeStylesheets(repositoryRoot)
+  await writeFile(
+    join(directory, THEME_STYLESHEETS_FILE),
+    JSON.stringify({ palettes, recipes }),
+  )
   const tool = createComponentTools(pathToFileURL(`${directory}/`)).find(
     (candidate) => candidate.name === 'get_component',
   )
@@ -71,7 +78,11 @@ afterAll(async () => {
 })
 
 function lookup(name: string, pkg: string) {
-  return getComponent.call({ name, package: pkg }, { stamp }, () => undefined)
+  return getComponent.call(
+    { name, package: pkg, detail: 'full' },
+    { stamp },
+    () => undefined,
+  )
 }
 
 /** Matches a manifest entry list containing every named item. */

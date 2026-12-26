@@ -54,7 +54,17 @@ type Renderless =
 
 /** Native attributes, a listener and a utility attribute from each group. */
 type Required =
-  'id' | 'aria-label' | 'onClick' | 'dataGradient' | 'dataMaterial'
+  | 'id'
+  | 'aria-label'
+  | 'onClick'
+  | 'dataElevation'
+  | 'dataGhostDensity'
+  | 'dataGhostMode'
+  | 'dataGhostTheme'
+  | 'dataGradient'
+  | 'dataInteractive'
+  | 'dataMaterial'
+  | 'dataMotion'
 
 type ComponentNames<M> = {
   [K in keyof M]: K extends `Ghost${string}`

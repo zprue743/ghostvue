@@ -166,13 +166,19 @@ The `changes` job classifies pull request diffs via
   all others. CI has no earlier timings, so Vitest starts large files first, and
   a small file that takes long would start last and hold up the whole job. Add a
   small test file there when it takes about 15 seconds or more in CI.
+- Every test file starts with an empty module graph, so what it imports is
+  loaded again for that file. `tests/direct-entry-imports.ts` makes a named
+  import from `@ghostvue/vue` or `@ghostvue/themes`, or from their `src/index`,
+  load only the files behind those names. `import * as` loads every component,
+  so use it only in a test that looks at all of them. Start a test that needs no
+  DOM with `/** @vitest-environment node */`, which saves starting jsdom.
 - `tests/integration/new-component.test.ts` scaffolds a default component and a
   `--headless-only` component into one copy of the repository. By default it
   runs targeted verification over the files both scaffolds touch; CI runs it
   that way in `verify-integration`. Setting `RUN_FULL_SCAFFOLD_VERIFY=1`
   instead runs one full nested `pnpm verify` over that copy, one stage at a
   time, and prints each stage's duration, so a failure or timeout names the
-  stage. CI runs this full check in its own `verify-scaffold` job (35-minute
+  stage. CI runs this full check in its own `verify-scaffold` job (45-minute
   timeout) on scaffolding changes and the weekly `CI` schedule, so a slow
   nested stage cannot time out `verify-integration`. `verify` requires
   `verify-scaffold` to pass when it runs and accepts it as skipped otherwise.

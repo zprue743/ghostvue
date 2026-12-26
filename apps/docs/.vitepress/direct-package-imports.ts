@@ -77,17 +77,22 @@ export function findSourceExport(
  * Point each named import from a package at the file that defines it. Returns
  * null when nothing changes. An import this cannot follow (a namespace import,
  * or a name the entry does not list) stays as it is, which is correct but
- * pulls the whole package in again.
+ * pulls the whole package in again. Every other line keeps its number, so
+ * stack traces and coverage still point at the right one.
+ *
+ * `packageOf` names the package behind an import path, for code that reaches
+ * an entry by its file.
  */
 export function importFromSourceFiles(
   code: string,
   packages: PackageExports,
   parse: (code: string) => ParsedModule,
+  packageOf: (path: string) => string = (path) => path,
 ): string | null {
   let result = ''
   let copied = 0
   for (const statement of parse(code).body) {
-    const packageName = String(statement.source?.value)
+    const packageName = packageOf(String(statement.source?.value))
     if (!packages.has(packageName) || !statement.specifiers?.length) continue
 
     const lines = statement.specifiers.map((specifier) => {
@@ -102,7 +107,10 @@ export function importFromSourceFiles(
     })
     if (lines.includes(null)) continue
 
-    result += code.slice(copied, statement.start) + lines.join(' ')
+    const lineBreaks = code
+      .slice(statement.start, statement.end)
+      .replaceAll(/[^\n]/g, '')
+    result += code.slice(copied, statement.start) + lines.join(' ') + lineBreaks
     copied = statement.end
   }
   return copied === 0 ? null : result + code.slice(copied)
