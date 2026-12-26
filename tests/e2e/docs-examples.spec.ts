@@ -294,17 +294,17 @@ test.describe('docs example previews', () => {
     expect(Number.parseFloat(themedStyles.borderRadius)).toBeGreaterThan(0)
   })
 
-  test('every Ghost* component page renders each demo preview', async ({
-    page,
-    docsUrl,
-  }) => {
-    // Visiting every component page can exceed 30s on a shared CI runner.
-    test.setTimeout(60_000)
+  // One test per page: the run time of a single test over all pages grows with
+  // every new component until it passes the timeout.
+  test('lists component pages to check', () => {
     expect(componentPages.length).toBeGreaterThan(0)
-    const errors: string[] = []
-    page.on('pageerror', (error) => errors.push(error.message))
+  })
 
-    for (const link of componentPages) {
+  for (const link of componentPages) {
+    test(`${link} renders each demo preview`, async ({ page, docsUrl }) => {
+      const errors: string[] = []
+      page.on('pageerror', (error) => errors.push(error.message))
+
       await page.goto(`${docsUrl}${link}`)
       const stages = page.locator('.ghost-example__stage')
       await expect(stages.first()).toBeVisible()
@@ -314,9 +314,9 @@ test.describe('docs example previews', () => {
           `Demo preview on ${link}`,
         ).toBeAttached()
       }
-    }
-    expect(errors).toEqual([])
-  })
+      expect(errors).toEqual([])
+    })
+  }
 
   test('a tab left open across a redeploy reloads instead of rendering empty previews', async ({
     page,

@@ -123,14 +123,17 @@ watch(
       return
     }
     const unregister = formContext.registerField(next)
-    const unregisterControls = formBridge?.register(
-      next,
-      fieldControlSource,
-      () => rootRef.value,
-    )
+    const unregisterControls = formBridge?.register(next, fieldControlSource)
+    const unregisterHandle = formBridge?.registerField(next, {
+      element: () => rootRef.value,
+      controlId: () => controlId.value,
+      disabled: () => props.disabled,
+      hidesErrors: () => props.invalid === false,
+    })
     onCleanup(() => {
       unregister()
       unregisterControls?.()
+      unregisterHandle?.()
     })
   },
   // Sync so a rename or unmount moves or removes control errors in the same tick.

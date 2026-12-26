@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sparkline fixture</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <!-- Test-only page; see tests/e2e/ghost-sparkline.spec.ts. -->
+    <script type="module">
+      import { createApp } from 'vue'
+      // Keeps the shared-chunk split of the other pages; see
+      // calendar-focus.html.
+      import '@ghostvue/themes/default.css'
+      import SparklineFixture from './src/SparklineFixture.vue'
+
+      // `?dir=rtl` turns the whole page, which the sparklines read after mount.
+      document.documentElement.dir =
+        new URLSearchParams(window.location.search).get('dir') ?? ''
+      createApp(SparklineFixture).mount('#app')
+    </script>
+  </body>
+</html>

@@ -69,8 +69,8 @@ unresolvedQuestions: []
 > See [Dragging](#scheduler-dragging).
 
 > **Additions (approved 2026-12-25, partly implemented):** changing an event's
-> length (`resizable`, implemented), drawing a new event, shaded times,
-> scrolling to a time and an uncontrolled selection (not implemented yet). See
+> length, shaded times, scrolling to a time and an uncontrolled selection are
+> implemented; drawing a new event is not implemented yet. See
 > [0.9.0 additions](#scheduler-additions).
 
 ## Purpose and user problems
@@ -117,8 +117,10 @@ removal, selection, and a comparison with a date-only Gantt move.
 
 ## Non-goals
 
-- **Booking policy.** No availability search, suggested free slots, working
-  hours, conflict prevention, capacity, or resource and room management.
+- **Booking policy.** No availability search, suggested free slots, rules
+  about working hours, conflict prevention, capacity, or resource and room
+  management. [`shadedIntervals`](#scheduler-additions-shaded) shows closed
+  hours and allows everything there.
   Overlaps are displayed and described, never judged: by default every pair of
   shown events whose times intersect overlaps, and an application can narrow
   which pairs count with `countsAsOverlap`, for example to events on the same
@@ -555,6 +557,11 @@ export interface SchedulerExposed {
    * editor is already open, or a drag is active.
    */
   openReschedule: (id: SchedulerEventId) => boolean
+  /**
+   * Scrolls the scheduler, and nothing around it, so that the instant is at
+   * the top. See "Small additions".
+   */
+  scrollToTime: (instant: ZonedDateTime) => boolean
   /** Sends a polite message through the scheduler's status element. */
   announce: (message: string) => void
 }
@@ -569,26 +576,26 @@ their fields, so an event supplied in UTC and the same event supplied in
 `GhostScheduler` is generic over the event record:
 `<script setup lang="ts" generic="TEvent extends SchedulerEvent">`.
 
-| Prop                | Type                                                                               | Default      | Contract                                                                                                                                                 |
-| ------------------- | ---------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `events`            | `readonly TEvent[]`                                                                | required     | Never sorted, filtered, cloned or mutated. Display order is derived ([Consumer data](#consumer-data)).                                                   |
-| `timeZone`          | `string`                                                                           | required     | IANA zone ID used for every layout and text. Never read from the viewer's environment.                                                                   |
-| `range`             | `SchedulerInterval`                                                                | required     | Visible instants, `end` exclusive. Required so server and client markup agree; never derived from the current time.                                      |
-| `view`              | `SchedulerView`                                                                    | `'timeline'` | Which view renders. App-owned; the scheduler never changes it ([S1](#scheduler-decisions)).                                                              |
-| `countsAsOverlap`   | `SchedulerOverlapPredicate<TEvent>`                                                | `undefined`  | Narrows which intersecting pairs overlap. Without it, every intersecting pair overlaps. See [Overlaps under the predicate](#scheduler-overlap-relation). |
-| `eventAttrs`        | `(event: TEvent) => SchedulerEventAttrs \| undefined`                              | `undefined`  | A `class` and `data-*` attributes for each shown event's root element. See [Event attributes](#scheduler-overlap-attrs).                                 |
-| `requestReschedule` | `(request: SchedulerRequest) => SchedulerOutcome \| PromiseLike<SchedulerOutcome>` | `undefined`  | Makes editable events reschedulable. Without it no event offers Reschedule or dragging. See [Requests](#scheduler-requests).                             |
-| `selectedEvents`    | `readonly SchedulerEventId[]`                                                      | `undefined`  | Controlled event selection (`v-model:selectedEvents`). When omitted, events have no selection state.                                                     |
-| `selectionMode`     | `'single' \| 'multiple'`                                                           | `'single'`   | Used only when `selectedEvents` is bound.                                                                                                                |
-| `selectedInterval`  | `SchedulerInterval`                                                                | `undefined`  | App-supplied selected time span. Display only; the scheduler never changes it.                                                                           |
-| `snapMinutes`       | `1 \| 5 \| 10 \| 15 \| 30 \| 60`                                                   | `15`         | Wall-clock snapping for dragging ([Snapping](#scheduler-snapping)).                                                                                      |
-| `now`               | `ZonedDateTime`                                                                    | `undefined`  | Optional current-time marker. Never computed by the scheduler.                                                                                           |
-| `locale`            | `string`                                                                           | `'en-US'`    | `Intl` locale for text. Explicit so server and client format identically.                                                                                |
-| `parseTime`         | `(text: string) => Time \| undefined`                                              | English      | Parses the editor's Start time text ([Typed times](#scheduler-typed-times)).                                                                             |
-| `formatTime`        | `(time: Time) => string`                                                           | English      | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes.                        |
-| `headingLevel`      | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`          | Level of the agenda's day headings.                                                                                                                      |
-| `portalTo`          | `GhostPortalTarget`                                                                | `'body'`     | Teleport target for the editor and its pickers, so they can render inside a theme scope.                                                                 |
-| `messages`          | `Partial<SchedulerMessages>`                                                       | English      | Overrides for labels, descriptions and announcements.                                                                                                    |
+| Prop                | Type                                                                               | Default      | Contract                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `events`            | `readonly TEvent[]`                                                                | required     | Never sorted, filtered, cloned or mutated. Display order is derived ([Consumer data](#consumer-data)).                                                               |
+| `timeZone`          | `string`                                                                           | required     | IANA zone ID used for every layout and text. Never read from the viewer's environment.                                                                               |
+| `range`             | `SchedulerInterval`                                                                | required     | Visible instants, `end` exclusive. Required so server and client markup agree; never derived from the current time.                                                  |
+| `view`              | `SchedulerView`                                                                    | `'timeline'` | Which view renders. App-owned; the scheduler never changes it ([S1](#scheduler-decisions)).                                                                          |
+| `countsAsOverlap`   | `SchedulerOverlapPredicate<TEvent>`                                                | `undefined`  | Narrows which intersecting pairs overlap. Without it, every intersecting pair overlaps. See [Overlaps under the predicate](#scheduler-overlap-relation).             |
+| `eventAttrs`        | `(event: TEvent) => SchedulerEventAttrs \| undefined`                              | `undefined`  | A `class` and `data-*` attributes for each shown event's root element. See [Event attributes](#scheduler-overlap-attrs).                                             |
+| `requestReschedule` | `(request: SchedulerRequest) => SchedulerOutcome \| PromiseLike<SchedulerOutcome>` | `undefined`  | Makes editable events reschedulable. Without it no event offers Reschedule or dragging. See [Requests](#scheduler-requests).                                         |
+| `selectedEvents`    | `readonly SchedulerEventId[]`                                                      | `undefined`  | Controlled event selection (`v-model:selectedEvents`). Without it and without [`defaultSelectedEvents`](#scheduler-additions-small), events have no selection state. |
+| `selectionMode`     | `'single' \| 'multiple'`                                                           | `'single'`   | Used only when `selectedEvents` is bound or `defaultSelectedEvents` is supplied.                                                                                     |
+| `selectedInterval`  | `SchedulerInterval`                                                                | `undefined`  | App-supplied selected time span. Display only; the scheduler never changes it.                                                                                       |
+| `snapMinutes`       | `1 \| 5 \| 10 \| 15 \| 30 \| 60`                                                   | `15`         | Wall-clock snapping for dragging ([Snapping](#scheduler-snapping)).                                                                                                  |
+| `now`               | `ZonedDateTime`                                                                    | `undefined`  | Optional current-time marker. Never computed by the scheduler.                                                                                                       |
+| `locale`            | `string`                                                                           | `'en-US'`    | `Intl` locale for text. Explicit so server and client format identically.                                                                                            |
+| `parseTime`         | `(text: string) => Time \| undefined`                                              | English      | Parses the editor's Start time text ([Typed times](#scheduler-typed-times)).                                                                                         |
+| `formatTime`        | `(time: Time) => string`                                                           | English      | Writes a time into the Start time field. Supply it with `parseTime`; `parseTime(formatTime(t))` must equal `t` for whole minutes.                                    |
+| `headingLevel`      | `2 \| 3 \| 4 \| 5 \| 6`                                                            | `3`          | Level of the agenda's day headings.                                                                                                                                  |
+| `portalTo`          | `GhostPortalTarget`                                                                | `'body'`     | Teleport target for the editor and its pickers, so they can render inside a theme scope.                                                                             |
+| `messages`          | `Partial<SchedulerMessages>`                                                       | English      | Overrides for labels, descriptions and announcements.                                                                                                                |
 
 - **Accessible name.** `aria-label` and `aria-labelledby` are fallthrough
   attributes applied to the current view's scroll surface: the timeline
@@ -702,8 +709,8 @@ Slot names are camelCase, as the
 [component manifest schema](https://github.com/zprue743/ghostvue/blob/master/packages/core/manifest.schema.json)
 requires; the matching `data-part` hooks stay kebab-case.
 
-**Exposed methods** (`SchedulerExposed`): `focusEvent`, `openReschedule` and
-`announce`, as typed above. `openReschedule` follows the same rules as
+**Exposed methods** (`SchedulerExposed`): `focusEvent`, `openReschedule`,
+`scrollToTime` and `announce`, as typed above. `openReschedule` follows the same rules as
 pressing the event's Reschedule button. `announce` lets an application
 describe changes it made by its own policy, such as moving a follow-up
 appointment, without a second live region.
@@ -1182,9 +1189,10 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   `aria-label` or `aria-labelledby`, is the vertical scroll surface. It
   contains a visually hidden header row (`columnheader` **Event**, **Time**,
   **Overlaps**) and one `row` per shown event in display order, with
-  `aria-rowindex` and `aria-selected` only when `selectedEvents` is bound.
-  The grid has `aria-multiselectable="true"` when `selectedEvents` is bound
-  and `selectionMode` is `multiple`.
+  `aria-rowindex`, and `aria-selected` only when `selectedEvents` is bound or
+  `defaultSelectedEvents` is supplied. The grid has
+  `aria-multiselectable="true"` in the same case when `selectionMode` is
+  `multiple`.
   Each row has a `rowheader` (the `event` slot content), a `gridcell` Time
   ("9:00 AM to 10:00 AM, 1 hour", with offsets for repeated times, and the
   pending text or rejection reason when present), and a `gridcell` Overlaps
@@ -1219,7 +1227,8 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
   visually hidden `rescheduleButtonContext`, named "Reschedule Workshop",
   with `tabindex="-1"`. Pointer and virtual-cursor users can activate it;
   keyboard users press `Enter` or `F2` on the row.
-- **Select toggle (timeline).** When `selectedEvents` is bound, the Time
+- **Select toggle (timeline).** When `selectedEvents` is bound or
+  `defaultSelectedEvents` is supplied, the Time
   cell (in the block or its details panel) also contains a native toggle
   button with `aria-pressed` and `tabindex="-1"`. It shows the short
   `selectButtonLabel` text ("Select") so it fits a narrow block, and takes
@@ -1256,15 +1265,15 @@ the [DataGrid async guidance](/specs/data-grid#async-behavior).
 **Timeline.** The grid is one page Tab stop with a roving `tabindex` on rows
 ([S9](#scheduler-decisions)).
 
-| Key                     | Behavior                                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ArrowDown` / `ArrowUp` | Next / previous row in display order. No wrap.                                                                                                                                        |
-| `Home` / `End`          | First / last row. `Ctrl+Home` / `Ctrl+End` do the same.                                                                                                                               |
-| `PageDown` / `PageUp`   | The first row whose start is at least one visible timeline height of elapsed time later / earlier, else last / first.                                                                 |
-| `Enter` / `F2`          | Editable row: open Reschedule. Otherwise nothing.                                                                                                                                     |
-| `Space`                 | When `selectedEvents` is bound: toggle the row, as the [selection rule](#v-model-contracts) defines for both modes (in `single` mode, `[]` on the selected event). Otherwise nothing. |
-| `Escape`                | Active drag: cancel. Otherwise not handled, so an enclosing dialog may close.                                                                                                         |
-| `Tab` / `Shift+Tab`     | Leave the grid. Not default-prevented.                                                                                                                                                |
+| Key                     | Behavior                                                                                                                                                                                                                     |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ArrowDown` / `ArrowUp` | Next / previous row in display order. No wrap.                                                                                                                                                                               |
+| `Home` / `End`          | First / last row. `Ctrl+Home` / `Ctrl+End` do the same.                                                                                                                                                                      |
+| `PageDown` / `PageUp`   | The first row whose start is at least one visible timeline height of elapsed time later / earlier, else last / first.                                                                                                        |
+| `Enter` / `F2`          | Editable row: open Reschedule. Otherwise nothing.                                                                                                                                                                            |
+| `Space`                 | When `selectedEvents` is bound or `defaultSelectedEvents` is supplied: toggle the row, as the [selection rule](#v-model-contracts) defines for both modes (in `single` mode, `[]` on the selected event). Otherwise nothing. |
+| `Escape`                | Active drag: cancel. Otherwise not handled, so an enclosing dialog may close.                                                                                                                                                |
+| `Tab` / `Shift+Tab`     | Leave the grid. Not default-prevented.                                                                                                                                                                                       |
 
 `ArrowLeft` and `ArrowRight` are not handled; lanes are not a navigation
 dimension. Printable characters are not handled.
@@ -1381,7 +1390,8 @@ are read as the grid's or region's description on entry.
   `clock-change`, `selected-interval`, `now`, `row`, `event`, `title`,
   `time`, `overlaps`, `event-details`, `reschedule-button`,
   `event-status`, `agenda`, `day`, `day-heading`, `day-events`, `item`,
-  `select-button`, `empty-day`, `empty`, `status`. State attributes:
+  `select-button`, `empty-day`, `empty`, `status`, `shaded-interval`,
+  `shaded-list`. State attributes:
   `data-event-id`, `data-editable`, `data-selected`, `data-pending`,
   `data-reschedule-error`, `data-state="previewing"`, `data-overlapping`, `data-clipped-start`,
   `data-clipped-end`, `data-repeated` (an hour label or time inside a
@@ -3315,8 +3325,8 @@ The implementation PR adds:
 ## 0.9.0 additions (approved) {#scheduler-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25. `resizable` is built; the other
-> additions are not built yet.** The text merged in
+> **Approved by @zprue743 on 2026-12-25. Everything except `startCreate` is
+> built.** The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions S17 to S22. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.

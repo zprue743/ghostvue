@@ -1,0 +1,121 @@
+/*
+ * Themed GhostMention list, on the same tokens as the GhostCombobox list. The
+ * field keeps the recipe of the component that renders it.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-mention-content,
+    .ghost-themed-scope .ghost-mention-content,
+    .ghost-mention-content[data-themed]
+  ) {
+    background-color: var(--ghost-elevation-3-bg);
+    border: var(--ghost-border-hairline-width) solid
+      var(--ghost-elevation-3-border);
+    border-radius: var(--ghost-radius-lg);
+    box-shadow:
+      var(--ghost-elevation-3-shadow), var(--ghost-elevation-3-highlight);
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    /* The open list never outgrows the room on the side it opened on. */
+    max-block-size: var(
+      --ghost-mention-available-height,
+      calc(100dvh - 2 * var(--ghost-space-inset-lg))
+    );
+    /* Long suggestions wrap inside the viewport instead of widening it. */
+    max-inline-size: calc(100vw - 2 * var(--ghost-space-inset-lg));
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: var(--ghost-space-inset-2xs);
+    z-index: 50;
+  }
+
+  :where(
+    .ghost-theme .ghost-mention-option,
+    .ghost-themed-scope .ghost-mention-option,
+    .ghost-mention-content[data-themed] .ghost-mention-option
+  ) {
+    align-content: center;
+    border-radius: var(--ghost-radius-sm);
+    box-sizing: border-box;
+    cursor: default;
+    font-size: var(--ghost-control-size-sm-font);
+    min-block-size: var(--ghost-control-size-sm-min);
+    padding-block: var(--ghost-control-size-sm-padding-block);
+    padding-inline: var(--ghost-space-inset-sm);
+  }
+
+  /*
+   * Focus stays in the field, so the highlight is the only sign of what Enter
+   * chooses. The ring is inset to stay inside the scrolling list.
+   */
+  :where(
+    .ghost-theme .ghost-mention-option[data-highlighted],
+    .ghost-themed-scope .ghost-mention-option[data-highlighted],
+    .ghost-mention-content[data-themed] .ghost-mention-option[data-highlighted]
+  ) {
+    background-color: var(--ghost-surface-muted-bg);
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: calc(var(--ghost-focus-ring-offset) * -1);
+  }
+
+  :where(
+    .ghost-theme .ghost-mention-option[data-disabled],
+    .ghost-themed-scope .ghost-mention-option[data-disabled],
+    .ghost-mention-content[data-themed] .ghost-mention-option[data-disabled]
+  ) {
+    color: var(--ghost-text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+
+    @media (forced-colors: active) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-mention-empty,
+    .ghost-themed-scope .ghost-mention-empty,
+    .ghost-mention-content[data-themed] .ghost-mention-empty
+  ) {
+    color: var(--ghost-text-muted);
+    font-size: var(--ghost-control-size-sm-font);
+    padding: var(--ghost-space-inset-sm);
+  }
+
+  :where(
+    .ghost-theme .ghost-mention-content[data-state='open'],
+    .ghost-themed-scope .ghost-mention-content[data-state='open'],
+    .ghost-mention-content[data-themed][data-state='open']
+  ) {
+    transition: opacity var(--ghost-motion-fade-duration)
+      var(--ghost-motion-easing-standard);
+
+    @starting-style {
+      opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      transition:
+        opacity var(--ghost-motion-duration-fast)
+          var(--ghost-motion-enter-easing),
+        scale var(--ghost-motion-duration-fast) var(--ghost-motion-enter-easing);
+
+      @starting-style {
+        scale: 0.98;
+      }
+    }
+  }
+
+  /* An open list is transient, so it never reaches paper. */
+  @media print {
+    :where(
+      .ghost-theme .ghost-mention-content,
+      .ghost-themed-scope .ghost-mention-content,
+      .ghost-mention-content[data-themed]
+    ) {
+      display: none;
+    }
+  }
+}

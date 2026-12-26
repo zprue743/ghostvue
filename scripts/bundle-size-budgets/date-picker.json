@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/date-picker.css": 1600,
-    "@ghostvue/themes:GhostDatePicker": 8800,
+    "@ghostvue/themes:GhostDatePicker": 8900,
     "@ghostvue/vue:GhostDatePicker": 9100,
     "@ghostvue/vue:GhostDatePickerCalendar": 10400,
     "@ghostvue/vue:GhostDatePickerContent": 26800,

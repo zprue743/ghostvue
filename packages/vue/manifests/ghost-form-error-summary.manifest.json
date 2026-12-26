@@ -1,0 +1,155 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostFormErrorSummary",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Lists every error of a GhostForm after a failed submit and takes focus. Each entry links to its field. Renders nothing while there is no error. Native attributes fall through to the root.",
+  "summary": "Lists the errors of a form with links to its fields.",
+  "relations": {
+    "family": "form-error-summary",
+    "root": "GhostFormErrorSummary"
+  },
+  "props": [
+    {
+      "name": "focusOnSubmit",
+      "type": "boolean",
+      "default": true,
+      "required": false,
+      "description": "The summary takes focus when a submit ends with errors. False leaves the focus rule of GhostForm alone.",
+      "deprecated": false
+    },
+    {
+      "name": "headingLevel",
+      "type": "GhostFormErrorSummaryHeadingLevel",
+      "default": 2,
+      "required": false,
+      "description": "Level of the native heading around the title.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostFormErrorSummaryMessages>",
+      "required": false,
+      "description": "Localized text: title(count) returns the heading. The default is There is a problem.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [
+    {
+      "name": "select",
+      "payloadType": "GhostFormErrorSummarySelectPayload",
+      "description": "An entry with a path is activated, before focus moves. Show the field here. preventDefault() keeps focus where it is."
+    }
+  ],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostFormErrorSummarySlotProps",
+      "props": [
+        {
+          "name": "focusItem",
+          "type": "(path: string) => boolean",
+          "description": "Focuses the control of a path. Returns false when no enabled, visible control was found."
+        },
+        {
+          "name": "items",
+          "type": "readonly GhostFormErrorSummaryItem[]",
+          "description": "The entries, in the order of the list."
+        }
+      ],
+      "description": "Replaces the list."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root while the summary has an entry; otherwise null."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the root. Does nothing while there is no entry."
+    },
+    {
+      "name": "focusItem",
+      "kind": "method",
+      "type": "(path: string) => boolean",
+      "description": "Focuses the control of a path. Returns false when no enabled, visible control was found."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostForm"
+        ],
+        "required": true,
+        "description": "Errors, fields and submit state."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST173",
+    "GHOST174"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The group. It can take focus and is not a Tab stop."
+      },
+      {
+        "name": "title",
+        "description": "The heading."
+      },
+      {
+        "name": "list",
+        "description": "The list of entries."
+      },
+      {
+        "name": "item",
+        "description": "One entry."
+      },
+      {
+        "name": "link",
+        "description": "The link or button of an entry. Omitted for an entry in plain text."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/practices/names-and-descriptions/",
+    "keyboard": {
+      "Tab": "Moves from the focused summary to its first link or button.",
+      "Enter": "Focuses the control of the entry.",
+      "Space": "Focuses the control of an entry that is a button."
+    },
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [
+    "form-error-summary/headless"
+  ],
+  "spec": {
+    "path": "docs/components/form-error-summary-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

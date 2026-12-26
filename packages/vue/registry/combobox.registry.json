@@ -23,6 +23,7 @@
   ],
   "themesBarrel": [
     "export { GhostCombobox, type GhostComboboxExposed } from './ghost-combobox'",
+    "export type { GhostComboboxSize } from './ghost-combobox-size'",
     "export {\n  GhostComboboxInput,\n  type GhostComboboxInputElement,\n  type GhostComboboxInputExposed,\n} from './ghost-combobox-input'",
     "export {\n  GhostComboboxTrigger,\n  type GhostComboboxTriggerElement,\n  type GhostComboboxTriggerExposed,\n} from './ghost-combobox-trigger'",
     "export {\n  GhostComboboxContent,\n  type GhostComboboxContentElement,\n  type GhostComboboxContentExposed,\n  type GhostComboboxFlipOptions,\n  type GhostComboboxOffsetOptions,\n  type GhostComboboxPlacement,\n  type GhostComboboxShiftOptions,\n  type GhostComboboxStrategy,\n} from './ghost-combobox-content'",
@@ -83,6 +84,24 @@
       "id": "combobox/themed",
       "title": "Themed",
       "description": "Input and list surface tokens from @ghostvue/themes.",
+      "layer": "themed"
+    },
+    {
+      "id": "combobox/create-option",
+      "title": "Create a project",
+      "description": "Project picker that filters in the app, offers to create a name that does not exist yet, and has a clear button that returns focus to the input.",
+      "layer": "themed"
+    },
+    {
+      "id": "combobox/removable-choices",
+      "title": "Removable choices",
+      "description": "Reviewer picker with several choices, each shown as a tag with its own remove button that keeps the list's checked options in step.",
+      "layer": "themed"
+    },
+    {
+      "id": "combobox/capped-list",
+      "title": "Long list",
+      "description": "Invoice picker over 2,000 records that renders the first 50 matches, with the full count in the group label and in the announcement.",
       "layer": "themed"
     }
   ]

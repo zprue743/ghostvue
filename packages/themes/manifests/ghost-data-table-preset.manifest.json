@@ -18,7 +18,32 @@
   "models": [],
   "events": [],
   "slots": [],
-  "exposed": [],
+  "exposed": [
+    {
+      "name": "getScrollOffset",
+      "kind": "method",
+      "type": "() => number",
+      "description": "Current scroll offset in pixels (0 before mount)."
+    },
+    {
+      "name": "invalidateTabbableCache",
+      "kind": "method",
+      "type": "(rowIds?: readonly DataTableRowId[]) => void",
+      "description": "Forgets probe results for the given rows (all rows when omitted) and\ndrops a pending Tab-search continuation. Never mounts, scrolls, or moves\nfocus."
+    },
+    {
+      "name": "scrollToOffset",
+      "kind": "method",
+      "type": "(offset: number, options?: import('./ghost-data-table-viewport').DataTableScrollToOffsetOptions) => void",
+      "description": "Sets the scroll offset, clamped to the scrollable range."
+    },
+    {
+      "name": "scrollToRow",
+      "kind": "method",
+      "type": "(rowId: DataTableRowId, options?: import('./ghost-data-table-viewport').DataTableScrollToRowOptions) => boolean",
+      "description": "Scrolls a row of the windowed set into view and mounts it. Returns\n`false` without scrolling when the id is not in the set."
+    }
+  ],
   "styling": {
     "parts": [
       {
@@ -67,6 +92,29 @@
       {
         "name": "--ghost-action-icon-size",
         "description": "Size of the expand button's default chevron."
+      },
+      {
+        "name": "--ghost-data-table-header-height",
+        "description": "Set on the preset's viewport after mount and kept current: the measured height of the header row. Use it as the block-start scroll padding of a sticky header."
+      },
+      {
+        "name": "--ghost-data-table-row-height",
+        "description": "Set on the preset's viewport: `virtualization.rowHeight` in pixels."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column."
+      },
+      {
+        "name": "data-row-height-mode",
+        "values": [
+          "fixed",
+          "measured"
+        ],
+        "description": "On the viewport the preset renders with `virtualization`: its `rowHeightMode`."
       }
     ]
   },

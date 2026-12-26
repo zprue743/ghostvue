@@ -99,6 +99,61 @@ as badges outside the input, because in multiple mode the input holds only the
 query. Use [`GhostSelect` with `multiple`](./select.md#multiple-selection) when
 you do not need text filtering, or a multiple combobox when people filter by typing.
 
+## Filtering in your app {#filtering}
+
+<GhostExample id="combobox/create-option" />
+
+You filter the options and render the matches. In single mode the input shows the label
+of the choice, and that text is also the query. Treat it as no search, or the list offers
+only the chosen option when it opens again:
+
+```ts
+const query = computed(() =>
+  text.value === project.value?.name ? '' : text.value.trim(),
+)
+```
+
+Bind the text with `v-model:search` and filter on that. The `search` event is meant for
+requests, and is not sent after a choice or a form reset.
+
+### Create an option {#create-option}
+
+Render one more option while nothing matches exactly, and give its value a prefix that no
+real key uses, such as `create:`. When that value arrives, add the item to your list and
+set the model to its new key. Read the name from the value, because the text changes as
+soon as an option is chosen. If saving the item fails, leave the model alone.
+
+### Clear button {#clear-button}
+
+The button sets the model to `undefined` and the search text to `''`, then focuses the
+input. Render it only while there is a value, and name what it clears, as in "Clear
+project".
+
+### Removable choices {#removable-choices}
+
+<GhostExample id="combobox/removable-choices" />
+
+With `multiple`, the input holds only the query. Show the choices beside it as
+[tags](./tag.md), one `GhostTag` with `removable` per value, and take the value out of
+the array when `remove` fires. The option in the list is then no longer checked. Keep
+`GhostTagGroup` rendered when nothing is chosen: it takes the focus after the last tag is
+removed. Backspace in the input does not remove a choice.
+
+### Options from objects {#options-from-objects}
+
+Use the object's id as `value` and look the object up in a `Map`. The selection and its
+label follow the id, so you can replace or reorder the objects.
+
+## Long lists {#long-lists}
+
+<GhostExample id="combobox/capped-list" />
+
+Render the first 50 or so matches and let people type to reach the rest. Put the full
+count in the group's label, which screen readers announce too, and word the result count
+with `messages.results`. Avoid a scroll virtualizer: the arrow keys, `Home`, `End` and
+the announced count know only the options that are mounted. The `virtualized` prop has no
+effect.
+
 ## Themed use
 
 <GhostExample id="combobox/themed" />
@@ -106,17 +161,40 @@ you do not need text filtering, or a multiple combobox when people filter by typ
 The themed input shows a muted placeholder, a stronger border on hover, the
 token focus ring for keyboard focus and while the list is open, a danger
 border with `aria-invalid`, and the disabled action tokens. None of these
-states change the control's size. The list is capped to the viewport width and
-long option text wraps. A long list is also capped to the room on the side of the
-input it opened on, and the arrow keys, `Home` and `End` scroll it to the active
-option. Each selected option has a bar at its start edge, so it stays easy to
-find while another option is highlighted.
+states change the control's size. Each selected option has a bar at its start edge, so it
+stays easy to find while another option is highlighted.
 
-While the list is open, `GhostComboboxContent` sets the height it has as a custom
-property that your own CSS can read, with or without a theme:
+### Size {#size}
+
+Set `size` to `sm`, `md` (the default) or `lg` on the themed `GhostComboboxInput` to
+match a `GhostButton` or `GhostInput` of the same size. Give a `GhostComboboxTrigger`
+beside it the same `size`, because the two parts do not read it from each other:
+
+```vue-html
+<GhostComboboxInput size="sm" aria-label="Region" />
+<GhostComboboxTrigger size="sm" aria-label="Show regions">…</GhostComboboxTrigger>
+```
+
+Heights and text sizes come from `control.size.<size>`. The open list looks the same at
+every size. On touch screens every size keeps a 44px target.
+
+### List size and position {#list-size-and-position}
+
+The themed list opens under the input, lined up with its start edge (the right edge in
+RTL), and is at least as wide as the input. Set `placement` on `GhostComboboxContent` to
+move it. A longer option widens the list up to the window's width, then wraps. A long
+list is also capped to the room on the side of the input it opened on, and the arrow
+keys, `Home` and `End` scroll it to the active option.
+
+If your own border wraps both the input and the trigger, the list still follows the
+input. Set `min-inline-size` on the list to match your wrapper.
+
+While the list is open, `GhostComboboxContent` sets two custom properties that your own
+CSS can read, with or without a theme:
 
 ```css
 .my-combobox-list {
+  inline-size: var(--ghost-combobox-input-width);
   max-block-size: min(20rem, var(--ghost-combobox-available-height));
   overflow: auto;
 }
@@ -164,6 +242,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostComboboxContent` | `data-state="open"`                 | The listbox is open and positioned.                                                                                                                                               |
 | `GhostComboboxContent` | `data-state="closed"`               | The listbox is closed. The content is hidden, or inert while it plays its own CSS exit motion.                                                                                    |
 | `GhostComboboxContent` | `--ghost-combobox-available-height` | Set by the component while open: room in pixels between the list's anchored edge and the end of the window or clipping ancestor. Cap the list's max-block-size with it.           |
+| `GhostComboboxContent` | `--ghost-combobox-input-width`      | Set by the component while open: the input's width in pixels. Use it as the list's inline-size or min-inline-size.                                                                |
 | `GhostComboboxEmpty`   | `data-part="empty"`                 | Empty message, shown only while the list is open or fading out, not loading and has no options.                                                                                   |
 | `GhostComboboxGroup`   | `data-part="group"`                 | The role=group element; a GhostComboboxLabel inside it names the group.                                                                                                           |
 | `GhostComboboxInput`   | `data-part="input"`                 | The role=combobox text input that keeps focus while the highlight moves.                                                                                                          |

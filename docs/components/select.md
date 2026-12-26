@@ -65,6 +65,22 @@ Rendering options conditionally never clears the selection. If the selected
 option unmounts, the value stays selected, keeps submitting with the form, and
 `GhostSelectValue` keeps its last known label; no `update:modelValue` is emitted.
 
+## No choice and clearing {#no-choice}
+
+<GhostExample id="select/optional-choice" />
+
+When "nothing" is a valid answer, add an option for it with a value of its own, such as
+`none`. Start the model at that value, and translate it where your app saves. Do not use
+`value=""`: the keyboard cannot choose that option.
+
+When a choice is required, offer no such option. A button that sets the model to
+`undefined` brings the placeholder back, and `required` fails again until something is
+chosen. Move focus to the select if the button then goes away.
+
+Render options from data with `v-for`, and use the object's id as `value`. Server output,
+and a select whose options are still loading, show the raw value. Give
+`GhostSelectValue` a default slot with the label you already have to avoid that.
+
 ## Multiple selection {#multiple-selection}
 
 Add `multiple` to switch the root from `string | undefined` to a `string[]`

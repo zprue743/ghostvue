@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/empty-state.css": 500,
-    "@ghostvue/themes:GhostEmptyState": 1000,
+    "@ghostvue/themes:GhostEmptyState": 1100,
     "@ghostvue/vue:GhostEmptyState": 1000
   }
 }

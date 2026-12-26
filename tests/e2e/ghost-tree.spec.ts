@@ -581,4 +581,114 @@ test.describe('GhostTree @component:GhostTree', () => {
       await playground.close()
     }
   })
+
+  test('a focused row that the application moves keeps focus @cross-browser', async ({
+    page,
+  }) => {
+    const playground = await startStaticServer('apps/playground/dist')
+    try {
+      const start = [
+        { id: 'one' },
+        { id: 'two' },
+        { id: 'three' },
+        { id: 'left', children: [{ id: 'leaf' }] },
+        { id: 'right', children: [] },
+        { id: 'closed', children: [] },
+      ]
+      const [one, two, three, left, right, closed] = start
+      const show = (rows: unknown[], focusOutside = false) =>
+        page.evaluate(
+          async ({ detail, outside }) => {
+            window.dispatchEvent(new CustomEvent('tree-rows', { detail }))
+            if (outside) {
+              document.querySelector('input')?.focus()
+            }
+            // Past Vue's flush and the tree's own recovery.
+            await new Promise((resolve) => {
+              requestAnimationFrame(() => {
+                requestAnimationFrame(resolve)
+              })
+            })
+          },
+          { detail: rows, outside: focusOutside },
+        )
+      const row = (value: string) =>
+        page.locator(`[data-ghost-tree-value="${value}"]`)
+      const expectOneStop = async (name: string) => {
+        await expect(
+          page.locator('[role="treeitem"][tabindex="0"]'),
+        ).toHaveCount(1)
+        await expect(row(name)).toHaveAttribute('tabindex', '0')
+      }
+
+      await page.goto(`${playground.url}/tree-moves.html`)
+
+      // Which row loses focus in the browser depends on the elements Vue moves,
+      // so each row is tried in each order.
+      const rest = [left, right, closed]
+      for (const order of [
+        [two, three, one],
+        [three, one, two],
+        [three, two, one],
+      ]) {
+        for (const name of ['one', 'two', 'three']) {
+          await show(start)
+          await row(name).focus()
+          await show([...order, ...rest])
+          await expect(row(name)).toBeFocused()
+          await expectOneStop(name)
+        }
+      }
+
+      // Into a later branch, back into the earlier one.
+      const moved = [
+        one,
+        two,
+        three,
+        { id: 'left', children: [] },
+        { id: 'right', children: [{ id: 'leaf' }] },
+        closed,
+      ]
+      await show(start)
+      await row('leaf').focus()
+      await show(moved)
+      await expect(row('leaf')).toBeFocused()
+      await expect(row('right').locator(row('leaf'))).toHaveCount(1)
+      await expectOneStop('leaf')
+      await show(start)
+      await expect(row('leaf')).toBeFocused()
+      await page.keyboard.press('ArrowLeft')
+      await expect(row('left')).toBeFocused()
+
+      // Into a closed branch: its ancestor is the closest row that shows.
+      await row('leaf').focus()
+      await show([
+        one,
+        two,
+        three,
+        { id: 'left', children: [] },
+        right,
+        { id: 'closed', children: [{ id: 'leaf' }] },
+      ])
+      await expect(row('closed')).toBeFocused()
+      await expect(page.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(
+        1,
+      )
+
+      // A move never takes focus: from a field, or from where the application
+      // puts it in the same update.
+      const field = page.getByRole('textbox', { name: 'Outside' })
+      await show(start)
+      await row('one').focus()
+      await field.focus()
+      await show([two, three, one, ...rest])
+      await expect(field).toBeFocused()
+      await show(start)
+      await row('one').focus()
+      await show([two, three, one, ...rest], true)
+      await expect(field).toBeFocused()
+    } finally {
+      await playground.close()
+    }
+  })
 })

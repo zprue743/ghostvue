@@ -74,7 +74,8 @@
     "select/multiple-labels",
     "select/multiple-form",
     "select/themed",
-    "select/size"
+    "select/size",
+    "select/optional-choice"
   ],
   "spec": {
     "path": "docs/components/select-spec.md",

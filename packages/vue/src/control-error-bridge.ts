@@ -1,5 +1,10 @@
 import type { ComputedRef } from 'vue'
 
+import type {
+  GhostFormFieldEntry,
+  GhostFormFieldHandle,
+} from './form-field-target'
+
 /**
  * Internal bridge that lets a control route its own validation errors into the
  * surrounding `GhostField` and `GhostForm` (date picker spec, "Field and form
@@ -51,18 +56,37 @@ export interface GhostFieldErrorBridge {
   readonly showsErrors: ComputedRef<boolean>
 }
 
+/** What the form knows about one mounted `GhostFormErrorSummary`. */
+export interface GhostFormSummaryHandle {
+  /** Root of the summary; null while it has no entry. */
+  readonly element: () => HTMLElement | null
+  readonly focusOnSubmit: () => boolean
+  /** A summary takes focus, which reads its list, so nothing is announced. */
+  readonly silence: () => void
+}
+
 /** Bridge owned by one `useGhostForm` instance. */
 export interface GhostFormErrorBridge {
-  /**
-   * Adds a source under a canonical dot-path; the returned function removes it.
-   * `root` returns the field's element, so the form can tell which path an
-   * invalid control in the page belongs to (`validateFields` focus).
-   */
+  /** Adds a source under a canonical dot-path; the returned function removes it. */
   readonly register: (
     path: string,
     source: GhostControlErrorSource,
-    root?: () => Element | null,
   ) => () => void
+  /** Adds a mounted field; the returned function removes it. */
+  readonly registerField: (
+    path: string,
+    handle: GhostFormFieldHandle,
+  ) => () => void
+  /** Adds a mounted summary; the returned function removes it. */
+  readonly registerSummary: (handle: GhostFormSummaryHandle) => () => void
+  // The rest reads the form reactively.
+  readonly fields: () => readonly GhostFormFieldEntry[]
+  readonly summaries: () => readonly GhostFormSummaryHandle[]
+  readonly fieldErrors: () => Readonly<Record<string, readonly string[]>>
+  readonly formErrors: () => readonly string[]
+  readonly hasSubmitted: () => boolean
+  /** From the start of a submit until it has decided where focus goes. */
+  readonly isAttempting: () => boolean
 }
 
 const fieldBridges = new WeakMap<object, GhostFieldErrorBridge>()

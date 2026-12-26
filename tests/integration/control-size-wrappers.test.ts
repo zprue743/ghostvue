@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h, type Component } from 'vue'
 
 import {
+  GhostCombobox,
+  GhostComboboxContent,
+  GhostComboboxInput,
+  GhostComboboxOption,
+  GhostComboboxTrigger,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
   GhostSelect,
@@ -19,7 +24,7 @@ import {
 } from '../../packages/themes/src/index'
 
 /*
- * The four themed controls that take `size` follow GhostButton and GhostInput:
+ * The themed controls that take `size` follow GhostButton and GhostInput:
  * `sm` and `lg` render `data-size`, `md` and an omitted size render none, and
  * the wrapper consumes `size` so it never reaches the DOM as an attribute.
  */
@@ -103,7 +108,39 @@ const controls: SizedControl[] = [
     hook: '.ghost-select-trigger',
     parts: '.ghost-select-content, [role="option"]',
   },
+  {
+    name: 'GhostComboboxInput',
+    render: (sizeProps) => renderCombobox(sizeProps, {}),
+    hook: '.ghost-combobox-input',
+    parts: '.ghost-combobox-trigger, .ghost-combobox-content, [role="option"]',
+  },
+  {
+    name: 'GhostComboboxTrigger',
+    render: (sizeProps) => renderCombobox({}, sizeProps),
+    hook: '.ghost-combobox-trigger',
+    parts: '.ghost-combobox-input, .ghost-combobox-content, [role="option"]',
+  },
 ]
+
+/** The input and the trigger are siblings, so each takes its own size. */
+function renderCombobox(
+  inputProps: Record<string, unknown>,
+  triggerProps: Record<string, unknown>,
+) {
+  return h(GhostCombobox, null, {
+    default: () => [
+      h(GhostComboboxInput, { 'aria-label': 'Owner', ...inputProps }),
+      h(
+        GhostComboboxTrigger,
+        { 'aria-label': 'Show owners', ...triggerProps },
+        () => 'v',
+      ),
+      h(GhostComboboxContent, { portal: false }, () => [
+        h(GhostComboboxOption, { value: 'ada' }, () => 'Ada'),
+      ]),
+    ],
+  })
+}
 
 function mountControl(control: SizedControl, sizeProps: object) {
   return mount(

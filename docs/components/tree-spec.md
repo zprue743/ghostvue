@@ -380,9 +380,11 @@ None. All design and behavioral contracts required by `GHO-105` are resolved abo
 ## Typed models, checkbox rows and moved items amendment {#tree-0-9-0-amendment}
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
-> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138), and not
-> implemented yet. Design approval only. Everything above this section describes
-> what ships today. Where the two differ, this section replaces it once it ships.
+> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
+> **Implemented so far**: [moved items](#tree-moved-items) and the
+> [model types](#tree-model-types).
+> The rest has design approval only. Where a part that ships differs from the
+> text above this section, this section replaces it.
 
 ### What changes
 

@@ -1,0 +1,11 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/color-picker.css": 1400,
+    "@ghostvue/themes:GhostColorPicker": 5200,
+    "@ghostvue/themes:GhostColorPickerTrigger": 2300,
+    "@ghostvue/vue:GhostColorPicker": 5200,
+    "@ghostvue/vue:GhostColorPickerContent": 14100,
+    "@ghostvue/vue:GhostColorPickerPanel": 8400,
+    "@ghostvue/vue:GhostColorPickerTrigger": 2100
+  }
+}

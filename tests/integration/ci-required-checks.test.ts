@@ -162,6 +162,13 @@ function jobScripts(job: string): Set<string> {
       found.add(name)
       visit(scripts[name] ?? '')
     }
+    // `pnpm run "/^static:/"` runs every script with a matching name at once.
+    for (const [, pattern = ''] of text.matchAll(/pnpm run "\/(.+?)\/"/gu)) {
+      const names = Object.keys(scripts).filter((name) =>
+        new RegExp(pattern, 'u').test(name),
+      )
+      visit(names.map((name) => `pnpm ${name}`).join('\n'))
+    }
   }
   visit(jobBlock(workflow, job))
   return found

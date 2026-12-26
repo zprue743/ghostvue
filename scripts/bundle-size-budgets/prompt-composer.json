@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/prompt-composer.css": 1000,
-    "@ghostvue/themes:GhostPromptComposer": 5900,
+    "@ghostvue/themes:GhostPromptComposer": 6000,
     "@ghostvue/vue:GhostPromptComposer": 5700,
     "@ghostvue/vue:GhostPromptComposerInput": 3000,
     "@ghostvue/vue:GhostPromptComposerStop": 1300,

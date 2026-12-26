@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@internationalized/date'
-import { computed, shallowRef, toValue, watch } from 'vue'
+import { computed, shallowRef, toValue, watch, type ComputedRef } from 'vue'
 
 import { FALLBACK_VISIBLE_MONTH } from './calendar-date-math'
 import {
@@ -26,7 +26,8 @@ import { useControllableState } from './use-controllable-state'
 type Drafts = Partial<Record<GhostDatePickerPart, string>>
 
 type ParsedText =
-  { date: CalendarDate; error?: undefined } | { error: GhostDatePickerError }
+  | { date: CalendarDate; error?: undefined }
+  | { date?: undefined; error: GhostDatePickerError }
 
 const RANGE_PARTS = ['start', 'end'] as const
 
@@ -61,11 +62,22 @@ export interface GhostDatePickerState {
    * Kept off the public return so the amendment adds no public API.
    */
   clearValidationAttempted: () => void
+  /** The date in a single picker's input, or `null` while it is not allowed. */
+  readDate: ComputedRef<CalendarDate | null>
+  /** The date as the input shows it. */
+  formatDate: (date: CalendarDate) => string
+}
+
+/** What a root that wraps this state can change. */
+export interface GhostDatePickerStateOverrides {
+  /** Replaces the committed value as the key whose change drops a draft. */
+  draftKey?: () => unknown
 }
 
 /** Shared implementation behind {@link useGhostDatePicker}. */
 export function createGhostDatePickerState(
   options: UseGhostDatePickerOptions = {},
+  overrides: GhostDatePickerStateOverrides = {},
 ): GhostDatePickerState {
   // Captured once: the selection mode is fixed per instance, and an
   // uncontrolled form reset restores the initial default, not a later prop.
@@ -498,19 +510,47 @@ export function createGhostDatePickerState(
     requestedOpen.value = false
   }
 
+  /** The first rule that a value from the calendar or a preset breaks. */
+  function valueError(next: GhostDatePickerValue): GhostDatePickerError | null {
+    if (!hasValidShape(next, mode)) {
+      return makeError('configuration', mode === 'single' ? 'single' : 'range')
+    }
+    if (isPickerRange(next)) {
+      return (
+        endpointError(next.start, 'start') ??
+        endpointError(next.end, 'end') ??
+        rangeError(next)
+      )
+    }
+    return next ? endpointError(next, 'single') : null
+  }
+
+  /** Commits a value that is not typed. A rejected one changes nothing. */
+  function commit(next: GhostDatePickerValue): boolean {
+    if (isDisabled.value || isReadonly.value) {
+      return false
+    }
+    const error = valueError(next)
+    if (error) {
+      // Shown and announced inside the dialog. The value of a closed picker is
+      // still valid, so an error there would block its form for no reason.
+      if (isOpen.value) {
+        calendarError.value = error
+      }
+      return false
+    }
+    setCommitted(next)
+    clearDrafts()
+    close()
+    return true
+  }
+
   function selectCalendarDate(date: CalendarDate): void {
     if (isDisabled.value || isReadonly.value) {
       return
     }
     if (mode === 'single') {
-      const error = endpointError(date, 'single')
-      if (error) {
-        calendarError.value = error
-        return
-      }
-      setCommitted(date)
-      clearDrafts()
-      close()
+      commit(date)
       return
     }
 
@@ -524,22 +564,13 @@ export function createGhostDatePickerState(
     }
     // Calendar activations are sorted (unlike typed endpoints): clicking an
     // earlier day second is an ordinary way to pick a range.
-    const range: GhostDatePickerRange =
+    // A rejected range keeps the anchor and the dialog, so that another end
+    // date can be chosen.
+    commit(
       first.compare(date) <= 0
         ? { start: first, end: date }
-        : { start: date, end: first }
-    const error =
-      endpointError(range.start, 'start') ??
-      endpointError(range.end, 'end') ??
-      rangeError(range)
-    if (error) {
-      // Keep the anchor and the dialog so another end date can be chosen.
-      calendarError.value = error
-      return
-    }
-    setCommitted(range)
-    clearDrafts()
-    close()
+        : { start: date, end: first },
+    )
   }
 
   function clear(): void {
@@ -563,7 +594,7 @@ export function createGhostDatePickerState(
     // Controlled: restore the current props without emitting. Uncontrolled:
     // restore the captured initial default.
     if (toValue(options.modelValue) === undefined) {
-      setCommitted(resetValue)
+      setCommitted(hasValidShape(resetValue, mode) ? resetValue : null)
     }
     clearDrafts()
     cancelCalendar()
@@ -578,13 +609,10 @@ export function createGhostDatePickerState(
 
   // A material external value change replaces drafts and cancels range
   // progress. Our own commits already cleared them, so re-clearing is a no-op.
-  watch(
-    () => valueKey(value.value),
-    () => {
-      clearDrafts()
-      cancelCalendar()
-    },
-  )
+  watch(overrides.draftKey ?? (() => valueKey(value.value)), () => {
+    clearDrafts()
+    cancelCalendar()
+  })
 
   // Entering disabled/readonly cancels progress and requests close; the
   // effective open state already hides the surface even if the parent ignores
@@ -678,6 +706,12 @@ export function createGhostDatePickerState(
     return target
   })
 
+  const readDate = computed(() => {
+    if (!isDirty('single')) return committedPart('single')
+    const text = displayText('single')
+    return text === '' ? null : (parseText(text, 'single').date ?? null)
+  })
+
   const state: UseGhostDatePickerReturn = {
     value,
     selectionMode,
@@ -703,6 +737,7 @@ export function createGhostDatePickerState(
     commitText,
     revertText,
     selectCalendarDate,
+    commit,
     markValidationAttempted,
     clear,
     openCalendar,
@@ -710,5 +745,10 @@ export function createGhostDatePickerState(
     cancelCalendar,
     applyFormReset,
   }
-  return { state, clearValidationAttempted }
+  return {
+    state,
+    clearValidationAttempted,
+    readDate,
+    formatDate: (date) => formatDate(date, 'single'),
+  }
 }

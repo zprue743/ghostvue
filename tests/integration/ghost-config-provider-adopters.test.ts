@@ -1,4 +1,9 @@
-import { CalendarDate, parseZonedDateTime } from '@internationalized/date'
+import {
+  CalendarDate,
+  CalendarDateTime,
+  parseZonedDateTime,
+  Time,
+} from '@internationalized/date'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -120,6 +125,36 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     french: '14 juin 2024',
     fallback: 'June 14, 2024',
   },
+  GhostTimePicker: {
+    render: (library, props) =>
+      h(
+        part(library, 'GhostTimePicker'),
+        { defaultValue: new Time(14, 30), ...props },
+        () => [
+          h(part(library, 'GhostTimePickerInput'), { 'aria-label': 'Start' }),
+        ],
+      ),
+    read: () => document.querySelector('input')?.value,
+    // Both write the same time, so only the fallback tells them apart.
+    german: '14:30',
+    french: '14:30',
+    fallback: '2:30 PM',
+  },
+  GhostDateTimePicker: {
+    render: (library, props) =>
+      h(
+        part(library, 'GhostDateTimePicker'),
+        { defaultValue: new CalendarDateTime(2024, 6, 14, 14, 30), ...props },
+        () => [
+          h(part(library, 'GhostDatePickerTrigger')),
+          h(part(library, 'GhostTimePickerInput'), { 'aria-label': 'Time' }),
+        ],
+      ),
+    read: () => document.querySelector('button')?.getAttribute('aria-label'),
+    german: '14. Juni 2024',
+    french: '14 juin 2024',
+    fallback: 'June 14, 2024',
+  },
   GhostNumberInput: {
     render: (library, props) =>
       h(part(library, 'GhostNumberInput'), { defaultValue: 1234.5, ...props }),
@@ -155,6 +190,50 @@ const localeAdopters: Record<string, LocaleAdopter> = {
     german: '10.000',
     french: '10\u202f000',
     fallback: '10,000',
+    headlessOnly: true,
+  },
+  GhostBulletChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostBulletChart'), {
+        label: 'Budget used',
+        segments: [{ key: 'used', label: 'Used', value: 6000 }],
+        max: 10_000,
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
+  GhostPieChart: {
+    render: (library, props) =>
+      h(part(library, 'GhostPieChart'), {
+        label: 'Open findings',
+        slices: [
+          { key: 'high', label: 'High', value: 6000 },
+          { key: 'low', label: 'Low', value: 2000 },
+        ],
+        ...props,
+      }),
+    read: bodyText,
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
+    headlessOnly: true,
+  },
+  GhostSparkline: {
+    render: (library, props) =>
+      h(part(library, 'GhostSparkline'), {
+        label: 'Requests',
+        values: [4000, 6000],
+        ...props,
+      }),
+    read: () =>
+      document.querySelector('[role="img"]')?.getAttribute('aria-label'),
+    german: '6.000',
+    french: '6\u202f000',
+    fallback: '6,000',
     headlessOnly: true,
   },
   GhostGantt: {
@@ -272,6 +351,27 @@ const surfaces: Record<string, Surface> = {
   GhostSelectContent: family('GhostSelect'),
   GhostComboboxContent: family('GhostCombobox'),
   GhostDatePickerContent: family('GhostDatePicker'),
+  GhostColorPickerContent: family('GhostColorPicker'),
+  GhostTreeSelectContent: family('GhostTreeSelect', { items: [] }),
+  // The list opens at a caret behind a trigger character.
+  GhostMentionContent: (library, content) =>
+    h(part(library, 'GhostMention'), { defaultValue: '@' }, () => [
+      h(part(library, 'GhostMentionInput'), {
+        'aria-label': 'Note',
+        onVnodeMounted: () => {
+          const field = document.querySelector('textarea')
+          field?.focus()
+          field?.setSelectionRange(1, 1)
+          document.dispatchEvent(new Event('selectionchange'))
+        },
+      }),
+      h(
+        part(library, 'GhostMentionContent'),
+        { 'data-testid': 'surface', ...content },
+        () => 'Body',
+      ),
+    ]),
+  GhostTimePickerContent: family('GhostTimePicker'),
   GhostMenubarContent: (library, content) =>
     h(part(library, 'GhostMenubar'), { 'aria-label': 'Editor' }, () => [
       h(part(library, 'GhostMenubarMenu'), { defaultOpen: true }, () => [

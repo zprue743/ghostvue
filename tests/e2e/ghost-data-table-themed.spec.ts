@@ -444,6 +444,8 @@ test.describe('Themed GhostDataTablePreset @component:GhostDataTablePreset', () 
     await checkbox.focus()
     await expect(checkbox).toBeFocused()
     await expect(checkbox).not.toHaveCSS('outline-style', 'none')
+    // With `auto` the browser paints a plate behind the mark, which hides it.
+    await expect(checkbox).toHaveCSS('forced-color-adjust', 'none')
     await page.keyboard.press('Tab')
     const expandButton = table.getByRole('button', {
       name: 'Show details for INV-1047',

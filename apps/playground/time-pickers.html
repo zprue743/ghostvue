@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Time pickers fixture</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import TimePickers from './src/TimePickers.vue'
+
+      createApp(TimePickers).mount('#app')
+    </script>
+  </body>
+</html>

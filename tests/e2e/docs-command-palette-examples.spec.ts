@@ -96,6 +96,7 @@ test.describe('docs CommandPalette guide', () => {
         )
       expect(ids).toEqual([
         [LEAD_ID, 'themed'],
+        ['command-palette/nested-pages', 'themed'],
         [ASYNC_ID, 'themed'],
         ['command-palette/basic', 'headless'],
         ['command-palette/virtualized', 'headless'],
@@ -133,6 +134,7 @@ test.describe('docs CommandPalette guide', () => {
         'keyboard-shortcut',
         'empty-results',
         'activation-and-close',
+        'nested-pages',
         'accessible-name',
         'themed-use',
         'async-search',

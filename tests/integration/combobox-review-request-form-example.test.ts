@@ -61,7 +61,7 @@ function visibleOptions(input: HTMLInputElement): string[] {
 function emptyText(input: HTMLInputElement): string {
   const listId = input.getAttribute('aria-controls')
   const content = listId
-    ? document.getElementById(listId)?.closest('.review-list')
+    ? document.getElementById(listId)?.closest('[data-part="content"]')
     : null
   const empty = content?.querySelector<HTMLElement>('[data-part="empty"]')
   if (!empty || empty.style.display === 'none') return ''

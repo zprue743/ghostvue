@@ -74,7 +74,12 @@ const isBlocked = computed(
 const triggerBindings = computed((): Record<string, unknown> => {
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
-    if (key !== 'class' && key !== 'onClick' && key !== 'type') {
+    if (
+      key !== 'class' &&
+      key !== 'onClick' &&
+      key !== 'onFocusout' &&
+      key !== 'type'
+    ) {
       rest[key] = value
     }
   }
@@ -103,10 +108,12 @@ function handleClick(event: MouseEvent): void {
   if (element.value && document.activeElement !== element.value) {
     element.value.focus({ preventScroll: true })
   }
-  // Attempt a normal text commit first, then open even if it fails so the
-  // calendar can correct invalid text. Cancelling keeps the invalid draft.
-  context.commitText()
-  context.openCalendar()
+  context.openFromTrigger()
+}
+
+function handleFocusout(event: FocusEvent): void {
+  invokeAttrHandler(attrs['onFocusout'], event)
+  context.handleFocusOut(event)
 }
 
 defineExpose<GhostDatePickerPartExposed>({
@@ -128,6 +135,7 @@ defineExpose<GhostDatePickerPartExposed>({
     :class="['ghost-date-picker-trigger', attrs['class']]"
     v-bind="triggerBindings"
     @click="handleClick"
+    @focusout="handleFocusout"
   >
     <slot>
       <svg

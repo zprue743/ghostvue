@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/carousel.css": 1100,
+    "@ghostvue/themes:GhostCarousel": 4600,
+    "@ghostvue/vue:GhostCarousel": 4050
+  }
+}

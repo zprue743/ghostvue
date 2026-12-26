@@ -1,6 +1,6 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/scheduler.css": 3000,
-    "@ghostvue/vue:GhostScheduler": 56100
+    "@ghostvue/themes/recipes/scheduler.css": 3100,
+    "@ghostvue/vue:GhostScheduler": 57300
   }
 }

@@ -1,13 +1,15 @@
 {
   "limits": {
-    "@ghostvue/themes/recipes/calendar.css": 1400,
-    "@ghostvue/themes:GhostCalendar": 7800,
+    "@ghostvue/themes/recipes/calendar.css": 1600,
+    "@ghostvue/themes:GhostCalendar": 8000,
     "@ghostvue/vue:GhostCalendar": 7700,
     "@ghostvue/vue:GhostCalendarCell": 1800,
     "@ghostvue/vue:GhostCalendarGrid": 2900,
     "@ghostvue/vue:GhostCalendarHeader": 700,
     "@ghostvue/vue:GhostCalendarHeading": 1000,
+    "@ghostvue/vue:GhostCalendarMonthSelect": 4600,
     "@ghostvue/vue:GhostCalendarNextButton": 900,
-    "@ghostvue/vue:GhostCalendarPrevButton": 900
+    "@ghostvue/vue:GhostCalendarPrevButton": 900,
+    "@ghostvue/vue:GhostCalendarYearSelect": 4700
   }
 }

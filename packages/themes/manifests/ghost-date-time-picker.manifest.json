@@ -1,0 +1,96 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostDateTimePicker",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostDateTimePicker root and Occurrence part. The fields use the GhostDatePicker and GhostTimePicker recipes, and the choice between two occurrences the GhostRadioGroup recipe.",
+  "summary": "Styled date and time fields for one value.",
+  "relations": {
+    "family": "date-time-picker",
+    "root": "GhostDateTimePicker",
+    "wraps": {
+      "name": "GhostDateTimePicker",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The fieldset around the two occurrences."
+      },
+      {
+        "name": "legend",
+        "description": "The question, such as \"Which 1:30 AM?\"."
+      },
+      {
+        "name": "option",
+        "description": "The label around one radio and its text."
+      },
+      {
+        "name": "format-hint",
+        "description": "Visually hidden format of the date. It describes the date input."
+      },
+      {
+        "name": "error-description",
+        "description": "Visually hidden errors that no GhostField shows, one element per input."
+      },
+      {
+        "name": "announcement",
+        "description": "Visually hidden status that asks which occurrence is meant."
+      }
+    ],
+    "states": [
+      {
+        "name": "invalid",
+        "description": "The picker needs a choice, after focus has left it or a submit."
+      },
+      {
+        "name": "disabled",
+        "description": "The picker is disabled or read-only."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-text-default",
+        "description": "Text of the choice."
+      },
+      {
+        "name": "--ghost-text-muted",
+        "description": "Text of the choice while the picker is disabled."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "radiogroup",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/radio/",
+    "keyboard": {
+      "Enter": "In an input, commits the date and time, or shows what is missing. Submits the form when there is nothing to commit.",
+      "Escape": "In an input, restores the committed text of that input.",
+      "ArrowDown": "In the choice between two occurrences, commits the next one.",
+      "ArrowUp": "In the choice between two occurrences, commits the previous one.",
+      "Tab": "Moves on. Commits when focus leaves the picker."
+    },
+    "requiredAriaAttributes": [
+      "aria-invalid",
+      "aria-describedby"
+    ]
+  },
+  "examples": [
+    "date-time-picker/local",
+    "date-time-picker/meeting",
+    "date-time-picker/clock-changes",
+    "date-time-picker/headless"
+  ],
+  "spec": {
+    "path": "docs/components/date-time-picker-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Its non-blocking choices stand as drafted. Design approval only; not merge approval of any implementation."
+  }
+}

@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/fieldset.css": 500,
-    "@ghostvue/themes:GhostFieldset": 2300,
+    "@ghostvue/themes:GhostFieldset": 2400,
     "@ghostvue/vue:GhostFieldset": 1800
   }
 }

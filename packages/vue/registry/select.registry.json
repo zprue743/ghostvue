@@ -88,6 +88,12 @@
       "title": "Size",
       "description": "Small select trigger in a filter bar beside a small input and button.",
       "layer": "themed"
+    },
+    {
+      "id": "select/optional-choice",
+      "title": "No choice and clearing",
+      "description": "On-call form with a \"No backup\" option that has a value of its own, and a required owner with a clear button that brings the placeholder back.",
+      "layer": "themed"
     }
   ]
 }

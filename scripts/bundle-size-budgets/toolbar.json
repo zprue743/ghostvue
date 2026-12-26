@@ -1,7 +1,7 @@
 {
   "limits": {
     "@ghostvue/themes/recipes/toolbar.css": 300,
-    "@ghostvue/themes:GhostToolbar": 2900,
+    "@ghostvue/themes:GhostToolbar": 2800,
     "@ghostvue/vue:GhostToolbar": 2500
   }
 }

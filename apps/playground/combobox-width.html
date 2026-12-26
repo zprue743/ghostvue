@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Combobox list width</title>
+    <script>
+      // Before the app mounts: the list portals to <body> and takes its
+      // direction from the document.
+      document.documentElement.dir =
+        new URLSearchParams(location.search).get('dir') ?? 'ltr'
+    </script>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import ComboboxWidth from './src/ComboboxWidth.vue'
+
+      createApp(ComboboxWidth).mount('#app')
+    </script>
+  </body>
+</html>

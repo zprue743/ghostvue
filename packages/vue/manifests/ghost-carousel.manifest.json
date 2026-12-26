@@ -1,0 +1,288 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostCarousel",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Headless carousel that shows one slide at a time in a native snapping scroll container. The current slide is kept by value, every other slide is inert, and a status names the new slide after the user changed it. Autoplay is off by default, can be paused and yields to any use of the carousel.",
+  "summary": "One slide of a set at a time, with buttons and swiping.",
+  "relations": {
+    "family": "carousel",
+    "root": "GhostCarousel"
+  },
+  "typeParameters": [
+    {
+      "name": "T",
+      "constraint": "GhostCarouselSlide",
+      "description": "Inferred from `slides`."
+    }
+  ],
+  "props": [
+    {
+      "name": "autoplay",
+      "type": "false | number",
+      "default": false,
+      "required": false,
+      "description": "Milliseconds per slide, or `false`. Shows a pause button, and yields to any\nuse of the carousel.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultValue",
+      "type": "string",
+      "required": false,
+      "description": "`value` of the first current slide when `modelValue` is omitted. Omitted,\nthat is the first slide.",
+      "deprecated": false
+    },
+    {
+      "name": "loop",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Whether the buttons go from the last slide to the first and back.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostCarouselMessages>",
+      "default": "{}",
+      "required": false,
+      "description": "Text overrides, merged over the defaults.",
+      "deprecated": false
+    },
+    {
+      "name": "modelValue",
+      "type": "string",
+      "required": false,
+      "description": "Controlled `value` of the current slide.",
+      "deprecated": false
+    },
+    {
+      "name": "slides",
+      "type": "readonly T[]",
+      "required": true,
+      "description": "The slides, in order. Extra fields reach the `slide` slot.",
+      "deprecated": false
+    }
+  ],
+  "models": [
+    {
+      "prop": "modelValue",
+      "event": "update:modelValue",
+      "type": "string",
+      "description": "v-model binding for `modelValue`."
+    }
+  ],
+  "events": [],
+  "slots": [
+    {
+      "name": "controls",
+      "receivesBindings": true,
+      "bindingType": "GhostCarouselControls",
+      "props": [
+        {
+          "name": "canNext",
+          "type": "boolean",
+          "description": "Whether there is a slide to go on to. Always true with `loop`."
+        },
+        {
+          "name": "canPrevious",
+          "type": "boolean",
+          "description": "Whether there is a slide to go back to. Always true with `loop`."
+        },
+        {
+          "name": "count",
+          "type": "number",
+          "description": "Number of slides."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Position of the current slide. Starts at 0."
+        },
+        {
+          "name": "next",
+          "type": "() => void",
+          "description": "Acts like the next button."
+        },
+        {
+          "name": "previous",
+          "type": "() => void",
+          "description": "Acts like the previous button."
+        },
+        {
+          "name": "select",
+          "type": "(value: string) => void",
+          "description": "Goes to the slide with this `value`, as a choice of the user."
+        }
+      ],
+      "description": "Replaces the previous and next buttons and the position, for example to add thumbnails. The autoplay button stays."
+    },
+    {
+      "name": "slide",
+      "receivesBindings": true,
+      "bindingType": "GhostCarouselSlideSlotProps<T>",
+      "props": [
+        {
+          "name": "current",
+          "type": "boolean",
+          "description": "Slot prop `current`."
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "description": "Starts at 0."
+        },
+        {
+          "name": "slide",
+          "type": "T",
+          "description": "Slot prop `slide`."
+        }
+      ],
+      "description": "One slide's content."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The root after mount; null before mount and while there are no slides."
+    },
+    {
+      "name": "next",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Acts like the next button."
+    },
+    {
+      "name": "previous",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Acts like the previous button."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "section"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST219",
+    "GHOST220",
+    "GHOST221"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The section, with class ghost-carousel. Not rendered without slides."
+      },
+      {
+        "name": "controls",
+        "description": "The buttons and the position, before the slides. Not rendered for one slide."
+      },
+      {
+        "name": "play",
+        "description": "The autoplay button. Rendered while autoplay is set."
+      },
+      {
+        "name": "previous",
+        "description": "The previous button."
+      },
+      {
+        "name": "next",
+        "description": "The next button."
+      },
+      {
+        "name": "position",
+        "description": "The visible position, such as 2 / 6. Hidden from assistive technology."
+      },
+      {
+        "name": "viewport",
+        "description": "The scroll container of the slides."
+      },
+      {
+        "name": "slide",
+        "description": "One slide, as wide as the viewport."
+      },
+      {
+        "name": "status",
+        "description": "Visually hidden status that names the slide the user went to."
+      }
+    ],
+    "states": [
+      {
+        "name": "current",
+        "description": "Applied to the current slide."
+      },
+      {
+        "name": "playing",
+        "description": "Applied to the root while slides advance by themselves, also while that waits."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "region",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/carousel/",
+    "keyboard": {
+      "Tab": "Moves through the buttons, then through what can take focus in the current slide.",
+      "Enter": "Activates the focused button, which keeps focus.",
+      "Space": "Activates the focused button, which keeps focus."
+    },
+    "requiredAriaAttributes": [
+      "aria-label"
+    ],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Tab": [
+            {
+              "spec": "tests/e2e/ghost-carousel.spec.ts",
+              "title": "GhostCarousel @component:GhostCarousel › keyboard: the buttons keep focus, and only the current slide is in the Tab order @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Enter": [
+            {
+              "spec": "tests/e2e/ghost-carousel.spec.ts",
+              "title": "GhostCarousel @component:GhostCarousel › keyboard: the buttons keep focus, and only the current slide is in the Tab order @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-carousel.spec.ts",
+              "title": "GhostCarousel @component:GhostCarousel › keyboard: the buttons keep focus, and only the current slide is in the Tab order @cross-browser",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
+  },
+  "examples": [
+    "carousel/headless"
+  ],
+  "spec": {
+    "path": "docs/components/carousel-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}
