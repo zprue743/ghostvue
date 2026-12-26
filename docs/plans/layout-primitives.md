@@ -289,6 +289,9 @@ Approved by @zprue743 on 2026-12-06, target 0.6.0.
   `data-layout` value, so the gap and nesting rules apply unchanged, and
   `auto-fill` stays the default because changing it would reflow existing
   pages.
+  _Proposed for 0.9.0, not approved:_ a fourth value, `corner`, places a badge on the
+  corner of another element. It has no gap. See the
+  [badge specification](/specs/badge#badge-corner).
 - **Gap scale.** Every layout reads the existing `space.stack.*` scale for
   its gap: `data-layout-gap` maps `sm`, `md` and `lg` to
   `--ghost-space-stack-sm`, `-md` and `-lg`. Without the attribute, every
