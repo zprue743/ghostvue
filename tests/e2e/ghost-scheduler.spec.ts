@@ -25,6 +25,7 @@ type ExampleId =
   | 'scheduler/two-resources'
   | 'scheduler/read-only-day'
   | 'scheduler/resize-events'
+  | 'scheduler/business-hours'
 
 async function openExample(
   page: Page,
@@ -1852,5 +1853,216 @@ test.describe('GhostScheduler resizing @component:GhostScheduler', () => {
       'Search reindex is now 4:00 AM to 4:30 AM, 30 minutes.',
     )
     await expect(saved('reindex', 'end')).toHaveText('2027-03-14T09:30:00.000Z')
+  })
+})
+
+test.describe('GhostScheduler business hours, zones and scrolling @component:GhostScheduler', () => {
+  async function openBusinessHours(page: Page, playgroundUrl: string) {
+    const preview = await openExample(
+      page,
+      playgroundUrl,
+      'scheduler/business-hours',
+    )
+    const grid = preview.getByRole('grid', { name: 'Support desk calls' })
+    await expect(grid).toBeVisible()
+    return { preview, grid }
+  }
+
+  /* What is at the top edge of the scheduler's own scroll box, in pixels. */
+  const topOf = (scope: Locator, selector: string) =>
+    scope.evaluate((surface, target) => {
+      const element = surface.querySelector(target)
+      if (!element) throw new Error(`No ${target}`)
+      const box = surface.getBoundingClientRect()
+      return element.getBoundingClientRect().top - box.top - surface.clientTop
+    }, selector)
+
+  const bands = (grid: Locator) =>
+    grid.evaluate((surface) =>
+      Array.from(
+        surface.querySelectorAll('[data-part="shaded-interval"]'),
+        (element) => {
+          const { top, bottom } = element.getBoundingClientRect()
+          return { top: Math.round(top), bottom: Math.round(bottom) }
+        },
+      ),
+    )
+
+  test('opens at 6:00 AM, and the shading ends at the opening hour @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    // It opens at 6:00 AM, so the 9:00 AM call is three hours (144 px) down.
+    await expect
+      .poll(async () =>
+        Math.round(await topOf(grid, '[data-event-id="onboarding"]')),
+      )
+      .toBe(144)
+    const box = await grid.boundingBox()
+    const [first] = await bands(grid)
+    const openingLine = (box?.y ?? 0) + 1 + 2 * 48
+    expect(Math.abs((first?.bottom ?? 0) - openingLine)).toBeLessThanOrEqual(1)
+
+    // Across the clock change: Weekly planning is at 8:30 AM.
+    await preview.getByRole('button', { name: 'Go to Monday morning' }).click()
+    await expect
+      .poll(async () =>
+        Math.round(await topOf(grid, '[data-event-id="planning"]')),
+      )
+      .toBe(120)
+    await expect(
+      preview.getByRole('button', { name: 'Go to Monday morning' }),
+    ).toBeFocused()
+  })
+
+  test('another display zone rewrites the text and moves nothing', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    await preview.getByRole('button', { name: 'Go to Monday morning' }).click()
+    const planning = row(grid, 'planning')
+    await expect(planning).toHaveAccessibleName(
+      'Weekly planning Monday, March 15 at 8:30 AM to Monday, March 15 at 9:30 AM, 1 hour',
+    )
+    const list = preview.getByRole('list', { name: 'Shaded times' })
+    const beforeChange = list.getByRole('listitem').nth(1)
+    const acrossChange = list.getByRole('listitem').nth(2)
+    await expect(beforeChange).toHaveText(
+      'Desk closed, Thursday, March 11 at 6:00 PM to Friday, March 12 at 8:00 AM',
+    )
+    await expect(acrossChange).toHaveText(
+      'Desk closed, Friday, March 12 at 6:00 PM (UTC-6) to Monday, March 15 at 8:00 AM (UTC-5)',
+    )
+    const scroll = () => grid.evaluate((element) => element.scrollTop)
+    const scrolled = await scroll()
+    const shading = await bands(grid)
+
+    // The keyboard path of the select; focus returns to it.
+    const zone = preview.getByRole('combobox')
+    await zone.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(zone).toHaveAccessibleName('Display time zone: London')
+    await expect(zone).toBeFocused()
+
+    await expect(grid).toHaveAccessibleDescription(/\(Europe\/London\)/)
+    await expect(planning).toHaveAccessibleName(
+      'Weekly planning Monday, March 15 at 1:30 PM to Monday, March 15 at 2:30 PM, 1 hour',
+    )
+    // Friday's opening was 2:00 PM in London and Monday's is 1:00 PM.
+    await expect(beforeChange).toHaveText(
+      'Desk closed, Friday, March 12 at 12:00 AM to Friday, March 12 at 2:00 PM',
+    )
+    await expect(acrossChange).toHaveText(
+      'Desk closed, Saturday, March 13 at 12:00 AM to Monday, March 15 at 1:00 PM',
+    )
+    expect(await scroll()).toBe(scrolled)
+    expect(await bands(grid)).toEqual(shading)
+
+    // The same instant is still the one the button scrolls to.
+    await grid.evaluate((element) => {
+      element.scrollTop = 0
+    })
+    await preview.getByRole('button', { name: 'Go to Monday morning' }).click()
+    await expect.poll(scroll).toBe(scrolled)
+  })
+
+  test('scrolls only the scheduler, in both views, and not during a drag', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 420 })
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    // Pressed from script, so Playwright does not scroll to the button.
+    const go = (name: string) =>
+      preview.getByRole('button', { name }).evaluate((button) => {
+        ;(button as HTMLElement).click()
+      })
+    await page.evaluate(() => {
+      window.scrollTo(0, 0)
+    })
+    const pageScroll = () =>
+      page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }))
+    const atRest = await pageScroll()
+    const scroll = () => grid.evaluate((element) => element.scrollTop)
+
+    await go('Go to Monday morning')
+    await expect
+      .poll(async () =>
+        Math.round(await topOf(grid, '[data-event-id="planning"]')),
+      )
+      .toBe(120)
+    expect(await pageScroll()).toEqual(atRest)
+
+    await go('Go to Friday morning')
+    await grid.scrollIntoViewIfNeeded()
+    const friday = await scroll()
+    const call = await row(grid, 'renewal').boundingBox()
+    if (!call) throw new Error('Row is not rendered')
+    const from = { x: call.x + call.width / 2, y: call.y + 20 }
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x, from.y + 12, { steps: 4 })
+    await expect(row(grid, 'renewal')).toHaveAttribute(
+      'data-state',
+      'previewing',
+    )
+    await go('Go to Monday morning')
+    expect(Math.abs((await scroll()) - friday)).toBeLessThan(48)
+    await page.keyboard.press('Escape')
+    await page.mouse.up()
+
+    await go('Agenda')
+    const agenda = preview.getByRole('region', { name: 'Support desk calls' })
+    await expect(agenda).toBeVisible()
+    await page.evaluate(() => {
+      window.scrollTo(0, 0)
+    })
+    await go('Go to Friday morning')
+    await expect
+      .poll(async () =>
+        Math.round(
+          await topOf(
+            agenda,
+            '[data-day="2027-03-12"] [data-part="day-heading"]',
+          ),
+        ),
+      )
+      .toBe(0)
+    expect(await pageScroll()).toEqual({ x: 0, y: 0 })
+  })
+
+  test('shaded times allow moves the app allows, and read as text in both views', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openBusinessHours(page, playgroundUrl)
+    const list = preview.getByRole('list', { name: 'Shaded times' })
+    await expect(list.getByRole('listitem')).toHaveCount(6)
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
+
+    // The scheduler asks for a shaded time like any other; the app refuses.
+    await row(grid, 'onboarding').focus()
+    await page.keyboard.press('Enter')
+    await timeField(page).focus()
+    await replaceText(page, '7:00 PM')
+    await page.keyboard.press('Enter')
+    await expect(
+      editor(page).locator('[data-scheduler-part="reschedule-error"]'),
+    ).toHaveText('The desk is closed at that time.')
+    await cancelButton(page).click()
+    await expect(row(grid, 'onboarding')).toBeFocused()
+
+    await preview.getByRole('button', { name: 'Agenda' }).click()
+    await expect(
+      preview.getByRole('region', { name: 'Support desk calls' }),
+    ).toBeVisible()
+    await expect(list).toBeInViewport()
+    const box = await list.boundingBox()
+    expect(box?.height).toBeGreaterThan(60)
+    await expectNoAxeViolations(page, { include: '[data-ghost-scheduler]' })
   })
 })

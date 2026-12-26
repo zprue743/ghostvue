@@ -753,6 +753,14 @@ GhostScheduler eventAttrs threw for event "{id}" ({error}). The event renders wi
 
 Related: [./components/scheduler.md](./components/scheduler.md)
 
+## GHOST111
+
+**Warning:** GhostScheduler shaded interval ends too early
+
+GhostScheduler left out the shaded interval "{label}" ({start} to {end}), because its end is not after its start. Supply an end instant after the start.
+
+Related: [./components/scheduler.md](./components/scheduler.md)
+
 <!-- Reserved range GHOST112–GHOST121: GhostLineChart -->
 
 ## GHOST112

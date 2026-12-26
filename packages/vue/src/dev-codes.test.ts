@@ -221,6 +221,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST108'
       | 'GHOST109'
       | 'GHOST110'
+      | 'GHOST111'
       // Reserved range GHOST112–GHOST121: GhostLineChart
       | 'GHOST112'
       | 'GHOST113'

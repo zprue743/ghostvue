@@ -461,6 +461,9 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   },
   selectedInterval: (interval, format) =>
     `Selected time: ${format.interval(interval)}.`,
+  shadedIntervals: 'Shaded times',
+  shadedInterval: (interval, format) =>
+    `${interval.label}, ${format.interval(interval)}`,
   emptyDay: 'No appointments',
   rescheduleButton: 'Reschedule',
   rescheduleButtonContext: (event) => event.title,

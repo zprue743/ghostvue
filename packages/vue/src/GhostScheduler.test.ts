@@ -32,6 +32,7 @@ import type {
   SchedulerOutcome,
   SchedulerRequest,
   SchedulerSelectionMode,
+  SchedulerShadedInterval,
   SchedulerSnapMinutes,
   SchedulerView,
 } from './ghost-scheduler'
@@ -4761,5 +4762,279 @@ describe('GhostScheduler direct dragging', () => {
       expect(must(durationInput()).disabled).toBe(true)
       expect(endsAt()).toBe('Ends 9:45 AM. 45 minutes.')
     })
+  })
+})
+
+describe('GhostScheduler defaultSelectedEvents', () => {
+  const selectedIds = () =>
+    qa('[role="row"][aria-selected="true"]').map(
+      (element) => element.dataset['eventId'],
+    )
+  function mountUncontrolled(
+    defaultSelectedEvents: readonly string[],
+    selectionMode: SchedulerSelectionMode = 'single',
+  ) {
+    const updates: string[][] = []
+    const harness = mountScheduler({
+      selectionMode,
+      attrs: {
+        selectedEvents: undefined,
+        defaultSelectedEvents,
+        'onUpdate:selectedEvents': (next: string[]) => updates.push(next),
+      },
+    })
+    return { harness, updates }
+  }
+
+  it('keeps the selection itself and still reports it', async () => {
+    const { harness, updates } = mountUncontrolled(['workshop'])
+    expect(selectedIds()).toEqual(['workshop'])
+    key(must(row('standup')), ' ')
+    await settle()
+    expect(selectedIds()).toEqual(['standup'])
+    harness.view.value = 'agenda'
+    await settle()
+    q('[data-part="select-button"]', item('lunch') ?? undefined)?.click()
+    await settle()
+    expect(item('lunch')?.hasAttribute('data-selected')).toBe(true)
+    expect(updates).toEqual([['standup'], ['lunch']])
+  })
+
+  it('turns selection on with an empty array', async () => {
+    const { updates } = mountUncontrolled([], 'multiple')
+    expect(q('[role="grid"]')?.getAttribute('aria-multiselectable')).toBe(
+      'true',
+    )
+    expect(qa('[data-part="select-button"]')).toHaveLength(5)
+    expect(row('workshop')?.getAttribute('aria-selected')).toBe('false')
+    key(must(row('workshop')), ' ')
+    await settle()
+    key(must(row('review')), ' ')
+    await settle()
+    expect(selectedIds()).toEqual(['workshop', 'review'])
+    expect(updates).toEqual([['workshop'], ['workshop', 'review']])
+  })
+
+  it('has no effect while selectedEvents is bound', async () => {
+    const harness = mountScheduler({
+      selectedEvents: ['workshop'],
+      attrs: { defaultSelectedEvents: ['standup'] },
+    })
+    expect(selectedIds()).toEqual(['workshop'])
+    harness.selected.value = ['review']
+    await settle()
+    expect(selectedIds()).toEqual(['review'])
+  })
+
+  it('has no selection state without either prop', () => {
+    mountScheduler()
+    expect(qa('[data-part="select-button"], [aria-selected]')).toEqual([])
+  })
+})
+
+describe('GhostScheduler shaded intervals', () => {
+  const shaded = (
+    label: string,
+    start: ZonedDateTime,
+    end: ZonedDateTime,
+  ): SchedulerShadedInterval => ({ label, start, end })
+  const bands = () =>
+    qa('[data-part="axis"] > [data-part="shaded-interval"]').map((band) => ({
+      text: band.textContent.trim(),
+      offset: band.style.getPropertyValue('--ghost-scheduler-offset'),
+      length: band.style.getPropertyValue('--ghost-scheduler-length'),
+    }))
+  const list = () => q('[data-part="shaded-list"]')
+  const listTexts = () =>
+    qa('[data-part="shaded-list"] > li').map((entry) =>
+      entry.textContent.trim(),
+    )
+  const lunch = shaded('Lunch break', june8('12:00'), june8('13:00'))
+  const evening = shaded(
+    'Closed',
+    june8('18:00'),
+    chicago('2027-06-09T08:00', '-05:00'),
+  )
+
+  it('draws clipped bands and lists every shown interval in time order', () => {
+    const intervals = [
+      evening,
+      shaded(
+        'Closed',
+        chicago('2027-06-09T18:00', '-05:00'),
+        chicago('2027-06-10T08:00', '-05:00'),
+      ),
+      lunch,
+      shaded('Closed', chicago('2027-06-07T18:00', '-05:00'), june8('08:00')),
+    ]
+    mountScheduler({ attrs: { shadedIntervals: intervals } })
+    expect(bands()).toEqual([
+      { text: 'Closed', offset: '0', length: '480' },
+      { text: 'Lunch break', offset: '720', length: '60' },
+      { text: 'Closed', offset: '1080', length: '360' },
+    ])
+    expect(list()?.getAttribute('role')).toBe('list')
+    expect(list()?.getAttribute('aria-label')).toBe('Shaded times')
+    expect(listTexts()).toEqual([
+      'Closed, 6:00 PM to Tuesday, June 8 at 8:00 AM',
+      'Lunch break, 12:00 PM to 1:00 PM',
+      'Closed, 6:00 PM to Wednesday, June 9 at 8:00 AM',
+    ])
+    // The application's list is read, never sorted in place.
+    expect(intervals[0]).toBe(evening)
+  })
+
+  it('comes after the zone text, hidden in the timeline and visible in the agenda', async () => {
+    const harness = mountScheduler({ attrs: { shadedIntervals: [lunch] } })
+    expect(list()?.previousElementSibling?.getAttribute('data-part')).toBe(
+      'time-zone',
+    )
+    expect(list()?.style.position).toBe('absolute')
+    const describedBy = q('[role="grid"]')?.getAttribute('aria-describedby')
+    expect(describedBy).toBe(q('[data-part="time-zone"]')?.id)
+    harness.view.value = 'agenda'
+    await settle()
+    expect(list()?.getAttribute('style') ?? '').toBe('')
+    expect(listTexts()).toEqual(['Lunch break, 12:00 PM to 1:00 PM'])
+    expect(bands()).toEqual([])
+  })
+
+  it('keeps the bands and rewrites the list when the display zone changes', async () => {
+    const harness = mountScheduler({
+      range: FALL,
+      events: [],
+      attrs: {
+        shadedIntervals: [
+          shaded(
+            'Closed',
+            chicago('2027-11-07T00:00', '-05:00'),
+            chicago('2027-11-07T01:30', '-06:00'),
+          ),
+        ],
+      },
+    })
+    const before = bands()
+    expect(before).toEqual([{ text: 'Closed', offset: '0', length: '150' }])
+    expect(listTexts()).toEqual([
+      'Closed, 12:00 AM (UTC-5) to 1:30 AM (UTC-6, second)',
+    ])
+    harness.timeZone.value = 'UTC'
+    await settle()
+    expect(bands()).toEqual(before)
+    expect(listTexts()).toEqual([
+      'Closed, Sunday, November 7 at 5:00 AM to Sunday, November 7 at 7:30 AM',
+    ])
+  })
+
+  it('takes its texts from messages', () => {
+    mountScheduler({
+      attrs: { shadedIntervals: [lunch] },
+      messages: {
+        shadedIntervals: 'Times off',
+        shadedInterval: (interval, format) =>
+          `${format.duration(interval)} of ${interval.label}`,
+      },
+    })
+    expect(list()?.getAttribute('aria-label')).toBe('Times off')
+    expect(listTexts()).toEqual(['1 hour of Lunch break'])
+  })
+
+  it('leaves out an interval that does not end after its start, with a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountScheduler({
+      attrs: {
+        shadedIntervals: [
+          shaded('Backwards', june8('13:00'), june8('12:00')),
+          shaded('Empty', june8('13:00'), june8('13:00')),
+          lunch,
+        ],
+      },
+    })
+    expect(listTexts()).toEqual(['Lunch break, 12:00 PM to 1:00 PM'])
+    expect(bands()).toHaveLength(1)
+    const messages = warn.mock.calls
+      .map(([message]) => String(message))
+      .filter((message) => message.includes('GHOST111'))
+    expect(messages).toHaveLength(2)
+    expect(messages[0]).toContain('"Backwards"')
+  })
+
+  it('renders nothing without shown intervals', async () => {
+    const harness = mountScheduler()
+    expect(list()).toBeNull()
+    harness.view.value = 'agenda'
+    await settle()
+    expect(list()).toBeNull()
+  })
+})
+
+describe('GhostScheduler scrollToTime', () => {
+  const HOUR = 48
+  const SURFACE_TOP = 100
+  const DAY_HEADING_TOP = 400
+
+  /* jsdom has no layout: an hour is HOUR pixels and the axis has scrolled. */
+  function mountScrolled(options: HarnessOptions = {}) {
+    const harness = mountScheduler(options)
+    const surface = must(q('[data-part="timeline"], [data-part="agenda"]'))
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const probe = this.style.cssText.includes('--ghost-scheduler-hour-size')
+        const part = this.dataset['part']
+        const top =
+          part === 'axis'
+            ? SURFACE_TOP - surface.scrollTop
+            : part === 'day-heading'
+              ? DAY_HEADING_TOP - surface.scrollTop
+              : SURFACE_TOP
+        return new DOMRect(0, top, 0, probe ? HOUR : 0)
+      },
+    )
+    return { harness, surface }
+  }
+
+  it('puts the instant at the top of the timeline and leaves focus alone', () => {
+    const { harness, surface } = mountScrolled()
+    const api = harness.scheduler()
+    api.focusEvent('workshop')
+    expect(api.scrollToTime(june8('08:00'))).toBe(true)
+    expect(surface.scrollTop).toBe(8 * HOUR)
+    // From an already scrolled position, and with an instant in another zone.
+    expect(api.scrollToTime(zoned('2027-06-08T15:30+00:00[UTC]'))).toBe(true)
+    expect(surface.scrollTop).toBe(10.5 * HOUR)
+    expect(document.activeElement).toBe(row('workshop'))
+    expect(row('workshop')?.tabIndex).toBe(0)
+    expect(surface.querySelector(':scope > div:not([data-part])')).toBeNull()
+  })
+
+  it('counts elapsed time across a clock change', () => {
+    const { harness, surface } = mountScrolled({ range: SPRING, events: [] })
+    expect(
+      harness.scheduler().scrollToTime(chicago('2027-03-14T08:00', '-05:00')),
+    ).toBe(true)
+    expect(surface.scrollTop).toBe(7 * HOUR)
+  })
+
+  it('goes to the local day in the agenda', () => {
+    const { harness, surface } = mountScrolled({ view: 'agenda' })
+    expect(harness.scheduler().scrollToTime(june8('08:00'))).toBe(true)
+    expect(surface.scrollTop).toBe(DAY_HEADING_TOP - SURFACE_TOP)
+  })
+
+  it('answers false for an instant outside the range', () => {
+    const { harness, surface } = mountScrolled()
+    const api = harness.scheduler()
+    expect(api.scrollToTime(chicago('2027-06-07T23:59', '-05:00'))).toBe(false)
+    expect(api.scrollToTime(DAY.end)).toBe(false)
+    expect(api.scrollToTime(DAY.start)).toBe(true)
+    expect(surface.scrollTop).toBe(0)
+  })
+
+  it('answers false when the range is invalid', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { harness } = mountScrolled({
+      range: { start: DAY.end, end: DAY.start },
+    })
+    expect(harness.scheduler().scrollToTime(june8('08:00'))).toBe(false)
   })
 })

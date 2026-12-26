@@ -676,6 +676,13 @@ export const ghostCodes = {
       'GhostScheduler eventAttrs threw for event "{id}" ({error}). The event renders without those attributes. Later errors are not logged.',
     relatedDocs: './components/scheduler.md',
   },
+  GHOST111: {
+    level: 'warn',
+    title: 'GhostScheduler shaded interval ends too early',
+    message:
+      'GhostScheduler left out the shaded interval "{label}" ({start} to {end}), because its end is not after its start. Supply an end instant after the start.',
+    relatedDocs: './components/scheduler.md',
+  },
   // Reserved range GHOST112–GHOST121: GhostLineChart
   GHOST112: {
     level: 'warn',

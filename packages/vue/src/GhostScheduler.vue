@@ -112,8 +112,10 @@ const props = withDefaults(
     requestReschedule: undefined,
     resizable: false,
     selectedEvents: undefined,
+    defaultSelectedEvents: undefined,
     selectionMode: 'single',
     selectedInterval: undefined,
+    shadedIntervals: () => [],
     snapMinutes: 15,
     now: undefined,
     locale: undefined,
@@ -174,6 +176,7 @@ const scheduler = useSchedulerController<TEvent>({
   requestReschedule: () => props.requestReschedule,
   resizable: () => props.resizable,
   selectedEvents: () => props.selectedEvents,
+  defaultSelectedEvents: () => props.defaultSelectedEvents,
   selectionMode: () => props.selectionMode,
   snapMinutes: () => props.snapMinutes,
   locale: () => resolvedLocale.value,
@@ -257,6 +260,20 @@ const selectedIntervalText = computed(() =>
   props.selectedInterval
     ? text.value.selectedInterval(props.selectedInterval, format.value)
     : undefined,
+)
+
+/* The shaded intervals that meet `range`, clipped, in time order. */
+const shadedBands = computed(() =>
+  props.shadedIntervals
+    .flatMap((interval) => {
+      const band = clipToRange(layout.value, interval)
+      return band ? [{ interval, ...band }] : []
+    })
+    .sort(
+      (a, b) =>
+        a.interval.start.compare(b.interval.start) ||
+        a.interval.end.compare(b.interval.end),
+    ),
 )
 
 const nowOffset = computed(() => {
@@ -681,6 +698,21 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    () =>
+      props.shadedIntervals.filter(
+        ({ start, end }) => !(instantMs(end) > instantMs(start)),
+      ),
+    (unusable) => {
+      for (const { label, start, end } of unusable) {
+        const at = { start: start.toString(), end: end.toString() }
+        warnOnce(`shaded:${label}:${at.start}:${at.end}`, () => {
+          logGhostCode('GHOST111', { label, ...at })
+        })
+      }
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.timeZone,
     (timeZone) => {
       if (!isValidTimeZone(timeZone)) {
@@ -721,6 +753,7 @@ const currentView = computed<SchedulerView>(() => props.view)
 defineExpose<SchedulerExposed>({
   focusEvent: scheduler.focusEvent,
   openReschedule: scheduler.openReschedule,
+  scrollToTime: scheduler.scrollToTime,
   announce: scheduler.announce,
 })
 </script>
@@ -745,6 +778,20 @@ defineExpose<SchedulerExposed>({
         >{{ ' ' }}<span>{{ currentTimeText }}</span></template
       >
     </div>
+    <!-- Only the agenda shows the list, because the timeline's bands carry the
+         same labels. It stays out of the surface's description, which would
+         read every shaded time on each entry. -->
+    <ul
+      v-if="shadedBands.length > 0"
+      role="list"
+      :aria-label="text.shadedIntervals"
+      data-part="shaded-list"
+      :style="currentView === 'timeline' ? visuallyHiddenStyle : undefined"
+    >
+      <li v-for="(band, index) in shadedBands" :key="index">
+        {{ text.shadedInterval(band.interval, format) }}
+      </li>
+    </ul>
     <div
       v-if="currentView === 'timeline'"
       ref="surface"
@@ -754,7 +801,7 @@ defineExpose<SchedulerExposed>({
       :tabindex="isEmpty ? 0 : undefined"
       :aria-rowcount="isEmpty ? 2 : layout.entries.length + 1"
       :aria-multiselectable="
-        props.selectedEvents !== undefined && props.selectionMode === 'multiple'
+        scheduler.selectable.value && props.selectionMode === 'multiple'
           ? 'true'
           : undefined
       "
@@ -773,6 +820,14 @@ defineExpose<SchedulerExposed>({
         <span role="columnheader">{{ text.columnOverlaps }}</span>
       </div>
       <div aria-hidden="true" data-part="axis">
+        <!-- First, so hour labels, markers and events are drawn over it. -->
+        <span
+          v-for="(band, index) in shadedBands"
+          :key="index"
+          data-part="shaded-interval"
+          :style="position(band.offset, band.length)"
+          >{{ band.interval.label }}</span
+        >
         <span
           v-for="hour in hours"
           :key="hour.key"
@@ -883,7 +938,7 @@ defineExpose<SchedulerExposed>({
                   }}</GhostVisuallyHidden>
                 </button>
                 <button
-                  v-if="props.selectedEvents !== undefined"
+                  v-if="scheduler.selectable.value"
                   type="button"
                   tabindex="-1"
                   class="ghost-button"
@@ -1011,7 +1066,7 @@ defineExpose<SchedulerExposed>({
                 }}</GhostVisuallyHidden>
               </button>
               <button
-                v-if="props.selectedEvents !== undefined"
+                v-if="scheduler.selectable.value"
                 type="button"
                 class="ghost-button"
                 data-part="select-button"

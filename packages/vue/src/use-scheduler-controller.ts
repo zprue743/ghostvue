@@ -68,6 +68,7 @@ import {
   type PointerDragSession,
   type PointerDragZone,
 } from './pointer-drag-session'
+import { useControllableState } from './use-controllable-state'
 import { followScreenShift, type ScreenShift } from './screen-shift'
 
 /*
@@ -283,6 +284,7 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
     | undefined
   resizable: () => boolean | ((event: TEvent) => boolean) | undefined
   selectedEvents: () => readonly SchedulerEventId[] | undefined
+  defaultSelectedEvents: () => readonly SchedulerEventId[] | undefined
   selectionMode: () => SchedulerSelectionMode
   snapMinutes: () => number
   locale: () => string
@@ -445,10 +447,28 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
       : resizable === true
   }
 
-  const selectedSet = computed(() => {
-    const selected = options.selectedEvents()
-    return selected === undefined ? null : new Set(selected)
-  })
+  /*
+   * Events have a selection state with `selectedEvents` or
+   * `defaultSelectedEvents`. Without a default the scheduler keeps none, so
+   * unbinding `selectedEvents` turns it off.
+   */
+  const defaultSelected = options.defaultSelectedEvents()
+  const keptSelection =
+    defaultSelected &&
+    useControllableState<readonly SchedulerEventId[]>({
+      prop: options.selectedEvents,
+      defaultValue: defaultSelected,
+      onChange: (next) => {
+        options.onUpdateSelected([...next])
+      },
+    })
+  const selectedIds = computed(() =>
+    keptSelection ? keptSelection.value : options.selectedEvents(),
+  )
+  const selectedSet = computed(() =>
+    selectedIds.value === undefined ? null : new Set(selectedIds.value),
+  )
+  const selectable = computed(() => selectedSet.value !== null)
 
   function isSelected(id: SchedulerEventId): boolean | undefined {
     const set = selectedSet.value
@@ -457,11 +477,11 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
 
   /** `Space` on a row and the Select toggles share this rule. */
   function toggleSelection(id: SchedulerEventId): void {
-    const selected = options.selectedEvents()
+    const selected = selectedIds.value
     if (selected === undefined) return
-    options.onUpdateSelected(
-      nextSelection(selected, id, options.selectionMode()),
-    )
+    const next = nextSelection(selected, id, options.selectionMode())
+    if (keptSelection) keptSelection.value = next
+    else options.onUpdateSelected(next)
   }
 
   const editor = shallowRef<SchedulerEditorState | null>(null)
@@ -732,7 +752,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         openReschedule(entry.id)
         break
       case ' ':
-        if (ctrl || selectedSet.value === null) return
+        if (ctrl || !selectable.value) return
         toggleSelection(entry.id)
         break
       default:
@@ -2435,6 +2455,40 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     return true
   }
 
+  /*
+   * Moves only the current view's own scroll surface. `scrollIntoView` would
+   * also scroll the page to a scheduler below the fold.
+   */
+  function scrollToTime(instant: ZonedDateTime): boolean {
+    const { validRange, startMs, endMs } = layout.value
+    const ms = instantMs(instant)
+    if (!validRange || !(ms >= startMs && ms < endMs) || dragActive()) {
+      return false
+    }
+    const surface = options.surface.value
+    if (!surface) return true
+    let anchor: HTMLElement | null
+    let offset = 0
+    if (options.view() === 'timeline') {
+      anchor = childPart(surface, 'axis')
+      offset = ((ms - startMs) / HOUR_MS) * measureHourSize(surface)
+    } else {
+      const day = toCalendarDate(inZone(instant, timeZone.value)).toString()
+      anchor = childPart(dayElement(day), 'day-heading')
+    }
+    if (anchor) {
+      // Whole pixels: WebKit drops a fraction, which would stop 1px short.
+      surface.scrollTop = Math.round(
+        surface.scrollTop +
+          anchor.getBoundingClientRect().top +
+          offset -
+          surface.getBoundingClientRect().top -
+          surface.clientTop,
+      )
+    }
+    return true
+  }
+
   onBeforeUnmount(() => {
     // Outstanding outcomes are ignored after unmount, and a drag releases
     // its listeners, capture and auto-scroll without a request.
@@ -2449,6 +2503,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     layout,
     bound,
     isEditable,
+    selectable,
     isSelected,
     toggleSelection,
     editor,
@@ -2488,6 +2543,7 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     dismissEditor,
     editorReturnElement,
     focusEvent,
+    scrollToTime,
     announce,
     timeText,
     statusText,
