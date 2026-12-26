@@ -20,7 +20,10 @@
     .ghost-toast-viewport[data-themed]
   ) {
     box-sizing: border-box;
-    container: ghost-toast-viewport / inline-size;
+    /* A size container ignores its toasts' width, so an app that sets an
+       automatic width needs this one. */
+    contain-intrinsic-inline-size: 24rem;
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--ghost-space-gap-sm);
@@ -117,7 +120,7 @@
 
   /* Text at twice its size leaves no room beside the buttons on a phone, so the
      close button stays beside the title and the action goes below the text. */
-  @container ghost-toast-viewport (inline-size < 14rem) {
+  @container (inline-size < 14rem) {
     :where(
       .ghost-theme .ghost-toast-viewport > .ghost-toast,
       .ghost-themed-scope .ghost-toast-viewport > .ghost-toast,

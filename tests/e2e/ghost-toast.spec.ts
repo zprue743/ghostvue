@@ -331,6 +331,26 @@ test.describe('themed GhostToast @component:GhostToast', () => {
     await expect(toasts(page).first()).toContainText('Attempt 2 failed.')
   })
 
+  /* The stack is a size container, so its toasts add nothing to its width. */
+  test('keeps its toasts visible when an app gives the stack an automatic width', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openExample(page, playgroundUrl, 'toast/themed')
+    await page.getByRole('button', { name: 'Save draft' }).click()
+    const toast = toasts(page).first()
+    await expect(toast).toBeVisible()
+    const width = () => toast.evaluate((el) => el.clientWidth)
+    const normal = await width()
+
+    for (const value of ['auto', 'fit-content']) {
+      await page.addStyleTag({
+        content: `.ghost-toast-viewport { inline-size: ${value} !important; }`,
+      })
+      expect(await width(), value).toBe(normal)
+    }
+  })
+
   test('plays the enter animation once and not again on an in-place update (T7)', async ({
     page,
     playgroundUrl,
