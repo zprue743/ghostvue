@@ -14,9 +14,8 @@
     {
       "name": "label",
       "type": "string",
-      "default": "Show more breadcrumb segments",
       "required": false,
-      "description": "Accessible name for the ellipsis disclosure trigger.",
+      "description": "Accessible name for the ellipsis disclosure trigger. Wins over the root's `messages.ellipsis`. Falls back to 'Show more breadcrumb segments'.",
       "deprecated": false
     }
   ],

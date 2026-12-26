@@ -10,10 +10,17 @@
     "family": "card",
     "root": "GhostCard"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostCardElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostCardElement",
+      "type": "GhostCardElement | TTarget",
       "default": "article",
       "required": false,
       "description": "Root element. Use `a` only when the whole card navigates without nested controls.",

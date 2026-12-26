@@ -24,7 +24,8 @@ export async function doubleTextSize(page: Page): Promise<void> {
 
 /**
  * Lists what does not fit in a chart: labels that overlap, axis labels and
- * titles that leave the plot, and a readout outside its band. A reference label
+ * titles that leave the plot, and a readout that covers something: it has its
+ * band and the empty space between the plot and the part before it. A reference label
  * can be wider than a narrow plot, so only its overlaps count. Boxes may touch by a quarter
  * of the label size, which is line-box padding and not glyphs.
  */
@@ -38,6 +39,7 @@ async function textProblems(root: Locator): Promise<string[]> {
     const labels = [
       ...part('tick'),
       ...part('axis-title'),
+      ...part('value-label'),
       ...part('reference-label'),
       ...part('reference-band-label'),
       ...part('reference-point-label'),
@@ -76,14 +78,14 @@ async function textProblems(root: Locator): Promise<string[]> {
     const [readout] = part('readout')
     const [band] = part('readout-band')
     if (!readout || !band) problems.push('No readout')
-    else if (
-      outside(
-        readout.getBoundingClientRect(),
-        band.getBoundingClientRect(),
-        0.5,
-      )
-    ) {
-      problems.push(`Readout "${readout.textContent.trim()}" leaves its band`)
+    else {
+      const { left, right, top, bottom } = band.getBoundingClientRect()
+      const above =
+        plot.previousElementSibling?.getBoundingClientRect().bottom ?? top
+      const free = Math.min(top, above)
+      const room = new DOMRect(left, free, right - left, bottom - free)
+      if (outside(readout.getBoundingClientRect(), room, 0.5))
+        problems.push(`Readout "${readout.textContent.trim()}" leaves its band`)
     }
     return problems
   })
@@ -110,4 +112,62 @@ export async function expectChartTextFits(
     await expect.poll(() => textProblems(root)).toEqual([])
     await page.keyboard.press(next)
   }
+}
+
+/**
+ * Compares a chart that has no recipe of its own inside the `empty` part of a
+ * themed chart with the same chart outside it. The recipe must not reach it.
+ */
+export async function nestedChartStyleChanges(
+  root: Locator,
+): Promise<string[]> {
+  return root.evaluate((element) => {
+    const properties = [
+      'color',
+      'fill',
+      'stroke',
+      'opacity',
+      'display',
+      'position',
+      'border-top',
+      'border-top-left-radius',
+      'background-color',
+      'outline',
+      'box-shadow',
+      'cursor',
+      'padding-top',
+      'font-size',
+      'font-weight',
+      'text-decoration-line',
+      'white-space',
+    ]
+    const copy = element.cloneNode(true)
+    if (!(copy instanceof HTMLElement)) return ['No chart']
+    for (const name of copy.getAttributeNames())
+      if (name.startsWith('data-ghost-')) copy.removeAttribute(name)
+    const read = (parent: Element) => {
+      // Inherited values are the same in both places.
+      const host = document.createElement('div')
+      host.style.cssText =
+        'all: initial; display: block; color: rgb(1, 2, 3); font-size: 16px'
+      host.append(copy)
+      parent.append(host)
+      const styles = [...copy.querySelectorAll('[data-part]')].map((part) => {
+        const style = getComputedStyle(part)
+        return `${part.getAttribute('data-part') ?? ''}: ${properties
+          .map((property) => `${property} ${style.getPropertyValue(property)}`)
+          .join('; ')}`
+      })
+      host.remove()
+      return styles
+    }
+    const empty = document.createElement('div')
+    empty.dataset['part'] = 'empty'
+    element.append(empty)
+    const nested = read(empty)
+    empty.remove()
+    const outside = read(document.body)
+    if (outside.length === 0) return ['No parts']
+    return nested.filter((style, index) => style !== outside[index])
+  })
 }

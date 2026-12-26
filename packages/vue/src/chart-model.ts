@@ -5,6 +5,7 @@ import type {
   LineChartObservation,
   LineChartPoint,
   LineChartPointKey,
+  LineChartPointRef,
   LineChartSeries,
   LineChartSeriesKey,
 } from './ghost-line-chart'
@@ -94,6 +95,11 @@ export interface ChartIndex<
   /** Dense series × point table; `undefined` is a missing observation. */
   readonly values: readonly (readonly (number | undefined)[])[]
   readonly issues: readonly ChartInputIssue[]
+  /**
+   * Place of each series in the full list. Only set while some are hidden:
+   * the app counts in the list it passed, and layout in the shown ones.
+   */
+  readonly positions?: readonly number[]
 }
 
 /**
@@ -190,7 +196,7 @@ export function observationAt<
     series,
     point,
     value: index.values[seriesIndex]?.[pointIndex],
-    seriesIndex,
+    seriesIndex: index.positions?.[seriesIndex] ?? seriesIndex,
     pointIndex,
   }
 }
@@ -209,6 +215,13 @@ export function asMeasured<
 /** One string per slot. Joined as JSON, so no two key pairs collide. */
 export function slotKey(seriesKey: string, pointKey: string): string {
   return JSON.stringify([seriesKey, pointKey])
+}
+
+/** {@link slotKey} of a reference, or `undefined` without one. */
+export function refKey(ref: LineChartPointRef): string
+export function refKey(ref: LineChartPointRef | undefined): string | undefined
+export function refKey(ref: LineChartPointRef | undefined): string | undefined {
+  return ref && slotKey(ref.seriesKey, ref.pointKey)
 }
 
 // ---- Value scale -----------------------------------------------------------------------
@@ -276,21 +289,44 @@ export interface ChartExtent {
 }
 
 /**
+ * The multiples of `step` from `low` to `high`. The count is bounded and every
+ * tick must be above the previous one: near the limits of floating point (a
+ * domain such as [1, 1 + EPSILON], or an index beyond the safe integers) a step
+ * can stop moving the value, and an unbounded loop would hang render or SSR.
+ */
+export function ticksBetween(low: number, high: number, step: number) {
+  const ticks: number[] = []
+  const decimals = decimalsOf(step)
+  const first = Math.ceil(low / step - 1e-9)
+  for (let i = 0; i < MAX_TICKS; i++) {
+    const tick = roundTo((first + i) * step, decimals)
+    if (tick > high + step * 1e-9 || tick <= (ticks[i - 1] ?? -Infinity)) break
+    ticks.push(tick)
+  }
+  return ticks
+}
+
+/** Intervals between ticks that fit into `length` pixels. */
+export const intervalsIn = (length: number, tickPixels: number) =>
+  Math.max(1, Math.floor(Math.max(0, length) / tickPixels))
+
+/**
  * Value domain and ticks. Automatic: from `min(0, smallest)` to the first tick
  * at or above the largest value, so zero is always on the scale; no values, or
  * only zeros, give `[0, 1]`. Ticks use steps of 1, 2 or 5 times a power of
  * ten, about one per `tickPixels` of `length`, and are never fractional when
- * every value and the domain are integers.
+ * every value and the domain are integers. `include` replaces the zero; one of
+ * the values makes the scale fit them.
  */
 export function computeScale(
   extent: ChartExtent,
   fixedDomain: readonly [number, number] | undefined,
   length: number,
   tickPixels: number,
+  include = 0,
 ): ChartScale {
   const { min, max } = extent
   let { integers } = extent
-  const intervals = Math.max(1, Math.floor(Math.max(0, length) / tickPixels))
   const fixed = isValidDomain(fixedDomain)
 
   let low: number
@@ -301,12 +337,15 @@ export function computeScale(
     if (!Number.isInteger(low) || !Number.isInteger(high)) integers = false
   } else {
     // With no values the extent is infinite the other way, which leaves 0.
-    low = Math.min(0, min)
-    high = Math.max(0, max)
+    low = Math.min(include, min)
+    high = Math.max(include, max)
     if (high === low) high = low + 1
   }
 
-  const step = niceStep((high - low) / intervals, integers)
+  const step = niceStep(
+    (high - low) / intervalsIn(length, tickPixels),
+    integers,
+  )
   const decimals = decimalsOf(step)
   if (!fixed) {
     low = roundTo(Math.floor(low / step + 1e-9) * step, decimals)
@@ -315,22 +354,7 @@ export function computeScale(
     // Rounding can still collapse a domain at the floating-point limit.
     if (high <= low) high = low + Math.max(step, Math.abs(low) * 1e-9, 1e-300)
   }
-  /*
-   * The tick count is bounded and every tick must be above the previous one.
-   * Near the limits of floating point (a domain such as [1, 1 + EPSILON], or
-   * an index beyond the safe integers) a step can stop moving the value, and
-   * an unbounded loop would hang render or SSR.
-   */
-  const ticks: number[] = []
-  const first = Math.ceil(low / step - 1e-9)
-  for (let i = 0; i < MAX_TICKS; i++) {
-    const tick = roundTo((first + i) * step, decimals)
-    if (tick > high + step * 1e-9) break
-    const previous = ticks[ticks.length - 1]
-    if (previous !== undefined && tick <= previous) break
-    ticks.push(tick)
-  }
-  return { domain: [low, high], ticks, fixed }
+  return { domain: [low, high], ticks: ticksBetween(low, high, step), fixed }
 }
 
 /**
@@ -474,13 +498,15 @@ function pointText(point: LineChartPoint): string {
     : point.label
 }
 
-/** Summary sentence: kind, series names and the range of points. */
-export function summaryText(
+/** "2 series: Platform, Design." */
+export const seriesText = (
   kind: string,
-  series: readonly LineChartSeries[],
-  points: readonly LineChartPoint[],
-): string {
-  const names = series.map((entry) => entry.label).join(', ')
+  series: readonly { readonly label: string }[],
+) =>
+  `${String(series.length)} ${kind}: ${series.map(({ label }) => label).join(', ')}.`
+
+/** The range of points, and how to read them. */
+export function pointsText(points: readonly LineChartPoint[]): string {
   const first = points[0]
   const last = points[points.length - 1]
   const range =
@@ -489,8 +515,15 @@ export function summaryText(
       : first && last
         ? `${String(points.length)} points from ${first.label} to ${last.label}.`
         : '0 points.'
-  return `${kind}, ${String(series.length)} series: ${names}. ${range} Use the arrow keys to inspect values.`
+  return `${range} Use the arrow keys to inspect values.`
 }
+
+/** Summary sentence: kind, series names and the range of points. */
+export const summaryText = (
+  kind: string,
+  series: readonly LineChartSeries[],
+  points: readonly LineChartPoint[],
+) => `${kind}, ${seriesText('series', series)} ${pointsText(points)}`
 
 /**
  * Each value as a share of the measured ones (docs/components/pie-chart-spec.md,
@@ -522,36 +555,54 @@ export function shareText(
   return format(percents / 100)
 }
 
-/** English defaults that read the same in both charts. */
-export const sharedChartMessages: Readonly<
-  Omit<
-    LineChartMessages,
-    | 'summary'
-    | 'referenceLineSummary'
-    | 'referenceBandSummary'
-    | 'referencePointSummary'
-  >
-> = {
+/** "Reference lines: Capacity at 8, Minimum at 2." */
+export const listText = (kind: string, entries: readonly string[]) =>
+  `${kind}${entries.length > 1 ? 's' : ''}: ${entries.join(', ')}.`
+
+/** English defaults about one value, the same in every chart. */
+export const cellMessages = {
   noData: 'No data',
   cellName: (observation, valueText) =>
     `${observation.series.label}, ${pointText(observation.point)}: ${valueText}`,
   activateHint: 'Press Enter to open a value.',
   noDataToOpen: (observation) =>
     `No data for ${observation.series.label}, ${observation.point.label}. There is nothing to open.`,
-  notOpenable: (observation) =>
+  // Reads labels only, so a chart with other records can use it.
+  notOpenable: (observation: {
+    readonly series: { readonly label: string }
+    readonly point: { readonly label: string }
+  }) =>
     `${observation.series.label}, ${observation.point.label} cannot be opened.`,
+  empty: 'No data to chart',
+} satisfies Partial<LineChartMessages>
+
+/** The other English defaults of the charts with a values table. */
+const tableMessages = {
   showTable: 'Show exact values',
   hideTable: 'Hide exact values',
   tableCaption: (label) => `${label}, exact values`,
+  referenceLineSummary: (lines) =>
+    listText(
+      'Reference line',
+      lines.map(({ line, valueText }) => `${line.label} at ${valueText}`),
+    ),
+  referenceBandSummary: (bands) =>
+    listText(
+      'Reference band',
+      bands.map(
+        ({ band, fromText, toText }) =>
+          `${band.label} from ${fromText} to ${toText}`,
+      ),
+    ),
   pointColumn: 'Point',
   tableButtonContext: (observation) =>
     `, ${observation.series.label}, ${observation.point.label}`,
   legendLabel: 'Series',
-  empty: 'No data to chart',
-  hiddenSummary: (hidden) =>
+  // Reads labels only, as `notOpenable`.
+  hiddenSummary: (hidden: readonly { readonly label: string }[]) =>
     `Hidden: ${hidden.map(({ label }) => label).join(', ')}.`,
   allHidden: 'No series shown',
-}
+} satisfies Partial<LineChartMessages>
 
 /**
  * One chart's defaults over the shared ones. Annotate module-level calls as
@@ -560,6 +611,6 @@ export const sharedChartMessages: Readonly<
  */
 export function extendSharedMessages<Own extends object>(
   own: Own,
-): Omit<typeof sharedChartMessages, keyof Own> & Own {
-  return { ...sharedChartMessages, ...own }
+): Omit<typeof cellMessages & typeof tableMessages, keyof Own> & Own {
+  return { ...cellMessages, ...tableMessages, ...own }
 }

@@ -10,10 +10,17 @@
     "family": "command-palette",
     "root": "GhostCommandPalette"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostCommandPaletteItemElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostCommandPaletteItemElement",
+      "type": "GhostCommandPaletteItemElement | TTarget",
       "required": false,
       "description": "Tag name or component rendered for the option.",
       "deprecated": false

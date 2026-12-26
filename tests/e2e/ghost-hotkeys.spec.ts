@@ -179,6 +179,37 @@ test.describe('useGhostHotkeys', () => {
     await expect(log(page)).toHaveText('page:s outer:s outer:mod+b outer:s')
   })
 
+  test('two palettes with the same keys: one opens @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await open(page, playgroundUrl)
+    const palettes = page.getByRole('dialog')
+    // As above: WebKit reports a Mac on every host.
+    const keys = await page.evaluate(() =>
+      navigator.userAgent.includes('Mac OS X') ? 'Meta+k' : 'Control+k',
+    )
+
+    // Files is registered first and wins in its region, Everything elsewhere.
+    for (const name of ['Files', 'Everything']) {
+      const filter = page.getByRole('textbox', { name: `${name} filter` })
+      await filter.focus()
+      await page.keyboard.press(keys)
+      await expect(palettes).toHaveCount(1)
+      await expect(page.getByRole('dialog', { name })).toBeVisible()
+      await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused()
+
+      // An open palette blocks the shortcut of the other one.
+      await page.keyboard.press(keys)
+      await expect(palettes).toHaveCount(1)
+      await expect(page.getByRole('dialog', { name })).toBeVisible()
+
+      await page.keyboard.press('Escape')
+      await expect(palettes).toHaveCount(0)
+      await expect(filter).toBeFocused()
+    }
+  })
+
   test('the example opens its palette and turns single keys off', async ({
     page,
     playgroundUrl,

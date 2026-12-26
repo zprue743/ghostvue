@@ -1,7 +1,11 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostTreeSelectTriggerElement = 'button'"
+>
 import { inject, useTemplateRef } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostTreeSelectContextKey,
   type GhostTreeSelectPartExposed,
@@ -11,17 +15,16 @@ import { useComboboxDialogTrigger } from './use-combobox-dialog-trigger'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the closed field. */
-      as?: GhostTreeSelectTriggerElement
-      /** Disables the trigger only. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
-  { as: 'button', disabled: false },
-)
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'button', disabled = false } = defineProps<
+  {
+    /** Tag name or component rendered for the closed field. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostTreeSelectTriggerElement
+    /** Disables the trigger only. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 defineSlots<{ default?(): unknown }>()
 
 const context = inject(ghostTreeSelectContextKey)
@@ -33,8 +36,8 @@ const host = useTemplateRef('host')
 const { element, triggerAttrs, handleClick, handleKeydown } =
   useComboboxDialogTrigger(context, {
     host,
-    as: () => props.as,
-    disabled: () => props.disabled,
+    as: () => as,
+    disabled: () => disabled,
   })
 
 defineExpose<GhostTreeSelectPartExposed>({

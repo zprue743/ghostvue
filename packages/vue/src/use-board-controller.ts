@@ -103,6 +103,8 @@ export interface BoardControllerOptions<TCard extends BoardCard> {
   messages: () => Partial<BoardMessages> | undefined
   moveTransition: () => string | undefined
   pointerDrag: () => boolean
+  /** The collapsed columns; `undefined` while columns have no toggle. */
+  collapsedIds: Readonly<Ref<ReadonlySet<BoardColumnId> | undefined>>
   root: Readonly<Ref<HTMLElement | null>>
   region: Readonly<Ref<HTMLElement | null>>
 }
@@ -134,6 +136,16 @@ export function useBoardController<TCard extends BoardCard>(
   /** Move to… is offered when `requestMove` is bound and `movable` is not `false`. */
   function isMovable(card: BoardCard): boolean {
     return bound.value && card.movable !== false
+  }
+
+  function isCollapsed(id: BoardColumnId): boolean {
+    return options.collapsedIds.value?.has(id) === true
+  }
+
+  /** Whether the card is supplied but not rendered, because its column is collapsed. */
+  function isHidden(id: BoardCardId): boolean {
+    const entry = index.value.entryById.get(id)
+    return entry !== undefined && isCollapsed(entry.column.id)
   }
 
   const dialog = shallowRef<BoardDialogState | null>(null)
@@ -258,9 +270,31 @@ export function useBoardController<TCard extends BoardCard>(
     return null
   }
 
-  /** "Focuses a card" means its Move to… button, or the card element when it has none. */
+  function columnToggle(id: BoardColumnId): HTMLElement | null {
+    return (
+      columnElement(id)?.querySelector<HTMLElement>(
+        ':scope > [data-part="column-toggle"]',
+      ) ?? null
+    )
+  }
+
+  /**
+   * "Focuses a card" means its Move to… button, or the card element when it has
+   * none. In a collapsed column the toggle stands in for both.
+   */
   function resolveTarget(target: BoardFocusTarget | null): HTMLElement | null {
     if (!target) return null
+    const columnId =
+      target.kind === 'region'
+        ? undefined
+        : target.kind === 'column'
+          ? target.id
+          : index.value.entryById.get(target.id)?.column.id
+    const toggle =
+      columnId !== undefined && isCollapsed(columnId)
+        ? columnToggle(columnId)
+        : null
+    if (toggle) return toggle
     switch (target.kind) {
       case 'card': {
         const card = cardElement(target.id)
@@ -313,7 +347,7 @@ export function useBoardController<TCard extends BoardCard>(
     if (dialog.value || isDisposed()) return false
     const idx = index.value
     const entry = idx.entryById.get(id)
-    if (!entry || !isMovable(entry.card)) return false
+    if (!entry || !isMovable(entry.card) || isHidden(id)) return false
     dialogStatus.value = ''
     returnTarget = { kind: 'card', id }
     const base = {
@@ -862,11 +896,17 @@ export function useBoardController<TCard extends BoardCard>(
     readonly id: BoardCardId
     readonly kind: 'button' | 'card' | 'content'
     readonly element: HTMLElement
+    /** Focus is in another board that this card's content holds. */
+    readonly nested: boolean
   }
 
   let captured: CapturedFocus | null = null
   /** Focus in a column but in no card, such as a control in its heading. */
-  let capturedInColumn: HTMLElement | null = null
+  let capturedInColumn: {
+    readonly element: HTMLElement
+    readonly columnId: BoardColumnId | undefined
+    readonly isToggle: boolean
+  } | null = null
   let rects: Map<BoardCardId, { column: string; rect: DOMRect }> | null = null
 
   /*
@@ -880,12 +920,34 @@ export function useBoardController<TCard extends BoardCard>(
       .join(),
   )
 
+  /** Which columns are collapsed, by position; empty without toggles. */
+  const collapsedPlaces = computed(() =>
+    options.collapsedIds.value
+      ? index.value.columns.map(({ id }) => isCollapsed(id)).join()
+      : '',
+  )
+
   /** A card's place on the board: its column's position and its own. */
   function placeOf(idx: BoardIndex<TCard>, id: BoardCardId): string {
     const entry = idx.entryById.get(id)
     return entry
       ? `${String(idx.columns.indexOf(entry.column))}/${String(entry.index)}`
       : ''
+  }
+
+  /**
+   * The part of this board around an element, which can be inside another
+   * board that a slot of this one renders.
+   */
+  function ownPart(from: HTMLElement, part: string): HTMLElement | null {
+    let match = from.closest<HTMLElement>(part)
+    while (
+      match &&
+      match.closest('[data-ghost-board]') !== options.root.value
+    ) {
+      match = match.parentElement?.closest<HTMLElement>(part) ?? null
+    }
+    return match
   }
 
   /*
@@ -897,8 +959,8 @@ export function useBoardController<TCard extends BoardCard>(
    * is on screen.
    */
   watch(
-    [index, moveButtons],
-    () => {
+    [index, moveButtons, collapsedPlaces],
+    ([, , places], [, , previousPlaces]) => {
       captured = null
       capturedInColumn = null
       rects = null
@@ -906,15 +968,9 @@ export function useBoardController<TCard extends BoardCard>(
       if (!root) return
       const active = activeDocument()?.activeElement
       if (active instanceof HTMLElement && root.contains(active)) {
-        const card = active.closest<HTMLElement>(
-          '[data-part="card"][data-card-id]',
-        )
+        const card = ownPart(active, '[data-part="card"][data-card-id]')
         const id = card?.dataset['cardId']
-        if (
-          card &&
-          id !== undefined &&
-          card.closest('[data-ghost-board]') === root
-        ) {
+        if (card && id !== undefined) {
           captured = {
             id,
             kind:
@@ -924,12 +980,24 @@ export function useBoardController<TCard extends BoardCard>(
                   ? 'button'
                   : 'content',
             element: active,
+            nested: active.closest('[data-ghost-board]') !== root,
           }
-        } else if (!card && active.closest('[data-part="column"]')) {
-          capturedInColumn = active
+        } else {
+          const column = ownPart(active, '[data-part="column"]')
+          if (column) {
+            capturedInColumn = {
+              element: active,
+              columnId: column.dataset['columnId'],
+              isToggle:
+                active.parentElement === column &&
+                active.dataset['part'] === 'column-toggle',
+            }
+          }
         }
       }
-      if (options.moveTransition()) {
+      // A column that collapses or expands shifts its neighbors at once, so
+      // their cards must not slide after them.
+      if (options.moveTransition() && places === previousPlaces) {
         rects = new Map()
         for (const card of root.querySelectorAll<HTMLElement>(
           '[data-part="card"][data-card-id]',
@@ -947,7 +1015,7 @@ export function useBoardController<TCard extends BoardCard>(
   )
 
   watch(
-    [index, moveButtons],
+    [index, moveButtons, collapsedPlaces],
     ([idx], [previous]) => {
       const focus = captured
       const inColumn = capturedInColumn
@@ -959,18 +1027,31 @@ export function useBoardController<TCard extends BoardCard>(
       // Reordering columns can move the focused one, which drops focus to the
       // page. Focus that the app moved elsewhere meanwhile stays there.
       const doc = activeDocument()
-      if (inColumn?.isConnected && doc?.activeElement === doc?.body) {
-        focusAndReveal(inColumn)
+      if (inColumn && doc?.activeElement === doc?.body) {
+        const { element, columnId, isToggle } = inColumn
+        if (element.isConnected) {
+          focusAndReveal(element)
+        } else if (
+          columnId !== undefined &&
+          (isToggle || isCollapsed(columnId))
+        ) {
+          // It was in the hidden part of a column that collapsed, or it was
+          // the toggle and collapsing was turned off or the column is gone.
+          const target = resolveTarget({ kind: 'column', id: columnId })
+          if (target) focusAndReveal(target)
+        }
       }
       if (!focus) return
+      // The nested board recovers its own focus; this one acts only on a loss.
+      if (focus.nested && doc?.activeElement !== doc?.body) return
       if (idx.entryById.has(focus.id)) {
-        const card = cardElement(focus.id)
         const target =
           focus.kind === 'content' && focus.element.isConnected
             ? focus.element
-            : focus.kind === 'card'
-              ? card
-              : (moveButton(card) ?? card)
+            : resolveTarget({
+                kind: focus.kind === 'card' ? 'card-element' : 'card',
+                id: focus.id,
+              })
         // A refresh that neither moved the card nor dropped its focus must
         // not scroll the board back to it from where the user is reading.
         if (
@@ -997,6 +1078,8 @@ export function useBoardController<TCard extends BoardCard>(
     pointerDrag: options.pointerDrag,
     index,
     isMovable,
+    isHidden,
+    collapsedPlaces,
     blocked: (id) => dialog.value !== null || outstanding.value.has(id),
     describeMove: options.describeMove,
     messages,
@@ -1069,8 +1152,9 @@ export function useBoardController<TCard extends BoardCard>(
   // ---- Exposed ---------------------------------------------------------------------------
 
   function focusCard(id: BoardCardId): boolean {
+    if (!index.value.entryById.has(id) || isHidden(id)) return false
     const target = resolveTarget({ kind: 'card', id })
-    if (!target || !index.value.entryById.has(id)) return false
+    if (!target) return false
     focusAndReveal(target)
     return true
   }
@@ -1089,6 +1173,7 @@ export function useBoardController<TCard extends BoardCard>(
     messages,
     index,
     isMovable,
+    isCollapsed,
     dialog,
     dialogEntry,
     dialogPositionOptions,

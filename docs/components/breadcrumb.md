@@ -100,10 +100,11 @@ See the [specification](/specs/breadcrumb). Generated manifests live under
 
 <!-- Source: packages/vue/manifests/ghost-breadcrumb.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop        | Type                     | Default        | Description                                                 |
-| ----------- | ------------------------ | -------------- | ----------------------------------------------------------- |
-| `ariaLabel` | `string`                 | `"Breadcrumb"` | Accessible name for the breadcrumb navigation.              |
-| `as`        | `GhostBreadcrumbElement` | `"nav"`        | Tag name or component rendered for the navigation landmark. |
+| Prop        | Type                               | Default | Description                                                                                                                                  |
+| ----------- | ---------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ariaLabel` | `string`                           | —       | Accessible name for the breadcrumb navigation. Wins over `messages.label`. Falls back to 'Breadcrumb'.                                       |
+| `as`        | `GhostBreadcrumbElement`           | `"nav"` | Tag name or component rendered for the navigation landmark.                                                                                  |
+| `messages`  | `Partial<GhostBreadcrumbMessages>` | —       | Built-in names of the breadcrumb and its parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. |
 
 | Slot      | Slot props | Description                                                                                                      |
 | --------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -128,6 +129,9 @@ See the [specification](/specs/breadcrumb). Generated manifests live under
 | `GhostBreadcrumbPage`      | `span`  | `aria-current="page"`            |
 | `GhostBreadcrumbSeparator` | `span`  | `aria-hidden`                    |
 | `GhostBreadcrumbEllipsis`  | button  | popover with collapsed ancestors |
+
+`messages` on the root translates the name of the landmark (`label`) and of the
+button behind the collapsed segments (`ellipsis`).
 
 `GhostBreadcrumbLink` takes a router link component through `as`, typed like
 [`GhostLink`](/components/link#router-composition): `:as="RouterLink"` checks

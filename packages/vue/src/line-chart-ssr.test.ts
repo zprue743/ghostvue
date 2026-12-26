@@ -5,6 +5,8 @@ import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 
 import { teamSeries, weeks } from '../test-fixtures/line-chart-weekly-closures'
+import { chartToPng, chartToSvg } from './chart-export'
+import type { LineChartExposed } from './ghost-line-chart'
 import GhostLineChart from './GhostLineChart.vue'
 
 /*
@@ -65,5 +67,13 @@ describe('GhostLineChart SSR', () => {
 
   it('renders the same markup on every pass', async () => {
     expect(await render()).toBe(await render())
+  })
+})
+
+describe('image export on the server', () => {
+  it('can be imported, and throws a readable error', async () => {
+    const missing = null as unknown as LineChartExposed
+    expect(() => chartToSvg(missing)).toThrow('Nothing to export')
+    await expect(chartToPng(missing)).rejects.toThrow('Nothing to export')
   })
 })

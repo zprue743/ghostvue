@@ -5,6 +5,7 @@ import {
   type GhostNavigationShellBreakpoint,
   type GhostNavigationShellExposed,
   type GhostNavigationShellLayout,
+  type GhostNavigationShellMessages,
   type GhostNavigationShellSlotProps,
 } from '@ghostvue/vue'
 
@@ -26,6 +27,12 @@ const GhostNavigationShellComponent = defineComponent({
     closeOnNavigate: {
       type: Boolean,
       default: true,
+    },
+    messages: {
+      type: Object as PropType<
+        Partial<GhostNavigationShellMessages> | undefined
+      >,
+      default: undefined,
     },
   },
   emits: {
@@ -55,6 +62,7 @@ const GhostNavigationShellComponent = defineComponent({
           open: props.open,
           breakpoint: props.breakpoint,
           closeOnNavigate: props.closeOnNavigate,
+          messages: props.messages,
           'onUpdate:open': (next: boolean) => {
             emit('update:open', next)
           },
@@ -79,5 +87,6 @@ export type {
   GhostNavigationShellBreakpoint,
   GhostNavigationShellExposed,
   GhostNavigationShellLayout,
+  GhostNavigationShellMessages,
   GhostNavigationShellSlotProps,
 }

@@ -178,8 +178,8 @@ stays enabled and keeps focus.
 
 ## Add cards from a column footer {#quick-add}
 
-The `columnFooter` slot renders after the cards of every column, also an empty
-one. Put a quick-add form, a load-more button or the column's own actions
+The `columnFooter` slot renders after the cards of every expanded column, also an
+empty one. Put a quick-add form, a load-more button or the column's own actions
 there. The board creates nothing: your form adds the record to `cards` with
 the column's ID, or shows its own error.
 
@@ -204,6 +204,52 @@ card count, and outside every card, so pressing it never starts a drag. A card
 dropped over a footer goes to the end of that column. The board gives the
 footer no name and no keys; its controls come after the column's last card in
 the `Tab` order. Without the slot, the board renders no footer element.
+
+## Collapse and reorder columns {#columns}
+
+<GhostExample id="board/columns" />
+
+**Collapse.** Pass `v-model:collapsed-columns` with an array of column IDs, also an
+empty one, and every column gets a toggle after its heading. A collapsed column
+keeps its heading and count; its cards, its empty content and its footer are not
+rendered. Use `default-collapsed-columns` when your app does not need the state.
+
+```vue
+<GhostBoard v-model:collapsed-columns="collapsed" … />
+```
+
+A collapsed column still takes cards. **Move to…** lists it with all its positions,
+and a card dropped on it goes to its end. In the example, move **Fix login** to
+Done: the page announces "Fix login moved to Done, 2 of 2.", and focus goes to
+**Cards in Done**, because the card itself is hidden. The same happens when an
+update moves a focused card into a collapsed column, or when your app collapses the
+column that has focus. A rejection that arrives for a hidden card is announced, and
+its reason is on the card once the column is expanded.
+
+Nothing expands by itself, so `focusCard` and `openMove` return `false` for a hidden
+card. **Go to Add CSV export** expands the column first:
+
+```ts
+collapsed.value = collapsed.value.filter((id) => id !== card.columnId)
+await nextTick()
+board.value?.focusCard(card.id)
+```
+
+State inside a card's content is lost when its column collapses, so keep drafts in
+your records. If you remember collapsed columns in the browser, set them after
+mounting, or keep them in a cookie, so that the server renders the same columns.
+
+**Reorder.** The order of the columns is your `columns` array. The example puts two
+buttons in the `columnFooter` slot. Each one changes the array and calls
+`announce("In progress is now column 2 of 4.")`, and the board keeps focus on the
+pressed button while its column moves. Use `aria-disabled` instead of `disabled` for
+the first and last column, because a disabled button loses focus. Keep the buttons
+out of the `columnHeading` slot, where their text would become part of the column's
+name. A collapsed column has no footer, so expand it to move it.
+
+**Restore.** Both are plain data. Save the two arrays to bring back someone's view,
+and drop saved IDs that no longer name a column from the order. **Reset columns**
+sets both back.
 
 ## Link a schedule to the board {#schedule-round-trip}
 
@@ -380,13 +426,15 @@ can. Give the region a block size so both axes work:
 The board adds no keys of its own, and there is no keyboard drag mode:
 **Move to…** is the keyboard path. During a pointer drag, `Escape` cancels
 it. Every control is in the normal `Tab`
-order: the scroll region, then for each column, each card's own content
+order: the scroll region, then for each column, its
+[toggle](#columns) if it has one, each card's own content
 followed by its Move to… button, then the controls in the column's
-[footer](#quick-add).
+[footer](#quick-add). A collapsed column has only its toggle.
 
 | Context             | Key                                           | Behavior                                                                  |
 | ------------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
 | Scroll region       | Arrow keys, `PageUp`/`PageDown`, `Home`/`End` | Native scrolling.                                                         |
+| Column toggle       | `Enter`, `Space`                              | Hides or shows the column's cards. Focus stays on the toggle.             |
 | Move to… button     | `Enter`, `Space`                              | Opens the dialog with focus on Column.                                    |
 | Dialog              | `Tab` / `Shift+Tab`                           | Moves within the dialog.                                                  |
 | Dialog              | `Escape`                                      | An open list closes first; then Cancel, or Close while a move is pending. |
@@ -406,6 +454,8 @@ followed by its Move to… button, then the controls in the column's
   readers can move by heading and read positions from the list.
 - Each Move to… button reads "Move to… Fix login" and is described by the
   card's pending text or late rejection.
+- Each column toggle reads "Cards in To do" and has `aria-expanded`. Pressing it
+  announces nothing else.
 - Outcomes are announced, requests are not. While the dialog is open,
   announcements go through a status element inside it, because a modal
   dialog hides the page from some screen readers.
@@ -460,6 +510,10 @@ you add the import. Outside a theme scope it does nothing.
   minimum column width (16rem by default); the recipe only reads it. Columns
   stretch to the tallest one and their headings are sticky inside the region,
   so every heading stays in view when you give the region a `max-block-size`.
+- **Collapsed columns.** The toggle is a neutral outline button beside the
+  heading and stays in view with it. A collapsed column is as narrow as its
+  heading, with the count and the toggle below the title. Only its heading stays
+  in view. It shows a drop on its frame.
 - **Cards.** The recipe draws the card frame: its surface, border and focus
   ring. A pending card gets a bar at its inline start, a card whose move
   failed gets a double danger bar and surface, and a card that cannot move
@@ -537,12 +591,14 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBoard` | `data-part="move-button"`                                                                                                 | Native Move to… button after the card content. Its name is the visible label plus the card title. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                                                                                        |
 | `GhostBoard` | `data-part="move-status"`                                                                                                 | Pending text or a late rejection reason on the card; during a drag of the card, the move notice for its drop target. Describes the Move to… button.                                                                                                                                                                                              |
 | `GhostBoard` | `data-part="column-empty"`                                                                                                | Content of a column with no cards (columnEmpty slot).                                                                                                                                                                                                                                                                                            |
-| `GhostBoard` | `data-part="column-footer"`                                                                                               | The last child of every column, after the cards list or the column-empty content, holding the columnFooter slot. Outside the list, so the list count stays the card count. Not rendered without the slot.                                                                                                                                        |
+| `GhostBoard` | `data-part="column-toggle"`                                                                                               | Native button after the heading that hides or shows the cards of its column, named by columnToggle and the column title, with aria-expanded. Only with collapsedColumns or defaultCollapsedColumns. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                      |
+| `GhostBoard` | `data-part="column-footer"`                                                                                               | The last child of every expanded column, after the cards list or the column-empty content, holding the columnFooter slot. Outside the list, so the list count stays the card count. Not rendered without the slot.                                                                                                                               |
 | `GhostBoard` | `data-part="status"`                                                                                                      | Visually hidden polite status element; one in the root and one inside the dialog.                                                                                                                                                                                                                                                                |
 | `GhostBoard` | `data-ghost-board` (presence)                                                                                             | Present on the root.                                                                                                                                                                                                                                                                                                                             |
 | `GhostBoard` | `data-card-id` (presence)                                                                                                 | On cards: the card ID.                                                                                                                                                                                                                                                                                                                           |
 | `GhostBoard` | `data-column-id` (presence)                                                                                               | On columns: the column ID.                                                                                                                                                                                                                                                                                                                       |
 | `GhostBoard` | `data-empty` (presence)                                                                                                   | Present on a column with no cards.                                                                                                                                                                                                                                                                                                               |
+| `GhostBoard` | `data-collapsed` (presence)                                                                                               | Present on a collapsed column. It renders only its heading and toggle.                                                                                                                                                                                                                                                                           |
 | `GhostBoard` | `data-movable` (presence)                                                                                                 | Present on cards that offer Move to….                                                                                                                                                                                                                                                                                                            |
 | `GhostBoard` | `data-pending` (presence)                                                                                                 | Present on a card while a request for it is outstanding.                                                                                                                                                                                                                                                                                         |
 | `GhostBoard` | `data-move-error` (presence)                                                                                              | Present on a card with a rejection that arrived after its dialog closed.                                                                                                                                                                                                                                                                         |
@@ -559,7 +615,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBoard` | `--ghost-board-drag-x`                                                                                                    | Set on the dragged card while a drag is active: the horizontal offset, in CSS pixels, that keeps the pressed point of the card under the pointer, whatever scrolled since. The board sets no transform; use translate: var(--ghost-board-drag-x) var(--ghost-board-drag-y).                                                                      |
 | `GhostBoard` | `--ghost-board-drag-y`                                                                                                    | Set on the dragged card while a drag is active: the vertical offset, in CSS pixels, that keeps the pressed point of the card under the pointer.                                                                                                                                                                                                  |
 
-The components on this page also set `[aria-busy]`; you can select on them too.
+The components on this page also set `[aria-busy]`, `[aria-expanded]`; you can select on them too.
 
 <!-- @generated docs-api:styling/ghost-board end -->
 
@@ -603,18 +659,20 @@ surfaces carry the provider's `dir`.
 
 <!-- Source: packages/vue/manifests/ghost-board.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop               | Type                                                                                 | Default  | Description                                                                                                                                                                                                                                                                                                                               |
-| ------------------ | ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cards`            | `readonly TCard[]`                                                                   | Required | App-owned cards. Order within a column is array order. Never sorted, filtered, cloned or mutated.                                                                                                                                                                                                                                         |
-| `columns`          | `readonly BoardColumn[]`                                                             | Required | App-owned columns. Column order is array order. Never sorted, cloned or mutated.                                                                                                                                                                                                                                                          |
-| `describeMove`     | `((request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined)`         | —        | Guidance shown for the current complete, changed choice before confirmation. Synchronous and free of side effects; re-evaluated reactively.                                                                                                                                                                                               |
-| `headingLevel`     | `BoardHeadingLevel`                                                                  | `3`      | Level of each column heading.                                                                                                                                                                                                                                                                                                             |
-| `messages`         | `Partial<BoardMessages>`                                                             | —        | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                                                                                     |
-| `moveTransition`   | `string`                                                                             | —        | Class prefix for animating reorders within a column: `<prefix>-move` is applied while a card slides from its previous on-screen position.                                                                                                                                                                                                 |
-| `pointerDrag`      | `boolean`                                                                            | `true`   | Lets people drag movable cards with a pointer or touch, beside Move to…. The drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`) show nothing without CSS: the `@ghostvue/themes/recipes/board.css` recipe or your own rules style them. `false` removes every drag target, behavioral inline style and drag listener. |
-| `portalTo`         | `GhostPortalTarget`                                                                  | —        | Teleport target for the dialog and its select lists, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                     |
-| `requestMove`      | `((request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>)` | —        | Makes the board movable: called once per confirmed, changed move and answered with an outcome or a promise of one. Without it no card offers Move to….                                                                                                                                                                                    |
-| `suggestPlacement` | `((context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined)`           | —        | Initial placement each time a destination column is chosen. An invalid or missing suggestion falls back to the current position in the card's own column and to the end of any other column.                                                                                                                                              |
+| Prop                      | Type                                                                                 | Default  | Description                                                                                                                                                                                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cards`                   | `readonly TCard[]`                                                                   | Required | App-owned cards. Order within a column is array order. Never sorted, filtered, cloned or mutated.                                                                                                                                                                                                                                         |
+| `collapsedColumns`        | `readonly string[]`                                                                  | —        | The columns whose cards are hidden (`v-model:collapsedColumns`). Order has no meaning, and an ID that names no column is ignored and kept. Any array, also an empty one, gives every column a toggle.                                                                                                                                     |
+| `columns`                 | `readonly BoardColumn[]`                                                             | Required | App-owned columns. Column order is array order. Never sorted, cloned or mutated.                                                                                                                                                                                                                                                          |
+| `defaultCollapsedColumns` | `readonly string[]`                                                                  | —        | The columns collapsed first when `collapsedColumns` is omitted. Any array, also an empty one, gives every column a toggle.                                                                                                                                                                                                                |
+| `describeMove`            | `((request: BoardMoveRequest, card: TCard) => BoardMoveNotice \| undefined)`         | —        | Guidance shown for the current complete, changed choice before confirmation. Synchronous and free of side effects; re-evaluated reactively.                                                                                                                                                                                               |
+| `headingLevel`            | `BoardHeadingLevel`                                                                  | `3`      | Level of each column heading.                                                                                                                                                                                                                                                                                                             |
+| `messages`                | `Partial<BoardMessages>`                                                             | —        | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                                                                                     |
+| `moveTransition`          | `string`                                                                             | —        | Class prefix for animating reorders within a column: `<prefix>-move` is applied while a card slides from its previous on-screen position.                                                                                                                                                                                                 |
+| `pointerDrag`             | `boolean`                                                                            | `true`   | Lets people drag movable cards with a pointer or touch, beside Move to…. The drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`) show nothing without CSS: the `@ghostvue/themes/recipes/board.css` recipe or your own rules style them. `false` removes every drag target, behavioral inline style and drag listener. |
+| `portalTo`                | `GhostPortalTarget`                                                                  | —        | Teleport target for the dialog and its select lists, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                     |
+| `requestMove`             | `((request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>)` | —        | Makes the board movable: called once per confirmed, changed move and answered with an outcome or a promise of one. Without it no card offers Move to….                                                                                                                                                                                    |
+| `suggestPlacement`        | `((context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined)`           | —        | Initial placement each time a destination column is chosen. An invalid or missing suggestion falls back to the current position in the card's own column and to the end of any other column.                                                                                                                                              |
 
 | Slot            | Slot props                                                                                     | Description                                                                                                                                                                                                                                                              |
 | --------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -629,7 +687,7 @@ surfaces carry the provider's `dir`.
 ## Not in this release {#not-yet}
 
 - A keyboard drag mode. Move to… is the keyboard path.
-- Column management, swimlanes, and per-column scrolling.
+- Dragging columns, adding or renaming them, swimlanes, and per-column scrolling.
 - Built-in card limits, move shortcuts, and a request for several cards. Your app
   can [add them around the board](#limits).
 - A themed `GhostBoard` component in `@ghostvue/themes`. Themed apps use the

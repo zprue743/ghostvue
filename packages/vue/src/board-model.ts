@@ -19,6 +19,8 @@ import type {
  */
 
 export const defaultBoardMessages: BoardMessages = {
+  columnToggle: 'Cards',
+  columnToggleContext: (column) => `in ${column.title}`,
   moveButton: 'Move to…',
   moveButtonContext: (card) => card.title,
   dialogTitle: (card) => `Move ${card.title}`,

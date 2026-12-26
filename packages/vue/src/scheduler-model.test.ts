@@ -47,6 +47,7 @@ import {
   rememberPosition,
   resolveSchedulerMessages,
   resolveTimeZone,
+  drawnSpan,
   snapDragStart,
   snapResizeEnd,
   startsOutsideRange,
@@ -1495,6 +1496,105 @@ describe('scheduler model', () => {
         )
       },
     )
+  })
+
+  describe('drawn spans', () => {
+    /** The span drawn between two instants, as instants. */
+    function draw(
+      range: SchedulerInterval,
+      from: ZonedDateTime,
+      to: ZonedDateTime,
+      snapMinutes = 15,
+    ): [string, string] | undefined {
+      const span = drawnSpan(
+        layoutSchedule([], range, CHICAGO),
+        ms(from),
+        ms(to),
+        snapMinutes,
+        CHICAGO,
+      )
+      if (!span) return undefined
+      const text = (value: number) =>
+        toTimeZone(fromAbsolute(value, 'UTC'), CHICAGO).toString().slice(0, 22)
+      return [text(span.startMs), text(span.endMs)]
+    }
+
+    it('covers both points, outward to the snap targets, in either direction (trace 5)', () => {
+      const span = ['2027-06-08T15:00:00-05', '2027-06-08T16:00:00-05']
+      expect(draw(dayRange, june8('15:05'), june8('15:50'))).toEqual(span)
+      expect(draw(dayRange, june8('15:50'), june8('15:05'))).toEqual(span)
+      expect(draw(dayRange, june8('15:05'), june8('15:50'), 60)).toEqual(span)
+    })
+
+    it('is one step long when both points are the same target, or in one step', () => {
+      const step = ['2027-06-08T15:00:00-05', '2027-06-08T15:15:00-05']
+      expect(draw(dayRange, june8('15:00'), june8('15:00'))).toEqual(step)
+      expect(draw(dayRange, june8('15:04'), june8('15:06'))).toEqual(step)
+      // At the end of the range there is no later target.
+      expect(draw(dayRange, dayRange.end, dayRange.end)).toEqual([
+        '2027-06-08T23:45:00-05',
+        '2027-06-09T00:00:00-05',
+      ])
+    })
+
+    it('stays inside the range, whose ends are targets too', () => {
+      const between = { start: june8('09:02'), end: june8('09:10') }
+      const whole = ['2027-06-08T09:02:00-05', '2027-06-08T09:10:00-05']
+      expect(draw(between, june8('09:04'), june8('09:06'))).toEqual(whole)
+      expect(draw(between, between.end, between.end)).toEqual(whole)
+      expect(draw(between, june8('08:00'), june8('08:30'))).toEqual(whole)
+      expect(draw(between, june8('10:00'), june8('11:00'))).toEqual(whole)
+
+      const offStep = { start: june8('09:02'), end: june8('10:20') }
+      expect(draw(offStep, june8('09:03'), june8('09:10'))).toEqual([
+        '2027-06-08T09:02:00-05',
+        '2027-06-08T09:15:00-05',
+      ])
+      expect(draw(offStep, june8('10:16'), june8('10:19'))).toEqual([
+        '2027-06-08T10:15:00-05',
+        '2027-06-08T10:20:00-05',
+      ])
+      expect(draw(offStep, offStep.end, offStep.end)).toEqual([
+        '2027-06-08T10:15:00-05',
+        '2027-06-08T10:20:00-05',
+      ])
+    })
+
+    it('is elapsed time across a clock change', () => {
+      // 2:00 AM to 3:00 AM does not exist in the spring.
+      expect(
+        draw(
+          springRange,
+          chicago('2027-03-14T01:50', '-06:00'),
+          chicago('2027-03-14T03:05', '-05:00'),
+        ),
+      ).toEqual(['2027-03-14T01:45:00-06', '2027-03-14T03:15:00-05'])
+      expect(
+        draw(
+          springRange,
+          chicago('2027-03-14T01:50', '-06:00'),
+          chicago('2027-03-14T01:55', '-06:00'),
+        ),
+      ).toEqual(['2027-03-14T01:45:00-06', '2027-03-14T03:00:00-05'])
+      // From the first 1:50 AM to the second 1:05 AM in the fall.
+      expect(
+        draw(
+          fallRange,
+          chicago('2027-11-07T01:50', '-05:00'),
+          chicago('2027-11-07T01:05', '-06:00'),
+        ),
+      ).toEqual(['2027-11-07T01:45:00-05', '2027-11-07T01:15:00-06'])
+    })
+
+    it('draws nothing in an invalid range', () => {
+      expect(
+        draw(
+          { start: dayRange.end, end: dayRange.start },
+          june8('09:00'),
+          june8('10:00'),
+        ),
+      ).toBeUndefined()
+    })
   })
 
   describe('end edge snapping', () => {

@@ -12,10 +12,10 @@
   "vueBarrel": [
     "export { default as GhostStepper } from './GhostStepper.vue'",
     "export { useGhostStepper } from './use-ghost-stepper'",
-    "export type {\n  GhostStepperEmits,\n  GhostStepperExposed,\n  GhostStepperNavigation,\n  GhostStepperOrientation,\n  GhostStepperProps,\n  GhostStepperSlots,\n  GhostStepperStep,\n  GhostStepperStepContext,\n  GhostStepperStepState,\n  GhostStepperValue,\n  UseGhostStepperOptions,\n  UseGhostStepperReturn,\n} from './ghost-stepper'"
+    "export type {\n  GhostStepperEmits,\n  GhostStepperExposed,\n  GhostStepperMessages,\n  GhostStepperNavigation,\n  GhostStepperOrientation,\n  GhostStepperProps,\n  GhostStepperSlots,\n  GhostStepperStep,\n  GhostStepperStepContext,\n  GhostStepperStepState,\n  GhostStepperValue,\n  UseGhostStepperOptions,\n  UseGhostStepperReturn,\n} from './ghost-stepper'"
   ],
   "themesBarrel": [
-    "export {\n  GhostStepper,\n  type GhostStepperExposed,\n  type GhostStepperSize,\n} from './ghost-stepper'"
+    "export {\n  GhostStepper,\n  type GhostStepperExposed,\n  type GhostStepperMessages,\n  type GhostStepperSize,\n} from './ghost-stepper'"
   ],
   "examples": [
     {

@@ -94,6 +94,7 @@
         [data-part='time-zone'] > span,
         [data-part='shaded-list'] > li,
         [data-part='axis'] > [data-part='shaded-interval'],
+        [data-part='axis'] > [data-part='draft-interval'],
         [data-part='axis'] > [data-part='hour'],
         [data-part='axis'] > [data-part='day-start'],
         [data-part='axis'] > [data-part='clock-change'],
@@ -150,6 +151,7 @@
         [data-part='clock-change'],
         [data-part='shaded-interval'],
         [data-part='selected-interval'],
+        [data-part='draft-interval'],
         [data-part='now']
       ) {
       box-sizing: border-box;
@@ -269,6 +271,36 @@
       border-block: var(--ghost-border-hairline-width) solid
         var(--ghost-border-primary);
       inset-inline-start: var(--_ghost-scheduler-gutter);
+    }
+
+    /*
+     * The span being drawn: the selected interval's place with an event's
+     * outline, dashed because nothing exists yet. It is drawn over events and
+     * lets them show through, so a span that runs into one says so. The times
+     * sit at the inline end, clear of the events' titles.
+     */
+    & :where([data-part='axis']) > :where([data-part='draft-interval']) {
+      background-color: color-mix(
+        in oklab,
+        var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
+        transparent
+      );
+      block-size: calc(
+        var(--ghost-scheduler-length) * var(--ghost-scheduler-hour-size) / 60
+      );
+      border: calc(var(--ghost-border-hairline-width) * 2) dashed
+        var(--ghost-border-primary);
+      border-radius: var(--ghost-radius-sm);
+      color: var(--ghost-text-default);
+      display: flex;
+      font-size: var(--ghost-type-size-xs);
+      font-variant-numeric: tabular-nums;
+      inset-inline-start: var(--_ghost-scheduler-gutter);
+      justify-content: flex-end;
+      line-height: var(--ghost-type-line-tight);
+      padding-inline: var(--ghost-space-inset-2xs);
+      text-align: end;
+      z-index: 1;
     }
 
     /* Thicker than the day start and not the danger color. */
@@ -827,6 +859,10 @@
 
       & :where([data-part='axis']) > :where([data-part='shaded-interval']) {
         --_ghost-scheduler-hatch: GrayText;
+      }
+
+      & :where([data-part='axis']) > :where([data-part='draft-interval']) {
+        border-color: Highlight;
       }
 
       & :where([data-part='axis']) > :where([data-part='now']) {
