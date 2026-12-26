@@ -1,5 +1,12 @@
 <script setup lang="ts" generic="TCard extends BoardCard">
 import {
+  boardPosition,
+  type BoardCard,
+  type BoardCardId,
+  type BoardColumn,
+  type BoardColumnId,
+} from '@ghostvue/core/board'
+import {
   computed,
   nextTick,
   onMounted,
@@ -9,13 +16,8 @@ import {
   watch,
 } from 'vue'
 
-import { boardPosition } from './board-model'
 import { logGhostCode } from './dev-codes'
 import type {
-  BoardCard,
-  BoardCardId,
-  BoardColumn,
-  BoardColumnId,
   BoardColumnSlotProps,
   BoardExposed,
   GhostBoardProps,

@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented.'
+  evidence: 'Approved and implemented (`GhostPopover` on `master`, GHO-78 complete). zprue743 approved the Tab order amendment on 2026-12-17 after an independent review; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Implemented. zprue743 approved the 0.9.0 review, which adds nothing, on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-popover.manifest.json
   - packages/vue/manifests/ghost-popover-trigger.manifest.json
@@ -420,10 +420,11 @@ an off-screen next stop revealed; nested popovers; a popover inside a modal
 the last stop; axe with focus outside the open popover. A unit test covers the
 shared neighbor helper.
 
-## Review for 0.9.0 (proposed) {#review-0-9-0}
+## Review for 0.9.0 {#review-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved.** The review adds nothing to `GhostPopover`.
+> **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). The review adds nothing to `GhostPopover`.
 
 - **`disabled` on the root** is not added. A popover opens only from its
   trigger's own press, so `disabled` on `GhostPopoverTrigger` already covers it.

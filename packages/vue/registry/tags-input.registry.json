@@ -30,6 +30,12 @@
       "layer": "headless"
     },
     {
+      "id": "tags-input/label-rules",
+      "title": "Limit and change labels",
+      "description": "Keep at most five lowercase labels and explain what was not added.",
+      "layer": "themed"
+    },
+    {
       "id": "tags-input/read-only",
       "title": "Show imported labels",
       "description": "Display submitted tags in a read-only field.",

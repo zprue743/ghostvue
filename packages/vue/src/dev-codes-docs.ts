@@ -14,7 +14,7 @@ export function renderGhostCodeDocs(): string {
     '',
     '# Development diagnostic codes',
     '',
-    'GhostVue reports API misuse in development with stable `GHOST0xx` codes.',
+    'GhostVue reports API misuse in development with stable `GHOSTnnn` codes.',
     'Each code is assigned once and is never reused, including after a warning',
     'is removed. Production builds should not contain these strings: the library',
     "ships `process.env.NODE_ENV !== 'production'` so the consumer bundler can",
@@ -25,6 +25,9 @@ export function renderGhostCodeDocs(): string {
     '```text',
     '[ghostvue GHOST001] <message> See <docs url>',
     '```',
+    '',
+    'To fail a test on a warning, or to show warnings in a tool of your own, see',
+    '[Act on development warnings](./tooling/diagnostics.md).',
     '',
     'This page is generated from `packages/vue/src/dev-codes.ts`.',
     'Update the catalog, then rewrite this file from `renderGhostCodeDocs()`.',
@@ -37,9 +40,7 @@ export function renderGhostCodeDocs(): string {
     lines.push(`## ${code}`, '')
     lines.push(`**${levelLabel}:** ${entry.title}`, '')
     lines.push(entry.message, '')
-    if (entry.relatedDocs) {
-      lines.push(`Related: [${entry.relatedDocs}](${entry.relatedDocs})`, '')
-    }
+    lines.push(`Related: [${entry.relatedDocs}](${entry.relatedDocs})`, '')
   }
 
   const lastUnreserved = codeNumber(LAST_UNRESERVED_GHOST_CODE)

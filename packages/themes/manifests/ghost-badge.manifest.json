@@ -212,6 +212,6 @@
   "spec": {
     "path": "docs/components/badge-spec.md",
     "status": "approved",
-    "evidence": "On 2026-12-01, the maintainer @zprue743 approved the full GhostBadge contract, including the success and warning tones first approved on 2026-11-29. Approval given in the project tracker for PR #658."
+    "evidence": "On 2026-12-01, the maintainer @zprue743 approved the full GhostBadge contract, including the success and warning tones first approved on 2026-11-29. Approval given in the project tracker for PR #658. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1210: https://github.com/zprue743/ghostvue/pull/1210. Design approval only."
   }
 }

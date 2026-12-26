@@ -195,6 +195,8 @@ export interface TrialResult {
   readonly taskVersion: string
   readonly taskPromptHash: string
   readonly condition: EvalCondition
+  /** Repeated on each trial so trials pooled from several runs stay apart. */
+  readonly evidence: EvalEvidence
   readonly status: 'completed' | 'failed' | 'aborted-budget'
   readonly error?: string
   readonly toolsAvailable: readonly string[]
@@ -204,7 +206,7 @@ export interface TrialResult {
   readonly grading: TrialGradingResult
 }
 
-export interface ConditionSummary {
+export interface GradingSummary {
   readonly condition: EvalCondition
   readonly trialCount: number
   readonly typecheckPassed: number
@@ -217,6 +219,9 @@ export interface ConditionSummary {
   readonly visualCaptured: number
   readonly visualSkipped: number
   readonly visualFailed: number
+}
+
+export interface ConditionSummary extends GradingSummary {
   readonly usage: TokenUsage
 }
 
@@ -231,13 +236,21 @@ export interface EvalEnvironmentMetadata {
   readonly docsCorpusPageCount: number
 }
 
+/**
+ * Where trials come from. `offline-mock` trials follow a script and call no
+ * model, so they say nothing about tokens or the quality of a model's code.
+ */
+export type EvalEvidence = 'offline-mock' | 'live'
+
 export interface EvalRunReport {
-  readonly schemaVersion: '1.0.0'
+  readonly schemaVersion: '2.0.0'
   readonly runId: string
   readonly timestamp: string
   readonly taskSetVersion: string
   readonly provider: EvalProviderName
   readonly model: string
+  readonly evidence: EvalEvidence
+  readonly evidenceNotice: string
   readonly mockProfile?: MockProfile
   readonly settings: EvalRunSettings
   readonly conditions: readonly EvalCondition[]
@@ -251,5 +264,8 @@ export interface EvalRunReport {
   readonly budget: BudgetLedgerSnapshot
   readonly environment: EvalEnvironmentMetadata
   readonly trials: readonly TrialResult[]
+  /** Tokens and grading of live trials. Empty after a mock run. */
   readonly comparisonSummary: readonly ConditionSummary[]
+  /** Grading of a mock run's scripted answers, without usage. */
+  readonly mockSummary?: readonly GradingSummary[]
 }

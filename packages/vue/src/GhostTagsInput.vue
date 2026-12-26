@@ -23,6 +23,7 @@ import type {
 } from './ghost-tags-input'
 import { isImeComposing } from './is-ime-composing'
 import { resolveTextDirection } from './text-direction'
+import { useControllableState } from './use-controllable-state'
 
 defineOptions({ inheritAttrs: false })
 
@@ -74,12 +75,15 @@ function normalize(values: readonly string[] = []): string[] {
   return [...unique]
 }
 
-const controlled = props.modelValue !== undefined
 const initial = normalize(props.defaultValue)
-const local = ref(initial)
-const tags = computed(() =>
-  normalize(controlled ? props.modelValue : local.value),
-)
+const model = useControllableState<readonly string[]>({
+  prop: () => props.modelValue,
+  defaultValue: initial,
+  onChange: (next) => {
+    emit('update:modelValue', [...next])
+  },
+})
+const tags = computed(() => normalize(model.value))
 const editable = computed(() => !props.disabled && !props.readonly)
 const draft = ref('')
 const composing = ref(false)
@@ -161,33 +165,30 @@ watchPostEffect(() => {
   )
 })
 
-function propose(next: string[]): void {
-  if (!controlled) local.value = next
-  emit('update:modelValue', [...next])
-}
-
 async function edit(
   change: { added: string[] } | { removed: string },
 ): Promise<void> {
   if (pending) return
   pending = true
+  const previousTags = new Set(tags.value)
   const previousDraft = draftVersion
   const previousReset = resetVersion
   try {
-    propose(
+    model.value =
       'added' in change
         ? [...tags.value, ...change.added]
-        : tags.value.filter((tag) => tag !== change.removed),
-    )
-    if (controlled) await nextTick()
+        : tags.value.filter((tag) => tag !== change.removed)
+    // Also without a parent value: an empty `v-model` can get one right now.
+    await nextTick()
     if (resetVersion !== previousReset) return
 
-    // The rendered model is authoritative. A parent can reject, transform, or reorder a proposal.
+    // The rendered model is authoritative. A parent can reject, transform, or
+    // reorder a proposal, so any tag that is new in the list counts.
     if ('added' in change) {
-      const rendered = new Set(tags.value)
-      if (!change.added.every((value) => rendered.has(value))) return
+      const added = tags.value.filter((tag) => !previousTags.has(tag))
+      if (!added.length) return
       if (draftVersion === previousDraft) updateDraft('')
-      void announce(message('added')(change.added))
+      void announce(message('added')(added))
     } else if (!tags.value.includes(change.removed)) {
       void announce(message('removed')(change.removed))
     }
@@ -281,7 +282,13 @@ function handlePaste(event: ClipboardEvent): void {
   )
     return
   const text = event.clipboardData?.getData('text')
-  if (!text || !props.delimiters.some((delimiter) => text.includes(delimiter)))
+  // A native text field would turn the line breaks of a pasted list into
+  // spaces. One line that only ends with a break is a copied cell.
+  if (
+    !text ||
+    (text.split(/[\r\n]/).filter((line) => line.trim()).length < 2 &&
+      !props.delimiters.some((delimiter) => text.includes(delimiter)))
+  )
     return
   event.preventDefault()
   if (pending) return
@@ -291,9 +298,10 @@ function handlePaste(event: ClipboardEvent): void {
     value.slice(0, selectionStart ?? value.length) +
     text +
     value.slice(selectionEnd ?? value.length)
-  // This character class is limited to the two literal public delimiters.
+  // Besides line breaks, this character class holds only the two literal
+  // public delimiters.
   const tokens = normalize(
-    replacement.split(new RegExp(`[${props.delimiters.join('')}]`)),
+    replacement.split(new RegExp(`[\\r\\n${props.delimiters.join('')}]`)),
   )
   const existing = new Set(tags.value)
   const added = tokens.filter((token) => !existing.has(token))
@@ -373,7 +381,7 @@ useNativeFormReset(
       tags.value.length !== initial.length ||
       tags.value.some((value, index) => value !== initial[index])
     ) {
-      propose([...initial])
+      model.value = [...initial]
     }
   },
 )

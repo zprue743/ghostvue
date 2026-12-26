@@ -67,9 +67,11 @@ for (const name of await readdir(srcRoot)) {
   await mirrorPath(join(srcRoot, name), join(stageRoot, name))
 }
 
-// `resolver.ts` imports the generated component-name list. The rest of
-// `.registries/` is skipped because the publish index above replaces it.
-await mirrorPath(
-  join(srcRoot, '.registries/component-names.generated.ts'),
-  join(stageRoot, '.registries/component-names.generated.ts'),
-)
+// `resolver.ts` imports the generated name lists. The rest of `.registries/`
+// is skipped because the publish index above replaces it.
+for (const file of [
+  '.registries/component-names.generated.ts',
+  '.registries/composable-names.generated.ts',
+]) {
+  await mirrorPath(join(srcRoot, file), join(stageRoot, file))
+}

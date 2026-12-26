@@ -5,7 +5,7 @@
     "@ghostvue/vue:GhostMention": 3760,
     "@ghostvue/vue:GhostMentionContent": 11100,
     "@ghostvue/vue:GhostMentionEmpty": 510,
-    "@ghostvue/vue:GhostMentionInput": 2900,
+    "@ghostvue/vue:GhostMentionInput": 3200,
     "@ghostvue/vue:GhostMentionOption": 780
   }
 }

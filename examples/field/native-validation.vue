@@ -176,6 +176,7 @@ function revalidate(event: Event): void {
 
 <style scoped>
 .contact-form {
+  container: contact-form / inline-size;
   max-inline-size: 32rem;
 }
 
@@ -221,7 +222,7 @@ function revalidate(event: Event): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container contact-form (min-width: 30rem) {
   .contact-form__actions {
     align-items: center;
     display: flex;

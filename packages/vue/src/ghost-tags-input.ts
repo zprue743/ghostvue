@@ -2,7 +2,7 @@
 export interface GhostTagsInputMessages {
   /** Accessible name of the native remove button for this tag. */
   removeLabel(value: string): string
-  /** Announcement for the tags accepted together in proposal order. */
+  /** Announcement for the tags that an entry added, in list order. */
   added(values: readonly string[]): string
   /** Announcement after the tag is removed. */
   removed(value: string): string
@@ -14,7 +14,7 @@ export interface GhostTagsInputMessages {
 
 /** Public props for the native text entry and its committed tag list. */
 export interface GhostTagsInputProps {
-  /** Controlled committed tags. Omit to use local state. */
+  /** Controlled committed tags. While undefined, the field keeps its own. */
   modelValue?: readonly string[] | undefined
   /** Initial uncontrolled tags and the reset baseline for either mode. */
   defaultValue?: readonly string[]

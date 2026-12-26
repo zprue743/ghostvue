@@ -344,6 +344,7 @@ function unassign(): void {
 <style scoped>
 /* The card owns its width and shrinks with the preview on phones. */
 .assign {
+  container: assign / inline-size;
   max-inline-size: 40rem;
 }
 
@@ -383,7 +384,7 @@ function unassign(): void {
   gap: var(--ghost-space-stack-lg);
 }
 
-@container ghost-demo (min-width: 32rem) {
+@container assign (min-width: 32rem) {
   .assign__body {
     align-items: start;
     grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);

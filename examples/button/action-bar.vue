@@ -73,6 +73,7 @@ onBeforeUnmount(() => {
  * wider ones put the groups on one row at opposite ends.
  */
 .publish-bar {
+  container: publish-bar / inline-size;
   display: grid;
   gap: var(--ghost-space-stack-md);
 }
@@ -108,7 +109,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 1fr 1fr;
 }
 
-@container ghost-demo (min-width: 26rem) {
+@container publish-bar (min-width: 26rem) {
   .publish-bar__actions {
     align-items: center;
     display: flex;

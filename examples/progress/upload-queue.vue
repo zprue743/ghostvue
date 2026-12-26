@@ -99,6 +99,7 @@ function resetQueue(): void {
 
 <style scoped>
 .upload-queue {
+  container: upload-queue / inline-size;
   display: grid;
 }
 
@@ -164,7 +165,7 @@ function resetQueue(): void {
   font-variant-numeric: tabular-nums;
 }
 
-@container ghost-demo (min-width: 28rem) {
+@container upload-queue (min-width: 28rem) {
   .upload-queue__header {
     align-items: start;
     grid-template-columns: minmax(0, 1fr) auto;

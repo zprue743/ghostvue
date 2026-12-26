@@ -19,7 +19,7 @@ function codeNumber(code: string): number {
 }
 
 describe('ghost diagnostic codes', () => {
-  it('assigns unique GHOST0xx keys that are never listed as retired', () => {
+  it('assigns unique GHOSTnnn keys that are never listed as retired', () => {
     const active = Object.keys(ghostCodes)
     const retired = Object.keys(retiredGhostCodes)
     const assigned = [...active, ...retired]

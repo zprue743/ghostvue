@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by @zprue743 (maintainer) in chat on 2026-11-17; recorded in the GHO-91 Linear document (Drawer / Sheet design plan and specification). See the Status line in this spec.'
+  evidence: 'Approved by @zprue743 (maintainer) in chat on 2026-11-17; recorded in the GHO-91 Linear document (Drawer / Sheet design plan and specification). See the Status line in this spec. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-drawer.manifest.json
   - packages/vue/manifests/ghost-drawer-trigger.manifest.json
@@ -69,7 +69,7 @@ Direction (Option A) approved by @zprue743 in chat on the same date.
 > spring](#rendering-and-customization), which slows into place without
 > overshooting.
 
-> **Proposed for 0.9.0, not approved:** the dialog's focus options, and a body
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** the dialog's focus options, and a body
 > that scrolls between the title and the footer. See
 > [Additions for 0.9.0](#additions-0-9-0).
 
@@ -429,11 +429,11 @@ generated reference pages from manifests; roadmap row 41; playground fixtures.
   markup, and tests are unchanged. `GHOST002` / `GHOST003` messages now name
   both dialog families.
 
-## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+## Additions for 0.9.0 {#additions-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved and not implemented.** Nothing in this section ships
-> today. It covers `GhostDrawerContent` in `@ghostvue/vue` and
+> **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.** It covers `GhostDrawerContent` in `@ghostvue/vue` and
 > `@ghostvue/themes`.
 
 ### Focus options {#focus-options}

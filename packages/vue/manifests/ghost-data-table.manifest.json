@@ -526,19 +526,19 @@
     {
       "name": "getPrePaginationRowModel",
       "kind": "method",
-      "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
+      "type": "() => readonly DataTableRow<TData>[]",
       "description": "Returns the filtered and sorted rows before the pagination slice."
     },
     {
       "name": "getRowModel",
       "kind": "method",
-      "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
+      "type": "() => readonly DataTableRow<TData>[]",
       "description": "Returns the rows rendered in the body: filtered, sorted, and sliced to the current page."
     },
     {
       "name": "getSelectedRowModel",
       "kind": "method",
-      "type": "() => readonly import('./ghost-data-table').DataTableRow<TData>[]",
+      "type": "() => readonly DataTableRow<TData>[]",
       "description": "Returns the selected rows among `getRowModel()`, for display. The full selected id list can be larger."
     },
     {
@@ -550,7 +550,7 @@
     {
       "name": "isRowSelected",
       "kind": "method",
-      "type": "(rowId: import('./ghost-data-table').DataTableRowId) => boolean",
+      "type": "(rowId: DataTableRowId) => boolean",
       "description": "Returns whether the row with this id is selected. In `query` mode, `true` for a loaded row whose id is not excluded."
     },
     {
@@ -586,7 +586,7 @@
     {
       "name": "selection",
       "kind": "property",
-      "type": "import('./ghost-data-table').DataTableSelection",
+      "type": "DataTableSelection",
       "description": "Effective selection."
     },
     {
@@ -604,7 +604,7 @@
     {
       "name": "setColumnFilters",
       "kind": "method",
-      "type": "(columnFilters: import('./ghost-data-table').DataTableColumnFilter[]) => void",
+      "type": "(columnFilters: DataTableColumnFilter[]) => void",
       "description": "Replaces every column filter."
     },
     {
@@ -628,7 +628,7 @@
     {
       "name": "setPagination",
       "kind": "method",
-      "type": "(pagination: import('./ghost-data-table').DataTablePaginationState) => void",
+      "type": "(pagination: DataTablePaginationState) => void",
       "description": "Replaces `{ pageIndex, pageSize }`. `pageIndex` is 1-based."
     },
     {
@@ -646,13 +646,13 @@
     {
       "name": "toggleRowExpanded",
       "kind": "method",
-      "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean) => void",
+      "type": "(rowId: DataTableRowId, value?: boolean) => void",
       "description": "Opens or closes the detail row of one row. Pass `value` to force a state."
     },
     {
       "name": "toggleRowSelected",
       "kind": "method",
-      "type": "(rowId: import('./ghost-data-table').DataTableRowId, value?: boolean, options?: import('./ghost-data-table').DataTableToggleRowOptions) => void",
+      "type": "(rowId: DataTableRowId, value?: boolean, options?: import('./ghost-data-table').DataTableToggleRowOptions) => void",
       "description": "Selects or clears one row. Pass `value` to force a state, and `{ range: true }` to change every displayed row since the last toggled one."
     },
     {

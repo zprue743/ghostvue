@@ -217,9 +217,10 @@ is a `<div>` without a role. The button's name is the visible label. No
 The component never moves focus. The button is the same element in both
 statuses, so a label that changes on completion does not move or drop focus.
 
-One exception was approved by @zprue743 on 2026-12-26 with [PR #1212](https://github.com/zprue743/ghostvue/pull/1212) and is not
-implemented yet: when the app closes the summary from code while focus is
-inside it, focus moves to the button instead of being lost. See the
+One exception was approved by @zprue743 on 2026-12-26 with
+[PR #1212](https://github.com/zprue743/ghostvue/pull/1212): when the app closes
+the summary from code while focus is inside it, focus moves to the button
+instead of being lost. See the
 [focus fix in the collapsible specification](/specs/collapsible#collapsible-close-focus).
 
 ### Assistive technology expectations

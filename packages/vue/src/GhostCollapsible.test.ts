@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import GhostCollapsible from './GhostCollapsible.vue'
@@ -371,5 +371,166 @@ describe('GhostCollapsible', () => {
       wrapper.get('[data-part="content"]').attributes('data-animation'),
     ).toBe('off')
     wrapper.unmount()
+  })
+})
+
+describe('GhostCollapsible focus on close', () => {
+  // jsdom keeps focus in a hidden element, so content under `v-if` stands in
+  // for the browser here. Hiding it is covered by the browser test.
+  function mountPanel(
+    options: {
+      template?: string
+      themed?: boolean
+      afterClose?: () => void
+    } = {},
+  ) {
+    const open = ref(true)
+    const disabled = ref(false)
+    const wrapper = mountAttached(
+      defineComponent({
+        components: {
+          GhostCollapsible,
+          GhostCollapsibleContent,
+          GhostCollapsibleTrigger,
+        },
+        setup: () => ({
+          open,
+          disabled,
+          themed: options.themed ? { 'data-themed': '' } : {},
+          close() {
+            open.value = false
+            options.afterClose?.()
+          },
+        }),
+        template:
+          options.template ??
+          `<div>
+            <GhostCollapsible v-model:open="open" :disabled="disabled">
+              <GhostCollapsibleTrigger id="trigger" v-bind="themed">Details</GhostCollapsibleTrigger>
+              <GhostCollapsibleContent v-bind="themed">
+                <button v-if="open" id="inside" @click="close">Show less</button>
+              </GhostCollapsibleContent>
+            </GhostCollapsible>
+            <input id="outside" />
+          </div>`,
+      }),
+    )
+    const get = (id: string) => wrapper.get<HTMLElement>(`#${id}`)
+    return { open, disabled, get, wrapper }
+  }
+
+  const focused = () => document.activeElement?.id
+
+  it.each([false, true])(
+    'moves to the trigger in the same update, themed: %s',
+    async (themed) => {
+      const { get, open } = mountPanel({ themed })
+      get('inside').element.focus()
+      open.value = false
+      await nextTick()
+      expect(focused()).toBe('trigger')
+    },
+  )
+
+  it('works with the slot toggle, uncontrolled', async () => {
+    const { get } = mountPanel({
+      template: `<GhostCollapsible v-slot="{ open, toggle }" default-open>
+        <GhostCollapsibleTrigger id="trigger">Details</GhostCollapsibleTrigger>
+        <GhostCollapsibleContent>
+          <button v-if="open" id="inside" @click="toggle">Show less</button>
+        </GhostCollapsibleContent>
+      </GhostCollapsible>`,
+    })
+    get('inside').element.focus()
+    await get('inside').trigger('click')
+    expect(focused()).toBe('trigger')
+  })
+
+  it('leaves focus outside the panel alone', async () => {
+    const { get, open } = mountPanel()
+    get('outside').element.focus()
+    open.value = false
+    await nextTick()
+    expect(focused()).toBe('outside')
+  })
+
+  it('leaves focus in a portal opened from the panel alone', async () => {
+    const { open } = mountPanel({
+      template: `<GhostCollapsible v-model:open="open">
+        <GhostCollapsibleTrigger id="trigger">Details</GhostCollapsibleTrigger>
+        <GhostCollapsibleContent>
+          <Teleport to="body"><input id="portal" /></Teleport>
+        </GhostCollapsibleContent>
+      </GhostCollapsible>`,
+    })
+    document.getElementById('portal')?.focus()
+    open.value = false
+    await nextTick()
+    expect(focused()).toBe('portal')
+  })
+
+  it.each([
+    [
+      'in the same handler',
+      (focus: () => void) => {
+        focus()
+      },
+    ],
+    ['after nextTick', (focus: () => void) => void nextTick(focus)],
+  ])('keeps focus the app moved %s', async (_when, run) => {
+    const panel = mountPanel({
+      afterClose: () => {
+        run(() => {
+          panel.get('outside').element.focus()
+        })
+      },
+    })
+    panel.get('inside').element.focus()
+    await panel.get('inside').trigger('click')
+    await flushPromises()
+    expect(focused()).toBe('outside')
+  })
+
+  it('does nothing for a disabled trigger, also a focusable one', async () => {
+    const { get, open } = mountPanel({
+      template: `<GhostCollapsible v-model:open="open" disabled>
+        <GhostCollapsibleTrigger id="trigger" as="div" tabindex="0">Details</GhostCollapsibleTrigger>
+        <GhostCollapsibleContent><button v-if="open" id="inside">Less</button></GhostCollapsibleContent>
+      </GhostCollapsible>`,
+    })
+    get('inside').element.focus()
+    open.value = false
+    await nextTick()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('does nothing without a trigger', async () => {
+    const { get, open } = mountPanel({
+      template: `<GhostCollapsible v-model:open="open">
+        <GhostCollapsibleContent><button v-if="open" id="inside">Less</button></GhostCollapsibleContent>
+      </GhostCollapsible>`,
+    })
+    get('inside').element.focus()
+    open.value = false
+    await nextTick()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('goes to the outer trigger when nested panels close together', async () => {
+    const { get, open } = mountPanel({
+      template: `<GhostCollapsible v-model:open="open">
+        <GhostCollapsibleTrigger id="outer">Outer</GhostCollapsibleTrigger>
+        <GhostCollapsibleContent>
+          <GhostCollapsible v-model:open="open">
+            <GhostCollapsibleTrigger id="inner">Inner</GhostCollapsibleTrigger>
+            <GhostCollapsibleContent><button id="inside">Less</button></GhostCollapsibleContent>
+          </GhostCollapsible>
+        </GhostCollapsibleContent>
+      </GhostCollapsible>`,
+    })
+    get('inside').element.focus()
+    open.value = false
+    await nextTick()
+    expect(focused()).toBe('outer')
   })
 })

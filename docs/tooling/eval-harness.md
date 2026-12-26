@@ -11,6 +11,8 @@ Every run compares two conditions using the same pinned model and generation set
 | `docs-only` | `docs_search`, `docs_read` over GhostVue's Markdown/`llms-full.txt` corpus                                                    | Baseline with published docs and no MCP manifest/example server      |
 | `docs+mcp`  | Live `@ghostvue/mcp` stdio tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_doc`, `get_tokens`) | Measures the incremental value of structured MCP component contracts |
 
+Both conditions can read every page in full. `docs_read` runs the server's own `get_doc` reader over the same bundled pages: it lists a page's headings, returns one section for a link with an `#anchor`, and gives a `nextCursor` while more text follows. The one difference is example source. `get_doc` names an example that `get_examples` serves, and `docs_read` keeps it in the page, because `docs-only` has no `get_examples`.
+
 ### Fixed five-task suite
 
 The task set (`EVAL_TASK_SET_VERSION` `1.0.0` in `scripts/lib/eval/tasks.js`) uses only shipped GhostVue primitives:
@@ -88,12 +90,25 @@ ANTHROPIC_API_KEY=... pnpm eval \
 | `--skip-browser`      | `false`                 | Skip Playwright behavior, keyboard, axe, and visual checks                                             |
 | `--skip-typecheck`    | `false`                 | Skip `vue-tsc` typecheck                                                                               |
 
+## Mock and live evidence
+
+Every report and every trial in it is labelled `evidence: "offline-mock"` or `evidence: "live"`, and `summary.md` and the command output repeat the label. A mock run calls no model. Its answers are scripted and its token count is always zero, so it can only show that the harness works.
+
+`results.json` keeps the two apart:
+
+| Field               | Mock run                                      | Live run                                |
+| ------------------- | --------------------------------------------- | --------------------------------------- |
+| `comparisonSummary` | Empty                                         | Grading, tokens, and cost per condition |
+| `mockSummary`       | Grading of the scripted answers, without cost | Absent                                  |
+
+Reports with `schemaVersion` `1.0.0` have no label and list mock runs in `comparisonSummary`; tell them apart by `provider`. In those runs `docs_read` also cut each page after 12,000 characters without saying so, so don't compare their `docs-only` results with newer ones.
+
 ## Stored per-run artifacts
 
 Each run writes a self-contained folder under `reports/eval/<run-id>/` (ignored by Git and Prettier):
 
 - `results.json` — Pinned task versions and prompt hashes, model/provider/settings, budget preflight & actual token/USD usage, Git SHA + dirty flag, workspace package versions, live MCP `assetBundleId`, tool traces, and per-dimension grading results.
-- `summary.md` — Side-by-side comparison table across `docs-only` and `docs+mcp` with separate dimension counts and visual review notices.
+- `summary.md` — Evidence label and side-by-side table across `docs-only` and `docs+mcp` with separate dimension counts and visual review notices.
 - `generated/<condition>/<taskId>/TaskOutput.vue` — Generated SFC source for inspection.
 - `artifacts/<condition>/<taskId>/<state>.png` — Unreviewed visual evidence screenshots.
 

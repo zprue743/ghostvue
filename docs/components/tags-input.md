@@ -20,10 +20,24 @@ submission even if its draft contains text.
 <GhostExample id="tags-input/headless-field" />
 
 The default commits only with Enter. Configure `:delimiters="[',', ';']"` to
-commit with those keys at the end of the entry or split pasted text. Trimmed,
+commit with those keys at the end of the entry or split pasted text. A pasted
+list with one tag per line is always split, also without delimiters. Trimmed,
 case-sensitive duplicates are skipped. Paste adds all new tags in one update.
 The `tag` slot can format the displayed string. Keep its contents
 non-interactive so the built-in remove button handles activation and focus.
+
+## Limit or change what people enter
+
+<GhostExample id="tags-input/label-rules" />
+
+There are no props for a maximum, a length rule or a spelling. Decide in your
+own update handler which array you keep, and show the reason as a field error.
+The field looks at the list you keep: if it holds a new tag, the entry is
+cleared and the tag is announced as you spelled it. If it holds no new tag, the
+entry stays in place so that people can correct it.
+
+For suggestions while typing, use a [GhostCombobox](/components/combobox) with
+`multiple`.
 
 ## Show imported tags
 
@@ -67,6 +81,13 @@ Escape, Up, and Down retain their native behavior.
   The component emits one fresh proposal per action. The current parent value
   determines which tags render and submit. Pass `defaultValue` to set the
   captured reset baseline in either mode.
+- Tags can load after the field. When `v-model` gets its array later, the field
+  shows it without an update or an announcement, and keeps the draft and focus.
+  Start with `ref<string[]>([])` instead of an empty ref, so that development
+  does not warn about a [change of control](/warnings#ghost001). Pass `[]`, not
+  `undefined`, to empty the field.
+- To catch an entry that was never added, read `element.value` of the template
+  ref in your submit handler. Leaving the field does not add it.
 - Use `messages` to localize remove-button names, accepted additions, removals,
   duplicates, and the required validation message. Overrides can change while
   the field is mounted.

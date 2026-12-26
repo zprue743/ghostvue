@@ -158,6 +158,7 @@ function clearSaved(): void {
 
 <style scoped>
 .limits-form {
+  container: limits-form / inline-size;
   max-inline-size: 32rem;
 }
 
@@ -208,7 +209,7 @@ function clearSaved(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container limits-form (min-width: 30rem) {
   .limits-form__actions {
     align-items: center;
     display: flex;
