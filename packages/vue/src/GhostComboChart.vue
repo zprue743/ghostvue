@@ -60,7 +60,7 @@ import type {
   GhostComboChartReadoutRow,
   GhostComboChartSlots,
 } from './ghost-combo-chart'
-import { useConfigLocale } from './ghost-config-provider'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { LineChartSeries } from './ghost-line-chart'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
@@ -135,9 +135,10 @@ const readoutRef = useTemplateRef<HTMLElement>('readout')
 const emptyRef = useTemplateRef<HTMLElement>('empty')
 const toggleRef = useTemplateRef<HTMLElement>('toggle')
 
+const configMessages = useConfigMessages('comboChart', () => props.messages)
 const text = computed(() => ({
   ...defaultComboChartMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 
 // ---- Data ------------------------------------------------------------------------------

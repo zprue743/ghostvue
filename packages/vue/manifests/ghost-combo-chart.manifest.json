@@ -1,11 +1,32 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostComboChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Headless SVG chart that draws bars and lines over one row of ordered points, from two lists of series. The lines share the axis of the bars, or get their own axis at the end side when lineAxis is given; both axes include 0 and both zeros are at the same height. A decorative SVG drawing sits under a positioned HTML grid with one roving Tab stop: its rows are the bar series and then the line series, and its columns are the points. Each value's text comes from the formatValue of its axis, so the unit is in cell names, the readout, the table and the legend. Totals add up the bars only. Lines and markers have a casing that sets them off from the bars. A readout lists every series at the inspected point, and an exact-values table sits behind a disclosure. The legend can hide and show series, linkedPoint and inspect show the same point in several charts, and activatable values emit activate. Every observation has a kind, bar or line, that narrows its series. For two units, two linked charts are the first choice.",
   "summary": "Headless SVG chart of bars and lines with one or two axes.",
+  "relations": {
+    "family": "combo-chart",
+    "root": "GhostComboChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TBar",
+      "constraint": "BarChartSeries",
+      "description": "Inferred from `bars`."
+    },
+    {
+      "name": "TLine",
+      "constraint": "LineChartSeries",
+      "description": "Inferred from `lines`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "BarChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
   "props": [
     {
       "name": "activatable",
@@ -199,12 +220,36 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the empty-state content (`messages.empty` by default)."
     },
     {
       "name": "readout",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostComboChartReadoutSlotProps<TBar, TLine, TPoint>",
+      "props": [
+        {
+          "name": "activeSeriesKey",
+          "type": "string",
+          "description": "The series of the focused or pointer-inspected value."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "Slot prop `point`."
+        },
+        {
+          "name": "rows",
+          "type": "readonly GhostComboChartReadoutRow<TBar, TLine>[]",
+          "description": "The bars and then the lines, in the order of their lists."
+        },
+        {
+          "name": "total",
+          "type": "BarChartTotal | undefined",
+          "description": "Of the bars. `undefined` when totals are not shown."
+        }
+      ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
     }
   ],
@@ -221,6 +266,27 @@
       "type": "(ref: import('./ghost-line-chart').LineChartPointRef, options?: import('./ghost-line-chart').LineChartFocusOptions) => boolean",
       "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST243",
+    "GHOST244",
+    "GHOST245",
+    "GHOST246",
+    "GHOST247",
+    "GHOST248",
+    "GHOST249"
   ],
   "styling": {
     "parts": [

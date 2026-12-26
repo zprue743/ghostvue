@@ -13,7 +13,7 @@ import {
   type ChartSlot,
 } from './chart-model'
 import { logGhostCode } from './dev-codes'
-import { useConfigLocale } from './ghost-config-provider'
+import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type {
   GhostScatterChartEmits,
@@ -106,9 +106,10 @@ const toggleRef = useTemplateRef<HTMLElement>('toggle')
 const rootRef = useTemplateRef<HTMLElement>('root')
 const bandRef = useTemplateRef<HTMLElement>('band')
 
+const configMessages = useConfigMessages('scatterChart', () => props.messages)
 const text = computed(() => ({
   ...defaultScatterChartMessages,
-  ...props.messages,
+  ...configMessages.value,
 }))
 
 // ---- Data ------------------------------------------------------------------------------

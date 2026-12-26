@@ -265,9 +265,9 @@ and so does the direction until the chart mounts.
 | ---------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `activate` | `GhostScatterChartActivation<TSeries>` | Once per activation of an activatable point: Enter on its cell, a mouse or pen press inside its cell, a touch tap on the already focused point, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the cell or button. A point that is not activatable announces messages.notOpenable instead. |
 
-| Slot      | Slot props | Description                                                                          |
-| --------- | ---------- | ------------------------------------------------------------------------------------ |
-| `empty`   | —          | Replaces the empty-state content (`messages.empty` by default).                      |
-| `readout` | —          | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
+| Slot      | Slot props                                                                                                                                                                                                               | Description                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `empty`   | —                                                                                                                                                                                                                        | Replaces the empty-state content (`messages.empty` by default).                      |
+| `readout` | `marker: LineChartMarker`, `measures: readonly GhostScatterChartMeasure[]`, `overlapping: number`, `point: TSeries['points'][number]`, `pointKey: string`, `series: TSeries`, `seriesIndex: number`, `seriesKey: string` | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
 
 <!-- @generated docs-api:vue/ghost-scatter-chart end -->

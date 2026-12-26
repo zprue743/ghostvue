@@ -1,11 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostScatterChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless SVG scatter chart. Places every record by two of its numbers, in series with their own points; with sizeLabel a third number sets the area of the mark, which makes it a bubble chart. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells from the lowest x to the highest) with one roving Tab stop: Left and Right follow x within a series, Up and Down go to the nearest x in another series and back to the same point. The axes fit the shown points and need not include 0, unless a fixed domain is given. A readout band above the plot names the inspected point, its numbers and how many more points are at the same place. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or a table button emits activate with the application's own record. Up to 500 points in up to 8 series. The chart calculates no trend, correlation or bins.",
+  "description": "Headless SVG scatter chart. Places every record by two of its numbers, in series with their own points; with sizeLabel a third number sets the area of the mark, which makes it a bubble chart. A decorative SVG drawing sits under a positioned HTML grid (series rows, point cells from the lowest x to the highest) with one roving Tab stop: Left and Right follow x within a series, Up and Down go to the nearest x in another series and back to the same point. The axes fit the shown points and need not include 0, unless a fixed domain is given. A readout band above the plot names the inspected point, its numbers and how many more points are at the same place. An exact-values table sits behind a disclosure. When the application opts in with activatable, Enter, a qualifying press, an assistive-technology click or the table emits activate with the application's own record. Up to 500 points in up to 8 series. The chart calculates no trend, correlation or bins.",
   "summary": "Headless SVG scatter and bubble chart with keyboard inspection and drill-down activation.",
+  "relations": {
+    "family": "scatter-chart",
+    "root": "GhostScatterChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TSeries",
+      "constraint": "GhostScatterChartSeries",
+      "description": "Inferred from `series`."
+    }
+  ],
   "props": [
     {
       "name": "activatable",
@@ -192,12 +203,56 @@
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the empty-state content (`messages.empty` by default)."
     },
     {
       "name": "readout",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostScatterChartReadoutSlotProps<TSeries>",
+      "props": [
+        {
+          "name": "marker",
+          "type": "LineChartMarker",
+          "description": "Slot prop `marker`."
+        },
+        {
+          "name": "measures",
+          "type": "readonly GhostScatterChartMeasure[]",
+          "description": "x, y and, with `sizeLabel`, size."
+        },
+        {
+          "name": "overlapping",
+          "type": "number",
+          "description": "Other shown points with their center within 4 pixels."
+        },
+        {
+          "name": "point",
+          "type": "TSeries['points'][number]",
+          "description": "Slot prop `point`."
+        },
+        {
+          "name": "pointKey",
+          "type": "string",
+          "description": "Slot prop `pointKey`."
+        },
+        {
+          "name": "series",
+          "type": "TSeries",
+          "description": "Slot prop `series`."
+        },
+        {
+          "name": "seriesIndex",
+          "type": "number",
+          "description": "Position in the full `series` list, also while others are hidden."
+        },
+        {
+          "name": "seriesKey",
+          "type": "string",
+          "description": "Slot prop `seriesKey`."
+        }
+      ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
     }
   ],
@@ -214,6 +269,25 @@
       "type": "(ref: import('./ghost-scatter-chart').GhostScatterChartRef, options?: import('./ghost-line-chart').LineChartFocusOptions) => boolean",
       "description": "Focuses the point and makes it the plot's Tab stop. Resolves against the\ndata the chart has rendered: after changing props, call it after\n`nextTick()`. `false`, with focus unchanged, when the point is not shown."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST238",
+    "GHOST239",
+    "GHOST240",
+    "GHOST241",
+    "GHOST242"
   ],
   "styling": {
     "parts": [
