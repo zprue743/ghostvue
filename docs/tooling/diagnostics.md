@@ -100,9 +100,9 @@ problem passes until you fix the first.
 
 The link in a warning opens its entry. A coding agent with the
 [MCP server](./mcp-server.md) reads the same entry by passing the link to
-`get_doc`. From the command line, with `@ghostvue/mcp` installed in the project:
+`get_doc`. From the command line, with
+[`@ghostvue/mcp` installed](./mcp-server.md#command-line-lookups) in the project:
 
 ```bash
-npm install --save-dev @ghostvue/mcp
 npx ghostvue-mcp get-doc https://ghostvue.dev/warnings#ghost161
 ```

@@ -52,7 +52,7 @@ is also a command that prints its result as JSON and exits. Install the package 
 your project first:
 
 ```bash
-npm install --save-dev @ghostvue/mcp
+npm install --save-dev @ghostvue/mcp@0.8.0
 npx ghostvue-mcp get-component GhostSelect --package @ghostvue/themes
 npx ghostvue-mcp get-examples --component select
 npx ghostvue-mcp get-examples --id select/billing-preferences
