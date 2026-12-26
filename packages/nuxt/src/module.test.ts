@@ -4,7 +4,13 @@ import { join, resolve } from 'node:path'
 
 import { loadNuxt } from '@nuxt/kit'
 import type * as NuxtKit from '@nuxt/kit'
-import type { Component, Nuxt, NuxtConfig, NuxtImport } from '@nuxt/schema'
+import type {
+  Component,
+  Nuxt,
+  NuxtConfig,
+  NuxtImport,
+  NuxtModule,
+} from '@nuxt/schema'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import ghostVueNuxtModule, { type GhostVueNuxtOptions } from './index'
@@ -273,6 +279,25 @@ describe('@ghostvue/nuxt module', () => {
         expect(kitMocks.warn).not.toHaveBeenCalled()
       },
     )
+
+    it('reads options that stand next to an imported module', async () => {
+      const nuxt = await bootNuxt(undefined, undefined, {
+        modules: [[ghostVueNuxtModule, options], COLOR_MODE],
+      })
+      expect(colorModeOf(nuxt)).toMatchObject({ dataValue: 'ghost-mode' })
+
+      const colorMode = (await import('@nuxtjs/color-mode')) as unknown as {
+        default: NuxtModule
+      }
+      await expect(
+        boot({
+          modules: [
+            ghostVueNuxtModule,
+            [colorMode.default, { dataValue: 'theme' }],
+          ],
+        }),
+      ).rejects.toThrow(/but it is "theme"/)
+    })
 
     it('leaves the color mode module alone when it is off', async () => {
       const nuxt = await bootNuxt({ theme: { mode: 'dark' } }, undefined, {

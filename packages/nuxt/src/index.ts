@@ -68,8 +68,8 @@ const ghostVueNuxtModule: NuxtModule<GhostVueNuxtOptions> =
     // Applied before any module runs, so the order in `modules` is free. Only a
     // default: a value of the app stays, and `checkColorMode` reports it. It
     // would turn a module on again that the app turned off with `false`.
-    moduleDependencies: (nuxt) =>
-      wantsColorMode(nuxt) &&
+    moduleDependencies: async (nuxt) =>
+      (await wantsColorMode(nuxt)) &&
       (nuxt.options as { colorMode?: unknown }).colorMode !== false
         ? {
             [COLOR_MODE_MODULE]: {
@@ -182,24 +182,36 @@ async function isInstalled(nuxt: Nuxt, name: string): Promise<boolean> {
   )
 }
 
-/** Options given next to a module's name in `modules`, also in a layer. */
-function inlineOptions(nuxt: Nuxt, name: string): Record<string, unknown>[] {
+/**
+ * Options given next to a module in `modules`, also in a layer. The entry is
+ * the name of the module or the imported module itself.
+ */
+async function inlineOptions(
+  nuxt: Nuxt,
+  name: string,
+): Promise<Record<string, unknown>[]> {
+  const found: Record<string, unknown>[] = []
   const lists: unknown[] = [nuxt.options.modules]
   for (const { config } of nuxt.options._layers) lists.push(config.modules)
-  return lists
-    .flatMap((modules) =>
-      Array.isArray(modules) ? (modules as unknown[]) : [],
-    )
-    .flatMap((entry) =>
-      Array.isArray(entry) && entry[0] === name && entry[1]
-        ? [entry[1] as Record<string, unknown>]
-        : [],
-    )
+  for (const modules of lists) {
+    // Not checked yet, so it can hold anything that the app wrote.
+    for (const entry of Array.isArray(modules) ? (modules as unknown[]) : []) {
+      if (!Array.isArray(entry) || !entry[1]) continue
+      const [module, options] = entry as [unknown, Record<string, unknown>]
+      const entryName =
+        typeof module === 'function'
+          ? (await (module as Partial<NuxtModule>).getMeta?.())?.name
+          : module
+      if (entryName === name) found.push(options)
+    }
+  }
+  return found
 }
 
 /** Reads the option before `setup`, where Nuxt has not merged it yet. */
-function wantsColorMode(nuxt: Nuxt): boolean {
-  return [nuxt.options.ghostvue, ...inlineOptions(nuxt, MODULE_NAME)].some(
+async function wantsColorMode(nuxt: Nuxt): Promise<boolean> {
+  const inline = await inlineOptions(nuxt, MODULE_NAME)
+  return [nuxt.options.ghostvue, ...inline].some(
     (options) =>
       (options as GhostVueNuxtOptions | undefined)?.theme?.colorMode === true,
   )
@@ -224,7 +236,7 @@ async function checkColorMode(nuxt: Nuxt): Promise<void> {
   // Options next to the module's name win over the `colorMode` key.
   const { colorMode } = nuxt.options as { colorMode?: { dataValue?: unknown } }
   const dataValue = [
-    ...inlineOptions(nuxt, COLOR_MODE_MODULE),
+    ...(await inlineOptions(nuxt, COLOR_MODE_MODULE)),
     { ...colorMode },
   ]
     .map(({ dataValue: value }) => value)
