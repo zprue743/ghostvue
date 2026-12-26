@@ -736,6 +736,7 @@ if (process.env.NODE_ENV !== 'production') {
     },
     index,
     domain: () => props.yDomain,
+    size: ['GhostLineChart', 260],
     isUsableDomain: isValidDomain,
     isOutside: (_slot, value, [low, high]) => value < low || value > high,
   })

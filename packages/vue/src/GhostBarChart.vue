@@ -902,6 +902,7 @@ if (process.env.NODE_ENV !== 'production') {
     },
     index,
     domain: () => (props.layout === 'percent' ? undefined : props.valueDomain),
+    size: ['GhostBarChart', 60],
     isUsableDomain: isBarDomain,
     isOutside: ({ seriesIndex, pointIndex }) =>
       plan.value.segments[pointIndex]?.[seriesIndex]?.clipped ?? false,

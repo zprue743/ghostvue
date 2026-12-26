@@ -838,7 +838,21 @@ The chart supports up to 8 series × 260 points. Layout work is linear in
 series × points and runs once per data or size change, never per frame or per
 key press. It adds one `ResizeObserver` and delegated listeners on the grid.
 
-`pnpm bench:line-chart` measures the two-series, 52-week fixture in a
+This is what 8 series cost at half the supported size, at it and at double, with the
+CPU slowed down 4 times (median of 12 runs):
+
+| Points | Elements | First render | One arrow key |
+| ------ | -------- | ------------ | ------------- |
+| 130    | 2,199    | 310 ms       | 21 ms         |
+| 260    | 4,280    | 569 ms       | 33 ms         |
+| 520    | 8,441    | 1,123 ms     | 63 ms         |
+
+Above 8 × 260 values the chart still draws and lists every one of them, and warns once
+in development (`GHOST256`). It never drops or averages values itself, because only
+your app knows whether a sum, a mean or a maximum is right. Pass weekly or monthly
+values instead of daily ones, or a part of the period.
+
+`pnpm bench:line-chart` measures these sizes, and the two-series, 52-week fixture in a
 960-pixel container in Playwright Chromium with 4× CPU throttling (100 runs
 after 5 warm-up runs). Local results on a 4 vCPU cloud container, Chromium
 158:

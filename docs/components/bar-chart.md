@@ -506,6 +506,19 @@ The chart supports up to 8 series × 60 points. Layout work is linear in
 series × points and runs once per data or size change. Moving focus or the
 pointer does not lay out again.
 
+This is what 8 series cost at half the supported size, at it and at double, with the
+CPU slowed down 4 times (median of 12 runs of `pnpm bench:line-chart`):
+
+| Points | Elements | First render | One arrow key |
+| ------ | -------- | ------------ | ------------- |
+| 30     | 606      | 91 ms        | 9 ms          |
+| 60     | 1,084    | 156 ms       | 12 ms         |
+| 120    | 2,040    | 296 ms       | 19 ms         |
+
+Above 8 × 60 values the chart still draws and lists every one of them, and warns once
+in development (`GHOST256`). Pass weekly or monthly values instead of daily ones, or a
+part of the period.
+
 ## API
 
 Inside a [config provider](./config-provider.md), an unset `locale` follows the provider,

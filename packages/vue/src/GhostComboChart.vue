@@ -817,7 +817,11 @@ if (process.env.NODE_ENV !== 'production') {
       return mark?.clipped === true && (axis === 'lineAxis') === Boolean(own)
     },
   })
-  warnAboutChartData({ index, ...clippedOn('valueAxis') })
+  warnAboutChartData({
+    index,
+    size: ['GhostComboChart', 60],
+    ...clippedOn('valueAxis'),
+  })
   warnAboutChartData({
     index: computed(() => ({ ...index.value, issues: [] })),
     ...clippedOn('lineAxis'),

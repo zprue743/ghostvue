@@ -995,9 +995,12 @@ export interface ChartWarningCodes {
   readonly invalidDomain: GhostCode
 }
 
+/** The most series that a line, bar or combo chart supports. */
+const MAX_SERIES = 8
+
 /**
- * Reports dropped input, an unusable fixed domain and the first value past a
- * usable one. Call it inside a `process.env.NODE_ENV !== 'production'` check,
+ * Reports too much data, dropped input, an unusable fixed domain and the first
+ * value past a usable one. Call it inside a `process.env.NODE_ENV !== 'production'` check,
  * so consumer bundlers strip it and its messages.
  */
 export function warnAboutChartData(options: {
@@ -1012,9 +1015,31 @@ export function warnAboutChartData(options: {
     value: number,
     domain: readonly [number, number],
   ) => boolean
+  /** The component's name and the most points it supports. */
+  readonly size?: readonly [component: string, maxPoints: number]
 }): void {
   const { codes, index, isUsableDomain = isValidDomain, isOutside } = options
   const { outsideDomain } = codes
+  if (options.size) {
+    const [component, maxPoints] = options.size
+    const limit = MAX_SERIES * maxPoints
+    const count = computed(
+      () => index.value.series.length * index.value.points.length,
+    )
+    // Again only after the chart was within the limit.
+    watch(
+      () => count.value > limit,
+      (over) => {
+        if (over)
+          logGhostCode('GHOST256', {
+            component,
+            count: String(count.value),
+            limit: String(limit),
+          })
+      },
+      { immediate: true },
+    )
+  }
   watch(
     () => index.value.issues,
     (issues) => {

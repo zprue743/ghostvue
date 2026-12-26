@@ -1320,6 +1320,13 @@ export const ghostCodes = {
       'GhostHeatmap renders {count} cells. It is made for up to {limit}: group the points or the series, or show fewer of them.',
     relatedDocs: './components/heatmap.md#data',
   },
+  GHOST256: {
+    level: 'warn',
+    title: 'Chart has too many values',
+    message:
+      '{component} draws {count} values. It is made for up to {limit}: pass weekly or monthly values instead of daily ones, or fewer series.',
+    relatedDocs: './components/line-chart.md#performance',
+  },
   GHOST257: {
     level: 'warn',
     title: 'GhostSparkline value is not a finite number',

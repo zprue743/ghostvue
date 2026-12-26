@@ -1507,6 +1507,14 @@ GhostHeatmap renders {count} cells. It is made for up to {limit}: group the poin
 
 Related: [./components/heatmap.md#data](./components/heatmap.md#data)
 
+## GHOST256
+
+**Warning:** Chart has too many values
+
+{component} draws {count} values. It is made for up to {limit}: pass weekly or monthly values instead of daily ones, or fewer series.
+
+Related: [./components/line-chart.md#performance](./components/line-chart.md#performance)
+
 ## GHOST257
 
 **Warning:** GhostSparkline value is not a finite number
