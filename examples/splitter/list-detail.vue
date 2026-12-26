@@ -74,7 +74,6 @@ function apply(layout: (typeof layouts)[number]): void {
           <GhostDropdownMenuItem
             v-for="layout in layouts"
             :key="layout.label"
-            :value="layout.label"
             @select="apply(layout)"
           >
             {{ layout.label }}

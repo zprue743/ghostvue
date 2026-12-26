@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation.'
+  evidence: 'zprue743 approved the specification on 2026-12-17, together with the rest of the disclosure and navigation family, after an independent spec-versus-shipped review of the reconciled text whose recommended changes were all applied; recorded in PR #890: https://github.com/zprue743/ghostvue/pull/890. Non-blocking unresolved questions stay open. Design approval only; not merge approval of any implementation. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-pagination.manifest.json
   - packages/themes/manifests/ghost-pagination.manifest.json
@@ -46,7 +46,7 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (proposed 2026-12-26, not approved):** icon slots and opt-in page links are proposed in the
+> **Amendment (approved 2026-12-26 and implemented):** icon slots and opt-in page links are specified in the
 > [Icons and page links amendment](#icons-and-links-amendment).
 
 ## Purpose and user problems
@@ -87,6 +87,7 @@ Headless `@ghostvue/vue` `GhostPagination` / `useGhostPagination`:
 | `messages`      | `Partial<GhostPaginationMessages>` | omitted           | Built-in names: `label`, `first`, `previous`, `next`, `last`, `page` and `ellipsis`, by the [messages convention](../standards/public-api.md#convention-messages). Each prop below wins over its member. |
 | `ariaLabel`     | `string`                           | `'Pagination'`    | Accessible name for the root `navigation` landmark (`aria-label`). Written `aria-label="…"` in a template, like the native attribute.                                                                    |
 | `getPageLabel`  | `(page: number) => string`         | omitted           | Optional formatter for numbered page accessible names. Default: `` `Page ${page}` ``. `aria-current` marks the current page.                                                                             |
+| `getPageHref`   | `(page: number) => string`         | omitted           | Address of a page. Every control is then a link, by the rules of [page links](#pagination-links).                                                                                                        |
 | `previousLabel` | `string`                           | `'Previous page'` | Accessible name for the previous control.                                                                                                                                                                |
 | `nextLabel`     | `string`                           | `'Next page'`     | Accessible name for the next control.                                                                                                                                                                    |
 | `firstLabel`    | `string`                           | `'First page'`    | Accessible name for the first control when `showEdges` is `true`.                                                                                                                                        |
@@ -137,8 +138,8 @@ behavioral props; these exist only on the themed wrapper:
 The themed wrapper sets `data-size` on the inner root and wraps the instance in
 a `<span class="ghost-themed-scope">` (`display: contents`). Consumer
 attributes and `class` land on the inner `nav`, not on the wrapper. It
-forwards `element`, `focus`, and `blur`, and passes the `page` and
-`ellipsis` slots with their slot props to the headless component.
+forwards `element`, `focus`, and `blur`, and passes every slot with its slot
+props to the headless component.
 
 ### v-model contracts
 
@@ -162,6 +163,8 @@ number. `useControllableState` is the write path:
 - Emits `update:modelValue` with `[page: number]` on user-driven page changes.
   The payload is always within `[1, pageCount]`.
 - Slots (headless component):
+  - `first`, `previous`, `next`, `last` — optional content instead of the arrow
+    glyph, see [icon slots](#pagination-icons).
   - `page` — `{ page: number, current: boolean }` — optional custom content for
     a numbered page button (default: decimal page number as text). The button
     keeps its `aria-label`.
@@ -318,11 +321,10 @@ No open design question. Whether themed pagination should share `GhostButton`
 visuals is deferred; the wrapper uses pagination-local CSS hooks aligned with
 button tokens.
 
-## Icons and page links amendment (proposed) {#icons-and-links-amendment}
+## Icons and page links amendment {#icons-and-links-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Four slots, one opt-in prop and one
-> guide recipe. Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. Four slots, one opt-in prop and one guide recipe.
 
 ### Icon slots {#pagination-icons}
 

@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import GhostBreadcrumb from './GhostBreadcrumb.vue'
@@ -49,6 +49,48 @@ function mountBasicTrail(ariaLabel = 'Breadcrumb') {
 }
 
 describe('GhostBreadcrumb', () => {
+  it('keeps the class of each part next to a class from the app', async () => {
+    const extra = ref<Record<string, unknown>>({ class: 'app' })
+    const wrapper = mount(
+      () =>
+        h(GhostBreadcrumb, extra.value, () =>
+          h(GhostBreadcrumbList, extra.value, () =>
+            h(GhostBreadcrumbItem, extra.value, () => [
+              h(GhostBreadcrumbLink, extra.value, () => 'Home'),
+              h(GhostBreadcrumbSeparator, extra.value),
+              h(GhostBreadcrumbPage, extra.value, () => 'Docs'),
+            ]),
+          ),
+        ),
+      { attachTo: document.body },
+    )
+    attached.push(wrapper)
+    const parts = ['list', 'item', 'link', 'separator', 'page']
+
+    for (const part of parts) {
+      expect(wrapper.get(`[data-part="${part}"]`).classes()).toEqual(
+        expect.arrayContaining([`ghost-breadcrumb-${part}`, 'app']),
+      )
+    }
+    expect(wrapper.get('nav').classes()).toEqual(
+      expect.arrayContaining(['ghost-breadcrumb', 'app']),
+    )
+
+    extra.value = {}
+    await nextTick()
+    for (const part of parts) {
+      expect(wrapper.get(`[data-part="${part}"]`).classes()).toEqual([
+        `ghost-breadcrumb-${part}`,
+      ])
+    }
+
+    extra.value = { class: 'late', title: 'Late' }
+    await nextTick()
+    const link = wrapper.get('[data-part="link"]')
+    expect(link.classes()).toContain('late')
+    expect(link.attributes('title')).toBe('Late')
+  })
+
   it('renders landmark navigation with custom aria-label', () => {
     const wrapper = mountBasicTrail('Project trail')
     const nav = wrapper.find('nav')

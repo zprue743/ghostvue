@@ -11,7 +11,7 @@ import {
 } from '@ghostvue/themes'
 import { useRoute } from 'vue-router'
 
-const { native = false } = defineProps<{ native?: boolean }>()
+const { native } = defineProps<{ native?: boolean }>()
 
 const route = useRoute()
 

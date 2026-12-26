@@ -115,6 +115,7 @@ describe.each(layers)('router links in the %s breadcrumb', (_, parts) => {
 
   it('gives a returned new tab a safe rel and no hint', () => {
     const link = show({ href: '/reports' }, (href) => ({
+      as: 'a',
       href: `/app${href}`,
       target: '_blank',
     }))

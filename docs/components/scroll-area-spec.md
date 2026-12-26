@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved the GhostScrollArea specification as amended with stick-to-bottom (ST1–ST12) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved the GhostScrollArea specification as amended with stick-to-bottom (ST1–ST12) on 2026-12-01, directing that every change recommended by the independent first review be applied and then approved; those changes are in PR #706: https://github.com/zprue743/ghostvue/pull/706. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-scroll-area.manifest.json
   - packages/themes/manifests/ghost-scroll-area.manifest.json
@@ -54,8 +54,8 @@ other streaming views: the `stickToBottom` prop, the `stuck` model, and the
 pieces that compose with it, and the end-to-end streaming chat trace, are in the
 [GhostChatMessage specification](/specs/chat-message).
 
-> **Amendment (proposed 2026-12-26, not approved):** a recipe for loading older messages, with no
-> change to the component, is proposed in the
+> **Amendment (approved 2026-12-26 and implemented):** a recipe for loading older messages, with no
+> change to the component, is specified in the
 > [Loading older messages amendment](#prepend-amendment).
 
 ## Purpose and user problems
@@ -657,11 +657,10 @@ None blocking.
   only.
 - **Custom scrollbars.** Out of scope; native-first per issue.
 
-## Loading older messages amendment (proposed) {#prepend-amendment}
+## Loading older messages amendment {#prepend-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One guide recipe. `GhostScrollArea`
-> does not change.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. One guide recipe. `GhostScrollArea` does not change.
 
 ### Keep the reader's place {#scroll-area-prepend}
 

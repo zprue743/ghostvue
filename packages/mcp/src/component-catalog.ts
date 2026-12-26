@@ -50,19 +50,87 @@ export const relatedManifestSchema = z.strictObject({
   manifestPath: z.string().min(1),
 })
 
+const described = { name: z.string(), description: z.string() }
+
+const bindingsSchema = {
+  bindingType: z.string().optional(),
+  props: z.array(z.looseObject({ ...described, type: z.string() })),
+  description: z.string(),
+}
+
+/** Root element of a component (manifest `host`). */
+export const manifestHostSchema = z.looseObject({ kind: z.string() })
+
 /**
  * Fields the tools read from a manifest. It only runs after the manifest
  * passed the bundled JSON Schema, so it narrows types rather than enforcing
  * the contract; the loose object keeps every other manifest field for
  * `get_component`.
  */
-const manifestFieldsSchema = z.looseObject({
+export const manifestFieldsSchema = z.looseObject({
   schemaVersion: z.string(),
   name: z.string(),
   package: componentPackageSchema,
   status: z.enum(componentStatuses),
   description: z.string(),
   summary: z.string().optional(),
+  relations: z
+    .looseObject({
+      family: z.string(),
+      root: z.string(),
+      members: z.array(z.string()).optional(),
+    })
+    .optional(),
+  props: z.array(
+    z.looseObject({
+      ...described,
+      type: z.string(),
+      default: z.unknown().optional(),
+      required: z.boolean(),
+      deprecated: z.boolean(),
+    }),
+  ),
+  models: z.array(z.looseObject({ prop: z.string() })),
+  events: z.array(z.looseObject({ ...described, payloadType: z.string() })),
+  slots: z.array(
+    z.looseObject({
+      ...described,
+      ...bindingsSchema,
+      enabledBy: z.string().optional(),
+    }),
+  ),
+  dynamicSlots: z
+    .array(
+      z.looseObject({
+        ...bindingsSchema,
+        pattern: z.string(),
+        source: z.string(),
+      }),
+    )
+    .optional(),
+  exposed: z.array(z.looseObject(described)),
+  host: manifestHostSchema.optional(),
+  setup: z
+    .looseObject({
+      providers: z.array(
+        z.looseObject({ names: z.array(z.string()), required: z.boolean() }),
+      ),
+      portal: z.string(),
+    })
+    .optional(),
+  styling: z.looseObject({
+    parts: z.array(z.looseObject(described)),
+    states: z.array(z.looseObject(described)),
+    attributes: z
+      .array(z.looseObject({ ...described, values: z.array(z.string()) }))
+      .optional(),
+    cssProperties: z.array(z.looseObject(described)),
+  }),
+  accessibility: z.looseObject({
+    role: z.string(),
+    keyboard: z.record(z.string(), z.string()),
+    requiredAriaAttributes: z.array(z.string()),
+  }),
   examples: z.array(z.string()),
   spec: z.looseObject({ path: z.string(), status: z.string() }).optional(),
 })
@@ -83,6 +151,33 @@ const componentExportsSchema = z.strictObject({
   '@ghostvue/vue': packageExportsSchema,
   '@ghostvue/themes': packageExportsSchema,
 })
+
+/**
+ * Bundled load order of the `@ghostvue/themes` stylesheets, written by the
+ * asset bundler from the same records as the manifest collection.
+ */
+export const themeStylesheetsFile = 'theme-stylesheets.json'
+
+/** A stylesheet to load. `when` is the condition, in consumer terms. */
+export const stylesheetSchema = z.strictObject({
+  specifier: z.string().min(1),
+  when: z.string().min(1).optional(),
+})
+
+const themeStylesheetsSchema = z.strictObject({
+  palettes: z.array(z.string().min(1)).min(1),
+  recipes: z.array(
+    z.strictObject({
+      specifier: z.string().min(1),
+      family: z.string().min(1),
+      includedInDefault: z.boolean(),
+      scope: z.enum(['self', 'host']),
+      requires: z.array(stylesheetSchema).min(1),
+    }),
+  ),
+})
+
+export type ThemeStylesheets = z.output<typeof themeStylesheetsSchema>
 
 /** One package's public exports, as the catalog uses them. */
 interface PackageExports {
@@ -112,6 +207,7 @@ export interface CatalogEntry {
 export interface ComponentCatalog {
   readonly entries: readonly CatalogEntry[]
   readonly exports: Readonly<Record<ComponentPackage, PackageExports>>
+  readonly stylesheets: ThemeStylesheets
 }
 
 function manifestPathFor(pkg: ComponentPackage, family: string): string {
@@ -169,8 +265,8 @@ async function loadComponentCatalog(
   const schema = z.looseObject({}).parse(JSON.parse(schemaText))
   const validate = ajv.compile(schema)
 
-  // A missing or malformed export list is a broken install, not a manifest
-  // problem, so it rejects like the schema does.
+  // A missing or malformed export list or stylesheet list is a broken install,
+  // not a manifest problem, so it rejects like the schema does.
   const exportsFile = componentExportsSchema.parse(
     JSON.parse(
       await readFile(new URL(componentExportsFile, assetsDirectory), 'utf8'),
@@ -186,6 +282,12 @@ async function loadComponentCatalog(
       names: new Set(exportsFile['@ghostvue/themes'].exports),
     },
   } satisfies Record<ComponentPackage, PackageExports>
+
+  const stylesheets = themeStylesheetsSchema.parse(
+    JSON.parse(
+      await readFile(new URL(themeStylesheetsFile, assetsDirectory), 'utf8'),
+    ),
+  )
 
   const familiesByPackage = new Map<ComponentPackage, Set<string>>()
   for (const pkg of componentPackages) {
@@ -239,7 +341,7 @@ async function loadComponentCatalog(
       componentPackages.indexOf(a.package) -
         componentPackages.indexOf(b.package),
   )
-  return { entries, exports }
+  return { entries, exports, stylesheets }
 }
 
 function checkManifest(

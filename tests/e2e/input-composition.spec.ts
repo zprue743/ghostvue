@@ -7,7 +7,7 @@ import { playgroundTest } from '../support'
  * the DevTools protocol sends trusted composition and `input` events. A real
  * input method on Windows, macOS and Android stays a manual check.
  */
-playgroundTest.describe('GhostInput during a composition', () => {
+playgroundTest.describe('Text fields during a composition', () => {
   playgroundTest.skip(
     ({ browserName }) => browserName !== 'chromium',
     'Composition is driven through the DevTools protocol.',
@@ -40,7 +40,9 @@ playgroundTest.describe('GhostInput during a composition', () => {
   }
 
   async function caretOf(field: Locator): Promise<number | null> {
-    return field.evaluate((input: HTMLInputElement) => input.selectionStart)
+    return field.evaluate(
+      (input: HTMLInputElement | HTMLTextAreaElement) => input.selectionStart,
+    )
   }
 
   playgroundTest(
@@ -105,6 +107,55 @@ playgroundTest.describe('GhostInput during a composition', () => {
 
       await page.getByRole('button', { name: 'Replace' }).click()
       await expect(field).toHaveValue('replaced')
+    },
+  )
+
+  for (const name of ['Notes', 'Themed notes']) {
+    playgroundTest(
+      `the "${name}" text area leaves the composition alone and ends with the text of the parent`,
+      async ({ page, playgroundUrl }) => {
+        await page.goto(`${playgroundUrl}/input-composition.html`)
+        const field = page.getByRole('textbox', { name, exact: true })
+        const { compose, commit } = await startComposer(page)
+        await field.focus()
+
+        await compose(field, ['k', 'ka', 'kan'])
+        await commit('kan')
+        await expect(field).toHaveValue('KAN')
+        expect(await caretOf(field)).toBe(3)
+
+        await page.keyboard.press('Enter')
+        await commit('日本')
+        await expect(field).toHaveValue('KAN\n日本')
+        await expect(field).toBeFocused()
+      },
+    )
+  }
+
+  playgroundTest(
+    'an auto-resizing text area follows the composed text and the text it ends with',
+    async ({ page, playgroundUrl }) => {
+      await page.goto(`${playgroundUrl}/input-composition.html`)
+      const field = page.getByRole('textbox', { name: 'One line' })
+      const { compose, commit } = await startComposer(page)
+      const height = (): Promise<number> =>
+        field.evaluate((element: HTMLTextAreaElement) => element.offsetHeight)
+      const long = 'かんじ'.repeat(8)
+      await field.focus()
+
+      await compose(field, ['か'])
+      const oneLine = await height()
+      await compose(field, [long])
+      expect(await height()).toBeGreaterThan(oneLine)
+
+      await commit(long)
+      await expect(field).toHaveValue('かん')
+      expect(await height()).toBe(oneLine)
+
+      // A text the app sets by itself is measured too.
+      await page.getByRole('button', { name: 'Replace' }).click()
+      await expect(field).toHaveValue('A text that needs more than one line')
+      expect(await height()).toBeGreaterThan(oneLine)
     },
   )
 })

@@ -98,7 +98,7 @@ async function requestReschedule(
 <template>
   <div class="two-resources ghost-themed-scope">
     <div class="two-resources__toolbar">
-      <GhostSegmentedControl v-model="view" aria-label="View" size="sm">
+      <GhostSegmentedControl v-model="view" aria-label="View">
         <GhostSegmentedControlItem value="timeline"
           >Timeline</GhostSegmentedControlItem
         >

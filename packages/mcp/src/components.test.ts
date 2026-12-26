@@ -11,7 +11,11 @@ import { type CallToolResult } from '@modelcontextprotocol/sdk/types.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
-import { componentExportsFile, componentStatuses } from './component-catalog.js'
+import {
+  componentExportsFile,
+  componentStatuses,
+  themeStylesheetsFile,
+} from './component-catalog.js'
 import { createComponentTools } from './components.js'
 import { ghostvueStampSchema, type GhostvueStamp } from './contract.js'
 import { toolErrorCodes } from './errors.js'
@@ -74,7 +78,8 @@ function exportsJson(exports: FixtureExports): string {
 
 /**
  * Lays out an asset directory the way the bundler does (`manifest.schema.json`,
- * `component-exports.json`, and `manifests/{vue,themes}/`), using the real
+ * `component-exports.json`, `theme-stylesheets.json`, and
+ * `manifests/{vue,themes}/`), using the real
  * manifest schema so fixture validation matches CI.
  */
 async function assembleAssets(options: {
@@ -94,6 +99,10 @@ async function assembleAssets(options: {
   await writeFile(
     join(directory, componentExportsFile),
     exportsJson(options.exports ?? fixtureExports),
+  )
+  await writeFile(
+    join(directory, themeStylesheetsFile),
+    JSON.stringify({ palettes: ['@ghostvue/themes/tokens.css'], recipes: [] }),
   )
   await cp(fileURLToPath(options.vue), join(directory, 'manifests/vue'), {
     recursive: true,
@@ -224,8 +233,12 @@ async function search(assets: URL, args: object = {}) {
   return compactPayloadSchema.parse(result.structuredContent)
 }
 
-async function get(assets: URL, args: unknown) {
-  const { result } = await call(assets, 'get_component', args)
+/** The `1.0.0` answer: one whole manifest. */
+async function get(assets: URL, args: object) {
+  const { result } = await call(assets, 'get_component', {
+    detail: 'full',
+    ...args,
+  })
   expect(result.isError).toBeUndefined()
   return getPayloadSchema.parse(result.structuredContent)
 }
@@ -244,6 +257,7 @@ function errorOf(result: CallToolResult) {
         tool: z.string(),
         ghostvueVersion: z.string(),
         schemaVersion: z.string(),
+        suggestions: z.array(z.string()).optional(),
       }),
     })
     .parse(JSON.parse(text.text))
@@ -630,7 +644,7 @@ describe('list_components', () => {
   })
 })
 
-describe('get_component', () => {
+describe('get_component with detail "full"', () => {
   it('returns the headless manifest by default with its themed pair', async () => {
     const assets = await fixtureAssets()
     const payload = await get(assets, { name: 'GhostButton' })
@@ -701,6 +715,7 @@ describe('get_component', () => {
       themes: [...fixtureExports.themes, 'GhostSelectValue'],
     })
     const { result } = await call(assets, 'get_component', {
+      detail: 'full',
       name: 'GhostSelectValue',
       package: '@ghostvue/themes',
     })
@@ -747,6 +762,7 @@ describe('get_component', () => {
 
   it('fails with NOT_FOUND for an unknown name', async () => {
     const { result } = await call(await fixtureAssets(), 'get_component', {
+      detail: 'full',
       name: 'GhostFoo',
     })
 
@@ -763,6 +779,7 @@ describe('get_component', () => {
 
   it('points to the other package when the name only exists there', async () => {
     const { result } = await call(await fixtureAssets(), 'get_component', {
+      detail: 'full',
       name: 'GhostSelectValue',
       package: '@ghostvue/themes',
     })
@@ -783,6 +800,7 @@ describe('get_component', () => {
     ['select value', 'GhostSelectValue'],
   ])('names the closest component for %j', async (name, closest) => {
     const { result } = await call(await fixtureAssets(), 'get_component', {
+      detail: 'full',
       name,
     })
 
@@ -798,6 +816,7 @@ describe('get_component', () => {
       errorOf(
         (
           await call(assets, 'get_component', {
+            detail: 'full',
             name,
             package: '@ghostvue/themes',
           })
@@ -816,11 +835,12 @@ describe('get_component', () => {
     'suggests nothing when no name is close (%#)',
     async (name) => {
       const { result } = await call(await fixtureAssets(), 'get_component', {
+        detail: 'full',
         name,
       })
 
       expect(errorOf(result).message).toBe(
-        `No manifest for ${name} in @ghostvue/vue.`,
+        `No manifest for ${name.length > 100 ? `${name.slice(0, 100)}…` : name} in @ghostvue/vue.`,
       )
     },
   )
@@ -831,13 +851,17 @@ describe('get_component', () => {
     [{ name: 'GhostButton', package: 'all' }],
     [{ name: 42 }],
   ])('rejects %j as INVALID_INPUT', async (args) => {
-    const { result } = await call(await fixtureAssets(), 'get_component', args)
+    const { result } = await call(await fixtureAssets(), 'get_component', {
+      detail: 'full',
+      ...args,
+    })
 
     expect(errorOf(result).code).toBe('INVALID_INPUT')
   })
 
   it('fails with VERSION_MISMATCH', async () => {
     const { result } = await call(await fixtureAssets(), 'get_component', {
+      detail: 'full',
       name: 'GhostButton',
       expectedGhostvueVersion: '0.0.1',
     })
@@ -866,6 +890,7 @@ describe('get_component', () => {
     })
 
     const { result } = await call(assets, 'get_component', {
+      detail: 'full',
       name: 'GhostBroken',
     })
     const healthy = await get(assets, { name: 'GhostBadge' })
@@ -890,6 +915,7 @@ describe('get_component', () => {
     })
 
     const { result } = await call(assets, 'get_component', {
+      detail: 'full',
       name: 'GhostMisfiled',
     })
 
@@ -910,6 +936,7 @@ describe('get_component', () => {
     })
 
     const { result } = await call(assets, 'get_component', {
+      detail: 'full',
       name: 'GhostBadge',
     })
 
@@ -920,6 +947,7 @@ describe('get_component', () => {
   it('reports a missing bundle as a sanitized INTERNAL error', async () => {
     const missing = pathToFileURL(join(tmpdir(), 'ghostvue-mcp-no-assets/'))
     const { result, logged } = await call(missing, 'get_component', {
+      detail: 'full',
       name: 'GhostButton',
     })
 
@@ -962,7 +990,8 @@ describe('component tools over MCP', () => {
         maximum: 500,
         description: 'Default 50, full 200.',
       })
-      expect(listed[1]?.inputSchema.required).toEqual(['name'])
+      // Either name or names.
+      expect(listed[1]?.inputSchema.required).toBeUndefined()
       expect(firstPage.isError).toBeUndefined()
       expect(button.isError).toBeUndefined()
     } finally {

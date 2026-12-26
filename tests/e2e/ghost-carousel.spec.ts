@@ -239,7 +239,9 @@ test.describe('GhostCarousel autoplay @component:GhostCarousel', () => {
   async function open(page: Page, url: string): Promise<Locator> {
     await page.clock.install()
     const preview = await waitForExamplePreview(page, url, AUTOPLAY)
-    await page.clock.pauseAt(new Date(Date.now() + 60_000))
+    // Shorter than one slide. A longer jump advances and runs the timers of that
+    // scroll at once, and then nothing can finish it while the clock stands still.
+    await page.clock.pauseAt(new Date(Date.now() + 1000))
     await expectRest(preview, await currentOf(preview))
     return preview
   }

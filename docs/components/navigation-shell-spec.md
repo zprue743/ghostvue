@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied. The specification was merged in PR #967: https://github.com/zprue743/ghostvue/pull/967. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-navigation-shell.manifest.json
   - packages/vue/manifests/ghost-navigation-shell-trigger.manifest.json
@@ -55,8 +55,8 @@ unresolvedQuestions: []
 > that no new components ship before 1.0, and then approved this contract with
 > [decisions](#navigation-shell-decisions) N1 to N8.
 
-> **Amendment (proposed 2026-12-26, not approved):** `defaultOpen` and a recipe for an icon rail are
-> proposed in the
+> **Amendment (approved 2026-12-26 and implemented):** `defaultOpen` and a recipe for an icon rail are
+> specified in the
 > [Default open state and rail recipe amendment](#default-open-amendment).
 
 ## Purpose and user problems
@@ -527,11 +527,10 @@ Additive. A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 `GhostDrawer` is unchanged. Apps that import `default.css` receive the new
 recipe's rules.
 
-## Default open state and rail recipe amendment (proposed) {#default-open-amendment}
+## Default open state and rail recipe amendment {#default-open-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One small prop and one guide recipe.
-> Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. One small prop and one guide recipe.
 
 ### `defaultOpen` {#navigation-shell-default-open}
 
@@ -549,8 +548,7 @@ prop closes it and does no more than `open` starting as `true` does today:
   not open a drawer, and `update:open` emits `false` once, as for a controlled `open`.
 
 It suits a demo or a test more than an app, since a page that starts under its menu is rarely
-wanted. On approval it replaces the sentence "There is no `defaultOpen`" under
-[Props](#props-and-configuration).
+wanted.
 
 ### A narrow rail with icons {#navigation-shell-icon-rail}
 

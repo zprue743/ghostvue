@@ -11,7 +11,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved by @zprue743 (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS).'
+  evidence: 'Approved by @zprue743 (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS). zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-scroll-spy.manifest.json
   - packages/vue/manifests/ghost-scroll-spy-list.manifest.json
@@ -81,8 +81,8 @@ the open architectural questions below unless noted in the PR.
 > default is unchanged. See the
 > [Before-first-target amendment](#before-first-amendment).
 
-> **Amendment (proposed 2026-12-26, not approved):** recipes for sticky headers and for links from headings,
-> with no change to the component, are proposed in the
+> **Amendment (approved 2026-12-26 and implemented):** recipes for sticky headers and for links from headings,
+> with no change to the component, are specified in the
 > [Sticky headers and headings amendment](#sticky-headers-amendment).
 
 ## Purpose and user problems
@@ -694,11 +694,10 @@ document, the same list the reading-line rule already measures.
   first target, clearing after scrolling back to the top, and no
   `aria-current` in the server-rendered docs page.
 
-## Sticky headers and headings amendment (proposed) {#sticky-headers-amendment}
+## Sticky headers and headings amendment {#sticky-headers-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Two guide recipes. `GhostScrollSpy`
-> does not change.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. Two guide recipes. `GhostScrollSpy` does not change.
 
 ### Under a sticky header {#scroll-spy-sticky-header}
 

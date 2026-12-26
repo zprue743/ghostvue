@@ -177,6 +177,11 @@ printable keys insert text, `Enter` inserts a newline (or submits the form
 with `submitOnEnter`), `Shift+Enter` always inserts a newline, and `Tab`
 leaves the field. Disabled fields are not in sequential tab order; readonly fields are.
 
+While someone writes with an input method, such as for Japanese, Chinese or
+Korean, `v-model` updates with each step, but the field shows what they are
+composing. If your app changes the text, for example to uppercase, the field shows
+the result once the composition ends.
+
 SSR markup is deterministic from props and the current value. Auto-resize
 does not read browser globals during setup.
 

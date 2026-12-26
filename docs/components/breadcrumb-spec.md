@@ -14,7 +14,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99).'
+  evidence: 'Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99). zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-breadcrumb.manifest.json
   - packages/vue/manifests/ghost-breadcrumb-list.manifest.json
@@ -58,8 +58,8 @@ unresolvedQuestions: []
 
 **Status:** Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99).
 
-> **Amendment (proposed 2026-12-26, not approved):** links through the application's router and a recipe for
-> long trails are proposed in the
+> **Amendment (approved 2026-12-26 and implemented):** links through the application's router and a recipe for
+> long trails are specified in the
 > [Router links and long trails amendment](#long-trails-amendment).
 
 ## Purpose and user problems
@@ -125,9 +125,9 @@ Native attributes fall through to the root.
 
 #### `GhostBreadcrumbLink`
 
-| Prop | Type                  | Default | Contract                                                        |
-| ---- | --------------------- | ------- | --------------------------------------------------------------- |
-| `as` | `string \| Component` | `'a'`   | Ancestor link; consumer supplies `href` on `a` or button hosts. |
+| Prop | Type                  | Default | Contract                                                                                                                                                                      |
+| ---- | --------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as` | `string \| Component` | omitted | Ancestor link; consumer supplies `href` on `a` or button hosts. When omitted, the provider's `resolveLink` decides, then `'a'`; see [router links](#breadcrumb-router-links). |
 
 #### `GhostBreadcrumbPage`
 
@@ -191,7 +191,8 @@ Follows [WAI-ARIA APG Breadcrumb pattern](https://www.w3.org/WAI/ARIA/apg/patter
 
 - Tab moves through ancestor links, the ellipsis trigger, and open popover links.
 - `Enter` / `Space` on the ellipsis trigger toggles the popover (via `GhostPopover`).
-- `Escape` closes the ellipsis popover and returns focus to its trigger.
+- `Escape` closes the ellipsis popover and returns focus to its trigger. So does
+  following a link in it, unless the link opens a new tab.
 
 ### Focus behavior
 
@@ -257,11 +258,10 @@ Changeset: minor.
 
 None; styling hooks follow existing `data-part` conventions (GHO-38).
 
-## Router links and long trails amendment (proposed) {#long-trails-amendment}
+## Router links and long trails amendment {#long-trails-amendment}
 
 > [!IMPORTANT]
-> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One small addition, one fix and one guide
-> recipe. Nothing here is built.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. One small addition, one fix and one guide recipe.
 
 ### Router links {#breadcrumb-router-links}
 

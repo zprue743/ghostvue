@@ -54,6 +54,6 @@
   "spec": {
     "path": "docs/components/scroll-spy-spec.md",
     "status": "approved",
-    "evidence": "Approved by @zprue743 (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS)."
+    "evidence": "Approved by @zprue743 (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS). zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1212: https://github.com/zprue743/ghostvue/pull/1212. Design approval only."
   }
 }
