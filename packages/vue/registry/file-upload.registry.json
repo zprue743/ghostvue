@@ -90,6 +90,30 @@
       "title": "Page-wide drop target",
       "description": "A drop-only zone around a page with a link, a checkbox, and a visible trigger.",
       "layer": "themed"
+    },
+    {
+      "id": "file-upload/paste",
+      "title": "Paste pictures",
+      "description": "Paste a screenshot anywhere in a form without losing pasted text.",
+      "layer": "themed"
+    },
+    {
+      "id": "file-upload/folder",
+      "title": "Choose a folder",
+      "description": "A second button that adds every file of a folder.",
+      "layer": "themed"
+    },
+    {
+      "id": "file-upload/camera",
+      "title": "Take a photo",
+      "description": "A second button that opens the camera on phones.",
+      "layer": "themed"
+    },
+    {
+      "id": "file-upload/preview",
+      "title": "Picture previews",
+      "description": "Thumbnails that free their memory, with an icon for other files.",
+      "layer": "themed"
     }
   ]
 }

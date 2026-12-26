@@ -21,6 +21,7 @@ import {
   type HostObservation,
   type HostRecord,
 } from '../support/component-hosts'
+import { stubObjectUrls } from '../support/object-urls'
 
 interface BehaviorManifest {
   name: string
@@ -151,6 +152,7 @@ beforeAll(async () => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }))
+  stubObjectUrls()
   HTMLElement.prototype.scrollIntoView = vi.fn()
   // Components without an element warn that they drop the probe.
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

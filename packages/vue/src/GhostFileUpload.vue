@@ -172,6 +172,7 @@ const slotProps = computed((): GhostFileUploadSlotProps => ({
   rejections: upload.rejections.value,
   remaining: upload.remaining.value,
   invalid: upload.isInvalid.value,
+  addFiles: upload.addFiles,
   openPicker: upload.openPicker,
   remove: upload.remove,
   clear: upload.clear,
@@ -190,6 +191,7 @@ defineExpose<GhostFileUploadExposed>({
   blur() {
     triggerElement.value?.blur()
   },
+  addFiles: upload.addFiles,
   openPicker: upload.openPicker,
   clear: upload.clear,
 })
