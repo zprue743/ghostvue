@@ -27,6 +27,7 @@ import {
 import { runAgentTrial } from '../../scripts/lib/eval/providers.js'
 import { getReferenceSolutionSfc } from '../../scripts/lib/eval/reference-solutions.js'
 import { parseEvalCliArgs, runEval } from '../../scripts/lib/eval/runner.js'
+import { SNIPPET_FEEDBACK_CASES } from '../../scripts/lib/eval/snippet-feedback-cases.js'
 import {
   EVAL_TASKS,
   EVAL_TASK_SET_VERSION,
@@ -60,12 +61,12 @@ describe('eval budget preflight and fail-closed enforcement', () => {
   it('defaults to a $5 total run cap across all tasks and conditions and fails closed when exceeded', () => {
     expect(DEFAULT_MAX_BUDGET_USD).toBe(5)
 
-    // 10 trials (5 tasks x 2 conditions) x 6 turns on claude-sonnet-4 exceeds $5 worst-case.
+    // 10 trials (5 tasks x 2 conditions) x 6 turns on claude-sonnet-4-6 exceeds $5 worst-case.
     expect(() =>
       evaluateBudgetPreflight({
         budgetUsd: DEFAULT_MAX_BUDGET_USD,
         provider: 'anthropic',
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-4-6',
         trialCount: 10,
         settings: DEFAULT_RUN_SETTINGS,
         allowPaid: true,
@@ -77,7 +78,7 @@ describe('eval budget preflight and fail-closed enforcement', () => {
       evaluateBudgetPreflight({
         budgetUsd: DEFAULT_MAX_BUDGET_USD,
         provider: 'anthropic',
-        model: 'claude-sonnet-4-20250514',
+        model: 'claude-sonnet-4-6',
         trialCount: 10,
         settings: DEFAULT_RUN_SETTINGS,
         allowPaid: true,
@@ -105,6 +106,43 @@ describe('eval budget preflight and fail-closed enforcement', () => {
     })
     expect(preflight.ok).toBe(true)
     expect(preflight.worstCaseTotalUsd).toBeLessThanOrEqual(5)
+  })
+
+  it('accepts the paid commands and worst-case costs in the docs', async () => {
+    const docs = await readFile(
+      join(repositoryRoot, 'docs/tooling/eval-harness.md'),
+      'utf8',
+    )
+    const worstCases = [
+      ...docs.matchAll(/ANTHROPIC_API_KEY=\S+ pnpm eval ([^`]+)/gu),
+    ].map(([, flags = '']) => {
+      const options = parseEvalCliArgs(
+        flags.split(/[\s\\]+/u).filter((flag) => flag !== ''),
+      )
+      // Every exchange of the experiment counts as one trial: two arms, each
+      // with a draft and the revisions for a task, and the revisions for a case.
+      const { repeats = 1, repairBudget = 1 } = options
+      const trialCount = options.experiment
+        ? 2 *
+          repeats *
+          (EVAL_TASKS.length * (1 + repairBudget) +
+            SNIPPET_FEEDBACK_CASES.length * repairBudget)
+        : EVAL_TASKS.length * 2
+      return evaluateBudgetPreflight({
+        budgetUsd: options.budgetUsd ?? DEFAULT_MAX_BUDGET_USD,
+        provider: options.provider ?? 'mock',
+        model: options.model ?? '',
+        trialCount,
+        settings: { ...DEFAULT_RUN_SETTINGS, ...options.settings },
+        allowPaid: options.allowPaid === true,
+        env: {},
+      }).worstCaseTotalUsd
+    })
+
+    expect(worstCases).toHaveLength(2)
+    for (const worstCase of worstCases) {
+      expect(docs).toContain(`$${worstCase.toFixed(2)}`)
+    }
   })
 
   it('fails closed on unknown model pricing, missing authorization, CI environments, and unbounded limits', () => {
@@ -323,7 +361,7 @@ import { GhostDataTable } from '@ghostvue/vue'
       '--provider',
       'anthropic',
       '--model',
-      'claude-sonnet-4-20250514',
+      'claude-sonnet-4-6',
       '--budget',
       '4.5',
       '--tasks',
@@ -334,7 +372,7 @@ import { GhostDataTable } from '@ghostvue/vue'
       '--skip-browser',
     ])
     expect(parsed.provider).toBe('anthropic')
-    expect(parsed.model).toBe('claude-sonnet-4-20250514')
+    expect(parsed.model).toBe('claude-sonnet-4-6')
     expect(parsed.budgetUsd).toBe(4.5)
     expect(parsed.tasks).toEqual(['login-form', 'paginated-table'])
     expect(parsed.conditions).toEqual(['docs-only', 'docs+mcp'])
