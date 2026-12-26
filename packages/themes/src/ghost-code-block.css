@@ -262,7 +262,8 @@
 
   /*
    * The number hangs in the line's start padding, so a wrapped line goes on
-   * beside its number. The block size keeps a blank line without a number.
+   * beside its number. Half a character keeps the number off the highlight bar.
+   * The block size keeps a blank line without a number.
    */
   :where(
     :is(.ghost-theme, .ghost-themed-scope)
@@ -273,7 +274,9 @@
       > [data-part='line']
   ) {
     min-block-size: 1lh;
-    padding-inline-start: calc(var(--ghost-code-block-number-size, 0ch) + 1ch);
+    padding-inline-start: calc(
+      var(--ghost-code-block-number-size, 0ch) + 1.5ch
+    );
     border-inline-start: var(--ghost-focus-ring-width) solid transparent;
   }
 

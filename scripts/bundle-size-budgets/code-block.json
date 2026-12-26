@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/code-block.css": 1400,
     "@ghostvue/themes:GhostCodeBlock": 6200,
     "@ghostvue/vue:GhostCodeBlock": 5800,
-    "@ghostvue/vue:GhostCodeLines": 1100
+    "@ghostvue/vue:GhostCodeLines": 1000
   },
   "sharedGrowth": {
     "@ghostvue/themes": 710,
