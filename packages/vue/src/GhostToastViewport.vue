@@ -11,6 +11,7 @@ import {
 } from 'vue'
 
 import { useConsumerScopeAttrs } from './consumer-scope-attrs'
+import { usePortalDirection } from './ghost-config-provider'
 import GhostPortal from './GhostPortal.vue'
 import GhostToast from './GhostToast.vue'
 import GhostToastAction from './GhostToastAction.vue'
@@ -38,7 +39,7 @@ const props = withDefaults(
     {
       /** Host element. Use `section` when the region should be a landmark. */
       as?: GhostToastViewportElement
-      /** Teleport the region and both announcers to `document.body` after mount. */
+      /** Teleport the region and both announcers after mount: to the `portalTo` of the nearest `GhostConfigProvider`, or `document.body`. */
       portal?: boolean
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
@@ -70,8 +71,10 @@ const assertiveAnnouncement = computed(
   () => provider.assertiveAnnouncement.value,
 )
 
+const portalDirection = usePortalDirection(props)
 const bindings = computed(() => {
   const own: Record<string, unknown> = {
+    ...portalDirection(),
     role: 'region',
     'data-ghost-live': '',
     'data-part': 'viewport',

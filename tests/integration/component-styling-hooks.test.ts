@@ -557,6 +557,10 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
    * so the line chart shows its empty state.
    */
   'line-chart/weekly-closures': [toggle('Chart an empty response')],
+  // Hiding every series leaves a sentence in place of the plot.
+  'line-chart/show-and-hide': [
+    clickUntilGone('[data-part="legend-item"]:not([data-hidden])'),
+  ],
   /*
    * Changing Plan from "is" to "is any of" keeps the single choice, which the
    * list editor cannot show, so it is printed as value text. This example

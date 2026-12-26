@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { writeThemeTokenOutputs } from './lib/compile-tokens.js'
+import { writeThemeTokenOutputs } from './lib/token-files.js'
 import {
   builtInPaletteSheets,
   defineTheme,

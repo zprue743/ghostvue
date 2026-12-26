@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostCommandPaletteLabel",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Group label whose id names the enclosing GhostCommandPaletteGroup.",
   "summary": "Heading for a group of commands.",
+  "relations": {
+    "family": "command-palette",
+    "root": "GhostCommandPalette"
+  },
   "props": [
     {
       "name": "as",
@@ -21,6 +25,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Primary content."
     }
@@ -45,6 +50,33 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostCommandPalette"
+        ],
+        "required": true,
+        "description": "Open state, search text and the active item."
+      },
+      {
+        "names": [
+          "GhostCommandPaletteGroup"
+        ],
+        "required": false,
+        "description": "The group this label names."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

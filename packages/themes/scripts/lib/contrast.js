@@ -274,9 +274,12 @@ function layerOver(color, opacity, backdrop) {
  */
 export const SOFT_TEXT_TONE_SHARE = 0.75
 
-const SOFT_TONES = ['primary', 'neutral', 'danger']
-/** A soft Badge has only the rest state. */
-const SOFT_STATES = [
+/** Share of the tone in outline and ghost Button text on hover and press. */
+export const PLAIN_STATE_TEXT_TONE_SHARE = 0.75
+
+const BUTTON_TONES = ['primary', 'neutral', 'danger']
+/** A Badge has only the rest state. */
+const BUTTON_STATES = [
   { state: 'rest', layer: null },
   { state: 'hover', layer: 'state.layer.hover' },
   { state: 'selected', layer: 'state.layer.selected' },
@@ -285,40 +288,34 @@ const SOFT_STATES = [
 ]
 
 /**
- * Contrast of soft Button and Badge text on the fill the recipe composes: a
- * tint of the tone, then a state layer painted in the text color. No token
- * holds these colors, so `evaluateContrast` cannot see them. `defineTheme`
- * does not run this check.
- *
- * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
- * @param {number} [toneShare] Share of the tone in the text.
+ * Rows for text and fills that a recipe composes from an action tone. The
+ * state layer is painted in the text color, as the Button recipe does.
  */
-export function evaluateSoftContrast(tokens, toneShare = SOFT_TEXT_TONE_SHARE) {
+function evaluateComposedContrast(tokens, { treatment, reason, fill, text }) {
   const byName = new Map(tokens.map((token) => [token.name, token]))
   const read = (name, mode) => {
     const token = byName.get(name)
-    if (!token) throw new Error(`Soft contrast needs the ${name} token.`)
+    if (!token) throw new Error(`Composed contrast needs the ${name} token.`)
     return token.value[mode]
   }
 
-  return SOFT_TONES.flatMap((tone) =>
+  return BUTTON_TONES.flatMap((tone) =>
     TOKEN_MODES.flatMap((mode) => {
-      const toneColor = read(`action.${tone}.bg`, mode)
-      const fill = mixOklab(
-        toneColor,
-        Number(read('state.mix.soft', mode)),
-        read('surface.bg', mode),
-      )
-      const fgValue = mixOklab(toneColor, toneShare, read('surface.fg', mode))
-      return SOFT_STATES.map(({ state, layer }) => {
+      const context = {
+        tone: read(`action.${tone}.bg`, mode),
+        read: (name) => read(name, mode),
+      }
+      const fillValue = fill(context)
+      return BUTTON_STATES.map(({ state, layer }) => {
+        const fgValue = text({ ...context, state })
         const bgValue = layer
-          ? layerOver(fgValue, Number(read(layer, mode)), fill)
-          : fill
+          ? layerOver(fgValue, Number(read(layer, mode)), fillValue)
+          : fillValue
         const wcag = wcagContrast(fgValue, bgValue)
         return {
-          fg: `soft ${tone} text`,
-          bg: `soft ${tone} fill (${state})`,
-          reason: 'composed soft Button and Badge',
+          fg: `${treatment} ${tone} text`,
+          bg: `${treatment} ${tone} fill (${state})`,
+          reason,
           minimum: WCAG_AA_NORMAL_TEXT,
           mode,
           fgValue,
@@ -330,6 +327,46 @@ export function evaluateSoftContrast(tokens, toneShare = SOFT_TEXT_TONE_SHARE) {
       })
     }),
   )
+}
+
+/**
+ * Contrast of soft Button and Badge text on the fill the recipe composes: a
+ * tint of the tone, then a state layer painted in the text color. No token
+ * holds these colors, so `evaluateContrast` cannot see them. `defineTheme`
+ * does not run this check.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ * @param {number} [toneShare] Share of the tone in the text.
+ */
+export function evaluateSoftContrast(tokens, toneShare = SOFT_TEXT_TONE_SHARE) {
+  return evaluateComposedContrast(tokens, {
+    treatment: 'soft',
+    reason: 'composed soft Button and Badge',
+    fill: ({ tone, read }) =>
+      mixOklab(tone, Number(read('state.mix.soft')), read('surface.bg')),
+    text: ({ tone, read }) => mixOklab(tone, toneShare, read('surface.fg')),
+  })
+}
+
+/**
+ * Contrast of outline and ghost Button text on `surface.bg`. At rest the text
+ * is the tone itself. The other states mix in the surface text color, because
+ * the state layer is a tint of the text. `defineTheme` does not run this check.
+ *
+ * @param {{ name: string, value: { light: unknown, dark: unknown } }[]} tokens
+ * @param {number} [toneShare] Share of the tone in the text outside rest.
+ */
+export function evaluatePlainContrast(
+  tokens,
+  toneShare = PLAIN_STATE_TEXT_TONE_SHARE,
+) {
+  return evaluateComposedContrast(tokens, {
+    treatment: 'outline and ghost',
+    reason: 'composed outline and ghost Button',
+    fill: ({ read }) => read('surface.bg'),
+    text: ({ tone, read, state }) =>
+      state === 'rest' ? tone : mixOklab(tone, toneShare, read('surface.fg')),
+  })
 }
 
 export function formatContrastReport(results) {

@@ -67,9 +67,12 @@ describe('bar chart example styles', () => {
     )
   })
 
-  it.each(barChartExamples)('%s carries the shared block unchanged', (id) => {
-    expect(sharedBlock(id)).toBe(sharedBlock('bar-chart/findings-by-status'))
-  })
+  it.each([...barChartExamples.flat(), 'line-chart/linked-charts'])(
+    '%s carries the shared block unchanged',
+    (id) => {
+      expect(sharedBlock(id)).toBe(sharedBlock('bar-chart/findings-by-status'))
+    },
+  )
 
   it.each(barChartExamples)(
     '%s reads only defined --ghost-* properties',

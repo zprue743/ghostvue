@@ -9,7 +9,6 @@ import { gzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
-  compileThemeTokens,
   compileTokenDocuments,
   computeSharedPaletteSheet,
   cssVariableName,
@@ -21,6 +20,7 @@ import {
   stampPaletteSheet,
   themeHostSelector,
 } from '../../packages/themes/scripts/lib/compile-tokens.js'
+import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import { builtInPaletteSheets } from '../../packages/themes/scripts/lib/define-theme.js'
 import {
   semanticTokens,

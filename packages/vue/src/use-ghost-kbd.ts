@@ -139,8 +139,11 @@ export const ghostKbdNavigator = {
 
 /** Key-token labels, SSR-safe platform, `data-part` / `data-platform`. */
 export function useGhostKbd(options: UseGhostKbdOptions = {}): {
+  /** Platform whose key labels are shown. */
   resolvedPlatform: ComputedRef<GhostKbdResolvedPlatform>
+  /** Label and accessible name of each key. */
   keyItems: ComputedRef<GhostKbdKeyItem[]>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostKbdRootProps>
 } {
   const detectedPlatform = ref<GhostKbdResolvedPlatform | null>(null)

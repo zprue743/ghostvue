@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostTable",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper for GhostTable. Loads default table CSS and scopes recipes under ghost-themed-scope.",
   "summary": "Styled table.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable",
+    "wraps": {
+      "name": "GhostTable",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "containHorizontal",
@@ -29,6 +37,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Table sections and rows."
     }

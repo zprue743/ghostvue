@@ -2167,6 +2167,8 @@ already have a field of that name.
 
 ### Area and step {#line-chart-additions-area}
 
+**Implemented** in 0.9.0.
+
 - **Area.** One fill for each run of two or more values, from the line to zero,
   drawn before all lines (`data-part="area"` with `data-series-index`,
   `currentColor` at 15% opacity). A
@@ -2180,6 +2182,8 @@ already have a field of that name.
 Markers, dashes, cells and names stay the same with both.
 
 ### Bands and marked points {#line-chart-additions-marks}
+
+**Implemented** in 0.9.0.
 
 They follow the approved [reference
 lines](#line-chart-reference-lines-amendment): decoration in the drawing, text once
@@ -2209,6 +2213,8 @@ A mark says where something happened. When it explains one value, put it in the
 point's `description` too, which is read with every cell of that point.
 
 ### Legend that shows and hides series {#line-chart-additions-legend}
+
+**Implemented** in 0.9.0, also in the bar chart.
 
 - **Structure.** The legend becomes a `role="toolbar"` named by
   `messages.legendLabel`, with one `<button aria-pressed>` for each series. Pressed
@@ -2249,6 +2255,8 @@ gains `readonly seriesIndex: number`, the position in the full list, so that a c
 readout keeps the colors when an earlier series is hidden.
 
 ### Linked charts {#line-chart-additions-linked}
+
+**Implemented** in 0.9.0, also in the bar chart.
 
 ```vue
 <GhostLineChart … :linked-point="week" @inspect="week = $event?.pointKey" />

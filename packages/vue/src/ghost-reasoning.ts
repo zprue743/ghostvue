@@ -60,10 +60,15 @@ export interface GhostReasoningExposed {
 
 /** Options for {@link useGhostReasoning}. */
 export interface UseGhostReasoningOptions {
+  /** Progress of the reasoning. `complete` by default. */
   status?: MaybeRefOrGetter<GhostReasoningStatus | undefined>
+  /** Controlled open state. Without it, the composable keeps its own. */
   open?: MaybeRefOrGetter<boolean | undefined>
+  /** Initial open state. By default open while `status` is `streaming`. */
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
+  /** Whether completing closes the disclosure. `true` by default. */
   collapseOnComplete?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the requested open state, by the reader or automatically. */
   onOpenChange?: (open: boolean) => void
   /**
    * The element that holds the summaries. While focus is inside it, completing
@@ -74,6 +79,7 @@ export interface UseGhostReasoningOptions {
 
 /** State and ids returned by {@link useGhostReasoning}. */
 export interface UseGhostReasoningReturn {
+  /** Whether the content is shown. */
   isOpen: Readonly<Ref<boolean>>
   /** Toggles as the reader's choice, which ends the automatic behavior. */
   toggle: () => void

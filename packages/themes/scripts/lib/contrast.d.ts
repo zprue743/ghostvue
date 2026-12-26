@@ -46,4 +46,13 @@ export function evaluateSoftContrast(
   toneShare?: number,
 ): ContrastResult[]
 
+/** Share of the action tone in outline and ghost Button text outside rest. */
+export const PLAIN_STATE_TEXT_TONE_SHARE: number
+
+/** Contrast of outline and ghost Button text in every state. */
+export function evaluatePlainContrast(
+  tokens: { name: string; value: { light: unknown; dark: unknown } }[],
+  toneShare?: number,
+): ContrastResult[]
+
 export function formatContrastReport(results: ContrastResult[]): string

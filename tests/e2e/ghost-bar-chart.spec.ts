@@ -17,6 +17,7 @@ import {
  */
 
 const STATUS = 'Findings by status'
+const HOURS = 'Hours by kind of work, last month'
 const AGE = 'Open findings by severity and age'
 
 const OPEN_1 = 'Open, Scan 1, Dec 1: 9, total 14'
@@ -26,7 +27,7 @@ const ACCEPTED_3 = 'Accepted, Scan 3, Dec 8: No data, total 12, incomplete'
 async function openExample(
   page: Page,
   playgroundUrl: string,
-  id: 'bar-chart/findings-by-status' | 'bar-chart/severity-rows',
+  id: `bar-chart/${'findings-by-status' | 'severity-rows' | 'show-and-hide'}`,
   chart: string,
 ): Promise<{ preview: Locator; root: Locator; grid: Locator }> {
   const preview = await waitForExamplePreview(page, playgroundUrl, id)
@@ -525,6 +526,100 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
       await expectNoAxeViolations(page)
     }
     await axeScan(page, playgroundUrl, 'bar-chart/severity-rows')
+  })
+
+  test('legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, root, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/show-and-hide',
+      HOURS,
+    )
+    const toolbar = preview.getByRole('toolbar', { name: 'Series' })
+    const legend = (name: string) => toolbar.getByRole('button', { name })
+    await preview.getByRole('combobox', { name: 'Draw as' }).focus()
+    await page.keyboard.press('Tab')
+    await expect(legend('Planned')).toBeFocused()
+    for (const [key, name] of [
+      ['ArrowRight', 'Support'],
+      ['End', 'Meetings'],
+      ['ArrowRight', 'Planned'],
+      ['ArrowLeft', 'Meetings'],
+      ['Home', 'Planned'],
+    ] as const) {
+      await page.keyboard.press(key)
+      await expect(legend(name), key).toBeFocused()
+    }
+    await page.keyboard.press('Space')
+    await expect(legend('Planned')).toHaveAttribute('aria-pressed', 'false')
+    await expect(root.locator('[data-part="series"]')).toHaveCount(2)
+    await page.keyboard.press('Tab')
+    // The total is what is shown.
+    await expect(cell(grid, 'Support, Platform: 22, total 40')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(legend('Planned')).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(legend('Planned')).toHaveAttribute('aria-pressed', 'true')
+    await expect(cell(grid, 'Planned, Platform: 96, total 136')).toBeVisible()
+  })
+
+  test('rows without a hidden series: keys, then all hidden', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { preview, grid } = await openExample(
+      page,
+      playgroundUrl,
+      'bar-chart/show-and-hide',
+      HOURS,
+    )
+    const legend = (name: string) =>
+      preview.getByRole('toolbar').getByRole('button', { name })
+    await preview
+      .getByRole('combobox', { name: 'Draw as' })
+      .selectOption('Rows')
+    await legend('Support').click()
+    await expect(grid).toHaveAttribute('aria-colcount', '2')
+    await focusPlot(page, grid, ['End'])
+    await expect(cell(grid, 'Meetings, Platform: 18, total 114')).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    await expect(cell(grid, 'Meetings, Design: 24, total 88')).toBeFocused()
+    // A click from a script changes the model and leaves focus where it is.
+    for (const name of ['Meetings', 'Planned'])
+      await legend(name).evaluate((button: HTMLElement) => {
+        button.click()
+      })
+    const text = preview.locator('[data-part="all-hidden"]')
+    await expect(text).toBeFocused()
+    await expect(text).toHaveText('No series shown')
+    // Every sample keeps its pattern, though no series is drawn.
+    const undefinedFills = await preview
+      .locator('[data-part="legend-sample"] > path')
+      .evaluateAll((paths) =>
+        paths.flatMap((path) => {
+          const id = /url\(#(.+)\)/.exec(path.getAttribute('fill') ?? '')?.[1]
+          return id && !document.getElementById(id) ? [id] : []
+        }),
+      )
+    expect(undefinedFills).toEqual([])
+  })
+
+  test('axe: legend buttons in columns and rows, light and dark', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    for (const mode of ['light', 'dark'] as const) {
+      await axeScan(page, playgroundUrl, 'bar-chart/show-and-hide', { mode })
+      await page
+        .getByRole('toolbar', { name: 'Series' })
+        .getByRole('button', { name: 'Support' })
+        .click()
+      await page.getByRole('combobox', { name: 'Draw as' }).selectOption('Rows')
+      await expectNoAxeViolations(page)
+    }
   })
 })
 

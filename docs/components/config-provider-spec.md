@@ -8,7 +8,8 @@ packages:
 specStatus: approved
 approval:
   evidence: 'zprue743 approved this specification on 2026-12-25, with the changes from an independent review applied, as merged in PR #1098: https://github.com/zprue743/ghostvue/pull/1098. Design approval only; not merge approval of any implementation or release inclusion.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-config-provider.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,7 +44,9 @@ unresolvedQuestions: []
 # GhostConfigProvider specification
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
-[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not built or exported yet.
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). All five
+options are built. `messages` has the families whose root has that prop today;
+a family that gains the prop adds its key in the same change.
 
 ## Purpose and user problems
 
@@ -309,8 +312,9 @@ value.
 
 The implementation is split so that each part can ship alone: the provider with
 `locale`, `dir` and `portalTo` first, then `messages` family by family, then
-`resolveLink`. The last one changes `GhostLink`, so it also needs an amendment to
-the [link specification](/specs/link).
+`resolveLink`. The last one changes `GhostLink`, so the
+[link specification](/specs/link#provider-link-resolver) has an amendment for
+it.
 
 **Declined for now:** `size`, `nonce`, theme fields and arbitrary prop defaults,
 for the reasons under [Non-goals](#non-goals).

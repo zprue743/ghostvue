@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostReasoning",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed progress summaries: muted text one step below the reply, a rule beside the content, a drawn chevron, the collapsible height transition, and a label that pulses while streaming. Pulse and transitions are off under prefers-reduced-motion. Adds data-themed on the root and no wrapper element. Behavior matches @ghostvue/vue GhostReasoning.",
   "summary": "Styled progress summaries that close when the work is done.",
+  "relations": {
+    "family": "reasoning",
+    "root": "GhostReasoning",
+    "wraps": {
+      "name": "GhostReasoning",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "collapseOnComplete",
@@ -58,6 +66,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostReasoningSlotProps",
       "props": [
         {
           "name": "open",
@@ -74,6 +84,8 @@
     },
     {
       "name": "label",
+      "receivesBindings": true,
+      "bindingType": "GhostReasoningSlotProps",
       "props": [
         {
           "name": "open",

@@ -1,11 +1,27 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostBarChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked columns or stacked rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
+  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked columns or stacked rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
   "summary": "Headless SVG bar chart with stacked columns or rows and totals.",
+  "relations": {
+    "family": "bar-chart",
+    "root": "GhostBarChart"
+  },
+  "typeParameters": [
+    {
+      "name": "TSeries",
+      "constraint": "BarChartSeries",
+      "description": "Inferred from `series`."
+    },
+    {
+      "name": "TPoint",
+      "constraint": "BarChartPoint",
+      "description": "Inferred from `points`."
+    }
+  ],
   "props": [
     {
       "name": "activatable",
@@ -13,6 +29,14 @@
       "default": false,
       "required": false,
       "description": "Which measured values can be activated. Missing values never are. Called\nduring render: keep it synchronous and side-effect free.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultHiddenSeries",
+      "type": "readonly string[]",
+      "default": "[]",
+      "required": false,
+      "description": "Hidden series to start with when `hiddenSeries` is not bound.",
       "deprecated": false
     },
     {
@@ -30,11 +54,26 @@
       "deprecated": false
     },
     {
+      "name": "hiddenSeries",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "Keys of the series that are not shown (`v-model:hiddenSeries`). A hidden\nseries leaves everything but the legend. Unknown keys are kept and ignored.",
+      "deprecated": false
+    },
+    {
       "name": "initialSize",
       "type": "LineChartSize",
       "default": "{ width: 640, height: 320 }",
       "required": false,
       "description": "Layout size for server rendering and the first client render, before the\nplot is measured.",
+      "deprecated": false
+    },
+    {
+      "name": "interactiveLegend",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Turns the legend into a toolbar with a toggle button for each series.",
       "deprecated": false
     },
     {
@@ -45,11 +84,17 @@
       "deprecated": false
     },
     {
+      "name": "linkedPoint",
+      "type": "string",
+      "required": false,
+      "description": "The point inspected in another chart. Shows its guide and readout here, and\nmoves no focus. Set it from the other chart's `inspect`.",
+      "deprecated": false
+    },
+    {
       "name": "locale",
       "type": "string",
-      "default": "en-US",
       "required": false,
-      "description": "Locale of the default formatter. A fixed default keeps server and client text equal.",
+      "description": "Locale of the default formatter. A fixed default keeps server and client text equal. When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.",
       "deprecated": false
     },
     {
@@ -135,6 +180,12 @@
   ],
   "models": [
     {
+      "prop": "hiddenSeries",
+      "event": "update:hiddenSeries",
+      "type": "readonly string[]",
+      "description": "Keys of the series that are not shown. Emits a new array when a legend button is pressed. Keys that name no series are kept. Uncontrolled from defaultHiddenSeries when unbound."
+    },
+    {
       "prop": "valuesTableOpen",
       "event": "update:valuesTableOpen",
       "type": "boolean",
@@ -146,17 +197,46 @@
       "name": "activate",
       "payloadType": "BarChartActivation<TSeries, TPoint>",
       "description": "Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again."
+    },
+    {
+      "name": "inspect",
+      "payloadType": "LineChartPointRef | undefined",
+      "description": "The user pointed at or moved focus to another observation in this chart, or stopped (undefined). When the pointer leaves a plot that has focus, that is the focused observation. Never emitted for linkedPoint, and not when a point that a newer link replaced loses focus or the pointer. Set another chart's linkedPoint from it, in the handler itself."
     }
   ],
   "slots": [
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Replaces the empty-state content (`messages.empty` by default)."
     },
     {
       "name": "readout",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "BarChartReadoutSlotProps<TSeries, TPoint>",
+      "props": [
+        {
+          "name": "activeSeriesKey",
+          "type": "string",
+          "description": "The series of the focused or pointer-inspected value."
+        },
+        {
+          "name": "point",
+          "type": "TPoint",
+          "description": "The category of the focused or pointer-inspected value."
+        },
+        {
+          "name": "rows",
+          "type": "readonly BarChartReadoutRow<TSeries>[]",
+          "description": "In `series` order."
+        },
+        {
+          "name": "total",
+          "type": "BarChartTotal | undefined",
+          "description": "`undefined` when totals are not shown."
+        }
+      ],
       "description": "Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`."
     }
   ],
@@ -174,6 +254,26 @@
       "description": "Focuses the observation and makes it the plot's Tab stop. Missing\nobservations can be focused. Resolves against the data the chart has\nrendered: after changing props, call it after `nextTick()`. Works before\nthe first size measurement. `false`, with focus unchanged, when the\nseries or the point is not rendered."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST150",
+    "GHOST151",
+    "GHOST152",
+    "GHOST153",
+    "GHOST154",
+    "GHOST155"
+  ],
   "styling": {
     "parts": [
       {
@@ -182,11 +282,11 @@
       },
       {
         "name": "legend",
-        "description": "The series legend, a <ul> named by messages.legendLabel. Rendered with two or more series."
+        "description": "The series legend, named by messages.legendLabel: a <ul>, or a role=\"toolbar\" with interactiveLegend. Rendered with two or more series, hidden ones included."
       },
       {
         "name": "legend-item",
-        "description": "One legend entry: a decorative sample and the series label."
+        "description": "One legend entry: a decorative sample and the series label. With interactiveLegend a <button aria-pressed>, pressed while the series is shown."
       },
       {
         "name": "legend-sample",
@@ -297,6 +397,10 @@
         "description": "Native button (tabindex=\"-1\") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext."
       },
       {
+        "name": "all-hidden",
+        "description": "Focusable (tabindex=\"-1\") text in place of the plot and the table while every series is hidden. Holds messages.allHidden."
+      },
+      {
         "name": "empty",
         "description": "Focusable (tabindex=\"-1\") empty state when points or series are empty. Holds the empty slot."
       }
@@ -312,7 +416,15 @@
       },
       {
         "name": "data-series-index",
-        "description": "On series, legend-item and readout-row: 0-based series position, for coloring series."
+        "description": "On series, legend-item and readout-row: 0-based position in the full series list, also while others are hidden, for coloring series."
+      },
+      {
+        "name": "data-hidden",
+        "description": "On legend-item: the series is hidden. Show it by more than a color."
+      },
+      {
+        "name": "data-dimmed",
+        "description": "On series: a legend button of another shown series has the pointer or visible focus. Fade it."
       },
       {
         "name": "data-pattern",
@@ -394,17 +506,18 @@
     "role": "grid",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/grid/",
     "keyboard": {
-      "Tab": "Into the plot at its Tab stop: the first series at the first point on first visit, then wherever focus last was. From a cell, leaves the plot; the plot is one Tab stop and table buttons are never Tab stops.",
+      "Tab": "Into the plot at its Tab stop: the first series at the first point on first visit, then wherever focus last was. From a cell, leaves the plot; the plot is one Tab stop and table buttons are never Tab stops. With interactiveLegend the legend is one more Tab stop before the plot.",
       "Shift+Tab": "Same entry target as Tab; leaves the plot backward.",
-      "ArrowRight": "Vertical: next point, same series. Horizontal: next series, same point. Swapped with ArrowLeft in RTL. Stops at the edge.",
-      "ArrowLeft": "Vertical: previous point, same series. Horizontal: previous series, same point. Swapped with ArrowRight in RTL. Stops at the edge.",
+      "ArrowRight": "Vertical: next point, same series. Horizontal: next series, same point. Swapped with ArrowLeft in RTL. Stops at the edge. In the legend toolbar: next button, around the ends.",
+      "ArrowLeft": "Vertical: previous point, same series. Horizontal: previous series, same point. Swapped with ArrowRight in RTL. Stops at the edge. In the legend toolbar: previous button, around the ends.",
       "ArrowDown": "Vertical: next series, same point. Horizontal: next point, same series. Stops at the edge.",
       "ArrowUp": "Vertical: previous series, same point. Horizontal: previous point, same series. Stops at the edge.",
-      "Home": "First cell of the grid row: the first point in vertical, the first series in horizontal.",
-      "End": "Last cell of the grid row: the last point in vertical, the last series in horizontal.",
+      "Home": "First cell of the grid row: the first point in vertical, the first series in horizontal. In the legend toolbar: first button.",
+      "End": "Last cell of the grid row: the last point in vertical, the last series in horizontal. In the legend toolbar: last button.",
       "Ctrl+Home": "First point of the first series.",
       "Ctrl+End": "Last point of the last series.",
-      "Enter": "Activatable measured value: emits activate with origin plot. Missing value: announces messages.noDataToOpen. Measured but not activatable: announces messages.notOpenable. Focus stays in the last two cases.",
+      "Enter": "Activatable measured value: emits activate with origin plot. Missing value: announces messages.noDataToOpen. Measured but not activatable: announces messages.notOpenable. Focus stays in the last two cases. On a legend button: hides or shows its series.",
+      "Space": "On a legend button: hides or shows its series. Not handled in the plot.",
       "Escape": "Only while the readout is visible: hides it until the inspected value changes, through the shared Escape layer stack. Otherwise not handled, so an enclosing dialog or drawer still closes."
     },
     "requiredAriaAttributes": [
@@ -417,7 +530,8 @@
       "aria-describedby",
       "aria-current",
       "aria-expanded",
-      "aria-controls"
+      "aria-controls",
+      "aria-pressed"
     ],
     "verification": {
       "automatedKeyboard": {
@@ -428,12 +542,22 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
             }
           ],
@@ -447,6 +571,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowLeft": [
@@ -458,6 +587,11 @@
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
             }
           ],
@@ -495,6 +629,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
+              "package": "@ghostvue/vue"
             }
           ],
           "End": [
@@ -506,6 +645,11 @@
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
             }
           ],
@@ -527,6 +671,18 @@
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › Enter opens a value and says why a missing one cannot open",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
             }
           ],
@@ -551,6 +707,7 @@
   },
   "examples": [
     "bar-chart/findings-by-status",
+    "bar-chart/show-and-hide",
     "bar-chart/severity-rows"
   ],
   "spec": {

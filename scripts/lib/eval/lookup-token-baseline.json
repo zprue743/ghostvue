@@ -19,183 +19,183 @@
     "button/loading": {
       "oneExample": {
         "wire": {
-          "o200k_base": 9418,
-          "cl100k_base": 9281
+          "o200k_base": 9541,
+          "cl100k_base": 9403
         },
         "visible": {
-          "o200k_base": 9306,
-          "cl100k_base": 9171
+          "o200k_base": 9429,
+          "cl100k_base": 9293
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 13709,
-          "cl100k_base": 13545
+          "o200k_base": 13832,
+          "cl100k_base": 13667
         },
         "visible": {
-          "o200k_base": 13596,
-          "cl100k_base": 13434
+          "o200k_base": 13719,
+          "cl100k_base": 13556
         }
       }
     },
     "collapsible/release-notes": {
       "oneExample": {
         "wire": {
-          "o200k_base": 4276,
-          "cl100k_base": 4206
+          "o200k_base": 4389,
+          "cl100k_base": 4318
         },
         "visible": {
-          "o200k_base": 4159,
-          "cl100k_base": 4093
+          "o200k_base": 4272,
+          "cl100k_base": 4205
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 7180,
-          "cl100k_base": 7107
+          "o200k_base": 7293,
+          "cl100k_base": 7219
         },
         "visible": {
-          "o200k_base": 7065,
-          "cl100k_base": 6994
+          "o200k_base": 7178,
+          "cl100k_base": 7106
         }
       }
     },
     "dialog/edit-profile": {
       "oneExample": {
         "wire": {
-          "o200k_base": 8634,
-          "cl100k_base": 8506
+          "o200k_base": 8765,
+          "cl100k_base": 8634
         },
         "visible": {
-          "o200k_base": 8521,
-          "cl100k_base": 8395
+          "o200k_base": 8652,
+          "cl100k_base": 8523
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 11418,
-          "cl100k_base": 11253
+          "o200k_base": 11549,
+          "cl100k_base": 11381
         },
         "visible": {
-          "o200k_base": 11305,
-          "cl100k_base": 11142
+          "o200k_base": 11436,
+          "cl100k_base": 11270
         }
       }
     },
     "combobox/assignee-search": {
       "oneExample": {
         "wire": {
-          "o200k_base": 9236,
-          "cl100k_base": 9164
+          "o200k_base": 9499,
+          "cl100k_base": 9429
         },
         "visible": {
-          "o200k_base": 9119,
-          "cl100k_base": 9049
+          "o200k_base": 9382,
+          "cl100k_base": 9314
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 19033,
-          "cl100k_base": 18915
+          "o200k_base": 19470,
+          "cl100k_base": 19352
         },
         "visible": {
-          "o200k_base": 18918,
-          "cl100k_base": 18802
+          "o200k_base": 19355,
+          "cl100k_base": 19239
         }
       }
     },
     "date-picker/validation": {
       "oneExample": {
         "wire": {
-          "o200k_base": 5720,
-          "cl100k_base": 5606
+          "o200k_base": 6119,
+          "cl100k_base": 5997
         },
         "visible": {
-          "o200k_base": 5605,
-          "cl100k_base": 5495
+          "o200k_base": 6004,
+          "cl100k_base": 5886
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 15903,
-          "cl100k_base": 15624
+          "o200k_base": 16302,
+          "cl100k_base": 16015
         },
         "visible": {
-          "o200k_base": 15788,
-          "cl100k_base": 15512
+          "o200k_base": 16187,
+          "cl100k_base": 15903
         }
       }
     },
     "command-palette/async": {
       "oneExample": {
         "wire": {
-          "o200k_base": 6620,
-          "cl100k_base": 6554
+          "o200k_base": 6926,
+          "cl100k_base": 6855
         },
         "visible": {
-          "o200k_base": 6504,
-          "cl100k_base": 6440
+          "o200k_base": 6810,
+          "cl100k_base": 6741
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 14260,
-          "cl100k_base": 14125
+          "o200k_base": 14566,
+          "cl100k_base": 14426
         },
         "visible": {
-          "o200k_base": 14144,
-          "cl100k_base": 14011
+          "o200k_base": 14450,
+          "cl100k_base": 14312
         }
       }
     },
     "data-table/select-all-matching": {
       "oneExample": {
         "wire": {
-          "o200k_base": 10518,
-          "cl100k_base": 10319
+          "o200k_base": 12346,
+          "cl100k_base": 12091
         },
         "visible": {
-          "o200k_base": 10401,
-          "cl100k_base": 10205
+          "o200k_base": 12229,
+          "cl100k_base": 11977
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 46324,
-          "cl100k_base": 45671
+          "o200k_base": 48221,
+          "cl100k_base": 47512
         },
         "visible": {
-          "o200k_base": 46209,
-          "cl100k_base": 45559
+          "o200k_base": 48106,
+          "cl100k_base": 47400
         }
       }
     },
     "query-builder/themed-saved-filters": {
       "oneExample": {
         "wire": {
-          "o200k_base": 10570,
-          "cl100k_base": 10451
+          "o200k_base": 11494,
+          "cl100k_base": 11368
         },
         "visible": {
-          "o200k_base": 10451,
-          "cl100k_base": 10334
+          "o200k_base": 11375,
+          "cl100k_base": 11251
         }
       },
       "allExamples": {
         "wire": {
-          "o200k_base": 32472,
-          "cl100k_base": 32175
+          "o200k_base": 33396,
+          "cl100k_base": 33092
         },
         "visible": {
-          "o200k_base": 32357,
-          "cl100k_base": 32062
+          "o200k_base": 33281,
+          "cl100k_base": 32979
         }
       }
     }
   },
   "catalog": {
-    "examples": 410,
-    "listThenOneIsSmaller": 403,
-    "medianReductionPercent": 76.3
+    "examples": 413,
+    "listThenOneIsSmaller": 406,
+    "medianReductionPercent": 76.1
   }
 }

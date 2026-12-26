@@ -43,8 +43,11 @@ export interface GhostNumberInputProps extends /* @vue-ignore */ Omit<
    */
   step?: number
 
-  /** `Intl.NumberFormat` locale; runtime default when omitted. */
-  locale?: string
+  /**
+   * `Intl.NumberFormat` locale. When not set, the nearest `GhostConfigProvider`
+   * decides, then the runtime default.
+   */
+  locale?: string | undefined
 
   /** `Intl.NumberFormat` options. @default {} */
   formatOptions?: GhostNumberInputFormatOptions
@@ -92,8 +95,11 @@ export interface UseGhostNumberInputOptions {
   element?: MaybeRefOrGetter<HTMLInputElement | null | undefined>
   /** Hidden input that carries the machine `name` / submit value. */
   formInput?: MaybeRefOrGetter<HTMLInputElement | null | undefined>
+  /** Name the value is submitted under in a form. */
   name?: MaybeRefOrGetter<string | undefined>
+  /** Id of a form the control belongs to when it is not inside it. */
   form?: MaybeRefOrGetter<string | undefined>
+  /** Called with the new value. */
   onChange?: (value: number | null) => void
 }
 

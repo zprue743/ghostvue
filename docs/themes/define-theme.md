@@ -71,8 +71,10 @@ wrote, when the user selects them. See
 ## Generate a theme
 
 `defineTheme` turns a small brand input into a complete token sheet scoped to
-`data-ghost-theme`. It runs in Node at build time, not in the browser. Put the
-call in a script, and run it with `node theme.mjs` whenever the inputs change:
+`data-ghost-theme`. Run it in Node at build time for a theme you ship; to let
+people try colors in a running app, see
+[preview a theme in the browser](#browser-preview). Put the call in a script,
+and run it with `node theme.mjs` whenever the inputs change:
 
 ```ts
 // theme.mjs
@@ -124,6 +126,46 @@ system UI sans stack); `monoFamily` unset (the system monospace stack).
 Invalid names, hues, colors, enums, ranges, overrides, or font family lists **throw**. After the generator
 walks `*.fg` / on-color steps (and action fills so white or ink labels can
 meet AA), it throws if any `evaluateContrast` pair still fails WCAG 2 AA.
+
+## Preview a theme in the browser {#browser-preview}
+
+`@ghostvue/themes/define/browser` exports the same `defineTheme` for theme
+editors and color pickers. The same input gives the same `css`, `paletteCss`,
+`tokens` and `manifest` as in Node, and a rejected input throws the same
+`DefineThemeError`:
+
+```ts
+const style = document.createElement('style')
+document.head.append(style)
+
+export async function previewTheme(primary: string) {
+  const { defineTheme, DefineThemeError } =
+    await import('@ghostvue/themes/define/browser')
+  try {
+    style.textContent = defineTheme({ name: 'preview', primary }).css
+    return null
+  } catch (error) {
+    if (error instanceof DefineThemeError) return error.message
+    throw error
+  }
+}
+```
+
+Name the generated theme on the element that shows it:
+`data-ghost-theme="preview"`.
+
+- **Load it on demand.** The entry adds about 36 kB (gzip) to an app that imports
+  it and nothing to one that does not. With `import()`, as above, people download
+  it when they open the editor.
+- **Wait for a pause.** Loading the entry takes about 150 ms of setup and each call
+  about 15 ms on a fast computer, and longer on a phone. Call it when a value
+  settles rather than on every `input` event.
+- **Ship generated CSS.** A theme that is generated after the page loads appears
+  after the first paint. Once a theme is chosen, save its `css`, for example as a
+  file or on your server, and load it as a stylesheet like any other theme.
+
+`checkPaletteSheet`, `sharedSheetHash` and the flagship inputs are for build
+scripts, so only `@ghostvue/themes/define` exports them.
 
 ## Use exact brand colors
 
@@ -457,11 +499,13 @@ blends into the page.
 
 ## Packaging notes
 
-`defineTheme` is a **Node-only** generator in `@ghostvue/themes/define`. It is
-not re-exported from `@ghostvue/themes`, so application bundles cannot pull
+`defineTheme` has two entries with one generator: `@ghostvue/themes/define` reads
+its token templates from disk and runs in Node, and
+`@ghostvue/themes/define/browser` has them built in. Neither is re-exported from
+`@ghostvue/themes`, so application bundles cannot pull in the generator or
 `culori` by accident. `culori` stays a themes `devDependency`, but its code is
-bundled into `dist/define.js`; see `packages/themes/THIRD_PARTY_NOTICES.md` for
-the MIT license text.
+bundled into both entries; see `packages/themes/THIRD_PARTY_NOTICES.md` for the
+MIT license text.
 
 The npm package has no command-line tool. In a checkout of the GhostVue
 repository, `pnpm --filter @ghostvue/themes define-theme` wraps the same

@@ -121,9 +121,9 @@ export interface GhostDatePickerProps {
   validateRange?: GhostDatePickerValidateRange | undefined
   /**
    * Calendar and formatting locale.
-   * @default 'en-US'
+   * When not set, the nearest `GhostConfigProvider` decides, then `'en-US'`.
    */
-  locale?: string
+  locale?: string | undefined
   /** Week start override (Sunday = `0`); defaults to the locale preference. */
   weekStartsOn?: GhostDatePickerWeekday | undefined
   /** Explicit current date for SSR-safe "today" styling and focus fallback. */
@@ -206,8 +206,8 @@ export interface GhostDatePickerContentProps {
   strategy?: GhostPopoverStrategy
   /** @default true */
   portal?: boolean
-  /** @default 'body' */
-  portalTo?: GhostPortalTarget
+  /** When not set, the nearest `GhostConfigProvider` decides, then `'body'`. */
+  portalTo?: GhostPortalTarget | undefined
   /**
    * Accessible name of the built-in Close control.
    * @default 'Close date picker'
@@ -280,8 +280,11 @@ export interface UseGhostDatePickerReturn {
   requestedOpen: WritableComputedRef<boolean>
   /** Effective open state. */
   isOpen: ComputedRef<boolean>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
   /** `true` while text is uncommitted or a calendar range is in progress. */
   pending: ComputedRef<boolean>

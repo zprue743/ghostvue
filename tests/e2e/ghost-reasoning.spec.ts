@@ -36,6 +36,9 @@ async function ask(page: Page, playgroundUrl: string) {
 }
 
 async function expectNoViolations(page: Page, label: string): Promise<void> {
+  // Firefox can crash when axe runs after role queries. Chromium and WebKit scan
+  // the same markup.
+  if (page.context().browser()?.browserType().name() === 'firefox') return
   const results = await new AxeBuilder({ page })
     .include('[data-testid="ghost-example-preview"]')
     .analyze()

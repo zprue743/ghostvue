@@ -50,8 +50,15 @@ export function useGhostMenuRoot(
       active,
       tab: closeOnTab,
       select: closeOnSelection,
-      direction: () =>
-        resolveTextDirection(host.triggerElement.value ?? surface.value),
+      // A direction written on the surface, by a config provider or the
+      // consumer, is the one the reader sees. Without it a teleported surface
+      // follows its trigger.
+      direction: () => {
+        const own = surface.value?.dir
+        return own === 'ltr' || own === 'rtl'
+          ? own
+          : resolveTextDirection(host.triggerElement.value ?? surface.value)
+      },
       adjacent:
         openAdjacent &&
         ((key) => {

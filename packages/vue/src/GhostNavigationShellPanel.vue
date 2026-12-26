@@ -27,14 +27,17 @@ withDefaults(
       label?: string
       /** Text of the drawer's close button. */
       closeLabel?: string
-      /** Where the drawer is teleported. Unused by the rail. */
-      portalTo?: GhostPortalTarget
+      /**
+       * Where the drawer is teleported. Unused by the rail. When not set, the
+       * nearest `GhostConfigProvider` decides, then `'body'`.
+       */
+      portalTo?: GhostPortalTarget | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'nav', 'label'>
   >(),
   {
     label: 'Main navigation',
     closeLabel: 'Close',
-    portalTo: 'body',
+    portalTo: undefined,
   },
 )
 

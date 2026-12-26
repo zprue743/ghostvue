@@ -302,6 +302,30 @@ test.describe('Arrow keys follow the computed direction @cross-browser', () => {
     await playground.close()
   })
 
+  test('a config provider never reverses keys against the page', async ({
+    page,
+  }) => {
+    await page.goto(`${playground.url}/text-direction.html?provider=rtl`)
+    await expect(page.getByTestId('explicit-tree')).toBeVisible()
+
+    for (const [name, itemSelector] of Object.entries(ROW_COMPOSITES)) {
+      await test.step(name, async () => {
+        const composite = page.getByTestId(`inherited-${name}`)
+        await expect(composite).toHaveCSS('direction', 'ltr')
+        await focusMiddleItem(composite, itemSelector)
+        const middle = await focusedCenter(composite)
+        await page.keyboard.press('ArrowRight')
+        expect(await focusedCenter(composite)).toBeGreaterThan(middle)
+      })
+    }
+
+    const slider = page.getByRole('slider', { name: 'inherited slider' })
+    await slider.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(slider).toHaveAttribute('aria-valuenow', '51')
+    await expectThumbAt(page.getByTestId('inherited-slider'), 0.51)
+  })
+
   for (const [source, makeRtl] of Object.entries(RTL_SOURCES)) {
     test(`one-row composites move in rendered order: ${source}`, async ({
       page,

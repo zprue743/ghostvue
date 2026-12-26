@@ -64,7 +64,16 @@ export interface GhostComboboxOptionRecord {
   getElement: () => HTMLElement | null
 }
 
+/** Value accepted by `modelValue` / `defaultValue` for a {@link GhostCombobox}. */
 export type GhostComboboxValue = string | string[] | undefined
+
+/**
+ * Value emitted by `update:modelValue` for a {@link GhostCombobox}: `string[]`
+ * with `multiple`, `string | undefined` without it. The conditional distributes,
+ * so `GhostComboboxModelValue<boolean>` is {@link GhostComboboxValue}.
+ */
+export type GhostComboboxModelValue<Multiple extends boolean = false> =
+  Multiple extends true ? string[] : string | undefined
 
 /** Native submit + `required` constraint validation (not `type=hidden`). */
 export interface GhostComboboxFormInputProps {
@@ -243,9 +252,14 @@ export interface UseGhostComboboxOptions {
   form?: MaybeRefOrGetter<string | undefined>
   placeholder?: MaybeRefOrGetter<string | undefined>
   messages?: MaybeRefOrGetter<GhostComboboxMessages | undefined>
+  /** Called with the new value. */
   onValueChange?: (value: GhostComboboxValue) => void
+  /** Called with the new search text. */
   onSearchChange?: (query: string) => void
+  /** Called when the search text changes, for example to load results. */
   onSearch?: (payload: GhostComboboxSearchPayload) => void
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
+  /** Returns the hidden input that takes part in native validation. */
   getFormInput?: () => HTMLInputElement | null
 }

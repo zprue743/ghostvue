@@ -565,6 +565,9 @@ Honor reduced motion in your CSS:
 
 ## API
 
+Inside a [config provider](./config-provider.md), an unset `portalTo` follows the provider, and its teleported
+surfaces carry the provider's `dir`.
+
 <!-- @generated docs-api:vue/ghost-board begin -->
 
 <!-- Source: packages/vue/manifests/ghost-board.manifest.json. Run pnpm docs:api:write after it changes. -->
@@ -578,16 +581,16 @@ Honor reduced motion in your CSS:
 | `messages`         | `Partial<BoardMessages>`                                                             | —        | Overrides for labels, descriptions and announcements.                                                                                                                                                                                                                                                                                     |
 | `moveTransition`   | `string`                                                                             | —        | Class prefix for animating reorders within a column: `<prefix>-move` is applied while a card slides from its previous on-screen position.                                                                                                                                                                                                 |
 | `pointerDrag`      | `boolean`                                                                            | `true`   | Lets people drag movable cards with a pointer or touch, beside Move to…. The drag hooks (`data-dragging`, `data-drop-*`, `--ghost-board-drag-x/-y`) show nothing without CSS: the `@ghostvue/themes/recipes/board.css` recipe or your own rules style them. `false` removes every drag target, behavioral inline style and drag listener. |
-| `portalTo`         | `GhostPortalTarget`                                                                  | `"body"` | Teleport target for the dialog and its select lists, so they can render inside a theme scope.                                                                                                                                                                                                                                             |
+| `portalTo`         | `GhostPortalTarget`                                                                  | —        | Teleport target for the dialog and its select lists, so they can render inside a theme scope. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                                                                                                                                                     |
 | `requestMove`      | `((request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>)` | —        | Makes the board movable: called once per confirmed, changed move and answered with an outcome or a promise of one. Without it no card offers Move to….                                                                                                                                                                                    |
 | `suggestPlacement` | `((context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined)`           | —        | Initial placement each time a destination column is chosen. An invalid or missing suggestion falls back to the current position in the card's own column and to the end of any other column.                                                                                                                                              |
 
-| Slot            | Slot props                             | Description                                                                                                                                                        |
-| --------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `card`          | —                                      | Card content. May hold the app's own links and buttons. Bindings: `BoardCardSlotProps<TCard>` (`card`, `position`, `pending`, `moveError`). Default: `card.title`. |
-| `columnEmpty`   | `column: BoardColumn`, `count: number` | Content of a column with no cards. Default: `messages.emptyColumn`.                                                                                                |
-| `columnHeading` | `column: BoardColumn`, `count: number` | Column heading content. Must render text; it names the column. Default: the title and count.                                                                       |
-| `empty`         | —                                      | Content of the scroll region when `columns` is empty.                                                                                                              |
+| Slot            | Slot props                                                                                     | Description                                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `card`          | `card: TCard`, `moveError: string \| undefined`, `pending: boolean`, `position: BoardPosition` | Card content. May hold the app's own links and buttons. Bindings: `BoardCardSlotProps<TCard>` (`card`, `position`, `pending`, `moveError`). Default: `card.title`. |
+| `columnEmpty`   | `column: BoardColumn`, `count: number`                                                         | Content of a column with no cards. Default: `messages.emptyColumn`.                                                                                                |
+| `columnHeading` | `column: BoardColumn`, `count: number`                                                         | Column heading content. Must render text; it names the column. Default: the title and count.                                                                       |
+| `empty`         | —                                                                                              | Content of the scroll region when `columns` is empty.                                                                                                              |
 
 <!-- @generated docs-api:vue/ghost-board end -->
 

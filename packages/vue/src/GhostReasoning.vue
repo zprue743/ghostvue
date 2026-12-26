@@ -5,6 +5,7 @@ import type {
   GhostCollapsibleContentExposed,
   GhostCollapsibleTriggerExposed,
 } from './ghost-collapsible'
+import { useConfigMessages } from './ghost-config-provider'
 import type {
   GhostReasoningExposed,
   GhostReasoningProps,
@@ -32,6 +33,8 @@ const props = withDefaults(
     messages: () => ({}),
   },
 )
+
+const configMessages = useConfigMessages('reasoning', () => props.messages)
 
 const emit = defineEmits<{
   /** Emitted when the reader toggles, and when a status change moves it. */
@@ -72,8 +75,8 @@ const slotProps = computed((): GhostReasoningSlotProps => ({
 
 const label = computed(() =>
   props.status === 'streaming'
-    ? (props.messages.streaming ?? 'Reasoning in progress')
-    : (props.messages.complete ?? 'Reasoning'),
+    ? (configMessages.value?.streaming ?? 'Reasoning in progress')
+    : (configMessages.value?.complete ?? 'Reasoning'),
 )
 
 let hadContent = false

@@ -130,7 +130,11 @@ export interface GhostMenubarContentProps {
   shift?: boolean | GhostMenubarShiftOptions
   strategy?: GhostMenubarStrategy
   portal?: boolean
-  portalTo?: GhostPortalTarget
+  /**
+   * Teleport target when `portal` is `true`. When not set, the nearest
+   * `GhostConfigProvider` decides, then `'body'`.
+   */
+  portalTo?: GhostPortalTarget | undefined
 }
 
 /** Props for {@link GhostMenubarItem}. */
@@ -222,16 +226,21 @@ export interface GhostMenubarRadioItemExposed {
 export interface UseGhostMenubarMenuOptions {
   open?: MaybeRefOrGetter<boolean | undefined>
   defaultOpen?: MaybeRefOrGetter<boolean | undefined>
+  /** Called with the open state that was asked for. */
   onOpenChange?: (open: boolean) => void
 }
 
 /** Reactive state and helpers returned by {@link useGhostMenubarMenu}. */
 export interface UseGhostMenubarMenuReturn {
+  /** Whether it is open. */
   isOpen: Ref<boolean>
   open: () => void
   close: () => void
+  /** Opens it when closed and closes it when open. */
   toggle: () => void
+  /** Id for the element that opens it. */
   triggerId: ComputedRef<string>
+  /** Id for the content element. */
   contentId: ComputedRef<string>
 }
 
@@ -285,11 +294,15 @@ export interface GhostMenubarMenuRegistration {
 
 /** Menubar root coordination context. */
 export interface GhostMenubarContext {
+  /** Adds a menu. Call it when the menu mounts. */
   registerMenu: (id: symbol, entry: GhostMenubarMenuRegistration) => void
+  /** Removes a menu. Call it when the menu unmounts. */
   unregisterMenu: (id: symbol) => void
   /** Roving trigger with tabindex `0`; others are `-1`. */
   triggerTabStop: Ref<HTMLElement | null>
+  /** Whether one of the menus is open. */
   hasOpenMenu: () => boolean
+  /** Moves focus to another menu button, for the arrow keys, Home and End. */
   moveTriggerFocus: (
     currentTrigger: HTMLElement,
     key: 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End',
@@ -299,8 +312,11 @@ export interface GhostMenubarContext {
     currentTrigger: HTMLElement,
     key: 'ArrowLeft' | 'ArrowRight',
   ) => void
+  /** Moves focus to the next Tab stop after the menubar. */
   focusNextTabStopAfterMenubar: (from?: HTMLElement | null) => void
+  /** Closes every menu but this one, or all of them with null. */
   closeAllExcept: (exceptId: symbol | null) => void
+  /** The menubar element. */
   getMenubarElement: () => HTMLElement | null
 }
 

@@ -71,6 +71,7 @@ export interface UseGhostPaginationOptions {
   firstLabel?: MaybeRefOrGetter<string | undefined>
   lastLabel?: MaybeRefOrGetter<string | undefined>
   ellipsisLabel?: MaybeRefOrGetter<string | undefined>
+  /** Called with the new value. */
   onChange?: (page: number) => void
 }
 

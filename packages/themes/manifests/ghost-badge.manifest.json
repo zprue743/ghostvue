@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostBadge",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostBadge. Same span semantics plus variant, tone, and size. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
   "summary": "Styled badge with variants, tones, and sizes.",
+  "relations": {
+    "family": "badge",
+    "root": "GhostBadge",
+    "wraps": {
+      "name": "GhostBadge",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "variant",
@@ -37,6 +45,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Short status or metadata text and optional decorative icon content. Icon-only use needs real hidden text (GhostVisuallyHidden), not aria-label on the span."
     }

@@ -698,6 +698,20 @@ export const ghostCodes = {
       'GhostLineChart pointPosition returned a value for point "{key}" that is not a finite number greater than the one before it, so all points are evenly spaced. Sort the points by position, and give each one a position of its own. Only the first such point is reported.',
     relatedDocs: './components/line-chart.md',
   },
+  GHOST120: {
+    level: 'warn',
+    title: 'GhostLineChart area without zero',
+    message:
+      'GhostLineChart yDomain [{low}, {high}] leaves zero out, so area draws no fill: a fill shows how far a value is above or below zero. Include zero in yDomain, or remove area.',
+    relatedDocs: './components/line-chart.md',
+  },
+  GHOST121: {
+    level: 'warn',
+    title: 'GhostLineChart reference band or marked point dropped',
+    message:
+      'GhostLineChart {prop}[{position}] has {problem}, so it is dropped: it is not drawn and is not in the summary or the table caption.',
+    relatedDocs: './components/line-chart.md',
+  },
   // Reserved range GHOST122–GHOST122: GhostTabs
   GHOST122: {
     level: 'warn',
@@ -806,7 +820,22 @@ export const ghostCodes = {
     relatedDocs: './components/button.md#icon-only-actions',
   },
   // Reserved range GHOST162–GHOST166: GhostDataGrid
+  GHOST162: {
+    level: 'warn',
+    title: 'GhostDataGrid column with both controls and editable',
+    message:
+      'GhostDataGrid column "{column}" sets controls and editable. A cell with controls has no text editor, so editable is ignored. Remove one of them.',
+    relatedDocs: './components/data-grid.md#cell-controls',
+  },
+  GHOST163: {
+    level: 'warn',
+    title: 'GhostDataGrid control without controlTabindex',
+    message:
+      'GhostDataGrid column "{column}" renders a control that Tab reaches while its cell is not entered, so every row adds a Tab stop. Bind context.controlTabindex as tabindex on every control in the cell.',
+    relatedDocs: './components/data-grid.md#cell-controls',
+  },
   // Reserved range GHOST170–GHOST179: Form and date components
+  // Reserved range GHOST180–GHOST189: AI chat components
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',
@@ -895,6 +924,9 @@ export const reservedGhostCodeRanges: readonly ReservedGhostCodeRange[] = [
     first: 'GHOST170',
     last: 'GHOST179',
   },
+  // GhostReasoning, GhostCitation, GhostToolCall and GhostPromptComposer
+  // (their specs in docs/components/).
+  { component: 'AI chat components', first: 'GHOST180', last: 'GHOST189' },
   // GhostTag, GhostColorSwatch, GhostRating, GhostEditable, GhostTransfer,
   // GhostMention, GhostColorPicker and GhostTreeSelect (their specs in
   // docs/components/). The gap leaves room for components developed at the same time.

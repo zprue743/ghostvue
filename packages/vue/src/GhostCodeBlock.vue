@@ -7,6 +7,7 @@ import type {
   GhostCodeBlockProps,
   GhostCodeBlockSlots,
 } from './ghost-code-block'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostCodeBlock } from './use-ghost-code-block'
 import { isEmptyChildren } from './vnode-content'
@@ -38,6 +39,8 @@ const props = withDefaults(
   },
 )
 
+const configMessages = useConfigMessages('codeBlock', () => props.messages)
+
 const emit = defineEmits<GhostCodeBlockEmits>()
 
 const slots = defineSlots<GhostCodeBlockSlots>()
@@ -54,7 +57,7 @@ const block = useGhostCodeBlock({
   expanded: () => props.expanded,
   defaultExpanded: props.defaultExpanded,
   copiedDuration: () => props.copiedDuration,
-  messages: () => props.messages,
+  messages: () => configMessages.value,
   onUpdateExpanded: (expanded) => {
     emit('update:expanded', expanded)
   },

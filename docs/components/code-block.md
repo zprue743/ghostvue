@@ -264,6 +264,9 @@ show part of a line.
 
 ## Clipboard helper {#clipboard}
 
+For a plain copy button, use [`GhostCopyButton`](./copy-button.md), which
+includes the status element. This section is for controls you build yourself.
+
 <GhostExample id="code-block/copy-invite-link" />
 
 `useGhostClipboard` is the copy logic behind the block, for any other copy

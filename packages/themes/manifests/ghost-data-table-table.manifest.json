@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostDataTableTable",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed native DataTable renderer with the headless mapper's typed column slots.",
   "summary": "Styled table layout for a data table.",
+  "relations": {
+    "family": "data-table",
+    "root": "GhostDataTable",
+    "wraps": {
+      "name": "GhostDataTableTable",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
