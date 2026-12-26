@@ -5,8 +5,8 @@
  * cannot show the sticky rail, page scrolling, or the markup before mount.
  *
  * Query: `server` stops before mount, `dir=rtl` flips the page, `subtree=rtl`
- * flips the shell alone, `breakpoint` is passed on, and `trigger=none` leaves
- * out the menu button.
+ * flips the shell alone, `breakpoint` is passed on, `trigger=none` leaves out
+ * the menu button, and `default-open` starts uncontrolled with `defaultOpen`.
  */
 import { ref } from 'vue'
 
@@ -30,11 +30,19 @@ const hasTrigger = params.get('trigger') !== 'none'
 const subtreeDir = params.get('subtree') === 'rtl' ? 'rtl' : undefined
 
 const open = ref(false)
+const state = params.has('default-open')
+  ? () => ({ defaultOpen: true })
+  : () => ({
+      open: open.value,
+      'onUpdate:open': (next: boolean) => {
+        open.value = next
+      },
+    })
 </script>
 
 <template>
   <GhostNavigationShell
-    v-model:open="open"
+    v-bind="state()"
     :breakpoint="breakpoint"
     :dir="subtreeDir"
   >

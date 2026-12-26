@@ -36,7 +36,7 @@ const points: LineChartPoint[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(
 )
 const rows: [label: string, values: (number | undefined)[]][] = [
   ['Mail', [12, 9, 14, 8, 11]],
-  ['Chat', [6, 7, undefined, 9, 10]],
+  ['Chat', [9, 7, undefined, 9, 10]],
   ['Phone', [4, 3, 5, 6, 2]],
   ['Forum', [2, 5, 3, 1, 4]],
   ['Visit', [1, 2, 1, 3, 1]],

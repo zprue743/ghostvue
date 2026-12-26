@@ -405,6 +405,49 @@ test.describe('GhostStepper @component:GhostStepper', () => {
     await expect(all.nth(0)).toBeFocused()
   })
 
+  test('Next and Back skip disabled steps and stop at the ends', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, 'stepper/basic')
+    const stepper = page.getByRole('navigation', { name: 'Setup steps' })
+    const current = stepper.locator('[aria-current="step"]')
+    const status = page.getByRole('status')
+    const back = page.getByRole('button', { name: 'Back', exact: true })
+    const next = page.getByRole('button', { name: 'Next', exact: true })
+    const finish = page.getByRole('button', { name: 'Finish', exact: true })
+    const skip = (name: string) => page.getByRole('checkbox', { name })
+
+    // The middle step.
+    await skip('My team has a workspace').check()
+    await expect(back).toBeDisabled()
+    await next.press('Enter')
+    await expect(current).toContainText('Invite team')
+    await expect(next).toHaveCount(0)
+    await back.press('Enter')
+    await expect(current).toContainText('Account')
+
+    // The last step: the middle one is now the end.
+    await skip('My team has a workspace').uncheck()
+    await skip('I work alone').check()
+    await next.press('Enter')
+    await expect(current).toContainText('Workspace')
+    await finish.press('Enter')
+    await expect(status).toHaveText('Setup finished.')
+    await expect(current).toContainText('Workspace')
+
+    // The first step: there is nothing to go back to.
+    await skip('Single sign-on made my account').check()
+    await expect(back).toBeDisabled()
+    await expect(finish).toBeEnabled()
+
+    // Every other step is disabled.
+    await skip('My team has a workspace').check()
+    await expect(back).toBeDisabled()
+    await finish.press('Enter')
+    await expect(current).toContainText('Workspace')
+  })
+
   test('every example passes axe in light and dark', async ({
     page,
     playgroundUrl,

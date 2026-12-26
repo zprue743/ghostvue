@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scroll spy opened with a hash</title>
+  </head>
+  <body class="ghost-theme">
+    <main id="app"></main>
+    <!--
+      Test-only page; see tests/e2e/scroll-spy.spec.ts. It holds the sticky
+      header example while the page still loads, as a server-rendered page
+      does, so the browser itself jumps to the hash. The examples page renders
+      too late for that.
+    -->
+    <script type="module">
+      import { createSSRApp } from 'vue'
+      import { renderToString } from 'vue/server-renderer'
+      import '@ghostvue/themes/default.css'
+      import StickyHeader from '../../examples/scroll-spy/sticky-header.vue'
+
+      const host = document.querySelector('#app')
+      host.innerHTML = await renderToString(createSSRApp(StickyHeader))
+      window.addEventListener('load', () => {
+        createSSRApp(StickyHeader).mount(host)
+      })
+    </script>
+  </body>
+</html>

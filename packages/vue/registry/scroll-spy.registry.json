@@ -43,6 +43,12 @@
       "layer": "themed"
     },
     {
+      "id": "scroll-spy/sticky-header",
+      "title": "Under a sticky header",
+      "description": "Themed rail with links built from the content, whose reading line sits just below a sticky header so that short sections are marked too.",
+      "layer": "themed"
+    },
+    {
       "id": "scroll-spy/composable",
       "title": "Composable layout",
       "description": "Custom markup powered by useGhostScrollSpy.",

@@ -42,5 +42,8 @@
       "description": "Themed GhostButton stays inert until interactive is set.",
       "layer": "themed"
     }
-  ]
+  ],
+  "themes": {
+    "noRecipeReason": "Its glow is part of base.css."
+  }
 }

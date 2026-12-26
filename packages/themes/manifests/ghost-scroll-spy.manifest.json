@@ -48,7 +48,8 @@
   },
   "examples": [
     "scroll-spy/themed",
-    "scroll-spy/hero"
+    "scroll-spy/hero",
+    "scroll-spy/sticky-header"
   ],
   "spec": {
     "path": "docs/components/scroll-spy-spec.md",

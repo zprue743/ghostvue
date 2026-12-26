@@ -1,14 +1,14 @@
 /** @vitest-environment node */
 
-import { describe, expect, it } from 'vitest'
-
 import {
-  createFrame,
   layoutSegments,
   stackPoints,
   type BarChartFrameOptions,
-} from './bar-chart-model'
-import { indexChart } from './chart-model'
+  indexChart,
+  createBarChartFrame,
+} from '@ghostvue/core/chart-parts'
+import { describe, expect, it } from 'vitest'
+
 import {
   DEFAULT_COMBO_GEOMETRY,
   comboExtent,
@@ -78,8 +78,8 @@ function chart(
   )
   const [scale, lineScale = scale] = scales
   if (!scale || !lineScale) throw new Error('No axis')
-  const frame = createFrame(frameOptions, region, scale.domain)
-  const lineFrame = createFrame(
+  const frame = createBarChartFrame(frameOptions, region, scale.domain)
+  const lineFrame = createBarChartFrame(
     { ...frameOptions, slots: 1 },
     region,
     lineScale.domain,
@@ -147,7 +147,7 @@ describe('positions', () => {
 
   it('keeps a marker past a fixed domain at the edge', () => {
     const base = chart([[10]], [[10]])
-    const low = createFrame(
+    const low = createBarChartFrame(
       {
         width: 640,
         height: 320,

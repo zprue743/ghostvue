@@ -13,8 +13,11 @@ const GhostBreadcrumbLinkComponent = defineComponent({
   inheritAttrs: false,
   props: {
     as: {
-      type: [String, Object] as PropType<GhostBreadcrumbLinkElement>,
-      default: 'a',
+      type: [String, Object] as PropType<
+        GhostBreadcrumbLinkElement | undefined
+      >,
+      // No default on purpose: a config provider may decide.
+      default: undefined,
     },
   },
   setup(props, { attrs, slots, expose }) {

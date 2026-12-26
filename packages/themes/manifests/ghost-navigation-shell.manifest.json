@@ -230,7 +230,8 @@
     ]
   },
   "examples": [
-    "navigation-shell/themed"
+    "navigation-shell/themed",
+    "navigation-shell/icon-rail"
   ],
   "spec": {
     "path": "docs/components/navigation-shell-spec.md",

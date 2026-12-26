@@ -10,6 +10,7 @@ import {
   type GhostBreadcrumbEllipsisExposed,
 } from './ghost-breadcrumb'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import { isNavigationClick } from './ghost-navigation-shell'
 
 defineOptions({ inheritAttrs: false })
 
@@ -82,13 +83,15 @@ defineExpose<GhostBreadcrumbEllipsisExposed>({
     class="ghost-breadcrumb-ellipsis-host"
     data-part="ellipsis"
   >
-    <GhostPopover>
+    <GhostPopover v-slot="{ close }">
       <GhostPopoverTrigger v-bind="triggerAttrs">
         <slot name="icon">…</slot>
       </GhostPopoverTrigger>
+      <!-- With a router no page load would put the list away. -->
       <GhostPopoverContent
         class="ghost-breadcrumb-ellipsis-content"
         v-bind="themedMarker"
+        @click="isNavigationClick($event) && close()"
       >
         <slot />
       </GhostPopoverContent>

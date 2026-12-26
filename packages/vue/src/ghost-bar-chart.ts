@@ -1,4 +1,11 @@
 import type {
+  BarChartOrientation,
+  BarChartLayout,
+  BarChartPattern,
+  BarChartSeries,
+} from '@ghostvue/core/chart'
+
+import type {
   LineChartActivation,
   LineChartDirection,
   LineChartExposed,
@@ -64,36 +71,6 @@ export type BarChartFocusOptions = LineChartFocusOptions
 
 /** Template ref contract of {@link GhostBarChart}: `focusPoint` and `focusPlot`. */
 export type BarChartExposed = LineChartExposed
-
-/** `vertical` draws columns; `horizontal` draws rows. */
-export type BarChartOrientation = 'vertical' | 'horizontal'
-
-/**
- * `stacked` draws one bar for each point, `grouped` one for each series side by
- * side, and `percent` one full bar of shares.
- */
-export type BarChartLayout = 'stacked' | 'grouped' | 'percent'
-
-/** Fill pattern of a series. Drawn in the series' own color. */
-export type BarChartPattern =
-  'solid' | 'diagonal' | 'dots' | 'crosshatch' | 'reverse-diagonal' | 'stripes'
-
-/**
- * One app-owned series. Application records may extend this type; the chart
- * reads it by reference and never clones or mutates it.
- */
-export interface BarChartSeries {
-  readonly key: BarChartSeriesKey
-  /** Plain text. Legend, readout, table column header and cell names. */
-  readonly label: string
-  /**
-   * Sparse measurements, in any order. A point with no entry here is missing
-   * for this series: "No data", and an incomplete total.
-   */
-  readonly values: readonly BarChartValue[]
-  /** Overrides the fill pattern assigned by series index. */
-  readonly pattern?: BarChartPattern
-}
 
 /** One slot, measured or missing. */
 export type BarChartObservation<
@@ -397,3 +374,10 @@ export interface GhostBarChartSlots<
   /** Replaces the empty-state content (`messages.empty` by default). */
   empty?: () => unknown
 }
+
+export type {
+  BarChartOrientation,
+  BarChartLayout,
+  BarChartPattern,
+  BarChartSeries,
+} from '@ghostvue/core/chart'

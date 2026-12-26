@@ -43,6 +43,18 @@
       "layer": "themed"
     },
     {
+      "id": "tabs/open-files",
+      "title": "Tabs that open and close",
+      "description": "Themed file tabs that open and close by key, pointer or button, in a strip that scrolls, with focus that is never lost.",
+      "layer": "themed"
+    },
+    {
+      "id": "tabs/address",
+      "title": "Tabs in the address",
+      "description": "Themed tabs whose selection is a query parameter, with Back, Forward and links to a removed or disabled tab.",
+      "layer": "themed"
+    },
+    {
       "id": "tabs/basic",
       "title": "Basic",
       "description": "Controlled compound tabs with automatic activation.",

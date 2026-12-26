@@ -37,6 +37,12 @@
       "layer": "themed"
     },
     {
+      "id": "pagination/page-size",
+      "title": "Page size and jump",
+      "description": "Themed order table with a page size choice that keeps the first visible row, a range text and a field that jumps to a page.",
+      "layer": "themed"
+    },
+    {
       "id": "pagination/themed",
       "title": "Page through records",
       "description": "Themed invoice table whose pager changes both the current page and the visible range of records.",

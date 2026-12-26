@@ -1,8 +1,9 @@
 /** @vitest-environment node */
 
+import type { ChartSlot } from '@ghostvue/core/chart-parts'
 import { describe, expect, it } from 'vitest'
 
-import type { ChartMove, ChartSlot } from './chart-model'
+import type { ChartMove } from './chart-model'
 import type { GhostScatterChartPoint } from './ghost-scatter-chart'
 import {
   SCATTER_GEOMETRY,
