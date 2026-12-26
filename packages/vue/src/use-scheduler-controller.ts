@@ -1354,7 +1354,13 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         state.durationEdited && isResizable(entry.event)
           ? {}
           : durationFields(entry.event)
-      editor.value = {
+      // An unedited start is retried as the authoritative instant, so its
+      // fields must not keep showing the start that was requested.
+      const startMoved =
+        state.untouched &&
+        state.requested !== undefined &&
+        instantMs(state.requested) !== entry.startMs
+      const next: SchedulerEditorState = {
         ...state,
         ...durationDraft,
         phase: 'editing',
@@ -1364,6 +1370,18 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
         seenEndMs: entry.endMs,
         title: entry.event.title,
       }
+      editor.value = startMoved
+        ? classify(
+            {
+              ...next,
+              ...draftFor(entry.event.start),
+              typed: undefined,
+              occurrence: undefined,
+              dateKey: state.dateKey + 1,
+            },
+            entry.event,
+          )
+        : next
       announce(reason)
       return
     }

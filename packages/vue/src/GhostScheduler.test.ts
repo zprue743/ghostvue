@@ -4699,6 +4699,31 @@ describe('GhostScheduler direct dragging', () => {
       expect(await proposedEnds(true)).toEqual(withEnter)
     })
 
+    it('shows the new start when a length request is rejected after the event moved', async () => {
+      const harness = mountScheduler({ resizable: true })
+      await openEditor('workshop')
+      await typeDuration('90')
+      await save()
+      harness.events.value = harness.events.value.map((event) =>
+        event.id === 'workshop'
+          ? { ...event, start: june8('11:00'), end: june8('12:00') }
+          : event,
+      )
+      await settle()
+      must(harness.deferred[0]).resolve({ status: 'rejected', message: 'No.' })
+      await settle()
+      expect(must(timeInput()).value).toBe('11:00 AM')
+      expect(must(durationInput()).value).toBe('90')
+      expect(endsAt()).toBe('Ends 12:30 PM. 1 hour 30 minutes.')
+      await save()
+      expect(
+        describeRequest(must(harness.deferred[1]).request).proposed,
+      ).toEqual([
+        '2027-06-08T11:00:00-05:00[America/Chicago]',
+        '2027-06-08T12:30:00-05:00[America/Chicago]',
+      ])
+    })
+
     it('discards a length edit when resizable stops allowing the event while pending', async () => {
       const harness = mountScheduler({ resizable: true })
       await openEditor('workshop')
