@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostGantt",
   "package": "@ghostvue/vue",
   "status": "beta",
-  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and finish-to-start dependencies (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
+  "description": "Headless, date-only Gantt chart over an app-owned schedule: a named treegrid whose rows read a task's title, inclusive dates, and dependencies of four types with lag (including links to tasks that are not in the schedule), aligned with an aria-hidden timeline of bars, milestones, connectors, and a today marker, in a day, week, month or quarter scale. Optional non-working days, progress and baseline dates are drawn and described with each row. One Tab stop with row focus, hierarchy keys, optional selection, an Edit dates dialog, and pointer and touch dragging of bars and their start and finish edges with calendar-day snapping and edge auto-scroll. Each completed edit proposes one editRequest; the application accepts by supplying revised tasks or rejects through taskErrors. The chart never schedules.",
   "summary": "Headless Gantt chart with keyboard rows, Edit dates, and bar dragging.",
+  "relations": {
+    "family": "gantt",
+    "root": "GhostGantt"
+  },
   "props": [
     {
       "name": "defaultExpanded",
@@ -27,7 +31,7 @@
       "type": "readonly GanttDependency[]",
       "default": "[]",
       "required": false,
-      "description": "Finish-to-start links, rendered as supplied, including overlapping and\ndangling dependencies.",
+      "description": "Links between tasks, rendered as supplied, including overlapping and\ndangling dependencies. A link whose `type` is unknown is left out.",
       "deprecated": false
     },
     {
@@ -42,6 +46,13 @@
       "type": "readonly string[]",
       "required": false,
       "description": "Controlled expanded parent IDs (`v-model:expanded`). Omit for uncontrolled.",
+      "deprecated": false
+    },
+    {
+      "name": "isNonWorkingDay",
+      "type": "((date: CalendarDate) => boolean)",
+      "required": false,
+      "description": "Whether a date is not worked. The chart shades these days in the `day` and\n`week` scales and counts the others in each span's details; dragging and\n**Edit dates** still accept every date. Pure and synchronous, with the same\nanswers on the server and in the browser. Define it once: a new function on\neach render is asked again each time.",
       "deprecated": false
     },
     {
@@ -110,6 +121,14 @@
       "deprecated": false
     },
     {
+      "name": "timeScale",
+      "type": "GanttTimeScale",
+      "default": "day",
+      "required": false,
+      "description": "What the timeline header counts. Bars can be dragged in `day` and `week`;\nin `month` and `quarter` a day is too narrow, and Edit dates is the path.\nThe application renders the control that changes it.",
+      "deprecated": false
+    },
+    {
       "name": "today",
       "type": "CalendarDate",
       "required": false,
@@ -141,6 +160,8 @@
   "slots": [
     {
       "name": "bar",
+      "receivesBindings": true,
+      "bindingType": "GanttTaskSlotProps",
       "props": [
         {
           "name": "error",
@@ -177,11 +198,14 @@
     },
     {
       "name": "empty",
+      "receivesBindings": false,
       "props": [],
       "description": "Content of the empty chart."
     },
     {
       "name": "task",
+      "receivesBindings": true,
+      "bindingType": "GanttTaskSlotProps",
       "props": [
         {
           "name": "error",
@@ -231,6 +255,34 @@
       "description": "Focuses a visible row and makes it the Tab target. `false` if hidden or absent."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div",
+    "attributesPart": "treegrid"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "conditional"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST045",
+    "GHOST046",
+    "GHOST047",
+    "GHOST048",
+    "GHOST049",
+    "GHOST050",
+    "GHOST077",
+    "GHOST078",
+    "GHOST079",
+    "GHOST080",
+    "GHOST081",
+    "GHOST082",
+    "GHOST083"
+  ],
   "styling": {
     "parts": [
       {
@@ -262,6 +314,10 @@
         "description": "The Dates cell: dates text, the Edit dates button, and any error."
       },
       {
+        "name": "details",
+        "description": "In the Dates cell: working days, progress and baseline as text, read first in the row's description. Absent for a task that has none of them. Hide it visually, or give rows room for it."
+      },
+      {
         "name": "edit-button",
         "description": "Native Edit dates button (tabindex=\"-1\") in an editable row's Dates cell. Keyboard users press Enter or F2 on the row. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
       },
@@ -282,6 +338,14 @@
         "description": "A milestone marker, positioned by --ghost-gantt-offset (the day column of its date). On an editable task, pressing it moves the milestone."
       },
       {
+        "name": "progress",
+        "description": "Inside a span's bar, under the bar slot: the finished share, as --ghost-gantt-progress of the bar's inline size. Absent without progress and at 0. Takes no pointer events."
+      },
+      {
+        "name": "baseline",
+        "description": "In the timeline cell, before the bar: the task's baseline dates, with data-kind, positioned like a bar or milestone. Takes no pointer events."
+      },
+      {
         "name": "start-edge",
         "description": "Resize target for an editable span's start, inside its bar. Absent on milestones, read-only tasks, and a start clipped by range. Give it at least a 24×24 CSS pixel target."
       },
@@ -291,11 +355,19 @@
       },
       {
         "name": "connector",
-        "description": "A finish-to-start connector between two visible, scheduled tasks, positioned by its from/to day and row custom properties."
+        "description": "A connector between the linked edges of two visible, scheduled tasks, positioned by its from/to day and row custom properties."
       },
       {
         "name": "today",
         "description": "The today marker, positioned by --ghost-gantt-offset."
+      },
+      {
+        "name": "non-working",
+        "description": "In the day and week scales: one element for each run of days that isNonWorkingDay names, behind the bars, positioned by --ghost-gantt-offset and --ghost-gantt-days. Takes no pointer events."
+      },
+      {
+        "name": "unit-line",
+        "description": "In the week, month and quarter scales: one line for each lower header label, behind the bars, positioned by --ghost-gantt-offset. Absent in the day scale, whose lines a stylesheet can repeat."
       },
       {
         "name": "error",
@@ -355,11 +427,15 @@
       },
       {
         "name": "--ghost-gantt-offset",
-        "description": "Set on bars, milestones, the today marker, and header labels: day columns from range.start."
+        "description": "Set on bars, milestones, baselines, non-working runs, the today marker, unit lines, and header labels: day columns from range.start."
       },
       {
         "name": "--ghost-gantt-days",
-        "description": "Set on bars and header labels: visible day columns."
+        "description": "Set on bars, baselines, non-working runs and header labels: visible day columns."
+      },
+      {
+        "name": "--ghost-gantt-progress",
+        "description": "Set on the progress part: the filled share of the visible bar, from 0 to 1."
       },
       {
         "name": "--ghost-gantt-rows",
@@ -367,7 +443,7 @@
       },
       {
         "name": "--ghost-gantt-from-day",
-        "description": "Set on connectors: the predecessor's finish edge (or marker centre) in day columns."
+        "description": "Set on connectors: the predecessor's linked edge (or marker centre) in day columns."
       },
       {
         "name": "--ghost-gantt-from-row",
@@ -375,7 +451,7 @@
       },
       {
         "name": "--ghost-gantt-to-day",
-        "description": "Set on connectors: the successor's start edge (or marker centre) in day columns."
+        "description": "Set on connectors: the successor's linked edge (or marker centre) in day columns."
       },
       {
         "name": "--ghost-gantt-to-row",
@@ -384,13 +460,23 @@
     ],
     "attributes": [
       {
+        "name": "data-time-scale",
+        "values": [
+          "day",
+          "week",
+          "month",
+          "quarter"
+        ],
+        "description": "On the root: the timeScale. A stylesheet picks its day width by it."
+      },
+      {
         "name": "data-kind",
         "values": [
           "span",
           "milestone",
           "unscheduled"
         ],
-        "description": "On rows, bars, and milestones: the schedule kind that renders."
+        "description": "On rows, bars, milestones, and baselines: the schedule kind that renders."
       },
       {
         "name": "data-level",
@@ -424,12 +510,12 @@
       {
         "name": "data-clipped-start",
         "values": [],
-        "description": "Present on a bar whose start is before range.start."
+        "description": "Present on a bar or baseline whose start is before range.start."
       },
       {
         "name": "data-clipped-finish",
         "values": [],
-        "description": "Present on a bar whose finish is after range.finish."
+        "description": "Present on a bar or baseline whose finish is after range.finish."
       },
       {
         "name": "data-dangling",
@@ -437,19 +523,29 @@
         "description": "Present on a dependency line whose other task is not in tasks."
       },
       {
+        "name": "data-type",
+        "values": [
+          "finish-to-start",
+          "start-to-start",
+          "finish-to-finish",
+          "start-to-finish"
+        ],
+        "description": "On connectors: the dependency's type."
+      },
+      {
         "name": "data-gantt-layer",
         "values": [],
-        "description": "Present on the aria-hidden layer that holds the today marker and connectors."
+        "description": "Present on the aria-hidden layer that holds the today marker, non-working days, unit lines and connectors."
       },
       {
         "name": "data-gantt-month",
         "values": [],
-        "description": "Present on month labels in the timeline header."
+        "description": "Present on the upper labels in the timeline header: months, or years in the month and quarter scales."
       },
       {
         "name": "data-gantt-day",
         "values": [],
-        "description": "Present on day labels in the timeline header."
+        "description": "Present on the lower labels in the timeline header: days, or the start of each week, months or quarters."
       },
       {
         "name": "data-ghost-gantt-editor",
@@ -645,7 +741,10 @@
     "gantt/release-plan",
     "gantt/edit-dates",
     "gantt/print-preview",
-    "gantt/undo"
+    "gantt/undo",
+    "gantt/time-scale",
+    "gantt/dependency-types",
+    "gantt/working-days"
   ],
   "spec": {
     "path": "docs/components/gantt-spec.md",

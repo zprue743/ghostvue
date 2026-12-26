@@ -30,8 +30,11 @@ import type {
 
 /** Props of the `#detail` slot: the expanded row. */
 export interface GhostDataTablePresetDetailSlotProps<TData> {
+  /** The app's row record. */
   row: TData
+  /** Stable row id from `getRowId`. */
   rowId: DataTableRowId
+  /** 0-based index in the app's `data`. */
   rowIndex: number
 }
 
@@ -109,9 +112,13 @@ export interface GhostDataTablePresetExpandIndicatorSlotProps {
 }
 
 interface GhostDataTablePresetLayoutSlots {
+  /** Start of the toolbar row, before the search field. */
   toolbarStart?: () => unknown
+  /** End of the toolbar row, after the search field. */
   toolbarEnd?: () => unknown
+  /** Actions for the selected rows. Shown while rows are selected. */
   bulkActions?: (props: GhostDataTablePresetBulkActionsSlotProps) => unknown
+  /** Content after the table, such as pagination. */
   footer?: (props: GhostDataTablePresetFooterSlotProps) => unknown
   /**
    * Text under the empty-state title while no rows render. The title stays

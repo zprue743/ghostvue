@@ -50,9 +50,41 @@ export interface GhostQueryChoiceOption<Value extends string = string> {
 export type GhostQueryPresenceOperator = 'isMissing' | 'isPresent'
 export type GhostQueryChoiceOperator =
   'is' | 'isNot' | 'isAnyOf' | 'isNoneOf' | GhostQueryPresenceOperator
+/**
+ * Choice operators for a record value that is a list, such as an issue's
+ * labels. A field has them only when its `operators` list names them.
+ */
+export type GhostQueryTagOperator =
+  'includesAny' | 'includesAll' | 'includesNone'
 export type GhostQueryBooleanOperator = 'is' | GhostQueryPresenceOperator
 export type GhostQueryDateOperator =
   'on' | 'before' | 'after' | 'between' | GhostQueryPresenceOperator
+/** Date operator that a field has only when its `operators` list names it. */
+export type GhostQueryPeriodOperator = 'during'
+
+/**
+ * A relative date, stored by name in a `during` rule. `resolveQueryPeriod`
+ * gives its dates for a given day.
+ */
+export type GhostQueryPeriod =
+  | 'today'
+  | 'yesterday'
+  | 'tomorrow'
+  | 'last7Days'
+  | 'last30Days'
+  | 'next7Days'
+  | 'next30Days'
+  | 'lastWeek'
+  | 'thisWeek'
+  | 'nextWeek'
+  | 'lastMonth'
+  | 'thisMonth'
+  | 'nextMonth'
+  | 'lastQuarter'
+  | 'thisQuarter'
+  | 'lastYear'
+  | 'thisYear'
+
 export type GhostQueryTextOperator =
   | 'equals'
   | 'notEquals'
@@ -84,14 +116,24 @@ export type GhostQueryOperatorList<Operator extends string> = readonly [
 
 /**
  * Consumer-owned field definition. The builder reads it and never mutates
- * it. An omitted `operators` list means every operator of the type, in the
- * order of the spec's operator table.
+ * it. An omitted `operators` list means every default operator of the type, in
+ * the order of the spec's operator table. `during`, `includesAny`,
+ * `includesAll` and `includesNone` are never defaults.
  */
 export type GhostQueryField =
   | (GhostQueryFieldBase & {
       type: 'choice'
       options: readonly GhostQueryChoiceOption[]
-      operators?: GhostQueryOperatorList<GhostQueryChoiceOperator>
+      /**
+       * `options` holds only the choices known so far, and may be empty. Any
+       * non-empty string is then a valid value, shown as stored until the app
+       * adds its option.
+       * @default false
+       */
+      partialOptions?: boolean
+      operators?: GhostQueryOperatorList<
+        GhostQueryChoiceOperator | GhostQueryTagOperator
+      >
     })
   | (GhostQueryFieldBase & {
       type: 'boolean'
@@ -99,11 +141,19 @@ export type GhostQueryField =
     })
   | (GhostQueryFieldBase & {
       type: 'date'
-      /** Earliest allowed date, `'YYYY-MM-DD'`. */
+      /** Earliest allowed date, `'YYYY-MM-DD'`. Does not limit periods. */
       min?: string
-      /** Latest allowed date, `'YYYY-MM-DD'`. */
+      /** Latest allowed date, `'YYYY-MM-DD'`. Does not limit periods. */
       max?: string
-      operators?: GhostQueryOperatorList<GhostQueryDateOperator>
+      /**
+       * Periods that `during` offers, in order. A saved period that is left
+       * out stays valid.
+       * @default every period, in the order of `GhostQueryPeriod`
+       */
+      periods?: readonly [GhostQueryPeriod, ...GhostQueryPeriod[]]
+      operators?: GhostQueryOperatorList<
+        GhostQueryDateOperator | GhostQueryPeriodOperator
+      >
     })
   | (GhostQueryFieldBase & {
       type: 'text'
@@ -183,7 +233,7 @@ export type GhostQueryRuleForOperator<
       }
   : never
 
-/** Every operator of each field type, keyed by type. */
+/** The default operators of each field type, keyed by type. */
 export interface GhostQueryOperatorsByType {
   choice: GhostQueryChoiceOperator
   boolean: GhostQueryBooleanOperator
@@ -192,7 +242,7 @@ export interface GhostQueryOperatorsByType {
   number: GhostQueryNumberOperator
 }
 
-/** The field's own `operators` list when given, else every operator of its type. */
+/** The field's own `operators` list when given, else the default operators of its type. */
 export type GhostQueryOperatorOf<F extends GhostQueryField> = F extends {
   operators: GhostQueryOperatorList<infer Op>
 }
@@ -206,7 +256,7 @@ export type GhostQueryValueOf<
 > = Op extends GhostQueryValuelessOperator
   ? never
   : F extends { type: 'choice' }
-    ? Op extends 'isAnyOf' | 'isNoneOf'
+    ? Op extends 'isAnyOf' | 'isNoneOf' | GhostQueryTagOperator
       ? readonly [GhostQueryOptionValueOf<F>, ...GhostQueryOptionValueOf<F>[]]
       : GhostQueryOptionValueOf<F>
     : F extends { type: 'boolean' }
@@ -214,7 +264,9 @@ export type GhostQueryValueOf<
       : F extends { type: 'date' }
         ? Op extends 'between'
           ? { start: string; end: string }
-          : string
+          : Op extends GhostQueryPeriodOperator
+            ? GhostQueryPeriod
+            : string
         : F extends { type: 'number' }
           ? Op extends 'between'
             ? { min: number; max: number }
@@ -293,12 +345,17 @@ export type GhostQueryFieldById<
   Id extends string,
 > = Extract<Fields[number], { id: Id }>
 
-/** Literal option values of a choice field, from `defineQueryFields`; `never` for `options: []`. */
+/**
+ * Literal option values of a choice field, from `defineQueryFields`; `never`
+ * for `options: []`. With `partialOptions` it is `string`.
+ */
 export type GhostQueryOptionValueOf<F> = F extends {
   type: 'choice'
   options: infer Options extends readonly GhostQueryChoiceOption[]
 }
-  ? Options[number]['value']
+  ? F extends { partialOptions: true }
+    ? string
+    : Options[number]['value']
   : never
 
 /** Values an editor may propose for one field, for any of its operators. */
@@ -366,6 +423,12 @@ export interface GhostQueryMatchOptions<
     ruleText: string,
     operator: GhostQueryPositiveTextOperator,
   ) => boolean
+  /**
+   * First and last date of a period, both included. Required to match an
+   * expression with a `during` rule, usually with `resolveQueryPeriod` and
+   * the same `today` for every record.
+   */
+  resolvePeriod?: (period: GhostQueryPeriod) => { start: string; end: string }
 }
 
 /** Why input could not be read as an expression. No draft is produced. */
@@ -516,12 +579,16 @@ export interface UseGhostQueryBuilderReturn<Fields extends GhostQueryFields> {
   addGroup(groupId: string): string | null
   /** Removes a rule or nested group. The root is never removed; use `clear()`. */
   removeNode(nodeId: string): void
+  /** Changes how the rules of a group combine. */
   setCombinator(groupId: string, combinator: 'and' | 'or'): void
   /** Sets NOT on a group. Turning NOT on does nothing while the group is empty. */
   setNot(groupId: string, not: boolean): void
   /** Picks an offered field and carries over the operator and value when they still fit. */
   setField(ruleId: string, fieldId: string): void
-  /** Picks one of the rule's field operators. A valueless operator removes the value. */
+  /**
+   * Picks one of the rule's field operators. A valueless operator removes the
+   * value, and so does a change to or from `during`.
+   */
   setOperator(ruleId: string, operator: string): void
   /** Stores a frozen copy of `value`; `undefined` removes it. Never applies. */
   setValue(ruleId: string, value: GhostQueryDraftValue | undefined): void
@@ -599,7 +666,8 @@ export interface GhostQueryBuilderMessages {
   operator(operator: string, type: GhostQueryFieldType): string
   /**
    * Readable text of a stored value in summaries and read-only output, such
-   * as option labels, `Yes`/`No` or `1 to 5`.
+   * as option labels, `Yes`/`No` or `1 to 5`. For a date field it also
+   * receives period ids, such as `last7Days` for `the last 7 days`.
    */
   value(
     value: GhostQueryDeepReadonly<GhostQueryDraftValue>,
@@ -677,13 +745,21 @@ export interface GhostQueryBuilderEmits<
 export interface GhostQueryActionsSlotProps<
   Fields extends readonly GhostQueryField[],
 > {
+  /** Validates the draft and applies it, or shows its issues. */
   apply(options?: { focus?: boolean }): GhostQueryApplyResult<Fields>
+  /** Replaces the draft with the applied expression. */
   reset(): void
+  /** Replaces the draft with an empty root group. Does not apply. */
   clear(): void
+  /** Last applied expression, or `null` before the first Apply. */
   applied: GhostQueryDeepReadonly<GhostQueryExpression<Fields>> | null
+  /** Revision of `applied`; `0` before the first Apply. */
   revision: number
+  /** `true` when the draft differs from `applied`. */
   dirty: boolean
+  /** Current blocking issues of the draft, in document order. */
   issues: readonly GhostQueryIssue[]
+  /** Issues of `applied` against the current `fields`. */
   appliedIssues: readonly GhostQueryIssue[]
 }
 
@@ -704,8 +780,11 @@ export interface GhostQueryValueSlotPropsFor<
 > {
   /** Top-level discriminant: TypeScript does not narrow on `field.id`. */
   fieldId: Id
+  /** Type of the rule's field, such as `text` or `number`. */
   fieldType: GhostQueryFieldById<Fields, Id>['type']
+  /** The app's field definition. */
   field: GhostQueryFieldById<Fields, Id>
+  /** The draft rule. Read-only; propose changes with `setValue`. */
   rule: GhostQueryDeepReadonly<GhostQueryDraftRule>
   /** The rule's operator, which takes a value for this slot to render. */
   operator: string

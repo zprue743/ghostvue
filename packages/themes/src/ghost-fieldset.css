@@ -1,0 +1,85 @@
+/*
+ * Themed GhostFieldset: stacks the group like a GhostField, without the
+ * browser's border and padding. A native fieldset beside it is left alone.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-theme .ghost-fieldset, .ghost-themed-scope .ghost-fieldset) {
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--ghost-space-stack-md);
+    margin: 0;
+    max-inline-size: 100%;
+    /* Browsers keep a fieldset as wide as its widest content. */
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  /*
+   * A legend stands outside the flex layout of its fieldset, so the gap after
+   * it is its own margin.
+   */
+  :where(
+    .ghost-theme .ghost-fieldset > [data-part='legend'],
+    .ghost-themed-scope .ghost-fieldset > [data-part='legend']
+  ) {
+    color: var(--ghost-text-default);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-md);
+    font-weight: var(--ghost-type-weight-semibold);
+    line-height: var(--ghost-type-line-snug);
+    margin-block-end: var(--ghost-space-stack-sm);
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    padding: 0;
+  }
+
+  :where(
+    .ghost-theme .ghost-fieldset > [data-part='legend']:empty,
+    .ghost-themed-scope .ghost-fieldset > [data-part='legend']:empty
+  ) {
+    display: none;
+  }
+
+  /* A heading in the legend looks like the legend. */
+  :where(
+    .ghost-theme
+      .ghost-fieldset
+      > [data-part='legend']
+      > :is(h1, h2, h3, h4, h5, h6),
+    .ghost-themed-scope
+      .ghost-fieldset
+      > [data-part='legend']
+      > :is(h1, h2, h3, h4, h5, h6)
+  ) {
+    font: inherit;
+    margin: 0;
+  }
+
+  :where(
+    .ghost-theme .ghost-fieldset > [data-part='description'],
+    .ghost-themed-scope .ghost-fieldset > [data-part='description']
+  ) {
+    color: var(--ghost-text-muted);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+  }
+
+  :where(
+    .ghost-theme .ghost-fieldset > [data-part='error'],
+    .ghost-themed-scope .ghost-fieldset > [data-part='error']
+  ) {
+    color: var(--ghost-status-danger-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-snug);
+  }
+
+  :where(
+    .ghost-theme .ghost-fieldset:disabled > [data-part='legend'],
+    .ghost-themed-scope .ghost-fieldset:disabled > [data-part='legend']
+  ) {
+    color: var(--ghost-text-muted);
+  }
+}

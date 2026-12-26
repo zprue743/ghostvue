@@ -19,12 +19,14 @@ import { promisify } from 'node:util'
 
 import { describe, expect, it } from 'vitest'
 
+import { buildPackageCollection } from '../../scripts/lib/component-manifest-collections.js'
 import {
   componentIdentity,
   draftSpecification,
   scaffoldComponent,
   type ScaffoldResult,
 } from '../../scripts/lib/new-component.js'
+import { DOCS_BUILD_HEAP_MB } from '../../scripts/lib/docs-build-heap.js'
 import { resolvePackageManagerInvocation } from '../../scripts/lib/package-manager.js'
 
 const repositoryRoot = process.cwd()
@@ -49,12 +51,14 @@ async function copyRepository() {
         // Local Git worktrees kept inside a checkout: each is a whole extra
         // repository the nested lint, format check and tests would scan.
         '.worktrees',
-      ].includes(basename(source)) &&
-      !source.endsWith('.tsbuildinfo') &&
-      // Avoid recursively invoking this harness inside the fixture's verify.
-      source !==
-        join(repositoryRoot, 'tests/integration/new-component.test.ts'),
+      ].includes(basename(source)) && !source.endsWith('.tsbuildinfo'),
   })
+  // Avoid recursively invoking this harness inside the fixture's verify. The
+  // file stays, because the CI partitions name it.
+  await writeFile(
+    join(root, 'tests/integration/new-component.test.ts'),
+    "import { it } from 'vitest'\n\nit.todo('runs outside of the workspace it scaffolds')\n",
+  )
   // The copy leaves `.git` out, but some nested tests read `git status` at
   // the repository root to prove a script wrote nothing. A fresh repository
   // gives them one without touching the real checkout's history.
@@ -69,6 +73,7 @@ async function copyRepository() {
     'packages/nuxt',
     'packages/eslint-plugin',
     'packages/mcp',
+    'packages/cli',
     'apps/docs',
     'apps/nuxt-fixture',
     'apps/playground',
@@ -123,8 +128,11 @@ async function copyRepository() {
  * 2 CPUs `--concurrency auto` lints on the main thread, so the nested lint ran
  * out of memory there. CI runners have enough memory for a larger default.
  * Only the nested environment is raised; the root `lint` script is unchanged.
+ *
+ * The docs build in the copy takes this limit as the caller's choice, so it
+ * must not be below what `scripts/lib/docs-build-heap.js` asks for.
  */
-const nestedHeapMib = 4096
+const nestedHeapMib = DOCS_BUILD_HEAP_MB
 const heapFlag = /--max[-_]old[-_]space[-_]size=(\d+)/gu
 
 function nestedNodeOptions(inherited = '') {
@@ -141,12 +149,11 @@ function nestedNodeOptions(inherited = '') {
     .join(' ')
 }
 
-// Full verify in the copied workspace took about 26 minutes on CI while it
-// shared verify-integration with the other heavy integration tests; it now
-// runs alone in the verify-scaffold job. Leave time for fixture setup and
+// Full verify in the copied workspace takes 17 to 27 minutes on CI, depending
+// on the runner, alone in the verify-scaffold job. Leave time for fixture setup and
 // cleanup within the test's deadline, which the job's 35-minute timeout
 // exceeds so a slow stage is reported by name.
-const nestedRunTimeoutMs = 1_620_000
+const nestedRunTimeoutMs = 1_860_000
 
 /**
  * Run `pnpm` in the copied workspace. The call is asynchronous so Vitest can
@@ -194,10 +201,10 @@ async function run(
 /**
  * Split a root script into the `pnpm` commands it runs, in order, so the
  * harness can time each stage of `pnpm verify` and name the one that fails or
- * runs out of time.
+ * runs out of time. A `node` step runs as `pnpm exec node`.
  *
- * Only a script of two or more `pnpm` steps joined by `&&`, with no `pre`/`post`
- * hooks, is split; anything else (for example `lint`, which runs `eslint` and
+ * Only a script of two or more `pnpm` or `node` steps joined by `&&`, with no
+ * `pre`/`post` hooks, is split; anything else (for example `lint`, which runs `eslint` and
  * then `pnpm format:check`, or `typecheck`, a single `pnpm -r` step) stays one
  * stage. Running the stages
  * one after another, stopping at the first failure, is then what `pnpm verify`
@@ -216,12 +223,13 @@ function scriptStages(
     !(`post${name}` in scripts) &&
     steps.every(
       ([command, ...rest]) =>
-        command === 'pnpm' &&
+        (command === 'pnpm' || command === 'node') &&
         rest.length > 0 &&
         rest.every((token) => /^[\w:@./=-]+$/u.test(token)),
     )
   if (!splittable) return [[name]]
-  return steps.flatMap(([, ...args]) => {
+  return steps.flatMap(([command, ...args]) => {
+    if (command === 'node') return [['exec', 'node', ...args]]
     const [script, ...rest] = args
     return script !== undefined && rest.length === 0 && script in scripts
       ? scriptStages(scripts, script)
@@ -233,14 +241,27 @@ function scriptStages(
  * Run the full nested `pnpm verify` stage by stage, logging each stage's
  * duration. All stages share one deadline, so a slow stage is reported by
  * name instead of as a timeout of the whole run.
+ *
+ * The unit tests run without `--coverage`. Its thresholds are deferred here
+ * and its report is deleted with the copy, but collecting it takes about a
+ * quarter of the test time. The CI jobs `verify-unit`, `verify-integration`
+ * and `verify` measure coverage.
  */
 async function runFullVerify(root: string) {
   const { scripts } = JSON.parse(
     await readFile(join(root, 'package.json'), 'utf8'),
   ) as { scripts: Record<string, string> }
-  const stages = scriptStages(scripts, 'verify')
+  const stages = scriptStages(scripts, 'verify').map((stage) =>
+    stage.filter((argument) => argument !== '--coverage'),
+  )
   expect(stages.map((stage) => stage.join(' '))).toEqual(
-    expect.arrayContaining(['lint', 'typecheck', 'verify:unit', 'docs:build']),
+    expect.arrayContaining([
+      'lint',
+      'typecheck',
+      'exec node scripts/run-vitest-ci.mjs build-exclude',
+      'contrast',
+      'docs:build',
+    ]),
   )
   const deadline = Date.now() + nestedRunTimeoutMs
   const durations: string[] = []
@@ -696,7 +717,7 @@ describe('component scaffolding', () => {
 
   it('scaffolds default and headless-only components into one workspace that passes the gate', async () => {
     // Both modes share one copied workspace and one gate run. A full nested
-    // `pnpm verify` takes most of the 27-minute nested deadline on CI, so a
+    // `pnpm verify` takes most of the 31-minute nested deadline on CI, so a
     // second copy with its own full verify would not fit the verify-scaffold
     // job's 35 minutes.
     const root = await copyRepository()
@@ -706,6 +727,15 @@ describe('component scaffolding', () => {
       await verifyScaffolds(root, [themed.result, headless], {
         full: process.env['RUN_FULL_SCAFFOLD_VERIFY'] === '1',
       })
+      // The build lists public composables and refuses undocumented members.
+      expect(
+        (
+          await buildPackageCollection(root, {
+            directory: 'vue',
+            name: '@ghostvue/vue',
+          })
+        ).violations,
+      ).toEqual([])
       await expect(
         scaffoldComponent(root, 'GhostScaffoldProbe'),
       ).rejects.toThrow('Refusing to overwrite')
@@ -719,5 +749,5 @@ describe('component scaffolding', () => {
     } finally {
       await rm(root, { recursive: true, force: true })
     }
-  }, 1_680_000)
+  }, 1_920_000)
 })

@@ -9,9 +9,12 @@ import {
 import {
   buildDependencyLines,
   buildGanttHierarchy,
+  canDragAtScale,
+  countWorkingDays,
   createGanttDateFormatter,
   deriveEditIntent,
   effectiveSchedule,
+  findNonWorkingDays,
   gesturePreview,
   gestureTargets,
   hiddenInAncestor,
@@ -19,6 +22,10 @@ import {
   rangeDays,
   layoutBar,
   layoutConnectors,
+  nonWorkingRuns,
+  progressFill,
+  readBaseline,
+  readProgress,
   recoveryTarget,
   resolveGanttMessages,
   sameSchedule,
@@ -47,6 +54,7 @@ import type {
   GanttTaskError,
   GanttTaskId,
   GanttTaskSlotProps,
+  GanttTimeScale,
 } from './ghost-gantt'
 import {
   startPointerDragSession,
@@ -82,6 +90,10 @@ export interface GanttControllerOptions {
   tasks: () => readonly GanttTask[]
   dependencies: () => readonly GanttDependency[]
   range: () => GanttRange
+  timeScale: () => GanttTimeScale
+  isNonWorkingDay: () => ((date: CalendarDate) => boolean) | undefined
+  /** `isNonWorkingDay` threw. The date counts as worked. */
+  onNonWorkingDayError: (error: unknown) => void
   expanded: () => readonly GanttTaskId[] | undefined
   defaultExpanded: () => readonly GanttTaskId[] | 'all'
   selected: () => readonly GanttTaskId[] | undefined
@@ -370,6 +382,75 @@ export function useGanttController(options: GanttControllerOptions) {
   const getDatesText = (task: GanttTask) =>
     messages.value.dates(drawnSchedule(task), format.value)
 
+  // ---- Working days, progress and baseline ------------------------------------------
+
+  /*
+   * One pass over the range and the tasks, so a date is asked about once. State
+   * that the function reads, such as holidays that load later, runs it again; a
+   * drag preview or a change of scale does not.
+   */
+  const nonWorkingDays = computed(() => {
+    const isNonWorkingDay = options.isNonWorkingDay()
+    return (
+      isNonWorkingDay &&
+      findNonWorkingDays(
+        options.range(),
+        options.tasks(),
+        isNonWorkingDay,
+        options.onNonWorkingDayError,
+      )
+    )
+  })
+  /** Shaded runs. A day is too narrow for them in the other scales. */
+  const shadedDays = computed(() =>
+    nonWorkingDays.value && canDragAtScale(options.timeScale())
+      ? nonWorkingRuns(options.range(), nonWorkingDays.value)
+      : [],
+  )
+
+  function detailsText(task: GanttTask): string {
+    const schedule = drawnSchedule(task)
+    const workingDays =
+      nonWorkingDays.value && countWorkingDays(schedule, nonWorkingDays.value)
+    const progress = readProgress(task)
+    const baseline = readBaseline(task)
+    if (workingDays === undefined && progress === undefined && !baseline) {
+      return ''
+    }
+    return messages.value.taskDetails({
+      task,
+      schedule,
+      workingDays,
+      progress,
+      baseline,
+      format: format.value,
+    })
+  }
+
+  /* One pass for each change: a row's text is read by its cell and its ID list. */
+  const detailsByTask = computed(
+    () =>
+      new Map(
+        visibleRows.value.map((entry) => [entry.id, detailsText(entry.task)]),
+      ),
+  )
+  /** The details text, or `''` for a task that has none. */
+  const getDetailsText = (id: GanttTaskId) => detailsByTask.value.get(id) ?? ''
+
+  /** Filled share of a task's visible bar, `0` without progress. */
+  function getProgressFill(task: GanttTask, bar: { days: number }): number {
+    const schedule = drawnSchedule(task)
+    const progress = readProgress(task)
+    return schedule.kind === 'span' && progress !== undefined
+      ? progressFill(schedule, bar, options.range(), progress)
+      : 0
+  }
+
+  function getBaselineBar(task: GanttTask): GanttBarLayout | undefined {
+    const baseline = readBaseline(task)
+    return baseline && layoutBar(baseline, options.range())
+  }
+
   const getDependencyLines = (id: GanttTaskId): GanttDependencyLine[] =>
     dependencyLines.value.get(id) ?? []
 
@@ -381,9 +462,13 @@ export function useGanttController(options: GanttControllerOptions) {
   const getBar = (task: GanttTask): GanttBarLayout | undefined =>
     layoutBar(drawnSchedule(task), options.range())
 
+  /* A day is only a few pixels wide in the other scales (D10). */
+  const canDrag = (task: GanttTask) =>
+    Boolean(task.editable) && canDragAtScale(options.timeScale())
+
   /* Targets follow the authoritative dates, so a preview never adds one. */
   const getGestureTargets = (task: GanttTask): GanttGestureTargets =>
-    task.editable
+    canDrag(task)
       ? gestureTargets(getSchedule(task), options.range())
       : NO_TARGETS
 
@@ -987,6 +1072,101 @@ export function useGanttController(options: GanttControllerOptions) {
     })
   }
 
+  // ---- Time scale ---------------------------------------------------------------------------
+
+  /* Where a day of a range is drawn, from the treegrid's left edge. */
+  function measureTimeline(range: GanttRange) {
+    const container = treegridElement
+    const header = container?.querySelector(
+      ':scope > [data-part="header"] > [data-part="timeline"]',
+    )
+    const days = rangeDays(range)
+    if (!container || !header || days === 0) return undefined
+    const box = header.getBoundingClientRect()
+    const dayWidth = box.width / days
+    if (!(dayWidth > 0)) return undefined
+    const rtl = readDirection() === 'rtl'
+    const from = container.getBoundingClientRect().left
+    const start = (rtl ? box.right : box.left) - from
+    const step = rtl ? -dayWidth : dayWidth
+    const zone = measureTimelineZone(container, rtl ? 'rtl' : 'ltr')
+    return {
+      container,
+      xOf: (day: number) => start + day * step,
+      dayAt: (x: number) => (x - start) / step,
+      /* The visible part of the timeline, beside the task list. */
+      left: Math.max(zone.left, box.left) - from,
+      right: Math.min(zone.right, box.right) - from,
+    }
+  }
+
+  /*
+   * Keeps the place in time when the scale changes (spec "Time scale"): the
+   * start of the remembered row's bar when it is in view, else the date in
+   * the middle of the visible timeline. Measured before the update renders and
+   * applied right after, so nothing is painted in between. The range before the
+   * update is a copy, because an application often changes both at once.
+   */
+  watch(
+    () => ({ scale: options.timeScale(), range: { ...options.range() } }),
+    (current, { scale, range }) => {
+      if (current.scale === scale) return
+      // The drag measured the old day width when it began.
+      cancelGesture()
+      const before = measureTimeline(range)
+      if (!before) return
+      const task =
+        activeId.value !== null && visibleIndex.value.has(activeId.value)
+          ? hierarchy.value.byId.get(activeId.value)
+          : undefined
+      const bar = task && layoutBar(getSchedule(task), range)
+      let day =
+        bar?.kind === 'milestone'
+          ? bar.offset + 0.5
+          : bar?.clippedStart
+            ? undefined
+            : bar?.offset
+      if (
+        day === undefined ||
+        before.xOf(day) < before.left ||
+        before.xOf(day) > before.right
+      ) {
+        day = before.dayAt((before.left + before.right) / 2)
+      }
+      const x = before.xOf(day)
+      const shown = day - current.range.start.compare(range.start)
+      void nextTick(() => {
+        const after = measureTimeline(current.range)
+        // Relative and instant: the same sign in both directions, and no
+        // consumer `scroll-behavior` animates it.
+        if (!after || typeof after.container.scrollBy !== 'function') return
+        after.container.scrollBy({
+          left: after.xOf(shown) - x,
+          behavior: 'instant',
+        })
+        finishBarTransitions(after.container)
+      })
+    },
+  )
+
+  /*
+   * Bars may animate a date change, but at a new scale every bar has a new
+   * place, and one that slides there leaves the place the scroll just kept.
+   */
+  function finishBarTransitions(container: HTMLElement): void {
+    if (typeof container.getAnimations !== 'function') return
+    for (const animation of container.getAnimations({ subtree: true })) {
+      // Duck typed: the chart can be in a frame with its own constructors.
+      const effect = animation.effect as KeyframeEffect | null
+      if (
+        'transitionProperty' in animation &&
+        effect?.target?.parentElement?.matches('[data-part="timeline"]')
+      ) {
+        animation.finish()
+      }
+    }
+  }
+
   /*
    * Bound on every editable bar so touch input over it is not treated as
    * passive scrolling by the browser; it blocks scrolling only while a
@@ -1271,9 +1451,14 @@ export function useGanttController(options: GanttControllerOptions) {
     selectable,
     getError,
     getDatesText,
+    getBaselineBar,
     getDependencyLines,
     getDependencyText,
+    getDetailsText,
+    getProgressFill,
+    shadedDays,
     getBar,
+    canDrag,
     getGestureTargets,
     getGestureStyle,
     isPreviewing,
@@ -1294,7 +1479,7 @@ export function useGanttController(options: GanttControllerOptions) {
     editorReturnElement,
     focusTask,
     announce,
-    dependencyProblems: computed(() => dependencyData.value.duplicateIds),
+    dependencyProblems: dependencyData,
   }
 }
 

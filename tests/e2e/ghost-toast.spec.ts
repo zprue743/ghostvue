@@ -59,6 +59,47 @@ test.describe('GhostToast @component:GhostToast', () => {
     await expect(toasts(page)).toHaveCount(0)
   })
 
+  test('a timed Undo waits for the keyboard and leaves by itself', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.clock.install()
+    const preview = await waitForExamplePreview(
+      page,
+      playgroundUrl,
+      'toast/timed-action',
+    )
+    const place = preview.getByText('The message from Billing')
+    const archive = preview.getByRole('button', { name: 'Archive message' })
+    const undo = page.getByRole('button', { name: 'Undo' })
+
+    await archive.focus()
+    await page.keyboard.press('Enter')
+    await expect(place).toContainText('archive')
+    await page.clock.runFor(6_000)
+    await page.keyboard.press('Tab')
+    await expect(undo).toBeFocused()
+    await expectNoAxeViolations(page)
+
+    // Focus pauses the countdown, so Undo is still there after its 10 seconds.
+    await page.clock.runFor(20_000)
+    await page.keyboard.press('Enter')
+    await expect(place).toContainText('inbox')
+    await expect(toasts(page)).toHaveCount(0)
+    await expect(archive).toBeFocused()
+
+    // Without hover or focus it leaves after 10 seconds. The other way remains.
+    await page.keyboard.press('Enter')
+    await page.mouse.move(0, 0)
+    await page.clock.runFor(9_000)
+    await expect(toasts(page)).toHaveCount(1)
+    await page.clock.runFor(1_100)
+    await expect(toasts(page)).toHaveCount(0)
+    await expect(place).toContainText('archive')
+    await page.keyboard.press('Enter')
+    await expect(place).toContainText('inbox')
+  })
+
   test('pauses while the page is hidden and resumes when visible', async ({
     page,
     playgroundUrl,
@@ -371,7 +412,7 @@ test.describe('GhostToast status tones @component:GhostToast', () => {
     return preview
   }
 
-  test('the tone follows the toast id, stays visual only, and passes axe', async ({
+  test('the tone follows the type, stays visual only, and passes axe', async ({
     page,
     playgroundUrl,
   }) => {
@@ -412,10 +453,73 @@ test.describe('GhostToast status tones @component:GhostToast', () => {
     await expect(toasts(page)).toHaveCount(0)
     await expect(upload).toBeFocused()
 
-    // onDismiss removed the entry; a new save gets its tone again.
+    // The id is free again, and a new save gets its tone.
     await preview.getByRole('button', { name: 'Save changes' }).click()
     await expect(saved).toHaveAttribute('data-tone', 'success')
   })
+
+  for (const mode of modes) {
+    test(`tones and variants look the same in every styled scope in ${mode}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const preview = await openStatusTones(page, playgroundUrl, { mode })
+      await preview.getByRole('button', { name: 'Upload video' }).click()
+      const looks = await toasts(page)
+        .first()
+        .evaluate((root) => {
+          const look = (scope: string, tone: string, variant: string) => {
+            const host = document.createElement('div')
+            const viewport = document.createElement('div')
+            const sample = root.cloneNode(true) as HTMLElement
+            if (scope) {
+              // Headless parts under a theme class carry no `data-themed`.
+              host.className = scope
+              viewport.className = 'ghost-toast-viewport'
+              viewport.dataset['inline'] = ''
+              delete sample.dataset['themed']
+            }
+            delete sample.dataset['tone']
+            if (tone) sample.dataset['tone'] = tone
+            if (variant) sample.dataset['variant'] = variant
+            viewport.append(sample)
+            host.append(viewport)
+            document.body.append(host)
+            const style = getComputedStyle(sample)
+            const description = sample.querySelector(
+              '[data-part="description"]',
+            )
+            if (!description) throw new Error('Expected a description')
+            const result = [
+              style.backgroundColor,
+              style.backgroundImage,
+              style.borderTopColor,
+              style.color,
+              getComputedStyle(description).color,
+            ]
+            host.remove()
+            return result
+          }
+          return ['', 'accent', 'danger', 'success', 'warning'].flatMap(
+            (tone) =>
+              ['', 'solid'].map((variant) => ({
+                name: `${tone || 'neutral'} ${variant || 'surface'}`,
+                themed: look('', tone, variant),
+                theme: look('ghost-theme', tone, variant),
+                scope: look('ghost-themed-scope', tone, variant),
+              })),
+          )
+        })
+      expect(looks).toHaveLength(10)
+      for (const { name, themed, theme, scope } of looks) {
+        expect.soft(theme, `${name} in .ghost-theme`).toEqual(themed)
+        expect.soft(scope, `${name} in .ghost-themed-scope`).toEqual(themed)
+      }
+      // The default theme has an action gradient, so this compares real ones.
+      const accent = looks.find(({ name }) => name === 'accent solid')
+      expect(accent?.themed[1]).toContain('gradient')
+    })
+  }
 
   // An inline stack takes its width from the window by default, so a padded
   // container on a phone used to cut off the close button.

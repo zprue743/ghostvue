@@ -212,7 +212,7 @@ const ValueSlotOutlet: FunctionalComponent = () => {
  * The Field and Operator selects are seeded rather than controlled (see
  * useQueryEditorSeed): a new condition has no field, and a GhostSelect bound
  * to `undefined` mounts uncontrolled, so binding `rule.field` would log
- * GHOST001 on the first pick. A pick is proposed so it does not remount the
+ * GHOST001 when the draft gets a field from anywhere but this select. A pick is proposed so it does not remount the
  * select (focus stays on its trigger); a change made elsewhere, such as a
  * field change resetting the operator, remounts it with the new seed.
  */

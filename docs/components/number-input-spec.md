@@ -46,10 +46,10 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the form controls family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
-> **Amendment (approved 2026-12-25, not implemented yet):** steps that never move the wrong
+> **Amendment (approved 2026-12-25, implemented):** steps that never move the wrong
 > way, a choice to keep out-of-range numbers, your own stepper icons, and hold to
-> repeat. See [Range and steppers](#number-input-amendment). Everything above that
-> section describes what ships today.
+> repeat. See [Range and steppers](#number-input-amendment), which wins where it differs
+> from the text above it.
 
 ## Purpose and user problems
 
@@ -73,8 +73,8 @@ field.
 - Not currency unit conversion or IME composition beyond native platform behavior.
 - No visual styles in the unstyled package; themed chrome lives in
   `@ghostvue/themes`.
-- No custom increment/decrement slot API in v1; buttons are built-in parts with
-  overridable labels via props.
+- No replacement for the increment and decrement buttons; they are built-in parts with
+  overridable labels, and [slots for their icons](#number-input-stepper-slots).
 
 ## Public API
 
@@ -174,8 +174,8 @@ Committed updates happen when:
 - Increment or decrement buttons activate (same draft-first rule).
 - Form reset restores the captured `defaultValue`.
 
-Stepping adds or subtracts `step` from the current value and clamps. It does
-not snap the result to a multiple of `step`: from `5.5` with `step` `1`, one
+Stepping adds or subtracts `step` from the current value and clamps, but never
+[against its direction](#number-input-direction). It does not snap the result to a multiple of `step`: from `5.5` with `step` `1`, one
 increment gives `6.5`.
 
 While focused and typing, a local draft string may diverge from the formatted
@@ -217,7 +217,7 @@ calls `applyFormReset()` from its own `reset` listener.
 
 ### Events, callbacks, slots, and exposed methods
 
-No slots in v1.
+Two slots, `decrement` and `increment`, for the [stepper icons](#number-input-stepper-slots).
 
 No component-specific events besides `update:modelValue`. Native `@focus`,
 `@blur`, and `@keydown` attach through fallthrough on the spinbutton.
@@ -377,8 +377,8 @@ styling-hooks contract.
 ## Range and steppers (approved) {#number-input-amendment}
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
-> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. Where a part differs from the text above, it replaces it once it
-> ships.
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), design approval only. Where a part differs from the text above, it replaces it.
+> All four parts are implemented.
 
 | Part                                                        | What changes for a user                                        | New public API                    |
 | ----------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------- |
@@ -389,8 +389,8 @@ styling-hooks contract.
 
 ### Steps keep their direction {#number-input-direction}
 
-A supplied value may be outside the bounds until an edit or a step. Today a step then
-clamps it, whatever the direction: with `max` `100` and a value of `150`, Increase gives
+A supplied value may be outside the bounds until an edit or a step. Before `0.9.0` a step
+clamped it, whatever the direction: with `max` `100` and a value of `150`, Increase gave
 `100`.
 
 - A step toward the range lands on the nearest bound: Decrease gives `100`.
@@ -438,7 +438,8 @@ This replaces the non-goal "No custom increment/decrement slot API in v1".
 
 ### Hold to repeat {#number-input-hold}
 
-Holding an arrow key already repeats. Holding a button steps once, on release.
+Holding an arrow key always repeated. Before `0.9.0` holding a button stepped once, on
+release.
 
 - A short press is unchanged: one step on `click`.
 - After 500 ms of holding with the primary pointer button, the control steps, and then

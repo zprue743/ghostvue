@@ -1,18 +1,54 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCommandPalette",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostCommandPalette root plus themed overlay and content wrappers that set data-themed, so the portaled palette picks up the scrim, elevation-4 surface, combobox input, and option recipes. Other parts are re-exported from @ghostvue/vue and styled through the content.",
   "summary": "Styled command palette with backdrop and raised panel.",
+  "relations": {
+    "family": "command-palette",
+    "root": "GhostCommandPalette",
+    "wraps": {
+      "name": "GhostCommandPalette",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
-      "props": [],
+      "receivesBindings": true,
+      "bindingType": "GhostCommandPaletteSlotProps",
+      "props": [
+        {
+          "name": "close",
+          "type": "() => void",
+          "description": "Requests close by emitting `update:open` with `false`; a controlled parent\nmay keep the palette open. Search resets to `defaultSearch` once it\nactually closes."
+        },
+        {
+          "name": "focusInput",
+          "type": "() => void",
+          "description": "Moves focus to the command input when it is mounted."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "description": "Current value of the `loading` prop."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "description": "Whether the palette dialog is open."
+        },
+        {
+          "name": "search",
+          "type": "string",
+          "description": "Current query text."
+        }
+      ],
       "description": "Palette parts composed by the consumer."
     }
   ],

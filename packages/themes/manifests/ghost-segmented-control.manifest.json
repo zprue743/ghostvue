@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostSegmentedControl",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostSegmentedControl root with sliding indicator and equal-width segments.",
   "summary": "Styled segmented control with a sliding highlight.",
+  "relations": {
+    "family": "segmented-control",
+    "root": "GhostSegmentedControl",
+    "wraps": {
+      "name": "GhostSegmentedControl",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -21,6 +29,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Segment items."
     }

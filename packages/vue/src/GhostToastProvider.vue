@@ -34,17 +34,20 @@ if (process.env.NODE_ENV !== 'production') {
 // Declared inline so vue-component-meta extracts prop types and defaults cleanly.
 const props = withDefaults(
   defineProps<{
-    /** Default auto-dismiss interval in ms for informational toasts. `0` persists. */
+    /** Default auto-dismiss interval in ms. `0` persists. Not used for toasts with an action or `type: 'error'`. */
     duration?: number
     /** Maximum number of visible toasts; later toasts wait in FIFO order. */
     limit?: number
     /** Accessible name of the viewport region. */
     label?: string
+    /** Lets a sideways swipe with touch or a pen dismiss a toast. */
+    swipeToDismiss?: boolean
   }>(),
   {
     duration: 8000,
     limit: 3,
     label: 'Notifications',
+    swipeToDismiss: false,
   },
 )
 
@@ -104,6 +107,7 @@ provide(ghostToastProviderContextKey, {
   assertiveAnnouncement: store.assertiveAnnouncement,
   attachViewport: store.attachViewport,
   setPaused: store.setPaused,
+  swipeToDismiss: computed(() => props.swipeToDismiss),
 })
 </script>
 

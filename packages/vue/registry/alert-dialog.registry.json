@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "alert-dialog",
+  "docs": {
+    "title": "GhostAlertDialog",
+    "specStatus": "approved",
+    "link": "/components/alert-dialog",
+    "specLink": "/specs/alert-dialog",
+    "category": "overlays",
+    "sidebarLabel": "Alert dialog"
+  },
+  "vueBarrel": [
+    "export { default as GhostAlertDialog } from './GhostAlertDialog.vue'",
+    "export type { GhostAlertDialogEmits, GhostAlertDialogMessages, GhostAlertDialogProps, GhostAlertDialogSlots } from './ghost-alert-dialog'"
+  ],
+  "themesBarrel": [
+    "export { GhostAlertDialog, type GhostAlertDialogMessages } from './ghost-alert-dialog'"
+  ],
+  "examples": [
+    {
+      "id": "alert-dialog/delete-workspace",
+      "title": "Delete a workspace",
+      "description": "One confirmation with a trigger. The dialog waits for the request and then closes.",
+      "layer": "themed"
+    },
+    {
+      "id": "alert-dialog/failed-request",
+      "title": "Failed request",
+      "description": "The first try fails, so the dialog stays open with the reason. The second one works.",
+      "layer": "themed"
+    },
+    {
+      "id": "alert-dialog/type-to-confirm",
+      "title": "Type the name",
+      "description": "The confirm button stays blocked until the project's name is typed.",
+      "layer": "themed"
+    },
+    {
+      "id": "alert-dialog/table-row",
+      "title": "Delete a row",
+      "description": "One dialog for a list, opened from each row's menu. Focus goes to a row that is still there.",
+      "layer": "themed"
+    },
+    {
+      "id": "alert-dialog/headless",
+      "title": "Headless",
+      "description": "The unstyled confirmation with its own surface, backdrop and button styles.",
+      "layer": "headless"
+    }
+  ]
+}

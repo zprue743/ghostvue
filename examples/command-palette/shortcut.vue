@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef } from 'vue'
 
 import {
   GhostCommandPalette,
@@ -11,6 +11,7 @@ import {
   GhostCommandPaletteOverlay,
   GhostCommandPaletteTitle,
   GhostKbd,
+  useGhostHotkeys,
   type GhostCommandPaletteCommandPayload,
   type GhostCommandPaletteExposed,
 } from '@ghostvue/vue'
@@ -25,35 +26,20 @@ const palette = useTemplateRef<GhostCommandPaletteExposed>('palette')
 const lastCommand = ref('None yet')
 
 /*
- * The application owns the shortcut. The palette installs no global
- * listener; this one calls the exposed `open()`. Mod+K is the usual
- * choice; this app binds Mod+J because its site search owns Mod+K. Focus returns to whatever
- * was focused when the shortcut fired (here, the draft) because the dialog
- * saves the opener even without a visible trigger.
+ * The application owns the shortcut. Mod+K is the usual choice; this app binds
+ * Mod+J because its site search owns Mod+K. Focus returns to whatever was
+ * focused when the shortcut fired (here, the draft) because the dialog saves
+ * the opener even without a visible trigger.
  */
-function onKeydown(event: KeyboardEvent): void {
-  // Leave a press another handler already claimed, or one inside an IME
-  // composition, alone.
-  if (event.defaultPrevented || event.isComposing) {
-    return
-  }
-  if (
-    (event.metaKey || event.ctrlKey) &&
-    !event.altKey &&
-    event.key.toLowerCase() === 'j'
-  ) {
-    event.preventDefault()
-    palette.value?.open()
-  }
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-})
+useGhostHotkeys([
+  {
+    keys: ['mod', 'j'],
+    handler: () => {
+      palette.value?.open()
+    },
+    allowInEditable: true,
+  },
+])
 
 function onCommand({ id }: GhostCommandPaletteCommandPayload): void {
   lastCommand.value = commands.find((command) => command.id === id)?.label ?? id

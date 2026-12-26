@@ -17,6 +17,12 @@ export {
   type ToolErrorCode,
   type ToolErrorEnvelope,
 } from './errors.js'
+export { docsPagesFile } from './docs-corpus.js'
+export {
+  createGetDocTool,
+  getDocTool,
+  type GetDocToolOptions,
+} from './get-doc.js'
 export {
   createGetExamplesTool,
   exampleCatalogFile,
@@ -40,7 +46,6 @@ export {
 } from './identity.js'
 export {
   createSearchDocsTool,
-  docsPagesFile,
   searchDocsTool,
   type SearchDocsToolOptions,
 } from './search-docs.js'

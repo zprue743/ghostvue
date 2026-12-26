@@ -33,16 +33,49 @@ export interface McpCallResult {
   structuredContent: Record<string, unknown>
 }
 
-export function runMcpStdioSmoke(options: {
+/** How to start a stdio server. */
+export interface McpLaunch {
   command: string
   args?: readonly string[]
   cwd: string
   env?: NodeJS.ProcessEnv
-  assetBundleId: string
-  /** When set, every tool's `ghostvue.manifestSchemaId` stamp must equal it. */
-  manifestSchemaId?: string
+  /** Longest wait for one answer. Default 30 seconds. */
   timeoutMs?: number
-}): Promise<{ tools: string[]; calls: string[]; results: McpCallResult[] }>
+}
+
+/** How a host starts its session. */
+export interface McpHandshake {
+  /** Protocol version to ask for. Default `2025-06-18`. */
+  protocolVersion?: string
+  /** Method to call before `initialize`. */
+  firstRequest?: string
+}
+
+/** An initialized connection to a stdio server. */
+export interface McpSession {
+  /** Protocol version the server chose. */
+  protocolVersion: string
+  /** The whole JSON-RPC answer to `firstRequest`. */
+  firstResponse?: Record<string, unknown>
+  /** Resolves to the JSON-RPC `result`; a JSON-RPC error rejects. */
+  request(
+    method: string,
+    params?: Record<string, unknown>,
+  ): Promise<Record<string, unknown>>
+  close(): Promise<void>
+}
+
+export function openMcpSession(
+  options: McpLaunch & McpHandshake,
+): Promise<McpSession>
+
+export function runMcpStdioSmoke(
+  options: McpLaunch & {
+    assetBundleId: string
+    /** When set, every tool's `ghostvue.manifestSchemaId` stamp must equal it. */
+    manifestSchemaId?: string
+  },
+): Promise<{ tools: string[]; calls: string[]; results: McpCallResult[] }>
 
 export function runMcpCommandSmoke(options: {
   command: string

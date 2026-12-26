@@ -1,0 +1,51 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "rating",
+  "docs": {
+    "title": "GhostRating",
+    "specStatus": "approved",
+    "link": "/components/rating",
+    "specLink": "/specs/rating",
+    "category": "forms",
+    "sidebarLabel": "Rating"
+  },
+  "vueBarrel": [
+    "export { default as GhostRating } from './GhostRating.vue'",
+    "export type {\n  GhostRatingExposed,\n  GhostRatingItemSlotProps,\n  GhostRatingMessages,\n  GhostRatingProps,\n} from './ghost-rating'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostRating,\n  type GhostRatingExposed,\n  type GhostRatingItemSlotProps,\n  type GhostRatingMessages,\n  type GhostRatingProps,\n  type GhostRatingSize,\n} from './ghost-rating'"
+  ],
+  "examples": [
+    {
+      "id": "rating/feedback",
+      "title": "Feedback form",
+      "description": "A required rating that submits and resets with its form.",
+      "layer": "themed"
+    },
+    {
+      "id": "rating/clearable",
+      "title": "Clearable filter",
+      "description": "Choosing the same star again, or pressing Delete, clears the filter.",
+      "layer": "themed"
+    },
+    {
+      "id": "rating/average",
+      "title": "Average and your vote",
+      "description": "A read-only average with a partly filled star, beside a rating that becomes read-only after a vote.",
+      "layer": "themed"
+    },
+    {
+      "id": "rating/custom-mark",
+      "title": "Custom mark and names",
+      "description": "Your own icon in the item slot, with a spoken name for each step.",
+      "layer": "themed"
+    },
+    {
+      "id": "rating/headless",
+      "title": "Headless rating",
+      "description": "Native radios with your own marks and CSS.",
+      "layer": "headless"
+    }
+  ]
+}

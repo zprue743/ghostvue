@@ -37,6 +37,7 @@ import { revealInContainer } from './reveal-in-container'
 import { useDismissableLayer } from './use-dismissable-layer'
 import { useFloatingWithMiddleware } from './use-floating'
 import { useFocusScope } from './use-focus-scope'
+import { useMenuPresence } from './use-menu-presence'
 import { useRovingFocus } from './use-roving-focus'
 
 defineOptions({ inheritAttrs: false })
@@ -82,9 +83,12 @@ const listboxRef = useTemplateRef<HTMLElement | null>('listbox')
 
 const isOpen = computed(() => context.isOpen.value)
 
-const contentElement = computed(() =>
-  isOpen.value ? resolveSelectHtmlElement(hostRef.value) : null,
-)
+const presence = useMenuPresence({
+  open: () => isOpen.value,
+  element: () => resolveSelectHtmlElement(hostRef.value),
+  positioned: () => isPositioned.value,
+})
+const { isPresent, presentElement, openElement: contentElement } = presence
 
 const contentId = computed(() => {
   const custom = attrs['id']
@@ -120,7 +124,7 @@ const triggerWidthProperty = '--ghost-select-trigger-width'
 
 const floating = useFloatingWithMiddleware(
   () => context.triggerElement.value,
-  contentElement,
+  presentElement,
   {
     placement: () => props.placement,
     offset: () => props.offset,
@@ -331,6 +335,10 @@ function onListboxKeydown(event: KeyboardEvent): void {
     closeOnTab(event)
     return
   }
+  // `Space` goes to a typeahead query it can continue, and selects otherwise.
+  if (event.key !== 'Enter' && context.handleTypeahead(event)) {
+    return
+  }
   if (event.key === 'Enter' || event.key === ' ') {
     const active = document.activeElement
     if (active instanceof HTMLElement && listboxRef.value?.contains(active)) {
@@ -346,14 +354,13 @@ function onListboxKeydown(event: KeyboardEvent): void {
         }
       }
     }
-    return
   }
-  context.handleTypeahead(event)
 }
 
 const portalDirection = usePortalDirection(props)
 const contentAttrs = computed(() => {
-  const open = isOpen.value
+  // Closed content stays mounted, so an exit only delays `hidden`.
+  const present = isPresent.value
   const rest: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(attrs)) {
     if (
@@ -377,10 +384,11 @@ const contentAttrs = computed(() => {
     // merge with it instead of being dropped.
     class: ['ghost-select-content', attrs.class],
     'data-part': 'content',
-    'data-state': open ? 'open' : 'closed',
-    'data-placement': open ? floating.placement.value : undefined,
-    hidden: open ? undefined : true,
-    style: open
+    'data-state': presence.dataState.value,
+    'data-placement': present ? floating.placement.value : undefined,
+    hidden: present ? undefined : true,
+    ...presence.exitAttrs.value,
+    style: present
       ? [
           {
             position: floating.strategy.value,
@@ -389,6 +397,7 @@ const contentAttrs = computed(() => {
             ...(isPositioned.value ? {} : { visibility: 'hidden' as const }),
           },
           attrs.style,
+          presence.exitStyle.value,
         ]
       : attrs.style,
   }
@@ -407,7 +416,7 @@ const listboxAttrs = computed(() => ({
   'data-part': 'listbox',
 }))
 
-const portalActive = computed(() => props.portal && isOpen.value)
+const portalActive = computed(() => props.portal && isPresent.value)
 
 defineExpose<GhostSelectContentExposed>({
   get element() {

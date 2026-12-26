@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 
-import { GhostTooltipProvider } from '@ghostvue/vue'
 import {
   GhostBadge,
   GhostButton,
   GhostCard,
   GhostTooltip,
   GhostTooltipContent,
+  GhostTooltipProvider,
   GhostTooltipTrigger,
 } from '@ghostvue/themes'
 

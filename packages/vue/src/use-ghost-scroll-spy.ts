@@ -37,21 +37,27 @@ export interface UseGhostScrollSpyReturn {
   readonly travelDirection: Ref<GhostScrollSpyTravelDirection | undefined>
   readonly itemCount: ComputedRef<number>
   readonly orientation: ComputedRef<GhostScrollSpyOrientation>
+  /** Adds a link. Call it when the link mounts. */
   registerItem(
     id: symbol,
     target: string,
     disabled: boolean,
     getLinkElement: () => HTMLElement | null,
   ): void
+  /** Removes a link. Call it when the link unmounts. */
   unregisterItem(id: symbol): void
+  /** Updates whether a registered link is disabled. */
   setItemDisabled(id: symbol, disabled: boolean): void
+  /** Whether the section with this id is active. */
   isActive(target: string, registrationId?: symbol): boolean
   scrollTo(
     targetId: string,
     options?: { behavior?: ScrollBehavior; focus?: boolean },
   ): void
   measure(): void
+  /** Sets the root element, which gets the progress custom properties. */
   attachRoot(element: HTMLElement | null): void
+  /** Handles a click on a link: scrolls to the section and moves focus. */
   handleActivate(detail: GhostScrollSpyActivateDetail): void
 }
 
@@ -219,9 +225,7 @@ export function useGhostScrollSpy(
     // The root picks the first active section itself (during setup with
     // 'first', at the first measured section with 'none'), so `v-model` on an
     // empty ref is the documented start. It stays uncontrolled until the
-    // parent applies that pick, which keeps SSR markup unchanged; adoption
-    // only stops that hand-over from logging GHOST001.
-    allowControlledAdoption: true,
+    // parent applies that pick, which keeps SSR markup unchanged.
     onChange: (next) => {
       options.onValueChange?.(next)
     },

@@ -22,6 +22,7 @@ export function useGhostSeparator(options: UseGhostSeparatorOptions = {}): {
   as: ComputedRef<GhostSeparatorElement>
   decorative: ComputedRef<boolean>
   orientation: ComputedRef<GhostSeparatorOrientation>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostSeparatorRootProps>
 } {
   const orientation = computed(

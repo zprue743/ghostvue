@@ -3,4 +3,4 @@
 '@ghostvue/themes': minor
 ---
 
-`GhostConfigProvider` takes `messages`, so an application states its translated strings once for every chart, board, code block, combobox, command palette, diff, file upload, gantt, query builder, scheduler, select, slider and tags input. Strings merge one by one over nested providers, and a component's own `messages` still win.
+`GhostConfigProvider` takes `messages`, so an application states its translated strings once for every chart, board, code block, combobox, command palette, copy button, diff, file upload, gantt, password input, query builder, scheduler, select, slider and tags input. Strings merge one by one over nested providers, and a component's own `messages` still win.

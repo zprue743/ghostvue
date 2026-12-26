@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { AxeBuilder, expect, playgroundTest as test } from '../support'
 
 /*
- * Exits for menus (docs/components/presence-spec.md, "Exits for menus and
+ * Exits for menus and lists (docs/components/presence-spec.md, "Exits for menus and
  * lists"). Every host runs the same steps, named A to G as in that section.
  * The fixture page is apps/playground/surface-exits.html.
  *
@@ -13,7 +13,7 @@ import { AxeBuilder, expect, playgroundTest as test } from '../support'
 
 interface Host {
   name: string
-  kind: 'dropdown' | 'context' | 'menubar'
+  kind: 'dropdown' | 'context' | 'menubar' | 'select' | 'combobox'
   content: string
   /** Name that `update:open` is recorded under. */
   event: string
@@ -23,7 +23,10 @@ interface Host {
   reach: (page: Page) => Promise<void>
   /** Has focus after Escape. */
   opener: (page: Page) => Locator
-  firstItem: string
+  /** Passes once the open surface has taken the keyboard. */
+  entered: (page: Page) => Promise<void>
+  /** A closed list stays mounted, `hidden`. A closed menu is removed. */
+  staysMounted?: boolean
 }
 
 const trigger = (page: Page) => page.getByTestId('File-trigger')
@@ -35,6 +38,10 @@ async function openShare(page: Page): Promise<void> {
   await page.keyboard.press('ArrowDown')
 }
 
+const itemFocused = (name: string) => async (page: Page) => {
+  await expect(page.getByRole('menuitem', { name, exact: true })).toBeFocused()
+}
+
 const HOSTS: Host[] = [
   {
     name: 'dropdown menu',
@@ -44,7 +51,7 @@ const HOSTS: Host[] = [
     key: 'Enter',
     reach: (page) => trigger(page).focus(),
     opener: trigger,
-    firstItem: 'Delete',
+    entered: itemFocused('Delete'),
   },
   {
     name: 'context menu',
@@ -54,7 +61,7 @@ const HOSTS: Host[] = [
     key: 'Shift+F10',
     reach: (page) => trigger(page).focus(),
     opener: trigger,
-    firstItem: 'Delete',
+    entered: itemFocused('Delete'),
   },
   {
     name: 'menubar menu',
@@ -64,7 +71,7 @@ const HOSTS: Host[] = [
     key: 'Enter',
     reach: (page) => trigger(page).focus(),
     opener: trigger,
-    firstItem: 'Delete',
+    entered: itemFocused('Delete'),
   },
   {
     name: 'submenu',
@@ -75,9 +82,38 @@ const HOSTS: Host[] = [
     reach: openShare,
     opener: (page) =>
       page.getByRole('menuitem', { name: 'Share', exact: true }),
-    firstItem: 'Share link',
+    entered: itemFocused('Share link'),
+  },
+  {
+    name: 'select list',
+    kind: 'select',
+    content: 'list-content',
+    event: 'list',
+    key: 'Enter',
+    reach: (page) => trigger(page).focus(),
+    opener: trigger,
+    entered: async (page) => {
+      await expect(page.getByRole('option', { name: 'Banana' })).toBeFocused()
+    },
+    staysMounted: true,
+  },
+  {
+    name: 'combobox list',
+    kind: 'combobox',
+    content: 'list-content',
+    event: 'list',
+    key: 'ArrowDown',
+    reach: (page) => trigger(page).focus(),
+    opener: trigger,
+    entered: async (page) => {
+      await expect(trigger(page)).toBeFocused()
+      await expect(trigger(page)).toHaveAttribute('aria-activedescendant', /./)
+    },
+    staysMounted: true,
   },
 ]
+
+const SURFACES = '[role="menu"], .ghost-select-content, .ghost-combobox-content'
 
 async function openPage(
   page: Page,
@@ -86,7 +122,7 @@ async function openPage(
 ): Promise<void> {
   await page.goto(new URL(`/surface-exits.html?${query}`, playgroundUrl).href)
   await page.addStyleTag({
-    content: `[role='menu'][data-state='closed'] {
+    content: `:is(${SURFACES})[data-state='closed'] {
       --ghost-motion-exit-duration: 10s;
       --ghost-motion-fade-duration: 10s;
     }`,
@@ -99,7 +135,7 @@ async function finishMotion(page: Page, state: string): Promise<void> {
     for (const element of document.querySelectorAll(selector)) {
       for (const animation of element.getAnimations()) animation.finish()
     }
-  }, `[role="menu"][data-state="${state}"]`)
+  }, `:is(${SURFACES})[data-state="${state}"]`)
 }
 
 /** Ends every entry, so a close does not reverse and shorten a running one. */
@@ -110,9 +146,7 @@ const finishExits = (page: Page) => finishMotion(page, 'closed')
 
 async function openWithKey(page: Page, host: Host): Promise<Locator> {
   await page.keyboard.press(host.key)
-  await expect(
-    page.getByRole('menuitem', { name: host.firstItem, exact: true }),
-  ).toBeFocused()
+  await host.entered(page)
   const surface = page.getByTestId(host.content)
   await expect(surface).toHaveAttribute('data-state', 'open')
   await settle(page)
@@ -123,6 +157,15 @@ async function expectExiting(surface: Locator): Promise<void> {
   await expect(surface).toHaveAttribute('data-state', 'closed')
   await expect(surface).toHaveAttribute('inert', '')
   await expect(surface).toHaveCSS('pointer-events', 'none')
+}
+
+async function expectGone(surface: Locator, host: Host): Promise<void> {
+  if (host.staysMounted) {
+    await expect(surface).toHaveCount(1)
+    await expect(surface).toHaveAttribute('hidden', '')
+  } else {
+    await expect(surface).toHaveCount(0)
+  }
 }
 
 async function expectNoViolations(page: Page): Promise<void> {
@@ -165,6 +208,10 @@ for (const host of HOSTS) {
           )
         }
 
+        await expect(host.opener(page)).not.toHaveAttribute(
+          'aria-activedescendant',
+        )
+
         // B. Use the page while the surface fades.
         await page.keyboard.press('Tab')
         const next = page.getByTestId('after')
@@ -172,7 +219,7 @@ for (const host of HOSTS) {
         await expectExiting(surface)
         await finishExits(page)
         await expect(
-          page.getByRole('menu', { includeHidden: true }),
+          page.locator(`:is(${SURFACES}):not([hidden])`),
         ).toHaveCount(0)
         await expect(next).toBeFocused()
       })
@@ -209,7 +256,7 @@ for (const host of HOSTS) {
         await expect(host.opener(page)).toBeFocused()
         await expectExiting(surface)
         await finishExits(page)
-        await expect(surface).toHaveCount(0)
+        await expectGone(surface, host)
         await expect(host.opener(page)).toBeFocused()
       })
     }
@@ -234,7 +281,7 @@ for (const host of HOSTS) {
       expect(properties).toEqual(['opacity'])
       await expect(surface).toHaveCSS('scale', 'none')
       await finishExits(page)
-      await expect(surface).toHaveCount(0)
+      await expectGone(surface, host)
     })
 
     test('unmounting the owner leaves nothing behind', async ({
@@ -252,9 +299,7 @@ for (const host of HOSTS) {
       await page.keyboard.press('Escape')
       await expectExiting(surface)
       await page.getByTestId('unmount').click()
-      await expect(page.getByRole('menu', { includeHidden: true })).toHaveCount(
-        0,
-      )
+      await expect(page.locator(SURFACES)).toHaveCount(0)
       expect(errors).toEqual([])
     })
 
@@ -270,7 +315,7 @@ for (const host of HOSTS) {
       await expectExiting(surface)
       await expectNoViolations(page)
       await finishExits(page)
-      await expect(surface).toHaveCount(0)
+      await expectGone(surface, host)
       await expectNoViolations(page)
     })
   })
@@ -444,4 +489,165 @@ test('a headless menu without motion goes in the frame it closes', async ({
     return element.isConnected
   })
   expect(isRendered).toBe(false)
+})
+
+for (const mode of ['portaled', 'inline'] as const) {
+  test(`${mode}: a select submitted while its list fades sends the new value`, async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openPage(
+      page,
+      playgroundUrl,
+      `kind=select${mode === 'inline' ? '&inline' : ''}`,
+    )
+    const list = page.getByTestId('list-content')
+    await trigger(page).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('option', { name: 'Banana' })).toBeFocused()
+    await settle(page)
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(trigger(page)).toBeFocused()
+    await expectExiting(list)
+    await expect(trigger(page)).toHaveText('Cherry')
+    await page.getByTestId('after').click()
+    await expect(page.getByTestId('submitted')).toHaveText('Cherry')
+    await expectExiting(list)
+  })
+}
+
+for (const grouped of [false, true]) {
+  const query = `kind=combobox${grouped ? '&grouped' : ''}`
+  const where = grouped ? 'in a group' : 'in the list'
+
+  test.describe(`a filtered combobox with options ${where}`, () => {
+    /** Opens the list with three of the five options left. */
+    async function openFiltered(page: Page, playgroundUrl: string) {
+      await openPage(page, playgroundUrl, query)
+      const list = page.getByTestId('list-content')
+      const options = list.locator('[role="option"]')
+      await trigger(page).focus()
+      await page.keyboard.type('ap')
+      await expect(options).toHaveText(['Apple', 'Apricot', 'Grape'])
+      await settle(page)
+      const height = await list.evaluate((element) => element.clientHeight)
+      const expectHeld = async () => {
+        await expectExiting(list)
+        await expect(options).toHaveText(['Apple', 'Apricot', 'Grape'])
+        expect(await list.evaluate((element) => element.clientHeight)).toBe(
+          height,
+        )
+      }
+      return { list, options, expectHeld }
+    }
+
+    test('keeps them after a choice, until the exit ends', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { list, options, expectHeld } = await openFiltered(
+        page,
+        playgroundUrl,
+      )
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Enter')
+      await expect(trigger(page)).toHaveValue('Apricot')
+      await expectHeld()
+      await finishExits(page)
+      await expect(list).toBeHidden()
+      await expect(options).toHaveText(['Apricot'])
+    })
+
+    test('keeps them after focus leaves, and shows the current ones when reopened', async ({
+      page,
+      playgroundUrl,
+    }) => {
+      const { list, options, expectHeld } = await openFiltered(
+        page,
+        playgroundUrl,
+      )
+      await page.keyboard.press('Tab')
+      await expect(page.getByTestId('after')).toBeFocused()
+      await expect(trigger(page)).toHaveValue('')
+      await expectHeld()
+      await trigger(page).focus()
+      await page.keyboard.press('ArrowDown')
+      await expect(list).toHaveAttribute('data-state', 'open')
+      await expect(options).toHaveCount(5)
+      await expect(page.getByTestId('list-content')).toHaveCount(1)
+    })
+
+    for (const [filter, key, chosen] of [
+      ['ch', 'ArrowDown', 'Apple'],
+      ['ch', 'ArrowUp', 'Grape'],
+      ['zzz', 'ArrowDown', 'Apple'],
+    ] as const) {
+      test(`reopened with ${key} after "${filter}", it starts from the current options`, async ({
+        page,
+        playgroundUrl,
+      }) => {
+        await openPage(page, playgroundUrl, query)
+        const list = page.getByTestId('list-content')
+        await trigger(page).focus()
+        await page.keyboard.type(filter)
+        await expect(list).toHaveAttribute('data-state', 'open')
+        await settle(page)
+        await page.keyboard.press('Tab')
+        await expectExiting(list)
+        await page.keyboard.press('Shift+Tab')
+        await page.keyboard.press(key)
+        const option = list.getByRole('option', { name: chosen, exact: true })
+        await expect(option).toHaveAttribute('data-highlighted', '')
+        await expect(trigger(page)).toHaveAttribute(
+          'aria-activedescendant',
+          (await option.getAttribute('id')) ?? '',
+        )
+        await page.keyboard.press('Enter')
+        await expect(trigger(page)).toHaveValue(chosen)
+      })
+    }
+  })
+}
+
+test('a combobox reopened mid-exit scrolls to the option its key highlights', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await page.setViewportSize({ width: 600, height: 180 })
+  await openPage(page, playgroundUrl, 'kind=combobox')
+  const list = page.getByTestId('list-content')
+  const last = list.getByRole('option', { name: 'Grape' })
+  await trigger(page).focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(list).toHaveAttribute('data-state', 'open')
+  await settle(page)
+  await expect(last).not.toBeInViewport({ ratio: 0.9 })
+  await page.keyboard.press('Escape')
+  await expectExiting(list)
+  await page.keyboard.press('ArrowUp')
+  await expect(last).toHaveAttribute('data-highlighted', '')
+  await expect(last).toBeInViewport({ ratio: 0.9 })
+})
+
+test('an empty combobox keeps its message until the exit ends', async ({
+  page,
+  playgroundUrl,
+}) => {
+  await openPage(page, playgroundUrl, 'kind=combobox')
+  const list = page.getByTestId('list-content')
+  const message = page.getByText('No fruit', { exact: true })
+  await trigger(page).focus()
+  await page.keyboard.type('zzz')
+  await expect(message).toBeVisible()
+  await settle(page)
+  await page.keyboard.press('Tab')
+  await expect(trigger(page)).toHaveValue('')
+  await expectExiting(list)
+  await expect(message).toBeVisible()
+  await expect(list.locator('[role="option"]')).toHaveCount(0)
+  await finishExits(page)
+  await expect(list).toBeHidden()
+  await expect(list.locator('[role="option"]')).toHaveCount(5)
 })

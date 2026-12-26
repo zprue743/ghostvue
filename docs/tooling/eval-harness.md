@@ -6,10 +6,10 @@
 
 Every run compares two conditions using the same pinned model and generation settings:
 
-| Condition   | Tools provided to the agent                                                                                        | Purpose                                                              |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| `docs-only` | `docs_search`, `docs_read` over GhostVue's Markdown/`llms-full.txt` corpus                                         | Baseline with published docs and no MCP manifest/example server      |
-| `docs+mcp`  | Live `@ghostvue/mcp` stdio tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_tokens`) | Measures the incremental value of structured MCP component contracts |
+| Condition   | Tools provided to the agent                                                                                                   | Purpose                                                              |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `docs-only` | `docs_search`, `docs_read` over GhostVue's Markdown/`llms-full.txt` corpus                                                    | Baseline with published docs and no MCP manifest/example server      |
+| `docs+mcp`  | Live `@ghostvue/mcp` stdio tools (`list_components`, `get_component`, `get_examples`, `search_docs`, `get_doc`, `get_tokens`) | Measures the incremental value of structured MCP component contracts |
 
 ### Fixed five-task suite
 
@@ -180,7 +180,7 @@ If preflight rejects the run, it spends nothing; reduce `--repeats`, `--tasks`, 
 
 `pnpm eval:lookups` counts the tokens in the MCP responses an agent reads to use one component: a name search, the full contract, and example source. It runs the built server offline and calls no model. The eight lookups in `scripts/lib/eval/lookup-tokens.js` are fixed so counts stay comparable between releases. Each is measured with one example fetched by `id`, which the [discovery sequence](./ai-agents.md#discovery-sequence) recommends, and with every example for the component. The run fails if the two do not return the same source.
 
-`scripts/lib/eval/lookup-token-baseline.json` holds the approved counts, with the GhostVue and tokenizer versions that produced them. At 0.8.0 the eight lookups took 63,481 visible `o200k_base` tokens by `id` and 158,797 with every example, a 60% reduction. Across all 410 examples, listing a component's examples without source and then fetching one was smaller than fetching them all in 403 cases.
+`scripts/lib/eval/lookup-token-baseline.json` holds the approved counts, with the GhostVue and tokenizer versions that produced them. At 0.8.0 the eight lookups took 66,984 visible `o200k_base` tokens by `id` and 162,369 with every example, a 59% reduction. Across all 410 examples, listing a component's examples without source and then fetching one was smaller than fetching them all in 403 cases.
 
 Every count is recorded for `o200k_base` and `cl100k_base`, in two channels:
 

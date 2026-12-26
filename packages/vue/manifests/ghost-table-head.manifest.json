@@ -1,17 +1,22 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTableHead",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Native thead section that holds the column header rows.",
   "summary": "Header section that holds column headings.",
+  "relations": {
+    "family": "table",
+    "root": "GhostTable"
+  },
   "props": [],
   "models": [],
   "events": [],
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "GhostTableRow elements with GhostTableHeaderCell headers."
     }
@@ -24,6 +29,18 @@
       "description": "The native `thead` after mount, or null before mount and after unmount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "thead"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

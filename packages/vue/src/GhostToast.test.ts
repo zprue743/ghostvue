@@ -4,6 +4,7 @@ import {
   h,
   nextTick,
   ref,
+  shallowReactive,
   type Component,
   type VNodeChild,
 } from 'vue'
@@ -17,6 +18,7 @@ import {
   type MockInstance,
 } from 'vitest'
 
+import GhostConfigProvider from './GhostConfigProvider.vue'
 import GhostDialog from './GhostDialog.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
 import GhostDialogTitle from './GhostDialogTitle.vue'
@@ -31,6 +33,7 @@ import type {
   GhostToastActionExposed,
   GhostToastExposed,
   GhostToastViewportExposed,
+  GhostToastViewportItemSlotProps,
   UseGhostToastOptions,
   UseGhostToastReturn,
 } from './ghost-toast'
@@ -278,6 +281,80 @@ describe('GhostToastViewport', () => {
     await nextTick()
     expect(assertive.textContent).toBe('Card declined')
     expect(polite.textContent).toBe('Saved Draft stored.')
+  })
+
+  it('moves only the region to portalTo and keeps both announcers in body', async () => {
+    const target = document.body.appendChild(document.createElement('div'))
+    const portalTo = ref<string | HTMLElement>('body')
+    const capture = apiCapture()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostToastProvider, null, () => [
+            h(capture.Capture),
+            h(GhostToastViewport, { portalTo: portalTo.value }),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    capture.api.toast({ id: 'a', title: 'A' })
+    await nextTick()
+    const [root] = toastRoots()
+    const polite = query('[data-part="announcer-polite"]')
+    const message = polite.firstElementChild
+    expect(message?.textContent).toBe('A')
+
+    portalTo.value = target
+    await nextTick()
+    expect(query('[data-part="viewport"]').parentElement).toBe(target)
+    expect(toastRoots()).toEqual([root])
+    expect(polite.parentElement).toBe(document.body)
+    expect(polite.firstElementChild).toBe(message)
+    expect(query('[data-part="announcer-assertive"]').parentElement).toBe(
+      document.body,
+    )
+
+    portalTo.value = '#missing'
+    await nextTick()
+    const inline = query('[data-part="viewport"]')
+    expect(inline.parentElement).not.toBe(target)
+    expect(inline.parentElement).not.toBe(document.body)
+    expect(toastRoots()).toEqual([root])
+    expect(warnedCodes()).toEqual(['GHOST123'])
+    wrapper.unmount()
+    target.remove()
+  })
+
+  it('keeps focus when a config provider moves the region', async () => {
+    const target = document.body.appendChild(document.createElement('div'))
+    const portalTo = ref<string | HTMLElement>('body')
+    const capture = apiCapture()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostConfigProvider, { portalTo: portalTo.value }, () => [
+            h(GhostToastProvider, null, () => [
+              h(capture.Capture),
+              h(GhostToastViewport),
+            ]),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    capture.api.toast({ id: 'a', title: 'A' })
+    await nextTick()
+    const close = query('[data-part="close"]')
+    close.focus()
+
+    portalTo.value = target
+    await flushPromises()
+    expect(target.contains(close)).toBe(true)
+    expect(document.activeElement).toBe(close)
+    expect(query('[data-part="announcer-polite"]').parentElement).toBe(
+      document.body,
+    )
+    wrapper.unmount()
+    target.remove()
   })
 
   it('replaces the keyed announcer child on every show, even for identical text', async () => {
@@ -659,7 +736,142 @@ describe('Escape and focus return (T5)', () => {
   })
 })
 
+describe('exit motion', () => {
+  /** A toast slot whose root has a tone from app data, and an exit of 100 ms. */
+  function mountFading() {
+    const tones = shallowReactive(new Map([['a', 'green']]))
+    const { capture } = mountToasts({
+      before: () => h('input', { id: 'field' }),
+      viewportSlots: {
+        toast: ({ toast }: GhostToastViewportItemSlotProps) =>
+          h(
+            GhostToast,
+            {
+              toast,
+              'data-look': tones.get(toast.id),
+              style: { transition: 'opacity 100ms' },
+            },
+            () => [
+              h(GhostToastTitle, null, () => toast.title),
+              h('i', String(tones.size)),
+              h(GhostToastClose, null, () => 'Dismiss'),
+            ],
+          ),
+      },
+    })
+    const show = (id: string) =>
+      capture.api.toast({
+        id,
+        title: id,
+        duration: null,
+        onDismiss: () => tones.delete(id),
+      })
+    return { api: capture.api, show }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  it('is over for the app at once, while the picture keeps its look', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    show('b')
+    // Vue ignores events of the millisecond in which it added a listener.
+    await vi.advanceTimersByTimeAsync(1)
+    query('#field').focus()
+    const root = toastRoots()[0]
+    expect(root?.dataset['state']).toBe('open')
+    query('[data-part="close"]').focus()
+    api.dismiss('a')
+    expect(api.toasts.value.map(({ id }) => id)).toEqual(['b'])
+    await nextTick()
+
+    expect(document.activeElement).toBe(query('#field'))
+    expect(toastRoots()[0]).toBe(root)
+    expect(root?.dataset['state']).toBe('closed')
+    expect(root?.hasAttribute('inert')).toBe(true)
+    expect(root?.dataset['look']).toBe('green')
+    // Content that reads app data by itself stays live.
+    expect(root?.querySelector('i')?.textContent).toBe('0')
+
+    const after = query('[data-state="open"] [data-part="close"]')
+    after.focus()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(toastRoots()).toHaveLength(1)
+    expect(document.activeElement).toBe(after)
+  })
+
+  it('leaves focus where onDismiss moved it', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    await vi.advanceTimersByTimeAsync(1)
+    query('#field').focus()
+    query('[data-part="close"]').focus()
+    const other = document.body.appendChild(document.createElement('button'))
+    api.update('a', {
+      onDismiss: () => {
+        other.focus()
+      },
+    })
+    api.dismiss('a')
+    await nextTick()
+    expect(document.activeElement).toBe(other)
+  })
+
+  it('drops focus at once when there is nothing to return it to', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    await nextTick()
+    query('[data-part="close"]').focus()
+    api.dismiss('a')
+    await nextTick()
+    expect(toastRoots()).toHaveLength(1)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('shows a new toast in place of a leaving one with its id', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    show('b')
+    await nextTick()
+    const [first] = toastRoots()
+    api.dismiss('a')
+    await nextTick()
+    expect(toastRoots()).toHaveLength(2)
+    show('a')
+    await nextTick()
+    const [, second] = toastRoots()
+    expect(toastRoots().map((root) => root.dataset['state'])).toEqual([
+      'open',
+      'open',
+    ])
+    expect(second?.textContent).toContain('a')
+    expect(second).not.toBe(first)
+
+    // Both in one tick.
+    api.dismiss('a')
+    show('a')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(toastRoots()).toHaveLength(2)
+    expect(toastRoots()[1]).not.toBe(second)
+  })
+})
+
 describe('GhostToastProvider', () => {
+  it('sets touch-action only while swipeToDismiss is on', async () => {
+    const { capture } = mountToasts({ providerProps: { swipeToDismiss: true } })
+    capture.api.toast({ title: 'A' })
+    await nextTick()
+    expect(toastRoots()[0]?.style.touchAction).toBe('pan-y pinch-zoom')
+    document.body.innerHTML = ''
+
+    const plain = mountToasts()
+    plain.capture.api.toast({ title: 'B' })
+    await nextTick()
+    expect(toastRoots()[0]?.hasAttribute('style')).toBe(false)
+  })
+
   it('merges useGhostToast defaults into each call', async () => {
     const { capture } = mountToasts({
       apiOptions: { type: 'error', urgency: 'urgent' },
@@ -673,6 +885,29 @@ describe('GhostToastProvider', () => {
       ['x', 'error', 'urgent'],
       ['y', 'error', 'default'],
     ])
+  })
+
+  it('does not time an action with a useGhostToast duration', async () => {
+    const { capture } = mountToasts({ apiOptions: { duration: 5000 } })
+    const { toast, toasts, update } = capture.api
+    const action = { label: 'Retry', onClick: () => undefined }
+    const durations = () =>
+      Object.fromEntries(toasts.value.map((t) => [t.id, t.duration]))
+    toast({ id: 'new', title: 'A', action })
+    toast({ id: 'existing', title: 'B' })
+    update('existing', { action })
+    toast({ id: 'timed', title: 'C', action, duration: 10_000 })
+    await nextTick()
+    expect(durations()).toEqual({ new: null, existing: null, timed: 10_000 })
+
+    // Another call without a duration changes neither of them.
+    toast({ id: 'existing', title: 'B again' })
+    toast({ id: 'timed', title: 'C again' })
+    expect(durations()).toEqual({ new: null, existing: null, timed: 10_000 })
+
+    // Without the action, the default applies again.
+    update('existing', { action: undefined } as object)
+    expect(durations()['existing']).toBe(5000)
   })
 
   it('warns once for an invalid limit and falls back to 3', async () => {

@@ -1,7 +1,9 @@
 # Command line tool: package, detection and write rules
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
-[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). Not built or published yet.
+[PR #1098](https://github.com/zprue743/ghostvue/pull/1098). `ghostvue detect` is
+built in `packages/cli`. The package is not published yet, so `npx ghostvue` does
+not work: see [before the first release](#first-release).
 
 ## Problem
 
@@ -152,6 +154,22 @@ in a screen reader and in a log. `NO_COLOR` is respected.
 A new package at the version of the release that contains it. Nothing existing
 changes. **Its first publication needs a maintainer**, who also sets up trusted
 publishing for the name.
+
+### Before the first release {#first-release}
+
+`packages/cli` is registered with `publishable: false`, so no release contains
+it. Until a maintainer has set up publishing for the name `ghostvue`, a release
+that contains it would stop after the packages before it are already on npm. The
+change that adds it to the release does all of this together:
+
+- set `publishable: true` in `scripts/workspace-packages.mjs`;
+- in `packages/cli/package.json`, take the version of the other packages and add
+  `publishConfig` and a changelog; add the name to the fixed group in
+  `.changeset/config.json`;
+- let `scripts/publish-release.mjs` and `scripts/check-export-integrity.mjs`
+  accept a package whose archive is `ghostvue-<version>.tgz` and that has no
+  exports;
+- run the packed test on Windows and macOS too. CI has Linux only today.
 
 An npm name is permanent in practice. If this contract is approved but the package
 is delayed, nothing is reserved in advance.

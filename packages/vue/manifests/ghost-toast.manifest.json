@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostToast",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Plain container (div, no live-region role) for one visible toast. Pauses its auto-dismiss timer while hovered or while focus is inside. Escape with focus inside dismisses only this toast, stops propagation so a dialog behind stays open, and returns focus to the element focused before focus entered the region.",
   "summary": "Short notification that appears briefly without interrupting work.",
+  "relations": {
+    "family": "toast",
+    "root": "GhostToastProvider"
+  },
   "props": [
     {
       "name": "toast",
@@ -20,6 +24,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostToastSlotProps",
       "props": [
         {
           "name": "dismiss",
@@ -43,6 +49,33 @@
       "description": "Toast root after mount."
     }
   ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostToastProvider"
+        ],
+        "required": true,
+        "description": "The list of messages."
+      },
+      {
+        "names": [
+          "GhostToastViewport"
+        ],
+        "required": false,
+        "description": "Pause, focus return and message order."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {
@@ -50,15 +83,36 @@
         "description": "Toast root, also marked data-ghost-toast."
       }
     ],
-    "states": [],
-    "cssProperties": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "The toast is shown."
+      },
+      {
+        "name": "closed",
+        "description": "The toast was dismissed and is inert while it plays its own CSS exit motion."
+      }
+    ],
+    "cssProperties": [
+      {
+        "name": "--ghost-toast-swipe-x",
+        "description": "Signed distance of the swipe in pixels, set while `data-swiping` is present. Move the toast by it."
+      }
+    ],
     "attributes": [
       {
         "name": "data-type",
         "values": [
+          "success",
+          "warning",
           "error"
         ],
-        "description": "On error toasts (`type: 'error'`); omitted for default toasts."
+        "description": "The toast's `type`; omitted for default toasts."
+      },
+      {
+        "name": "data-swiping",
+        "values": [],
+        "description": "Present while a finger or pen moves the toast, and while a swiped toast fades out. Needs `swipeToDismiss` on the provider."
       }
     ]
   },

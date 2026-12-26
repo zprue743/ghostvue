@@ -91,11 +91,8 @@ behavior and the multiple-selection contract approved for implementation in
 > specified in the
 > [Narrowed v-model typing amendment](#narrowed-model-typing-amendment).
 
-> **Amendment** ([approved
-> 2026-12-25](https://github.com/zprue743/ghostvue/pull/1084) by @zprue743, not
-> implemented yet): `Space` can continue a typeahead query. See [Space in a
-> typeahead query](#space-in-typeahead). Until it ships, `Space` on an option
-> always selects.
+> **Amendment (approved 2026-12-25, implemented):** `Space` can continue a
+> typeahead query. See [Space in a typeahead query](#space-in-typeahead).
 
 > **Amendment (approved 2026-12-25):** patterns for clearing a choice and for long
 > lists, with no new API. See
@@ -242,18 +239,20 @@ the visible control rather than a filtered suggestion list.
 
 ## State model
 
-| Surface      | Attribute / state                                                                                          |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| Trigger      | `data-part="trigger"`, `data-state="open" \| "closed"`                                                     |
-| Content      | `data-part="content"`, `data-state="open" \| "closed"`, `data-placement` while open, `hidden` while closed |
-| Option       | `data-part="option"`, `data-state="checked" \| "disabled"`                                                 |
-| Root (Field) | `data-state="invalid" \| "disabled"` when applicable                                                       |
+| Surface      | Attribute / state                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Trigger      | `data-part="trigger"`, `data-state="open" \| "closed"`                                                                               |
+| Content      | `data-part="content"`, `data-state="open" \| "closed"`, `data-placement` while open, `hidden` while closed, both delayed by its exit |
+| Option       | `data-part="option"`, `data-state="checked" \| "disabled"`                                                                           |
+| Root (Field) | `data-state="invalid" \| "disabled"` when applicable                                                                                 |
 
 Content and its listbox stay mounted while closed so options keep registering
 their labels, so the value text resolves without opening once options
 register on the client. Closed content renders
 inline (portal disabled) with `hidden` and `data-state="closed"`; the listbox
-inside it carries `aria-hidden="true"` and `inert` and has no `tabindex`.
+inside it carries `aria-hidden="true"` and `inert` and has no `tabindex`. The
+move out of the portal and `hidden` wait for its own
+[exit motion](/specs/presence#menu-list-exits).
 Floating positioning, dismiss listeners, and the focus scope run only while
 open, so closed content adds no layers.
 

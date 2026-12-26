@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostDropdownMenuRadioItem",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "One choice in a radio group. Choosing it closes the menu unless the handler prevents the event.",
   "summary": "One choice in a set of single-choice menu options.",
+  "relations": {
+    "family": "dropdown-menu",
+    "root": "GhostDropdownMenu"
+  },
   "props": [
     {
       "name": "as",
@@ -42,6 +46,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Item label and optional decorative graphics."
     }
@@ -66,6 +71,33 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostDropdownMenu"
+        ],
+        "required": true,
+        "description": "Open state and the trigger."
+      },
+      {
+        "names": [
+          "GhostDropdownMenuRadioGroup"
+        ],
+        "required": true,
+        "description": "The selected value."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

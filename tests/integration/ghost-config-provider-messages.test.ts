@@ -74,6 +74,31 @@ const chicago = (local: string) =>
   parseZonedDateTime(`2027-06-08T${local}-05:00[America/Chicago]`)
 
 const rows: Record<Family, Row> = {
+  alertDialog: {
+    render: (part, props) =>
+      h(part('GhostAlertDialog'), {
+        defaultOpen: true,
+        title: 'Delete project?',
+        description: 'This cannot be undone.',
+        confirmLabel: 'Delete',
+        action: () => undefined,
+        ...props,
+      }),
+    member: 'cancel',
+    fallback: 'Cancel',
+  },
+  avatarGroup: {
+    render: (part, props) =>
+      h(part('GhostAvatarGroup'), {
+        'aria-label': 'Reviewers',
+        items: [{ id: 'ada', name: 'Ada' }],
+        total: 3,
+        ...props,
+      }),
+    member: 'overflow',
+    callable: true,
+    fallback: '2 more',
+  },
   barChart: {
     render: (part, props) =>
       h(part('GhostBarChart'), {
@@ -97,6 +122,17 @@ const rows: Record<Family, Row> = {
     member: 'emptyColumn',
     fallback: 'No cards',
     headlessOnly: true,
+  },
+  citation: {
+    render: (part, props) =>
+      h(part('GhostCitation'), {
+        index: 1,
+        href: 'https://example.com/guide',
+        ...props,
+      }),
+    member: 'label',
+    callable: true,
+    fallback: 'Source 1',
   },
   codeBlock: {
     render: (part, props) =>
@@ -126,11 +162,28 @@ const rows: Record<Family, Row> = {
     member: 'loading',
     fallback: 'Loading results',
   },
+  copyButton: {
+    render: (part, props) =>
+      h(part('GhostCopyButton'), { text: 'a', ...props }),
+    member: 'copy',
+    fallback: 'Copy',
+  },
   diff: {
     render: (part, props) =>
       h(part('GhostDiff'), { before: 'a\n', after: 'a\n', ...props }),
     member: 'noChanges',
     fallback: 'No changed lines',
+  },
+  editable: {
+    render: (part, props) =>
+      h(part('GhostEditable'), {
+        label: 'Title',
+        defaultValue: 'Plan',
+        ...props,
+      }),
+    member: 'edit',
+    callable: true,
+    fallback: 'Edit Title',
   },
   fileUpload: {
     render: (part, props) =>
@@ -179,6 +232,21 @@ const rows: Record<Family, Row> = {
     fallback: 'Series',
     headlessOnly: true,
   },
+  promptComposer: {
+    render: (part, props) =>
+      h(part('GhostPromptComposer'), props, () => [
+        h(part('GhostPromptComposerInput'), { 'aria-label': 'Message' }),
+        h(part('GhostPromptComposerSubmit')),
+      ]),
+    member: 'send',
+    fallback: 'Send',
+  },
+  passwordInput: {
+    render: (part, props) =>
+      h(part('GhostPasswordInput'), { 'aria-label': 'Password', ...props }),
+    member: 'toggle',
+    fallback: 'Show password',
+  },
   queryBuilder: {
     render: (part, props) =>
       h(part('GhostQueryBuilder'), {
@@ -189,6 +257,22 @@ const rows: Record<Family, Row> = {
     member: 'emptyRoot',
     fallback: 'No conditions. All issues match.',
     headlessOnly: true,
+  },
+  reasoning: {
+    render: (part, props) =>
+      h(part('GhostReasoning'), props, () => 'Compared both plans.'),
+    member: 'complete',
+    fallback: 'Reasoning',
+  },
+  rating: {
+    render: (part, props) =>
+      h(part('GhostRating'), {
+        'aria-label': 'Service',
+        readonly: true,
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'Not rated',
   },
   scheduler: {
     render: (part, props) =>
@@ -236,6 +320,27 @@ const rows: Record<Family, Row> = {
     member: 'removeLabel',
     callable: true,
     fallback: 'Remove bug',
+  },
+  toolCall: {
+    render: (part, props) =>
+      h(part('GhostToolCall'), {
+        callId: 'call-1',
+        name: 'read_file',
+        status: 'awaiting-approval',
+        ...props,
+      }),
+    member: 'approve',
+    fallback: 'Approve',
+  },
+  transfer: {
+    render: (part, props) =>
+      h(part('GhostTransfer'), {
+        'aria-label': 'Permissions',
+        items: [],
+        ...props,
+      }),
+    member: 'empty',
+    fallback: 'No items',
   },
 }
 

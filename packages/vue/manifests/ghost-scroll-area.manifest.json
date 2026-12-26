@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostScrollArea",
   "package": "@ghostvue/vue",
   "status": "beta",
   "description": "Headless native overflow container. useGhostScrollArea owns overflow measurement, tabindex policy, data-type hooks, and opt-in stick-to-bottom following (stickToBottom, v-model:stuck, scrollToBottom()); GhostScrollArea is the scroll root with a default slot. Native keyboard scrolling is left to the platform. Themed recipes live on @ghostvue/themes.",
   "summary": "Scrollable region that can follow new content at the bottom.",
+  "relations": {
+    "family": "scroll-area",
+    "root": "GhostScrollArea"
+  },
   "props": [
     {
       "name": "as",
@@ -66,6 +70,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Scrollable content inside the native overflow root."
     }
@@ -83,6 +88,21 @@
       "type": "(options?: GhostScrollAreaScrollToBottomOptions) => void",
       "description": "Scrolls the root to its maximum `scrollTop`. With `stickToBottom`\neffective, it first sets `stuck` to `true` so following resumes. No-op\nbefore mount and after unmount."
     }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST001",
+    "GHOST028"
   ],
   "styling": {
     "parts": [

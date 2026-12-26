@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostBreadcrumb",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrappers for GhostBreadcrumb compound parts. Importing any part loads ghost-breadcrumb.css via default.css.",
   "summary": "Styled breadcrumb trail.",
+  "relations": {
+    "family": "breadcrumb",
+    "root": "GhostBreadcrumb",
+    "wraps": {
+      "name": "GhostBreadcrumb",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [],
   "events": [],

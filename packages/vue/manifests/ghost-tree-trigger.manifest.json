@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostTreeTrigger",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Non-focusable row or disclosure target (default <span>, no role or tabindex) inside GhostTreeItem, so the tree has no nested interactive controls. action=\"both\" selects and toggles (with expandOnClick), \"toggle\" only toggles expansion, \"select\" only selects. Non-toggle triggers label the item through aria-labelledby; focus() delegates to the owning item.",
   "summary": "Clickable row that selects or expands a tree item.",
+  "relations": {
+    "family": "tree",
+    "root": "GhostTree"
+  },
   "props": [
     {
       "name": "action",
@@ -37,41 +41,43 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostTreeTriggerSlotProps",
       "props": [
         {
           "name": "disabled",
           "type": "boolean",
-          "description": "Slot prop `disabled`."
+          "description": "The item or its tree is disabled."
         },
         {
           "name": "expandable",
           "type": "boolean",
-          "description": "Slot prop `expandable`."
+          "description": "The item has a group to open."
         },
         {
           "name": "expanded",
           "type": "boolean",
-          "description": "Slot prop `expanded`."
+          "description": "The item's group is open."
         },
         {
           "name": "level",
           "type": "number",
-          "description": "Slot prop `level`."
+          "description": "1-based depth in the tree."
         },
         {
           "name": "select",
           "type": "() => void",
-          "description": "Slot prop `select`."
+          "description": "Selects the item, as activating it does."
         },
         {
           "name": "selected",
           "type": "boolean",
-          "description": "Slot prop `selected`."
+          "description": "The item is selected."
         },
         {
           "name": "toggle",
           "type": "() => void",
-          "description": "Slot prop `toggle`."
+          "description": "Opens or closes the item's group."
         }
       ],
       "description": "Visible label and decorative (aria-hidden) affordances such as a chevron."
@@ -97,6 +103,26 @@
       "description": "Exposed method `focus`."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "span"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostTreeItem"
+        ],
+        "required": true,
+        "description": "The item this part belongs to."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [],
   "styling": {
     "parts": [
       {

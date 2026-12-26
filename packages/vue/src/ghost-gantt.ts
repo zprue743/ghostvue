@@ -54,6 +54,16 @@ export interface GanttTask {
   readonly schedule: GanttSchedule
   /** Whether Edit dates and gestures are available for this row. @default false */
   readonly editable?: boolean
+  /**
+   * Completion from 0 to 100, drawn in the bar of a span and described with the
+   * row. Omit it when it is not known.
+   */
+  readonly progress?: number
+  /**
+   * Dates to compare with, such as the approved plan. Display only: they are
+   * drawn beside the task's own dates and described with the row.
+   */
+  readonly baseline?: GanttScheduledDates
   /** Opaque consumer metadata; the chart never reads it. */
   readonly meta?: Readonly<Record<string, unknown>>
 }
@@ -70,18 +80,27 @@ export interface GanttTaskAttrs {
     string | number | boolean | null | undefined
 }
 
-/** The only dependency type in the first delivery. Explicit, never implied. */
-export type GanttDependencyType = 'finish-to-start'
+/** Which edge of the predecessor is linked to which edge of the successor. */
+export type GanttDependencyType =
+  'finish-to-start' | 'start-to-start' | 'finish-to-finish' | 'start-to-finish'
 
 /** One app-owned link between two tasks. */
 export interface GanttDependency {
   /** Unique, stable ID. */
   readonly id: string
   readonly type: GanttDependencyType
-  /** Task that must finish first. May name a task that is not in `tasks`. */
+  /** Task that comes first. May name a task that is not in `tasks`. */
   readonly predecessorId: GanttTaskId
-  /** Task that starts after it. May name a task that is not in `tasks`. */
+  /** Task that depends on it. May name a task that is not in `tasks`. */
   readonly successorId: GanttTaskId
+  /**
+   * Whole calendar days added to the link. Positive is lag, negative is lead.
+   * With 0, a finish-to-start successor starts the day after the finish, and
+   * the two dates of any other type are the same day. Text only: the chart
+   * never checks or moves a date by it.
+   * @default 0
+   */
+  readonly lagDays?: number
 }
 
 /** Inclusive visible date range of the timeline. App-owned. */
@@ -138,6 +157,20 @@ export interface GanttDependencyTextContext {
   readonly otherHiddenIn: GanttTask | undefined
 }
 
+/** What the details of a row are built from. */
+export interface GanttTaskDetailsContext {
+  readonly task: GanttTask
+  /** The dates now shown: the preview during a drag, else the task's own. */
+  readonly schedule: GanttSchedule
+  /** Working days in a span. `undefined` without `isNonWorkingDay`, or without a span. */
+  readonly workingDays: number | undefined
+  /** `task.progress` held between 0 and 100, or `undefined` when it is not a finite number. */
+  readonly progress: number | undefined
+  /** `task.baseline`, or `undefined` when its finish is before its start. */
+  readonly baseline: GanttScheduledDates | undefined
+  readonly format: GanttDateFormatter
+}
+
 /**
  * Localizable text. Every member has an English default. This is the only
  * label override path: every string the chart renders or announces itself
@@ -181,6 +214,14 @@ export interface GanttMessages {
   finishBeforeStart: string
   /** Dates cell text. Default: "June 1 to June 3, 3 days"; "Milestone, June 9"; "Not scheduled". */
   dates: (schedule: GanttSchedule, format: GanttDateFormatter) => string
+  /**
+   * Working days, progress and baseline, read first in the row's description.
+   * Not called for a task that has none of them. Default: "3 working days. 40%
+   * complete. Baseline June 1 to June 3, 3 days."
+   */
+  taskDetails: (context: GanttTaskDetailsContext) => string
+  /** Lower header label in the `quarter` time scale. Default: "Q2". */
+  quarter: (quarter: 1 | 2 | 3 | 4) => string
   /** Outgoing link text. Default: "Before Launch starts (finish-to-start)". */
   dependencyBefore: (context: GanttDependencyTextContext) => string
   /** Incoming link text. Default: "After Build finishes (finish-to-start)". */
@@ -229,6 +270,13 @@ export interface GanttExposed {
   announce: (message: string) => void
 }
 
+/**
+ * What the lower labels of the timeline header count. Dates, requests and
+ * **Edit dates** stay in days at every scale; bars can be dragged in `day` and
+ * `week`.
+ */
+export type GanttTimeScale = 'day' | 'week' | 'month' | 'quarter'
+
 /** Selection behavior when rows have a selection state. */
 export type GanttSelectionMode = 'single' | 'multiple'
 
@@ -240,11 +288,19 @@ export interface GhostGanttProps {
   /** App-owned tasks. Sibling order is array order. Never sorted, filtered, cloned, or mutated. */
   tasks: readonly GanttTask[]
   /**
-   * Finish-to-start links, rendered as supplied, including overlapping and
-   * dangling dependencies.
+   * Links between tasks, rendered as supplied, including overlapping and
+   * dangling dependencies. A link whose `type` is unknown is left out.
    * @default []
    */
   dependencies?: readonly GanttDependency[]
+  /**
+   * Whether a date is not worked. The chart shades these days in the `day` and
+   * `week` scales and counts the others in each span's details; dragging and
+   * **Edit dates** still accept every date. Pure and synchronous, with the same
+   * answers on the server and in the browser. Define it once: a new function on
+   * each render is asked again each time.
+   */
+  isNonWorkingDay?: ((date: CalendarDate) => boolean) | undefined
   /** Inclusive visible dates. Required so server and client markup agree. */
   range: GanttRange
   /**
@@ -287,6 +343,13 @@ export interface GhostGanttProps {
    * @default undefined
    */
   taskAttrs?: ((task: GanttTask) => GanttTaskAttrs | undefined) | undefined
+  /**
+   * What the timeline header counts. Bars can be dragged in `day` and `week`;
+   * in `month` and `quarter` a day is too narrow, and Edit dates is the path.
+   * The application renders the control that changes it.
+   * @default 'day'
+   */
+  timeScale?: GanttTimeScale
   /** Optional today marker. Never computed with `new Date()`. */
   today?: CalendarDate | undefined
   /**

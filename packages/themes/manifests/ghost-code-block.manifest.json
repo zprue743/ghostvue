@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostCodeBlock",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed code block around @ghostvue/vue GhostCodeBlock: subtle surface, hairline border, muted header with the title and language, quiet Copy and fold buttons on the small control size, a CSS-painted check while copied, the failure text in the danger color under the header, the mono type token with a numeric line height so the fold shows exactly foldLines lines, and a fade over the last visible line while collapsed (removed under reduced transparency and forced colors). Same props, events, slots and exposed members as the headless component; behavior and accessibility come from it.",
   "summary": "Styled code sample with a header, copy button, and fold.",
+  "relations": {
+    "family": "code-block",
+    "root": "GhostCodeBlock",
+    "wraps": {
+      "name": "GhostCodeBlock",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [],
   "models": [
     {
@@ -25,22 +33,43 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Forwarded default slot: highlighted markup inside the code part."
     },
     {
       "name": "title",
+      "receivesBindings": false,
       "props": [],
       "description": "Forwarded title slot."
     },
     {
       "name": "actions",
-      "props": [],
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "copy",
+          "type": "() => Promise<boolean>",
+          "description": "Copies `copyText` (or `code`) the same way the built-in button does and\nresolves `true` on success. Call it directly from the event handler, not\nafter an `await`."
+        },
+        {
+          "name": "state",
+          "type": "GhostClipboardState",
+          "description": "Clipboard state of the latest copy: `idle`, `copied` until\n`copiedDuration` elapses, or `failed` until the next copy."
+        }
+      ],
       "description": "Forwarded actions slot with copy and state."
     },
     {
       "name": "copy",
-      "props": [],
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "state",
+          "type": "GhostClipboardState",
+          "description": "Clipboard state of the latest copy: `idle`, `copied` until\n`copiedDuration` elapses, or `failed` until the next copy."
+        }
+      ],
       "description": "Forwarded copy slot with state."
     }
   ],
@@ -94,6 +123,7 @@
   "examples": [
     "code-block/highlighted",
     "code-block/line-numbers",
+    "code-block/files",
     "code-block/shell",
     "code-block/actions",
     "code-block/copy-invite-link"

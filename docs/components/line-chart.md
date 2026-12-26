@@ -636,13 +636,19 @@ there, which the focus outline replaces while the opened cell has focus.
 Give `plot` a height in CSS; the chart measures it. The examples carry a
 complete stylesheet to copy.
 
-The chart reads these lengths from the root once per measurement, in pixels:
-`--ghost-line-chart-y-axis-width` (40px), `--ghost-line-chart-x-axis-height`
-(28px), `--ghost-line-chart-direct-label-width` (96px),
+The chart reads these lengths from the root once per measurement, in `px` or
+`rem`: `--ghost-line-chart-y-axis-width` (40px),
+`--ghost-line-chart-x-axis-height` (28px),
+`--ghost-line-chart-direct-label-width` (96px),
 `--ghost-line-chart-tick-spacing` (56px) and
 `--ghost-line-chart-readout-band-height` (40px; raise it when more series must
-fit in the readout). The readout sets `--ghost-line-chart-readout-x`, the
-guide line's position as a percentage of the plot width.
+fit in the readout). The readout sets `--ghost-line-chart-readout-x`, the guide
+line's position as a percentage of the plot width.
+
+The defaults fit 12-pixel labels and grow with the tick labels' font size, so
+labels keep their room when a reader enlarges text. A length you set is used as
+written: set it in `rem` to make it grow too. Give axis titles and direct labels
+the same font size as the ticks.
 
 <!-- @generated docs-api:styling/ghost-line-chart begin -->
 
@@ -727,7 +733,8 @@ The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria
 With `dir="rtl"` the plot mirrors: the first point and the y axis are at the
 right, direct labels sit to the left of the line ends, and the arrows swap.
 The legend and the table follow the document direction. Without `dir`, the
-chart reads the root's computed direction after mount.
+chart reads the root's computed direction after mount and follows later changes
+of a `dir` attribute above it.
 
 Server rendering lays out at `initialSize` (`640 × 320` by default) with the
 default geometry, and the first client render matches it, so markup hydrates
@@ -807,10 +814,10 @@ and so does the direction until the chart mounts.
 | `activate` | `LineChartActivation<TSeries, TPoint>` | Once per activation of a measured, activatable observation: Enter on a plot cell, a mouse or pen press inside its 24×24 marker box, a touch tap on the already focused value, a bare click on a cell (screen reader, voice control, element.click()), or a table button. Emitted after focus is on the activated cell or button. Never emitted for a missing or non-activatable observation; those announce messages.noDataToOpen or messages.notOpenable. Repeated activations emit again. |
 | `inspect`  | `LineChartPointRef \| undefined`       | The user pointed at or moved focus to another observation in this chart, or stopped (undefined). When the pointer leaves a plot that has focus, that is the focused observation. Never emitted for linkedPoint, and not when a point that a newer link replaced loses focus or the pointer. Set another chart's linkedPoint from it, in the handler itself.                                                                                                                                 |
 
-| Slot      | Slot props | Description                                                                          |
-| --------- | ---------- | ------------------------------------------------------------------------------------ |
-| `empty`   | —          | Replaces the empty-state content (`messages.empty` by default).                      |
-| `readout` | —          | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
+| Slot      | Slot props                                                                                  | Description                                                                          |
+| --------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `empty`   | —                                                                                           | Replaces the empty-state content (`messages.empty` by default).                      |
+| `readout` | `activeSeriesKey: string`, `point: TPoint`, `rows: readonly LineChartReadoutRow<TSeries>[]` | Replaces the readout content. Must be non-interactive; the readout is `aria-hidden`. |
 
 <!-- @generated docs-api:vue/ghost-line-chart end -->
 

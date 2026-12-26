@@ -1273,8 +1273,8 @@ describe('GhostQueryBuilder development warnings while editing', () => {
 
   /*
    * A new condition has no field, and a select bound to `undefined` mounts
-   * uncontrolled, so picking a field used to log GHOST001 although the app
-   * passes no `modelValue` at all.
+   * uncontrolled. The app passes no `modelValue` at all, so a GHOST001 here
+   * would name a switch it never made.
    */
   it('logs no warning when a new condition gets a field and operator of each type', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)

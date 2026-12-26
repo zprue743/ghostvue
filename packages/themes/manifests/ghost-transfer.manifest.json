@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostTransfer",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed wrapper around the @ghostvue/vue GhostTransfer. Puts the lists side by side when the component is wide enough and stacks them otherwise. The nested controls use their own recipes.",
+  "summary": "Styled pair of lists that assigns items by moving them.",
+  "relations": {
+    "family": "transfer",
+    "root": "GhostTransfer",
+    "wraps": {
+      "name": "GhostTransfer",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "size",
+      "type": "'sm' | 'md'",
+      "default": "md",
+      "required": false,
+      "description": "Size of the filter fields and buttons.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "item",
+      "receivesBindings": true,
+      "bindingType": "GhostTransferItemSlotProps<TItem>",
+      "props": [
+        {
+          "name": "item",
+          "type": "TItem",
+          "description": "The item of this option."
+        },
+        {
+          "name": "marked",
+          "type": "boolean",
+          "description": "Whether the item is marked for the next move."
+        },
+        {
+          "name": "side",
+          "type": "GhostTransferSide",
+          "description": "The list it is in: `source` or `target`."
+        }
+      ],
+      "description": "Content of an option. Must not contain links, buttons or other controls."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Root of the inner headless component."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the source list, or the target list when the source is empty."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "root",
+        "description": "The group around both lists."
+      },
+      {
+        "name": "source",
+        "description": "The available items: heading, count, filter and list."
+      },
+      {
+        "name": "target",
+        "description": "The assigned items, built like source."
+      },
+      {
+        "name": "heading",
+        "description": "Visible name of a list."
+      },
+      {
+        "name": "count",
+        "description": "How many items of a list are marked."
+      },
+      {
+        "name": "filter",
+        "description": "The filter field. Absent without filterable."
+      },
+      {
+        "name": "list",
+        "description": "Box around a GhostListbox and its empty text."
+      },
+      {
+        "name": "item",
+        "description": "Content of one option."
+      },
+      {
+        "name": "empty",
+        "description": "Text of a list that shows no items."
+      },
+      {
+        "name": "actions",
+        "description": "Box around the two move buttons."
+      },
+      {
+        "name": "add",
+        "description": "GhostButton that moves marked items into the target list."
+      },
+      {
+        "name": "remove",
+        "description": "GhostButton that moves marked items out of the target list."
+      }
+    ],
+    "states": [],
+    "cssProperties": [],
+    "attributes": [
+      {
+        "name": "data-disabled",
+        "values": [],
+        "description": "The transfer is disabled, by its prop or by a fieldset around it."
+      },
+      {
+        "name": "data-invalid",
+        "values": [],
+        "description": "The invalid prop is set."
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "group",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/listbox/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "transfer/permissions",
+    "transfer/team-members",
+    "transfer/form"
+  ],
+  "spec": {
+    "path": "docs/components/transfer-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting the choices listed under \"Open architectural questions\", after an independent review whose recommended changes were applied. The approved text merged in PR #1088: https://github.com/zprue743/ghostvue/pull/1088. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

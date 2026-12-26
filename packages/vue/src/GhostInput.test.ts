@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref, type Ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -94,6 +94,109 @@ describe('GhostInput', () => {
     expect(input.selectionStart).toBe(3)
     expect(input.selectionEnd).toBe(3)
     wrapper.unmount()
+  })
+
+  describe('while an input method composes', () => {
+    function mountUppercase(): {
+      input: HTMLInputElement
+      text: Ref<string>
+      type: (value: string) => Promise<void>
+      send: (type: string) => void
+      wrapper: VueWrapper
+    } {
+      const text = ref('')
+      const wrapper = mount(
+        () =>
+          h('form', [
+            h(GhostInput, {
+              modelValue: text.value,
+              'onUpdate:modelValue': (value: string) => {
+                text.value = value.toUpperCase()
+              },
+            }),
+          ]),
+        { attachTo: document.body },
+      )
+      const input = wrapper.get('input').element
+      function send(type: string): void {
+        input.dispatchEvent(new Event(type, { bubbles: true }))
+      }
+      return {
+        input,
+        text,
+        async type(value) {
+          input.value = value
+          send('input')
+          await nextTick()
+        },
+        send,
+        wrapper,
+      }
+    }
+
+    it('updates the model and leaves the field alone until the end', async () => {
+      const { input, text, type, send, wrapper } = mountUppercase()
+
+      send('compositionstart')
+      await type('ka')
+      expect(text.value).toBe('KA')
+      expect(input.value).toBe('ka')
+
+      text.value = 'OTHER'
+      await nextTick()
+      expect(input.value).toBe('ka')
+
+      await type('kan')
+      input.setSelectionRange(1, 1)
+      send('compositionend')
+      await nextTick()
+      expect(input.value).toBe('KAN')
+      expect(input.selectionStart).toBe(1)
+      wrapper.unmount()
+    })
+
+    it('keeps the final text when the last input event comes after the end', async () => {
+      const { input, text, type, send, wrapper } = mountUppercase()
+
+      send('compositionstart')
+      await type('ka')
+      input.value = 'kan'
+      send('compositionend')
+      await nextTick()
+      expect(text.value).toBe('KAN')
+      expect(input.value).toBe('KAN')
+
+      send('input')
+      await nextTick()
+      expect(input.value).toBe('KAN')
+      wrapper.unmount()
+    })
+
+    it.each(['blur', 'reset'])(
+      'goes back to ordinary updates after a %s without an end',
+      async (end) => {
+        const { input, text, type, send, wrapper } = mountUppercase()
+
+        send('compositionstart')
+        await type('ka')
+        if (end === 'reset') {
+          wrapper.get('form').element.reset()
+          await waitForFormResetDeferral()
+        } else {
+          send('blur')
+        }
+        await nextTick()
+        expect(input.value).toBe(end === 'reset' ? '' : 'KA')
+        expect(input.value).toBe(text.value)
+
+        await type('b')
+        expect(input.value).toBe('B')
+        send('compositionend')
+        await nextTick()
+        expect(input.value).toBe('B')
+        wrapper.unmount()
+      },
+    )
   })
 
   it('ignores later defaultValue changes after setup', async () => {

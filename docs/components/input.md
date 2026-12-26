@@ -67,6 +67,18 @@ Required uses native `required`. Invalid is a consumer flag for custom or async
 errors; native constraint validation still runs on submit for `required` /
 `pattern` / `maxlength`.
 
+## Password
+
+For a password, use [`GhostPasswordInput`](./password-input.md). It adds a button
+that shows and hides the text. `type="password"` still works when you don't want
+the button.
+
+## Codes and PINs
+
+For a short code of a known length, such as a sign-in code, use
+[`GhostPinInput`](./pin-input.md). It shows a cell for each character and takes a
+pasted code with separators.
+
 ## Search
 
 `type="search"` keeps native search behavior for DataTable-style filters. This
@@ -74,12 +86,23 @@ sample filters a local list of reports and announces the match count:
 
 <GhostExample id="input/search" />
 
-## Add a unit, icon, or clear button
+## Add a prefix, unit, or button {#add-a-unit-icon-or-clear-button}
 
-`GhostInput` has no slots. To put content beside it, wrap the themed input from
-`@ghostvue/themes` in a grid of your own, next to `GhostField` and
-`GhostButton`. The input keeps its label, value, validation attributes, ref,
-and form behavior. Nothing new is imported.
+`GhostInput` has no slots. To put a prefix, a unit or a button in the same frame,
+wrap it in [`GhostInputGroup`](./input-group.md):
+
+<GhostExample id="input-group/address" />
+
+The group reads the prefix or unit with the value, focuses the input when the
+text is pressed, and keeps the label, value and validation on the input. Only the
+input's own value is submitted. See the [input group guide](./input-group.md) for
+units, icons, sizes and states.
+
+### Separate parts
+
+When the parts should keep their own borders, or for a clear button, lay them out
+in a grid of your own, next to `GhostField` and `GhostButton`. The input keeps its
+label, value, validation attributes, ref, and form behavior.
 
 <GhostExample id="input/unit-suffix" />
 
@@ -111,6 +134,40 @@ bounded or formatted number: use
 `formatOptions` instead of a suffix. Do not wrap the group in a `<label>`, and
 never use a placeholder as a unit or label. See the
 [input group specification](/specs/input-group) for the full contract.
+
+## Count characters {#character-count}
+
+Show the count as a `GhostInputGroupText`. It is part of the field's description,
+so a screen reader reads "47 of 80" when the reader arrives at the field:
+
+<GhostExample id="input/character-count" />
+
+- **Don't announce every key.** The visible count changes with each letter, but
+  nothing speaks it while the reader types. A separate polite status says once
+  that 10 or fewer characters are left. Its text stays the same until the reader
+  is past the limit, and then the field's error speaks.
+- **Don't cut the text.** A native `maxlength` silently drops the end of a pasted
+  text. The example keeps it, shows the error, and does not submit until the text
+  fits.
+- **Count what the reader sees.** `Array.from(text).length` counts most emoji as
+  one character, where `text.length` says two. Use the same rule on the server.
+
+## Format when the reader leaves the field {#format-on-change}
+
+There is no input mask. A mask rewrites the text on every key, which fights with
+pasting, deleting in the middle, input methods and screen readers. Accept what
+people type, and format it in a `change` listener:
+
+<GhostExample id="input/format-on-change" />
+
+`change` fires when the reader leaves the field after an edit and when they press
+Enter, never while they type. `ab12 cd34 ef56` becomes `AB12-CD34-EF56`. Text that
+doesn't fit stays as it was typed and gets an error, so nothing is lost. The submit
+handler formats again, because a value set by your own code fires no `change`.
+
+For numbers use [`GhostNumberInput`](./number-input.md), for dates
+[`GhostDatePicker`](./date-picker.md), and for one-time codes
+[`GhostPinInput`](./pin-input.md).
 
 ## Enter a duration (mm:ss) {#duration}
 
@@ -235,6 +292,11 @@ The components on this page also set `[aria-invalid]`; you can select on them to
 on a plain `<input>`. Native listeners such as `@change` and `@blur` still
 attach to the element. Do not pass a native `value` attribute for the current
 text.
+
+While someone writes with an input method, such as for Japanese, Chinese or
+Korean, `v-model` updates with each step, but the field shows what they are
+composing. If your app changes the text, for example to uppercase, the field shows
+the result once the composition ends.
 
 The component does not generate an `id`. There is no content slot.
 

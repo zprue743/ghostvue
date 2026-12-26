@@ -56,8 +56,8 @@ holds focusable links, wrap it in an HTML element and animate the wrapper.
 
 `GhostDialog`, `GhostDrawer`, `GhostPopover`, `GhostHoverCard`,
 `GhostCommandPalette`, `GhostDatePicker`, `GhostDropdownMenu`,
-`GhostContextMenu`, `GhostMenubar`, and `GhostSubmenu` animate out with no extra
-props.
+`GhostContextMenu`, `GhostMenubar`, `GhostSubmenu`, `GhostSelect`, and
+`GhostCombobox` animate out with no extra props.
 The `@ghostvue/themes` recipes fade them out, faster than they enter (see
 [Motion](../themes/motion.md#overlay-entry-and-exit)). Without a theme, write
 exit CSS against `[data-state='closed']` on the part classes, for example
@@ -68,6 +68,11 @@ A menu that a neighbor replaces, such as the next menu in a menubar or a sibling
 submenu, goes at once instead of fading behind it. While a menu fades,
 `[role='menu']` still matches it, so select `[data-state='open']` when you need
 the open one, for example in a test.
+
+Select and Combobox lists stay mounted while closed, so their exit only delays
+`hidden`. A combobox list keeps the options it showed until it is gone, even when
+the choice changed the query. This covers options written in `GhostComboboxContent`
+or a `GhostComboboxGroup`, not ones your own component filters inside the list.
 
 ## Portals and multi-root slots
 

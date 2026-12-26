@@ -9,7 +9,10 @@ import {
   expandExportTarget,
   packedContentProblems,
 } from './lib/published-contents.js'
-import { publishableWorkspacePackages } from './workspace-packages.mjs'
+import {
+  publishableWorkspacePackages,
+  workspacePackages,
+} from './workspace-packages.mjs'
 
 // Run after `pnpm build`; Vite empties dist before writing the Vue bundle.
 
@@ -78,15 +81,28 @@ for (const directory of packageDirectories) {
       }),
     ),
   ]
+  const commandOnly = workspacePackages.some(
+    (entry) => entry.name === packageJson.name && entry.commandOnly === true,
+  )
 
-  if (targets.length === 0) {
+  if (commandOnly) {
+    // The bin check below then covers the package's whole interface.
+    if (!packageJson.bin) {
+      violations.push(`${packageJson.name} is a command without a bin`)
+    }
+    for (const field of ['exports', 'main', 'module', 'types', 'typings']) {
+      if (packageJson[field] !== undefined) {
+        violations.push(
+          `${packageJson.name} is a command and must not declare ${field}`,
+        )
+      }
+    }
+  } else if (targets.length === 0) {
     violations.push(
       `${packageJson.name} declares no types/exports file targets to verify`,
     )
     continue
-  }
-
-  if (!targets.some((target) => target.endsWith('.d.ts'))) {
+  } else if (!targets.some((target) => target.endsWith('.d.ts'))) {
     violations.push(`${packageJson.name} has no .d.ts types/exports target`)
   }
 

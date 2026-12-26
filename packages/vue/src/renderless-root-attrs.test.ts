@@ -179,6 +179,20 @@ describe('renderless root attributes (GHOST124)', () => {
     })
   })
 
+  it('ignores the scope id that server rendering passes to a root', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const render = (attrs: Record<string, unknown>) =>
+      renderToString(
+        createSSRApp({ render: () => h(GhostDialog, attrs, slotContent) }),
+      )
+    await render({ 'data-v-1a2b3c4d': '' })
+    expect(ghost124Warnings(warn)).toEqual([])
+    await render({ 'data-v-1a2b3c4d': '', id: 'mine' })
+    expect(ghost124Warnings(warn)).toEqual([
+      expect.stringContaining('passed to it (id) are dropped'),
+    ])
+  })
+
   it('reports attributes added after mount once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const extra = ref<Record<string, unknown>>({})
@@ -227,6 +241,15 @@ describe('renderless root attributes (GHOST124)', () => {
         'GhostDrawer renders no element, so the attributes passed to it (class) are dropped.',
       ),
     ])
+  })
+
+  it('does not report the scope ids Vue adds while server rendering', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const app = createSSRApp({
+      render: () => h(GhostDrawer, { 'data-v-7a7a37b1': '' }, slotContent),
+    })
+    await renderToString(app)
+    expect(ghost124Warnings(warn)).toEqual([])
   })
 
   it('logs nothing in production', () => {

@@ -275,6 +275,13 @@ const thousands = (value: number) => `${String(value)}k`
   cursor: pointer;
 }
 
+/* Large text in a narrow container wraps the readout, so its band is taller. */
+@container (max-width: 16rem) {
+  .line-chart-demo [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 4.25rem;
+  }
+}
+
 /* The readout sits in its band above the plot and follows the guide line. */
 .line-chart-demo [data-part='readout'] {
   background: var(--ghost-surface-bg, Canvas);
@@ -552,7 +559,22 @@ const thousands = (value: number) => `${String(value)}k`
 /* A narrow chart's readout wraps to two lines, so its band is taller. */
 @container (max-width: 36rem) {
   .bar-chart-demo [data-part='root'] {
-    --ghost-bar-chart-readout-band-height: 56px;
+    --ghost-bar-chart-readout-band-height: 3.5rem;
+  }
+}
+/* Large text there wraps it further, and row labels must leave room for bars. */
+@container (max-width: 16rem) {
+  .bar-chart-demo [data-part='root'] {
+    --ghost-bar-chart-readout-band-height: 8.75rem;
+  }
+  .bar-chart-demo [data-orientation='horizontal'] {
+    --ghost-bar-chart-point-axis-size: 3rem;
+    --ghost-bar-chart-readout-band-height: 9.75rem;
+  }
+  .bar-chart-demo [data-part='root'] [data-part='readout'] {
+    box-sizing: border-box;
+    padding-inline: 0.25rem;
+    white-space: normal;
   }
 }
 
@@ -656,5 +678,12 @@ const thousands = (value: number) => `${String(value)}k`
   gap: 1.5rem;
   /* Let the charts shrink to the container on narrow screens. */
   grid-template-columns: minmax(0, 1fr);
+}
+/* Values with a unit are longer: labels need more room, and readouts wrap. */
+@container (max-width: 30rem) {
+  .linked-charts [data-ghost-line-chart] {
+    --ghost-line-chart-readout-band-height: 4.25rem;
+    --ghost-line-chart-y-axis-width: 3rem;
+  }
 }
 </style>

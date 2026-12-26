@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostRadioGroup",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed GhostRadioGroup and GhostRadioGroupItem with default radio ring styles.",
   "summary": "Styled radio group.",
+  "relations": {
+    "family": "radio-group",
+    "root": "GhostRadioGroup",
+    "wraps": {
+      "name": "GhostRadioGroup",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "size",
@@ -21,6 +29,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Container content."
     }

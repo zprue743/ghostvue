@@ -17,6 +17,7 @@ export interface GhostSpinnerRootProps {
 export function useGhostSpinner(options: UseGhostSpinnerOptions = {}): {
   /** Visually hidden live-region content. */
   label: ComputedRef<string>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostSpinnerRootProps>
 } {
   const label = computed(() => toValue(options.label) ?? 'Loading')

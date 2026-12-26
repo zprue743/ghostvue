@@ -59,10 +59,10 @@ unresolvedQuestions:
 The [`GhostForm` spec](/specs/form) owns the `name` prop and the form-state
 slot props below; this spec records them so the Field contract is complete.
 
-> **Amendment (approved 2026-12-25, not implemented yet):** `label`, `description` and
+> **Amendment (approved 2026-12-25, implemented):** `label`, `description` and
 > `error` props that render the parts, and slot props that connect the control
-> without `GhostFieldControl`. See [Short form](#field-short-form). Everything above
-> that section describes what ships today.
+> without `GhostFieldControl`. See [Short form](#field-short-form), which wins where
+> it differs from the text above it.
 
 ## Purpose and user problems
 
@@ -374,11 +374,11 @@ frontmatter: [control coverage](#control-coverage).
 ## Short form (approved) {#field-short-form}
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
-> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), and not implemented yet. Design approval only. Where it differs from the
-> text above, it replaces it once it ships. The parts stay supported and documented.
+> [PR #1109](https://github.com/zprue743/ghostvue/pull/1109), design approval only. It is implemented. Where it differs from the
+> text above, it replaces it. The parts stay supported and documented.
 
-A labelled input with a hint and an error takes six components today: the field, four
-parts and the input. With this amendment it takes two:
+A labelled input with a hint and an error takes six components with the parts: the field,
+four parts and the input. With the short form it takes two:
 
 ```vue
 <GhostField
@@ -435,8 +435,8 @@ New slot props of the default slot, in both the short form and with parts:
 
 A `<label>` can name an input, a select trigger, a checkbox or a switch. It cannot name
 a `GhostRadioGroup`, `GhostCheckboxGroup` or `GhostSlider`, whose field ID is on a
-`<fieldset>` or `<div>`. Today such a group in a field has no name, and the label ID is
-not available, so an app has to invent one. Now it can write:
+`<fieldset>` or `<div>`. Before `0.9.0` such a group in a field had no name, and the label
+ID was not available, so an app had to invent one. Now it can write:
 
 ```vue
 <GhostField label="Alert channel" v-slot="{ control, labelId }">

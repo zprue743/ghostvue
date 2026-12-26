@@ -775,6 +775,23 @@ describe('defineTheme overrides', () => {
     expect(withOverrides([])).toThrow(/overrides must be an object/)
   })
 
+  it('keeps paletteCss complete when both modes get the same button glow', () => {
+    const theme = defineTheme({
+      name: 'acme',
+      primary: '#1d4ed8',
+      status: { danger: 120 },
+      motionIntensity: 0.3,
+    })
+    const glow = theme.tokens.find(
+      (token) => token.name === 'action.danger.spotlight',
+    )
+    expect(glow?.value.light).toBe(glow?.value.dark)
+    const cssVar = '--ghost-action-danger-spotlight'
+    expect(declarations(theme.paletteCss, cssVar)).toEqual(
+      declarations(theme.css, cssVar),
+    )
+  })
+
   it('keeps paletteCss complete when both modes share a color', () => {
     // border.focus and text are shared by the built-in palettes, which declare
     // them per mode. A palette that declared them once would inherit the

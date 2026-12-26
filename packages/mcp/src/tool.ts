@@ -32,11 +32,6 @@ export interface ToolSuccess<Output> {
    * `schemaVersion` and `ghostvue` stamp, so handlers never set them.
    */
   readonly structuredContent: Output
-  /**
-   * Optional short text for hosts that only surface `content` (GHO-17 plan
-   * §5). Keep it to a sentence; the full payload is `structuredContent`.
-   */
-  readonly summary?: string
 }
 
 /**
@@ -54,6 +49,11 @@ export interface ToolDefinition<
   readonly name: string
   readonly title: string
   readonly description: string
+  /**
+   * Input that a value without an option name fills on the command line, as in
+   * `ghostvue-mcp search-docs "color mode"`. Without it such a value is refused.
+   */
+  readonly bareInput?: Extract<keyof InputShape, string>
   /** Tool-specific input fields; unknown keys are rejected as `INVALID_INPUT`. */
   readonly input: InputShape
   /** Tool-specific success fields. */
@@ -82,6 +82,8 @@ export type DiagnosticLog = (line: string) => void
 export interface GhostvueTool {
   readonly name: string
   readonly descriptor: Tool
+  /** See {@link ToolDefinition.bareInput}. */
+  readonly bareInput?: string
   readonly call: (
     args: unknown,
     context: ToolContext,
@@ -97,9 +99,7 @@ const expectedGhostvueVersionSchema = z
   .string()
   .min(1)
   .optional()
-  .describe(
-    'If set and not equal to the server @ghostvue/mcp version, the call fails with VERSION_MISMATCH before doing any work.',
-  )
+  .describe('Fail unless the server has this version.')
 
 /**
  * Every tool is a pure read over bundled assets (GHO-17 plan §2), so the
@@ -125,6 +125,43 @@ function toToolJsonSchema(
 ): Tool['inputSchema'] {
   return ToolSchema.shape.inputSchema.parse(
     z.toJSONSchema(schema, { target: 'draft-7', io }),
+  )
+}
+
+/**
+ * The output schema a client gets: the stamp and the top-level fields, with
+ * nested objects and lists left open (compact contract §6). Every session pays
+ * for the tool list, and a client reads the fields from the answer itself. The
+ * server still checks each answer against the whole schema.
+ */
+function toOutputDescriptor(schema: z.ZodObject): Tool['inputSchema'] {
+  const json = toToolJsonSchema(schema, 'output')
+  return {
+    ...json,
+    properties: Object.fromEntries(
+      Object.entries(json.properties ?? {}).map(([name, property]) => [
+        name,
+        name === 'ghostvue' ? stampDescriptor : openSchema(property),
+      ]),
+    ),
+  }
+}
+
+const stampDescriptor = {
+  type: 'object',
+  properties: {
+    version: { type: 'string' },
+    assetBundleId: { type: 'string' },
+    manifestSchemaId: { type: 'string' },
+  },
+  required: ['version', 'assetBundleId', 'manifestSchemaId'],
+}
+
+const advertisedKeywords = ['type', 'description', 'const']
+
+function openSchema(schema: object): object {
+  return Object.fromEntries(
+    Object.entries(schema).filter(([key]) => advertisedKeywords.includes(key)),
   )
 }
 
@@ -182,7 +219,7 @@ export function defineTool<
       }),
       'input',
     ),
-    outputSchema: toToolJsonSchema(outputSchema, 'output'),
+    outputSchema: toOutputDescriptor(outputSchema),
     annotations: { title: definition.title, ...readOnlyAnnotations },
   }
 
@@ -192,8 +229,14 @@ export function defineTool<
     log: DiagnosticLog,
   ): Promise<CallToolResult> {
     const { version } = context.stamp
-    const fail = (code: ToolErrorCode, message: string) =>
-      toErrorResult(createErrorEnvelope(code, message, name, version))
+    const fail = (
+      code: ToolErrorCode,
+      message: string,
+      suggestions?: readonly string[],
+    ) =>
+      toErrorResult(
+        createErrorEnvelope(code, message, name, version, suggestions),
+      )
 
     const { guard, rest } = splitGuard(args)
     const expected = expectedGhostvueVersionSchema.safeParse(guard)
@@ -223,7 +266,7 @@ export function defineTool<
       success = await definition.handler(input.data, context)
     } catch (error) {
       if (error instanceof GhostvueToolError) {
-        return fail(error.code, error.message)
+        return fail(error.code, error.message, error.suggestions)
       }
       log(`${name} failed: ${describeError(error)}`)
       return fail('INTERNAL', internalErrorMessage(name))
@@ -243,14 +286,18 @@ export function defineTool<
 
     return {
       structuredContent: payload.data,
-      content:
-        success.summary === undefined
-          ? []
-          : [{ type: 'text', text: success.summary }],
+      // The same data for a host that forwards only text (compact contract §6).
+      content: [{ type: 'text', text: JSON.stringify(payload.data) }],
     }
   }
 
-  return { name, descriptor, call }
+  const { bareInput } = definition
+  return {
+    name,
+    descriptor,
+    ...(bareInput === undefined ? {} : { bareInput }),
+    call,
+  }
 }
 
 /** Full detail for the operator log only; never sent to the client. */

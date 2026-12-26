@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostMenubarContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Floating menu surface for one top-level trigger. The trigger names it unless the content has its own label.",
   "summary": "The list of actions shown under a menubar menu.",
+  "relations": {
+    "family": "menubar",
+    "root": "GhostMenubar"
+  },
   "props": [
     {
       "name": "as",
@@ -75,6 +79,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Items, groups, labels, separators, and nested menus."
     }
@@ -98,6 +103,35 @@
       "type": "(options?: FocusOptions) => void",
       "description": "Focuses the rendered element."
     }
+  ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostMenubarMenu"
+        ],
+        "required": true,
+        "description": "Open state of this menu."
+      },
+      {
+        "names": [
+          "GhostMenubar"
+        ],
+        "required": true,
+        "description": "The menus and arrow keys between them."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
   ],
   "styling": {
     "parts": [

@@ -620,6 +620,11 @@
         "$value": "{action.primary.bg}",
         "$description": "Border on a solid primary action."
       },
+      "spotlight": {
+        "$type": "color",
+        "$value": "#000000",
+        "$description": "Spotlight glow on a solid primary button. Differs from the fill and keeps action.primary.fg readable."
+      },
       "gradient": {
         "from": {
           "$type": "color",
@@ -658,6 +663,11 @@
         "$type": "color",
         "$value": "{action.neutral.bg}",
         "$description": "Border on a solid neutral action."
+      },
+      "spotlight": {
+        "$type": "color",
+        "$value": "#000000",
+        "$description": "Spotlight glow on a solid neutral button. Differs from the fill and keeps action.neutral.fg readable."
       },
       "gradient": {
         "from": {
@@ -751,6 +761,11 @@
         "$type": "color",
         "$value": "{action.danger.bg}",
         "$description": "Border on a solid danger action."
+      },
+      "spotlight": {
+        "$type": "color",
+        "$value": "#000000",
+        "$description": "Spotlight glow on a solid danger button. Differs from the fill and keeps action.danger.fg readable."
       },
       "gradient": {
         "from": {
@@ -1523,7 +1538,12 @@
       "color": {
         "$type": "color",
         "$value": "{action.primary.bg}",
-        "$description": "Spotlight glow color. Mono hairline uses chroma-0 primary through this alias."
+        "$description": "App-set spotlight glow color, used unchanged everywhere. Unset, the glow is action.primary.bg, and action.*.spotlight on a solid button.",
+        "$extensions": {
+          "ghostvue": {
+            "cssDeclared": false
+          }
+        }
       }
     },
     "leave": {

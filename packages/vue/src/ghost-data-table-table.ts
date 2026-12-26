@@ -88,6 +88,7 @@ export interface GhostDataTableTableProps<
    * columns by `id` (ids the parent does not have are skipped). Defaults to
    * every parent column. Pass the same array you give `GhostDataTable` to
    * type the `#<columnId>` slots.
+   * @inheritedFrom GhostDataTable
    */
   columns?: TColumns
   /**

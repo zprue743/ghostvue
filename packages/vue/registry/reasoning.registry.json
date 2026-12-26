@@ -1,0 +1,40 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "reasoning",
+  "docs": {
+    "title": "GhostReasoning",
+    "specStatus": "approved",
+    "link": "/components/reasoning",
+    "specLink": "/specs/reasoning",
+    "category": "utilities",
+    "sidebarLabel": "Reasoning"
+  },
+  "vueBarrel": [
+    "export { default as GhostReasoning } from './GhostReasoning.vue'",
+    "export { useGhostReasoning } from './use-ghost-reasoning'",
+    "export type {\n  GhostReasoningExposed,\n  GhostReasoningMessages,\n  GhostReasoningProps,\n  GhostReasoningSlotProps,\n  GhostReasoningStatus,\n  UseGhostReasoningOptions,\n  UseGhostReasoningReturn,\n} from './ghost-reasoning'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostReasoning,\n  type GhostReasoningExposed,\n  type GhostReasoningMessages,\n  type GhostReasoningProps,\n  type GhostReasoningSlotProps,\n  type GhostReasoningStatus,\n} from './ghost-reasoning'"
+  ],
+  "examples": [
+    {
+      "id": "reasoning/streaming",
+      "title": "Streaming summaries",
+      "description": "Progress summaries that arrive one by one, close when the answer is ready, and stay as the reader left them.",
+      "layer": "themed"
+    },
+    {
+      "id": "reasoning/expand-all",
+      "title": "Expand all",
+      "description": "Two finished replies whose summaries are opened and closed together through v-model:open, with the duration in the label.",
+      "layer": "themed"
+    },
+    {
+      "id": "reasoning/headless",
+      "title": "Headless",
+      "description": "Unstyled summaries with custom labels, styled by consumer CSS through data-part and data-state.",
+      "layer": "headless"
+    }
+  ]
+}

@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostToast",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed toast stack: a themed GhostToastViewport that positions the portaled region as a fixed bottom-end stack and renders each record as a themed GhostToast, plus the themed GhostToast root with variant and tone hooks and enter-only motion. Provider, title, description, action, close, and useGhostToast are re-exported from @ghostvue/vue; all timers, queueing, announcements, and focus behavior stay on the headless parts.",
+  "description": "Themed toast stack: a themed GhostToastViewport that positions the portaled region as a fixed corner stack and renders each record as a themed GhostToast, plus the themed GhostToast root with variant and tone hooks and enter-only motion. Provider, title, description, action, close, and useGhostToast are re-exported from @ghostvue/vue; all timers, queueing, announcements, and focus behavior stay on the headless parts.",
   "summary": "Styled notifications that stack in the screen corner.",
+  "relations": {
+    "family": "toast",
+    "root": "GhostToastProvider",
+    "wraps": {
+      "name": "GhostToast",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "toast",
@@ -26,7 +34,7 @@
       "name": "tone",
       "type": "'neutral' | 'accent' | 'danger' | 'success' | 'warning'",
       "required": false,
-      "description": "Semantic color intent. When unset, type 'error' maps to danger and other records to neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone.",
+      "description": "Semantic color intent. When unset, the record's type picks it: success, warning, danger for 'error', otherwise neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone.",
       "deprecated": false
     }
   ],
@@ -35,6 +43,8 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": true,
+      "bindingType": "GhostToastSlotProps",
       "props": [
         {
           "name": "dismiss",
@@ -62,11 +72,11 @@
     "parts": [
       {
         "name": "viewport",
-        "description": "Fixed bottom-end stack with .ghost-toast-viewport; data-inline (portal false) keeps it in normal flow."
+        "description": "Fixed stack with .ghost-toast-viewport, bottom-end by default; data-inline (portal false) keeps it in normal flow."
       },
       {
         "name": "root",
-        "description": "Elevation-3 toast surface with .ghost-toast; plays the enter animation once on insert."
+        "description": "Elevation-3 toast surface with .ghost-toast; plays the enter animation once on insert and fades out when dismissed."
       },
       {
         "name": "title",
@@ -87,8 +97,16 @@
     ],
     "states": [
       {
+        "name": "state",
+        "description": "data-state='closed' fades the toast back toward its edge, or where a swipe released it."
+      },
+      {
         "name": "tone",
         "description": "data-tone='accent' | 'danger' tints the surface; solid fills it. data-tone='success' | 'warning' paints the status fg/bg pair; solid swaps it."
+      },
+      {
+        "name": "swiping",
+        "description": "data-swiping while swipeToDismiss is on and a finger or pen moves the toast. It follows by --ghost-toast-swipe-x and slides back after a cancel."
       },
       {
         "name": "variant",
@@ -101,8 +119,12 @@
         "description": "Enter animation duration. No animation under prefers-reduced-motion."
       },
       {
+        "name": "--ghost-motion-exit-duration",
+        "description": "Exit animation duration. No animation under prefers-reduced-motion."
+      },
+      {
         "name": "--ghost-motion-translate",
-        "description": "Enter animation travel distance."
+        "description": "Enter and exit animation travel distance."
       },
       {
         "name": "--ghost-elevation-3-bg",
@@ -118,7 +140,9 @@
   },
   "examples": [
     "toast/themed",
-    "toast/status-tones"
+    "toast/status-tones",
+    "toast/timed-action",
+    "toast/countdown"
   ],
   "spec": {
     "path": "docs/components/toast-spec.md",

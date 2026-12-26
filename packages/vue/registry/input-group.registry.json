@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "input-group",
+  "docs": {
+    "title": "GhostInputGroup",
+    "specStatus": "approved",
+    "link": "/components/input-group",
+    "specLink": "/specs/input-group",
+    "category": "forms",
+    "sidebarLabel": "Input group"
+  },
+  "vueBarrel": [
+    "export { default as GhostInputGroup } from './GhostInputGroup.vue'",
+    "export { default as GhostInputGroupText } from './GhostInputGroupText.vue'",
+    "export type {\n  GhostInputGroupControlProps,\n  GhostInputGroupExposed,\n  GhostInputGroupProps,\n  GhostInputGroupTextExposed,\n  GhostInputGroupTextProps,\n} from './ghost-input-group'"
+  ],
+  "themesBarrel": [
+    "export {\n  GhostInputGroup,\n  type GhostInputGroupControlProps,\n  type GhostInputGroupExposed,\n  type GhostInputGroupSize,\n} from './ghost-input-group'",
+    "export {\n  GhostInputGroupText,\n  type GhostInputGroupTextExposed,\n} from './ghost-input-group-text'"
+  ],
+  "examples": [
+    {
+      "id": "input-group/address",
+      "title": "Prefix and copy button",
+      "description": "A site address with a fixed https:// prefix and a button that copies the full address.",
+      "layer": "themed"
+    },
+    {
+      "id": "input-group/unit",
+      "title": "Unit after a value",
+      "description": "A webhook timeout whose unit is read with the value, before the hint and the error.",
+      "layer": "themed"
+    },
+    {
+      "id": "input-group/states",
+      "title": "Sizes and states",
+      "description": "Three sizes, and an invalid, a read-only and a disabled group.",
+      "layer": "themed"
+    },
+    {
+      "id": "input-group/headless",
+      "title": "Headless",
+      "description": "The unstyled parts around a native input, with styles the example owns.",
+      "layer": "headless"
+    }
+  ]
+}

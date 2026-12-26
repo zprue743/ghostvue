@@ -87,18 +87,28 @@ function dataState(options: {
  * hydrate-mismatch because `scrollHeight` is not available on the server.
  */
 export function useGhostTextarea(options: UseGhostTextareaOptions = {}): {
+  /** The current value. Set it to change the value. */
   value: WritableComputedRef<string>
+  /** Whether it is disabled. */
   isDisabled: ComputedRef<boolean>
+  /** Whether it is read-only. */
   isReadonly: ComputedRef<boolean>
+  /** Whether it is marked as invalid. */
   isInvalid: ComputedRef<boolean>
+  /** Whether a value is required. */
   isRequired: ComputedRef<boolean>
   autoResize: ComputedRef<boolean>
   rows: ComputedRef<number>
   maxRows: ComputedRef<number | undefined>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostTextareaRootProps>
+  /** Handles the `input` event: updates the value and the height. */
   onInput: (event: Event) => void
+  /** Submits the form on Enter when `submitOnEnter` is set. */
   onSubmitKeydown: (event: KeyboardEvent) => void
+  /** Fits the height to the content when `autoResize` is set. */
   resize: (element?: HTMLTextAreaElement | null) => void
+  /** Restores the default value, as a native form reset does. */
   applyFormReset: () => void
 } {
   const isDisabled = computed(() => Boolean(toValue(options.disabled)))

@@ -1,0 +1,383 @@
+import type { Locator, Page } from '@playwright/test'
+
+import type { GhostExampleId } from '../../examples/registry'
+import {
+  AxeBuilder,
+  expect,
+  playgroundTest as test,
+  waitForAnimationsToSettle,
+  waitForExamplePreview,
+} from '../support'
+
+/* Browser evidence for docs/components/prompt-composer-spec.md. */
+
+const TEXT = 'prompt-composer/text-only' satisfies GhostExampleId
+const FILES = 'prompt-composer/attachments' satisfies GhostExampleId
+const MODEL = 'prompt-composer/model-picker' satisfies GhostExampleId
+const FAILED = 'prompt-composer/failed-draft' satisfies GhostExampleId
+
+const input = (scope: Locator) =>
+  scope.getByRole('textbox', { name: 'Message' })
+const sendButton = (scope: Locator) =>
+  scope.getByRole('button', { name: 'Send', exact: true })
+const stopButton = (scope: Locator) =>
+  scope.getByRole('button', { name: 'Stop', exact: true })
+/** Messages of the person in the text-only example. */
+const asked = (scope: Locator) =>
+  scope.getByRole('listitem').filter({ hasText: /^You/ })
+
+async function boxOf(target: Locator) {
+  const box = await target.boundingBox()
+  if (!box) throw new Error('The element has no box')
+  return box
+}
+
+async function expectNoViolations(page: Page, label: string): Promise<void> {
+  await waitForAnimationsToSettle(page, '.ghost-prompt-composer')
+  const results = await new AxeBuilder({ page })
+    .include('[data-testid="ghost-example-preview"]')
+    .analyze()
+  expect(results.violations, label).toEqual([])
+}
+
+const textFile = (name: string) => ({
+  name,
+  mimeType: 'text/plain',
+  buffer: Buffer.from(name),
+})
+
+test.describe('GhostPromptComposer', () => {
+  test(
+    'sends once with a held Enter, keeps the next draft, and hands focus back from Stop',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+      const field = input(preview)
+      await expect(sendButton(preview)).toHaveAttribute('aria-disabled', 'true')
+      await field.focus()
+      await page.keyboard.press('Enter')
+      await expect(field).toHaveValue('')
+      await expect(asked(preview)).toHaveCount(1)
+
+      await page.keyboard.type('Any wind')
+      await page.keyboard.press('Shift+Enter')
+      await page.keyboard.type('today?')
+      await expect(field).toHaveValue('Any wind\ntoday?')
+      // The second and third `down` are repeats.
+      await page.keyboard.down('Enter')
+      await page.keyboard.down('Enter')
+      await page.keyboard.down('Enter')
+      await page.keyboard.up('Enter')
+      await expect(asked(preview)).toHaveCount(2)
+      await expect(asked(preview).last()).toContainText('Any wind today?')
+      await expect(field).toHaveValue('')
+      await expect(field).toBeFocused()
+
+      // The next question, while the reply runs. Enter neither sends nor breaks
+      // the line.
+      await expect(stopButton(preview)).toBeVisible()
+      await page.keyboard.type('And tomorrow?')
+      await page.keyboard.press('Enter')
+      await expect(field).toHaveValue('And tomorrow?')
+      await expect(asked(preview)).toHaveCount(2)
+
+      await page.keyboard.press('Tab')
+      await expect(stopButton(preview)).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(stopButton(preview)).toHaveCount(0)
+      await expect(field).toBeFocused()
+      await expect(field).toHaveValue('And tomorrow?')
+
+      // Send by key keeps focus on Send.
+      await page.keyboard.press('Tab')
+      await expect(sendButton(preview)).toBeFocused()
+      await page.keyboard.press('Space')
+      await expect(asked(preview)).toHaveCount(3)
+      await expect(sendButton(preview)).toBeFocused()
+      await expect(sendButton(preview)).toHaveAttribute('aria-disabled', 'true')
+    },
+  )
+
+  test(
+    'keeps presses on Send and Stop apart',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+      const field = input(preview)
+      const send = sendButton(preview)
+      const stop = stopButton(preview)
+
+      // A double click sends once and does not stop the reply.
+      await field.fill('First')
+      const idle = await boxOf(send)
+      await send.dblclick()
+      await expect(asked(preview)).toHaveCount(2)
+      await expect(stop).toBeVisible()
+      const busy = await boxOf(send)
+      expect(busy.x).toBeCloseTo(idle.x, 0)
+
+      // The reply ends between press and release: nothing is sent or lost.
+      await field.fill('Second')
+      const box = await boxOf(stop)
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await expect(stop).toHaveCount(0, { timeout: 10_000 })
+      await page.mouse.up()
+      await expect(field).toHaveValue('Second')
+      await expect(asked(preview)).toHaveCount(2)
+      const after = await boxOf(send)
+      expect(after.x).toBeCloseTo(idle.x, 0)
+
+      // Stopping with the pointer leaves the keyboard of a phone closed.
+      await send.click()
+      await stop.click()
+      await expect(stop).toHaveCount(0)
+      await expect(field).not.toBeFocused()
+
+      // A Space held on Stop while the reply ends does not type.
+      await field.fill('Third')
+      await field.press('Enter')
+      await field.fill('Fourth')
+      await field.press('Tab')
+      await expect(stop).toBeFocused()
+      await page.keyboard.down('Space')
+      await expect(stop).toHaveCount(0, { timeout: 10_000 })
+      await expect(field).toBeFocused()
+      await page.keyboard.down('Space')
+      await page.keyboard.up('Space')
+      await expect(field).toHaveValue('Fourth')
+    },
+  )
+
+  test(
+    'attaches files, waits for a retried upload, and sends one draft',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+      const field = input(preview)
+      const items = preview.getByRole('list', { name: 'Attachments' })
+      const chooser = page.waitForEvent('filechooser')
+      await preview.getByRole('button', { name: 'Attach' }).click()
+      await (
+        await chooser
+      ).setFiles([textFile('tides.txt'), textFile('ferry.txt')])
+      await expect(items.getByRole('listitem')).toHaveCount(2)
+      await field.fill('Compare these')
+      const send = sendButton(preview)
+      await expect(send).toHaveAccessibleDescription(
+        'Retry or remove the failed file.',
+      )
+      await field.press('Enter')
+      await expect(field).toHaveValue('Compare these')
+      const sent = preview.getByRole('list', { name: 'Sent' })
+      await expect(sent).toHaveCount(0)
+
+      await preview.getByRole('button', { name: 'Retry ferry.txt' }).click()
+      await expect(send).not.toHaveAttribute('aria-disabled', 'true')
+      await field.press('Enter')
+      // Reachable, but there is nothing left to send.
+      await send.click({ force: true })
+      await expect(sent.getByRole('listitem')).toHaveCount(1)
+      await expect(sent.getByRole('listitem')).toHaveText(
+        /Compare these\s*tides\.txt\s*ferry\.txt/,
+      )
+      await expect(items).toHaveCount(0)
+      await expect(field).toHaveValue('')
+    },
+  )
+
+  test(
+    'attaches pasted files, but leaves text and its picture to the browser',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+      const field = input(preview)
+      const items = preview
+        .getByRole('list', { name: 'Attachments' })
+        .getByRole('listitem')
+
+      /** Returns whether the composer took the paste. */
+      const paste = (names: string[], text: string) =>
+        field.evaluate(
+          (element, data) => {
+            const clipboardData = new DataTransfer()
+            if (data.text) clipboardData.setData('text/plain', data.text)
+            for (const name of data.names) {
+              clipboardData.items.add(
+                new File(['x'], name, { type: 'image/png' }),
+              )
+            }
+            const event = new ClipboardEvent('paste', {
+              bubbles: true,
+              cancelable: true,
+            })
+            // Firefox does not take the data from the constructor.
+            Object.defineProperty(event, 'clipboardData', {
+              value: clipboardData,
+            })
+            return !element.dispatchEvent(event)
+          },
+          { names, text },
+        )
+
+      expect(await paste(['table.png'], 'Time\tHeight')).toBe(false)
+      expect(await paste([], 'hello')).toBe(false)
+      await expect(items).toHaveCount(0)
+      expect(await paste(['image.png'], '')).toBe(true)
+      await expect(items).toHaveCount(1)
+      expect(await paste(['harbor.png'], 'harbor.png')).toBe(true)
+      await expect(items).toHaveCount(2)
+      await expect(field).toHaveValue('')
+      await expect(preview.getByText('1 file added.')).toBeAttached()
+
+      // Removing moves on to the next file, then to Attach.
+      await preview.getByRole('button', { name: 'Remove image.png' }).focus()
+      await page.keyboard.press('Enter')
+      await expect(
+        preview.getByRole('button', { name: 'Remove harbor.png' }),
+      ).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(
+        preview.getByRole('button', { name: 'Attach' }),
+      ).toBeFocused()
+    },
+  )
+
+  test(
+    'validates the other controls only for a draft that can be sent',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, MODEL)
+      const field = input(preview)
+      const model = preview.getByRole('combobox', { name: 'Model' })
+      const status = preview.locator('p[role="status"]')
+
+      // Nothing to send: the missing model is not reported.
+      await field.focus()
+      await page.keyboard.press('Enter')
+      await sendButton(preview).click({ force: true })
+      await expect(model).not.toHaveAttribute('aria-invalid', 'true')
+
+      await field.fill('Plan a walk')
+      await field.press('Enter')
+      await expect(model).toHaveAttribute('aria-invalid', 'true')
+      await expect(field).toHaveValue('Plan a walk')
+      await expect(status).toHaveText('')
+
+      await model.click()
+      await page.getByRole('option', { name: 'Careful' }).click()
+      await field.press('Enter')
+      await expect(status).toHaveText('Sent to careful: Plan a walk')
+
+      // Busy, then too long.
+      await expect(stopButton(preview)).toBeVisible()
+      await field.fill('Plan a trip. '.repeat(16))
+      await stopButton(preview).click()
+      await expect(sendButton(preview)).toHaveAccessibleDescription(
+        /Shorten the prompt/,
+      )
+      await field.press('Enter')
+      await expect(status).toHaveText('Sent to careful: Plan a walk')
+    },
+  )
+
+  test('restores a failed draft, or offers Retry next to a newer one', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, FAILED)
+    const field = input(preview)
+    const log = preview.getByRole('listitem')
+    await field.press('Enter')
+    await expect(field).toHaveValue('')
+    await expect(preview.getByRole('alert')).toContainText('back in the field')
+    await expect(field).toHaveValue('Is the harbor open on Sunday?')
+    await expect(field).toBeFocused()
+    await expect(log).toHaveCount(0)
+
+    await field.press('Enter')
+    await field.pressSequentially('Never mind')
+    const retry = preview.getByRole('button', { name: /^Retry: Is the harbor/ })
+    await retry.click()
+    await expect(log).toHaveText(/Is the harbor open on Sunday\?\s*Sent$/)
+    await expect(field).toHaveValue('Never mind')
+  })
+
+  test('leaves Enter to an input method', async ({ page, playgroundUrl }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+    const field = input(preview)
+    await field.focus()
+    const client = await page.context().newCDPSession(page)
+    // How the browser reports an Enter that the input method takes. After
+    // `compositionend` that is WebKit's order: 229 without `isComposing`.
+    const confirm = () =>
+      client.send('Input.dispatchKeyEvent', {
+        type: 'rawKeyDown',
+        key: 'Enter',
+        code: 'Enter',
+        windowsVirtualKeyCode: 229,
+      })
+    await client.send('Input.imeSetComposition', {
+      text: 'ni',
+      selectionStart: 2,
+      selectionEnd: 2,
+    })
+    await confirm()
+    await expect(field).toHaveValue('ni')
+    await client.send('Input.insertText', { text: 'nine' })
+    await confirm()
+    await expect(field).toHaveValue('nine')
+    await expect(asked(preview)).toHaveCount(1)
+    await page.keyboard.press('Enter')
+    await expect(asked(preview).last()).toContainText('nine')
+  })
+
+  test('has no accessibility violations in any state', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    let preview = await waitForExamplePreview(page, playgroundUrl, TEXT)
+    await expectNoViolations(page, 'empty')
+    await input(preview).fill('Hello')
+    await input(preview).press('Enter')
+    await expect(stopButton(preview)).toBeVisible()
+    await input(preview).fill('Next')
+    await expectNoViolations(page, 'busy')
+
+    preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+    await preview
+      .locator('input[type="file"]')
+      .setInputFiles([textFile('a.txt'), textFile('b.txt')])
+    await expect(preview.getByText('Upload failed')).toBeVisible()
+    await expectNoViolations(page, 'files')
+    await preview
+      .locator('input[type="file"]')
+      .setInputFiles([{ ...textFile('song.mp3'), mimeType: 'audio/mpeg' }])
+    await expect(preview.getByText(/^song\.mp3 was not added/)).not.toHaveCount(
+      0,
+    )
+    await expectNoViolations(page, 'rejected')
+  })
+
+  test('shows one focus ring and mirrors in right-to-left text', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const preview = await waitForExamplePreview(page, playgroundUrl, FILES)
+    const field = input(preview)
+    await field.focus()
+    const outline = (target: Locator) =>
+      target.evaluate((element) => getComputedStyle(element).outlineStyle)
+    expect(await outline(preview.locator('form'))).toBe('solid')
+    expect(await outline(field)).toBe('none')
+    await sendButton(preview).focus()
+    expect(await outline(preview.locator('form'))).toBe('none')
+
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl'
+    })
+    const send = await boxOf(sendButton(preview))
+    const attach = await boxOf(preview.getByRole('button', { name: 'Attach' }))
+    expect(send.x).toBeLessThan(attach.x)
+  })
+})

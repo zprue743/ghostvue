@@ -43,7 +43,9 @@ export interface GhostVisuallyHiddenRootProps {
 export function useGhostVisuallyHidden(
   options: UseGhostVisuallyHiddenOptions = {},
 ): {
+  /** Whether focus makes the content visible. */
   isRevealed: ComputedRef<boolean>
+  /** Attributes and listeners for the root element. */
   rootProps: ComputedRef<GhostVisuallyHiddenRootProps>
 } {
   // Bubbling stand-in for `:focus-within`. Always track so toggling `focusable`

@@ -1,11 +1,19 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "handwritten",
   "name": "GhostInput",
   "package": "@ghostvue/themes",
   "status": "experimental",
   "description": "Themed wrapper around headless GhostInput. Same behavioral props plus size and block. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written until GHO-13 generates manifests.",
   "summary": "Styled text field with sizes and full-width option.",
+  "relations": {
+    "family": "input",
+    "root": "GhostInput",
+    "wraps": {
+      "name": "GhostInput",
+      "package": "@ghostvue/vue"
+    }
+  },
   "props": [
     {
       "name": "modelValue",
@@ -237,7 +245,9 @@
     "input/search",
     "input/unit-suffix",
     "input/clearable-search",
-    "input/duration"
+    "input/duration",
+    "input/character-count",
+    "input/format-on-change"
   ],
   "spec": {
     "path": "docs/components/input-spec.md",

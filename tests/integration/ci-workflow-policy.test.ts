@@ -417,21 +417,27 @@ describe('CI workflow', () => {
     expect(browser).toContain('needs.build-browser-hosts.result')
   })
 
-  it('runs Chromium shards and consolidated Firefox/WebKit checks behind the browser check', () => {
+  it('runs Chromium shards and one job each for Firefox and WebKit behind the browser check', () => {
     const shard = jobBlock(workflow, 'browser-shard')
     expect(shard).toMatch(
       /run: pnpm test:e2e:prebuilt --project=chromium --project=chromium-e2e /,
     )
 
     const cross = jobBlock(workflow, 'browser-cross')
-    expect(cross).not.toMatch(/\bmatrix:/)
-    expect(cross).toContain(
-      'run: pnpm test:e2e:prebuilt --project=firefox-e2e --project=webkit-e2e',
+    // A dropped engine would leave the job green with half the coverage.
+    expect(cross).toMatch(/^ {8}browser: \[firefox, webkit\]$/m)
+    expect(cross).not.toMatch(/^\s+(?:include|exclude):/m)
+    expect(cross).toMatch(
+      /run: pnpm test:e2e:prebuilt --project=\$\{\{ matrix\.browser \}\}-e2e$/m,
     )
-    // Blob name must not collide with the Chromium shard reports when the
-    // `browser` job merges every `playwright-blob-*` artifact.
-    expect(cross).toContain('PLAYWRIGHT_BLOB_OUTPUT_NAME: report-cross.zip')
-    expect(cross).toContain('name: playwright-blob-cross')
+    // One engine's failure must not cancel the other engine's report.
+    expect(cross).toContain('fail-fast: false')
+    // Blob names must not collide with each other or with the Chromium shard
+    // reports when the `browser` job merges every `playwright-blob-*` artifact.
+    expect(cross).toContain(
+      'PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.browser }}.zip',
+    )
+    expect(cross).toContain('name: playwright-blob-${{ matrix.browser }}')
 
     const aggregate = jobBlock(workflow, 'browser')
     expect(aggregate).toContain('needs.browser-cross.result')

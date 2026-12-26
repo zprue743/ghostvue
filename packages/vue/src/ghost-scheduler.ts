@@ -153,7 +153,9 @@ export interface SchedulerFormat {
 export interface SchedulerEventSlotProps<
   TEvent extends SchedulerEvent = SchedulerEvent,
 > {
+  /** The app's event record, unchanged. */
   readonly event: TEvent
+  /** The view that renders the event. */
   readonly view: SchedulerView
   /** Proposed times while this event is being dragged. */
   readonly preview: SchedulerInterval | undefined
@@ -162,6 +164,7 @@ export interface SchedulerEventSlotProps<
    * `countsAsOverlap` decides.
    */
   readonly overlaps: readonly string[]
+  /** Whether the event is selected; `undefined` when events cannot be selected. */
   readonly selected: boolean | undefined
   /** `true` while a request for this event is outstanding. */
   readonly pending: boolean

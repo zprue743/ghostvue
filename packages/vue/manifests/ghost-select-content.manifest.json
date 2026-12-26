@@ -1,11 +1,15 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "source": "generated",
   "name": "GhostSelectContent",
   "package": "@ghostvue/vue",
   "status": "experimental",
   "description": "Floating listbox surface. Focus moves onto its options while it is open; the trigger names it.",
   "summary": "Popup list of options for the select.",
+  "relations": {
+    "family": "select",
+    "root": "GhostSelect"
+  },
   "props": [
     {
       "name": "as",
@@ -75,6 +79,7 @@
   "slots": [
     {
       "name": "default",
+      "receivesBindings": false,
       "props": [],
       "description": "Options, groups, and labels."
     }
@@ -99,11 +104,33 @@
       "description": "Focuses the rendered element."
     }
   ],
+  "host": {
+    "kind": "polymorphic",
+    "element": "div"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostSelect"
+        ],
+        "required": true,
+        "description": "Options, selection and open state."
+      }
+    ],
+    "portal": "default"
+  },
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {
         "name": "content",
-        "description": "Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed."
+        "description": "Floating positioning wrapper (role=presentation). It stays mounted and is hidden while closed, once its exit motion has ended."
       },
       {
         "name": "listbox",
@@ -117,7 +144,7 @@
       },
       {
         "name": "closed",
-        "description": "The listbox is closed; the content is hidden."
+        "description": "The listbox is closed. The content is hidden, or inert while it plays its own CSS exit motion."
       }
     ],
     "cssProperties": [
