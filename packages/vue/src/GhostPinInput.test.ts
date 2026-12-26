@@ -201,6 +201,33 @@ describe('GhostPinInput', () => {
     expect(wrapper.emitted()).not.toHaveProperty('update:modelValue')
   })
 
+  it('drops the selection that Safari makes after the focus event', async () => {
+    vi.useFakeTimers()
+    try {
+      const { input } = mountPin({ defaultValue: '12' })
+      const selection = () => [input.selectionStart, input.selectionEnd]
+      input.focus()
+      input.setSelectionRange(0, 2)
+      vi.runAllTimers()
+      expect(selection()).toEqual([2, 2])
+
+      // The next key can come first.
+      input.blur()
+      input.focus()
+      input.setSelectionRange(0, 2)
+      await type(input, '3')
+      expect(input.value).toBe('123')
+
+      // A selection that the person makes later stays.
+      vi.runAllTimers()
+      input.setSelectionRange(0, 3)
+      vi.runAllTimers()
+      expect(selection()).toEqual([0, 3])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('moves the active cell with the keyboard and stops at the first empty one', async () => {
     const { input, active } = mountPin({ defaultValue: '123' })
     expect(active()).toBe(-1)

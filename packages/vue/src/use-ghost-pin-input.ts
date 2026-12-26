@@ -148,6 +148,7 @@ export function useGhostPinInput(
   const composing = shallowRef<string | null>(null)
   let snapshot: PinInputSnapshot | undefined
   let selectionTarget: Node | undefined
+  let focusTimer: ReturnType<typeof setTimeout> | undefined
 
   if (process.env.NODE_ENV !== 'production') {
     watch(
@@ -201,9 +202,24 @@ export function useGhostPinInput(
     }
   }
 
+  function cancelFocusTimer(): void {
+    clearTimeout(focusTimer)
+    focusTimer = undefined
+  }
+
+  /**
+   * Safari selects the whole text after the focus event, and sends no event for
+   * it. The next key would replace the code. Runs once the browser is done, or
+   * before the first edit if that comes sooner.
+   */
+  function settleFocus(): void {
+    if (focusTimer !== undefined) moveTo(rule.value.length)
+  }
+
   /** Makes the cell at `index` active, or the first empty one before it. */
   function moveTo(index: number): void {
     const element = getElement()
+    cancelFocusTimer()
     // Selecting text in Safari focuses the input.
     if (!element || !selection.value) return
     const start = Math.min(index, element.value.length)
@@ -271,6 +287,7 @@ export function useGhostPinInput(
   }
 
   function handleBeforeInput(event: InputEvent): void {
+    settleFocus()
     if (composing.value === null) takeSnapshot(event.inputType)
   }
 
@@ -285,6 +302,7 @@ export function useGhostPinInput(
   }
 
   function handleCompositionStart(): void {
+    settleFocus()
     takeSnapshot('insertCompositionText')
     composing.value = getElement()?.value ?? ''
   }
@@ -297,6 +315,7 @@ export function useGhostPinInput(
 
   function handleKeydown(event: KeyboardEvent): void {
     const element = getElement()
+    settleFocus()
     // The event for a selection the browser just changed can still be queued.
     syncSelection()
     const current = selection.value
@@ -408,12 +427,14 @@ export function useGhostPinInput(
     if (!element) return
     selection.value = { start: element.value.length, end: element.value.length }
     moveTo(element.value.length)
+    focusTimer = setTimeout(settleFocus)
     // Shadow roots get the event from the input, and it does not leave them.
     selectionTarget = element.getRootNode()
     selectionTarget.addEventListener('selectionchange', syncSelection)
   }
 
   function handleBlur(): void {
+    cancelFocusTimer()
     selection.value = null
     selectionTarget?.removeEventListener('selectionchange', syncSelection)
     selectionTarget = undefined
