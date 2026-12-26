@@ -1,4 +1,8 @@
-import { patternTile, roundSum, seriesPattern } from './bar-chart-model'
+import {
+  patternTile,
+  roundSum,
+  seriesPattern,
+} from '@ghostvue/core/chart-parts'
 import type { BarChartPattern } from './ghost-bar-chart'
 
 /*

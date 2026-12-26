@@ -16,6 +16,14 @@
       "types": "./dist/board.d.ts",
       "import": "./dist/board.js"
     },
+    "./chart": {
+      "types": "./dist/chart.d.ts",
+      "import": "./dist/chart.js"
+    },
+    "./chart-parts": {
+      "types": "./dist/chart-parts.d.ts",
+      "import": "./dist/chart-parts.js"
+    },
     "./diff": {
       "types": "./dist/diff.d.ts",
       "import": "./dist/diff.js"
@@ -60,6 +68,12 @@
     "*": {
       "board": [
         "./dist/board.d.ts"
+      ],
+      "chart": [
+        "./dist/chart.d.ts"
+      ],
+      "chart-parts": [
+        "./dist/chart-parts.d.ts"
       ],
       "diff": [
         "./dist/diff.d.ts"
