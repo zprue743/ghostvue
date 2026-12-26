@@ -78,9 +78,10 @@ const chicago = (local: string) =>
 /** Selects rows 1 to 3 as a range, from any selection. */
 async function selectRowRange(): Promise<void> {
   const click = async (index: number, shiftKey = false) => {
-    document
-      .querySelectorAll('tbody input[type="checkbox"]')
-      [index]?.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }))
+    const boxes = document.querySelectorAll('tbody input')
+    boxes[index]?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey }),
+    )
     await nextTick()
     await nextTick()
   }
