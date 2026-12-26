@@ -50,6 +50,9 @@ unresolvedQuestions: []
 > contract the build implements. The build's manifests are listed in the
 > frontmatter, and the [usage page](./stepper.md) documents the shipped API.
 
+> **Amendment (proposed 2026-12-26, not approved):** two wizard recipes, with no change to the component,
+> are proposed in the [Wizard recipes amendment](#wizard-recipes-amendment).
+
 ## Purpose and user problems
 
 `GhostStepper` is a step indicator for multi-step tasks such as a booking
@@ -918,3 +921,63 @@ None blocking. Decisions taken in review:
   async schema can wait for the newer pass instead of refusing the move. Until
   then the recipe decides from committed form state and refuses the move while
   the form is pending.
+
+## Wizard recipes amendment (proposed) {#wizard-recipes-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Documents only. `GhostStepper` does
+> not change.
+
+### Checking a step is already covered {#stepper-validation-covered}
+
+A step that waits for an asynchronous check needs no guard in the stepper. The parent decides
+whether to apply `update:modelValue`, and
+[`validateFields`](/specs/form#form-validate-fields) checks a step's fields in one pass, can
+focus the first error, and says when another check took over. The
+[usage page](./stepper.md#themed-use) and the booking example use it.
+
+This specification still describes the older recipe. On approval:
+
+- Points 3 to 5 of [Optional link to `GhostForm`](#optional-link-to-ghostform) and the limitation
+  below them become: call `validateFields(step.fields)`, move only for `valid`, and keep the
+  request counter so that a later move back wins over a slow check.
+- `goTo` in the [walkthrough](#booking-wizard-walkthrough) becomes the one on the usage page.
+- The follow-up in [Open architectural questions](#open-architectural-questions) is closed.
+
+### Next and Previous past disabled steps {#stepper-neighbour}
+
+The guide gets this helper beside the [Next and Back example](./stepper.md#controlled):
+
+```ts
+/** The nearest step in a direction that is not disabled, or `undefined`. */
+function neighbour(direction: 1 | -1): StepValue | undefined {
+  const list = steps.value
+  let index = list.findIndex((step) => step.value === current.value)
+  if (index < 0) return undefined
+  do index += direction
+  while (list[index]?.disabled)
+  return list[index]?.value
+}
+```
+
+The example's steps are declared `as const`, so its `steps` computed gives every step an explicit
+`disabled` before this compiles, for example `{ disabled: false, ...step }`.
+
+The app hides or labels its buttons from the result, for example "Finish" where there is no
+next step. Pressing Next still goes through the app's `goTo`, so a step that fails its check
+is not left.
+
+### Not now {#stepper-not-now}
+
+| Request                              | Why not, and what to use                                                                                                                                                                            |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Panel parts                          | The [design decision](#design-decision) left them out because apps swap a route, a form section or nothing at all. `v-if` on the current value does it, and the app moves focus to the new heading. |
+| `next()` and `previous()` as API     | They would have to know about the check, the pending state and what comes after the last step. The helper above is ten lines, and the app owns the rest.                                            |
+| An asynchronous `beforeChange` guard | The parent already refuses a move by not applying it, and can wait as long as it needs.                                                                                                             |
+
+### Tests {#wizard-recipes-tests}
+
+| Must hold                                         | Broken if                                                  | Evidence                                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| The helper skips disabled steps and stops at ends | Next lands on a disabled step, or throws on the last one   | Browser test of the guide example with disabled first, middle and last steps |
+| A failed check stays and a valid one moves once   | A double press moves two steps, or an invalid step is left | Existing booking example tests, unchanged                                    |

@@ -59,6 +59,9 @@ unresolvedQuestions:
 > [Content variant amendment](#content-variant-amendment). The maintainer
 > @zprue743 approved it in PR review on 2026-12-03.
 
+> **Amendment (proposed 2026-12-26, not approved):** focus that survives closing and an opt-in `lazy`
+> prop are proposed in the [Panel content and focus amendment](#panel-content-amendment).
+
 ## Purpose and user problems
 
 `GhostCollapsible` is an accessible **disclosure** primitive: a trigger control
@@ -401,3 +404,78 @@ Additive. The default stays `framed`, so existing panels render as before. A
 `variant` attribute passed to the themed panel today falls through to the DOM
 and has no effect; after the change it is a typed prop. Minor Changeset for
 `@ghostvue/themes`.
+
+## Panel content and focus amendment (proposed) {#panel-content-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One fix and one opt-in prop, both
+> on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part. Nothing
+> here is built.
+
+### Fix: closing keeps focus {#collapsible-close-focus}
+
+A "Show less" button inside the panel is a common way to close it. Today the panel is hidden
+with the focus still in it, and the browser drops the focus to the page. A keyboard user
+starts again from the top. This was reproduced in Chromium, Firefox and WebKit with the slot
+`toggle` and the shipped parts.
+
+- When the panel closes while focus is inside it, focus moves to the trigger of the same
+  collapsible, in the update that closes it. A themed panel does not wait for its closing
+  transition.
+- It does not matter who closed the panel: the slot `toggle`, a controlled `open`, or an
+  accordion that opened another item.
+- The browser may scroll the trigger into view. After a long panel that is what the user
+  needs.
+- Focus that is anywhere else is never moved. An app that focuses something itself after the
+  update keeps its choice.
+- If there is no trigger, or it is disabled, nothing changes.
+- **Two approved parts are built on this panel.** `GhostReasoning` still never closes over focus
+  by itself, and `GhostToolCall` never moves focus for a new state. When the app closes one of
+  them from code while focus is in its content, focus now moves to its button instead of being
+  lost. On approval, ["the component never moves focus"](/specs/reasoning#focus-behavior) and
+  [T8, "nothing else moves focus"](/specs/tool-call#focus-behavior) get this exception.
+- Where focus is counts from before the update, so a panel whose content is under `v-if` and
+  disappears with the close is covered too.
+- A focused element in a portal, such as a menu opened from the panel, is not inside the
+  panel and is left alone.
+
+### `lazy` {#collapsible-lazy}
+
+| Part                      | Prop   | Type      | Default | Contract                                                                            |
+| ------------------------- | ------ | --------- | ------- | ----------------------------------------------------------------------------------- |
+| `GhostCollapsibleContent` | `lazy` | `boolean` | `false` | Creates the panel's slot content when the panel is first opened, and then keeps it. |
+
+The rules are those of [`lazy` on `GhostTabsContent`](/specs/tabs#tabs-lazy): the panel
+element, its `id` and its relationships are always rendered, content is created once and in
+the update that opens the panel, and the server renders it only for a panel that starts open.
+The opening transition runs with the content already in place.
+
+Use it for long lists of rows with heavy details. Leave it off for text that search engines
+should read, such as an FAQ, because closed content is then missing from the server's HTML.
+To destroy content on close, put `v-if="open"` on it with the root's slot prop. A themed
+panel then empties at the start of its closing transition.
+
+### Not now {#collapsible-not-now}
+
+| Request                       | Why not, and what to use                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| A prop that unmounts on close | `v-if` on the content does it with the slot prop that exists.                                       |
+| Loading and error states      | Fetching belongs to the app. It can start on `update:open` and show its own state inside the panel. |
+
+### Tests {#panel-content-tests}
+
+| Must hold                                                                     | Broken if                                                                          | Evidence                                                                                                            |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Closing from inside moves focus to the trigger                                | `document.activeElement` is `body` after "Show less"                               | Browser test in all three engines: themed and headless, motion on and off, controlled and not, content under `v-if` |
+| Focus elsewhere stays                                                         | An app's own focus call, or a field outside, loses focus                           | Vue test: focus outside, focus moved after `nextTick`, disabled trigger, no trigger                                 |
+| Lazy content is created on first open and kept                                | It mounts early, twice, or loses typed text                                        | Vue test that counts mounts                                                                                         |
+| `aria-controls` always names an element                                       | The closed lazy panel is missing                                                   | Vue test and axe                                                                                                    |
+| Server and client agree                                                       | Hydration mismatch for an open or a closed lazy panel                              | SSR test                                                                                                            |
+| `GhostReasoning` and `GhostToolCall` move focus only when the app closes them | Finishing an answer or a new tool state moves focus, or closing from code loses it | Existing tests, unchanged, and one new case for each                                                                |
+
+### Compatibility and size {#panel-content-compatibility}
+
+A patch Changeset for the fix and a minor one for `lazy`, on `@ghostvue/vue` and
+`@ghostvue/themes`. The fix changes focus only where it was lost before. Estimate: about
+80 B gzip for the fix and 50 B for `lazy`, in `GhostCollapsibleContent` and the parts built
+on it.

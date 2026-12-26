@@ -58,6 +58,10 @@ unresolvedQuestions: []
 
 **Status:** Approved and implemented (`GhostBreadcrumb` on `feat/gho-99-breadcrumb`, GHO-99).
 
+> **Amendment (proposed 2026-12-26, not approved):** links through the application's router and a recipe for
+> long trails are proposed in the
+> [Router links and long trails amendment](#long-trails-amendment).
+
 ## Purpose and user problems
 
 `GhostBreadcrumb` exposes a composable navigation trail that helps people
@@ -252,3 +256,99 @@ Changeset: minor.
 ## Open architectural questions
 
 None; styling hooks follow existing `data-part` conventions (GHO-38).
+
+## Router links and long trails amendment (proposed) {#long-trails-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One small addition, one fix and one guide
+> recipe. Nothing here is built.
+
+### Router links {#breadcrumb-router-links}
+
+An app can set `resolveLink` on a [config provider](/specs/config-provider#links) so that
+every `GhostLink` uses its router. A breadcrumb link in the same app still reloads the page
+unless each one gets `:as="RouterLink"`.
+
+`GhostBreadcrumbLink` uses the resolver under the
+[rules of `GhostLink`](/specs/link#provider-link-resolver) that apply to it: `as` is not set,
+`href` is a non-empty string, there is no `download`, and `target` is unset or `_self`. What
+the resolver returns is merged in the same way. `as="a"` keeps one link native. The default of
+`as` changes from `'a'` to unset, which renders the same anchor when there is no resolver.
+Links inside `GhostBreadcrumbEllipsis` are the same part and behave the same. A returned
+`target="_blank"` gets a safe `rel` but no new-tab hint; use `GhostLink` through `as` for that.
+
+- **An ancestor is never the current page.** Vue Router marks a link as current when the path
+  matches, whatever the query, so `/reports` would be marked on `/reports?id=q3`. A resolved
+  breadcrumb link clears `aria-current`, unless the app set it on the link.
+- **Following a link closes the ellipsis list.** Today the page reload hides that nothing
+  closes it. A plain click that follows a link in the list closes the list, and the usual
+  focus return applies. A modified click that opens a new tab leaves it open.
+
+### Fix: a consumer class {#breadcrumb-consumer-class}
+
+A `class` on `GhostBreadcrumbItem` replaces the part's own class, so the item loses its theme
+styles. On `GhostBreadcrumbLink` the opposite happens: the consumer's class is dropped. Both
+parts merge the two, as every other part does. The recipe below depends on it.
+
+### Trails that adapt to their space {#breadcrumb-responsive}
+
+The guide gets an example that shows the whole trail where it fits and the ellipsis where it
+does not. It needs no measuring: the middle items and the ellipsis item are both rendered, and
+a container query shows one of them.
+
+```css
+.trail {
+  container-type: inline-size;
+}
+@container (width > 30rem) {
+  .trail .collapsed {
+    display: none;
+  }
+}
+@container (width <= 30rem) {
+  .trail .middle {
+    display: none;
+  }
+}
+```
+
+- `display: none` removes an item from the accessibility tree and the tab order as well, so
+  each ancestor is offered once at any width.
+- The current page is a separate item that no rule hides.
+- The right layout is in the server's HTML, with no jump after loading.
+- The width is the app's choice for its own trail. A trail with names from users also limits a link
+  with `max-inline-size`, `overflow: hidden`, `white-space: nowrap` and
+  `text-overflow: ellipsis`.
+- If the space grows while the list of hidden pages is open, the list stays until it is
+  closed, and focus then falls to the page. That takes a resize with the list open, so the
+  example does not add code for it.
+- A size container does not take its width from its content. In a flex header the trail needs
+  `flex: 1`, or it has no width.
+
+Tried in Chromium, Firefox and WebKit with the shipped parts.
+
+### Not now {#breadcrumb-not-now}
+
+| Request                            | Why not, and what to use                                                                                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An `items` prop                    | [Non-goals](#non-goals) already leaves it out. A `v-for` is as short and keeps each link typed by its router.                                                 |
+| Overflow measured by the component | It needs an observer, runs only in the browser, so a server-rendered trail jumps, and can move an item that has focus. The container query has none of these. |
+
+### Tests {#long-trails-tests}
+
+| Must hold                                     | Broken if                                                                 | Evidence                                                                 |
+| --------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| A resolver applies to plain breadcrumb links  | The page reloads although `GhostLink` beside it does not                  | Vue tests shared with `GhostLink`: each condition, merge order, `as="a"` |
+| Without a resolver nothing changes            | Any difference in the HTML other than a merged class, or in `to` checking | Existing tests and strict-template rows, unchanged                       |
+| Each ancestor is reachable once at any width  | A page is in the trail and in the list, or in neither                     | Browser test of the example at two widths: roles, tab order, axe         |
+| The current page is always visible and marked | It is collapsed or loses `aria-current`                                   | The same test                                                            |
+| No ancestor is marked as the current page     | A router link marks `/reports` on `/reports?id=q3`                        | Vue test with Vue Router through `resolveLink`                           |
+| Following a link in the list closes it        | The list stays open over the next page                                    | Browser test with a router; a modified click leaves it open              |
+| A consumer class is merged on every part      | The item loses its layout, or the link drops the class                    | Vue test over all parts, both packages                                   |
+
+### Compatibility and size {#long-trails-compatibility}
+
+A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. The config provider is new in
+`0.9.0`, so no published app has a resolver whose breadcrumbs would change, if both ship
+together. Estimate: 200 B gzip for `GhostBreadcrumbLink` and the ellipsis, shared with pagination and
+`GhostLink` in an app that uses them.

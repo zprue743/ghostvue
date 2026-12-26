@@ -54,6 +54,10 @@ other streaming views: the `stickToBottom` prop, the `stuck` model, and the
 pieces that compose with it, and the end-to-end streaming chat trace, are in the
 [GhostChatMessage specification](/specs/chat-message).
 
+> **Amendment (proposed 2026-12-26, not approved):** a recipe for loading older messages, with no
+> change to the component, is proposed in the
+> [Loading older messages amendment](#prepend-amendment).
+
 ## Purpose and user problems
 
 `GhostScrollArea` is a constrained overflow container with predictable layout
@@ -652,3 +656,64 @@ None blocking.
 - **GHO-38 styling hooks.** Uses existing `data-part` / `data-*` attributes
   only.
 - **Custom scrollbars.** Out of scope; native-first per issue.
+
+## Loading older messages amendment (proposed) {#prepend-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One guide recipe. `GhostScrollArea`
+> does not change.
+
+### Keep the reader's place {#scroll-area-prepend}
+
+A chat loads older messages above the ones on screen. The reader should keep looking at the
+same line. [Non-goals](#non-goals) leaves this to the browser's scroll anchoring. A check in the
+pinned browsers shows where that is not enough:
+
+| Ten messages added above, 390 pixels | Chromium | Firefox | WebKit |
+| ------------------------------------ | -------- | ------- | ------ |
+| Reader in the middle of the list     | stays    | stays   | jumps  |
+| Reader at the very top               | jumps    | jumps   | jumps  |
+| With the recipe, both places         | stays    | stays   | stays  |
+
+The top is where a reader is when older messages load. The guide gets this function, used
+around the change to the list:
+
+```ts
+async function keepPlace(
+  scroller: HTMLElement,
+  anchor: HTMLElement,
+  change: () => void,
+): Promise<void> {
+  const before = anchor.getBoundingClientRect().top
+  change()
+  await nextTick()
+  const moved = anchor.getBoundingClientRect().top - before
+  scroller.scrollTo({ top: scroller.scrollTop + moved, behavior: 'instant' })
+}
+```
+
+- `anchor` is the first message in view. It must be the same element after the change, so
+  messages are keyed by id.
+- The scroller has `overflow-anchor: none`, so the browser does not correct a second time.
+- The jump is `instant`, also where the app's styles ask for smooth scrolling.
+- It is measured after the data has arrived, not before the request, because the reader may
+  have moved on.
+- `stickToBottom` can stay on. It follows only a reader who is at the end.
+- Focus stays where it was. The button that loads more stays in place above the messages, and
+  a polite status says how many were added.
+- Images without a known height still move the text when they load. Give them a size.
+
+### Not now {#scroll-area-not-now}
+
+| Request                           | Why not, and what to use                                                                                                                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A prop or method for this         | The component does not know which child is a message or when the list changes. The function is seven lines.                                                                                                                      |
+| Drawing only the messages in view | A chat needs measured heights, following and find in page together. It waits for the shared code of the approved [long list contract](../plans/shared-row-virtualization.md#shared-contract). Until then, load history in pages. |
+
+### Tests {#prepend-tests}
+
+| Must hold                                  | Broken if                                                    | Evidence                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| The message in view stays within one pixel | It moves by the height of what was added                     | Browser test of the example in all three engines, from the top and the middle, twice in a row |
+| Following the end still works              | A new message does not scroll, or older ones pull to the end | The same example with `stickToBottom`                                                         |
+| Focus and the reading position do not jump | Focus is lost when older messages arrive                     | The same test, by keyboard                                                                    |
