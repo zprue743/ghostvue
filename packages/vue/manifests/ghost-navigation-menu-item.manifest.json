@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "generated",
+  "name": "GhostNavigationMenuItem",
+  "package": "@ghostvue/vue",
+  "status": "experimental",
+  "description": "Item of GhostNavigationMenu. With a trigger it needs a unique value.",
+  "summary": "A link, or a trigger with its panel, in the menu.",
+  "relations": {
+    "family": "navigation-menu",
+    "root": "GhostNavigationMenu"
+  },
+  "props": [
+    {
+      "name": "value",
+      "type": "string",
+      "required": false,
+      "description": "Identifies the item in `v-model`. Required when the item has a trigger, and\nunique in the menu.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": false,
+      "props": [],
+      "description": "A link, or a GhostNavigationMenuTrigger followed by its GhostNavigationMenuContent."
+    }
+  ],
+  "exposed": [
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "The element after mount; null before mount, and for a closed panel."
+    }
+  ],
+  "host": {
+    "kind": "native",
+    "element": "li"
+  },
+  "form": {
+    "control": "none"
+  },
+  "setup": {
+    "providers": [
+      {
+        "names": [
+          "GhostNavigationMenu"
+        ],
+        "required": true,
+        "description": "The open item and the orientation."
+      }
+    ],
+    "portal": "never"
+  },
+  "warnings": [
+    "GHOST223"
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "item",
+        "description": "The li element, with class ghost-navigation-menu-item."
+      }
+    ],
+    "states": [
+      {
+        "name": "open",
+        "description": "Applied on data-state while its panel is open."
+      },
+      {
+        "name": "closed",
+        "description": "Applied on data-state while its panel is closed."
+      },
+      {
+        "name": "horizontal",
+        "description": "Applied on data-orientation when the items are in a row."
+      },
+      {
+        "name": "vertical",
+        "description": "Applied on data-orientation when the items are stacked and panels open in place."
+      }
+    ],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "listitem",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/",
+    "keyboard": {},
+    "requiredAriaAttributes": []
+  },
+  "examples": [
+    "navigation-menu/headless"
+  ],
+  "spec": {
+    "path": "docs/components/navigation-menu-spec.md",
+    "status": "approved",
+    "evidence": "zprue743 approved this specification on 2026-12-25, accepting its decisions as written, after an independent review whose changes were applied. The specification was merged in PR #1086: https://github.com/zprue743/ghostvue/pull/1086. Design approval only; not merge approval of any implementation or release inclusion."
+  }
+}

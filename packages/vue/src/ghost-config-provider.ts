@@ -48,6 +48,7 @@ import type { GhostSparklineMessages } from './ghost-sparkline'
 import type { GhostTagsInputMessages } from './ghost-tags-input'
 import type { GhostTimePickerMessages } from './ghost-time-picker'
 import type { GhostToolCallMessages } from './ghost-tool-call'
+import type { GhostTourMessages } from './ghost-tour'
 import type { GhostTransferMessages } from './ghost-transfer'
 import type { GhostTreeSelectMessages } from './ghost-tree-select'
 
@@ -104,6 +105,7 @@ export interface GhostConfigMessages {
   tagsInput?: Partial<GhostTagsInputMessages> | undefined
   timePicker?: Partial<GhostTimePickerMessages> | undefined
   toolCall?: Partial<GhostToolCallMessages> | undefined
+  tour?: Partial<GhostTourMessages> | undefined
   transfer?: Partial<GhostTransferMessages> | undefined
   treeSelect?: Partial<GhostTreeSelectMessages> | undefined
 }

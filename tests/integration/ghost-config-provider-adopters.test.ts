@@ -431,6 +431,14 @@ const alertDialog: Surface = (library, content) =>
     ...content,
   })
 
+const tour: Surface = (library, content) =>
+  h(part(library, 'GhostTour'), {
+    'data-testid': 'surface',
+    defaultOpen: true,
+    steps: [{ value: 'a', title: 'Search', description: 'Find it.' }],
+    ...content,
+  })
+
 /** Narrow viewport, where the panel is a drawer. */
 const shell: Surface = (library, content) =>
   h(part(library, 'GhostNavigationShell'), { open: true }, () => [
@@ -470,6 +478,7 @@ describe.each(layers)('teleported surfaces, %s', (_layer, library) => {
       GhostAlertDialog: alertDialog,
       GhostSubmenuContent: submenu,
       GhostNavigationShellPanel: shell,
+      GhostTour: tour,
     }),
   ]
 

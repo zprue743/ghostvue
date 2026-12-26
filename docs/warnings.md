@@ -1263,6 +1263,54 @@ GhostCarousel has no accessible name. Pass aria-label or aria-labelledby that sa
 
 Related: [./components/carousel.md#accessibility](./components/carousel.md#accessibility)
 
+## GHOST222
+
+**Warning:** GhostNavigationMenu has no name
+
+This page has more than one navigation landmark, and GhostNavigationMenu has no accessible name to tell them apart. Pass aria-label or aria-labelledby, such as "Main".
+
+Related: [./components/navigation-menu.md#accessibility](./components/navigation-menu.md#accessibility)
+
+## GHOST223
+
+**Warning:** GhostNavigationMenuTrigger without content
+
+The GhostNavigationMenuItem with the value {value} has a trigger but no GhostNavigationMenuContent, so the button opens nothing. Add the content after the trigger, or use a link instead of the trigger.
+
+Related: [./components/navigation-menu.md#basic-use](./components/navigation-menu.md#basic-use)
+
+## GHOST224
+
+**Warning:** GhostNavigationMenuItem value missing or repeated
+
+A GhostNavigationMenuItem with a trigger has the value {value}, which is missing or used twice. Give each of these items a value of its own. Without one its panel does not open, and of two with the same value only the first does.
+
+Related: [./components/navigation-menu.md#basic-use](./components/navigation-menu.md#basic-use)
+
+## GHOST225
+
+**Warning:** GhostTour without steps
+
+GhostTour is open but steps is empty, so nothing is shown. Open the tour once its steps are loaded.
+
+Related: [./components/tour.md#basic-use](./components/tour.md#basic-use)
+
+## GHOST226
+
+**Warning:** GhostTour step value repeated
+
+GhostTour has more than one step with the value {value}, and shows only the first of them. Give each step a value of its own.
+
+Related: [./components/tour.md#basic-use](./components/tour.md#basic-use)
+
+## GHOST227
+
+**Warning:** GhostTour target is not a valid selector
+
+The GhostTour target {selector} is not a valid selector, so its step is shown in the middle of the screen. Correct the selector, or pass a function that returns the element.
+
+Related: [./components/tour.md#targets](./components/tour.md#targets)
+
 <!-- Reserved range GHOST230–GHOST231: useGhostHotkeys -->
 
 ## GHOST230

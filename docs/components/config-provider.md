@@ -61,7 +61,16 @@ const messages: GhostConfigMessages = {
 </template>
 ```
 
-A key is the root component's name without `Ghost`: `alertDialog`, `avatarGroup`, `barChart`, `board`, `bulletChart`, `carousel`, `citation`, `codeBlock`, `colorPicker`, `combobox`, `commandPalette`, `copyButton`, `dataTablePreset`, `dateTimePicker`, `diff`, `editable`, `fileUpload`, `floatingActionBar`, `formErrorSummary`, `gantt`, `lineChart`, `mention`, `messages`, `passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`, `reasoning`, `scheduler`, `select`, `slider`, `sparkline`, `tagsInput`, `timePicker`, `toolCall`, `transfer` and `treeSelect`.
+A key is the root component's name without `Ghost`: `alertDialog`,
+`avatarGroup`, `barChart`, `board`, `bulletChart`, `carousel`, `citation`,
+`codeBlock`, `colorPicker`, `combobox`, `commandPalette`, `copyButton`,
+`dataTablePreset`, `dateTimePicker`, `diff`, `editable`, `fileUpload`,
+`floatingActionBar`, `formErrorSummary`, `gantt`, `lineChart`, `mention`,
+`passwordInput`, `pieChart`, `promptComposer`, `queryBuilder`, `rating`,
+`reasoning`, `scheduler`, `select`, `slider`, `sparkline`, `tagsInput`,
+`timePicker`, `toolCall`, `tour`, `transfer` and `treeSelect`.
+The members are those of the component's own `messages` prop. The combobox and
+the command palette have separate keys, although their members are the same.
 
 Strings merge one by one. A nested provider or a component that sets one member
 keeps the others, and a member you leave out stays in English. Components that
