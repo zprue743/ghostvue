@@ -157,6 +157,7 @@ loads until you import them.
   | `tree-select.css`      | `select.css`, `input.css`, `tree.css`                                                                                                           |
   | `board.css`            | `button.css`, `dialog.css`, `inline-alert.css`, `field.css`, `select.css`                                                                       |
   | `data-grid.css`        | `table.css`                                                                                                                                     |
+  | `progress-ring.css`    | `progress.css`                                                                                                                                  |
   | `gantt.css`            | `button.css`, `dialog.css`, `calendar.css`, `date-picker.css`                                                                                   |
   | `query-builder.css`    | `button.css`, `checkbox.css`, `dialog.css`, `input.css`, `number-input.css`, `radio-group.css`, `select.css`, `calendar.css`, `date-picker.css` |
   | `scheduler.css`        | `button.css`, `dialog.css`, `input.css`, `inline-alert.css`, `field.css`, `radio-group.css`, `calendar.css`, `date-picker.css`                  |
@@ -191,6 +192,8 @@ loads until you import them.
     [Theme recipe](../components/query-builder.md#theme-recipe).
   - `recipes/scheduler.css` for `GhostScheduler`. Load it after the field
     recipe. See [Theme recipe](../components/scheduler.md#theme-recipe).
+  - `recipes/progress-ring.css` for the ring shape of `GhostProgress`, on top of
+    the progress recipe. See [Ring](../components/progress.md#ring).
   - `recipes/layout.css` for the `data-layout` utilities, which style plain
     elements rather than a component. See [Layout utilities](./layout.md).
 
@@ -228,6 +231,7 @@ matching import:
 | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Every component recipe not named below, such as `button.css`, `select.css`, `dialog.css`                           | `@ghostvue/themes/components`, or `@ghostvue/themes` (all-in) | The themed part brings its own. It only needs a palette host above it.                                                              |
 | `bar-chart.css`, `board.css`, `data-grid.css`, `gantt.css`, `line-chart.css`, `query-builder.css`, `scheduler.css` | `@ghostvue/vue`                                               | Put `class="ghost-theme"` on the palette host, next to `data-ghost-theme`. With `data-ghost-theme` alone, these recipes do nothing. |
+| `progress-ring.css`                                                                                                | The same as for `progress.css`                                | It draws a `GhostProgress` with `data-shape="ring"` and needs `progress.css` or `default.css` as well.                              |
 | `prose.css`, `layout.css`                                                                                          | No component                                                  | See [Prose](./prose.md) and [Layout utilities](./layout.md).                                                                        |
 
 Do not count on a recipe from the first row to style the headless part of the

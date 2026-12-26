@@ -38,6 +38,14 @@
       "required": false,
       "description": "Compact type and padding. The default omits data-size so CSS can treat a missing hook as sm. Does not use control minimum sizes.",
       "deprecated": false
+    },
+    {
+      "name": "dot",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Draws a filled circle in the solid color of the tone instead of a label: 8px for sm, 10px for md. Slot text is hidden visually and still read. variant has no effect. Sets data-dot.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -206,6 +214,7 @@
   "examples": [
     "badge/release-channels",
     "badge/themed",
+    "badge/corner",
     "badge/icon",
     "badge/table"
   ],

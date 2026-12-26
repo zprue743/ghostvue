@@ -488,9 +488,13 @@
     "ghost-gantt.css",
     "ghost-layout.css",
     "ghost-line-chart.css",
+    "ghost-progress-ring.css",
     "ghost-query-builder.css",
     "ghost-scheduler.css"
   ],
+  "themesCssVariants": {
+    "ghost-progress-ring.css": "ghost-progress.css"
+  },
   "themesCssRequires": {
     "ghost-accordion.css": [
       {

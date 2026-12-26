@@ -139,7 +139,43 @@ describe('recipe records', () => {
     ).toMatchObject({ family: 'grid', includedInDefault: false, scope: 'host' })
   })
 
+  it('give a variant the family, the scope and the recipe it restyles', () => {
+    const { recipes, violations } = buildRecipeRecords(
+      source({
+        optIn: ['ghost-link-round.css'],
+        requires: { 'ghost-link.css': [{ recipe: 'ghost-button.css' }] },
+        variants: { 'ghost-link-round.css': 'ghost-link.css' },
+      }),
+    )
+
+    expect(violations).toEqual([])
+    expect(recipes.at(-1)).toEqual({
+      specifier: recipe('link-round'),
+      family: 'link',
+      includedInDefault: false,
+      scope: 'self',
+      requires: [
+        { specifier: '@ghostvue/themes/base.css' },
+        { specifier: recipe('button') },
+        { specifier: recipe('link') },
+      ],
+    })
+  })
+
   it.each<[string, Partial<RecipeSource>, string]>([
+    [
+      'a variant that default.css already has',
+      { variants: { 'ghost-link.css': 'ghost-button.css' } },
+      'themesCssRequires: ghost-link.css is a variant, but not an opt-in recipe.',
+    ],
+    [
+      'a variant of a recipe that does not exist',
+      {
+        optIn: ['ghost-link-round.css'],
+        variants: { 'ghost-link-round.css': 'ghost-gone.css' },
+      },
+      'themesCssRequires: ghost-link-round.css requires ghost-gone.css, which is not a recipe.',
+    ],
     [
       'a recipe that does not exist',
       { requires: { 'ghost-link.css': [{ recipe: 'ghost-gone.css' }] } },
@@ -204,6 +240,7 @@ describe('stylesheets of @ghostvue/themes', () => {
     ])
     expect(requiredBy('data-grid')).toEqual([['base'], ['table']])
     expect(requiredBy('scheduler')).toContainEqual(['field'])
+    expect(requiredBy('progress-ring')).toEqual([['base'], ['progress']])
     expect(
       recipes
         .filter(({ scope }) => scope === 'host')

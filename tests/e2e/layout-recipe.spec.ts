@@ -18,7 +18,7 @@ interface Host {
   density?: Density
   dir?: 'rtl'
   recipe?: 'manual'
-  view?: 'fit'
+  view?: 'fit' | 'corner'
 }
 
 async function openRecipe(
@@ -32,9 +32,8 @@ async function openRecipe(
     if (value) url.searchParams.set(key, value)
   }
   await page.goto(url.href)
-  await expect(
-    byId(page, host.view === 'fit' ? 'fit' : 'other-value'),
-  ).toBeVisible()
+  const ready = { fit: 'fit', corner: 'button', main: 'other-value' }
+  await expect(byId(page, ready[host.view ?? 'main'])).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
@@ -302,6 +301,223 @@ test.describe('Layout recipe', () => {
   })
 })
 
+/** Puts the layout stylesheet before or after every other stylesheet. */
+async function orderLayoutStyles(
+  page: Page,
+  position: 'first' | 'last',
+): Promise<void> {
+  await page.evaluate(async (where) => {
+    const sheet = Array.from(document.styleSheets).find((candidate) =>
+      Array.from(candidate.cssRules).some((rule) =>
+        rule.cssText.includes('data-layout-corner'),
+      ),
+    )
+    const owner = sheet?.ownerNode
+    if (!(owner instanceof HTMLElement)) {
+      throw new Error('Expected the layout stylesheet')
+    }
+    const loaded = new Promise((resolve) => {
+      if (owner instanceof HTMLLinkElement) owner.onload = resolve
+      else resolve(undefined)
+    })
+    if (where === 'first') document.head.prepend(owner)
+    else document.head.append(owner)
+    await loaded
+  }, position)
+}
+
+/**
+ * Where the indicator of each corner is and where it should be, in px. The box
+ * of a themed child is that of the element inside its scope element.
+ */
+async function corners(target: Locator) {
+  return target.evaluateAll((wrappers) =>
+    wrappers.map((wrapper) => {
+      const boxOf = (child: Element | null) => {
+        const element = child?.classList.contains('ghost-themed-scope')
+          ? child.firstElementChild
+          : child
+        if (!element) throw new Error('Expected a host and an indicator')
+        return element.getBoundingClientRect()
+      }
+      const root = wrapper.getBoundingClientRect()
+      const host = boxOf(wrapper.firstElementChild)
+      const indicator = boxOf(wrapper.lastElementChild)
+      const inset = getComputedStyle(wrapper).getPropertyValue(
+        '--ghost-layout-corner-inset',
+      )
+      const along = (size: number) =>
+        inset.endsWith('%')
+          ? (size * Number.parseFloat(inset)) / 100
+          : Number.parseFloat(inset || '0')
+      const rtl = getComputedStyle(wrapper).direction === 'rtl'
+      const bottom = wrapper.getAttribute('data-layout-corner') === 'end'
+      return {
+        name: `${wrapper.getAttribute('data-indicator') ?? 'indicator'} ${bottom ? 'end' : 'start'} ${inset || '0'}`,
+        size: {
+          width: root.width - host.width,
+          height: root.height - host.height,
+        },
+        // An empty track must not squeeze what is in it.
+        cut: Array.from(wrapper.children)
+          .slice(1)
+          .some((child) => {
+            const element = child.classList.contains('ghost-themed-scope')
+              ? child.firstElementChild
+              : child
+            return (
+              !element ||
+              element.clientWidth < 8 ||
+              // The spinner's hidden label is wider than its mark.
+              (!element.matches('.ghost-spinner') &&
+                element.scrollWidth > element.clientWidth)
+            )
+          }),
+        off: {
+          x:
+            (indicator.left + indicator.right) / 2 -
+            (rtl
+              ? host.left + along(host.width)
+              : host.right - along(host.width)),
+          y:
+            (indicator.top + indicator.bottom) / 2 -
+            (bottom
+              ? host.bottom - along(host.height)
+              : host.top + along(host.height)),
+        },
+      }
+    }),
+  )
+}
+
+test.describe('Corner layout', () => {
+  for (const dir of ['ltr', 'rtl'] as const) {
+    for (const order of ['first', 'last'] as const) {
+      test(
+        `centers every kind of child on the corner in ${dir} with layout.css imported ${order}`,
+        { tag: '@cross-browser' },
+        async ({ page, playgroundUrl }) => {
+          await openRecipe(page, playgroundUrl, {
+            view: 'corner',
+            ...(dir === 'rtl' ? { dir } : {}),
+          })
+          await orderLayoutStyles(page, order)
+          // Six indicators, three insets, two corners.
+          await expect(byId(page, 'corner')).toHaveCount(36)
+          const placed = [
+            ...(await corners(byId(page, 'corner'))),
+            ...(await corners(byId(page, 'button'))),
+            ...(await corners(byId(page, 'inner'))),
+            ...(await corners(byId(page, 'outer'))),
+            ...(await corners(byId(page, 'stretch').locator('> *'))),
+          ]
+          for (const { name, size, off, cut } of placed) {
+            expect.soft(cut, `${name} shows all of its content`).toBe(false)
+            expect.soft(Math.abs(off.x), `${name} x`).toBeLessThanOrEqual(1)
+            expect.soft(Math.abs(off.y), `${name} y`).toBeLessThanOrEqual(1)
+            // The wrapper is as large as its first child.
+            expect.soft(Math.abs(size.width), `${name} width`).toBeLessThan(1)
+            expect.soft(Math.abs(size.height), `${name} height`).toBeLessThan(1)
+          }
+        },
+      )
+    }
+  }
+
+  test('a host without an indicator keeps its size', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openRecipe(page, playgroundUrl, { view: 'corner' })
+    const box = await byId(page, 'alone').boundingBox()
+    expect(box?.width).toBe(64)
+    expect(box?.height).toBe(40)
+  })
+
+  test('a press on the part of the badge over the button reaches the button', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await openRecipe(page, playgroundUrl, { view: 'corner' })
+    const host = await byId(page, 'button').getByRole('button').boundingBox()
+    const badge = await byId(page, 'button')
+      .locator('.ghost-badge')
+      .boundingBox()
+    if (!host || !badge) throw new Error('Expected a button and a badge')
+    const x = host.x + host.width - 4
+    const y = host.y + 4
+    expect(x).toBeGreaterThan(badge.x)
+    expect(y).toBeLessThan(badge.y + badge.height)
+    await page.mouse.click(x, y)
+    await expect(byId(page, 'presses')).toHaveText('1')
+    // The part outside the button belongs to nothing.
+    await page.mouse.click(host.x + host.width + 4, host.y - 4)
+    await expect(byId(page, 'presses')).toHaveText('1')
+  })
+
+  for (const photo of ['loaded', 'loading', 'failed'] as const) {
+    test(`presence reads the name and the state once with the photo ${photo}`, async ({
+      page,
+      playgroundUrl,
+    }) => {
+      await page.route('**/presence-photo.svg', async (route) => {
+        if (photo === 'failed') await route.abort()
+        if (photo === 'loaded') {
+          await route.fulfill({
+            contentType: 'image/svg+xml',
+            body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#4f46e5"/></svg>',
+          })
+        }
+      })
+      await page.goto(
+        new URL('/layout-recipe.html?view=corner', playgroundUrl).href,
+        // A photo that never arrives holds back the load event.
+        { waitUntil: 'domcontentloaded' },
+      )
+      const presence = byId(page, 'presence')
+      await expect(presence).toHaveCount(3)
+      await expect(presence.first().locator('.ghost-avatar')).toHaveAttribute(
+        'data-state',
+        photo === 'loaded'
+          ? 'loaded'
+          : photo === 'failed'
+            ? 'error'
+            : 'loading',
+      )
+      for (const one of await presence.all()) {
+        const tree = await one.ariaSnapshot()
+        expect(tree.match(/Ada Lovelace/g)).toHaveLength(1)
+        expect(tree.match(/Online/g)).toHaveLength(1)
+        expect(tree.indexOf('Ada Lovelace')).toBeLessThan(
+          tree.indexOf('Online'),
+        )
+        expect(tree).not.toMatch(/\bAL\b/)
+      }
+      // The middle of the dot is on the edge of the circle at every size.
+      const distances = await presence.evaluateAll((wrappers) =>
+        wrappers.map((wrapper) => {
+          const avatar = wrapper
+            .querySelector('.ghost-avatar')
+            ?.getBoundingClientRect()
+          const dot = wrapper
+            .querySelector('.ghost-badge')
+            ?.getBoundingClientRect()
+          if (!avatar || !dot) throw new Error('Expected an avatar and a dot')
+          const distance = Math.hypot(
+            dot.left + dot.width / 2 - (avatar.left + avatar.width / 2),
+            dot.top + dot.height / 2 - (avatar.top + avatar.height / 2),
+          )
+          return { distance, radius: avatar.width / 2 }
+        }),
+      )
+      expect(new Set(distances.map(({ radius }) => radius)).size).toBe(3)
+      for (const { distance, radius } of distances) {
+        expect(Math.abs(distance - radius)).toBeLessThanOrEqual(1)
+      }
+    })
+  }
+})
+
 async function expectSnapshot(page: Page, name: string): Promise<void> {
   await expect(page.locator('#app')).toHaveScreenshot(`${name}.png`)
 }
@@ -335,5 +551,14 @@ test.describe('Layout recipe visual references', { tag: '@visual' }, () => {
   }) => {
     await openRecipe(page, playgroundUrl, { view: 'fit' })
     await expectSnapshot(page, 'layout-recipe-fit-1280')
+  })
+
+  test('data-layout="corner" matches the snapshot', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.route('**/presence-photo.svg', (route) => route.abort())
+    await openRecipe(page, playgroundUrl, { view: 'corner' })
+    await expectSnapshot(page, 'layout-recipe-corner-1280')
   })
 })

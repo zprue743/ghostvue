@@ -48,6 +48,20 @@ account or a team. Hide decorative icon content with `aria-hidden="true"` and
 keep a real name nearby, as the release bot row does. If no visible name is
 nearby, put the name in [visually hidden](./visually-hidden.md) text.
 
+## Presence {#presence}
+
+<GhostExample id="avatar/presence" />
+
+The [`corner` layout](../themes/layout.md#corner) puts a
+[badge dot](./badge.md#dots-and-corner-badges) on the avatar. An inset of `15%`
+moves it from the corner to the edge of the circle at every size.
+
+The avatar gives the name and the dot gives the state: "Ada Lovelace", then
+"Online". The `fallback` slot shows the initials but reads the full name, because
+otherwise "AL" would be read while the photo loads or after it fails. If the name
+is visible beside the avatar, hide only the avatar from assistive technology, not
+the dot.
+
 ## Sizes {#themed-use}
 
 <GhostExample id="avatar/themed" />
@@ -80,7 +94,7 @@ mismatches from client-only load state. See [avatar-spec](/specs/avatar).
 ## When not to use it
 
 - **As a button or link.** Wrap with `GhostButton` or a native `<a>`.
-- **For presence or counts.** Compose badges outside the avatar.
+- **For presence or counts by itself.** Add a badge, as in [Presence](#presence).
 
 ## Advanced: headless composition
 

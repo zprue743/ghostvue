@@ -75,7 +75,8 @@
   "examples": [
     "icon/navigation",
     "icon/in-controls",
-    "icon/named"
+    "icon/named",
+    "icon/sizes"
   ],
   "spec": {
     "path": "docs/components/icon-spec.md",

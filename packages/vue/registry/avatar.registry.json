@@ -52,6 +52,12 @@
       "title": "Themed",
       "description": "Size hooks on the @ghostvue/themes wrapper.",
       "layer": "themed"
+    },
+    {
+      "id": "avatar/presence",
+      "title": "Presence",
+      "description": "A state dot on the edge of an avatar at every size, with the name and the state in words.",
+      "layer": "themed"
     }
   ]
 }
