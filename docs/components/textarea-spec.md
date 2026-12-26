@@ -54,6 +54,9 @@ chat composers and comment boxes: `Enter` submits the textarea's form and
 recipe that uses it is in the
 [GhostChatMessage specification](/specs/chat-message).
 
+> **Amendment (proposed 2026-12-26, not approved):** typing with an input method is no longer
+> garbled when the app changes the text. See [Typing with an input method](#textarea-amendment).
+
 ## Purpose and user problems
 
 `GhostTextarea` is the multi-line text control. Authors, comments, and long
@@ -527,3 +530,65 @@ None blocking.
   mechanism: support is still uneven, and max-rows needs measurement. It
   may be added later as progressive enhancement in themed CSS without
   changing the headless contract.
+
+## Typing with an input method (proposed) {#textarea-amendment}
+
+> **Proposed on 2026-12-26 for `0.9.0`, not approved and not built.** Everything above
+> describes what ships today.
+
+One fix and no new API.
+
+### The fix {#textarea-composition}
+
+People who write Japanese, Chinese or Korean, and many who use a phone keyboard, build a word in
+steps. The browser owns the text during that time. The textarea writes the model back after each
+step. When the parent changes the text, that breaks the word: with a parent that stores
+uppercase text, typing "kan" leaves `KKAKANKAN` in the field, checked in Chromium.
+
+`GhostInput` had the same fault. Its [approved fix](/specs/input#input-composition) applies here
+without a difference:
+
+- While composing, the component does not write to the field. The model still updates with each
+  step.
+- When composition ends, or the field loses focus or is reset first, the field shows the model
+  once. The parent above ends with `KAN`.
+- Outside a composition nothing changes.
+
+Two things only the textarea has:
+
+- `autoResize` keeps measuring during composition, because it reads the text in the field
+  and does not write it. It measures once more after the field shows the model at the end,
+  since the model itself may not change at that moment.
+- `submitOnEnter` is not affected. An `Enter` that ends a composition still does not submit.
+
+`GhostPromptComposer` and `GhostMentionInput` use this textarea and get the fix.
+
+### Not added {#textarea-not-added}
+
+| Request                    | Why not, and what to use                                                                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Character counter          | Declined for [`GhostInput`](/specs/input#input-not-added) with a guide example instead. The same example works with a textarea, and the textarea guide links to it. It is shown, not cut off with `maxlength`. |
+| Clear button and loading   | The model and the work belong to the app. A long text also deserves an undo more than a quick way to delete it. For a save in progress, set `readonly`, which keeps the focus.                                 |
+| More control over the size | `rows`, `maxRows`, `autoResize`, `size` and the browser's resize handle ship today, and CSS sets the width.                                                                                                    |
+
+### Tests {#textarea-amendment-tests}
+
+| Must hold                                            | Broken if                                       | Evidence                                                                                            |
+| ---------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| A changed or shortened model does not disturb a word | "kan" ends as `KKAKANKAN`                       | Chromium with real composition events, with parents that uppercase, shorten and refuse              |
+| The final text is the parent's                       | The field keeps `kan` while the model has `KAN` | The same test, value and caret after the end                                                        |
+| Reset or blur in the middle leaves no stale state    | The next letter is not reconciled               | Vue test with synthetic events                                                                      |
+| The height follows a composed line                   | The field grows only after the word is final    | Browser, `autoResize` with a composition that wraps, and with a parent that shortens it to one line |
+| `Enter` that ends a composition does not submit      | The message is sent with half a word            | Existing test, unchanged                                                                            |
+
+An input method on a real Windows, macOS and Android keyboard is a manual check.
+
+### Compatibility {#textarea-amendment-compatibility}
+
+A patch Changeset for `@ghostvue/vue`. No API changes. During a composition the field can differ
+from the model for a moment, which is the point of the fix. Estimated size: 0.1 kB.
+
+### Proposed decisions {#textarea-amendment-decisions}
+
+1. Fix composition as in `GhostInput`.
+2. Add no props.
