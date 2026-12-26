@@ -407,6 +407,7 @@ export function cssTransferSize(stylesheets) {
 /**
  * @typedef {{
  *   mounted?: boolean
+ *   skill?: SkillFormObservation
  *   input?: { tag?: string | null, value?: string | null, label?: string | null }
  *   button?: { tag?: string, text?: string } | null
  *   select?: { role?: string | null, value?: string | null, options?: string[] }
@@ -1706,6 +1707,59 @@ export function viteOptInMountProblems(result) {
     problems.push('GhostButton from @ghostvue/themes/components did not render')
   }
   problems.push(...dialogMountProblems(result))
+  return [...problems, ...runtimeErrorProblems(result)]
+}
+
+/**
+ * What the form of the packed skill shows after one press of its button.
+ *
+ * @typedef {{ status?: string | null, invalid?: string | null, error?: string | null }} SkillFormAnswer
+ */
+
+/**
+ * @typedef {{
+ *   label?: string | null
+ *   themed?: boolean
+ *   empty?: SkillFormAnswer
+ *   taken?: SkillFormAnswer
+ *   corrected?: SkillFormAnswer
+ * }} SkillFormObservation
+ */
+
+/**
+ * Problems with what `vite-app/mount.mjs` observed after using the form that
+ * the packed skill shows: an empty submit, an address that the server refuses,
+ * and a corrected one.
+ *
+ * @param {MountObservation} result Parsed JSON printed by the mount runner.
+ * @returns {string[]}
+ */
+export function viteSkillMountProblems(result) {
+  /** @type {string[]} */
+  const problems = []
+  const { label, themed, empty, taken, corrected } = result.skill ?? {}
+  if (!label?.startsWith('Work email')) {
+    problems.push(`the input's label is ${JSON.stringify(label)}`)
+  }
+  if (!themed) problems.push('GhostButton is not the themed one')
+  if (empty?.status !== '') {
+    problems.push(
+      `an empty submit shows the status ${JSON.stringify(empty?.status)}`,
+    )
+  }
+  if (
+    taken?.invalid !== 'true' ||
+    taken.error !== 'This person is already a member.'
+  ) {
+    problems.push(
+      `the server error is not on the input: ${JSON.stringify(taken)}`,
+    )
+  }
+  if (corrected?.status !== 'Invited ada@example.com.' || corrected.error) {
+    problems.push(
+      `a corrected address is not sent: ${JSON.stringify(corrected)}`,
+    )
+  }
   return [...problems, ...runtimeErrorProblems(result)]
 }
 

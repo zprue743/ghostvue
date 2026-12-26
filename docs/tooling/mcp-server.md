@@ -671,6 +671,9 @@ run) checks what a consumer would install:
    call to each. Every answer must match the tool's `outputSchema` and carry
    the bundle's `assetBundleId` and the `manifestSchemaId`
    `https://ghostvue.dev/schemas/v1/manifest.schema.json`.
+4. Every command in the packed `dist/SKILL.md`, the
+   [skill for agents](./ai-agents.md#skill), answers. `pnpm consumer:packed`
+   also builds the app that it shows and uses its form.
 
 `pnpm published-exports` also checks that the `bin` file exists with a Node
 shebang and that `files` is `["dist", "CHANGELOG.md"]`. Run
