@@ -324,6 +324,63 @@ test.describe('GhostNavigationMenu @component:GhostNavigationMenu', () => {
     await expect(link(preview, 'Billing')).toHaveCount(0)
   })
 
+  test('a panel without room below its trigger opens above it, and never leaves the window @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await page.setViewportSize({ width: 800, height: 600 })
+    const preview = await waitForExamplePreview(page, playgroundUrl, HEADER)
+    const nav = preview.locator('nav')
+    const products = trigger(preview, 'Products')
+    const panel = preview.locator('[data-part=content]')
+    /** Puts the menu `top` pixels from the top of a page that cannot scroll. */
+    const place = (top: number) =>
+      nav.evaluate(
+        (element, value) => {
+          Object.assign(element.style, {
+            position: 'fixed',
+            insetBlockStart: value,
+          })
+        },
+        `${String(top)}px`,
+      )
+
+    await place(520)
+    await products.click()
+    await expect
+      .poll(async () => {
+        const [box, anchor] = [await getBox(panel), await getBox(products)]
+        return box.y >= 0 && box.y + box.height <= anchor.y
+      })
+      .toBe(true)
+    await page.keyboard.press('Tab')
+    await expect(link(preview, 'Billing')).toBeFocused()
+
+    // With hover, the way up to the panel is as good as the way down.
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await page.mouse.move(1, 1)
+    const start = await getCenter(products)
+    await glide(page, [1, 1], start)
+    await expect(panel).toBeVisible()
+    await glide(page, start, await getCenter(panel))
+    await page.waitForTimeout(400)
+    await expect(panel).toBeVisible()
+
+    // No room on either side: it scrolls in what there is.
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+    await page.setViewportSize({ width: 800, height: 200 })
+    await place(60)
+    await products.click()
+    await expect
+      .poll(async () => {
+        const box = await getBox(panel)
+        return box.y >= 0 && box.y + box.height <= 200
+      })
+      .toBe(true)
+  })
+
   test('panels fit a narrow and a low window, and pass axe', async ({
     page,
     playgroundUrl,
@@ -353,7 +410,8 @@ test.describe('GhostNavigationMenu @component:GhostNavigationMenu', () => {
     await expect(link(drawer, 'Billing')).toBeVisible()
     await expectNoAxeViolations(page)
 
-    await page.setViewportSize({ width: 800, height: 430 })
+    // Low enough to scroll, with room to do so below the trigger.
+    await page.setViewportSize({ width: 800, height: 440 })
     const preview = await waitForExamplePreview(page, playgroundUrl, FULL)
     await trigger(preview, 'Products').click()
     const panel = preview.locator('[data-part=content]')
@@ -362,7 +420,7 @@ test.describe('GhostNavigationMenu @component:GhostNavigationMenu', () => {
         const box = await getBox(panel)
         return box.y + box.height
       })
-      .toBeLessThanOrEqual(430)
+      .toBeLessThanOrEqual(440)
     expect(
       await panel.evaluate(
         (element) => element.scrollHeight > element.clientHeight,

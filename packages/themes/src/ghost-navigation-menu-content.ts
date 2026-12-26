@@ -14,6 +14,9 @@ const EDGE = 8
 /** Distance between the trigger, or the menu, and the panel, in pixels. */
 const GAP = 8
 
+/** With less than this below the trigger, in pixels, above it can be better. */
+const ENOUGH = 128
+
 const GhostNavigationMenuContentComponent = defineComponent({
   name: 'GhostNavigationMenuContent',
   inheritAttrs: false,
@@ -32,8 +35,11 @@ const GhostNavigationMenuContentComponent = defineComponent({
       )
     }
 
+    // Not `flip`, which compares with the height of the panel: that follows
+    // from the side, and a panel scrolls in the space below when it can.
+    const isAbove = ref(false)
     const { x, y, isPositioned } = useFloating(getAnchor, panel, {
-      placement: 'bottom-start',
+      placement: () => (isAbove.value ? 'top-start' : 'bottom-start'),
       offset: GAP,
       flip: false,
       shift: { padding: EDGE },
@@ -43,8 +49,11 @@ const GhostNavigationMenuContentComponent = defineComponent({
     function measureSpace(): void {
       const anchor = getAnchor()
       if (!anchor) return
-      const { bottom } = anchor.getBoundingClientRect()
-      space.value = Math.floor(window.innerHeight - bottom - GAP - EDGE)
+      const { top, bottom } = anchor.getBoundingClientRect()
+      const above = top - GAP - EDGE
+      const below = window.innerHeight - bottom - GAP - EDGE
+      isAbove.value = below < ENOUGH && above > below
+      space.value = Math.max(0, Math.floor(isAbove.value ? above : below))
     }
 
     function stopMeasuring(): void {
@@ -95,7 +104,7 @@ const GhostNavigationMenuContentComponent = defineComponent({
   },
 })
 
-/** Themed {@link GhostNavigationMenuContent}: a panel under its trigger. */
+/** Themed {@link GhostNavigationMenuContent}: a panel under its trigger, or above it without room. */
 export const GhostNavigationMenuContent =
   GhostNavigationMenuContentComponent as GhostThemedComponent<
     typeof GhostNavigationMenuContentComponent,
