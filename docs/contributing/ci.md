@@ -162,6 +162,10 @@ The `changes` job classifies pull request diffs via
 - A change under `examples/` runs the full browser suite in every engine.
   About a hundred component specs mount examples in the playground, so the
   docs scope would skip the specs that check the edited example.
+- `verify-unit` starts the files listed in `tests/slow-first-sequencer.ts` before
+  all others. CI has no earlier timings, so Vitest starts large files first, and
+  a small file that takes long would start last and hold up the whole job. Add a
+  small test file there when it takes about 15 seconds or more in CI.
 - `tests/integration/new-component.test.ts` scaffolds a default component and a
   `--headless-only` component into one copy of the repository. By default it
   runs targeted verification over the files both scaffolds touch; CI runs it
