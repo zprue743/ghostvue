@@ -462,6 +462,33 @@
     scale: 1;
   }
 
+  /*
+   * Hide what the transparent text color does not reach: colored icons, images,
+   * badges. Opacity keeps the button's size and name. It goes on every element,
+   * because a themed child sits in a wrapper without a box. The selector is not
+   * all inside `:where()` on purpose: a child's own recipe can load later.
+   */
+  :where(
+      .ghost-theme
+        :is(
+          .ghost-button,
+          .ghost-link[data-appearance='button']
+        )[data-state='loading'],
+      .ghost-themed-scope
+        :is(
+          .ghost-button,
+          .ghost-link[data-appearance='button']
+        )[data-state='loading']
+    )
+    :not(
+      [data-part='glow'],
+      [data-part='loading-indicator'],
+      [data-part='loading-indicator'] *,
+      :has([data-part='loading-indicator'])
+    ) {
+    opacity: 0;
+  }
+
   :where(
     .ghost-theme
       :is(
