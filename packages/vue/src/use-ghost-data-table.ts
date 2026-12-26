@@ -961,6 +961,8 @@ export function useGhostDataTable<TData>(
   }
 
   function resetRowSelection(): void {
+    // Also when nothing is selected, which the watcher above cannot see.
+    rangeStart.value = undefined
     if (!querySelectionEnabled.value) {
       if (selectedState.value.length > 0) selectedState.value = []
       return

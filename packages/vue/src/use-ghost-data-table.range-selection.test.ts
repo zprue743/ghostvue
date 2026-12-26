@@ -213,6 +213,15 @@ describe('range selection', () => {
     expect(app.ids()).toEqual([5])
   })
 
+  it('drops the start when an empty selection is cleared', () => {
+    const t = setup()
+    t.table.toggleRowSelected(2)
+    t.table.toggleRowSelected(2)
+    t.table.resetRowSelection()
+    t.range(5)
+    expect(t.ids()).toEqual([5])
+  })
+
   it('keeps the start when a row toggle empties the selection', () => {
     for (const t of [setup(), setup({ accept: (next) => next })]) {
       t.table.toggleRowSelected(2)
