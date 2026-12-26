@@ -5,8 +5,9 @@ choice for their next visit. Three attributes on the theme host hold it:
 `data-ghost-theme`, `data-ghost-mode` and `data-ghost-density`. GhostVue changes
 them for you. Your app decides where the choice is stored.
 
-In Nuxt, use the [`theme` option](../plans/nuxt-integration.md#theme) and
-`@nuxtjs/color-mode` instead of the script and the cookie on this page.
+In Nuxt, use the module's [`theme` option](../auto-imports.md#nuxt-theme) and its
+[color mode](../auto-imports.md#nuxt-color-mode) instead of the script and the
+cookie on this page.
 
 ## Add the settings {#settings}
 
