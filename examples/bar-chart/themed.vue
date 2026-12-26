@@ -15,10 +15,10 @@ import {
  */
 
 const teams: BarChartPoint[] = [
-  { key: 'accounts', label: 'Accounts' },
+  { key: 'growth', label: 'Growth' },
   { key: 'billing', label: 'Billing' },
   { key: 'mobile', label: 'Mobile' },
-  { key: 'platform', label: 'Platform' },
+  { key: 'core', label: 'Core' },
   { key: 'search', label: 'Search' },
 ]
 

@@ -103,6 +103,42 @@ describe('reference lines and bands', () => {
     ).toHaveLength(6)
   })
 
+  it.each(['vertical', 'horizontal'] as const)(
+    'moves labels further apart when the text is larger: %s',
+    (orientation) => {
+      const distance = (textScale: number) => {
+        const base = options(orientation)
+        const frameOptions = {
+          ...base,
+          geometry: { ...base.geometry, textScale },
+        }
+        const { labels } = placeReferenceLabels(
+          frameOptions,
+          createRegion(frameOptions),
+          scale,
+          visibleReferences([line(5), line(5.1)], [], scale),
+          [40, 40],
+        )
+        const [first = 0, second = 0] = labels.map(({ y }) => y)
+        return Math.abs(first - second)
+      }
+      expect(distance(2)).toBeCloseTo(2 * distance(1))
+    },
+  )
+
+  it('takes at most half of a narrow column chart for the labels', () => {
+    const frameOptions = { ...options('vertical', 'ltr'), width: 120 }
+    const bare = createRegion(frameOptions)
+    const { region } = placeReferenceLabels(
+      frameOptions,
+      bare,
+      scale,
+      visibleReferences([line(5)], [], scale),
+      [],
+    )
+    expect(region.width).toBe(bare.width / 2)
+  })
+
   it.each(['ltr', 'rtl'] as const)(
     'puts the labels of a column chart beside it, apart: %s',
     (dir) => {

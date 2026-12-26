@@ -184,7 +184,7 @@ band between two values, such as a usual range:
 - Lines are drawn over the bars, so a target is still visible once it is passed. A
   casing in the surface color sets the line off from a bar of the same color.
 - Labels stand outside the bars. Beside columns they take
-  `--ghost-bar-chart-reference-label-size` (72 pixels) from the plot: raise it for longer
+  `--ghost-bar-chart-reference-label-size` (72 pixels, at most half the plotting region) from the plot: raise it for longer
   labels. Above rows they take a line of text each time two would touch, so give the plot
   some more height.
 - The automatic range covers them. With a fixed `valueDomain`, a line outside it is not
@@ -471,7 +471,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBarChart` | `data-state="data-side"`                 | On readout: start or end, the half of the plot it is anchored in.                                                                                                                                                                                       |
 | `GhostBarChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                                                                                                     |
 | `GhostBarChart` | `data-ghost-bar-chart` (presence)        | Present on the root. The recipe starts at it.                                                                                                                                                                                                           |
-| `GhostBarChart` | `--ghost-bar-chart-point-axis-size`      | Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal.                                                                                                                                                                 |
+| `GhostBarChart` | `--ghost-bar-chart-point-axis-size`      | Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal, there at most half the width.                                                                                                                                   |
 | `GhostBarChart` | `--ghost-bar-chart-value-axis-size`      | Read by the chart: room for value ticks. Default 40px in vertical, 28px in horizontal.                                                                                                                                                                  |
 | `GhostBarChart` | `--ghost-bar-chart-tick-spacing`         | Read by the chart: minimum distance between point labels in vertical. Default 56px.                                                                                                                                                                     |
 | `GhostBarChart` | `--ghost-bar-chart-bar-max-size`         | Read by the chart: largest bar thickness. Default 48px.                                                                                                                                                                                                 |

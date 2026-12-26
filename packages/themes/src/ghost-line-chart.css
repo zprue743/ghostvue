@@ -29,6 +29,8 @@
     --_ghost-line-chart-hairline: var(--ghost-border-hairline-width) solid
       var(--ghost-border-default);
 
+    /* The rules for the room above the plot are a container query on the chart's own width. */
+    container: ghost-line-chart / inline-size;
     color: var(--ghost-surface-fg);
     font-family: var(--ghost-type-family-sans);
     font-feature-settings: var(--ghost-type-feature-default);
@@ -42,6 +44,22 @@
 
     &:where([data-layout='narrow']) > :where([data-part='plot']) {
       block-size: var(--ghost-line-chart-plot-height, 16rem);
+    }
+
+    /*
+     * A narrow chart's readout wraps and grows upward, so the plot leaves room
+     * above its readout band. Large text wraps it into a line for each series.
+     */
+    @container ghost-line-chart (inline-size < 36rem) {
+      & > :where([data-part='plot']) {
+        margin-block-start: 1rem;
+      }
+    }
+
+    @container ghost-line-chart (inline-size < 16rem) {
+      & > :where([data-part='plot']) {
+        margin-block-start: 3rem;
+      }
     }
 
     & > :where([data-part='legend']) {
@@ -198,7 +216,7 @@
       flex-wrap: wrap;
       font-size: 0.75rem;
       gap: 0 var(--ghost-space-gap-md);
-      inset-block-start: 0.25rem;
+      inset-block-end: 0.25rem;
       max-inline-size: calc(100% - 0.5rem);
       padding-block: var(--ghost-space-inset-2xs);
       padding-inline: var(--ghost-space-inset-xs);

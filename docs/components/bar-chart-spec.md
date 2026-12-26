@@ -535,13 +535,13 @@ is a manual check with a screen magnifier at 400% before the component leaves
 **Geometry variables,** read once per measurement, in `px` (or a plain number)
 or `rem`. The defaults are in pixels, for 12-pixel labels:
 
-| Variable                                | Default                        |
-| --------------------------------------- | ------------------------------ |
-| `--ghost-bar-chart-point-axis-size`     | 28 `vertical`, 96 `horizontal` |
-| `--ghost-bar-chart-value-axis-size`     | 40 `vertical`, 28 `horizontal` |
-| `--ghost-bar-chart-tick-spacing`        | 56                             |
-| `--ghost-bar-chart-bar-max-size`        | 48                             |
-| `--ghost-bar-chart-readout-band-height` | 40                             |
+| Variable                                | Default                                                      |
+| --------------------------------------- | ------------------------------------------------------------ |
+| `--ghost-bar-chart-point-axis-size`     | 28 `vertical`, 96 `horizontal`, there at most half the width |
+| `--ghost-bar-chart-value-axis-size`     | 40 `vertical`, 28 `horizontal`                               |
+| `--ghost-bar-chart-tick-spacing`        | 56                                                           |
+| `--ghost-bar-chart-bar-max-size`        | 48                                                           |
+| `--ghost-bar-chart-readout-band-height` | 40                                                           |
 
 The readout sets `--ghost-bar-chart-readout-x`, the position of the inspected
 column (`vertical`) or the end of the inspected bar (`horizontal`), as a
@@ -561,7 +561,7 @@ the 16 pixels between row labels, the distance between value ticks and the room
 past the end of a horizontal value axis are multiplied by the tick labels'
 computed font size over 12, never by less than 1. The bar size is not. A
 variable that is set is used as written. In a narrow container the grown
-row-label area of a `horizontal` chart can leave little room for bars, and the
+row-label area of a `horizontal` chart takes at most half the width, and the
 readout wraps onto more lines, so the examples set
 `--ghost-bar-chart-point-axis-size` and `--ghost-bar-chart-readout-band-height`
 in `rem` there.
@@ -914,7 +914,7 @@ As in the line chart, with these differences:
   color `Canvas`. A theme sets it to its surface color, and stylesheets that color the
   drawing in forced colors leave it at `Canvas`.
 - **Labels stand outside the bars.** `vertical` reserves
-  `--ghost-bar-chart-reference-label-size` (72 pixels) at the end side, where labels
+  `--ghost-bar-chart-reference-label-size` (72 pixels, at most half the plotting region) at the end side, where labels
   that are too close move apart as direct labels do. `horizontal` reserves a line of
   text above the plotting region, and one more for each label that would touch
   another. The space is reserved only when there is something to label.

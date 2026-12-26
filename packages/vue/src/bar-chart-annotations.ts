@@ -98,8 +98,9 @@ export function placeReferenceLabels(
   const rtl = dir === 'rtl'
   const { valueOffset } = createFrame(options, region, scale.domain)
   const bottom = region.top + region.height
+  const lineHeight = DIRECT_LABEL_LINE_HEIGHT * geometry.textScale
   if (orientation === 'vertical') {
-    const size = Math.min(region.width, geometry.referenceLabelSize)
+    const size = Math.min(region.width / 2, geometry.referenceLabelSize)
     const left = rtl ? region.left + size : region.left
     const width = region.width - size
     const x = rtl
@@ -110,7 +111,7 @@ export function placeReferenceLabels(
         seriesIndex,
         y: bottom - valueOffset(value),
       })),
-      DIRECT_LABEL_LINE_HEIGHT,
+      lineHeight,
       region.top,
       bottom,
     )
@@ -137,15 +138,14 @@ export function placeReferenceLabels(
   })
   const reserved = Math.min(
     region.height,
-    (Math.max(...placed.map(({ line }) => line)) + 1) *
-      DIRECT_LABEL_LINE_HEIGHT,
+    (Math.max(...placed.map(({ line }) => line)) + 1) * lineHeight,
   )
   const top = region.top + reserved
   return {
     region: { ...region, top, height: region.height - reserved },
     labels: placed.map(({ x, line }) => ({
       x,
-      y: top - (line + 0.5) * DIRECT_LABEL_LINE_HEIGHT,
+      y: top - (line + 0.5) * lineHeight,
     })),
   }
 }

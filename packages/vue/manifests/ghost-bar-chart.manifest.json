@@ -4,7 +4,7 @@
   "name": "GhostBarChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked, grouped or percent columns or rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture, and the keys stay the same in every layout. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. referenceLines and referenceBands draw targets and ranges on the value axis and name them in the summary and the table caption, and valueLabels prints values past the ends of the bars when all of them fit. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
+  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked, grouped or percent columns or rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture, and the keys stay the same in every layout. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar that hides and shows series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. referenceLines and referenceBands draw targets and ranges on the value axis and name them in the summary and the table caption, and valueLabels prints values past the ends of the bars when all of them fit. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or the table emits activate; focusPoint returns focus after the application's drill-down.",
   "summary": "Headless SVG bar chart with stacked, grouped or percent columns or rows.",
   "relations": {
     "family": "bar-chart",
@@ -553,7 +553,7 @@
     "cssProperties": [
       {
         "name": "--ghost-bar-chart-point-axis-size",
-        "description": "Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal."
+        "description": "Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal, there at most half the width."
       },
       {
         "name": "--ghost-bar-chart-value-axis-size",

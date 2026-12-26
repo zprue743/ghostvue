@@ -402,9 +402,13 @@ export function createRegion(options: BarChartFrameOptions): BarChartRect {
   const width = Math.max(0, options.width)
   const height = Math.max(0, options.height)
   const defaults = AXIS_DEFAULTS[orientation]
+  // Row labels at a large text size would leave a narrow chart no room for bars.
   const pointAxis =
     (geometry.pointAxisSize === UNSET
-      ? defaults.point * geometry.textScale
+      ? Math.min(
+          defaults.point * geometry.textScale,
+          vertical ? Infinity : width / 2,
+        )
       : geometry.pointAxisSize) + options.pointTitleSize
   const valueAxis =
     (geometry.valueAxisSize === UNSET

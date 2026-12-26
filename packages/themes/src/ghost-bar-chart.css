@@ -69,6 +69,13 @@
       }
     }
 
+    /* Large text wraps it into a line for each series. */
+    @container ghost-bar-chart (inline-size < 16rem) {
+      & > :where([data-part='plot']) {
+        margin-block-start: 6rem;
+      }
+    }
+
     & > :where([data-part='legend']) {
       display: flex;
       flex-wrap: wrap;
@@ -239,6 +246,13 @@
       padding-inline: var(--ghost-space-inset-xs);
       position: absolute;
       white-space: nowrap;
+    }
+
+    @container ghost-bar-chart (inline-size < 16rem) {
+      & :where([data-part='readout']) {
+        padding-inline: var(--ghost-space-inset-2xs);
+        white-space: normal;
+      }
     }
 
     & :where([data-part='readout'][data-side='start']) {

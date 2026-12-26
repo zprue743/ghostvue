@@ -485,6 +485,9 @@ test.describe('GhostBarChart @component:GhostBarChart', () => {
         'bar-chart/findings-by-status',
         'bar-chart/severity-rows',
         'bar-chart/show-and-hide',
+        'bar-chart/layouts',
+        'bar-chart/targets',
+        'bar-chart/themed',
       ] as const) {
         const preview = await waitForExamplePreview(page, playgroundUrl, id)
         const charts = preview.locator('[data-ghost-bar-chart]')
