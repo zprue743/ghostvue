@@ -8,6 +8,9 @@ import { h } from 'vue'
 import { GhostCard } from '../../packages/themes/src'
 import {
   collectEmittedTokens,
+  collectFamilyProperties,
+  collectManifestProperties,
+  readPackageSource,
   RUNTIME_GHOST_VARS,
   themesSrcDir,
   tokensCssPath,
@@ -38,6 +41,26 @@ describe('theme recipe token references', () => {
     }
 
     expect(unresolved).toEqual([])
+  })
+
+  it('keeps compiler tokens out of the runtime properties', () => {
+    const emitted = collectEmittedTokens()
+    // Otherwise a recipe could go on reading a token after its removal.
+    expect([...RUNTIME_GHOST_VARS].filter((name) => emitted.has(name))).toEqual(
+      [],
+    )
+  })
+
+  it('keeps only used names in the family files that no manifest covers', () => {
+    const manifest = collectManifestProperties()
+    const source = readPackageSource()
+    expect(
+      [...collectFamilyProperties()].filter(
+        (name) =>
+          manifest.has(name) ||
+          !new RegExp(`${name}(?![a-z0-9-])`).test(source),
+      ),
+    ).toEqual([])
   })
 
   it('uses authored spacing tokens in GhostCard so padding and margins resolve', () => {
