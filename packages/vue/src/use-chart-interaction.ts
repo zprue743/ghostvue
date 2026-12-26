@@ -1,4 +1,14 @@
 import {
+  asMeasured,
+  isValidDomain,
+  observationAt,
+  slotKey,
+  type ChartIndex,
+  type ChartSlot,
+  keepReferenceBands,
+  keepReferenceLines,
+} from '@ghostvue/core/chart-parts'
+import {
   computed,
   nextTick,
   onBeforeUnmount,
@@ -16,17 +26,11 @@ import {
   LABEL_SIZE,
   PRESS_SLOP,
   applyMove,
-  asMeasured,
-  isValidDomain,
   moveForKey,
-  observationAt,
   repairTabStop,
   refKey,
-  slotKey,
   slotStop,
-  type ChartIndex,
   type ChartMove,
-  type ChartSlot,
   type ChartTabStop,
 } from './chart-model'
 import { logGhostCode, type GhostCode } from './dev-codes'
@@ -46,7 +50,6 @@ import type {
   LineChartSeries,
   LineChartSize,
 } from './ghost-line-chart'
-import { keepReferenceBands, keepReferenceLines } from './line-chart-model'
 import { useTextDirection } from './text-direction'
 import { useControllableState } from './use-controllable-state'
 import { useEscapeDismissableLayer } from './use-dismissable-layer'

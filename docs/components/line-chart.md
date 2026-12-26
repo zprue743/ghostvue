@@ -832,6 +832,9 @@ server layout scales into the real box. Server markup is LTR unless you pass
 `dir` or a [config provider](./config-provider.md) sets it, and default text
 uses `locale` (`'en-US'`), never the runtime default.
 
+To draw the same chart without Vue, for example into an email, use
+[`@ghostvue/core/chart`](../tooling/core.md#chart).
+
 ## Performance {#performance}
 
 The chart supports up to 8 series × 260 points. Layout work is linear in

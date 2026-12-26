@@ -1,17 +1,22 @@
 import {
-  applyMove,
   at,
   computeScale,
-  extendSharedMessages,
   isValidDomain,
   niceStep,
-  readLengths,
   slotKey,
-  slotStop,
   type ChartIndex,
-  type ChartMove,
   type ChartScale,
   type ChartSlot,
+  MARKER_BOX,
+  MARKER_ORDER,
+  Y_TICK_PIXELS,
+} from '@ghostvue/core/chart-parts'
+import {
+  applyMove,
+  extendSharedMessages,
+  readLengths,
+  slotStop,
+  type ChartMove,
   type ChartTabStop,
 } from './chart-model'
 import type {
@@ -26,7 +31,6 @@ import type {
   GhostScatterChartObservation,
   GhostScatterChartSeries,
 } from './ghost-scatter-chart'
-import { MARKER_BOX, MARKER_ORDER, Y_TICK_PIXELS } from './line-chart-model'
 
 /*
  * Framework-neutral GhostScatterChart model

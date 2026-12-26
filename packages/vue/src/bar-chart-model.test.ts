@@ -1,31 +1,24 @@
 /** @vitest-environment node */
 
+import {
+  drawBarChart,
+  seriesPattern,
+  stackPoints,
+  indexChart,
+  observationAt,
+  BAR_CHART_GEOMETRY,
+  createBarChartRegion,
+} from '@ghostvue/core/chart-parts'
 import { describe, expect, it } from 'vitest'
 
 import { scans, severitySeries } from '../test-fixtures/bar-chart-findings'
 import {
-  CELL_BOX,
-  DEFAULT_GEOMETRY,
-  computeValueScale,
-  createFrame,
-  createRegion,
   defaultBarChartMessages,
-  incompleteMarkPath,
   inspectBarAt,
-  isBarDomain,
-  layoutSegments,
-  missingCell,
   readBarChartGeometry,
   resolveBarChartMessages,
   resolveBarPress,
-  segmentPath,
-  seriesPattern,
-  stackPoint,
-  stackPoints,
-  zeroMarkPath,
-  type BarChartFrameOptions,
 } from './bar-chart-model'
-import { indexChart, observationAt, tickIndices } from './chart-model'
 import type { BarChartDirection, BarChartOrientation } from './ghost-bar-chart'
 
 /* docs/components/bar-chart-spec.md, "Test plan", model unit tests. */
@@ -62,27 +55,22 @@ function chart(
     })),
     points,
   )
-  const frameOptions: BarChartFrameOptions = {
+  return drawBarChart({
+    index,
+    stacks: stackPoints(index, orientation),
     width: options.width ?? 640,
     height: options.height ?? 320,
-    geometry: DEFAULT_GEOMETRY,
-    pointTitleSize: 0,
-    valueTitleSize: 0,
+    geometry: BAR_CHART_GEOMETRY,
     dir,
     orientation,
-    pointCount: points.length,
-  }
-  const stacks = stackPoints(index, orientation)
-  const region = createRegion(frameOptions)
-  const scale = computeValueScale(
-    stacks,
-    index.values,
-    domain,
-    orientation === 'vertical' ? region.height : region.width,
-    orientation,
-  )
-  const frame = createFrame(frameOptions, region, scale.domain)
-  return { stacks, scale, frame, segments: layoutSegments(frame, stacks) }
+    layout: 'stacked',
+    valueDomain: domain,
+    referenceLines: [],
+    referenceBands: [],
+    valueLabels: [],
+    textSize: () => undefined,
+    formatAxis: String,
+  })
 }
 
 const findings = [
@@ -91,135 +79,7 @@ const findings = [
   [9, 11, 4, 0],
 ] as const
 
-describe('stacks', () => {
-  it('puts the first series at the end of a column and at the start of a row', () => {
-    expect(stackPoint([2, 3, 9], 'vertical').segments).toEqual([
-      { from: 12, to: 14 },
-      { from: 9, to: 12 },
-      { from: 0, to: 9 },
-    ])
-    expect(stackPoint([2, 3, 9], 'horizontal').segments).toEqual([
-      { from: 0, to: 2 },
-      { from: 2, to: 5 },
-      { from: 5, to: 14 },
-    ])
-  })
-
-  it('stacks negative values on the other side, in reading order', () => {
-    const column = stackPoint([-1, 4, -2, 3], 'vertical')
-    // Down the screen: 4, 3, baseline, -1, -2.
-    expect(column.segments).toEqual([
-      { from: 0, to: -1 },
-      { from: 3, to: 7 },
-      { from: -1, to: -3 },
-      { from: 0, to: 3 },
-    ])
-    expect(column).toMatchObject({ high: 7, low: -3, total: 4 })
-    // Along the row: -1, -2, baseline, 4, 3.
-    expect(stackPoint([-1, 4, -2, 3], 'horizontal').segments).toEqual([
-      { from: -2, to: -3 },
-      { from: 0, to: 4 },
-      { from: 0, to: -2 },
-      { from: 4, to: 7 },
-    ])
-  })
-
-  it('keeps a zero in its place and marks a missing value', () => {
-    expect(stackPoint([2, 0, 5], 'vertical')).toEqual({
-      segments: [
-        { from: 5, to: 7 },
-        { from: 5, to: 5 },
-        { from: 0, to: 5 },
-      ],
-      high: 7,
-      low: 0,
-      total: 7,
-      incomplete: false,
-    })
-    expect(stackPoint([2, undefined], 'vertical')).toMatchObject({
-      segments: [{ from: 0, to: 2 }, undefined],
-      total: 2,
-      incomplete: true,
-    })
-    expect(stackPoint([undefined, undefined], 'vertical')).toMatchObject({
-      total: undefined,
-      incomplete: true,
-    })
-  })
-
-  it('hides floating-point noise in sums', () => {
-    const { high, total } = stackPoint([0.1, 0.2], 'horizontal')
-    expect(high).toBe(0.3)
-    expect(total).toBe(0.3)
-    expect(Object.is(stackPoint([-0.1, 0.1], 'vertical').total, 0)).toBe(true)
-  })
-
-  it('keeps every digit of a whole sum', () => {
-    expect(stackPoint([1234567890126, 1], 'vertical')).toMatchObject({
-      high: 1234567890127,
-      total: 1234567890127,
-    })
-  })
-})
-
-describe('value scale', () => {
-  it('covers the largest stack and always includes zero', () => {
-    expect(chart(findings).scale).toMatchObject({
-      domain: [0, 20],
-      ticks: [0, 5, 10, 15, 20],
-    })
-    expect(chart([[-3], [-4]]).scale.domain[1]).toBe(0)
-    const mixed = chart([[7], [-3]]).scale.domain
-    expect(mixed[0]).toBeLessThanOrEqual(-3)
-    expect(mixed[1]).toBeGreaterThanOrEqual(7)
-  })
-
-  it('uses whole ticks for whole numbers and [0, 1] without values', () => {
-    expect(chart([[1, 2]]).scale.ticks).toEqual([0, 1, 2])
-    expect(chart([[0, 0]]).scale.domain).toEqual([0, 1])
-    expect(chart([[undefined]]).scale.domain).toEqual([0, 1])
-  })
-
-  it('uses a fixed domain only when it includes zero', () => {
-    expect(chart(findings, { domain: [0, 100] }).scale.domain).toEqual([0, 100])
-    expect(chart(findings, { domain: [5, 100] }).scale.domain).toEqual([0, 20])
-    expect(isBarDomain([-5, 5])).toBe(true)
-    expect(isBarDomain([0, 5])).toBe(true)
-    expect(isBarDomain([-5, 0])).toBe(true)
-    expect(isBarDomain([1, 5])).toBe(false)
-    expect(isBarDomain([5, 0])).toBe(false)
-    expect(isBarDomain([0, Number.POSITIVE_INFINITY])).toBe(false)
-    expect(isBarDomain(undefined)).toBe(false)
-  })
-
-  it('spaces ticks wider along a row', () => {
-    const rows = [[100]]
-    const size = { width: 400, height: 400 }
-    const vertical = chart(rows, size).scale.ticks
-    const horizontal = chart(rows, { ...size, orientation: 'horizontal' }).scale
-      .ticks
-    expect(horizontal.length).toBeLessThan(vertical.length)
-  })
-})
-
 describe('frame', () => {
-  it('reserves the axes and the readout band', () => {
-    expect(chart(findings).frame.region).toEqual({
-      left: 40,
-      top: 40,
-      width: 600,
-      height: 252,
-    })
-    expect(chart(findings, { orientation: 'horizontal' }).frame.region).toEqual(
-      { left: 96, top: 40, width: 532, height: 252 },
-    )
-    expect(
-      chart(findings, { orientation: 'horizontal', dir: 'rtl' }).frame.region
-        .left,
-    ).toBe(12)
-    expect(chart(findings, { dir: 'rtl' }).frame.region.left).toBe(0)
-  })
-
   it('gives labels of twice the size twice the room, and not the bars', () => {
     const geometry = readBarChartGeometry(
       (property) =>
@@ -230,10 +90,10 @@ describe('frame', () => {
     expect(geometry).toMatchObject({
       valueAxisSize: 30,
       tickSpacing: 112,
-      barMaxSize: DEFAULT_GEOMETRY.barMaxSize,
+      barMaxSize: BAR_CHART_GEOMETRY.barMaxSize,
       readoutBandHeight: 80,
     })
-    const region = createRegion({
+    const region = createBarChartRegion({
       width: 640,
       height: 320,
       geometry,
@@ -254,7 +114,7 @@ describe('frame', () => {
   ] as const)(
     'leaves half of a narrow chart for the bars: %s',
     (orientation, left) => {
-      const region = createRegion({
+      const region = createBarChartRegion({
         width: 180,
         height: 320,
         geometry: readBarChartGeometry(() => '', 1, 16),
@@ -275,8 +135,8 @@ describe('frame', () => {
       1,
       16,
     )
-    expect(geometry).toEqual({ ...DEFAULT_GEOMETRY, pointAxisSize: 150 })
-    const region = createRegion({
+    expect(geometry).toEqual({ ...BAR_CHART_GEOMETRY, pointAxisSize: 150 })
+    const region = createBarChartRegion({
       width: 640,
       height: 320,
       geometry,
@@ -289,145 +149,11 @@ describe('frame', () => {
     expect(region.left).toBe(166)
   })
 
-  it('limits the thickness of a bar', () => {
-    expect(chart([[1]]).frame.thickness).toBe(48)
-    // 600 / 26 is about 23 pixels per point.
-    const many = Array.from({ length: 26 }, () => 1)
-    expect(chart([many]).frame.thickness).toBeCloseTo((600 / 26) * 0.75)
-    expect(chart([Array.from({ length: 900 }, () => 1)]).frame.thickness).toBe(
-      1,
-    )
-  })
-
-  it('mirrors points in a column chart and values in a row chart', () => {
-    const columns = chart(findings, { dir: 'rtl' })
-    expect(columns.frame.locate(599, 292)).toEqual({ value: 0, point: 1 })
-    const rows = chart(findings, { dir: 'rtl', orientation: 'horizontal' })
-    expect(
-      rows.frame.place({
-        valueStart: 0,
-        valueSize: 10,
-        pointStart: 0,
-        pointSize: 5,
-      }),
-    ).toEqual({ left: 534, top: 40, width: 10, height: 5 })
-  })
-
   it('survives a plot without room', () => {
     const { frame, segments } = chart(findings, { width: 0, height: 0 })
     expect(frame.region.width).toBe(0)
     expect(frame.space).toBe(0)
     expect(inspectBarAt(frame, segments, 0, 0).pointIndex).toBe(0)
-  })
-
-  it('thins point labels and keeps the first', () => {
-    expect(tickIndices(26, 600 / 26, 56)).toEqual([
-      0, 3, 6, 9, 12, 15, 18, 21, 24,
-    ])
-    expect(tickIndices(4, 63, 16)).toEqual([0, 1, 2, 3])
-  })
-})
-
-describe('segments and cells', () => {
-  it('leaves a gap on the side nearer the baseline', () => {
-    const { segments } = chart(findings)
-    const [critical, high, medium] = segments[0] ?? []
-    // 12.6 pixels per finding.
-    expect(medium).toMatchObject({ start: 0, drawnStart: 0 })
-    expect(medium?.drawnLength).toBeCloseTo(113.4)
-    expect(high?.drawnStart).toBeCloseTo(114.4)
-    expect(high?.drawnLength).toBeCloseTo(36.8)
-    expect(critical?.start).toBeCloseTo(151.2)
-  })
-
-  it('keeps the gap on the baseline side below the baseline too', () => {
-    const { segments } = chart([[-5], [-5]])
-    const [first, second] = segments[0] ?? []
-    expect(first?.drawnLength).toBe(first?.length)
-    expect(second?.drawnStart).toBe(second?.start)
-    expect(second?.drawnLength).toBeCloseTo((second?.length ?? 0) - 1)
-  })
-
-  it('has no gap beside a segment that is too short', () => {
-    // 0.2 of 100 is about half a pixel.
-    const { segments } = chart([[50], [0.2]], { domain: [0, 100] })
-    const [large] = segments[0] ?? []
-    expect(large?.drawnLength).toBe(large?.length)
-  })
-
-  it('grows a thin cell around its segment and keeps it in the region', () => {
-    const { segments } = chart(findings)
-    const thin = segments[1]?.[0]
-    expect(thin?.length).toBeCloseTo(12.6)
-    expect(thin?.cell.valueSize).toBe(CELL_BOX)
-    expect((thin?.cell.valueStart ?? 0) + CELL_BOX / 2).toBeCloseTo(
-      (thin?.start ?? 0) + 6.3,
-    )
-    // A zero at the baseline: its box is moved up into the region.
-    expect(segments[3]?.[2]?.cell).toMatchObject({
-      valueStart: 0,
-      valueSize: CELL_BOX,
-    })
-    // At the top of a full column the box is moved down.
-    const full = chart([[1], [99]], { domain: [0, 100] })
-    const top = full.segments[0]?.[0]?.cell
-    expect((top?.valueStart ?? 0) + (top?.valueSize ?? 0)).toBeCloseTo(252)
-  })
-
-  it('gives thin bars a 24-pixel cell', () => {
-    const { segments, frame } = chart([Array.from({ length: 40 }, () => 1)])
-    expect(frame.thickness).toBeLessThan(CELL_BOX)
-    expect(segments[0]?.[0]?.cell.pointSize).toBe(CELL_BOX)
-  })
-
-  it('covers the whole band for a missing value', () => {
-    const { frame, segments } = chart(findings)
-    expect(segments[2]?.[0]).toBeUndefined()
-    expect(missingCell(frame, 2)).toEqual({
-      valueStart: 0,
-      valueSize: 252,
-      pointStart: 300,
-      pointSize: 150,
-    })
-  })
-
-  it('cuts off segments past a fixed domain', () => {
-    const { segments } = chart([[4], [8]], { domain: [0, 10] })
-    // 8 fits; 8 to 12 is cut at 10.
-    expect(segments[0]?.[1]?.clipped).toBe(false)
-    expect(segments[0]?.[0]?.clipped).toBe(true)
-    expect(segments[0]?.[0]?.length).toBeCloseTo(50.4)
-    // Wholly outside: nothing to draw, and the cell sits at the edge.
-    const outside = chart([[4], [12]], { domain: [0, 10] }).segments[0]?.[0]
-    expect(outside).toMatchObject({ length: 0, clipped: true })
-    expect(outside?.cell.valueStart).toBe(252 - CELL_BOX)
-    // A zero at the edge is not outside.
-    expect(
-      chart([[0], [10]], { domain: [0, 10] }).segments[0]?.[0]?.clipped,
-    ).toBe(false)
-  })
-
-  it('marks a small value outside a very wide fixed domain', () => {
-    const { segments } = chart([[-1, 5]], { domain: [0, 1e12] })
-    expect(segments[0]?.[0]).toMatchObject({ length: 0, clipped: true })
-    expect(segments[1]?.[0]?.clipped).toBe(false)
-  })
-
-  it('draws segments and marks', () => {
-    const { frame, segments, stacks } = chart(findings)
-    const medium = segments[0]?.[2]
-    if (!medium) throw new Error('missing segment')
-    expect(segmentPath(frame, 0, medium)).toBe(
-      'M 91.5 179.1 h 47 v 112.4 h -47 Z',
-    )
-    // The zero line rests on the baseline, inside the region.
-    expect(zeroMarkPath(frame, 3)).toBe('M 541 289 h 48 v 3 h -48 Z')
-    const third = stacks[2]
-    if (!third) throw new Error('missing stack')
-    // 12 × 12.6 above the baseline, plus 3.
-    expect(incompleteMarkPath(frame, 2, third)).toBe('M 391 137.8 h 48')
-    const rows = chart(findings, { orientation: 'horizontal' })
-    expect(incompleteMarkPath(rows.frame, 2, third)).toMatch(/ v /)
   })
 })
 

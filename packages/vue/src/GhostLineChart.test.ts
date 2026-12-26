@@ -1,3 +1,8 @@
+import {
+  drawLineChart,
+  indexChart as indexLineChart,
+  LINE_CHART_GEOMETRY,
+} from '@ghostvue/core/chart-parts'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, shallowRef, type PropType } from 'vue'
@@ -18,12 +23,6 @@ import type {
   LineChartReferencePointText,
 } from './ghost-line-chart'
 import GhostLineChart from './GhostLineChart.vue'
-import {
-  DEFAULT_GEOMETRY,
-  computeYScale,
-  createFrame,
-  indexLineChart,
-} from './line-chart-model'
 
 /*
  * GhostLineChart behavior (docs/components/line-chart-spec.md, "Test plan",
@@ -132,22 +131,22 @@ const W4 = 'Platform, Week 4, Jan 25 to Jan 31: 6'
 
 /* Marker centers at the initial 640 × 320 layout, as the chart computes them. */
 function centerOf(seriesIndex: number, pointIndex: number) {
-  const index = indexLineChart(teamSeries(), weeks)
-  const regionHeight =
-    320 - DEFAULT_GEOMETRY.readoutBandHeight - DEFAULT_GEOMETRY.xAxisHeight
-  const scale = computeYScale(index.values, undefined, regionHeight)
-  const frame = createFrame({
+  const { centers } = drawLineChart({
+    index: indexLineChart(teamSeries(), weeks),
     width: 640,
     height: 320,
-    geometry: DEFAULT_GEOMETRY,
+    geometry: LINE_CHART_GEOMETRY,
     dir: 'ltr',
     directLabels: true,
-    pointCount: weeks.length,
-    domain: scale.domain,
+    referenceLines: [],
+    referenceBands: [],
+    marks: [],
+    markWidths: [],
+    formatValue: String,
   })
-  const value = index.values[seriesIndex]?.[pointIndex]
-  if (value === undefined) throw new Error('missing value')
-  return { x: frame.x(pointIndex), y: frame.y(value).y }
+  const center = centers[seriesIndex]?.[pointIndex]
+  if (!center) throw new Error('missing value')
+  return center
 }
 
 function pointer(

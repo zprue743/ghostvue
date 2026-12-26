@@ -500,6 +500,9 @@ Server rendering lays out at `initialSize` (`640 × 320` by default), and the
 first client render matches it, so markup hydrates without mismatches. After
 mount the chart measures the plot and lays out again in the next frame.
 
+To draw the same chart without Vue, for example into an email, use
+[`@ghostvue/core/chart`](../tooling/core.md#chart).
+
 ## Performance {#performance}
 
 The chart supports up to 8 series × 60 points. Layout work is linear in

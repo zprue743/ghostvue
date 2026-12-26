@@ -7,10 +7,7 @@
     TPoint extends BarChartPoint
   "
 >
-import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
-
 import {
-  createFrame,
   isBarDomain,
   layoutMarks,
   layoutSegments,
@@ -21,19 +18,26 @@ import {
   seriesPattern,
   stackPoints,
   type BarChartFrameOptions,
-} from './bar-chart-model'
-import {
   asMeasured,
   indexChart,
   observationAt,
   pathData,
   percent,
   px,
-  refKey,
   slotKey,
   tickIndices,
   type ChartIndex,
-} from './chart-model'
+  DASH_ARRAY,
+  isOpenMarker,
+  linePath,
+  markerPath,
+  seriesCues,
+  seriesRuns,
+  createBarChartFrame,
+} from '@ghostvue/core/chart-parts'
+import { computed, useTemplateRef, watch, type CSSProperties } from 'vue'
+
+import { refKey } from './chart-model'
 import {
   DEFAULT_COMBO_GEOMETRY,
   comboExtent,
@@ -65,14 +69,6 @@ import { useConfigLocale, useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import type { LineChartSeries } from './ghost-line-chart'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
-import {
-  DASH_ARRAY,
-  isOpenMarker,
-  linePath,
-  markerPath,
-  seriesCues,
-  seriesRuns,
-} from './line-chart-model'
 import {
   useChartInteraction,
   useChartMeasurement,
@@ -300,8 +296,8 @@ const plan = computed(() => {
   // There is always one axis; the check is for the type only.
   if (!scale) throw new RangeError('No axis')
   const lineScale = ownScale ?? scale
-  const frame = createFrame(options, region, scale.domain)
-  const lineFrame = createFrame(
+  const frame = createBarChartFrame(options, region, scale.domain)
+  const lineFrame = createBarChartFrame(
     { ...options, slots: 1 },
     region,
     lineScale.domain,

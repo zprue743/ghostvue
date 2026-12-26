@@ -1,4 +1,4 @@
-import { shareValues } from './chart-model'
+import { shareValues } from '@ghostvue/core/chart-parts'
 import { measuredTotal, partValue, uniqueParts } from './chart-parts'
 import type {
   GhostPieChartMessages,

@@ -4,6 +4,28 @@
   generic="TSeries extends LineChartSeries, TPoint extends LineChartPoint"
 >
 import {
+  asMeasured,
+  percent,
+  slotKey,
+  type ChartIndex,
+  DASH_ARRAY,
+  MARKER_BOX,
+  indexChart as indexLineChart,
+  isOpenMarker,
+  isValidDomain,
+  keepReferenceBands,
+  keepReferenceLines,
+  markerPath,
+  observationAt,
+  pointRatios,
+  px,
+  seriesCues,
+  LINE_CHART_GEOMETRY,
+  at,
+  drawLineChart,
+  keepReferencePoints,
+} from '@ghostvue/core/chart-parts'
+import {
   computed,
   onMounted,
   shallowRef,
@@ -12,13 +34,7 @@ import {
   type CSSProperties,
 } from 'vue'
 
-import {
-  asMeasured,
-  percent,
-  refKey,
-  slotKey,
-  type ChartIndex,
-} from './chart-model'
+import { refKey } from './chart-model'
 import { logGhostCode } from './dev-codes'
 import { useConfigMessages } from './ghost-config-provider'
 import type {
@@ -36,36 +52,11 @@ import type {
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
-  DASH_ARRAY,
-  DEFAULT_GEOMETRY,
-  DIRECT_LABEL_LINE_HEIGHT,
-  MARKER_BOX,
-  REFERENCE_LABEL_GAP,
-  computeYScale,
-  createFrame,
-  indexLineChart,
   insideMarkerBox,
   inspectAt,
-  isOpenMarker,
-  isValidDomain,
-  keepReferenceBands,
-  keepReferenceLines,
-  layoutReferenceLines,
-  layoutReferencePoints,
-  linePath,
-  markerPath,
-  observationAt,
-  pathData,
-  placeDirectLabels,
-  pointRatios,
-  px,
   readGeometry,
   resolveLineChartMessages,
   resolvePress,
-  seriesCues,
-  seriesRuns,
-  xTickIndices,
-  type LineChartGeometry,
 } from './line-chart-model'
 import {
   useChartInteraction,
@@ -188,16 +179,9 @@ const { formatMeasured, formatNumber, isActivatable } = useChartValues(props)
 
 const referenceLines = computed(() => keepReferenceLines(props.referenceLines))
 const referenceBands = computed(() => keepReferenceBands(props.referenceBands))
-const referencePoints = computed(() => {
-  const { points, pointPosition } = index.value
-  return props.referencePoints.flatMap((mark) => {
-    const pointIndex = pointPosition.get(mark.pointKey) ?? -1
-    const point = points[pointIndex]
-    return point && mark.label.trim() !== ''
-      ? [{ mark, label: mark.label, point, pointIndex }]
-      : []
-  })
-})
+const referencePoints = computed(() =>
+  keepReferencePoints(props.referencePoints, index.value),
+)
 
 // ---- Size, geometry and direction ------------------------------------------------------
 
@@ -205,7 +189,7 @@ const { size, geometry, dir, measure } = useChartMeasurement({
   elements: { root: rootRef, plot: plotRef },
   dir: () => props.dir,
   initialSize: props.initialSize,
-  defaultGeometry: DEFAULT_GEOMETRY,
+  defaultGeometry: LINE_CHART_GEOMETRY,
   readGeometry,
 })
 
@@ -220,61 +204,28 @@ const showDirectLabels = computed(
     (props.directLabels === 'auto' && layoutMode.value === 'wide'),
 )
 
-/* Room for the axis titles, added to the axis areas when a title is set. */
-const TITLE_SIZE = 16
-
-const frame = computed(() => {
-  const base = geometry.value
-  const titleSize = TITLE_SIZE * base.textScale
-  const withTitles: LineChartGeometry = {
-    ...base,
-    yAxisWidth: base.yAxisWidth + (props.yLabel ? titleSize : 0),
-    xAxisHeight: base.xAxisHeight + (props.xLabel ? titleSize : 0),
-  }
-  const { width, height } = size.value
-  const regionHeight = Math.max(
-    0,
-    height - withTitles.readoutBandHeight - withTitles.xAxisHeight,
-  )
-  const scale = computeYScale(
-    index.value.values,
-    props.yDomain,
-    regionHeight,
-    [
-      ...referenceLines.value,
-      ...referenceBands.value.flatMap(({ from, to }) => [
-        { value: from },
-        { value: to },
-      ]),
-    ],
-    base.textScale,
-  )
-  const layout = createFrame({
-    width,
-    height,
-    geometry: withTitles,
+const plan = computed(() =>
+  drawLineChart({
+    ...props,
+    ...size.value,
+    index: index.value,
+    geometry: geometry.value,
     dir: dir.value,
-    directLabels: showDirectLabels.value,
-    pointCount: index.value.points.length,
     ratios: placement.value.ratios,
-    domain: scale.domain,
-  })
-  return { layout, scale, geometry: withTitles }
-})
+    directLabels: showDirectLabels.value,
+    referenceLines: referenceLines.value,
+    referenceBands: referenceBands.value,
+    marks: referencePoints.value,
+    markWidths: markWidths.value,
+    formatValue: formatNumber,
+  }),
+)
 
-/* Marker centers and clip flags, `[series][point]`. */
-const markers = computed(() => {
-  const { layout } = frame.value
-  return index.value.values.map((row) =>
-    row.map((value, pointIndex) => {
-      if (value === undefined) return undefined
-      const { y, clipped } = layout.y(value)
-      return { x: layout.x(pointIndex), y, clipped }
-    }),
-  )
-})
+const drawing = computed(() => plan.value.drawing)
 
 // ---- Rows and cells (one pass per data or layout change) -------------------------------
+
+type ChartBox = Record<'left' | 'top' | 'width' | 'height', number>
 
 interface CellModel {
   readonly key: string
@@ -291,23 +242,30 @@ interface RowModel {
   readonly series: TSeries
   /** Position in the full list, which decides the cues. */
   readonly seriesIndex: number
-  /** Position among the shown series, as in `index`. */
-  readonly rowIndex: number
   readonly marker: LineChartMarker
   readonly dash: LineChartDash
   readonly cells: readonly CellModel[]
 }
 
+/** Position and size of a box inside an area, both in layout pixels. */
+function percentBox(box: ChartBox, area: ChartBox): Record<string, string> {
+  return {
+    left: percent(box.left - area.left, area.width),
+    top: percent(box.top - area.top, area.height),
+    width: percent(box.width, area.width),
+    height: percent(box.height, area.height),
+  }
+}
+
 const rows = computed<RowModel[]>(() => {
   const idx = index.value
-  const { layout } = frame.value
-  const { region } = layout
-  const centers = markers.value
+  const { frame, centers } = plan.value
+  const { region } = frame
   const messages = text.value
-  return idx.series.map((series, rowIndex) => {
-    const seriesIndex = fullIndex.value.seriesPosition.get(series.key) ?? 0
-    const cues = seriesCues(series, seriesIndex)
-    const cells = idx.points.map((point, pointIndex): CellModel => {
+  return idx.series.map((series, rowIndex) => ({
+    ...at(drawing.value.series, rowIndex),
+    series,
+    cells: idx.points.map((point, pointIndex): CellModel => {
       const observation = observationAt(idx, rowIndex, pointIndex)
       const measured = asMeasured(observation)
       const valueText = measured ? formatMeasured(measured) : messages.noData
@@ -320,7 +278,7 @@ const rows = computed<RowModel[]>(() => {
             height: MARKER_BOX,
           }
         : {
-            ...layout.column(pointIndex),
+            ...frame.column(pointIndex),
             top: region.top,
             height: region.height,
           }
@@ -331,24 +289,10 @@ const rows = computed<RowModel[]>(() => {
         valueText,
         name: messages.cellName(observation, valueText),
         activatable: measured !== undefined && isActivatable(measured),
-        style: {
-          left: percent(box.left - region.left, region.width),
-          top: percent(box.top - region.top, region.height),
-          width: percent(box.width, region.width),
-          height: percent(box.height, region.height),
-        },
+        style: percentBox(box, region),
       }
-    })
-    return {
-      key: series.key,
-      series,
-      seriesIndex,
-      rowIndex,
-      marker: cues.marker,
-      dash: cues.dash,
-      cells,
-    }
-  })
+    }),
+  }))
 })
 
 const anyActivatable = computed(() =>
@@ -435,170 +379,17 @@ function measureMarks(): void {
 onMounted(measureMarks)
 watch([referencePoints, size, geometry], measureMarks, { flush: 'post' })
 
-const drawing = computed(() => {
-  const {
-    layout,
-    scale,
-    geometry: { tickSpacing, textScale },
-  } = frame.value
-  const { region } = layout
-  const lineHeight = DIRECT_LABEL_LINE_HEIGHT * textScale
-  const titleInset = 10 * textScale
-  const idx = index.value
-  const centers = markers.value
-  const rtl = layout.dir === 'rtl'
-  const regionRight = region.left + region.width
-  const regionBottom = region.top + region.height
-
-  const yTicks = scale.ticks.map((value) => ({
-    key: String(value),
-    y: px(layout.y(value).y),
-    text: formatNumber(value),
-  }))
-  const xTicks = xTickIndices(layout, idx.points.length, tickSpacing).flatMap(
-    (pointIndex) => {
-      const point = idx.points[pointIndex]
-      return point
-        ? [{ key: point.key, x: px(layout.x(pointIndex)), text: point.label }]
-        : []
-    },
-  )
-
-  const [low, high] = scale.domain
-  const hasZero = low <= 0 && high >= 0
-  const baselineY = px(layout.y(hasZero ? 0 : low).y)
-
-  const series = rows.value.map((row) => {
-    const runs = seriesRuns(idx.values[row.rowIndex] ?? [])
-    const lines: string[] = []
-    const areas: string[] = []
-    for (const run of runs) {
-      const ends = run.flatMap(
-        (pointIndex) => centers[row.rowIndex]?.[pointIndex] ?? [],
-      )
-      const [first, second] = ends
-      if (!first || !second) continue
-      const line = linePath(ends, props.curve === 'step')
-      lines.push(line)
-      // The line already ends at the last point: down to zero, and back.
-      if (props.area && hasZero)
-        areas.push(`${line} ${pathData('V', baselineY, 'H', first.x, 'Z')}`)
-    }
-    const isolated = new Set(
-      runs.filter((run) => run.length === 1).map((run) => run[0]),
-    )
-    const points = row.cells.flatMap((cell, pointIndex) => {
-      const center = centers[row.rowIndex]?.[pointIndex]
-      if (!center) return []
-      return [
-        {
-          key: cell.pointKey,
-          d: markerPath(row.marker, center.x, center.y),
-          activatable: cell.activatable,
-          isolated: isolated.has(pointIndex),
-          clipped: center.clipped,
-        },
-      ]
-    })
-    return {
-      ...row,
-      dashArray: DASH_ARRAY[row.dash],
-      open: isOpenMarker(row.marker),
-      lines,
-      areas,
-      points,
-    }
-  })
-
-  const labelInputs = showDirectLabels.value
-    ? rows.value.flatMap((row) => {
-        const rowCenters = centers[row.rowIndex] ?? []
-        for (let p = rowCenters.length - 1; p >= 0; p--) {
-          const center = rowCenters[p]
-          if (center) return [{ ...row, x: center.x, y: center.y }]
-        }
-        return []
-      })
-    : []
-  const references = layoutReferenceLines(
-    referenceLines.value,
-    scale,
-    layout,
-    referenceBands.value,
-    lineHeight,
-  )
-
-  const placed = placeDirectLabels(
-    labelInputs,
-    lineHeight,
-    region.top,
-    regionBottom,
-  )
-  const directLabels = labelInputs.map((label) => ({
-    ...label,
-    x: px(rtl ? label.x - 8 : label.x + 8),
-    y: px(placed.get(label.seriesIndex) ?? label.y),
-  }))
-
-  return {
-    viewBox: pathData(0, 0, layout.width, layout.height),
-    region,
-    regionRight,
-    regionBottom,
-    yTickX: px(rtl ? regionRight + 6 : region.left - 6),
-    yTickAnchor: rtl ? 'start' : 'end',
-    yTicks,
-    xTickY: px(regionBottom + 16 * textScale),
-    xTicks,
-    baselineY,
-    yTitle: props.yLabel
-      ? {
-          x: px(rtl ? layout.width - titleInset : titleInset),
-          y: px(region.top + region.height / 2),
-          rotate: rtl ? 90 : -90,
-        }
-      : undefined,
-    xTitle: props.xLabel
-      ? {
-          x: px(region.left + region.width / 2),
-          y: px(regionBottom + (16 + TITLE_SIZE) * textScale),
-        }
-      : undefined,
-    labelAnchor: rtl ? 'end' : 'start',
-    references: references.filter(({ band }) => !band),
-    bands: references.flatMap(({ band, ...rest }) =>
-      band ? [{ ...rest, ...band }] : [],
-    ),
-    marks: layoutReferencePoints(
-      referencePoints.value,
-      markWidths.value,
-      layout,
-      lineHeight,
-    ),
-    referenceLabelX: px(
-      rtl
-        ? regionRight - REFERENCE_LABEL_GAP
-        : region.left + REFERENCE_LABEL_GAP,
-    ),
-    series,
-    directLabels,
-  }
-})
-
 const gridStyle = computed((): CSSProperties => {
-  const { region, width, height } = frame.value.layout
+  const { region, width, height } = drawing.value
   return {
     position: 'absolute',
-    left: percent(region.left, width),
-    top: percent(region.top, height),
-    width: percent(region.width, width),
-    height: percent(region.height, height),
+    ...percentBox(region, { left: 0, top: 0, width, height }),
     touchAction: 'pan-y',
   }
 })
 
 const bandStyle = computed((): CSSProperties => {
-  const { region, height } = frame.value.layout
+  const { region, height } = drawing.value
   return {
     position: 'absolute',
     left: '0',
@@ -635,14 +426,14 @@ const {
     empty: emptyRef,
     tableToggle: toggleRef,
   },
-  layoutSize: () => frame.value.layout,
-  inspectAt: (x, y) => inspectAt(frame.value.layout, markers.value, x, y),
+  layoutSize: () => drawing.value,
+  inspectAt: (x, y) => inspectAt(plan.value.frame, plan.value.centers, x, y),
   resolvePress: (x, y, focused) => {
-    const { layout } = frame.value
-    const resolved = resolvePress(layout, markers.value, x, y, focused)
+    const { frame, centers } = plan.value
+    const resolved = resolvePress(frame, centers, x, y, focused)
     return {
       ...resolved,
-      inside: insideMarkerBox(markers.value, resolved, x, y),
+      inside: insideMarkerBox(centers, resolved, x, y),
       onFocused: resolved.rule !== 3,
     }
   },
@@ -681,16 +472,15 @@ const readout = computed(() => {
       dash: row.dash,
     }
   })
-  const { layout } = frame.value
+  const { frame: layout } = plan.value
   const x = layout.x(slot.pointIndex)
-  const fraction = layout.width > 0 ? x / layout.width : 0
-  const logical = layout.dir === 'rtl' ? 1 - fraction : fraction
+  const fromStart = layout.dir === 'rtl' ? layout.width - x : x
   return {
     point,
     rows: readoutRows,
     activeSeriesKey: active.key,
     guideX: px(x),
-    side: logical <= 0.5 ? 'start' : 'end',
+    side: fromStart <= layout.width / 2 ? 'start' : 'end',
     style: { '--ghost-line-chart-readout-x': percent(x, layout.width) },
   }
 })
@@ -1027,7 +817,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             </text>
           </template>
           <g
-            v-for="entry in drawing.series"
+            v-for="(entry, rowIndex) in drawing.series"
             :key="entry.key"
             data-part="series"
             :data-dimmed="dimmed(entry.key)"
@@ -1055,7 +845,11 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
               :fill="entry.open ? 'none' : 'currentColor'"
               stroke="currentColor"
               stroke-width="1.5"
-              :data-activatable="point.activatable ? '' : undefined"
+              :data-activatable="
+                rows[rowIndex]?.cells[point.pointIndex]?.activatable
+                  ? ''
+                  : undefined
+              "
               :data-isolated="point.isolated ? '' : undefined"
               :data-clipped="point.clipped ? '' : undefined"
             />
@@ -1084,7 +878,7 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
             dominant-baseline="middle"
             fill="currentColor"
           >
-            {{ directLabel.series.label }}
+            {{ directLabel.label }}
           </text>
         </svg>
         <div
@@ -1135,11 +929,11 @@ defineExpose<LineChartExposed>({ focusPoint, focusPlot })
           v-on="gridListeners"
         >
           <div
-            v-for="row in rows"
+            v-for="(row, rowIndex) in rows"
             :key="row.key"
             role="row"
             data-part="row"
-            :aria-rowindex="row.rowIndex + 1"
+            :aria-rowindex="rowIndex + 1"
             :aria-label="row.series.label"
             :data-series-index="row.seriesIndex"
           >
