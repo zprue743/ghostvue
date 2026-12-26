@@ -298,7 +298,7 @@
   "@ghostvue/themes/recipes/field.css": 400,
   "@ghostvue/themes/recipes/fieldset.css": 500,
   "@ghostvue/themes/recipes/file-upload.css": 1400,
-  "@ghostvue/themes/recipes/form-error-summary.css": 700,
+  "@ghostvue/themes/recipes/form-error-summary.css": 650,
   "@ghostvue/themes/recipes/floating-action-bar.css": 770,
   "@ghostvue/themes/recipes/gantt.css": 3900,
   "@ghostvue/themes/recipes/hover-card.css": 700,
