@@ -464,8 +464,10 @@ function handleTab(
     return
   }
 
+  // No `preventScroll`: the browser's own Tab reveals the stop it moves to, and
+  // in a surface that scrolls the other end is usually out of view.
   const target = event.shiftKey ? last : first
-  target.focus({ preventScroll: true })
+  target.focus()
 }
 
 /**
