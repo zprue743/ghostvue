@@ -896,13 +896,14 @@ export function useBoardController<TCard extends BoardCard>(
     readonly id: BoardCardId
     readonly kind: 'button' | 'card' | 'content'
     readonly element: HTMLElement
+    /** Focus is in another board that this card's content holds. */
+    readonly nested: boolean
   }
 
   let captured: CapturedFocus | null = null
   /** Focus in a column but in no card, such as a control in its heading. */
   let capturedInColumn: {
     readonly element: HTMLElement
-    /** `undefined` in the column of a nested board. */
     readonly columnId: BoardColumnId | undefined
     readonly isToggle: boolean
   } | null = null
@@ -934,6 +935,21 @@ export function useBoardController<TCard extends BoardCard>(
       : ''
   }
 
+  /**
+   * The part of this board around an element, which can be inside another
+   * board that a slot of this one renders.
+   */
+  function ownPart(from: HTMLElement, part: string): HTMLElement | null {
+    let match = from.closest<HTMLElement>(part)
+    while (
+      match &&
+      match.closest('[data-ghost-board]') !== options.root.value
+    ) {
+      match = match.parentElement?.closest<HTMLElement>(part) ?? null
+    }
+    return match
+  }
+
   /*
    * Before the DOM update: remember which card holds focus (spec "Focus
    * continuity"). A keyed move or a column change can detach or recreate
@@ -952,15 +968,9 @@ export function useBoardController<TCard extends BoardCard>(
       if (!root) return
       const active = activeDocument()?.activeElement
       if (active instanceof HTMLElement && root.contains(active)) {
-        const card = active.closest<HTMLElement>(
-          '[data-part="card"][data-card-id]',
-        )
+        const card = ownPart(active, '[data-part="card"][data-card-id]')
         const id = card?.dataset['cardId']
-        if (
-          card &&
-          id !== undefined &&
-          card.closest('[data-ghost-board]') === root
-        ) {
+        if (card && id !== undefined) {
           captured = {
             id,
             kind:
@@ -970,15 +980,17 @@ export function useBoardController<TCard extends BoardCard>(
                   ? 'button'
                   : 'content',
             element: active,
+            nested: active.closest('[data-ghost-board]') !== root,
           }
-        } else if (!card) {
-          const column = active.closest<HTMLElement>('[data-part="column"]')
-          const isOwn = column?.closest('[data-ghost-board]') === root
+        } else {
+          const column = ownPart(active, '[data-part="column"]')
           if (column) {
             capturedInColumn = {
               element: active,
-              columnId: isOwn ? column.dataset['columnId'] : undefined,
-              isToggle: isOwn && active.dataset['part'] === 'column-toggle',
+              columnId: column.dataset['columnId'],
+              isToggle:
+                active.parentElement === column &&
+                active.dataset['part'] === 'column-toggle',
             }
           }
         }
@@ -1030,6 +1042,8 @@ export function useBoardController<TCard extends BoardCard>(
         }
       }
       if (!focus) return
+      // The nested board recovers its own focus; this one acts only on a loss.
+      if (focus.nested && doc?.activeElement !== doc?.body) return
       if (idx.entryById.has(focus.id)) {
         const target =
           focus.kind === 'content' && focus.element.isConnected
