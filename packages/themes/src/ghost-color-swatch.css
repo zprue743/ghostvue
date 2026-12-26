@@ -1,0 +1,64 @@
+/*
+ * Themed GhostColorSwatch. Public custom properties: --ghost-color-swatch-color
+ * (written by the component) and --ghost-color-swatch-size.
+ */
+@layer ghostvue-theme {
+  :where(
+    .ghost-theme .ghost-color-swatch,
+    .ghost-themed-scope .ghost-color-swatch
+  ) {
+    /* The color is the content, so forced colors must not replace it. */
+    forced-color-adjust: none;
+    /* Shows through translucent colors; an opaque color covers it. */
+    background: repeating-conic-gradient(
+        var(--ghost-border-default) 0% 25%,
+        var(--ghost-surface-bg) 0% 50%
+      )
+      50% / 0.5rem 0.5rem;
+    block-size: var(--ghost-color-swatch-size, 1.25rem);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-sm);
+    box-sizing: border-box;
+    display: inline-block;
+    flex: none;
+    inline-size: var(--ghost-color-swatch-size, 1.25rem);
+    overflow: hidden;
+    position: relative;
+    vertical-align: middle;
+  }
+
+  :where(
+    .ghost-theme .ghost-color-swatch,
+    .ghost-themed-scope .ghost-color-swatch
+  )::before {
+    background-color: var(--ghost-color-swatch-color);
+    content: '';
+    inset: 0;
+    position: absolute;
+  }
+
+  :where(
+    .ghost-theme .ghost-color-swatch[data-size='sm'],
+    .ghost-themed-scope .ghost-color-swatch[data-size='sm']
+  ) {
+    block-size: var(--ghost-color-swatch-size, 1rem);
+    inline-size: var(--ghost-color-swatch-size, 1rem);
+  }
+
+  :where(
+    .ghost-theme .ghost-color-swatch[data-size='lg'],
+    .ghost-themed-scope .ghost-color-swatch[data-size='lg']
+  ) {
+    block-size: var(--ghost-color-swatch-size, 1.5rem);
+    inline-size: var(--ghost-color-swatch-size, 1.5rem);
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-color-swatch,
+      .ghost-themed-scope .ghost-color-swatch
+    ) {
+      border-color: CanvasText;
+    }
+  }
+}

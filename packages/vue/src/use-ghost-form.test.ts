@@ -1316,6 +1316,82 @@ describe('useGhostForm', () => {
     })
   })
 
+  describe('without a schema', () => {
+    function mountNote(novalidate?: boolean) {
+      const values = reactive({ title: '', tags: ['a'] })
+      const onSubmit = vi.fn()
+      const mounted = mountComposable<
+        StandardSchemaV1<typeof values>,
+        typeof values
+      >(() => useGhostForm({ values, novalidate, onSubmit }))
+      return { ...mounted, values, onSubmit }
+    }
+
+    it('hands over the values themselves', async () => {
+      const { form, wrapper, values, onSubmit } = mountNote()
+      expect(await form.validate()).toEqual({
+        valid: true,
+        output: values,
+        issues: [],
+      })
+      const result = await form.submit()
+      expect(result.status === 'submitted' && result.output).toBe(values)
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+      wrapper.unmount()
+    })
+
+    it('leaves the rules to the browser unless told otherwise', () => {
+      for (const [option, expected] of [
+        [undefined, undefined],
+        [false, undefined],
+        [true, true],
+      ] as const) {
+        const { form, wrapper } = mountNote(option)
+        expect(form.formProps.value.novalidate).toBe(expected)
+        wrapper.unmount()
+      }
+    })
+
+    it('keeps app errors and dirty state as with a schema', async () => {
+      const { form, wrapper, values } = mountNote()
+      form.setFieldErrors('title', ['Taken.'])
+      form.setFormErrors(['Not saved.'])
+      values.tags.push('b')
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({ title: ['Taken.'] })
+      values.title = 'Free'
+      await flushPromises()
+      expect(form.fieldErrors.value).toEqual({})
+      expect(form.formErrors.value).toEqual(['Not saved.'])
+      expect(form.isDirty.value).toBe(true)
+      form.reset()
+      expect(form.isDirty.value).toBe(false)
+      expect(form.issues.value).toEqual([])
+      wrapper.unmount()
+    })
+
+    it('checks a step: drops its own app errors and keeps the others', async () => {
+      const { form, wrapper } = mountNote()
+      expect(await form.validateFields([])).toEqual({ status: 'valid' })
+      form.setFieldErrors('title', ['Taken.'])
+      form.setFieldErrors('tags.0', ['Unknown tag.'])
+      form.setFormErrors(['Not saved.'])
+
+      const pending = form.validateFields(['title'])
+      form.reset()
+      expect(await pending).toEqual({ status: 'superseded' })
+
+      form.setFieldErrors('title', ['Taken.'])
+      form.setFieldErrors('tags.0', ['Unknown tag.'])
+      expect(await form.validateFields(['title'])).toEqual({ status: 'valid' })
+      expect(form.fieldErrors.value).toEqual({ 'tags.0': ['Unknown tag.'] })
+      expect(await form.validateFields(['tags'])).toEqual({ status: 'valid' })
+      expect(form.fieldErrors.value).toEqual({})
+      expect(form.hasSubmitted.value).toBe(false)
+      wrapper.unmount()
+    })
+  })
+
   describe('state of list rows', () => {
     interface Item {
       name: string

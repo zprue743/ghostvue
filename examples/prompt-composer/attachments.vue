@@ -1,0 +1,203 @@
+<script setup lang="ts">
+import {
+  computed,
+  onBeforeUnmount,
+  ref,
+  shallowReactive,
+  shallowRef,
+  useId,
+  watch,
+} from 'vue'
+
+import {
+  GhostButton,
+  GhostFileUploadDropzone,
+  GhostFileUploadItem,
+  GhostFileUploadItemRemove,
+  GhostFileUploadList,
+  GhostFileUploadTrigger,
+  GhostPromptComposer,
+  GhostPromptComposerInput,
+  GhostPromptComposerSubmit,
+  type GhostPromptComposerDraft,
+} from '@ghostvue/themes'
+
+type UploadState = 'uploading' | 'done' | 'failed'
+
+const waitingId = useId()
+
+const files = shallowRef<File[]>([])
+const uploads = shallowReactive(new Map<File, UploadState>())
+const timers = new Map<File, ReturnType<typeof setTimeout>>()
+const sent = ref<{ text: string; names: string[] }[]>([])
+
+/** The second upload fails once, so you can see Retry. */
+let started = 0
+
+function upload(file: File): void {
+  started += 1
+  const result = started === 2 ? 'failed' : 'done'
+  uploads.set(file, 'uploading')
+  timers.set(
+    file,
+    setTimeout(() => {
+      uploads.set(file, result)
+    }, 600),
+  )
+}
+
+// The draft says which uploads are needed: a new file starts one, and a file
+// that was removed cancels its own.
+watch(files, (current) => {
+  for (const file of current) {
+    if (!uploads.has(file)) upload(file)
+  }
+  for (const file of uploads.keys()) {
+    if (current.includes(file)) continue
+    clearTimeout(timers.get(file))
+    timers.delete(file)
+    uploads.delete(file)
+  }
+})
+
+onBeforeUnmount(() => {
+  for (const timer of timers.values()) clearTimeout(timer)
+})
+
+const waiting = computed(() => {
+  const states = [...uploads.values()]
+  if (states.includes('failed')) return 'Retry or remove the failed file.'
+  if (states.includes('uploading')) return 'Waiting for the upload.'
+  return ''
+})
+
+function send(draft: GhostPromptComposerDraft): void {
+  sent.value.push({
+    text: draft.text.trim(),
+    names: draft.files.map((file) => file.name),
+  })
+}
+</script>
+
+<template>
+  <div class="composer-files">
+    <ol v-if="sent.length" class="composer-files__sent" aria-label="Sent">
+      <li v-for="(message, index) in sent" :key="index">
+        {{ message.text }}
+        <span v-for="name in message.names" :key="name">{{ name }}</span>
+      </li>
+    </ol>
+    <GhostPromptComposer
+      v-slot="{ entries, rejections }"
+      v-model:files="files"
+      attachments
+      accept="image/*,.pdf,.txt"
+      :max-files="4"
+      :max-file-size="5_000_000"
+      :submit-disabled="waiting !== ''"
+      @send="send"
+    >
+      <GhostFileUploadDropzone
+        :click-to-open="false"
+        class="composer-files__drop"
+      >
+        <GhostFileUploadList aria-label="Attachments">
+          <GhostFileUploadItem
+            v-for="entry in entries"
+            :key="entry.id"
+            :file="entry.file"
+          >
+            <span>{{ entry.file.name }}</span>
+            <span
+              v-if="uploads.get(entry.file) === 'uploading'"
+              class="composer-files__note"
+            >
+              Uploading…
+            </span>
+            <template v-else-if="uploads.get(entry.file) === 'failed'">
+              <span class="composer-files__note">Upload failed</span>
+              <GhostButton
+                size="sm"
+                variant="outline"
+                tone="neutral"
+                :aria-label="`Retry ${entry.file.name}`"
+                @click="upload(entry.file)"
+              >
+                Retry
+              </GhostButton>
+            </template>
+            <GhostFileUploadItemRemove>
+              <span aria-hidden="true">×</span>
+            </GhostFileUploadItemRemove>
+          </GhostFileUploadItem>
+        </GhostFileUploadList>
+        <GhostPromptComposerInput
+          aria-label="Message"
+          placeholder="Ask, or paste a screenshot"
+          enterkeyhint="send"
+        />
+      </GhostFileUploadDropzone>
+      <ul v-if="rejections.length" class="composer-files__errors">
+        <li v-for="(rejection, index) in rejections" :key="index">
+          {{ rejection.message }}
+        </li>
+      </ul>
+      <div class="composer-files__tools">
+        <GhostFileUploadTrigger>Attach</GhostFileUploadTrigger>
+        <span :id="waitingId" class="composer-files__waiting" role="status">
+          {{ waiting }}
+        </span>
+        <GhostPromptComposerSubmit :aria-describedby="waitingId" />
+      </div>
+    </GhostPromptComposer>
+  </div>
+</template>
+
+<style scoped>
+.composer-files {
+  display: grid;
+  font-size: var(--ghost-type-size-sm);
+  gap: var(--ghost-space-gap-md);
+  max-inline-size: 36rem;
+}
+
+.composer-files__sent,
+.composer-files__errors {
+  display: grid;
+  gap: var(--ghost-space-gap-xs);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.composer-files__sent > li,
+.composer-files__errors > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+  margin: 0;
+}
+
+.composer-files__sent span,
+.composer-files__note,
+.composer-files__waiting {
+  color: var(--ghost-text-muted);
+}
+
+.composer-files__errors {
+  color: var(--ghost-text-danger);
+}
+
+.composer-files__tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ghost-space-gap-sm);
+}
+
+/* Pushes Send to the inline end, also when it wraps onto its own line. */
+.composer-files__waiting {
+  flex: 1 1 8rem;
+  text-align: end;
+}
+</style>

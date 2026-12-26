@@ -497,6 +497,18 @@ function click(selector: string): ExampleStep {
   }
 }
 
+/** Types into a text field. */
+function type(selector: string, text: string): ExampleStep {
+  return () => {
+    const field = find(selector)
+    if (!(field instanceof HTMLTextAreaElement)) {
+      throw new Error(`${selector} is not a textarea`)
+    }
+    field.value = text
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+}
+
 /** Opens a GhostSelect from its trigger and clicks the option with `value`. */
 function choose(triggerSelector: string, value: string): ExampleStep {
   return async () => {
@@ -527,6 +539,19 @@ function clickUntilGone(selector: string): ExampleStep {
   }
 }
 
+/** Types `value` into the first match and presses Enter in it. */
+function enter(selector: string, value: string): ExampleStep {
+  return async () => {
+    const input = find(selector) as HTMLInputElement
+    input.value = value
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await flushPromises()
+    input.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    )
+  }
+}
+
 /** Clicks the checkbox inside the label whose text starts with `text`. */
 function toggle(text: string): ExampleStep {
   return () => {
@@ -542,6 +567,11 @@ function toggle(text: string): ExampleStep {
 }
 
 const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
+  /* Sending a prompt starts a reply, which shows Stop. */
+  'prompt-composer/headless': [
+    type('.composer-plain textarea', 'Hello'),
+    click('.composer-plain [data-part="submit"]'),
+  ],
   /*
    * Ask to move Crash on save to Done, then close the dialog while the request
    * is outstanding: the card shows its pending move status.
@@ -551,6 +581,20 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     choose('[data-board-part="column-field"] [role="combobox"]', 'done'),
     click('[data-board-part="move-confirm"]'),
     click('[data-board-part="move-cancel"]'),
+  ],
+  /*
+   * An editable text shows its field only during an edit, its buttons only
+   * when an edit waits for them, and its message only for a refused draft.
+   */
+  'editable/form-field': [click('[data-part="trigger"]')],
+  'editable/page-title': [
+    click('[data-part="trigger"]'),
+    enter('.ghost-editable [data-part="input"]', ''),
+  ],
+  /* Taking the only report out leaves an empty list with its text. */
+  'transfer/form': [
+    click('[data-part="target"] [role="option"]'),
+    click('[data-part="remove"]'),
   ],
   /*
    * Charting an empty response stands in for a source that returned nothing,
@@ -582,6 +626,21 @@ const exampleSteps: Readonly<Record<string, readonly ExampleStep[]>> = {
     click('[data-part="add-rule"]'),
     click('button[type="submit"]'),
   ],
+  /*
+   * Asking starts a reply that has no summary yet, so the reasoning shows its
+   * plain label in place of the button.
+   */
+  'reasoning/streaming': [click('.reasoning-demo button')],
+}
+
+/*
+ * Vue ignores an event in a listener that was attached in the same millisecond,
+ * once another listener has stamped it. A button has two click listeners, so a
+ * click right after mounting could reach only the first.
+ */
+async function passListenerMillisecond(): Promise<void> {
+  const start = Date.now()
+  while (Date.now() === start) await flushPromises()
 }
 
 async function runExampleSteps(
@@ -589,6 +648,7 @@ async function runExampleSteps(
   example: string,
 ): Promise<void> {
   for (const step of exampleSteps[example] ?? []) {
+    await passListenerMillisecond()
     await step()
     await flushPromises()
     walk(root.subTree, example)
@@ -663,6 +723,7 @@ describe('manifest styling hooks match rendered hooks', () => {
       walk(root.subTree, id)
       await flushPromises()
       walk(root.subTree, id)
+      await passListenerMillisecond()
       await expandCollapsedControls(root, id)
       await openContextAndFocusOverlays(root, id)
       await inspectChartValues(root, id)

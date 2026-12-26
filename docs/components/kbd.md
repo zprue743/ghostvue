@@ -17,8 +17,8 @@ sets: Apple shows `⌘` and `⇧` with `abbr` titles, and PC shows `Ctrl` and
 `Shift`. Each row wraps its keycaps under the command name when the card is
 narrow, and a combination keeps its keys together.
 
-`GhostKbd` only displays the shortcut. Register the handler that runs the
-command elsewhere; see [When not to use it](#when-not-to-use-it).
+`GhostKbd` only displays the shortcut. Register the handler with
+[`useGhostHotkeys`](../hotkeys.md), which takes the same `keys`.
 
 ## Shortcuts in running text {#themed-use}
 
@@ -84,7 +84,8 @@ hydration mismatch.
 ## When not to use it
 
 - **Listening for shortcuts.** `GhostKbd` does not register hotkeys or run
-  commands. Display the shortcut here; handle the key elsewhere.
+  commands. Display the shortcut here, and pass the same `keys` to
+  [`useGhostHotkeys`](../hotkeys.md).
 - **A tooltip, menu, or command palette.** Compose those from overlay
   primitives and put `GhostKbd` inside them.
 - **Translated prose for modifiers.** Put the words in the slot and omit

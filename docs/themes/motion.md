@@ -112,7 +112,7 @@ from its edge on the gentle spring, which never overshoots, so no gap opens at
 the edge. Reduced motion keeps an opacity-only fade.
 
 Dialog, Drawer, Popover, HoverCard, CommandPalette, DatePicker, DropdownMenu,
-ContextMenu, Menubar, and Submenu surfaces (and the Dialog, Drawer, and CommandPalette backdrops) also animate out. On
+ContextMenu, Menubar, Submenu, Select, and Combobox surfaces (and the Dialog, Drawer, and CommandPalette backdrops) also animate out. On
 close, the headless part switches the surface to `data-state="closed"` and
 [`GhostPresence`](../components/presence.md) keeps it mounted only while its
 own CSS transition runs. The theme's `[data-state='closed']` rules mirror the
@@ -125,7 +125,7 @@ entry and are never slower than it, over `--ghost-motion-exit-duration` with
 | Drawer                               | Fade out and slide to its anchored edge |
 | Popover, HoverCard, CommandPalette   | Fade out and scale to 98%               |
 | DropdownMenu, ContextMenu, Menubar   | Fade out and scale to 98%               |
-| Submenu                              | Fade out and scale to 98%               |
+| Submenu, Select, Combobox            | Fade out and scale to 98%               |
 | Dialog, Drawer, CommandPalette scrim | Fade out                                |
 
 Under reduced motion, exits fade over `--ghost-motion-fade-duration` with no
@@ -190,7 +190,7 @@ run the browser checks:
 
 ```bash
 pnpm --filter @ghostvue/playground build
-NODE_OPTIONS=--max-old-space-size=6144 pnpm docs:build
+NODE_OPTIONS=--max-old-space-size=8192 pnpm docs:build
 pnpm exec playwright test tests/e2e/docs-input-level-meter.spec.ts -g "sample rate|frame time"
 ```
 

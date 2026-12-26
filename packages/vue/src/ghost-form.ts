@@ -148,7 +148,10 @@ export type GhostFormFieldPath<TValues> =
 
 /** Payload delivered to `@submit` and `onSubmit` when validation succeeds. */
 export interface GhostFormSubmitPayload<TOutput, TValues> {
-  /** Validated and transformed schema output (`StandardSchemaV1.InferOutput<TSchema>`). */
+  /**
+   * Validated and transformed schema output
+   * (`StandardSchemaV1.InferOutput<TSchema>`), or `values` without a schema.
+   */
   readonly output: TOutput
   /** Snapshot reference to the consumer `values` passed into validation. */
   readonly values: TValues
@@ -252,8 +255,12 @@ export interface GhostFormProps<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
-  /** Standard Schema v1 validator (`schema['~standard'].version === 1`). */
-  schema: TSchema
+  /**
+   * Standard Schema v1 validator (`schema['~standard'].version === 1`). Without
+   * one, `output` is `values` and the browser's rules apply. A form has a schema
+   * for its whole life or none.
+   */
+  schema?: TSchema | undefined
   /** Consumer-owned input state passed to `schema['~standard'].validate`. */
   values: NoInfer<TValues>
   /**
@@ -267,10 +274,10 @@ export interface GhostFormProps<
    */
   revalidateOn?: GhostFormValidateTrigger
   /**
-   * Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.
-   * @default true
+   * Sets HTML `novalidate` on `<form>`, which turns the browser's rules off. The
+   * default is `true` with a `schema` and `false` without one.
    */
-  novalidate?: boolean
+  novalidate?: boolean | undefined
   /**
    * Moves focus after DOM flush to the first focusable invalid control when submit fails.
    * @default true
@@ -455,10 +462,18 @@ export interface UseGhostFormOptions<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
-  schema: MaybeRefOrGetter<TSchema>
+  /**
+   * Standard Schema v1 validator. Without one, `output` is `values` and the
+   * browser's rules apply. A form has a schema for its whole life or none.
+   */
+  schema?: MaybeRefOrGetter<TSchema | undefined>
   values: MaybeRefOrGetter<NoInfer<TValues>>
   validateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
   revalidateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
+  /**
+   * Turns the browser's rules off. The default is `true` with a `schema` and
+   * `false` without one.
+   */
   novalidate?: MaybeRefOrGetter<boolean | undefined>
   focusInvalidOnSubmit?: MaybeRefOrGetter<boolean | undefined>
   initialIssues?: readonly StandardSchemaV1.Issue[] | undefined

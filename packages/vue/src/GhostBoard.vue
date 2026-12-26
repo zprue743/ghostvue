@@ -139,6 +139,15 @@ function cardsOf(column: BoardColumn): readonly TCard[] {
   return board.index.value.cardsByColumn.get(column.id) ?? []
 }
 
+/*
+ * Column footer (spec board-additions-footer): the last child of the column,
+ * outside the `cards` list, so the list count stays the card count, and
+ * outside every card, so a press on it never starts a drag and a pointer over
+ * it resolves to the end of the column by the existing placement rule. Focus
+ * on its controls is "in a column but outside its cards", which focus
+ * continuity already restores. There is no element without the slot, so
+ * existing boards render the same markup.
+ */
 function columnSlotProps(column: BoardColumn): BoardColumnSlotProps {
   return { column, count: cardsOf(column).length }
 }
@@ -501,6 +510,9 @@ defineExpose<BoardExposed>({
             <slot name="columnEmpty" v-bind="columnSlotProps(column)">{{
               text.emptyColumn
             }}</slot>
+          </div>
+          <div v-if="slots.columnFooter" data-part="column-footer">
+            <slot name="columnFooter" v-bind="columnSlotProps(column)" />
           </div>
         </section>
       </template>

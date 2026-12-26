@@ -18,7 +18,10 @@ const CHAT_ID = 'chat-message/streaming-chat'
 
 /** Timer schedule in the example (ms). */
 const REQUEST_MS = 600
-const FIRST_CHUNK_MS = 900
+const FIRST_STEP_MS = 900
+const STEP_MS = 600
+/** Two progress summaries come before the first word. */
+const FIRST_CHUNK_MS = FIRST_STEP_MS + STEP_MS * 2
 const CHUNK_MS = 120
 const ANNOUNCE_MS = 100
 const CLEAR_MS = 5000
@@ -146,9 +149,18 @@ test.describe('GhostChatMessage streaming chat', () => {
     await page.clock.runFor(ANNOUNCE_MS)
     await expect(status).toHaveText('Assistant is replying')
 
-    // 4. Streaming: chunks are followed and never announced.
+    // 4. Streaming: progress summaries show until the text starts, chunks are
+    //    followed, and neither is announced.
     await recordStatus(status)
-    await page.clock.runFor(FIRST_CHUNK_MS + CHUNK_MS * 6)
+    const reasoning = reply.getByRole('button', { name: /^Reasoning/ })
+    await page.clock.runFor(FIRST_STEP_MS)
+    await expect(reasoning).toHaveText('Reasoning in progress')
+    await expect(reasoning).toHaveAttribute('aria-expanded', 'true')
+    await expect(reply.getByRole('listitem')).toHaveCount(1)
+    await page.clock.runFor(STEP_MS * 2)
+    await expect(reasoning).toHaveText('Reasoning')
+    await expect(reasoning).toHaveAttribute('aria-expanded', 'false')
+    await page.clock.runFor(CHUNK_MS * 6)
     await expect(reply).toHaveAttribute('data-status', 'streaming')
     await atBottom(log)
     await page.clock.runFor(CHUNK_MS * 6)
@@ -193,8 +205,28 @@ test.describe('GhostChatMessage streaming chat', () => {
     await expect(log).toHaveAttribute('data-stuck', 'true')
     await atBottom(log)
 
-    // 8. Text-only log: the root is the tab stop; ArrowUp/Home release and
-    //    End re-engages.
+    // 8. A click on Jump to latest returns without moving focus to the composer.
+    // Pointer actionability checks wait on animation frames, so let the page
+    // clock run again for this last step.
+    await page.clock.resume()
+    await log.hover()
+    await page.mouse.wheel(0, -400)
+    await expect(jump).toBeVisible()
+    await settle(log)
+    await jump.click()
+    await expect(log).toHaveAttribute('data-stuck', 'true')
+    await expect(composer).not.toBeFocused()
+    await atBottom(log)
+  })
+
+  test('scrolls a text-only log with the keyboard and re-engages at the end', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    const { log, composer, jump } = await openChat(page, playgroundUrl)
+    await atBottom(log)
+    await composer.click()
+    // The root is the tab stop; ArrowUp/Home release and End re-engages.
     await page.keyboard.press('Shift+Tab')
     await expect(log).toBeFocused()
     await expect(log).toHaveAccessibleName('Conversation')
@@ -208,18 +240,6 @@ test.describe('GhostChatMessage streaming chat', () => {
       await expect(log, key).toBeFocused()
       await settle(log)
     }
-
-    // A click on Jump to latest returns without moving focus to the composer.
-    // Pointer actionability checks wait on animation frames, so let the page
-    // clock run again for this last step.
-    await page.clock.resume()
-    await page.keyboard.press('PageUp')
-    await expect(jump).toBeVisible()
-    await settle(log)
-    await jump.click()
-    await expect(log).toHaveAttribute('data-stuck', 'true')
-    await expect(composer).not.toBeFocused()
-    await atBottom(log)
   })
 
   test('announces a failed reply once, twice in a row as fresh changes, and clears it', async ({

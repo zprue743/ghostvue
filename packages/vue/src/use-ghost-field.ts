@@ -1,6 +1,11 @@
-import { computed, toValue } from 'vue'
+import { computed, toValue, type ComputedRef } from 'vue'
 
-import type { UseGhostFieldOptions, UseGhostFieldReturn } from './ghost-field'
+import type {
+  GhostFieldContext,
+  GhostFieldControlSlotProps,
+  UseGhostFieldOptions,
+  UseGhostFieldReturn,
+} from './ghost-field'
 import { useGhostId } from './use-ghost-id'
 
 /**
@@ -27,6 +32,28 @@ export function useGhostField(
     invalid,
     required,
   }
+}
+
+/** Attributes that connect a control with its field. */
+export function useFieldControlProps(
+  context: GhostFieldContext,
+): ComputedRef<GhostFieldControlSlotProps> {
+  return computed(() => {
+    const describedBy = context.ariaDescribedBy.value
+    const props: GhostFieldControlSlotProps = {
+      id: context.controlId.value,
+      disabled: context.disabled.value,
+      invalid: context.invalid.value,
+      required: context.required.value,
+    }
+    if (describedBy) {
+      props['aria-describedby'] = describedBy
+    }
+    if (context.invalid.value) {
+      props['aria-invalid'] = true
+    }
+    return props
+  })
 }
 
 export interface GhostFieldRootProps {

@@ -130,16 +130,16 @@ example `useGhostToast({ type: 'error' })` in an error boundary.
 
 `toast()` options:
 
-| Field         | Default     | Notes                                                                                 |
-| ------------- | ----------- | ------------------------------------------------------------------------------------- |
-| `title`       | required    | Non-empty after trimming; otherwise the call is ignored (`GHOST011`).                 |
-| `description` | none        | Shown and announced after the title.                                                  |
-| `id`          | generated   | Pass one for "latest status" toasts. Generated ids look like `${storeKey}:auto:${n}`. |
-| `type`        | `'default'` | `'error'` persists until dismissed. A styling hook, not an ARIA role.                 |
-| `urgency`     | `'default'` | `'urgent'` announces through the assertive region. See [Urgency](#urgency).           |
-| `duration`    | provider    | Informational toasts only. `null` or `0` persists; a positive number is milliseconds. |
-| `action`      | none        | `{ label, onClick }`. The toast persists until dismissed.                             |
-| `onDismiss`   | none        | Called once when the toast leaves the store, for any reason. Not called on updates.   |
+| Field         | Default     | Notes                                                                                                                           |
+| ------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `title`       | required    | Non-empty after trimming; otherwise the call is ignored (`GHOST011`).                                                           |
+| `description` | none        | Shown and announced after the title.                                                                                            |
+| `id`          | generated   | Pass one for "latest status" toasts. Generated ids look like `${storeKey}:auto:${n}`.                                           |
+| `type`        | `'default'` | `'success'`, `'warning'` or `'error'`. Colors the themed toast. Not an ARIA role. Only `'error'` also persists until dismissed. |
+| `urgency`     | `'default'` | `'urgent'` announces through the assertive region. See [Urgency](#urgency).                                                     |
+| `duration`    | provider    | Not for `type: 'error'`. `null` or `0` persists; a positive number is milliseconds.                                             |
+| `action`      | none        | `{ label, onClick }`. The toast persists unless you also pass a `duration`.                                                     |
+| `onDismiss`   | none        | Called once when the toast leaves the store, for any reason. Not called on updates.                                             |
 
 ### Stable ids and updates
 
@@ -171,15 +171,16 @@ Explicit ids must not start with the provider's generated prefix
 
 ## Duration rules
 
-1. `type: 'error'` toasts and toasts with an `action` **persist** until the user
-   or your code dismisses them. A `duration` on them is ignored with a
-   development warning (`GHOST007`).
-2. Informational toasts use their own `duration` when it is set: `null` or `0`
+1. `type: 'error'` toasts **persist** until the user or your code dismisses
+   them. A `duration` on them is ignored with a development warning (`GHOST007`).
+2. Toasts with an `action` persist too, unless you pass a `duration` with the
+   action. See [Actions that time out](#timed-actions).
+3. Other toasts use their own `duration` when it is set: `null` or `0`
    persists, a positive number is milliseconds. A negative or non-finite value
    warns (`GHOST008`) and is treated as unset.
-3. Otherwise the provider `duration` applies (default **8000 ms**). Provider
-   `duration: 0` makes informational toasts persist. An invalid provider value
-   warns and uses 8000.
+4. Otherwise the provider `duration` applies (default **8000 ms**). Provider
+   `duration: 0` makes these toasts persist. An invalid provider value warns and
+   uses 8000.
 
 Timers pause while the pointer is over a toast, while focus is inside it, and
 while the page is hidden. Pauses overlap: a toast that is both hovered and
@@ -187,6 +188,62 @@ focused resumes only after both end, with the time it had left. A toast that
 waits in the queue does not use up its time; its countdown starts when it is
 shown. Changing `duration` with `update()` restarts a longer interval and keeps
 the elapsed time for a shorter one.
+
+### Actions that time out {#timed-actions}
+
+<GhostExample id="toast/timed-action" />
+
+Pass a `duration` with the action when the offer should go away by itself, such as
+Undo:
+
+```ts
+toast({
+  title: 'Message archived',
+  action: { label: 'Undo', onClick: restore },
+  duration: 10_000,
+})
+```
+
+An action never inherits a time:
+
+- The provider's `duration` and one given to `useGhostToast()` do not apply to it.
+- A call that sets an action without a `duration` makes the toast persist, even if
+  it was counting down. Adding Retry to a toast that was about to leave keeps it on
+  screen.
+- A later `update(id, { duration: 10_000 })` starts the countdown. `null` and `0`
+  persist, and an invalid value warns (`GHOST008`) and persists.
+- After `update(id, { action: undefined })` the rules for other toasts apply again.
+
+A user can miss a toast that leaves by itself. Give an action at least 8 seconds,
+and offer another way to do the same thing: in the example, the button that archived
+the message also moves it back. The countdown waits while the toast is hovered or has focus.
+
+### One toast for a task that finishes later {#task-toast}
+
+Show the start and the result of a task in one toast. Create it with
+`duration: null`, then update it when the work settles:
+
+```ts
+const id = toast({ title: 'Uploading report', duration: null })
+try {
+  await upload()
+  update(id, {
+    type: 'success',
+    title: 'Report uploaded',
+    duration: 8000,
+    announceUpdate: true,
+  })
+} catch {
+  update(id, {
+    type: 'error',
+    title: 'Upload failed',
+    announceUpdate: true,
+  })
+}
+```
+
+If the user has closed the toast, the update does nothing. Generated ids are never
+reused, so a late result cannot change another toast.
 
 ## Queue and limit
 
@@ -200,8 +257,8 @@ with `:limit="3"`.
 ## Themed stack
 
 - **Stack:** the themed viewport sets `data-themed`, so the portaled region is a
-  fixed stack in the bottom-end corner (logical insets, so it flips in RTL),
-  above modal layers. The empty region ignores pointer events. With
+  fixed stack above modal layers, in the bottom-end corner unless you set
+  [`placement`](#placement). The empty region ignores pointer events. With
   `:portal="false"` it also sets `data-inline` and stays in normal flow, so
   your layout places it.
 - **Default content:** without slots, each toast renders as a themed
@@ -210,59 +267,154 @@ with `:limit="3"`.
   content; see [Custom rendering](#custom-rendering).
 - **Variant and tone:** the themed `GhostToast` takes `variant`
   (`'surface'` default, or `'solid'`) and `tone` (`'neutral'`, `'accent'`,
-  `'danger'`, `'success'`, `'warning'`). Without `tone`, `type: 'error'` toasts
-  use `danger` and others `neutral`. Defaults omit `data-variant` and
+  `'danger'`, `'success'`, `'warning'`). Without `tone`, the color
+  follows the toast's `type`. Defaults omit `data-variant` and
   `data-tone`, as on `GhostInlineAlert`. See [Status tones](#status-tones).
 - **Appearance:** portaled toasts get token values from the nearest
   `data-ghost-theme` (or `.ghost-theme`) ancestor, usually `<html>`, as other
   portaled themed surfaces do. On this site the stack follows the light or dark
   appearance you pick.
 
+### Corner and mount target {#placement}
+
+`placement` picks the corner of the themed stack: `'top-start'`, `'top'`,
+`'top-end'`, `'bottom-start'`, `'bottom'` or `'bottom-end'` (the default). `start`
+and `end` follow the text direction, and `top` and `bottom` are centered.
+
+```vue
+<GhostToastViewport placement="top" />
+```
+
+The order never changes: the oldest toast is first and new ones join at the end, in
+every corner. At the top, toasts enter from above. With `:portal="false"` your
+layout places the stack and `placement` has no effect.
+
+Portaled toasts are mounted in `<body>`, or in the `portalTo` of a
+[config provider](./config-provider.md) around the viewport. Use `portalTo` with a selector or an element
+to mount them somewhere else, for example in a nested `data-ghost-theme` element
+whose colors they should take:
+
+```vue
+<GhostToastViewport portal-to="#preview" />
+```
+
+You can change either prop while toasts are open. The toasts keep their elements,
+focus and remaining time, and nothing is announced again. The two hidden announcers
+always stay in `<body>`.
+
+An open modal makes the rest of the page inert, and that includes toasts in a target
+of your own. They stay usable only if the modal is mounted in the same target, or if
+the target is a direct child of `<body>` with `data-ghost-live`. Otherwise they are
+visible but cannot be used until the modal closes.
+
 ### Status tones {#status-tones}
 
 <GhostExample id="toast/status-tones" />
 
-`tone` picks a color, not a status. The title and description say what
-happened. Choose the tone that matches the copy:
-
-- `neutral` for informational toasts.
-- `success` for completed or healthy states.
-- `warning` for degraded states, or ones that need attention soon.
-- `danger` for failures. `type: 'error'` picks it for you.
-- `accent` for brand emphasis only.
-
-Do not use `accent` to mean success. It follows the brand color, so it turns
-purple in Vibrant and is close to `neutral` in Mono. `success` and `warning`
-take their colors from the `--ghost-status-success-*` and
-`--ghost-status-warning-*` tokens, as on
-[`GhostInlineAlert`](./inline-alert.md#status-tones), so a toast and an alert
-about the same outcome match. The `solid` variant swaps the status foreground
-and background and has no gradient. There is no `info` tone; use `neutral`.
-
-A toast record has no tone, and `success` and `warning` are never picked for
-you. Choose them where you render the themed `GhostToast`: in the viewport's
-`toast` slot. The example keeps a map from toast id to tone. It writes the entry
-before it calls `toast()`, so the first render already has the tone, and removes
-it in `onDismiss`, which runs however the toast leaves. Toasts without an entry
-keep the default tone.
-
-Tone does not keep a toast on screen or make it urgent. A `warning` toast still
-dismisses itself after 8 seconds unless you make it persist: give it an
-`action`, as the example does, or pass `duration: null`.
+Pass `type` to `toast()` and the themed toast takes the matching color:
 
 ```ts
-tones.set('storage', 'warning')
-toast({
-  id: 'storage',
-  title: 'Storage almost full',
-  duration: null, // stays until dismissed
-  onDismiss: () => tones.delete('storage'),
-})
+toast({ type: 'success', title: 'Changes saved' })
 ```
 
-Announcement still follows [`urgency`](#urgency). Keep `tone` and `type`
-consistent: a `success` tone on a `type: 'error'` toast is allowed, but it
-stays on screen like any other error.
+- `'success'` for completed or healthy states.
+- `'warning'` for degraded states, or ones that need attention soon.
+- `'error'` for failures. It uses the `danger` tone and stays on screen until
+  dismissed.
+- Leave it out for informational toasts, which are `neutral`.
+
+A type adds no icon, role or hidden text, so let the title say what happened.
+`'success'` and `'warning'` do not keep a toast on screen or make it urgent. A
+warning still dismisses itself after 8 seconds unless you make it persist: give it
+an `action`, as the example does, or pass `duration: null`. Announcement follows
+[`urgency`](#urgency).
+
+`success` and `warning` take their colors from the `--ghost-status-success-*` and
+`--ghost-status-warning-*` tokens, as on
+[`GhostInlineAlert`](./inline-alert.md#status-tones), so a toast and an alert about
+the same outcome match. The `solid` variant swaps the status foreground and
+background and has no gradient. There is no `info` tone; use `neutral`.
+
+### Swipe to dismiss {#swipe}
+
+Set `swipe-to-dismiss` on the provider to let people push a toast away with a finger
+or a pen:
+
+```vue
+<GhostToastProvider swipe-to-dismiss>
+```
+
+A sideways movement of 8 pixels starts the swipe, to either side. Letting go 48
+pixels or more from the start dismisses the toast, as Close does. Letting go earlier,
+or a second finger, puts it back. The countdown waits during the swipe. A swipe that
+starts on a button does not press it, and one that starts in a form field, or where
+your own `pointerdown` handler called `preventDefault()`, does nothing. The mouse
+still selects text.
+
+Swiping is never the only way out. If you render your own content, keep a dismiss
+button in it.
+
+### Countdown bar {#countdown}
+
+<GhostExample id="toast/countdown" />
+
+A record has `duration`, `remainingMs` and `pauseReasons`, which is enough for a CSS
+animation in the `toast` slot. Give the bar a new `key` when the time changes, and
+use a negative delay to start it where the countdown is. Hide it from assistive
+technology with `aria-hidden`.
+
+### Extra data for one toast {#toast-extra-data}
+
+A toast record holds only what `toast()` accepts. For anything else, such as an
+icon or a tone that does not follow from the type, keep a map from toast id to that
+data and render your own toast in the viewport's `toast` slot. Write the entry
+before you call `toast()`, so the first render already has it, and remove it in
+`onDismiss`, which runs however the toast leaves:
+
+```vue
+<script setup lang="ts">
+import { shallowReactive } from 'vue'
+
+import {
+  GhostToast,
+  GhostToastClose,
+  GhostToastTitle,
+  GhostToastViewport,
+  useGhostToast,
+  type GhostToastId,
+  type GhostToastTone,
+} from '@ghostvue/themes'
+
+const tones = shallowReactive(new Map<GhostToastId, GhostToastTone>())
+const { toast } = useGhostToast()
+
+function announceRelease() {
+  tones.set('release', 'accent')
+  toast({
+    id: 'release',
+    title: 'A new version is ready',
+    onDismiss: () => tones.delete('release'),
+  })
+}
+</script>
+
+<template>
+  <button type="button" @click="announceRelease">Check for updates</button>
+  <GhostToastViewport>
+    <template #toast="{ toast: item }">
+      <GhostToast :toast="item" :tone="tones.get(item.id)">
+        <GhostToastTitle>{{ item.title }}</GhostToastTitle>
+        <GhostToastClose>Dismiss</GhostToastClose>
+      </GhostToast>
+    </template>
+  </GhostToastViewport>
+</template>
+```
+
+An explicit `tone` wins over the type. It is only a color: a `success` tone on a
+`type: 'error'` toast still stays on screen like any other error. Use `accent` for
+brand emphasis, not for success. It follows the brand color, so it turns purple in
+Vibrant and is close to `neutral` in Mono.
 
 ### Inline region {#inline-region}
 
@@ -277,14 +429,35 @@ owns the region, the keyed stack, and both announcers.
 
 The themed toast plays a short enter animation (fade and rise by
 `--ghost-motion-translate` over `--ghost-motion-enter-duration` with
-`--ghost-motion-enter-easing`) once, when its element is inserted. There is no
-exit animation: dismissed toasts unmount immediately. With
-`prefers-reduced-motion: reduce` there is no animation at all.
+`--ghost-motion-enter-easing`) once, when its element is inserted. A dismissed toast
+fades back toward the edge it came from over `--ghost-motion-exit-duration`, and a
+swiped one fades where it was released. With `prefers-reduced-motion: reduce` there
+is no animation at all, and a dismissed toast is removed at once.
 
-The viewport keys each toast by id, so `update()` and a repeated `toast()` with
+The dismissal itself never waits for the fade. `toasts`, `onDismiss`, focus and the
+next waiting toast change right away. What is left on screen is only a picture: it is
+`inert`, has `data-state="closed"`, and keeps the props that your `toast` slot gave
+its root. Content inside the toast that reads your own state stays live. In a test,
+wait until a dismissed toast is gone, or look for `[data-state="open"]`.
+
+The fade works for the default content and for a `toast` slot with one root element
+that is a `GhostToast`, also inside your own component. Other slot content, and a
+stack that you render in the `default` slot, leaves at once. A headless toast waits
+for the CSS transition or animation that you give it:
+
+```css
+.my-toast {
+  transition: opacity 120ms;
+}
+.my-toast[data-state='closed'] {
+  opacity: 0;
+}
+```
+
+The viewport keeps one element for each toast, so `update()` and a repeated `toast()` with
 the same `id` patch the existing element and the animation does not replay,
 even when the update changes the type or tone. A new id is a new toast and
-animates in.
+animates in. That includes an id that you use again after its toast was dismissed.
 
 ## Server rendering
 
@@ -408,18 +581,22 @@ headless `toast/basic` (one informational toast) and `toast/persist-error`
 
 ### Styling hooks
 
-| Part                | Class                     | `data-part`           | Other hooks                              |
-| ------------------- | ------------------------- | --------------------- | ---------------------------------------- |
-| Viewport            | `ghost-toast-viewport`    | `viewport`            | `data-ghost-live`                        |
-| Toast               | `ghost-toast`             | `root`                | `data-ghost-toast`, `data-type="error"`  |
-| Title               | `ghost-toast-title`       | `title`               | none                                     |
-| Description         | `ghost-toast-description` | `description`         | none                                     |
-| Action              | `ghost-toast-action`      | `action`              | none                                     |
-| Close               | `ghost-toast-close`       | `close`               | none                                     |
-| Polite announcer    | none                      | `announcer-polite`    | visually hidden, not for visible styling |
-| Assertive announcer | none                      | `announcer-assertive` | visually hidden, not for visible styling |
+| Part                | Class                     | `data-part`           | Other hooks                                                   |
+| ------------------- | ------------------------- | --------------------- | ------------------------------------------------------------- |
+| Viewport            | `ghost-toast-viewport`    | `viewport`            | `data-ghost-live`                                             |
+| Toast               | `ghost-toast`             | `root`                | `data-ghost-toast`, `data-state`, `data-type`, `data-swiping` |
+| Title               | `ghost-toast-title`       | `title`               | none                                                          |
+| Description         | `ghost-toast-description` | `description`         | none                                                          |
+| Action              | `ghost-toast-action`      | `action`              | none                                                          |
+| Close               | `ghost-toast-close`       | `close`               | none                                                          |
+| Polite announcer    | none                      | `announcer-polite`    | visually hidden, not for visible styling                      |
+| Assertive announcer | none                      | `announcer-assertive` | visually hidden, not for visible styling                      |
 
-`data-type` is omitted for default toasts. The themed toast adds
+`data-type` is omitted for default toasts. During a
+[swipe](#swipe) the toast has `data-swiping`, and `--ghost-toast-swipe-x` holds the
+signed distance in pixels. Both stay while a swiped toast fades out. A headless app that turns swiping on moves the toast
+itself, for example with `transform: translateX(var(--ghost-toast-swipe-x))`. The
+themed toast adds
 `data-themed`, and `data-variant` and `data-tone` when they are not the
 defaults.
 
@@ -429,24 +606,30 @@ defaults.
 
 Select on these attributes instead of element structure. They are stable public API; see [styling hooks](../architecture/styling.md#styling-hooks).
 
-| Component               | Hook                              | Description                                                                            |
-| ----------------------- | --------------------------------- | -------------------------------------------------------------------------------------- |
-| `GhostToast`            | `data-part="root"`                | Toast root, also marked data-ghost-toast.                                              |
-| `GhostToast`            | `data-type`: `error`              | On error toasts (`type: 'error'`); omitted for default toasts.                         |
-| `GhostToastAction`      | `data-part="action"`              | Action button.                                                                         |
-| `GhostToastClose`       | `data-part="close"`               | Dismiss button.                                                                        |
-| `GhostToastDescription` | `data-part="description"`         | Toast description.                                                                     |
-| `GhostToastTitle`       | `data-part="title"`               | Toast title.                                                                           |
-| `GhostToastViewport`    | `data-part="viewport"`            | Notification region host.                                                              |
-| `GhostToastViewport`    | `data-part="announcer-polite"`    | Visually hidden polite live region (role=status). Not a styling hook for visible UI.   |
-| `GhostToastViewport`    | `data-part="announcer-assertive"` | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI. |
+| Component               | Hook                                       | Description                                                                                                                |
+| ----------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `GhostToast`            | `data-part="root"`                         | Toast root, also marked data-ghost-toast.                                                                                  |
+| `GhostToast`            | `data-state="open"`                        | The toast is shown.                                                                                                        |
+| `GhostToast`            | `data-state="closed"`                      | The toast was dismissed and is inert while it plays its own CSS exit motion.                                               |
+| `GhostToast`            | `data-type`: `success`, `warning`, `error` | The toast's `type`; omitted for default toasts.                                                                            |
+| `GhostToast`            | `data-swiping` (presence)                  | Present while a finger or pen moves the toast, and while a swiped toast fades out. Needs `swipeToDismiss` on the provider. |
+| `GhostToast`            | `--ghost-toast-swipe-x`                    | Signed distance of the swipe in pixels, set while `data-swiping` is present. Move the toast by it.                         |
+| `GhostToastAction`      | `data-part="action"`                       | Action button.                                                                                                             |
+| `GhostToastClose`       | `data-part="close"`                        | Dismiss button.                                                                                                            |
+| `GhostToastDescription` | `data-part="description"`                  | Toast description.                                                                                                         |
+| `GhostToastTitle`       | `data-part="title"`                        | Toast title.                                                                                                               |
+| `GhostToastViewport`    | `data-part="viewport"`                     | Notification region host.                                                                                                  |
+| `GhostToastViewport`    | `data-part="announcer-polite"`             | Visually hidden polite live region (role=status). Not a styling hook for visible UI.                                       |
+| `GhostToastViewport`    | `data-part="announcer-assertive"`          | Visually hidden assertive live region (role=alert). Not a styling hook for visible UI.                                     |
+| `GhostToastViewport`    | `data-state="open"`                        | On the root of each toast that is shown.                                                                                   |
+| `GhostToastViewport`    | `data-state="closed"`                      | On the root of a dismissed toast while it plays its own CSS exit motion, together with inert.                              |
 
 <!-- @generated docs-api:styling/ghost-toast end -->
 
 ## API
 
 Inside a [config provider](./config-provider.md), the viewport teleports to the
-provider's `portalTo` and carries its `dir`.
+provider's `portalTo` and carries its `dir`. The two announcers stay in `<body>`.
 
 <!-- @generated docs-api:vue/ghost-toast begin -->
 
@@ -468,25 +651,28 @@ provider's `portalTo` and carries its `dir`.
 
 `@ghostvue/themes` adds these to the headless `GhostToast` API, which it forwards:
 
-| Prop      | Type                                                          | Default     | Description                                                                                                                                                                                                                                                                        |
-| --------- | ------------------------------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant` | `'surface' \| 'solid'`                                        | `"surface"` | Visual treatment. The default omits data-variant.                                                                                                                                                                                                                                  |
-| `tone`    | `'neutral' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | —           | Semantic color intent. When unset, type 'error' maps to danger and other records to neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone. |
+| Prop      | Type                                                          | Default     | Description                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant` | `'surface' \| 'solid'`                                        | `"surface"` | Visual treatment. The default omits data-variant.                                                                                                                                                                                                                                                             |
+| `tone`    | `'neutral' \| 'accent' \| 'danger' \| 'success' \| 'warning'` | —           | Semantic color intent. When unset, the record's type picks it: success, warning, danger for 'error', otherwise neutral. success and warning use the status tokens, as on GhostInlineAlert; there is no info tone. Visual only: it never changes persistence, announcement, or roles. Neutral omits data-tone. |
 
 <!-- @generated docs-api:themes/ghost-toast end -->
 
 ## Provider and viewport props
 
-| Prop (provider) | Default           | Contract                                                        |
-| --------------- | ----------------- | --------------------------------------------------------------- |
-| `duration`      | `8000`            | Default interval for informational toasts. `0` persists.        |
-| `limit`         | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3. |
-| `label`         | `'Notifications'` | Accessible name of the viewport region.                         |
+| Prop (provider)  | Default           | Contract                                                                                   |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| `duration`       | `8000`            | Default interval. `0` persists. Not used for errors or toasts with an action.              |
+| `limit`          | `3`               | Visible toasts. An invalid value warns (`GHOST008`) and uses 3.                            |
+| `label`          | `'Notifications'` | Accessible name of the viewport region.                                                    |
+| `swipeToDismiss` | `false`           | Lets a sideways swipe with touch or a pen dismiss a toast. See [Swipe to dismiss](#swipe). |
 
-| Prop (viewport) | Default | Contract                                                                                      |
-| --------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `as`            | `'div'` | `'section'` makes the region a landmark in more screen readers.                               |
-| `portal`        | `true`  | Teleports the region and announcers to `document.body` after mount. `false` renders in place. |
+| Prop (viewport) | Default        | Contract                                                                                                                                                                                            |
+| --------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`            | `'div'`        | `'section'` makes the region a landmark in more screen readers.                                                                                                                                     |
+| `portal`        | `true`         | Teleports the region to `portalTo` and the announcers to `document.body` after mount. `false` renders in place.                                                                                     |
+| `portalTo`      | not set        | Selector or element that the region is mounted in. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. A selector that matches nothing warns (`GHOST123`) and renders in place. |
+| `placement`     | `'bottom-end'` | Themed only. Corner of the stack. See [Corner and mount target](#placement).                                                                                                                        |
 
 Every part merges your `class` and `style` and exposes `element`. Action and
 Close also expose `focus()` and `blur()`. Close and Action emit `click` after

@@ -50,9 +50,8 @@ unresolvedQuestions: []
 > [#417](https://github.com/zprue743/ghostvue/issues/417). Usage guide:
 > [GhostPresence](./presence.md).
 
-> **Amendment (approved 2026-12-25, partly implemented):** menus and submenus have
-> the same exit as dialogs and popovers. Select and combobox lists are approved to
-> get it too, and disappear in the frame they close until that ships. See
+> **Amendment (approved 2026-12-25, implemented):** menus, submenus, select lists and
+> combobox lists have the same exit as dialogs and popovers. See
 > [Exits for menus and lists](#menu-list-exits).
 
 **Predecessors:** [ADR 0003: Public component API conventions](../adr/0003-public-component-api-conventions.md),
@@ -1039,11 +1038,9 @@ new approval.
 
 ## Exits for menus and lists (approved) {#menu-list-exits}
 
-> **Approved by @zprue743 on 2026-12-25. Implemented for DropdownMenu, ContextMenu,
-> Menubar and Submenu.** The text merged in
+> **Approved by @zprue743 on 2026-12-25 and implemented.** The text merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) is accepted as
-> written, with decisions [E1–E3](#menu-list-exit-decisions). Until it
-> ships for Select and Combobox, their lists disappear in the frame they close.
+> written, with decisions [E1–E3](#menu-list-exit-decisions).
 
 The first release left these hosts out (decision P2). Submenus have shipped
 since, so their exits can be specified. The rest of this specification already

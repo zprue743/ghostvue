@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "avatar-group",
+  "docs": {
+    "title": "GhostAvatarGroup",
+    "specStatus": "approved",
+    "link": "/components/avatar-group",
+    "specLink": "/specs/avatar-group",
+    "category": "feedback",
+    "sidebarLabel": "Avatar group"
+  },
+  "vueBarrel": [
+    "export { default as GhostAvatarGroup } from './GhostAvatarGroup.vue'",
+    "export type { GhostAvatarGroupExposed, GhostAvatarGroupItem, GhostAvatarGroupItemSlotProps, GhostAvatarGroupMessages, GhostAvatarGroupOverflowSlotProps, GhostAvatarGroupProps, GhostAvatarGroupSlots } from './ghost-avatar-group'"
+  ],
+  "themesBarrel": [
+    "export { GhostAvatarGroup, type GhostAvatarGroupExposed } from './ghost-avatar-group'"
+  ],
+  "examples": [
+    {
+      "id": "avatar-group/project-members",
+      "title": "Project members",
+      "description": "Four avatars and a count of the rest. Adding someone at the front keeps the others in order.",
+      "layer": "themed"
+    },
+    {
+      "id": "avatar-group/event-guests",
+      "title": "Event guests",
+      "description": "A few loaded guests, and a count from the server's total.",
+      "layer": "themed"
+    },
+    {
+      "id": "avatar-group/show-everyone",
+      "title": "Show everyone",
+      "description": "The count is a button that opens a popover with the hidden people.",
+      "layer": "themed"
+    },
+    {
+      "id": "avatar-group/headless",
+      "title": "Headless",
+      "description": "The unstyled list with a link for each person in the item slot.",
+      "layer": "headless"
+    }
+  ]
+}

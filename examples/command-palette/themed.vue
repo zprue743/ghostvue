@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef } from 'vue'
 
 import {
   GhostButton,
@@ -19,6 +19,7 @@ import {
   type GhostCommandPaletteCommandPayload,
   type GhostCommandPaletteExposed,
 } from '@ghostvue/themes'
+import { useGhostHotkeys } from '@ghostvue/vue'
 
 interface Command {
   id: string
@@ -52,34 +53,19 @@ const search = ref('')
 const lastCommand = ref('None yet')
 
 /*
- * The application owns the shortcut that the trigger advertises: the palette
- * installs no global listener. Mod+K is the usual choice; this app binds
- * Mod+J because its site search already owns Mod+K. Skip a press another
- * handler already claimed (`defaultPrevented`) or one that belongs to an IME
- * composition. Focus returns to whatever was focused when the shortcut fired.
+ * The application owns the shortcut that the trigger advertises. Mod+K is the
+ * usual choice; this app binds Mod+J because its site search already owns
+ * Mod+K. Focus returns to whatever was focused when the shortcut fired.
  */
-function onKeydown(event: KeyboardEvent): void {
-  if (
-    event.defaultPrevented ||
-    event.isComposing ||
-    event.altKey ||
-    event.shiftKey ||
-    !(event.metaKey || event.ctrlKey) ||
-    event.key.toLowerCase() !== 'j'
-  ) {
-    return
-  }
-  event.preventDefault()
-  palette.value?.open()
-}
-
-onMounted(() => {
-  window.addEventListener('keydown', onKeydown)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown)
-})
+useGhostHotkeys([
+  {
+    keys: ['mod', 'j'],
+    handler: () => {
+      palette.value?.open()
+    },
+    allowInEditable: true,
+  },
+])
 
 const visibleGroups = computed(() => {
   const query = search.value.trim().toLowerCase()

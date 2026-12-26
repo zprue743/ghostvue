@@ -26,6 +26,13 @@
       "required": false,
       "description": "Teleport the region and both announcers to `document.body` after mount.",
       "deprecated": false
+    },
+    {
+      "name": "portalTo",
+      "type": "GhostPortalTarget",
+      "required": false,
+      "description": "Where the region is mounted when `portal` is on. Takes a selector or an element.",
+      "deprecated": false
     }
   ],
   "models": [],
@@ -95,7 +102,9 @@
     ],
     "portal": "default"
   },
-  "warnings": [],
+  "warnings": [
+    "GHOST123"
+  ],
   "styling": {
     "parts": [
       {
@@ -111,7 +120,16 @@
         "description": "Visually hidden assertive live region (role=alert). Not a styling hook for visible UI."
       }
     ],
-    "states": [],
+    "states": [
+      {
+        "name": "open",
+        "description": "On the root of each toast that is shown."
+      },
+      {
+        "name": "closed",
+        "description": "On the root of a dismissed toast while it plays its own CSS exit motion, together with inert."
+      }
+    ],
     "cssProperties": []
   },
   "accessibility": {

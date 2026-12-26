@@ -77,6 +77,22 @@ export function getDismissableLayers(): readonly DismissableLayerEntry[] {
   return layerStack
 }
 
+const answeredEscapes = new WeakSet<KeyboardEvent>()
+
+/** Records that a layer answered this `Escape`. */
+export function markEscapeAnswered(event: KeyboardEvent): void {
+  answeredEscapes.add(event)
+}
+
+/**
+ * Whether an open layer owns this `Escape`. A layer can close and leave the
+ * stack before the next listener for the same press runs, so an empty stack
+ * alone does not mean that the key is free.
+ */
+export function isEscapeForLayer(event: KeyboardEvent): boolean {
+  return layerStack.length > 0 || answeredEscapes.has(event)
+}
+
 export function hasDismissableLayers(): boolean {
   return layerStack.length > 0
 }

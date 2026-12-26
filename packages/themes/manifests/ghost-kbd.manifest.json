@@ -153,6 +153,7 @@
   },
   "examples": [
     "kbd/command-shortcuts",
+    "hotkeys/command-palette",
     "kbd/themed"
   ],
   "spec": {

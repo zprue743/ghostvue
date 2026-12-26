@@ -505,7 +505,7 @@ bundled `.vue` sources. Example files are returned as text and never run
 | `detail`        | `compact` | `full` is the [complete `1.0.0` answer](#compact-answers): source for `component` too, `sourcePath`, and whole descriptions. |
 | `layer`         | both      | `headless` or `themed`.                                                                                                      |
 | `includeSource` | by query  | `true` for `id`, `false` for `component`. The value you pass wins.                                                           |
-| `limit`         | `50`      | 1–100 examples per page. Without it, a compact `component` page also ends at 4,096 bytes.                                    |
+| `limit`         | `50`      | 1–100 examples per page. Without it, a compact page also ends at 12,288 bytes, or at 4,096 with `component`.                 |
 | `cursor`        | —         | `nextCursor` from the previous page. A cursor from other filters is `INVALID_INPUT`.                                         |
 
 Reading an example takes two calls: `component` lists ids, titles and

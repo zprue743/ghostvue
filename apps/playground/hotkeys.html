@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hotkeys fixture</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <!-- Test-only page; see tests/e2e/ghost-hotkeys.spec.ts. -->
+    <script type="module">
+      import { createApp } from 'vue'
+      // Keeps the shared-chunk split of the other pages; see
+      // calendar-focus.html.
+      import '@ghostvue/themes/default.css'
+      import HotkeysFixture from './src/HotkeysFixture.vue'
+
+      createApp(HotkeysFixture).mount('#app')
+    </script>
+  </body>
+</html>
