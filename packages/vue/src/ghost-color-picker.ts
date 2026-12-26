@@ -140,6 +140,8 @@ export interface GhostColorPickerContext extends ComboboxDialogContext {
   changes: Readonly<Ref<number>>
   /** Changes the color, and the channels when they are not to follow from it. */
   setColor: (color: string | null, channels?: ColorPickerChannels) => void
+  /** Goes back to an earlier color, with the opacity that it had. */
+  restoreColor: (color: string | null, channels: ColorPickerChannels) => void
   setChannels: (channels: Partial<ColorPickerChannels>) => void
   /** Text of the text field. */
   text: ComputedRef<string>

@@ -502,6 +502,13 @@ describe('GhostColorPicker', () => {
       },
     )
 
+    it('returns to a supplied opacity without alpha', async () => {
+      const picker = mountPicker({ defaultValue: '#F008' })
+      await picker.pointer('pointerdown', 100, 50)
+      await picker.pointer('pointercancel', 0, 0)
+      expect(picker.events).toEqual(['#800000', '#ff000088'])
+    })
+
     it('emits nothing for a cancelled press that changed nothing', async () => {
       const picker = mountPicker({ defaultValue: '#ff0000' })
       await picker.pointer('pointerdown', 100, 0)
@@ -734,6 +741,16 @@ describe('GhostColorPicker', () => {
         ).toEqual([false, true, false])
       },
     )
+
+    it('resets to a supplied opacity without alpha', async () => {
+      const { wrapper, events, reset } = mountForm('inline', {
+        defaultValue: '#ff000080',
+      })
+      await settle()
+      await wrapper.findAll('input[type="radio"]')[0]?.trigger('change')
+      await reset()
+      expect(events).toEqual(['#1d4ed8', '#ff000080'])
+    })
 
     it('needs a color when it is required, and goes to its first control', async () => {
       const { wrapper, form, events } = mountForm('inline', { required: true })

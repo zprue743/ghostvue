@@ -36,6 +36,7 @@ const {
   disabled,
   draftInvalid,
   messages,
+  restoreColor,
   setChannels,
   setColor,
   swatches,
@@ -176,7 +177,7 @@ function onAreaPointerdown(event: PointerEvent): void {
   }
   function cancel(): void {
     stop()
-    setColor(start.color, start.channels)
+    restoreColor(start.color, start.channels)
   }
   stopDrag = stop
 

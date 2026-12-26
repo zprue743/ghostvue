@@ -75,7 +75,8 @@ color is missing, focus goes to the first control.
 for an opaque color.
 
 Without `alpha`, a color with an opacity that you supply still shows that way.
-The next change makes it opaque.
+The next change makes it opaque. A cancelled drag or a form reset brings the
+supplied color back with its opacity.
 
 ## Save on each change {#save-on-change}
 

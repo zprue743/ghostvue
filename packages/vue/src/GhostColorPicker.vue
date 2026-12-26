@@ -132,7 +132,9 @@ const changes = shallowRef(0)
 function change(next: string | null): void {
   discardDraft()
   if (next !== color.value) {
-    model.value = next && (props.alpha ? next : next.slice(0, 7))
+    // Without alpha, only a restored color can still have an opacity.
+    const isShort = !props.alpha && next?.endsWith('ff')
+    model.value = next && (isShort ? next.slice(0, 7) : next)
   }
   // A controlled parent has rendered its answer by then.
   void nextTick(() => {
@@ -145,6 +147,12 @@ function setColor(next: string | null, moved?: ColorPickerChannels): void {
   if (props.disabled) return
   if (moved) channels.value = moved
   change(next && supported(next))
+}
+
+function restoreColor(start: string | null, from: ColorPickerChannels): void {
+  if (props.disabled) return
+  channels.value = from
+  change(start)
 }
 
 function setChannels(moved: Partial<ColorPickerChannels>): void {
@@ -216,11 +224,7 @@ function focus(options?: FocusOptions): void {
 useNativeFormReset(
   () => formInput.value ?? triggerElement.value ?? panelElement.value,
   () => {
-    const baseline = parseHexColor(resetValue)
-    // A supplied opacity stays while the color does.
-    change(
-      baseline === color.value ? baseline : baseline && supported(baseline),
-    )
+    change(parseHexColor(resetValue))
   },
 )
 watch(formInput, select.syncFormValidity, { flush: 'post' })
@@ -255,6 +259,7 @@ provide(ghostColorPickerContextKey, {
   ),
   changes,
   setColor,
+  restoreColor,
   setChannels,
   text: computed(() => draft.value ?? value.value ?? ''),
   hasDraft: computed(() => draft.value !== null),
