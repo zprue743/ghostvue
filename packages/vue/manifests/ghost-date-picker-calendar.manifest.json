@@ -32,7 +32,8 @@
     "providers": [
       {
         "names": [
-          "GhostDatePicker"
+          "GhostDatePicker",
+          "GhostDateTimePicker"
         ],
         "required": true,
         "description": "Date value, open state and limits."

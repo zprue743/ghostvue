@@ -78,6 +78,9 @@
     &
       > :where(.ghost-themed-scope)
       > :where(.ghost-table-scroll-container)
+      > :where(.ghost-table[data-ghost-data-table]),
+    &
+      > :where(.ghost-data-table-viewport)
       > :where(.ghost-table[data-ghost-data-table]) {
       &
         > :where(.ghost-table-head)
@@ -308,7 +311,15 @@
             color: SelectedItemText;
             border-block-end-color: CanvasText;
 
-            & :where(button, input, select, textarea, a[href], [tabindex]) {
+            /* The checkbox and the radio paint their marks in system colors, and
+               `auto` would put a plate of the canvas color behind them. */
+            &
+              :where(
+                :is(button, input, select, textarea, a[href], [tabindex]):not(
+                  .ghost-checkbox,
+                  .ghost-radio-group-item
+                )
+              ) {
               forced-color-adjust: auto;
             }
 
@@ -553,6 +564,107 @@
     @media (forced-colors: active) {
       --_ghost-data-table-header-bg: Canvas;
     }
+  }
+
+  /*
+   * `virtualization` on the themed preset. The preset publishes `rowHeight` and
+   * the measured header height on the viewport as custom properties. These rules
+   * follow the table's own, which they override at the same specificity.
+   */
+  :where(.ghost-data-table-preset[data-themed])
+    > :where(.ghost-data-table-viewport) {
+    --_ghost-data-table-control: var(--ghost-control-size-md-min);
+    --_ghost-data-table-line: var(--ghost-control-size-sm-min);
+
+    @media (pointer: coarse) {
+      --_ghost-data-table-control: var(--ghost-control-touch-min);
+      --_ghost-data-table-line: var(--ghost-control-touch-min);
+    }
+
+    /* Inside the edge, so a card or a docs stage that clips never cuts it. */
+    &:where(:focus-visible) {
+      outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+      outline-offset: calc(-1 * var(--ghost-focus-ring-width));
+    }
+
+    /* Columns must not shift while rows mount and unmount. */
+    & > :where(.ghost-table) {
+      table-layout: fixed;
+      overflow-wrap: anywhere;
+
+      /* A fixed layout takes widths from the header row. The preset marks
+         every data column with `data-column-id`; the selection and expansion
+         columns have none. */
+      &
+        > :where(.ghost-table-head)
+        > :where(.ghost-table-row)
+        > :where(:not([data-column-id])) {
+        box-sizing: content-box;
+        inline-size: var(--_ghost-data-table-control);
+      }
+    }
+
+    &:where([data-row-height-mode='fixed']) > :where(.ghost-table) {
+      & > :where(.ghost-table-head) > :where(.ghost-table-row),
+      &
+        > :where(.ghost-table-body)
+        > :where(.ghost-table-row[data-virtual-index]:not([data-detail-row])) {
+        block-size: var(--ghost-data-table-row-height);
+
+        & > :where(.ghost-table-cell, .ghost-table-header-cell) {
+          padding-block: 0;
+          white-space: nowrap;
+
+          /* Not in the selection and expansion columns, whose lone control
+             would show an ellipsis beside it. */
+          &:where(
+            :not(
+              :has(
+                > :is(.ghost-checkbox, [data-part='expand-button']):only-child
+              )
+            )
+          ) {
+            text-overflow: ellipsis;
+          }
+
+          /* Clipping would cut the focus ring of a control in the cell. */
+          &:where(:not(:has(:focus-visible))) {
+            overflow: hidden;
+          }
+        }
+      }
+
+      /*
+       * A label too long for its column wraps, and the button shows only the
+       * first line, so the sort mark beside it always stays visible.
+       */
+      &
+        > :where(.ghost-table-head)
+        > :where(.ghost-table-row)
+        > :where(.ghost-table-header-cell)
+        > :where(button) {
+        align-items: start;
+        block-size: var(--_ghost-data-table-line);
+        overflow: hidden;
+        padding-block: 0;
+        line-height: var(--_ghost-data-table-line);
+        white-space: normal;
+
+        &::after,
+        & > :where([data-part='sort-priority']) {
+          align-self: center;
+        }
+      }
+    }
+  }
+
+  :where(.ghost-data-table[data-themed][data-sticky-header])
+    > :where(.ghost-data-table-preset[data-themed])
+    > :where(.ghost-data-table-viewport) {
+    scroll-padding-block-start: var(
+      --ghost-data-table-header-height,
+      var(--ghost-data-table-row-height)
+    );
   }
 
   :where(

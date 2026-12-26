@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tree moves fixture</title>
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      // Unused by the headless fixture, but every playground page imports
+      // the default theme beside Vue. Rollup then keeps the theme CSS in the
+      // shared chunk that also holds the Vue runtime, which each page loads
+      // first. A page that imports Vue alone splits the runtime out and moves
+      // the theme CSS into each entry chunk, where Vite links it after the
+      // page's own CSS (for example the Gantt print rules), changing the
+      // cascade on other pages.
+      import '@ghostvue/themes/default.css'
+      import TreeMovesFixture from './src/TreeMovesFixture.vue'
+
+      createApp(TreeMovesFixture).mount('#app')
+    </script>
+  </body>
+</html>

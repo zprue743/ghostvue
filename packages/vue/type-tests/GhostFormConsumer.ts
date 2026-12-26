@@ -1,9 +1,10 @@
 import type { StandardSchemaV1 as UpstreamStandardSchemaV1 } from '@standard-schema/spec'
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 
 import {
   useGhostForm,
   type StandardSchemaV1,
+  type UseGhostFormOptions,
   type UseGhostFormReturn,
 } from '../src'
 
@@ -85,9 +86,31 @@ form.getFieldError('nonExistentPath')
 // @ts-expect-error invalid nested field path is rejected
 void form.validateField('nested.wrong')
 
+async function checkStep(): Promise<void> {
+  const step = await form.validateFields(['count', 'nested.tags'], {
+    focusInvalid: true,
+  })
+  if (step.status === 'invalid') {
+    const issues: readonly StandardSchemaV1.Issue[] = step.issues
+    markUsed(issues)
+  }
+  // @ts-expect-error only an invalid result carries issues
+  markUsed(step.issues)
+  const status: 'valid' | 'invalid' | 'superseded' = step.status
+  markUsed(status)
+  // @ts-expect-error step paths are checked by GhostFormFieldPath<TValues>
+  await form.validateFields(['nested.wrong'])
+}
+void checkStep()
+
+const schemaFree = useGhostForm({ values: reactive({ email: '', tags: [''] }) })
+void schemaFree.validateFields(['email', 'tags.0'])
+// @ts-expect-error step paths of a form without a schema come from its values
+void schemaFree.validateFields(['phone'])
+
+// @ts-expect-error values.count must be string (InferInput), not number
 useGhostForm({
   schema,
-  // @ts-expect-error values.count must be string (InferInput), not number
   values: { count: 123, nested: { tags: [] } },
 })
 
@@ -104,3 +127,54 @@ useGhostForm({
   schema: badVersionSchema,
   values: {},
 })
+
+// Without a schema, the output is the values, with their type.
+interface NoteValues {
+  title: string
+  tags: { label: string }[]
+}
+const note = reactive<NoteValues>({ title: '', tags: [] })
+const noteForm = useGhostForm({
+  values: note,
+  onSubmit({ output, setFieldErrors }) {
+    const title: string = output.title
+    // @ts-expect-error the output has the type of the values
+    markUsed(output.missing)
+    markUsed(title)
+    setFieldErrors('tags.0.label', ['Taken.'])
+  },
+})
+void noteForm.validateField('tags.0.label')
+// @ts-expect-error invalid field path is rejected
+void noteForm.validateField('missing')
+
+const noteFromGetter = useGhostForm({ values: () => note })
+void noteFromGetter.submit().then((result) => {
+  if (result.status === 'submitted') markUsed(result.output.tags[0]?.label)
+})
+const noteRef = ref<NoteValues>({ title: '', tags: [] })
+const noteFromRef = useGhostForm({ values: noteRef })
+void noteFromRef.validate().then((result) => {
+  const title: string | undefined = result.output?.title
+  markUsed(title)
+})
+
+// A schema without type information still gives `unknown`.
+declare const untypedSchema: StandardSchemaV1
+useGhostForm({
+  schema: untypedSchema,
+  values: note,
+  onSubmit({ output }) {
+    // @ts-expect-error unknown output is not the type of the values
+    markUsed(output.title)
+  },
+})
+
+// Wrappers around the composable keep the type of their schema.
+export function useAuditedForm<TSchema extends StandardSchemaV1>(
+  options: UseGhostFormOptions<TSchema>,
+): Promise<StandardSchemaV1.InferOutput<TSchema> | undefined> {
+  return useGhostForm(options)
+    .validate()
+    .then((result) => result.output)
+}

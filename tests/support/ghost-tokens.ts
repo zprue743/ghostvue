@@ -25,9 +25,16 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostSelectContent while its list is open.
   '--ghost-select-available-height',
   '--ghost-select-trigger-width',
-  // Set inline by the menu, submenu and combobox contents while open.
+  // Set inline by the menu, submenu, combobox and mention contents while open.
   '--ghost-menu-available-height',
   '--ghost-combobox-available-height',
+  '--ghost-combobox-input-width',
+  // Set inline by a virtualized GhostDataTablePreset on its viewport.
+  '--ghost-data-table-header-height',
+  '--ghost-data-table-row-height',
+  // Set inline by GhostToast during a swipe.
+  '--ghost-toast-swipe-x',
+  '--ghost-mention-available-height',
   // Consumer-set offset for prose heading targets; read with a `0` fallback.
   '--ghost-prose-scroll-margin',
   // App-owned overlap share and ring color of GhostAvatarGroup, read with
@@ -37,6 +44,9 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by GhostColorSwatch, and the size an app can set on it.
   '--ghost-color-swatch-color',
   '--ghost-color-swatch-size',
+  // Set inline by GhostColorPickerPanel for the gradients of its controls.
+  '--ghost-color-picker-hue',
+  '--ghost-color-picker-color',
   // Set inline on each GhostRating item: how much of its mark is filled.
   '--ghost-rating-fill',
   // Set inline by GhostGantt: day offsets, spans, progress, row counts and

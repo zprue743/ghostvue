@@ -30,6 +30,12 @@ export type {
   SchedulerSkippedTime,
 } from '@ghostvue/core/scheduler'
 
+/** A time span with a meaning, such as "Closed". Display only. */
+export interface SchedulerShadedInterval extends SchedulerInterval {
+  /** Plain text. What the shading means. */
+  readonly label: string
+}
+
 /**
  * Attributes for an event's root element: the timeline row and the agenda
  * item. Only `class` and `data-*` names are accepted, and the scheduler's
@@ -177,6 +183,16 @@ export interface SchedulerMessages {
     interval: SchedulerInterval,
     format: SchedulerFormat,
   ) => string
+  /** Name of the list of shaded intervals. "Shaded times" */
+  shadedIntervals: string
+  /**
+   * One entry of that list: the label and `SchedulerFormat.interval`.
+   * "Closed, Tuesday, June 8 at 6:00 PM to Wednesday, June 9 at 12:00 AM"
+   */
+  shadedInterval: (
+    interval: SchedulerShadedInterval,
+    format: SchedulerFormat,
+  ) => string
   /** Agenda day with no events. "No appointments" */
   emptyDay: string
   /** Visible text of the Reschedule button. "Reschedule" */
@@ -256,6 +272,14 @@ export interface SchedulerMessages {
   dateUnconfirmed: string
   /** Field error for an empty Start time field. "Enter a start time." */
   timeRequired: string
+  /** Label of the Duration field, shown when `resizable` allows the event. "Duration in minutes" */
+  fieldDuration: string
+  /**
+   * Duration field error for an edited value that is missing, unreadable,
+   * 0 or more than 44,640 (31 days). "Enter a whole number of minutes from 1
+   * to 44640, such as 90."
+   */
+  durationUnreadable: string
   /**
    * "Enter a time like 9:30 AM or 21:30." with a 12-hour `locale`, "Enter a
    * time like 09:30 or 21:30." with a 24-hour one.
@@ -279,21 +303,32 @@ export interface SchedulerMessages {
   ) => string
   /** Acceptance when the event is not shown. "Workshop moved. It is no longer shown." */
   movedOutOfView: (title: string) => string
-  /** A `requestReschedule` that threw or whose promise rejected. "Workshop was not moved. Try again." */
+  /**
+   * Acceptance of a request that kept the start and changed the length.
+   * "Workshop is now 9:00 AM to 10:30 AM, 1 hour 30 minutes. Overlaps Standup."
+   */
+  resized: (
+    event: SchedulerEvent,
+    overlaps: readonly string[],
+    format: SchedulerFormat,
+  ) => string
+  /** A `requestReschedule` that threw or whose promise rejected. "Workshop was not changed. Try again." */
   requestFailed: (event: SchedulerEvent) => string
   /** The event is no longer shown. "Workshop is no longer shown." */
   noLongerShown: (title: string) => string
   /** Appended when a move or draft is discarded. "Move canceled." */
   moveCanceled: string
+  /** Used in place of `moveCanceled` for a drag of the end edge. "Resize canceled." */
+  resizeCanceled: string
   /** "Workshop can no longer be rescheduled." */
   noLongerEditable: (title: string) => string
   /**
    * The event's times changed by another cause. "Workshop changed to 10:00 AM
-   * to 11:00 AM." The scheduler appends `moveCanceled` during a drag, and
-   * `reviewDraft` in an open editor.
+   * to 11:00 AM." The scheduler appends `moveCanceled` (or `resizeCanceled`)
+   * during a drag, and `reviewDraft` in an open editor with an edited field.
    */
   changedElsewhere: (event: SchedulerEvent, format: SchedulerFormat) => string
-  /** "Review the new start and save again." */
+  /** "Review your changes and save again." */
   reviewDraft: string
 }
 
@@ -312,6 +347,13 @@ export interface SchedulerExposed {
    * editor is already open, or a drag is active.
    */
   openReschedule: (id: SchedulerEventId) => boolean
+  /**
+   * Scrolls the scheduler, and nothing around it, so that the instant is at
+   * the top: its position in the timeline, or its day in the agenda. Focus
+   * does not move. `false` when the instant is outside `range`, or while an
+   * event is dragged. `true` otherwise, also when there is nothing to scroll.
+   */
+  scrollToTime: (instant: ZonedDateTime) => boolean
   /** Sends a polite message through the scheduler's status element. */
   announce: (message: string) => void
 }
@@ -358,8 +400,8 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   eventAttrs?: ((event: TEvent) => SchedulerEventAttrs | undefined) | undefined
   /**
    * Makes editable events reschedulable. Called at most once per confirmed,
-   * changed move with the original and proposed intervals in the display
-   * zone. Return or resolve `{ status: 'accepted' }` after applying the move
+   * changed move or length with the original and proposed intervals in the
+   * display zone. Return or resolve `{ status: 'accepted' }` after applying the move
    * to `events`, or `{ status: 'rejected', message }`. Without it no event
    * offers Reschedule. Read when called, so a replaced callback takes effect
    * on the next request.
@@ -371,13 +413,32 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
       ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>)
     | undefined
   /**
-   * Controlled event selection (`v-model:selectedEvents`). When omitted,
-   * events have no selection state. IDs of hidden or absent events are kept.
+   * Which editable events can also change their length: `true` for all of
+   * them, or a function that answers for one record. Synchronous, without
+   * side effects. An allowed event gets an end edge to drag on the timeline
+   * and a Duration field in the editor, and its requests can change
+   * `proposed.end`, so an application that turns this on must save
+   * `proposed.end` as well as `proposed.start`.
+   * @default false
+   */
+  resizable?: boolean | ((event: TEvent) => boolean)
+  /**
+   * Controlled event selection (`v-model:selectedEvents`). Omit it for a
+   * selection the scheduler keeps (`defaultSelectedEvents`), or for no
+   * selection state at all. IDs of hidden or absent events are kept.
    * @default undefined
    */
   selectedEvents?: readonly SchedulerEventId[] | undefined
   /**
-   * Used only when `selectedEvents` is bound.
+   * Turns selection on without `selectedEvents` and sets the first
+   * selection. An empty array starts with none. Read once; no effect while
+   * `selectedEvents` is bound.
+   * @default undefined
+   */
+  defaultSelectedEvents?: readonly SchedulerEventId[] | undefined
+  /**
+   * Used only when `selectedEvents` is bound or `defaultSelectedEvents` is
+   * supplied.
    * @default 'single'
    */
   selectionMode?: SchedulerSelectionMode
@@ -387,6 +448,14 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
    * @default undefined
    */
   selectedInterval?: SchedulerInterval | undefined
+  /**
+   * App-supplied spans with a meaning, such as the hours an office is
+   * closed, drawn behind the events and listed as text. Display only: events
+   * can still be moved there. An interval that does not end after its start
+   * is left out.
+   * @default []
+   */
+  shadedIntervals?: readonly SchedulerShadedInterval[]
   /**
    * Wall-clock snapping step for direct dragging on the timeline. A drag
    * snaps to instants whose wall clock in `timeZone` reads a whole multiple
@@ -438,7 +507,8 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
 export interface GhostSchedulerEmits {
   /**
    * Selected event IDs. Emits the full next array after `Space` on a
-   * timeline row or a Select toggle, only when `selectedEvents` is bound.
+   * timeline row or a Select toggle, only when `selectedEvents` is bound or
+   * `defaultSelectedEvents` is supplied.
    * IDs of hidden, out-of-range or absent events are kept, never pruned.
    */
   'update:selectedEvents': [selectedEvents: SchedulerEventId[]]

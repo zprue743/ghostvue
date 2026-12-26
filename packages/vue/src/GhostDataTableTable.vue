@@ -141,6 +141,7 @@ function renderCell(cell: DataTableRenderedCell): VNodeChild {
           v-for="header in rendered.headers"
           :key="header.id"
           v-bind="header.headerCellProps"
+          :data-column-id="header.id"
         >
           <button
             v-if="header.canSort"

@@ -1,9 +1,10 @@
-import { defineComponent, type SetupContext } from 'vue'
+import { defineComponent, shallowRef, type SetupContext } from 'vue'
 
 import {
   GhostDataTablePreset as UnstyledDataTablePreset,
   type DataTableColumnDef,
   type DataTableTableColumnRef,
+  type GhostDataTablePresetExposed,
   type GhostDataTablePresetLayoutSlotName,
   type GhostDataTablePresetProps,
   type GhostDataTablePresetSlots,
@@ -23,13 +24,26 @@ const DataTablePreset = Object.assign(
       // declared props, so these stay fallthrough attributes.
       props: GhostDataTablePresetProps<TColumns, TLayout> &
         GhostHostAttributes<'table'>,
-      { slots }: SetupContext,
+      { expose, slots }: SetupContext,
     ) => {
+      const preset = shallowRef<GhostDataTablePresetExposed | null>(null)
+      expose({
+        scrollToRow: (rowId, options) =>
+          preset.value?.scrollToRow(rowId, options) ?? false,
+        scrollToOffset: (offset, options) => {
+          preset.value?.scrollToOffset(offset, options)
+        },
+        getScrollOffset: () => preset.value?.getScrollOffset() ?? 0,
+        invalidateTabbableCache: (rowIds) => {
+          preset.value?.invalidateTabbableCache(rowIds)
+        },
+      } satisfies GhostDataTablePresetExposed)
       const themedScope = useThemedScopeWrapper('table', {
         class: 'ghost-data-table-preset',
         'data-themed': '',
       })
-      return () => themedScope(UnstyledDataTablePreset, { ...props }, slots)
+      return () =>
+        themedScope(UnstyledDataTablePreset, { ...props, ref: preset }, slots)
     },
     {
       name: 'GhostDataTablePreset',
@@ -47,7 +61,8 @@ export const GhostDataTablePreset = DataTablePreset as (new <
   TLayout extends GhostDataTablePresetLayoutSlotName = never,
 >(
   ...args: ConstructorParameters<typeof DataTablePreset<TColumns, TLayout>>
-) => InstanceType<typeof DataTablePreset<TColumns, TLayout>> & {
-  $slots: GhostDataTablePresetSlots<TColumns, NoInfer<TLayout>>
-}) &
+) => InstanceType<typeof DataTablePreset<TColumns, TLayout>> &
+  GhostDataTablePresetExposed & {
+    $slots: GhostDataTablePresetSlots<TColumns, NoInfer<TLayout>>
+  }) &
   Pick<typeof DataTablePreset, 'props'>

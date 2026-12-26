@@ -7,6 +7,7 @@ import {
   provide,
   useAttrs,
   useTemplateRef,
+  watch,
 } from 'vue'
 
 import type { GhostHostAttributes } from './ghost-host-attributes'
@@ -19,6 +20,7 @@ import {
   type GhostToastSlotProps,
 } from './ghost-toast'
 import { isImeComposing } from './is-ime-composing'
+import { useToastSwipe } from './use-toast-swipe'
 
 defineOptions({
   inheritAttrs: false,
@@ -86,7 +88,26 @@ function handleKeydown(event: KeyboardEvent): void {
   dismiss()
 }
 
-// A toast never takes focus, but if the user's focus is inside it when it
+const swipe = useToastSwipe({
+  enabled: () => provider.swipeToDismiss?.value === true,
+  host: () => host.value,
+  setPaused: (paused) => {
+    provider.setPaused(props.toast.id, 'swipe', paused)
+  },
+  dismiss,
+})
+
+// A swipe ends where it is when its toast is dismissed, so the exit starts there.
+watch(
+  () => provider.api.toasts.value.some(({ id }) => id === props.toast.id),
+  (visible) => {
+    if (!visible) swipe.stop()
+  },
+  { flush: 'sync' },
+)
+
+// The viewport returns focus for a toast that it lets fade out. This covers one
+// that is removed at once. A toast never takes focus, but if the user's focus is inside it when it
 // leaves (Escape, Close, or an action that dismisses), return focus to where
 // it was before it entered the region rather than dropping it on <body>.
 onBeforeUnmount(() => {
@@ -103,10 +124,12 @@ provide(ghostToastItemContextKey, {
 })
 
 const bindings = computed(() =>
-  mergeProps(attrs, {
+  mergeProps(attrs, swipe.bindings.value, {
     class: 'ghost-toast',
     'data-ghost-toast': '',
     'data-part': 'root',
+    // The viewport passes `closed` while the toast leaves.
+    'data-state': attrs['data-state'] ?? 'open',
     // Omitted for the default type so selectors only match the variant.
     'data-type': props.toast.type === 'default' ? undefined : props.toast.type,
     onMouseenter: handleMouseenter,

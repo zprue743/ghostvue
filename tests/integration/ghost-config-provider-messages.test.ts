@@ -8,6 +8,7 @@ import {
   defineComponent,
   h,
   nextTick,
+  onMounted,
   ref,
   shallowRef,
   type Component,
@@ -66,12 +67,48 @@ interface Row {
   /** The member is a function that returns the text. */
   callable?: boolean
   fallback: string
+  /** Makes the family show the member, when it is not there from the start. */
+  act?: () => Promise<void>
   /** No wrapper in `@ghostvue/themes`; its recipe styles the headless parts. */
   headlessOnly?: boolean
 }
 
 const chicago = (local: string) =>
   parseZonedDateTime(`2027-06-08T${local}-05:00[America/Chicago]`)
+
+/** Selects rows 1 to 3 as a range, from any selection. */
+async function selectRowRange(): Promise<void> {
+  const click = async (index: number, shiftKey = false) => {
+    const boxes = document.querySelectorAll('tbody input')
+    boxes[index]?.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, shiftKey }),
+    )
+    await nextTick()
+    await nextTick()
+  }
+  const first = document.querySelector<HTMLInputElement>('tbody input')
+  if (first?.checked) {
+    await click(0)
+    await click(2, true)
+  }
+  await click(0)
+  await click(2, true)
+}
+
+const OpenedOnMount = defineComponent({
+  inheritAttrs: false,
+  props: { bar: { type: Object, required: true } },
+  setup(props, { attrs }) {
+    const open = ref(false)
+    onMounted(() => {
+      open.value = true
+    })
+    return () =>
+      h(props.bar, { label: 'Actions', open: open.value, ...attrs }, () =>
+        h('button', 'Delete'),
+      )
+  },
+})
 
 const rows: Record<Family, Row> = {
   alertDialog: {
@@ -123,6 +160,26 @@ const rows: Record<Family, Row> = {
     fallback: 'No cards',
     headlessOnly: true,
   },
+  bulletChart: {
+    render: (part, props) =>
+      h(part('GhostBulletChart'), { label: 'Budget', segments: [], ...props }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
+  carousel: {
+    render: (part, props) =>
+      h(part('GhostCarousel'), {
+        'aria-label': 'Photos',
+        slides: [
+          { value: 'a', label: 'Harbor' },
+          { value: 'b', label: 'Bridge' },
+        ],
+        ...props,
+      }),
+    member: 'next',
+    fallback: 'Next slide',
+  },
   citation: {
     render: (part, props) =>
       h(part('GhostCitation'), {
@@ -139,6 +196,14 @@ const rows: Record<Family, Row> = {
       h(part('GhostCodeBlock'), { code: 'pnpm add', ...props }),
     member: 'copy',
     fallback: 'Copy',
+  },
+  colorPicker: {
+    render: (part, props) =>
+      h(part('GhostColorPicker'), props, () => [
+        h(part('GhostColorPickerTrigger'), { 'aria-label': 'Label color' }),
+      ]),
+    member: 'empty',
+    fallback: 'No color',
   },
   combobox: {
     render: (part, props) =>
@@ -167,6 +232,39 @@ const rows: Record<Family, Row> = {
       h(part('GhostCopyButton'), { text: 'a', ...props }),
     member: 'copy',
     fallback: 'Copy',
+  },
+  dataTablePreset: {
+    render: (part, props) =>
+      h(
+        part('GhostDataTable'),
+        {
+          ariaLabel: 'Invoices',
+          columns: [{ id: 'id', header: 'Invoice', accessorKey: 'id' }],
+          data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+          getRowId: (row: { id: string }) => row.id,
+          enableRowSelection: true,
+        },
+        () =>
+          h(part('GhostDataTablePreset'), {
+            enableRangeSelection: true,
+            ...props,
+          }),
+      ),
+    member: 'rangeSelected',
+    callable: true,
+    fallback: '2 more rows selected',
+    // An announcement keeps its words until the next one.
+    act: selectRowRange,
+  },
+  dateTimePicker: {
+    render: (part, props) =>
+      h(part('GhostDateTimePicker'), props, () => [
+        h(part('GhostDatePickerInput'), { 'aria-label': 'Date' }),
+        h(part('GhostTimePickerInput'), { 'aria-label': 'Time' }),
+        h(part('GhostTimePickerTrigger')),
+      ]),
+    member: 'trigger',
+    fallback: 'Choose a time',
   },
   diff: {
     render: (part, props) =>
@@ -205,6 +303,39 @@ const rows: Record<Family, Row> = {
     callable: true,
     fallback: 'Remove a.txt',
   },
+  floatingActionBar: {
+    // The string is announced on opening, so each render opens a new bar.
+    render: (part, props) =>
+      h(OpenedOnMount, {
+        bar: part('GhostFloatingActionBar'),
+        key: Symbol(),
+        ...props,
+      }),
+    member: 'opened',
+    callable: true,
+    fallback: 'Actions available',
+  },
+  formErrorSummary: {
+    render: (part, props) =>
+      h(
+        headless.GhostForm,
+        {
+          schema: {
+            '~standard': {
+              version: 1,
+              vendor: 'test',
+              validate: (value: unknown) => ({ value }),
+            },
+          },
+          values: {},
+          initialIssues: [{ message: 'Not saved.' }],
+        },
+        () => [h(part('GhostFormErrorSummary'), props)],
+      ),
+    member: 'title',
+    callable: true,
+    fallback: 'There is a problem',
+  },
   gantt: {
     render: (part, props) =>
       h(part('GhostGantt'), {
@@ -231,6 +362,41 @@ const rows: Record<Family, Row> = {
     member: 'legendLabel',
     fallback: 'Series',
     headlessOnly: true,
+  },
+  pieChart: {
+    render: (part, props) =>
+      h(part('GhostPieChart'), { label: 'Browsers', slices: [], ...props }),
+    member: 'empty',
+    fallback: 'No data to chart',
+    headlessOnly: true,
+  },
+  mention: {
+    render: (part, props) =>
+      h(
+        part('GhostMention'),
+        {
+          defaultValue: '@',
+          // The list opens once the caret is behind the `@`.
+          onVnodeMounted: () => {
+            const field = document.querySelector('textarea')
+            if (!field) throw new Error('The text field is missing')
+            field.focus()
+            field.setSelectionRange(1, 1)
+            document.dispatchEvent(new Event('selectionchange'))
+          },
+          ...props,
+        },
+        () => [
+          h(part('GhostMentionInput'), {
+            'aria-label': 'Note',
+          }),
+          h(part('GhostMentionContent'), () =>
+            h(part('GhostMentionOption'), { value: 'ada', textValue: 'ada' }),
+          ),
+        ],
+      ),
+    member: 'listLabel',
+    fallback: 'Suggestions',
   },
   promptComposer: {
     render: (part, props) =>
@@ -310,6 +476,14 @@ const rows: Record<Family, Row> = {
     member: 'minimum',
     fallback: 'minimum',
   },
+  sparkline: {
+    render: (part, props) =>
+      h(part('GhostSparkline'), { label: 'Visits', values: [1, 2], ...props }),
+    member: 'summary',
+    callable: true,
+    fallback: 'Visits',
+    headlessOnly: true,
+  },
   tagsInput: {
     render: (part, props) =>
       h(part('GhostTagsInput'), {
@@ -320,6 +494,15 @@ const rows: Record<Family, Row> = {
     member: 'removeLabel',
     callable: true,
     fallback: 'Remove bug',
+  },
+  timePicker: {
+    render: (part, props) =>
+      h(part('GhostTimePicker'), props, () => [
+        h(part('GhostTimePickerInput'), { 'aria-label': 'Start' }),
+        h(part('GhostTimePickerTrigger')),
+      ]),
+    member: 'trigger',
+    fallback: 'Choose a time',
   },
   toolCall: {
     render: (part, props) =>
@@ -341,6 +524,16 @@ const rows: Record<Family, Row> = {
       }),
     member: 'empty',
     fallback: 'No items',
+  },
+  treeSelect: {
+    render: (part, props) =>
+      h(
+        part('GhostTreeSelect'),
+        { items: [], required: true, name: 'folder', ...props },
+        () => [h(part('GhostTreeSelectTrigger'), { 'aria-label': 'Folder' })],
+      ),
+    member: 'required',
+    fallback: 'Select a value.',
   },
 }
 
@@ -399,36 +592,40 @@ describe.each(layers)('messages, %s', (layer, library) => {
     const provider = ref<Props>({
       messages: { [family]: strings('From provider') },
     })
+    const update = async () => {
+      await nextTick()
+      await row.act?.()
+    }
     show(() => [
       h(GhostConfigProvider, provider.value, () => [
         row.render(part, own.value),
       ]),
     ])
-    await nextTick()
+    await update()
     expect(read()).toContain('From provider')
 
     own.value = { messages: { [row.member]: undefined } }
-    await nextTick()
+    await update()
     expect(read()).toContain('From provider')
 
     own.value = { messages: strings('From prop') }
-    await nextTick()
+    await update()
     expect(read()).toContain('From prop')
     expect(read()).not.toContain('From provider')
 
     own.value = {}
     provider.value = {}
-    await nextTick()
+    await update()
     expect(read()).toContain(row.fallback)
     expect(read()).not.toContain('From')
 
     // An unset string from either side alone must not hide the built-in one.
     provider.value = { messages: { [family]: { [row.member]: undefined } } }
-    await nextTick()
+    await update()
     expect(read()).toContain(row.fallback)
     provider.value = {}
     own.value = { messages: { [row.member]: undefined } }
-    await nextTick()
+    await update()
     expect(read()).toContain(row.fallback)
   })
 })

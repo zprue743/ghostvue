@@ -48,6 +48,7 @@
     --_ghost-scheduler-line: var(--ghost-border-hairline-width) solid
       var(--ghost-border-muted);
     --_ghost-scheduler-marker: var(--ghost-focus-ring-width);
+    --_ghost-scheduler-hatch: var(--ghost-border-default);
     --_ghost-scheduler-event-fill: color-mix(
       in oklab,
       var(--ghost-action-primary-bg) calc(100% * var(--ghost-state-mix-soft)),
@@ -68,6 +69,17 @@
       color: var(--ghost-text-muted);
     }
 
+    /* Visible with the agenda only; the timeline draws the bands instead. */
+    & > :where([data-part='shaded-list']) {
+      color: var(--ghost-text-muted);
+      display: grid;
+      font-size: var(--ghost-type-size-xs);
+      gap: var(--ghost-space-gap-xs);
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
     /*
      * Times, offsets and titles take their direction from their own text, so
      * an English "8:00 AM" or a period keeps its order in an RTL page. That
@@ -80,6 +92,8 @@
     &
       :where(
         [data-part='time-zone'] > span,
+        [data-part='shaded-list'] > li,
+        [data-part='axis'] > [data-part='shaded-interval'],
         [data-part='axis'] > [data-part='hour'],
         [data-part='axis'] > [data-part='day-start'],
         [data-part='axis'] > [data-part='clock-change'],
@@ -134,6 +148,7 @@
         [data-part='hour'],
         [data-part='day-start'],
         [data-part='clock-change'],
+        [data-part='shaded-interval'],
         [data-part='selected-interval'],
         [data-part='now']
       ) {
@@ -217,6 +232,31 @@
       z-index: 1;
     }
 
+    /*
+     * A hatch, so a shaded time does not depend on color. Its label sits at
+     * the inline end, because day starts and clock changes put theirs at the
+     * inline start.
+     */
+    & :where([data-part='axis']) > :where([data-part='shaded-interval']) {
+      background-image: repeating-linear-gradient(
+        135deg,
+        var(--_ghost-scheduler-hatch) 0 var(--ghost-border-hairline-width),
+        transparent var(--ghost-border-hairline-width) 0.5rem
+      );
+      block-size: calc(
+        var(--ghost-scheduler-length) * var(--ghost-scheduler-hour-size) / 60
+      );
+      border-block: var(--_ghost-scheduler-line);
+      color: var(--ghost-text-muted);
+      display: flex;
+      font-size: var(--ghost-type-size-xs);
+      inset-inline-start: var(--_ghost-scheduler-gutter);
+      justify-content: flex-end;
+      overflow: hidden;
+      padding-inline: var(--ghost-space-inset-2xs);
+      white-space: nowrap;
+    }
+
     & :where([data-part='axis']) > :where([data-part='selected-interval']) {
       background-color: color-mix(
         in oklab,
@@ -298,6 +338,54 @@
       ) {
       cursor: grabbing;
       z-index: 3;
+    }
+
+    /*
+     * The end edge of a resizable event (spec "Changing the length"): a strip
+     * over the end of the block, at least 8px high and 24px with a coarse
+     * pointer, with a short grip line so it does not rely on the cursor
+     * alone. It may be below the 24px target size because the editor's
+     * Duration field does the same with a full-size control.
+     */
+    &
+      :where([data-part='row'][data-event-id])
+      > :where([data-part='end-edge']) {
+      block-size: max(8px, 0.5rem);
+      cursor: ns-resize;
+      inset-block-end: 0;
+      inset-inline: 0;
+      position: absolute;
+      z-index: 1;
+    }
+
+    &
+      :where([data-part='row'][data-event-id])
+      > :where([data-part='end-edge'])::after {
+      border-block-end: calc(var(--ghost-border-hairline-width) * 2) solid
+        var(--ghost-border-primary);
+      border-radius: var(--ghost-radius-sm);
+      content: '';
+      inline-size: 1.5rem;
+      inset-block-end: calc(var(--ghost-border-hairline-width) * 2);
+      inset-inline: 0;
+      margin-inline: auto;
+      position: absolute;
+    }
+
+    @media (pointer: coarse) {
+      &
+        :where([data-part='row'][data-event-id])
+        > :where([data-part='end-edge']) {
+        block-size: max(24px, 1.5rem);
+      }
+    }
+
+    &
+      :where(
+        [data-part='timeline']
+          > [data-part='row'][data-state='previewing'][data-gesture='resize']
+      ) {
+      cursor: ns-resize;
     }
 
     & :where([data-part='row'][data-event-id]) > :where([data-part='event']) {
@@ -457,6 +545,18 @@
      * container queries cannot read custom properties; 4.5rem fits a title
      * line and a 44px coarse-pointer button.
      */
+    /*
+     * A block shorter than 48px hides its end edge, so the body can still be
+     * pressed to move it; the Duration field changes its length. The query
+     * reads the row's content box, inside its hairline padding on both
+     * ends, so a block of exactly 48px measures 46px and keeps its edge.
+     */
+    @container ghost-scheduler-event (height < 46px) {
+      & :where([data-part='end-edge']) {
+        display: none;
+      }
+    }
+
     @container ghost-scheduler-event (height < 4.5rem) {
       & :where([data-part='event']) > :where([data-part='event-details']) {
         block-size: 1px;
@@ -707,6 +807,10 @@
         border-color: Highlight;
       }
 
+      & :where([data-part='end-edge'])::after {
+        border-block-end-color: CanvasText;
+      }
+
       &
         :where([data-part='timeline'] > [data-part='row']:focus-visible)
         > :where([data-part='event']),
@@ -719,6 +823,10 @@
 
       & :where([data-part='axis']) > :where([data-part='selected-interval']) {
         border: var(--_ghost-scheduler-marker) solid Highlight;
+      }
+
+      & :where([data-part='axis']) > :where([data-part='shaded-interval']) {
+        --_ghost-scheduler-hatch: GrayText;
       }
 
       & :where([data-part='axis']) > :where([data-part='now']) {

@@ -22,7 +22,9 @@ async function withChange(
   )
 }
 
-describe('repository manifest contracts', () => {
+// Reads every manifest, specification and example, so it needs more than the
+// default five seconds on a busy runner.
+describe('repository manifest contracts', { timeout: 30_000 }, () => {
   it('hold for every checked-in manifest', async () => {
     expect(
       await validateRepositoryContracts(

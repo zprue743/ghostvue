@@ -12,8 +12,7 @@
   "vueBarrel": [
     "export { default as GhostScheduler } from './GhostScheduler.vue'",
     "export { parseZonedDateTime, toZoned } from './calendar-public-date'",
-    "export type {\n  CalendarDateTime,\n  Time,\n  ZonedDateTime,\n} from '@internationalized/date'",
-    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
+    "export type {\n  GhostSchedulerEmits,\n  GhostSchedulerProps,\n  GhostSchedulerSlots,\n  SchedulerClockChange,\n  SchedulerEmptyDaySlotProps,\n  SchedulerEvent,\n  SchedulerEventAttrs,\n  SchedulerEventId,\n  SchedulerEventSlotProps,\n  SchedulerExposed,\n  SchedulerFormat,\n  SchedulerHeadingLevel,\n  SchedulerInterval,\n  SchedulerLocalTimeKind,\n  SchedulerMessages,\n  SchedulerOutcome,\n  SchedulerOverlapPredicate,\n  SchedulerRequest,\n  SchedulerSelectionMode,\n  SchedulerShadedInterval,\n  SchedulerSkippedTime,\n  SchedulerSnapMinutes,\n  SchedulerView,\n} from './ghost-scheduler'"
   ],
   "examples": [
     {
@@ -44,6 +43,18 @@
       "id": "scheduler/clock-change-week",
       "title": "Clock-change week",
       "description": "A week in America/Chicago that ends the day the clocks go back. The repeated hour appears twice with its offsets, and switching the display zone changes the text and agenda days but never an event's instant.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/resize-events",
+      "title": "Change an event's length",
+      "description": "Overnight jobs on two racks on the night the clocks go forward. Drag a job's end edge, or type a Duration in the editor; lengths are elapsed minutes, so the end follows the clock change. The page saves the new end and rejects two jobs on one rack at once.",
+      "layer": "themed"
+    },
+    {
+      "id": "scheduler/business-hours",
+      "title": "Business hours and time zones",
+      "description": "A support desk's closed hours are shaded and listed as text in the week the clocks go forward. Choosing another display time zone rewrites the text, while the shading, the calls and the scroll position stay at the same instants. Two buttons scroll to a morning.",
       "layer": "themed"
     }
   ]

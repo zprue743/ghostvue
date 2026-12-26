@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "floating-action-bar",
+  "docs": {
+    "title": "GhostFloatingActionBar",
+    "specStatus": "approved",
+    "link": "/components/floating-action-bar",
+    "specLink": "/specs/floating-action-bar",
+    "category": "actions",
+    "sidebarLabel": "Floating action bar"
+  },
+  "vueBarrel": [
+    "export { default as GhostFloatingActionBar } from './GhostFloatingActionBar.vue'",
+    "export type { GhostFloatingActionBarExposed, GhostFloatingActionBarMessages, GhostFloatingActionBarProps, GhostFloatingActionBarSlots } from './ghost-floating-action-bar'"
+  ],
+  "themesBarrel": [
+    "export { GhostFloatingActionBar, type GhostFloatingActionBarExposed, type GhostFloatingActionBarMessages } from './ghost-floating-action-bar'"
+  ],
+  "examples": [
+    {
+      "id": "floating-action-bar/file-grid",
+      "title": "Files in a folder",
+      "description": "Select files to move, delete or deselect them. The bar never covers the file that has focus.",
+      "layer": "themed"
+    },
+    {
+      "id": "floating-action-bar/shortcut",
+      "title": "Shortcut to the actions",
+      "description": "A key in the list moves focus to the bar, and archiving moves it to the next message.",
+      "layer": "themed"
+    },
+    {
+      "id": "floating-action-bar/headless",
+      "title": "Headless",
+      "description": "The unstyled bar with its own sticky position and surface.",
+      "layer": "headless"
+    }
+  ]
+}

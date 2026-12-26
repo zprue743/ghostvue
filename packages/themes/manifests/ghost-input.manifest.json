@@ -245,7 +245,9 @@
     "input/search",
     "input/unit-suffix",
     "input/clearable-search",
-    "input/duration"
+    "input/duration",
+    "input/character-count",
+    "input/format-on-change"
   ],
   "spec": {
     "path": "docs/components/input-spec.md",

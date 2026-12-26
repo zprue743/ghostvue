@@ -54,8 +54,10 @@ The file's columns come from the array the app passes to the renderer's
 `columns` prop (for example `GhostDataTablePreset`), in that order. That
 array holds column objects (the renderer reads only their `id`), and it is
 the only record of which columns are visible and in what order, because
-DataTable has no visibility state and reorder is a non-goal. The recipe
-takes the same array; it reads the root `columns` order only when the
+DataTable keeps no visibility or order state. An app that lets people hide
+and reorder columns with
+[`useGhostDataTableColumnLayout`](/specs/data-table#column-layout-helper)
+passes its `visibleColumns`. The recipe takes the same array; it reads the root `columns` order only when the
 renderer has no `columns` prop.
 
 When the renderer has no `columns` prop, the file's columns are the root

@@ -242,7 +242,9 @@
     }
 
     :where(.ghost-theme .ghost-checkbox, .ghost-themed-scope .ghost-checkbox) {
-      color: HighlightText;
+      /* Both the check mark and the mixed dash read it. */
+      --_ghost-checkbox-mark: HighlightText;
+
       forced-color-adjust: none;
     }
 
@@ -266,6 +268,8 @@
       .ghost-theme .ghost-checkbox:disabled,
       .ghost-themed-scope .ghost-checkbox:disabled
     ) {
+      --_ghost-checkbox-mark: GrayText;
+
       color: GrayText;
     }
 

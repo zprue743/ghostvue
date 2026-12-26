@@ -1047,10 +1047,9 @@ describe('GhostTree focus recovery and dynamic items', () => {
     await nextTick()
     nodes.value = [{ value: 'new', label: 'New' }, ...[...FILES].reverse()]
     await nextTick()
-    // The roving stop survives the move; DOM focus may not (moving a focused
-    // node is a remove + insert), so re-focus it like a user tabbing back.
+    await nextTick()
     expect(tabStops()).toEqual(['src'])
-    item('src').focus()
+    expect(focused()).toBe('src')
     await pressActive('ArrowDown')
     expect(focused()).toBe('docs')
     await pressActive('Home')
@@ -1077,6 +1076,161 @@ describe('GhostTree focus recovery and dynamic items', () => {
     expect(tabStops()).toEqual(['local'])
     await pressActive('ArrowUp')
     expect(focused()).toBe('loaded')
+  })
+})
+
+describe('GhostTree items that move', () => {
+  const [docs, src, license] = FILES as [TreeNode, TreeNode, TreeNode]
+  const empty = (value: string): TreeNode => ({
+    value,
+    label: value,
+    children: [],
+  })
+  const leaf: TreeNode = { value: 'leaf', label: 'Leaf' }
+  const holding = (value: string, child: TreeNode): TreeNode => ({
+    ...empty(value),
+    children: [child],
+  })
+
+  async function settle(): Promise<void> {
+    await nextTick()
+    await nextTick()
+    await nextTick()
+  }
+
+  it.each(['docs', 'src', 'license'])(
+    'keeps focus on %s through every order of three rows',
+    async (value) => {
+      const nodes = ref<TreeNode[]>([docs, src, license])
+      mountTree({}, nodes)
+      item(value).focus()
+      await nextTick()
+      for (const order of [
+        [src, license, docs],
+        [docs, license, src],
+        [license, src, docs],
+      ]) {
+        nodes.value = order
+        await settle()
+        expect(focused()).toBe(value)
+        expect(tabStops()).toEqual([value])
+      }
+    },
+  )
+
+  it.each([
+    [
+      'down',
+      [holding('a', leaf), empty('b')],
+      [empty('a'), holding('b', leaf)],
+    ],
+    ['up', [empty('a'), holding('b', leaf)], [holding('a', leaf), empty('b')]],
+  ])(
+    'keeps focus on a row that moves %s into another branch',
+    async (_direction, before, after) => {
+      const nodes = ref<TreeNode[]>(before)
+      const wrapper = mountTree({ defaultExpanded: ['a', 'b'] }, nodes)
+      item('leaf').focus()
+      await nextTick()
+      nodes.value = after
+      await settle()
+      expect(focused()).toBe('leaf')
+      expect(tabStops()).toEqual(['leaf'])
+      const tree = wrapper.findComponent(GhostTree)
+      expect(tree.emitted('update:modelValue')).toBeUndefined()
+      expect(tree.emitted('update:expanded')).toBeUndefined()
+    },
+  )
+
+  it('keeps focus on a child while its branch moves into another branch', async () => {
+    const nodes = ref<TreeNode[]>([holding('a', leaf), empty('b')])
+    mountTree({ defaultExpanded: ['a', 'b'] }, nodes)
+    item('leaf').focus()
+    await nextTick()
+    nodes.value = [holding('b', holding('a', leaf))]
+    await settle()
+    expect(focused()).toBe('leaf')
+  })
+
+  it.each([
+    [
+      'down',
+      [holding('a', leaf), empty('b')],
+      [empty('a'), holding('b', leaf)],
+    ],
+    ['up', [empty('b'), holding('a', leaf)], [holding('b', leaf), empty('a')]],
+  ])(
+    'focuses the closed branch a focused row moves %s into',
+    async (_direction, before, after) => {
+      const nodes = ref<TreeNode[]>(before)
+      mountTree({ defaultExpanded: ['a'] }, nodes)
+      item('leaf').focus()
+      await nextTick()
+      nodes.value = after
+      await settle()
+      expect(focused()).toBe('b')
+      expect(tabStops()).toEqual(['b'])
+    },
+  )
+
+  it('never takes focus from elsewhere when rows move', async () => {
+    const nodes = ref<TreeNode[]>([holding('a', leaf), empty('b')])
+    mountTree({ defaultExpanded: ['a', 'b'] }, nodes)
+    const outside = document.createElement('input')
+    document.body.append(outside)
+    item('leaf').focus()
+    await nextTick()
+    outside.focus()
+    nodes.value = [empty('a'), holding('b', leaf)]
+    await settle()
+    expect(document.activeElement).toBe(outside)
+    expect(tabStops()).toEqual(['leaf'])
+
+    outside.blur()
+    await settle()
+    nodes.value = [holding('b', leaf), empty('a')]
+    await settle()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('leaves focus on a control focused in the same update as the move', async () => {
+    const nodes = ref<TreeNode[]>([docs, src, license])
+    mountTree({}, nodes)
+    const outside = document.createElement('input')
+    document.body.append(outside)
+    item('docs').focus()
+    await nextTick()
+    nodes.value = [src, license, docs]
+    void nextTick(() => {
+      outside.focus()
+    })
+    await settle()
+    expect(document.activeElement).toBe(outside)
+  })
+
+  it('does not pull focus back when a blur handler reorders the rows', async () => {
+    const nodes = ref<TreeNode[]>([docs, src, license])
+    mountTree({}, nodes)
+    item('docs').focus()
+    await nextTick()
+    item('docs').addEventListener('blur', () => {
+      nodes.value = [src, license, docs]
+    })
+    item('docs').blur()
+    await settle()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('treats a row that returns in a later update as removed', async () => {
+    const nodes = ref<TreeNode[]>([docs, src, license])
+    mountTree({}, nodes)
+    item('src').focus()
+    await nextTick()
+    nodes.value = [docs, license]
+    await settle()
+    nodes.value = [docs, src, license]
+    await settle()
+    expect(focused()).toBe('license')
   })
 })
 

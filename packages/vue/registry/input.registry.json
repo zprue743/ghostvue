@@ -67,6 +67,18 @@
       "layer": "themed"
     },
     {
+      "id": "input/character-count",
+      "title": "Character count",
+      "description": "A counter in the input's frame, read with the field and announced once near the limit.",
+      "layer": "themed"
+    },
+    {
+      "id": "input/format-on-change",
+      "title": "Format on change",
+      "description": "A serial number that takes any spacing and is put in groups when the reader leaves the field.",
+      "layer": "themed"
+    },
+    {
       "id": "input/duration",
       "title": "Duration (mm:ss)",
       "description": "A minutes-and-seconds field that parses to whole seconds, shows a field error for out-of-range seconds, and drives a progress bar.",

@@ -12,7 +12,7 @@ the browser's constraint validation is enough: see the
 [native validation contact form](./field.md#native-validation-without-a-schema)
 built from `GhostField` parts. Reach for `GhostForm` when rules need a schema,
 cross-field or async checks, transformed output, or server errors mapped to
-fields.
+fields. For server errors alone, it also works [without a schema](#no-schema).
 
 ## Schema validation and transformation
 
@@ -49,6 +49,111 @@ An error you set on a field stays until a check runs after that field has change
 so correcting the name does not hide "This email is taken". An error on the form stays
 until the next submit or `validate()`. Both also go with `clearErrors` and a reset, and
 neither blocks a submit, because submitting asks the server again.
+
+### Delay a slow check while typing {#debounce-in-schema}
+
+The form has no delay of its own: it would also hold back simple rules, so a
+corrected field would stay red. Put the delay in the schema. Return the simple
+issues at once, then wait and send the request only if no newer call started.
+The form already ignores a result that a newer check overtook. For a shorter
+setup, `revalidate-on="blur"` checks once the user leaves the field.
+
+```ts
+let latestCall = 0
+
+const handleSchema: StandardSchemaV1<HandleInput, HandleOutput> = {
+  '~standard': {
+    version: 1,
+    vendor: 'app',
+    async validate(raw) {
+      const { slug } = raw as HandleInput
+      if (slug.length < 3) {
+        return {
+          issues: [{ message: 'Use at least 3 characters.', path: ['slug'] }],
+        }
+      }
+      const call = ++latestCall
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      // A newer keystroke started another call: the form discards this one.
+      if (call !== latestCall) return { issues: [] }
+      const taken = await isHandleTaken(slug)
+      return taken
+        ? { issues: [{ message: 'This handle is taken.', path: ['slug'] }] }
+        : { value: { slug } }
+    },
+  },
+}
+```
+
+## Check a step {#validate-fields}
+
+A wizard checks the fields of one step before it moves on. Call
+`validateFields(paths, options?)` once for the whole step: the schema runs
+once, whatever the number of paths, and a path covers the paths below it, so
+`guests` includes `guests.0.name`. Only the issues of these paths are shown and
+returned. Errors on the form stay hidden until a submit, and errors a control
+reports, such as a date picker's rejected draft, count.
+
+```ts
+async function next(): Promise<void> {
+  const { status } = await form.validateFields(step.fields, {
+    focusInvalid: true,
+  })
+  if (status === 'valid') goToNextStep()
+}
+```
+
+The result is `valid`, `invalid` with the step's `issues`, or `superseded`:
+
+- If the user edits a field, leaves one, or `validateField()` runs while the
+  check is still running, the call waits for that newer check and answers for
+  the values it saw. An edit therefore never lets an invalid step through.
+- `superseded` means nobody needs the answer any more, because a later
+  `submit()`, `validate()` or `validateFields()`, a reset or an unmount came
+  first. It never means valid, so pressing **Next** twice moves one step.
+- With `focusInvalid: true` the first invalid control of the step takes the
+  focus after the DOM update, in document order, as after a failed submit. An
+  older error elsewhere in the page does not take it. Without the option the
+  focus stays where it is.
+- An empty list resolves to `valid` without running the schema. The check does
+  not count as a submit: `hasSubmitted` and `submitCount` stay the same.
+
+The [booking wizard](/components/stepper#themed-use) uses it.
+
+## Forms without a schema {#no-schema}
+
+Leave out `schema` when the browser's rules and the server's answer are enough:
+
+```vue
+<GhostForm :values="values" @submit="invite">
+  <GhostField name="email" required>
+    <GhostFieldLabel>Email</GhostFieldLabel>
+    <GhostFieldControl v-slot="field">
+      <GhostInput v-bind="field" v-model="values.email" type="email" />
+    </GhostFieldControl>
+    <GhostFieldError />
+  </GhostField>
+  <GhostButton type="submit">Invite</GhostButton>
+</GhostForm>
+```
+
+- The submit event's `output` is the `values` object itself, with its type.
+- `required`, `type="email"` and other native rules apply. The browser shows its
+  own message and the form emits nothing. For messages in the page, use a schema.
+- Calling `submit()` skips the browser's rules. Call
+  `element.requestSubmit()` to apply them.
+- Server errors, dirty and touched state, reset and the lock during a save work as
+  with a schema.
+- Do not pass a schema that starts as `undefined`: until it arrives, the form
+  submits unchecked values.
+
+## List every error
+
+On a form that is longer than one screen, put a
+[`GhostFormErrorSummary`](./form-error-summary.md) first. After a failed submit it
+takes focus in place of the first invalid control, and lists every error with a link
+to its field. For one or two fields, the focus on the first invalid control is
+enough.
 
 ## Nested paths and composite controls
 
@@ -105,8 +210,8 @@ the result of choosing `b`, then `a`.
 - `GhostListbox`, `GhostSegmentedControl` and `GhostToggleGroup` have no `name`
   and submit nothing.
 
-`GhostForm` sets `novalidate`, so there the schema decides what is required, not
-the `required` prop.
+A `GhostForm` with a schema sets `novalidate`, so there the schema decides what is
+required, not the `required` prop.
 
 ## Standard Schema v1 compatibility
 
@@ -138,12 +243,14 @@ errors on the server, with deterministic hydration and matching
 
 ## Accessibility
 
-- Renders a native `<form>` element (`novalidate` by default so Standard Schema
-  v1 owns validation messages while input `type` and `required` hints remain).
+- Renders a native `<form>` element. With a schema it has `novalidate` by
+  default, so the schema owns the messages while input `type` and `required`
+  hints remain.
 - On failed submit (`focusInvalidOnSubmit="true"`), moves focus after DOM flush
   to the first enabled focusable `[aria-invalid="true"]` control (or the first
   enabled radio inside an invalid `GhostRadioGroup`), unless focus already sits
-  inside an active external modal trap.
+  inside an active external modal trap. A
+  [`GhostFormErrorSummary`](./form-error-summary.md) takes focus instead.
 - Sets `aria-busy="true"` during active submission while leaving background
   `blur`/`change` checks quiet.
 - Leaves form controls enabled during pending submits so keyboard focus is
@@ -185,16 +292,16 @@ state and race invariants.
 
 <!-- Source: packages/vue/manifests/ghost-form.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop                   | Type                                 | Default    | Description                                                                           |
-| ---------------------- | ------------------------------------ | ---------- | ------------------------------------------------------------------------------------- |
-| `focusInvalidOnSubmit` | `boolean`                            | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails. |
-| `initialIssues`        | `readonly StandardSchemaV1.Issue[]`  | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`. |
-| `novalidate`           | `boolean`                            | `true`     | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.      |
-| `revalidateOn`         | `GhostFormValidateTrigger`           | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.         |
-| `schema`               | `StandardSchemaV1<unknown, unknown>` | Required   | Standard Schema v1 validator (`schema['~standard'].version === 1`).                   |
-| `schemaOptions`        | `StandardSchemaV1.Options`           | —          | Optional vendor options forwarded as the second argument to `validate()`.             |
-| `validateOn`           | `GhostFormValidateTrigger`           | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.      |
-| `values`               | `NoInfer<TValues>`                   | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                  |
+| Prop                   | Type                                 | Default    | Description                                                                                                                            |
+| ---------------------- | ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `focusInvalidOnSubmit` | `boolean`                            | `true`     | Moves focus after DOM flush to the first focusable invalid control when submit fails.                                                  |
+| `initialIssues`        | `readonly StandardSchemaV1.Issue[]`  | —          | Optional seed issues partitioned synchronously at setup without calling `validate()`.                                                  |
+| `novalidate`           | `boolean`                            | —          | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation. `true` by default with a schema, `false` without one. |
+| `revalidateOn`         | `GhostFormValidateTrigger`           | `"change"` | Trigger that re-validates a field once it has visible issues or after submit.                                                          |
+| `schema`               | `StandardSchemaV1<unknown, unknown>` | —          | Standard Schema v1 validator (`schema['~standard'].version === 1`). Without it, the browser's own rules decide.                        |
+| `schemaOptions`        | `StandardSchemaV1.Options`           | —          | Optional vendor options forwarded as the second argument to `validate()`.                                                              |
+| `validateOn`           | `GhostFormValidateTrigger`           | `"submit"` | Trigger that first reveals issues on an untouched field before the first submit.                                                       |
+| `values`               | `NoInfer<TValues> & TOwn`            | Required   | Consumer-owned input state passed to `schema['~standard'].validate`.                                                                   |
 
 | Event     | Payload                                                                  | Description                                                                                                  |
 | --------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
@@ -202,9 +309,9 @@ state and race invariants.
 | `reset`   | `Event \| null`                                                          | Emitted after imperative reset() or a non-cancelled native form reset completes.                             |
 | `submit`  | `GhostFormSubmitPayload<StandardSchemaV1.InferOutput<TSchema>, TValues>` | Emitted with transformed schema output and waitUntil/setFieldErrors helpers when submit validation succeeds. |
 
-| Slot      | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | Description                                                                           |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `default` | `blurField: (path: GhostFormFieldPath<TValues>) => void`, `clearErrors: (path?: GhostFormFieldPath<TValues>) => void`, `fieldErrors: Readonly<Record<string, readonly string[]>>`, `fieldProps: (path: GhostFormFieldPath<TValues>) => GhostFormFieldBindings`, `formErrors: readonly string[]`, `getFieldError: (path: GhostFormFieldPath<TValues>) => string \| undefined`, `getFieldErrors: (path: GhostFormFieldPath<TValues>) => readonly string[]`, `getFieldIssues: (path: GhostFormFieldPath<TValues>) => readonly StandardSchemaV1.Issue[]`, `hasSubmitted: boolean`, `isDirty: boolean`, `isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean`, `isInvalid: boolean`, `isPending: boolean`, `isSubmitting: boolean`, `issues: readonly StandardSchemaV1.Issue[]`, `isValid: boolean`, `isValidating: boolean`, `reset: () => void`, `setFieldErrors: (path: (string & {}) \| GhostFormFieldPath<TValues>, messages: readonly string[]) => void`, `setFormErrors: (messages: readonly string[]) => void`, `submit: (event?: SubmitEvent \| null) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>`, `submitCount: number`, `touchField: (path: GhostFormFieldPath<TValues>) => void`, `validate: () => Promise<GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>`, `validateField: (path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>` | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
+| Slot      | Slot props                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Description                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `default` | `blurField: (path: GhostFormFieldPath<TValues>) => void`, `clearErrors: (path?: GhostFormFieldPath<TValues>) => void`, `fieldErrors: Readonly<Record<string, readonly string[]>>`, `fieldProps: (path: GhostFormFieldPath<TValues>) => GhostFormFieldBindings`, `formErrors: readonly string[]`, `getFieldError: (path: GhostFormFieldPath<TValues>) => string \| undefined`, `getFieldErrors: (path: GhostFormFieldPath<TValues>) => readonly string[]`, `getFieldIssues: (path: GhostFormFieldPath<TValues>) => readonly StandardSchemaV1.Issue[]`, `hasSubmitted: boolean`, `isDirty: boolean`, `isFieldDirty: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldInvalid: (path: GhostFormFieldPath<TValues>) => boolean`, `isFieldTouched: (path: GhostFormFieldPath<TValues>) => boolean`, `isInvalid: boolean`, `isPending: boolean`, `isSubmitting: boolean`, `issues: readonly StandardSchemaV1.Issue[]`, `isValid: boolean`, `isValidating: boolean`, `reset: () => void`, `setFieldErrors: (path: (string & {}) \| GhostFormFieldPath<TValues>, messages: readonly string[]) => void`, `setFormErrors: (messages: readonly string[]) => void`, `submit: (event?: SubmitEvent \| null) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>`, `submitCount: number`, `touchField: (path: GhostFormFieldPath<TValues>) => void`, `validate: () => Promise<GhostFormValidateResult<StandardSchemaV1.InferOutput<TSchema>>>`, `validateField: (path: GhostFormFieldPath<TValues>) => Promise<readonly StandardSchemaV1.Issue[]>`, `validateFields: (paths: readonly GhostFormFieldPath<TValues>[], options?: GhostFormValidateFieldsOptions) => Promise<GhostFormValidateFieldsResult>` | Form controls, GhostField instances, and action buttons receiving GhostFormSlotProps. |
 
 <!-- @generated docs-api:vue/ghost-form end -->
 
@@ -221,6 +328,7 @@ actions. The template ref exposes the actions and the native form element.
 | `isPending`                                                 | Yes         | No         | `true` while validating or submitting.                                      |
 | `fieldProps(path)`                                          | Yes         | No         | The `name` and `invalid` bindings for a field path.                         |
 | `validate()`, `validateField(path)`                         | Yes         | Yes        | Run the schema for the whole form or one field.                             |
+| `validateFields(paths, options?)`                           | Yes         | Yes        | [Check a step](#validate-fields) in one pass.                               |
 | `submit(event?)`                                            | Yes         | Yes        | Validate and emit `submit` or `invalid`, as a native submit does.           |
 | `setFieldErrors(path, messages)`, `setFormErrors(messages)` | Yes         | Yes        | Show server errors on a field or on the form.                               |
 | `clearErrors(path?)`, `reset()`                             | Yes         | Yes        | Clear errors, or reset errors, tracking state, and pending validation.      |

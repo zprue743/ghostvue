@@ -1,0 +1,49 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "splitter",
+  "docs": {
+    "title": "GhostSplitter",
+    "specStatus": "approved",
+    "link": "/components/splitter",
+    "specLink": "/specs/splitter",
+    "category": "utilities",
+    "sidebarLabel": "Splitter"
+  },
+  "vueBarrel": [
+    "export { default as GhostSplitter } from './GhostSplitter.vue'",
+    "export { default as GhostSplitterHandle } from './GhostSplitterHandle.vue'",
+    "export { default as GhostSplitterPanel } from './GhostSplitterPanel.vue'",
+    "export type { GhostSplitterEmits, GhostSplitterExposed, GhostSplitterHandleProps, GhostSplitterLength, GhostSplitterPanelProps, GhostSplitterProps, GhostSplitterResizeEndEvent } from './ghost-splitter'"
+  ],
+  "themesBarrel": [
+    "export { GhostSplitter, type GhostSplitterExposed } from './ghost-splitter'",
+    "export { GhostSplitterHandle } from './ghost-splitter-handle'",
+    "export { GhostSplitterPanel } from './ghost-splitter-panel'"
+  ],
+  "examples": [
+    {
+      "id": "splitter/list-detail",
+      "title": "List and detail",
+      "description": "A message list beside the open message. The Layout menu sets the size without a drag, and Enter on the line hides the list.",
+      "layer": "themed"
+    },
+    {
+      "id": "splitter/nested",
+      "title": "Nested",
+      "description": "Files beside an editor, with a console below it in a second splitter.",
+      "layer": "themed"
+    },
+    {
+      "id": "splitter/narrow-screen",
+      "title": "Narrow screen",
+      "description": "Side by side on a wide screen and stacked on a narrow one. The panels stay mounted.",
+      "layer": "themed"
+    },
+    {
+      "id": "splitter/headless",
+      "title": "Headless",
+      "description": "The unstyled parts with a wide handle and a grip.",
+      "layer": "headless"
+    }
+  ]
+}

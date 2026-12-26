@@ -9,12 +9,14 @@ import {
   coverageSourceDirectories,
   lineCoverageThreshold,
 } from './scripts/coverage-policy.mjs'
+import { SlowFirstSequencer } from './tests/slow-first-sequencer.js'
 
 const deferCoverageThresholds = Boolean(
   process.env.VITEST_DEFER_COVERAGE_THRESHOLDS,
 )
 
-// Each fork has its own heap. Leave capacity for overlapping local runs.
+// Each fork has its own heap. Leave capacity for overlapping local runs. CI
+// uses every core; Vitest alone would leave one free.
 const localMaxWorkers = Math.max(
   1,
   Math.min(8, Math.floor(availableParallelism() / 2)),
@@ -66,8 +68,9 @@ export default defineConfig({
     ],
   },
   test: {
-    ...(process.env.CI ? {} : { maxWorkers: localMaxWorkers }),
+    maxWorkers: process.env.CI ? availableParallelism() : localMaxWorkers,
     environment: 'jsdom',
+    sequence: { sequencer: SlowFirstSequencer },
     include: ['packages/**/*.test.ts', 'tests/integration/**/*.test.{ts,mjs}'],
     exclude: [...configDefaults.exclude, '**/fixtures/**'],
     coverage: {

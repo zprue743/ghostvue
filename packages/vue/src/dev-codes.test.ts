@@ -221,6 +221,7 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST108'
       | 'GHOST109'
       | 'GHOST110'
+      | 'GHOST111'
       // Reserved range GHOST112–GHOST121: GhostLineChart
       | 'GHOST112'
       | 'GHOST113'
@@ -263,6 +264,11 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST170'
       | 'GHOST171'
       | 'GHOST172'
+      | 'GHOST173'
+      | 'GHOST174'
+      | 'GHOST175'
+      | 'GHOST176'
+      | 'GHOST177'
       // Reserved range GHOST180–GHOST189: AI chat components
       | 'GHOST180'
       | 'GHOST181'
@@ -273,6 +279,10 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST192'
       | 'GHOST193'
       | 'GHOST194'
+      | 'GHOST195'
+      | 'GHOST196'
+      | 'GHOST197'
+      | 'GHOST198'
       // Reserved range GHOST210–GHOST229: Layout and feedback components
       | 'GHOST210'
       | 'GHOST211'
@@ -280,9 +290,24 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST213'
       | 'GHOST214'
       | 'GHOST215'
+      | 'GHOST216'
+      | 'GHOST217'
+      | 'GHOST218'
+      | 'GHOST219'
+      | 'GHOST220'
+      | 'GHOST221'
       // Reserved range GHOST230–GHOST231: useGhostHotkeys
       | 'GHOST230'
       | 'GHOST231'
+      // Reserved range GHOST232–GHOST259: Small and single-purpose charts
+      | 'GHOST232'
+      | 'GHOST233'
+      | 'GHOST234'
+      | 'GHOST235'
+      | 'GHOST236'
+      | 'GHOST237'
+      | 'GHOST257'
+      | 'GHOST258'
     >()
   })
 

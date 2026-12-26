@@ -35,8 +35,9 @@ const steps = computed(() =>
 ```
 
 The stepper's `update:modelValue`, **Next** and **Back** all call one `goTo`
-function. Moving forward validates the step being left one field at a time,
-then decides from the form's committed state; going back never validates.
+function. Moving forward checks the step being left in one pass with
+[`validateFields`](/components/form#validate-fields); going back never
+validates.
 
 ```ts
 let request = 0
@@ -45,10 +46,9 @@ async function goTo(target: StepValue) {
   const id = ++request
   const from = wizard[indexOf(current.value)]
   if (indexOf(target) > indexOf(current.value)) {
-    for (const path of from.fields) await form.validateField(path)
+    const { status } = await form.validateFields(from.fields)
     if (id !== request) return // a newer move superseded this one
-    if (form.isPending.value) return
-    if (from.fields.some((path) => form.isFieldInvalid(path))) return
+    if (status !== 'valid') return
     completed.value = new Set(completed.value).add(from.value)
   }
   current.value = target
@@ -57,16 +57,13 @@ async function goTo(target: StepValue) {
 }
 ```
 
-- **Validate one field after another.** Each `validateField` call starts a
-  whole-schema pass, and a newer pass supersedes an older one, so the calls
-  must not run in parallel.
-- **Decide from committed state, not return values.** A `validateField` call
-  whose pass was superseded (for example, by an edit while an async schema
-  runs) resolves to no issues, exactly like a passing one. Checking
-  `form.isPending` and `form.isFieldInvalid` after the last call catches it.
-  If the last pass is itself superseded and still running, the move is
-  refused and the user presses **Next** again. See
-  [Known limitations](#known-limitations).
+- **One check per step.** The schema runs once for all the step's fields.
+- **Trust the status.** If the user edits a field while an async schema runs,
+  `validateFields` waits for the check the edit started and answers for the
+  new value. `superseded` means a newer check, a reset or an unmount took
+  over, so only `valid` moves. Focus stays on the control the user pressed;
+  pass `{ focusInvalid: true }` to move it to the first invalid field
+  instead.
 - **Latest wins.** The `request` counter drops a slow move that a newer one
   overtook, such as **Next** followed by a quick click on step 1.
 - **Server errors.** When the server rejects the email on submit, the app calls
@@ -356,13 +353,6 @@ descriptions.
 
 ## Known limitations {#known-limitations}
 
-- `GhostForm`'s `validateField` resolves to no issues both when the field is
-  valid and when its pass was cancelled by a newer one. The wizard recipe
-  works around this by deciding from committed form state, which means a
-  forward move made while the final pass is superseded and still running is
-  refused, and the user presses **Next** again. A `validateField` result that
-  reports "superseded" would let the recipe wait instead; that is a separate
-  `GhostForm` change.
 - The status-only mode relies on `aria-current` on a `span`. Its screen reader
   output is part of the manual checks still to be recorded before the
   component leaves `experimental`.

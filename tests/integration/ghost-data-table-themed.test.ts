@@ -367,6 +367,15 @@ describe('themed DataTable wrappers', () => {
     exposed.toggleRowSelected('second', true)
     await nextTick()
     expect(exposed.getSelectedRowModel()).toHaveLength(1)
+    const [first] = exposed
+      .getRowModel()
+      .filter((row) => row.rowId !== 'second')
+    if (!first) throw new Error('Expected a second row on the page')
+    exposed.toggleRowSelected(first.rowId, true, { range: true })
+    await nextTick()
+    expect(exposed.getSelectedRowModel()).toHaveLength(
+      exposed.getRowModel().length,
+    )
     exposed.resetRowSelection()
     exposed.toggleRowExpanded('second')
     await nextTick()

@@ -12,6 +12,8 @@ import {
   inject,
   nextTick,
   onMounted,
+  provide,
+  shallowRef,
   useAttrs,
   useSlots,
   useTemplateRef,
@@ -32,13 +34,19 @@ import GhostTableRow from './GhostTableRow.vue'
 import GhostVisuallyHidden from './GhostVisuallyHidden.vue'
 import {
   DataTableCellContent as CellContent,
+  createDataTableRangeActivation,
   createDataTableSortActivation,
   renderDataTable,
   renderDataTableCell,
   type DataTableRenderedCell,
 } from './data-table-render'
-import { defaultSelectionAnnouncementLabel } from './data-table-query-selection'
+import {
+  defaultRangeSelectedMessage,
+  defaultSelectionAnnouncementLabel,
+  sameSelection,
+} from './data-table-query-selection'
 import { logGhostCode } from './dev-codes'
+import { useConfigMessages } from './ghost-config-provider'
 import {
   defaultSortAnnouncementLabel,
   defaultSortDescriptionLabel,
@@ -49,6 +57,7 @@ import type {
   DataTableExpandButtonProps,
   DataTableRowId,
   DataTableSelectAllMatchingOptions,
+  DataTableSelection,
   DataTableSelectionCheckboxProps,
   DataTableSlotRow,
   GhostDataTableSlotProps,
@@ -96,6 +105,8 @@ import { useGhostId } from './use-ghost-id'
  * - With `enableQuerySelection` on the root, the polite selection live region
  *   renders after the table, and `#bulkActions` gets the query-selection
  *   props (see "Focus" below for the opt-in control).
+ * - With `enableRangeSelection`, the same region says how many rows a `Shift`
+ *   range changed, unless query selection has a message of its own.
  *
  * `disabled` and `loading` come from the parent root: the root disables the
  * sort, selection, and expand controls and sets `aria-busy`; the preset also
@@ -153,7 +164,7 @@ const table = context
 interface PresetRowExtra {
   isSelected: boolean
   isExpanded: boolean
-  toggleSelected: (value?: boolean) => void
+  toggleSelected: DataTableSlotRow<unknown>['toggleSelected']
   toggleExpanded: () => void
   selectionProps: DataTableSelectionCheckboxProps | undefined
   expandProps: DataTableExpandButtonProps | undefined
@@ -254,9 +265,74 @@ const sortAnnouncement = computed(() => {
   return entries ? props.sortAnnouncementLabel(entries) : ''
 })
 
+/*
+ * Range selection (spec "Shift range selection"). The count compares the rows
+ * before and after the update was applied, so a controlled model that refuses
+ * or filters a change is never announced as if it had gone through. The text
+ * belongs to one selection and goes for good with the next change, which also
+ * empties the region between two ranges that read the same.
+ */
+const rangeActivation = createDataTableRangeActivation()
+const rangeAnnouncement = shallowRef<{
+  selection: DataTableSelection
+  text: string
+}>()
+
+const currentSelection = (): DataTableSelection =>
+  table.withBindings((bindings) => bindings.selection)
+
+const rowIdsInState = (selected: boolean): DataTableRowId[] =>
+  table.withBindings((bindings) =>
+    table
+      .rowModel()
+      .flatMap(({ rowId }) =>
+        bindings.isRowSelected(rowId) === selected ? [rowId] : [],
+      ),
+  )
+
+const configMessages = useConfigMessages(
+  'dataTablePreset',
+  () => props.messages,
+)
+
+async function toggleRow(row: PresetRowExtra, value: boolean): Promise<void> {
+  if (!props.enableRangeSelection || !rangeActivation.takeHeld()) {
+    row.toggleSelected(value)
+    return
+  }
+  const candidates = new Set(rowIdsInState(!value))
+  row.toggleSelected(value, { range: true })
+  await nextTick()
+  const count = rowIdsInState(value).filter((id) => candidates.has(id)).length
+  if (count < 2 || table.selectionAnnouncementContext()) return
+  const selection = currentSelection()
+  rangeAnnouncement.value = {
+    // Copied, because an app may edit its own array in place.
+    selection:
+      selection.mode === 'ids'
+        ? { mode: 'ids', ids: [...selection.ids] }
+        : { ...selection, excludedIds: [...selection.excludedIds] },
+    text: (configMessages.value?.rangeSelected ?? defaultRangeSelectedMessage)(
+      count,
+      value,
+    ),
+  }
+}
+
+watch(
+  () =>
+    rangeAnnouncement.value !== undefined &&
+    !sameSelection(rangeAnnouncement.value.selection, currentSelection()),
+  (stale) => {
+    if (stale) rangeAnnouncement.value = undefined
+  },
+)
+
 const selectionAnnouncement = computed(() => {
   const context = table.selectionAnnouncementContext()
-  return context ? props.selectionAnnouncementLabel(context) : ''
+  return context
+    ? props.selectionAnnouncementLabel(context)
+    : (rangeAnnouncement.value?.text ?? '')
 })
 
 const sortActivation = createDataTableSortActivation()
@@ -273,6 +349,28 @@ function PassThrough(
   const children: VNode[] | undefined = context.slots['default']?.()
   return children?.[0]
 }
+
+/*
+ * The viewport forgets row heights and which rows have a control when
+ * `columns()` returns another array. It sees the root's columns only, so the
+ * preset adds the ids it renders: hiding a wrapping column or showing a column
+ * of buttons changes both. The array keeps its identity while the ids stay
+ * the same, because an inline `columns` array is new on every parent render.
+ */
+const renderedColumns = computed((previous?: readonly unknown[]) => {
+  const next = [
+    table.columns(),
+    ...(props.columns?.map((column) => column.id) ?? []),
+  ]
+  return previous?.length === next.length &&
+    next.every((entry, index) => entry === previous[index])
+    ? previous
+    : next
+})
+provide(ghostDataTableContextKey, {
+  ...table,
+  columns: () => renderedColumns.value,
+})
 
 const viewportComponent = computed((): Component =>
   props.virtualization ? (GhostDataTableViewport as Component) : PassThrough,
@@ -298,14 +396,47 @@ const viewportBindings = computed(() => {
     ...(settings.tabSearchLimit === undefined
       ? {}
       : { tabSearchLimit: settings.tabSearchLimit }),
+    // Read by a theme's recipe, which sizes fixed rows to `rowHeight`.
+    'data-row-height-mode': settings.rowHeightMode ?? 'fixed',
     // Only `class` and `style`: role, name, tabindex, and listeners stay the
     // viewport's own, even when an untyped object carries more keys.
     ...(extra?.class === undefined ? {} : { class: extra.class }),
-    ...(extra?.style === undefined ? {} : { style: extra.style }),
+    style: [
+      { '--ghost-data-table-row-height': `${String(settings.rowHeight)}px` },
+      extra?.style,
+    ],
   }
 })
 
 const viewport = useTemplateRef<GhostDataTableViewportExposed>('viewport')
+
+/*
+ * Publishes the header row's height on the viewport, so a theme can use it as
+ * the scroll padding of a sticky header. A wrapped label, a density change or a
+ * touch target makes the header taller at any time. Set on the element, not
+ * through a binding, so a scroll in the same tick as the mount already reads it.
+ */
+watch(
+  () => (props.virtualization ? viewport.value?.element : undefined),
+  (element, _previous, onCleanup) => {
+    const row = element?.querySelector(':scope > table > thead > tr')
+    if (!element || !row) return
+    const publish = (): void => {
+      element.style.setProperty(
+        '--ghost-data-table-header-height',
+        `${String(row.getBoundingClientRect().height)}px`,
+      )
+    }
+    publish()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(publish)
+    observer.observe(row)
+    onCleanup(() => {
+      observer.disconnect()
+    })
+  },
+  { flush: 'post' },
+)
 
 /*
  * Scroll members (spec "Renderer and preset changes"). They always exist,
@@ -564,6 +695,7 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
             v-for="header in rendered.headers"
             :key="header.id"
             v-bind="header.headerCellProps"
+            :data-column-id="header.id"
           >
             <button
               v-if="header.canSort"
@@ -614,7 +746,8 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
                 <GhostCheckbox
                   v-bind="row.selectionProps"
                   :model-value="row.isSelected"
-                  @update:model-value="row.toggleSelected"
+                  v-on="enableRangeSelection ? rangeActivation.listeners : {}"
+                  @update:model-value="toggleRow(row, $event)"
                 />
               </GhostTableCell>
               <GhostTableCell v-if="row.expandProps">
@@ -681,7 +814,7 @@ function renderDetail(row: PresetRowExtra): VNodeChild {
     >
   </template>
   <GhostVisuallyHidden
-    v-if="table.querySelectionEnabled()"
+    v-if="enableRangeSelection || table.querySelectionEnabled()"
     data-part="selection-status"
     aria-live="polite"
     aria-atomic="true"

@@ -24,7 +24,7 @@ const GhostComboboxContentComponent = defineComponent({
     },
     placement: {
       type: String as PropType<GhostComboboxPlacement>,
-      default: 'bottom',
+      default: 'bottom-start',
     },
     offset: {
       type: [Number, Object, Boolean] as PropType<

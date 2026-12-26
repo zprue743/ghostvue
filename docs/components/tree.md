@@ -146,8 +146,37 @@ In RTL the two horizontal arrows swap.
   `inert`), focus moves to the next visible enabled item, then the previous
   one. If focus is elsewhere, only the Tab stop moves, and it returns when the
   item is shown again.
-- Keyed reordering and insertion keep the current Tab stop; navigation always
+- When you reorder rows or move one to another branch, the focused item keeps
+  focus and the Tab stop, as long as its `value` stays the same and it moves in
+  one update. In a closed branch, focus goes to the closest visible ancestor
+  instead. Focus outside the tree is never touched, and navigation always
   follows the rendered order.
+
+## Typed selection
+
+The `v-model` type follows the props. A single tree emits a `string`, a single
+tree with `allow-deselect` emits `string | undefined`, and
+`selection-mode="multiple"` emits a `string[]`:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const path = ref<string>()
+const paths = ref<string[]>([])
+</script>
+
+<template>
+  <GhostTree v-model="path" aria-label="Files">…</GhostTree>
+  <GhostTree v-model="paths" selection-mode="multiple" aria-label="Files">
+    …
+  </GhostTree>
+</template>
+```
+
+If the mode is only known at runtime, bind a `GhostTreeValue`. For a handler of
+your own, `GhostTreeModelValue<'multiple'>` names the emitted type. A template
+ref of the headless tree has the type `GhostTreeExposed`.
 
 ## Disabled items
 
@@ -236,19 +265,19 @@ exposed members, and styling hooks.
 
 <!-- Source: packages/vue/manifests/ghost-tree.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                     | Default    | Description                                                                    |
-| ----------------- | ------------------------ | ---------- | ------------------------------------------------------------------------------ |
-| `allowDeselect`   | `boolean`                | `false`    | In single mode, re-activating the selected node clears the selection.          |
-| `as`              | `GhostTreeElement`       | `"ul"`     | Tag name or component rendered for the `role="tree"` container.                |
-| `defaultExpanded` | `string[]`               | `"[]"`     | Initial expanded branch values when `expanded` is omitted.                     |
-| `defaultValue`    | `GhostTreeValue`         | —          | Initial uncontrolled selection.                                                |
-| `dir`             | `GhostTreeDirection`     | —          | Explicit writing direction. When omitted, the root's computed CSS `direction`. |
-| `disabled`        | `boolean`                | `false`    | Disables every interaction in the tree.                                        |
-| `expanded`        | `string[]`               | —          | Controlled expanded branch values (`v-model:expanded`).                        |
-| `expandOnClick`   | `boolean`                | `true`     | Pointer clicks on a branch row also toggle expansion.                          |
-| `loop`            | `boolean`                | `false`    | `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list.             |
-| `modelValue`      | `GhostTreeValue`         | —          | Controlled selection (`v-model`). Omit for uncontrolled mode.                  |
-| `selectionMode`   | `GhostTreeSelectionMode` | `"single"` | Single (`string \| undefined`) or multiple (`string[]`) selection.             |
+| Prop              | Type                     | Default    | Description                                                                                                                             |
+| ----------------- | ------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `allowDeselect`   | `boolean`                | —          | In single mode, re-activating the selected node clears the selection, so `update:modelValue` can emit `undefined`. Defaults to `false`. |
+| `as`              | `GhostTreeElement`       | `"ul"`     | Tag name or component rendered for the `role="tree"` container.                                                                         |
+| `defaultExpanded` | `string[]`               | `"[]"`     | Initial expanded branch values when `expanded` is omitted.                                                                              |
+| `defaultValue`    | `GhostTreeValue`         | —          | Initial uncontrolled selection.                                                                                                         |
+| `dir`             | `GhostTreeDirection`     | —          | Explicit writing direction. When omitted, the root's computed CSS `direction`.                                                          |
+| `disabled`        | `boolean`                | `false`    | Disables every interaction in the tree.                                                                                                 |
+| `expanded`        | `string[]`               | —          | Controlled expanded branch values (`v-model:expanded`).                                                                                 |
+| `expandOnClick`   | `boolean`                | `true`     | Pointer clicks on a branch row also toggle expansion.                                                                                   |
+| `loop`            | `boolean`                | `false`    | `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list.                                                                      |
+| `modelValue`      | `GhostTreeValue`         | —          | Controlled selection (`v-model`). Omit for uncontrolled mode.                                                                           |
+| `selectionMode`   | `GhostTreeSelectionMode` | `"single"` | `'single'` or `'multiple'` selection. Sets the `update:modelValue` payload: a `string`, or a `string[]` in multiple mode.               |
 
 | Event    | Payload                  | Description                                                                                                                                                                                                                  |
 | -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

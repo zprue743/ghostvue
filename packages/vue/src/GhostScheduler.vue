@@ -79,7 +79,9 @@ import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
  * opens a modal editor; Save calls `requestReschedule` once and the
  * application answers with an outcome (spec S4). Editable timeline events
  * can also be dragged with a pointer or touch; a drop makes the same request
- * as the editor. The scheduler never writes `events`.
+ * as the editor. With `resizable`, an allowed event also gets an end edge to
+ * drag and a Duration field in the editor, which change its length through
+ * the same request. The scheduler never writes `events`.
  *
  * `class` and `style` go to the root; every other fallthrough attribute,
  * including the required `aria-label` or `aria-labelledby`, goes to the
@@ -110,9 +112,12 @@ const props = withDefaults(
     countsAsOverlap: undefined,
     eventAttrs: undefined,
     requestReschedule: undefined,
+    resizable: false,
     selectedEvents: undefined,
+    defaultSelectedEvents: undefined,
     selectionMode: 'single',
     selectedInterval: undefined,
+    shadedIntervals: () => [],
     snapMinutes: 15,
     now: undefined,
     locale: undefined,
@@ -171,7 +176,9 @@ const scheduler = useSchedulerController<TEvent>({
           })
         },
   requestReschedule: () => props.requestReschedule,
+  resizable: () => props.resizable,
   selectedEvents: () => props.selectedEvents,
+  defaultSelectedEvents: () => props.defaultSelectedEvents,
   selectionMode: () => props.selectionMode,
   snapMinutes: () => props.snapMinutes,
   locale: () => resolvedLocale.value,
@@ -257,6 +264,20 @@ const selectedIntervalText = computed(() =>
     : undefined,
 )
 
+/* The shaded intervals that meet `range`, clipped, in time order. */
+const shadedBands = computed(() =>
+  props.shadedIntervals
+    .flatMap((interval) => {
+      const band = clipToRange(layout.value, interval)
+      return band ? [{ interval, ...band }] : []
+    })
+    .sort(
+      (a, b) =>
+        a.interval.start.compare(b.interval.start) ||
+        a.interval.end.compare(b.interval.end),
+    ),
+)
+
 const nowOffset = computed(() => {
   const now = props.now
   if (!now || !layout.value.validRange) return undefined
@@ -317,7 +338,7 @@ function rowStyle(entry: SchedulerEntry<TEvent>): Record<string, string> {
  * (spec "Protected attributes").
  */
 const PROTECTED_DATA =
-  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|repeated|direction|view|day)$)/
+  /^data-(?:(?:ghost|scheduler)-|(?:part|event-id|editable|resizable|selected|pending|reschedule-error|overlapping|clipped-start|clipped-end|state|gesture|repeated|direction|view|day)$)/
 
 /*
  * `eventAttrs` for an event's root element. It gets the record as supplied,
@@ -679,6 +700,21 @@ if (process.env.NODE_ENV !== 'production') {
     { immediate: true },
   )
   watch(
+    () =>
+      props.shadedIntervals.filter(
+        ({ start, end }) => !(instantMs(end) > instantMs(start)),
+      ),
+    (unusable) => {
+      for (const { label, start, end } of unusable) {
+        const at = { start: start.toString(), end: end.toString() }
+        warnOnce(`shaded:${label}:${at.start}:${at.end}`, () => {
+          logGhostCode('GHOST111', { label, ...at })
+        })
+      }
+    },
+    { immediate: true },
+  )
+  watch(
     () => props.timeZone,
     (timeZone) => {
       if (!isValidTimeZone(timeZone)) {
@@ -719,6 +755,7 @@ const currentView = computed<SchedulerView>(() => props.view)
 defineExpose<SchedulerExposed>({
   focusEvent: scheduler.focusEvent,
   openReschedule: scheduler.openReschedule,
+  scrollToTime: scheduler.scrollToTime,
   announce: scheduler.announce,
 })
 </script>
@@ -743,6 +780,20 @@ defineExpose<SchedulerExposed>({
         >{{ ' ' }}<span>{{ currentTimeText }}</span></template
       >
     </div>
+    <!-- Only the agenda shows the list, because the timeline's bands carry the
+         same labels. It stays out of the surface's description, which would
+         read every shaded time on each entry. -->
+    <ul
+      v-if="shadedBands.length > 0"
+      role="list"
+      :aria-label="text.shadedIntervals"
+      data-part="shaded-list"
+      :style="currentView === 'timeline' ? visuallyHiddenStyle : undefined"
+    >
+      <li v-for="(band, index) in shadedBands" :key="index">
+        {{ text.shadedInterval(band.interval, format) }}
+      </li>
+    </ul>
     <div
       v-if="currentView === 'timeline'"
       ref="surface"
@@ -752,7 +803,7 @@ defineExpose<SchedulerExposed>({
       :tabindex="isEmpty ? 0 : undefined"
       :aria-rowcount="isEmpty ? 2 : layout.entries.length + 1"
       :aria-multiselectable="
-        props.selectedEvents !== undefined && props.selectionMode === 'multiple'
+        scheduler.selectable.value && props.selectionMode === 'multiple'
           ? 'true'
           : undefined
       "
@@ -771,6 +822,14 @@ defineExpose<SchedulerExposed>({
         <span role="columnheader">{{ text.columnOverlaps }}</span>
       </div>
       <div aria-hidden="true" data-part="axis">
+        <!-- First, so hour labels, markers and events are drawn over it. -->
+        <span
+          v-for="(band, index) in shadedBands"
+          :key="index"
+          data-part="shaded-interval"
+          :style="position(band.offset, band.length)"
+          >{{ band.interval.label }}</span
+        >
         <span
           v-for="hour in hours"
           :key="hour.key"
@@ -830,6 +889,8 @@ defineExpose<SchedulerExposed>({
           :data-state="
             scheduler.isPreviewing(entry.id) ? 'previewing' : undefined
           "
+          :data-resizable="flag(scheduler.hasEndEdge(entry))"
+          :data-gesture="scheduler.previewGesture(entry.id)"
           :style="rowStyle(entry)"
           v-on="dragListeners(entry)"
           @keydown="scheduler.onRowKeydown(entry, $event)"
@@ -879,7 +940,7 @@ defineExpose<SchedulerExposed>({
                   }}</GhostVisuallyHidden>
                 </button>
                 <button
-                  v-if="props.selectedEvents !== undefined"
+                  v-if="scheduler.selectable.value"
                   type="button"
                   tabindex="-1"
                   class="ghost-button"
@@ -910,6 +971,14 @@ defineExpose<SchedulerExposed>({
               </div>
             </div>
           </div>
+          <!-- A pointer target only, at the end of the block. The keyboard
+               path is the editor's Duration field (spec "Changing the
+               length"), so the edge is not focusable and not exposed. -->
+          <div
+            v-if="scheduler.hasEndEdge(entry)"
+            aria-hidden="true"
+            data-part="end-edge"
+          />
         </div>
       </template>
       <div v-else role="row" aria-rowindex="2" data-part="row">
@@ -999,7 +1068,7 @@ defineExpose<SchedulerExposed>({
                 }}</GhostVisuallyHidden>
               </button>
               <button
-                v-if="props.selectedEvents !== undefined"
+                v-if="scheduler.selectable.value"
                 type="button"
                 class="ghost-button"
                 data-part="select-button"
@@ -1167,6 +1236,36 @@ defineExpose<SchedulerExposed>({
             </GhostFieldControl>
             <GhostFieldError>{{
               scheduler.editor.value.errors.occurrence
+            }}</GhostFieldError>
+          </GhostField>
+          <!-- A length in elapsed minutes, not an end time, because minutes
+               always name one instant (spec S17). Enter submits the form. -->
+          <GhostField
+            v-if="scheduler.editorResizable.value"
+            :invalid="
+              scheduler.editor.value.errors.duration !== undefined
+                ? true
+                : undefined
+            "
+            :disabled="pendingOpen"
+            data-scheduler-part="duration-field"
+          >
+            <GhostFieldLabel>{{ text.fieldDuration }}</GhostFieldLabel>
+            <GhostFieldControl v-slot="field">
+              <GhostInput
+                v-bind="field"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                :model-value="scheduler.editor.value.durationText"
+                @update:model-value="
+                  scheduler.setDraftDurationText(String($event ?? ''))
+                "
+                @blur="scheduler.onDurationBlur()"
+              />
+            </GhostFieldControl>
+            <GhostFieldError>{{
+              scheduler.editor.value.errors.duration
             }}</GhostFieldError>
           </GhostField>
           <GhostInlineAlert

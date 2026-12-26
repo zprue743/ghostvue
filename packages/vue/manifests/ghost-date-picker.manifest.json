@@ -16,6 +16,13 @@
       "GhostDatePickerCalendar"
     ]
   },
+  "typeParameters": [
+    {
+      "name": "Mode",
+      "constraint": "GhostDatePickerSelectionMode",
+      "description": "Inferred from `selectionMode`."
+    }
+  ],
   "props": [
     {
       "name": "defaultOpen",
@@ -162,7 +169,7 @@
       "type": "GhostDatePickerSelectionMode",
       "default": "single",
       "required": false,
-      "description": "`'single'` or `'range'`; fixed for the instance (remount with a new `key`).",
+      "description": "`'single'` or `'range'`; fixed for the instance (remount with a new `key`). Sets the `update:modelValue` payload: a `CalendarDate`, or `{ start, end }` in range mode, and `null` when cleared.",
       "deprecated": false
     },
     {
@@ -230,6 +237,11 @@
           "name": "close",
           "type": "() => void",
           "description": "Requests that the calendar close."
+        },
+        {
+          "name": "commit",
+          "type": "(value: GhostDatePickerModelValue<Mode>) => boolean",
+          "description": "Commits a value of your own, such as a preset, by the rules of the calendar and closes the dialog. Returns `false` and changes nothing when the value breaks a rule, or when the picker is disabled or readonly."
         },
         {
           "name": "errors",

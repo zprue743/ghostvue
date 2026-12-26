@@ -1,0 +1,154 @@
+/*
+ * Themed GhostSplitter. The headless parts set the layout inline; this draws the
+ * line and gives it a pointer area that lies on top of the panels, so it takes
+ * no space from them. Panels never animate their size, because the user is
+ * moving them directly.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-theme .ghost-splitter, .ghost-themed-scope .ghost-splitter) {
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    /* The handle lies above the panels, but not above the rest of the page. */
+    isolation: isolate;
+    min-inline-size: 0;
+  }
+
+  :where(
+    .ghost-theme .ghost-splitter-panel,
+    .ghost-themed-scope .ghost-splitter-panel
+  ) {
+    overflow: auto;
+  }
+
+  :where(
+    .ghost-theme .ghost-splitter-handle,
+    .ghost-themed-scope .ghost-splitter-handle
+  ) {
+    --_ghost-splitter-line: var(--ghost-border-default);
+    --_ghost-splitter-weight: 0px;
+    /* Less on the start side, where the panel before it has its scrollbar. */
+    --_ghost-splitter-before: 0.25rem;
+    --_ghost-splitter-after: 1.25rem;
+
+    background-color: var(--_ghost-splitter-line);
+    cursor: col-resize;
+    inline-size: var(--ghost-border-hairline-width);
+    outline: none;
+    position: relative;
+    z-index: 1;
+
+    /* The pointer area. */
+    &::before {
+      content: '';
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--_ghost-splitter-before))
+        calc(-1 * var(--_ghost-splitter-after));
+      position: absolute;
+    }
+
+    /* Makes the line heavier without moving the panels. */
+    &::after {
+      background-color: var(--_ghost-splitter-line);
+      content: '';
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--_ghost-splitter-weight));
+      pointer-events: none;
+      position: absolute;
+    }
+
+    @media (pointer: coarse) {
+      --_ghost-splitter-before: calc(var(--ghost-control-touch-min) / 2);
+      --_ghost-splitter-after: calc(var(--ghost-control-touch-min) / 2);
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-splitter-handle[data-orientation='vertical'],
+    .ghost-themed-scope .ghost-splitter-handle[data-orientation='vertical']
+  ) {
+    block-size: var(--ghost-border-hairline-width);
+    cursor: row-resize;
+    inline-size: auto;
+
+    &::before {
+      inset-block: calc(-1 * var(--_ghost-splitter-before))
+        calc(-1 * var(--_ghost-splitter-after));
+      inset-inline: 0;
+    }
+
+    &::after {
+      inset-block: calc(-1 * var(--_ghost-splitter-weight));
+      inset-inline: 0;
+    }
+  }
+
+  @media (hover: hover) {
+    :where(
+      .ghost-theme .ghost-splitter-handle:hover,
+      .ghost-themed-scope .ghost-splitter-handle:hover
+    ) {
+      --_ghost-splitter-line: var(--ghost-border-strong);
+      --_ghost-splitter-weight: 1px;
+    }
+  }
+
+  :where(
+    .ghost-theme .ghost-splitter-handle[data-dragging],
+    .ghost-themed-scope .ghost-splitter-handle[data-dragging]
+  ) {
+    --_ghost-splitter-line: var(--ghost-border-primary);
+    --_ghost-splitter-weight: 1px;
+  }
+
+  /* The line itself is the focus ring, because a ring around a line is hard to
+     see and would be cut off at the edges of the splitter. */
+  :where(
+    .ghost-theme .ghost-splitter-handle:focus-visible,
+    .ghost-themed-scope .ghost-splitter-handle:focus-visible
+  ) {
+    --_ghost-splitter-line: var(--ghost-focus-ring-color);
+    --_ghost-splitter-weight: var(--ghost-focus-ring-width);
+  }
+
+  :where(
+    .ghost-theme .ghost-splitter-handle[data-disabled],
+    .ghost-themed-scope .ghost-splitter-handle[data-disabled]
+  ) {
+    --_ghost-splitter-line: var(--ghost-border-default);
+    --_ghost-splitter-weight: 0px;
+
+    cursor: default;
+
+    /* Nothing to press here, so the panels get the space back. */
+    &::before {
+      content: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      .ghost-theme .ghost-splitter-handle,
+      .ghost-themed-scope .ghost-splitter-handle
+    ) {
+      --_ghost-splitter-line: CanvasText;
+
+      forced-color-adjust: none;
+    }
+
+    :where(
+      .ghost-theme
+        .ghost-splitter-handle:is(:hover, :focus-visible, [data-dragging]),
+      .ghost-themed-scope
+        .ghost-splitter-handle:is(:hover, :focus-visible, [data-dragging])
+    ) {
+      --_ghost-splitter-line: Highlight;
+    }
+
+    :where(
+      .ghost-theme .ghost-splitter-handle[data-disabled],
+      .ghost-themed-scope .ghost-splitter-handle[data-disabled]
+    ) {
+      --_ghost-splitter-line: GrayText;
+    }
+  }
+}

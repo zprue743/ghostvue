@@ -12,16 +12,31 @@ import {
   type CalendarDate,
   CalendarDateTime,
   Time,
-  fromAbsolute,
   toCalendarDate,
-  toCalendarDateTime,
   toTime,
   toTimeZone,
-  toZoned,
   type ZonedDateTime,
 } from '@internationalized/date'
 
 import type { SchedulerFormat, SchedulerMessages } from './ghost-scheduler'
+import {
+  formatOffset,
+  instantMs,
+  MINUTE,
+  normalizeSpaces,
+  offsetAt,
+  readZoneName,
+  repeatedOccurrence,
+  zonedAt,
+} from './clock-changes'
+
+export {
+  formatOffset,
+  instantMs,
+  isValidTimeZone,
+  repeatedOccurrence,
+  resolveTimeZone,
+} from './clock-changes'
 
 /*
  * Framework-neutral GhostScheduler model (docs/components/scheduler-spec.md,
@@ -36,57 +51,9 @@ import type { SchedulerFormat, SchedulerMessages } from './ghost-scheduler'
  * `Intl` with an explicit zone. The runtime's own `TZ` never enters.
  */
 
-const MINUTE = 60_000
-
-/** Epoch milliseconds of an instant, independent of the value's zone. */
-export function instantMs(value: ZonedDateTime): number {
-  return value.toDate().getTime()
-}
-
-/** Whether `Intl` accepts the zone ID. */
-export function isValidTimeZone(timeZone: string): boolean {
-  if (timeZone.length === 0) return false
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone })
-    return true
-  } catch {
-    return false
-  }
-}
-
-/**
- * The zone actually shown. An unknown zone falls back to `UTC`, and the
- * visible label then names `UTC`, so it never misdescribes the times shown.
- */
-export function resolveTimeZone(timeZone: string): string {
-  return isValidTimeZone(timeZone) ? timeZone : 'UTC'
-}
-
 /** The instant in the display zone, for layout and text. */
 export function inZone(value: ZonedDateTime, timeZone: string): ZonedDateTime {
   return value.timeZone === timeZone ? value : toTimeZone(value, timeZone)
-}
-
-function zonedAt(ms: number, timeZone: string): ZonedDateTime {
-  return fromAbsolute(ms, timeZone)
-}
-
-// ---- Offsets and clock changes --------------------------------------------------
-
-/** "UTC-5", "UTC+5:30", "UTC". Formatted here, not by `Intl` (spec SSR rules). */
-export function formatOffset(offset: number): string {
-  if (offset === 0) return 'UTC'
-  const sign = offset < 0 ? '-' : '+'
-  const totalMinutes = Math.round(Math.abs(offset) / MINUTE)
-  const hours = Math.floor(totalMinutes / 60)
-  const minutes = totalMinutes % 60
-  return minutes === 0
-    ? `UTC${sign}${String(hours)}`
-    : `UTC${sign}${String(hours)}:${String(minutes).padStart(2, '0')}`
-}
-
-function offsetAt(ms: number, timeZone: string): number {
-  return zonedAt(ms, timeZone).offset
 }
 
 /** A stretch of the range with one offset, `[startMs, endMs)`. */
@@ -143,17 +110,6 @@ export function wallClockInstants(
     }
   }
   return result
-}
-
-/** Whether the wall reading of the instant occurs twice that date, and which one it is. */
-export function repeatedOccurrence(
-  value: ZonedDateTime,
-): 'first' | 'second' | undefined {
-  const wall = toCalendarDateTime(value)
-  const earlier = toZoned(wall, value.timeZone, 'earlier')
-  const later = toZoned(wall, value.timeZone, 'later')
-  if (earlier.compare(later) === 0) return undefined
-  return value.compare(earlier) === 0 ? 'first' : 'second'
 }
 
 // ---- Default time text parser ----------------------------------------------------
@@ -274,6 +230,9 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   },
   selectedInterval: (interval, format) =>
     `Selected time: ${format.interval(interval)}.`,
+  shadedIntervals: 'Shaded times',
+  shadedInterval: (interval, format) =>
+    `${interval.label}, ${format.interval(interval)}`,
   emptyDay: 'No appointments',
   rescheduleButton: 'Reschedule',
   rescheduleButtonContext: (event) => event.title,
@@ -329,6 +288,9 @@ export const defaultSchedulerMessages: SchedulerMessages = {
   dateUnreadable: 'Enter a date like 2027-06-08.',
   dateUnconfirmed: 'Confirm the date, or choose one from the calendar.',
   timeRequired: 'Enter a start time.',
+  fieldDuration: 'Duration in minutes',
+  durationUnreadable:
+    'Enter a whole number of minutes from 1 to 44640, such as 90.',
   timeUnreadable: 'Enter a time like 9:30 AM or 21:30.',
   occurrenceRequired: (typed, format) =>
     `Choose which ${format.wallTime(typed)}.`,
@@ -372,13 +334,20 @@ export const defaultSchedulerMessages: SchedulerMessages = {
       : `${base} Overlaps ${joinTitles(overlaps)}.`
   },
   movedOutOfView: (title) => `${title} moved. It is no longer shown.`,
-  requestFailed: (event) => `${event.title} was not moved. Try again.`,
+  resized: (event, overlaps, format) => {
+    const base = `${event.title} is now ${format.interval(event)}, ${format.duration(event)}.`
+    return overlaps.length === 0
+      ? base
+      : `${base} Overlaps ${joinTitles(overlaps)}.`
+  },
+  requestFailed: (event) => `${event.title} was not changed. Try again.`,
   noLongerShown: (title) => `${title} is no longer shown.`,
   moveCanceled: 'Move canceled.',
+  resizeCanceled: 'Resize canceled.',
   noLongerEditable: (title) => `${title} can no longer be rescheduled.`,
   changedElsewhere: (event, format) =>
     `${event.title} changed to ${format.interval(event)}.`,
-  reviewDraft: 'Review the new start and save again.',
+  reviewDraft: 'Review your changes and save again.',
 }
 
 /*
@@ -414,16 +383,6 @@ export function resolveSchedulerMessages(
     if (value !== undefined) resolved[key] = value
   }
   return resolved as unknown as SchedulerMessages
-}
-
-/*
- * Some ICU versions separate the clock and the day period with U+202F
- * (narrow no-break space) and others with a plain space. Normalizing keeps
- * server and browser text identical when their ICU data differ, so hydration
- * does not depend on the ICU build.
- */
-function normalizeSpaces(text: string): string {
-  return text.replace(/\u202F/g, ' ')
 }
 
 export interface SchedulerFormatOptions {
@@ -567,21 +526,12 @@ export function createSchedulerFormatters(
     offset,
     offsetMs: formatOffset,
     zoneName: () => {
-      if (zoneLabel !== undefined) return zoneLabel
-      let name: string | undefined
-      try {
-        // The generic name at the range start ("Central Time"), read once.
-        const at = range ? range.start.toDate() : new Date(0)
-        name = new Intl.DateTimeFormat(locale, {
-          timeZone,
-          timeZoneName: 'longGeneric',
-        })
-          .formatToParts(at)
-          .find((part) => part.type === 'timeZoneName')?.value
-      } catch {
-        name = undefined
-      }
-      zoneLabel = name && name.length > 0 ? name : timeZone
+      // The generic name at the range start ("Central Time"), read once.
+      zoneLabel ??= readZoneName(
+        timeZone,
+        locale,
+        range ? range.start.toDate() : new Date(0),
+      )
       return zoneLabel
     },
   }
@@ -762,6 +712,72 @@ export function snapDragStart(
   if (to >= from) {
     // `wallClockInstants` reads its changes in order from `from`; only the
     // ones inside the window belong to it.
+    const changes = layout.clockChanges.filter((change) => {
+      const at = instantMs(change.at)
+      return at > from && at <= to
+    })
+    for (const target of wallClockInstants(
+      from,
+      to + 1,
+      snapMinutes,
+      changes,
+      timeZone,
+    )) {
+      const distance = Math.abs(target - clamped)
+      if (
+        distance < bestDistance ||
+        (distance === bestDistance && target < best)
+      ) {
+        best = target
+        bestDistance = distance
+      }
+    }
+  }
+  return best
+}
+
+/**
+ * Whether an event's end is inside the range, so its end edge can be dragged
+ * (spec "Changing the length"): after `range.start` and not after
+ * `range.end`.
+ */
+export function endInRange(
+  layout: SchedulerLayout<SchedulerEvent>,
+  endMs: number,
+): boolean {
+  return layout.validRange && endMs > layout.startMs && endMs <= layout.endMs
+}
+
+/**
+ * The preview end of a drag of the end edge, in epoch milliseconds (spec
+ * "Changing the length", "Snapping"). The raw end is the authoritative end
+ * plus `deltaMs`. Candidates are the wall-clock snap targets after the start
+ * and not after `range.end`, plus the authoritative end itself, so the length
+ * can never become zero or negative. The nearest candidate wins; a tie goes
+ * to the earlier one. `undefined` when the end is not inside the range.
+ */
+export function snapResizeEnd(
+  layout: SchedulerLayout<SchedulerEvent>,
+  startMs: number,
+  endMs: number,
+  deltaMs: number,
+  snapMinutes: number,
+  timeZone: string,
+): number | undefined {
+  if (!endInRange(layout, endMs)) return undefined
+  // The earliest instant a target may have: after the start and, as for the
+  // edge itself, after `range.start`, so a clipped event never ends where it
+  // can no longer be seen.
+  const lowest = Math.max(startMs, layout.startMs) + 1
+  const highest = layout.endMs
+  const raw = endMs + deltaMs
+  // As for a move, every candidate lies within these bounds.
+  const clamped = Math.min(highest, Math.max(lowest, raw))
+  const from = Math.max(lowest, clamped - SNAP_MARGIN)
+  const to = Math.min(highest, clamped + SNAP_MARGIN)
+  let best = endMs
+  let bestDistance = Math.abs(endMs - clamped)
+  if (to >= from) {
     const changes = layout.clockChanges.filter((change) => {
       const at = instantMs(change.at)
       return at > from && at <= to

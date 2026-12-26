@@ -36,6 +36,7 @@ import type {
   DataTableSortButtonOptions,
   DataTableSortButtonProps,
   DataTableTableRootProps,
+  DataTableToggleRowOptions,
   GhostDataTableSlotProps,
   UseGhostDataTableReturn,
 } from './ghost-data-table'
@@ -212,8 +213,8 @@ export function useDataTableSlotBindings<TData>(
       },
       isSelected: table.isRowSelected(entry.rowId),
       isExpanded: table.isRowExpanded(entry.rowId),
-      toggleSelected: (value?: boolean) => {
-        table.toggleRowSelected(entry.rowId, value)
+      toggleSelected: (value, toggleOptions) => {
+        table.toggleRowSelected(entry.rowId, value, toggleOptions)
       },
       toggleExpanded: () => {
         table.toggleRowExpanded(entry.rowId)
@@ -339,8 +340,12 @@ export function useDataTableSlotBindings<TData>(
     table.toggleAllRowsSelected(value)
   }
 
-  function toggleRowSelected(rowId: DataTableRowId, value?: boolean): void {
-    table.toggleRowSelected(rowId, value)
+  function toggleRowSelected(
+    rowId: DataTableRowId,
+    value?: boolean,
+    toggleOptions?: DataTableToggleRowOptions,
+  ): void {
+    table.toggleRowSelected(rowId, value, toggleOptions)
   }
 
   function resetRowSelection(): void {

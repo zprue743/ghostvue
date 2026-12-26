@@ -48,10 +48,11 @@ export interface SchedulerEvent extends SchedulerInterval {
 }
 
 /**
- * The single request made for a confirmed, changed move. Both intervals are
- * expressed in the display time zone at the moment of the request, so each
- * `ZonedDateTime` names one instant and its offset unambiguously.
- * `proposed` always has the same elapsed duration as `original`.
+ * The single request made for a confirmed, changed move or length. Both
+ * intervals are expressed in the display time zone at the moment of the
+ * request, so each `ZonedDateTime` names one instant and its offset
+ * unambiguously. `proposed` always has the same elapsed duration as
+ * `original`, unless `resizable` allows this event to change it.
  */
 export interface SchedulerRequest {
   readonly eventId: SchedulerEventId
@@ -252,7 +253,7 @@ export function startOfLocalDay(date: CalendarDate, timeZone: string): number {
 }
 
 /** Whether a local date has at least one instant in the zone. */
-function localDateOccurs(date: CalendarDate, timeZone: string): boolean {
+export function localDateOccurs(date: CalendarDate, timeZone: string): boolean {
   const start = zonedAt(startOfLocalDay(date, timeZone), timeZone)
   return toCalendarDate(start).compare(date) === 0
 }
@@ -580,16 +581,18 @@ export function findScheduleOverlaps<TEvent extends SchedulerEvent>(
 // ---- Requests ----------------------------------------------------------------------
 
 /**
- * The request for moving an event to a new start: both intervals in the
- * display zone, `proposed.end` the new start plus the authoritative elapsed
- * duration in milliseconds (spec "Requests").
+ * The request for a new start and, when `durationMs` is given, a new length:
+ * both intervals in the display zone, `proposed.end` the new start plus the
+ * elapsed duration in milliseconds (spec "Requests"). Without `durationMs`
+ * the authoritative duration is kept, as for every move.
  */
 export function buildSchedulerRequest(
   event: SchedulerEvent,
   proposedStart: ZonedDateTime,
   timeZone: string,
+  durationMs?: number,
 ): SchedulerRequest {
-  const duration = instantMs(event.end) - instantMs(event.start)
+  const duration = durationMs ?? instantMs(event.end) - instantMs(event.start)
   const start = inZone(proposedStart, timeZone)
   return {
     eventId: event.id,

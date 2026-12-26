@@ -86,6 +86,24 @@ runs, because a palette can stay open while a role or a record changes. The
 [Billing & Invoices example](../examples/billing.md) does this in
 `invoice-actions.ts`.
 
+### Nested pages {#nested-pages}
+
+<GhostExample id="command-palette/nested-pages" />
+
+You keep the current page and render its commands. Set `:close-on-select="false"`, and
+close the palette yourself after a command that does something. The other rules:
+
+- Clear the query when the page changes, and give commands on different pages different
+  ids, so the new page starts with nothing highlighted.
+- `Backspace` goes back only when the input was already empty. Ignore `event.repeat`, or
+  holding the key clears the text and then leaves the page. `Escape` closes the palette
+  from every page.
+- Show a Back button or a breadcrumb for people who do not know the key. Call
+  `focusInput()` from the default slot afterwards, because the button goes away.
+- Focus stays in the input, so nothing tells a screen reader user that the page changed.
+  Put the page's name in `messages.results`.
+- Go to the first page when `open` becomes `true`.
+
 ### Accessible name
 
 The palette must have a name. Render `GhostCommandPaletteTitle`, or pass
@@ -186,17 +204,18 @@ set and shortcut examples share the same block.
 
 <GhostExample id="command-palette/virtualized" />
 
-There is no `virtualized` prop. You decide which items are mounted, so the
-same rules cover a capped slice (as in the example) and a scroll virtualizer:
+There is no `virtualized` prop. Render the first matches of each group and let typing
+reach the rest, as in the example. Avoid a scroll virtualizer: `End`, wrapping and the
+announced count know only the items that are mounted.
 
-- Keep each command's `id` stable while the mounted slice changes.
+- Put the count in the group's `GhostCommandPaletteLabel`, such as "Records, 40 of
+  1,960". The label names the group, so screen readers announce it too.
+- Keep each command's `id` stable while the mounted items change.
 - The keyboard highlight, `aria-activedescendant`, and the result-count
   announcement only cover mounted items. Unmounting the highlighted item clears
   the highlight; it never emits `command`.
 - The list scrolls to the highlight as you move it with the keyboard. A pointer
   highlight never scrolls it.
-- Say how many matches are hidden in your own text outside the list, and keep
-  the query narrowing the results.
 
 The [GhostCommandPalette reference page](/reference/vue/ghost-command-palette)
 also renders this example with a link to its source.

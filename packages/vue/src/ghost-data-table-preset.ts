@@ -206,6 +206,15 @@ export type GhostDataTablePresetExposed = Pick<
   | 'invalidateTabbableCache'
 >
 
+/** Text of {@link GhostDataTablePreset}. Pass only the members you change. */
+export interface GhostDataTablePresetMessages {
+  /**
+   * Announced after a range changed more than one row. `count` is the number of
+   * rows that changed. "3 more rows selected" or "3 rows cleared"
+   */
+  rangeSelected: (count: number, selected: boolean) => string
+}
+
 /** Props for {@link GhostDataTablePreset}. */
 export interface GhostDataTablePresetProps<
   TColumns extends readonly DataTableTableColumnRef[],
@@ -259,6 +268,17 @@ export interface GhostDataTablePresetProps<
    * @default (rowId) => `Show details for ${rowId}`
    */
   rowExpansionLabel?: (rowId: DataTableRowId) => string
+  /**
+   * Lets people change several rows at once: `Shift`+click or `Shift+Space` on
+   * a row checkbox gives every displayed row since the last toggled one the
+   * same state. Needs `enableRowSelection` on the root. Rows are not lockable,
+   * so a range can include any of them. Say in the page that it works, because
+   * nothing in the table shows it.
+   * @default false
+   */
+  enableRangeSelection?: boolean
+  /** Replaces the text of announcements. Omitted members keep their default. */
+  messages?: Partial<GhostDataTablePresetMessages> | undefined
   /**
    * Opts the table into row virtualization: only the rows near the visible
    * area are mounted. The table must use `table-layout: fixed` and no row

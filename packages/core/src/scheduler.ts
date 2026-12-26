@@ -10,6 +10,7 @@ export {
   classifyTypedTime,
   findScheduleOverlaps,
   layoutSchedule,
+  localDateOccurs,
   startOfLocalDay,
 } from './scheduler-model.js'
 // The date values above, so a server needs no second copy of the library.

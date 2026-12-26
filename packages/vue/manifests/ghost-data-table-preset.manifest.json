@@ -54,6 +54,13 @@
       "deprecated": false
     },
     {
+      "name": "enableRangeSelection",
+      "type": "boolean",
+      "required": false,
+      "description": "Lets people change several rows at once: `Shift`+click or `Shift+Space` on\na row checkbox gives every displayed row since the last toggled one the\nsame state. Needs `enableRowSelection` on the root. Rows are not lockable,\nso a range can include any of them. Say in the page that it works, because\nnothing in the table shows it.",
+      "deprecated": false
+    },
+    {
       "name": "expansionHeaderLabel",
       "type": "string",
       "default": "Details",
@@ -66,6 +73,13 @@
       "type": "readonly TLayout[]",
       "required": false,
       "description": "Opt into the named layout slots on this preset: `toolbarStart`, `toolbarEnd`, `bulkActions`, `footer`, `emptyDescription`, `emptyActions`, and `expandIndicator`. Omit to keep every layout slot name available for cells.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostDataTablePresetMessages>",
+      "required": false,
+      "description": "Replaces the text of announcements. Omitted members keep their default.",
       "deprecated": false
     },
     {
@@ -486,7 +500,7 @@
       },
       {
         "name": "selection-status",
-        "description": "Visually hidden polite live region that announces query-wide selection changes. Not a styling hook for visible UI."
+        "description": "Visually hidden polite live region that announces query-wide selection changes and, with `enableRangeSelection`, how many rows a range changed. Not a styling hook for visible UI."
       },
       {
         "name": "footer",
@@ -494,7 +508,31 @@
       }
     ],
     "states": [],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-data-table-header-height",
+        "description": "Set on the preset's viewport after mount and kept current: the measured height of the header row. Use it as the block-start scroll padding of a sticky header."
+      },
+      {
+        "name": "--ghost-data-table-row-height",
+        "description": "Set on the preset's viewport: `virtualization.rowHeight` in pixels."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-column-id",
+        "values": [],
+        "description": "On each data column's header cell: the column's id, exactly as given. With a fixed table layout, a width set on it applies to the whole column."
+      },
+      {
+        "name": "data-row-height-mode",
+        "values": [
+          "fixed",
+          "measured"
+        ],
+        "description": "On the viewport the preset renders with `virtualization`: its `rowHeightMode`."
+      }
+    ]
   },
   "accessibility": {
     "role": "table",
@@ -505,7 +543,7 @@
       "Space": "Toggles a focused selection checkbox, or activates a focused sort or expand button.",
       "Enter": "Activates a focused sort or expand button. Does not toggle checkboxes.",
       "Shift+Enter": "On a sort button with enableMultiSort, adds the column to the sort, flips it in place, or removes it. Otherwise the same as Enter.",
-      "Shift+Space": "On a sort button, the same as Shift+Enter, keeping the Shift state from keydown when Shift is released before Space.",
+      "Shift+Space": "On a sort button, the same as Shift+Enter, keeping the Shift state from keydown when Shift is released before Space. On a row checkbox with enableRangeSelection, gives every row since the last toggled one the same state; otherwise the same as Space.",
       "Escape": "No sort effect. It never clears the sort."
     },
     "requiredAriaAttributes": [
@@ -588,6 +626,11 @@
               "spec": "tests/e2e/ghost-data-table-keyboard.spec.ts",
               "title": "GhostDataTablePreset keyboard @component:GhostDataTablePreset › Tab and Shift+Tab walk search, checkboxes, sort, and expand; every documented key acts on the focused control @cross-browser",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-data-table-range-selection.spec.ts",
+              "title": "GhostDataTablePreset range selection @component:GhostDataTablePreset › Shift+Space selects a range, also when Shift goes up first @cross-browser",
+              "package": "@ghostvue/themes"
             }
           ],
           "Escape": [

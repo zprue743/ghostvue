@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import {
   GhostButton,
+  GhostCombobox,
+  GhostComboboxContent,
+  GhostComboboxInput,
+  GhostComboboxOption,
+  GhostComboboxTrigger,
   GhostInput,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
@@ -18,9 +23,10 @@ import {
 
 /*
  * Browser fixture for the shared control size scale. Each density row holds
- * one toolbar per size with a GhostButton, a GhostInput and the four controls
- * that take `size` (segmented control, toggle group, tab list, select
- * trigger), so one spec compares every control with the input beside it.
+ * one toolbar per size with a GhostButton, a GhostInput and the controls that
+ * take `size` (segmented control, toggle group, tab list, select trigger,
+ * combobox input and trigger), so one spec compares every control with the
+ * input beside it.
  * Toolbars align to the start, never stretch, so each control keeps its own
  * height. The last section holds the vertical and unequal-label cases.
  */
@@ -97,6 +103,25 @@ const sizes = ['sm', 'md', 'lg'] as const
           <GhostSelectOption value="paid">Paid</GhostSelectOption>
         </GhostSelectContent>
       </GhostSelect>
+      <GhostCombobox>
+        <div class="combobox">
+          <GhostComboboxInput
+            :size="size"
+            :aria-label="`Owner ${density} ${size}`"
+            data-control="combobox-input"
+          />
+          <GhostComboboxTrigger
+            :size="size"
+            :aria-label="`Show owners ${density} ${size}`"
+            data-control="combobox-trigger"
+          >
+            <span aria-hidden="true">⌄</span>
+          </GhostComboboxTrigger>
+        </div>
+        <GhostComboboxContent>
+          <GhostComboboxOption value="ada">Ada</GhostComboboxOption>
+        </GhostComboboxContent>
+      </GhostCombobox>
     </div>
   </section>
 
@@ -170,6 +195,13 @@ body {
   flex-wrap: wrap;
   gap: 0.5rem;
   margin-block-end: 0.5rem;
+}
+
+/* The themed input fills its container, so the pair needs a width. */
+.combobox {
+  align-items: flex-start;
+  display: flex;
+  inline-size: 12rem;
 }
 
 .narrow {

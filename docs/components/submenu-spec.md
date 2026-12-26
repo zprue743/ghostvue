@@ -55,11 +55,11 @@ This specification records the shared interaction contract for
 > submenus of a menu that scrolls, are specified in the shared
 > [Long menus amendment](/specs/dropdown-menu#long-menus-amendment).
 
-> **Amendments (approved 2026-12-25, not implemented):** a submenu stays open while
+> **Amendment (approved 2026-12-25, implemented):** a submenu stays open while
 > the mouse is on its way to it, however slow or diagonal the path; see
-> [Pointer travel](#submenu-pointer-travel). Until it ships, a submenu closes 220
-> ms after the mouse leaves its trigger, and another submenu's trigger on the way
-> takes over after 90 ms. Submenus have the exit motion specified in
+> [Pointer travel](#submenu-pointer-travel).
+
+> **Amendment (approved 2026-12-25):** submenus have the exit motion specified in
 > [Exits for menus and lists](/specs/presence#menu-list-exits).
 
 ## Purpose and user problems
@@ -297,7 +297,7 @@ top-level switching. The proposal selects behavior for each case above.
 
 ## Pointer travel (approved) {#submenu-pointer-travel}
 
-> **Approved by @zprue743 on 2026-12-25, not implemented.** The text merged in
+> **Approved by @zprue743 on 2026-12-25, implemented.** The text merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) is accepted as
 > written.
 

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0.0",
+  "slug": "bullet-chart",
+  "docs": {
+    "title": "GhostBulletChart",
+    "specStatus": "approved",
+    "link": "/components/bullet-chart",
+    "specLink": "/specs/bullet-chart",
+    "category": "utilities",
+    "sidebarLabel": "Bullet chart"
+  },
+  "vueBarrel": [
+    "export { default as GhostBulletChart } from './GhostBulletChart.vue'",
+    "export type {\n  GhostBulletChartMessages,\n  GhostBulletChartProps,\n  GhostBulletChartRange,\n  GhostBulletChartSegment,\n  GhostBulletChartSlots,\n  GhostBulletChartTarget,\n} from './ghost-bullet-chart'"
+  ],
+  "themes": {
+    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/bullet-chart#styling)."
+  },
+  "examples": [
+    {
+      "id": "bullet-chart/goal",
+      "title": "Progress toward a goal",
+      "description": "Items closed by three teams against a goal of 40. Support has no number yet, so its row says \"No data\", the bar ends in a dashed line and the total is marked incomplete. The last row says how much is left.",
+      "layer": "headless"
+    },
+    {
+      "id": "bullet-chart/storage",
+      "title": "Storage by file type",
+      "description": "A stacked meter: four file types against a capacity of 100 GB, which is passed as the target. They use 103 GB, so the bar runs past the mark and the table says \"3 GB over\".",
+      "layer": "headless"
+    },
+    {
+      "id": "bullet-chart/ranges",
+      "title": "One amount with ranges",
+      "description": "A satisfaction score of 74 over three shaded ranges, with a goal of 85. Each range has a row, and the one that holds the score says so.",
+      "layer": "headless"
+    },
+    {
+      "id": "bullet-chart/shared-scale",
+      "title": "Several charts on one scale",
+      "description": "One chart for each of three teams, all with the same max so the bars can be compared. The numbers are in the text above each bar, so the tables are hidden from view and stay available to assistive technology.",
+      "layer": "headless"
+    }
+  ]
+}

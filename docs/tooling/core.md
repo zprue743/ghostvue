@@ -193,7 +193,8 @@ export async function reschedule(
   not at all in a zone. Use it when a form or an import sends a time without an
   offset.
 - `buildSchedulerRequest` moves an event to a new start and keeps its elapsed
-  length, also across a clock change.
+  length, also across a clock change. Pass a number of milliseconds as its last
+  argument for a new length.
 
 ## Check a Gantt edit {#gantt}
 
