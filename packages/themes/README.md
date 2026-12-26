@@ -50,7 +50,9 @@ import { GhostButton } from '@ghostvue/themes'
 Importing from `@ghostvue/themes` loads every component recipe. To ship only
 the recipes you use, import components from `@ghostvue/themes/components` and
 add one palette, `@ghostvue/themes/base.css`, and the
-`@ghostvue/themes/recipes/<family>.css` files you need. See
+`@ghostvue/themes/recipes/<family>.css` files you need. In a Vite app,
+`GhostVueThemesResolver()` from `@ghostvue/themes/resolver` does this for you
+with `unplugin-vue-components`. See
 [opt-in theme CSS](https://ghostvue.dev/themes/default#opt-in-theme-css).
 
 ## Documentation

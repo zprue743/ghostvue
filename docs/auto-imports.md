@@ -199,10 +199,80 @@ const plan = ref<string | undefined>('team')
   right one. See
   [which import each recipe needs](./themes/default.md#recipe-imports).
 
-## Vite and other bundlers: `unplugin-vue-components`
+## Vite and other bundlers
 
-For non-Nuxt apps, `@ghostvue/vue/resolver` exports `GhostVueResolver()` for
-[`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components):
+Outside Nuxt, [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components)
+imports components and
+[`unplugin-auto-import`](https://github.com/unplugin/unplugin-auto-import)
+imports composables. GhostVue has a resolver or preset for each. The plugins
+are optional: install the ones you use.
+
+### Themed components with their CSS {#themed-resolver}
+
+`GhostVueThemesResolver()` imports a component and only the stylesheets it
+needs:
+
+```bash
+pnpm add @ghostvue/vue @ghostvue/themes
+pnpm add -D unplugin-vue-components
+```
+
+```ts
+// vite.config.ts
+import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { defineConfig } from 'vite'
+import { GhostVueThemesResolver } from '@ghostvue/themes/resolver'
+
+export default defineConfig({
+  plugins: [vue(), Components({ resolvers: [GhostVueThemesResolver()] })],
+})
+```
+
+```ts
+// main.ts: the palette stays your choice
+import '@ghostvue/themes/calm.css'
+```
+
+```html
+<!-- index.html -->
+<html lang="en" class="ghost-theme" data-ghost-theme="calm"></html>
+```
+
+`<GhostDatePicker>` in a template then brings the shared base and the dialog,
+calendar and date picker recipes, in that order.
+
+| Tag                                                                                      | Imported from                 | CSS                                      |
+| ---------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------- |
+| Has a themed component                                                                   | `@ghostvue/themes/components` | Base, the recipes it depends on, its own |
+| Headless only, with an opt-in recipe (board, data grid, Gantt, query builder, scheduler) | `@ghostvue/vue`               | Base, the recipes it depends on, its own |
+| Any other headless component                                                             | `@ghostvue/vue`               | None                                     |
+| Anything else, including your own `Ghost*` components                                    | Not resolved                  | None                                     |
+
+- **Without a palette the components have no colors.** The resolver cannot know
+  which one the page uses, so it never imports one.
+- **Some recipes come along although you may not need them.** `GhostLink` brings
+  the button recipe for `appearance="button"`, because the resolver sees the tag
+  and not its props.
+- **The resolver sees tags in templates.** A component that you import by name, or
+  pass as a value such as `:as="GhostButton"`, gets no CSS from it. Import the
+  recipe yourself:
+
+  ```ts
+  import '@ghostvue/themes/recipes/button.css'
+  ```
+
+- **Moving from `@ghostvue/themes`?** Remove every remaining import from the main
+  entry. A single one loads all recipes again. Import from
+  `@ghostvue/themes/components` instead.
+- **You load `default.css` yourself?** Use `GhostVueThemesResolver({ css: false })`.
+  The five opt-in recipes are not part of `default.css`, so import those you use.
+- Server rendering with Vite needs no extra configuration.
+
+### Headless components {#headless-resolver}
+
+`GhostVueResolver()` from `@ghostvue/vue/resolver` imports the unstyled
+components and no CSS:
 
 ```ts
 // vite.config.ts
@@ -216,14 +286,26 @@ export default defineConfig({
 })
 ```
 
-- It resolves only names that `@ghostvue/vue` exports as components, always to
-  `@ghostvue/vue` (headless). Other names, including your own `Ghost*`
-  components, fall through to the next resolver.
-- It does not auto-import composables or themed wrappers. Import themed
-  components from `@ghostvue/themes` by name.
-- `@ghostvue/vue` declares `unplugin-vue-components` `^32.0.0` as an optional
-  peer, so it is never installed for you; install the plugin yourself. The
-  resolver matches its resolver contract structurally and does not import it.
+It resolves only names that `@ghostvue/vue` exports as components. Other names,
+including your own `Ghost*` components, fall through to the next resolver. Use
+one of the two resolvers: with both, the first in the list wins for every tag.
+
+### Composables {#composables-preset}
+
+`ghostVueImports` is a preset for `unplugin-auto-import` with every public
+`useGhost*` composable, the same set that the Nuxt module registers:
+
+```ts
+// vite.config.ts
+import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
+import { defineConfig } from 'vite'
+import { ghostVueImports } from '@ghostvue/vue/resolver'
+
+export default defineConfig({
+  plugins: [vue(), AutoImport({ imports: ['vue', ghostVueImports] })],
+})
+```
 
 ## Supported versions
 

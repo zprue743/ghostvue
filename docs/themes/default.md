@@ -128,6 +128,9 @@ loads until you import them.
   A component without a recipe stays unstyled; nothing fails at runtime. These
   recipes style the themed parts, not the headless ones. See
   [which import each recipe needs](#recipe-imports).
+- **Let the build do it.** In a Vite app,
+  [`GhostVueThemesResolver()`](../auto-imports.md#themed-resolver) imports the
+  components in your templates and the stylesheets below, and nothing else.
 - **Families that need more recipes.** Some components render others, so they
   need those recipes too. `GhostInteractiveSurface` needs only `base.css`.
 
@@ -171,6 +174,10 @@ loads until you import them.
   `@ghostvue/themes/manifest.json`. See
   [Stylesheets](../architecture/component-manifest.md#stylesheets).
 
+- **Order across pages.** A bundler can split these files between lazy routes and
+  load them in another order. That changes nothing: the base and every recipe
+  that another one needs are in layers inside `ghostvue-theme`, below the recipes
+  that build on them.
 - **Prose.** `recipes/prose.css` styles long-form HTML inside a
   `.ghost-prose` element; it has no component. See [Prose](./prose.md).
 - **Opt-in recipes.** Some recipes theme a headless composite from
