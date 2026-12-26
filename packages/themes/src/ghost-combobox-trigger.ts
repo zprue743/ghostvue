@@ -6,6 +6,7 @@ import {
   type GhostComboboxTriggerExposed,
 } from '@ghostvue/vue'
 
+import type { GhostComboboxSize } from './ghost-combobox-size'
 import type { GhostThemedComponent } from './themed-component'
 
 const GhostComboboxTriggerComponent = defineComponent({
@@ -17,6 +18,11 @@ const GhostComboboxTriggerComponent = defineComponent({
       default: 'button',
     },
     disabled: { type: Boolean, default: false },
+    /**
+     * Consumed by the wrapper and rendered as `data-size`. It is not forwarded
+     * to a component `as` host, even one that declares its own `size` prop.
+     */
+    size: { type: String as PropType<GhostComboboxSize>, default: 'md' },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostComboboxTriggerExposed | null>(null)
@@ -43,6 +49,7 @@ const GhostComboboxTriggerComponent = defineComponent({
           disabled: props.disabled,
           class: ['ghost-combobox-trigger', attrs.class],
           'data-themed': '',
+          'data-size': props.size === 'md' ? undefined : props.size,
         },
         slots,
       )

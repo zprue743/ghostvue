@@ -28,6 +28,7 @@ export const RUNTIME_GHOST_VARS = new Set([
   // Set inline by the menu, submenu and combobox contents while open.
   '--ghost-menu-available-height',
   '--ghost-combobox-available-height',
+  '--ghost-combobox-input-width',
   // Set inline by a virtualized GhostDataTablePreset on its viewport.
   '--ghost-data-table-header-height',
   '--ghost-data-table-row-height',

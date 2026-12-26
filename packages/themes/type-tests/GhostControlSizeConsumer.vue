@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import {
+  GhostCombobox,
+  GhostComboboxInput,
+  GhostComboboxTrigger,
   GhostSegmentedControl,
   GhostSegmentedControlItem,
   GhostSelect,
@@ -11,18 +14,20 @@ import {
   GhostToggleGroup,
   GhostToggleGroupItem,
   type GhostButtonSize,
+  type GhostComboboxSize,
   type GhostSegmentedControlSize,
   type GhostSelectTriggerSize,
   type GhostTabsListSize,
   type GhostToggleGroupSize,
 } from '../src/components'
 
-// All four unions match GhostButtonSize, so one toolbar size binds to each.
+// All five unions match GhostButtonSize, so one toolbar size binds to each.
 const toolbarSize: GhostButtonSize = 'sm'
 const segmentedSize: GhostSegmentedControlSize = toolbarSize
 const toggleSize: GhostToggleGroupSize = toolbarSize
 const tabsSize: GhostTabsListSize = toolbarSize
 const selectSize: GhostSelectTriggerSize = toolbarSize
+const comboboxSize: GhostComboboxSize = toolbarSize
 </script>
 
 <template>
@@ -53,4 +58,13 @@ const selectSize: GhostSelectTriggerSize = toolbarSize
     <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
     <GhostSelectTrigger size="xl" aria-label="Status" />
   </GhostSelect>
+
+  <GhostCombobox>
+    <GhostComboboxInput :size="comboboxSize" aria-label="Owner" />
+    <GhostComboboxTrigger :size="comboboxSize" aria-label="Show owners" />
+    <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
+    <GhostComboboxInput size="xl" aria-label="Owner" />
+    <!-- @vue-expect-error `size` accepts only 'sm', 'md' or 'lg'. -->
+    <GhostComboboxTrigger size="xl" aria-label="Show owners" />
+  </GhostCombobox>
 </template>

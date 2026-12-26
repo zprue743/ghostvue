@@ -113,7 +113,8 @@
   },
   "examples": [
     "command-palette/themed",
-    "command-palette/async"
+    "command-palette/async",
+    "command-palette/nested-pages"
   ],
   "spec": {
     "path": "docs/components/command-palette-spec.md",

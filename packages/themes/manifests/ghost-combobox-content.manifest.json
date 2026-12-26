@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.3.0",
+  "source": "handwritten",
+  "name": "GhostComboboxContent",
+  "package": "@ghostvue/themes",
+  "status": "experimental",
+  "description": "Themed GhostComboboxContent with the ghost-combobox-content surface. The list opens under the input, lined up with its start edge, and is at least as wide as the input.",
+  "summary": "Styled popup list of suggestions for the combobox.",
+  "relations": {
+    "family": "combobox",
+    "root": "GhostCombobox",
+    "wraps": {
+      "name": "GhostComboboxContent",
+      "package": "@ghostvue/vue"
+    }
+  },
+  "props": [
+    {
+      "name": "placement",
+      "type": "GhostComboboxPlacement",
+      "default": "bottom-start",
+      "required": false,
+      "description": "Preferred side and alignment relative to the input. The themed list lines up with the start edge of the input; the headless default is `bottom`, which centers it.",
+      "deprecated": false
+    }
+  ],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [
+    {
+      "name": "blur",
+      "kind": "method",
+      "type": "() => void",
+      "description": "Removes focus from the rendered element."
+    },
+    {
+      "name": "element",
+      "kind": "property",
+      "type": "HTMLElement | null",
+      "description": "Rendered DOM element, or `null` before mount."
+    },
+    {
+      "name": "focus",
+      "kind": "method",
+      "type": "(options?: FocusOptions) => void",
+      "description": "Focuses the rendered element."
+    }
+  ],
+  "styling": {
+    "parts": [
+      {
+        "name": "content",
+        "description": "Raised, bordered list surface. It is at least as wide as the input and scrolls when its options do not fit."
+      }
+    ],
+    "states": [],
+    "cssProperties": []
+  },
+  "accessibility": {
+    "role": "listbox",
+    "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/",
+    "keyboard": {},
+    "requiredAriaAttributes": [
+      "aria-labelledby"
+    ]
+  },
+  "examples": [],
+  "spec": {
+    "path": "docs/components/combobox-spec.md",
+    "status": "approved",
+    "evidence": "Recorded on 2026-12-19 on behalf of zprue743 under the maintainer's standing approval for reviewed specs: the independent spec-versus-shipped review in PR #890 (https://github.com/zprue743/ghostvue/pull/890) recommended approval once its blocking defect was fixed, which PR #894 (https://github.com/zprue743/ghostvue/pull/894) did for a required multiple combobox inside a field. Design approval only; not merge approval of any implementation. On 2026-12-24 the list height amendment was approved on behalf of zprue743, under the maintainer's delegation of pull request decisions for 0.8.0, in PR #1034: https://github.com/zprue743/ghostvue/pull/1034. On 2026-12-25 zprue743 approved the types, size and list width amendment, in the text merged with this record, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation."
+  }
+}

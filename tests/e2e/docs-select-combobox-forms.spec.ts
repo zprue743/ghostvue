@@ -298,7 +298,9 @@ test.describe('docs Select and Combobox themed workflows', () => {
           const submit = preview.getByRole('button', {
             name: 'Request review',
           })
-          const list = page.locator('.review-list[data-state="open"]')
+          const list = page.locator(
+            '.ghost-combobox-content[data-state="open"]',
+          )
           const chips = preview.locator('.review__chips li')
 
           await expectNoAxeViolations(page, id, `closed (${mode})`)
