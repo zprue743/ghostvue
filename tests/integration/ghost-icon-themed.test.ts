@@ -58,6 +58,7 @@ describe('icon libraries', () => {
     expect([...new Set(outside)].sort()).toEqual([
       '@floating-ui/dom',
       '@internationalized/date',
+      '@vue/devtools-api',
       'unplugin-vue-components',
       'vue',
     ])

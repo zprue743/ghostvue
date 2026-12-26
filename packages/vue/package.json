@@ -16,6 +16,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/ghostvue.js"
     },
+    "./devtools": {
+      "types": "./dist/devtools.d.ts",
+      "import": "./dist/devtools.js"
+    },
     "./resolver": {
       "types": "./dist/resolver.d.ts",
       "import": "./dist/resolver.js"
@@ -47,20 +51,28 @@
     "@internationalized/date": "^3.12.4"
   },
   "peerDependencies": {
+    "@vue/devtools-api": "^8.0.0",
     "unplugin-vue-components": "^32.0.0",
     "vue": "^3.5.0"
   },
   "peerDependenciesMeta": {
+    "@vue/devtools-api": {
+      "optional": true
+    },
     "unplugin-vue-components": {
       "optional": true
     }
   },
   "devDependencies": {
     "@standard-schema/spec": "1.1.0",
+    "@vue/devtools-api": "8.2.1",
     "vue": "3.5.45"
   },
   "typesVersions": {
     "*": {
+      "devtools": [
+        "./dist/devtools.d.ts"
+      ],
       "resolver": [
         "./dist/resolver.d.ts"
       ],

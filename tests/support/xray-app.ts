@@ -143,22 +143,30 @@ const HTML = `<!doctype html>
 </html>
 `
 
-/**
- * Serves that page as a development build. It comes from source, because the
- * browser jobs in CI have no built packages.
- */
-export async function serveXrayApp(): Promise<{
+export interface XrayApp {
   url: string
   close: () => Promise<void>
-}> {
+}
+
+/** Serves the page above. */
+export const serveXrayApp = (): Promise<XrayApp> =>
+  serveSourceApp({ 'Page.vue': PAGE, 'main.ts': MAIN, 'index.html': HTML })
+
+/**
+ * Serves these files as a development build. The library comes from source,
+ * because the browser jobs in CI have no built packages.
+ */
+export async function serveSourceApp(
+  files: Record<string, string>,
+): Promise<XrayApp> {
   const root = await mkdtemp(join(tmpdir(), 'ghostvue-xray-'))
   const remove = () => rm(root, { recursive: true, force: true })
   try {
     await mkdir(join(root, 'node_modules'))
     await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'))
-    await writeFile(join(root, 'Page.vue'), PAGE)
-    await writeFile(join(root, 'main.ts'), MAIN)
-    await writeFile(join(root, 'index.html'), HTML)
+    for (const [file, content] of Object.entries(files)) {
+      await writeFile(join(root, file), content)
+    }
     const alias = playground.resolve?.alias as Alias[]
     await build({
       root,
@@ -170,8 +178,12 @@ export async function serveXrayApp(): Promise<{
       resolve: {
         alias: [
           {
-            find: '@ghostvue/vue/xray',
-            replacement: resolve('packages/vue/src/xray.ts'),
+            find: /^@ghostvue\/vue\/(xray|devtools)$/,
+            replacement: resolve('packages/vue/src/$1.ts'),
+          },
+          {
+            find: '@vue/devtools-kit',
+            replacement: resolve('node_modules/@vue/devtools-kit'),
           },
           ...alias,
         ],

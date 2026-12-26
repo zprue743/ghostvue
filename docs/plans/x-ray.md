@@ -2,7 +2,8 @@
 
 **Status:** Approved by @zprue743 on 2026-12-25 as merged in
 [PR #1098](https://github.com/zprue743/ghostvue/pull/1098). `@ghostvue/vue/xray` is built, see the
-[guide](../tooling/x-ray.md). `@ghostvue/vue/devtools` is not built yet.
+[guide](../tooling/x-ray.md). So is `@ghostvue/vue/devtools`, see
+[its guide](../tooling/devtools.md).
 
 ## Problem
 

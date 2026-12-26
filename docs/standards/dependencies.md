@@ -24,7 +24,9 @@ only some consumers need is marked optional in `peerDependenciesMeta`, so npm
 and pnpm check its range without installing it. `@ghostvue/vue` and
 `@ghostvue/themes` declare `unplugin-vue-components` (`^32.0.0`, the supported
 resolver major) this way for their `resolver` entries, which never import the
-plugin. `unplugin-auto-import` takes a plain import map, so it is no peer.
+plugin. `@ghostvue/vue` declares `@vue/devtools-api` (`^8.0.0`, MIT) this way for
+its `devtools` entry, the only one that imports it; it is the official way to add
+to Vue DevTools. `unplugin-auto-import` takes a plain import map, so it is no peer.
 
 `tests/integration/third-party-ranges.test.ts` enforces this for
 `@ghostvue/vue` and `@ghostvue/mcp`. `@ghostvue/nuxt` still pins `@nuxt/kit`
@@ -63,6 +65,11 @@ an app that already uses them connects GhostVue controls. The examples must run
 against the real libraries, because they depend on when each one checks a field and
 clears an error; `tests/e2e/form-libraries.spec.ts` repeats that after an update. No
 package imports them.
+
+`@vue/devtools-kit` (MIT) is a root development dependency for
+`tests/e2e/xray-devtools.spec.ts`: the code that Vue DevTools itself runs in a page,
+in the version that `@vue/devtools-api` depends on. The test asks it what the
+DevTools window asks. No package imports it.
 
 ### `@ghostvue/eslint-plugin` (GHO-22)
 
