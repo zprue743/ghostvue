@@ -272,7 +272,7 @@ const hidden = ref<readonly string[]>([])
 /* Large text there wraps it further, and the axes must leave room for the bars. */
 @container (max-width: 16rem) {
   .combo-chart-demo [data-part='root'] {
-    --ghost-combo-chart-readout-band-height: 8.75rem;
+    --ghost-combo-chart-readout-band-height: 10rem;
     --ghost-combo-chart-line-axis-size: 2rem;
   }
   .combo-chart-demo [data-part='root'] [data-part='readout'] {
