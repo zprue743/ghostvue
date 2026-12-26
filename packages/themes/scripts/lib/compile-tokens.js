@@ -727,7 +727,7 @@ function isModeInvariant(token) {
 
 /**
  * Tokens named in `perModeTokens` count as mode-varying even when both modes
- * resolve to one value. Only defineTheme overrides pass it.
+ * resolve to one value. Only defineTheme passes it.
  */
 function splitByMode(tokens, perModeTokens) {
   const once = (token) =>

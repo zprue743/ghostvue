@@ -14,7 +14,10 @@ import {
   wcagContrast,
 } from 'culori'
 
-import { applyButtonSpotlights } from './button-spotlight.js'
+import {
+  applyButtonSpotlights,
+  BUTTON_SPOTLIGHT_TOKENS,
+} from './button-spotlight.js'
 import {
   compileTokenDocuments,
   computeSharedPaletteSheet,
@@ -1309,20 +1312,20 @@ function compileTheme(input) {
     themeName: input.name,
     defaultDensity: density,
     progressIntensityBaseline: preset?.motionIntensity ?? 1,
+    // Both modes can end up with one color: an override may set it, and a
+    // button glow may be picked. Keep these tokens in the mode rules, where
+    // the shared palette sheet declares them too; moved to the once-per-host
+    // rule, they would leave `paletteCss` inheriting the shared value.
+    perModeTokens: new Set(BUTTON_SPOTLIGHT_TOKENS),
   }
   if (overrides.length > 0) {
-    // An override may give both modes one color. Keep the colors that vary
-    // without overrides in the mode rules, where the shared palette sheet
-    // declares them too; moved to the once-per-host rule, they would leave
-    // `paletteCss` inheriting the shared value.
-    compileOptions.perModeTokens = new Set(
-      compileTokenDocuments(documents, compileOptions)
-        .tokens.filter(
-          (token) =>
-            token.type === 'color' && token.value.light !== token.value.dark,
-        )
-        .map((token) => token.name),
-    )
+    // The same for every color that varies without overrides.
+    for (const token of compileTokenDocuments(documents, compileOptions)
+      .tokens) {
+      if (token.type === 'color' && token.value.light !== token.value.dark) {
+        compileOptions.perModeTokens.add(token.name)
+      }
+    }
     applyOverrides(semantic, semanticDark, overrides)
   }
   let compiled = compileTokenDocuments(documents, compileOptions)

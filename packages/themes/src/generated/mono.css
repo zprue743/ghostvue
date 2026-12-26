@@ -23,8 +23,6 @@
     --ghost-action-label-line: 1.2;
     --ghost-action-label-size: 0.875rem;
     --ghost-action-label-weight: 500;
-    --ghost-action-neutral-spotlight: #000000;
-    --ghost-action-primary-spotlight: #ffffff;
     --ghost-action-shadow-press: 0px 0px 0px 0px transparent;
     --ghost-action-spinner-opacity: 0.35;
     --ghost-action-spinner-size: 1.1em;
@@ -220,6 +218,7 @@
     --ghost-action-neutral-fg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0f172a);
     --ghost-action-neutral-gradient-from: var(--_ghost-light, #404040)var(--_ghost-dark, #d4d4d4);
     --ghost-action-neutral-gradient-to: var(--_ghost-light, #313131)var(--_ghost-dark, #dbdbdb);
+    --ghost-action-neutral-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #000000);
     --ghost-action-primary-bg: var(--_ghost-light, #171717)var(--_ghost-dark, #a2a2a2);
     --ghost-action-primary-bg-active: var(--_ghost-light, #111111)var(--_ghost-dark, #cacaca);
     --ghost-action-primary-bg-hover: var(--_ghost-light, #141414)var(--_ghost-dark, #b5b5b5);
@@ -227,6 +226,7 @@
     --ghost-action-primary-fg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0f172a);
     --ghost-action-primary-gradient-from: var(--_ghost-light, #171717)var(--_ghost-dark, #a2a2a2);
     --ghost-action-primary-gradient-to: var(--_ghost-light, #141414)var(--_ghost-dark, #b5b5b5);
+    --ghost-action-primary-spotlight: var(--_ghost-light, #ffffff)var(--_ghost-dark, #ffffff);
     --ghost-action-shadow: var(--_ghost-light, 0px 0.5px 1px 0px oklch(0.254 0 0/ 0.08), 0px 0.5px 1.5px 0px oklch(0.254 0 0/ 0.14))var(--_ghost-dark, 0px 0.5px 1px 0px oklch(0.08 0.02 258 / 0.28), 0px 0.5px 1px 0px oklch(0.08 0.02 258 / 0.16));
     --ghost-action-success-bg: var(--_ghost-light, #15803d)var(--_ghost-dark, #4ade80);
     --ghost-action-success-bg-active: var(--_ghost-light, #004019)var(--_ghost-dark, #9feeb3);
@@ -343,6 +343,7 @@
       --ghost-action-neutral-fg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0f172a);
       --ghost-action-neutral-gradient-from: var(--_ghost-light, #404040)var(--_ghost-dark, #d4d4d4);
       --ghost-action-neutral-gradient-to: var(--_ghost-light, #313131)var(--_ghost-dark, #dbdbdb);
+      --ghost-action-neutral-spotlight: var(--_ghost-light, #000000)var(--_ghost-dark, #000000);
       --ghost-action-primary-bg: var(--_ghost-light, #171717)var(--_ghost-dark, #a2a2a2);
       --ghost-action-primary-bg-active: var(--_ghost-light, #111111)var(--_ghost-dark, #cacaca);
       --ghost-action-primary-bg-hover: var(--_ghost-light, #141414)var(--_ghost-dark, #b5b5b5);
@@ -350,6 +351,7 @@
       --ghost-action-primary-fg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #0f172a);
       --ghost-action-primary-gradient-from: var(--_ghost-light, #171717)var(--_ghost-dark, #a2a2a2);
       --ghost-action-primary-gradient-to: var(--_ghost-light, #141414)var(--_ghost-dark, #b5b5b5);
+      --ghost-action-primary-spotlight: var(--_ghost-light, #ffffff)var(--_ghost-dark, #ffffff);
       --ghost-action-shadow: var(--_ghost-light, 0px 0.5px 1px 0px oklch(0.254 0 0/ 0.08), 0px 0.5px 1.5px 0px oklch(0.254 0 0/ 0.14))var(--_ghost-dark, 0px 0.5px 1px 0px oklch(0.08 0.02 258 / 0.28), 0px 0.5px 1px 0px oklch(0.08 0.02 258 / 0.16));
       --ghost-action-success-bg: var(--_ghost-light, #15803d)var(--_ghost-dark, #4ade80);
       --ghost-action-success-bg-active: var(--_ghost-light, #004019)var(--_ghost-dark, #9feeb3);

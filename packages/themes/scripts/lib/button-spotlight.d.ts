@@ -3,6 +3,7 @@ import type { CompiledToken } from './compile-tokens.js'
 export type ButtonSpotlightTone = 'primary' | 'neutral' | 'danger'
 
 export const BUTTON_SPOTLIGHT_TONES: readonly ButtonSpotlightTone[]
+export const BUTTON_SPOTLIGHT_TOKENS: readonly string[]
 export const SPOTLIGHT_MIN_CONTRAST: number
 
 export interface ButtonSpotlightContrast {

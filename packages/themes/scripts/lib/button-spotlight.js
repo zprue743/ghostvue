@@ -15,6 +15,11 @@ import {
 /** Tones of the solid `GhostButton`. */
 export const BUTTON_SPOTLIGHT_TONES = ['primary', 'neutral', 'danger']
 
+/** The token that holds the glow color of each tone. */
+export const BUTTON_SPOTLIGHT_TOKENS = BUTTON_SPOTLIGHT_TONES.map(
+  (tone) => `action.${tone}.spotlight`,
+)
+
 /** Lowest contrast between the fill with and without the glow's peak. */
 export const SPOTLIGHT_MIN_CONTRAST = 1.1
 
