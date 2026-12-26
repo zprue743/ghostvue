@@ -14,6 +14,7 @@ import {
 const TEXT = 'prompt-composer/text-only' satisfies GhostExampleId
 const FILES = 'prompt-composer/attachments' satisfies GhostExampleId
 const MODEL = 'prompt-composer/model-picker' satisfies GhostExampleId
+const MENTIONS = 'prompt-composer/mentions' satisfies GhostExampleId
 const FAILED = 'prompt-composer/failed-draft' satisfies GhostExampleId
 
 const input = (scope: Locator) =>
@@ -45,6 +46,26 @@ const textFile = (name: string) => ({
   mimeType: 'text/plain',
   buffer: Buffer.from(name),
 })
+
+/** Returns whether the composer took the paste. */
+const paste = (field: Locator, names: string[], text: string) =>
+  field.evaluate(
+    (element, data) => {
+      const clipboardData = new DataTransfer()
+      if (data.text) clipboardData.setData('text/plain', data.text)
+      for (const name of data.names) {
+        clipboardData.items.add(new File(['x'], name, { type: 'image/png' }))
+      }
+      const event = new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+      })
+      // Firefox does not take the data from the constructor.
+      Object.defineProperty(event, 'clipboardData', { value: clipboardData })
+      return !element.dispatchEvent(event)
+    },
+    { names, text },
+  )
 
 test.describe('GhostPromptComposer', () => {
   test(
@@ -196,36 +217,12 @@ test.describe('GhostPromptComposer', () => {
         .getByRole('list', { name: 'Attachments' })
         .getByRole('listitem')
 
-      /** Returns whether the composer took the paste. */
-      const paste = (names: string[], text: string) =>
-        field.evaluate(
-          (element, data) => {
-            const clipboardData = new DataTransfer()
-            if (data.text) clipboardData.setData('text/plain', data.text)
-            for (const name of data.names) {
-              clipboardData.items.add(
-                new File(['x'], name, { type: 'image/png' }),
-              )
-            }
-            const event = new ClipboardEvent('paste', {
-              bubbles: true,
-              cancelable: true,
-            })
-            // Firefox does not take the data from the constructor.
-            Object.defineProperty(event, 'clipboardData', {
-              value: clipboardData,
-            })
-            return !element.dispatchEvent(event)
-          },
-          { names, text },
-        )
-
-      expect(await paste(['table.png'], 'Time\tHeight')).toBe(false)
-      expect(await paste([], 'hello')).toBe(false)
+      expect(await paste(field, ['table.png'], 'Time\tHeight')).toBe(false)
+      expect(await paste(field, [], 'hello')).toBe(false)
       await expect(items).toHaveCount(0)
-      expect(await paste(['image.png'], '')).toBe(true)
+      expect(await paste(field, ['image.png'], '')).toBe(true)
       await expect(items).toHaveCount(1)
-      expect(await paste(['harbor.png'], 'harbor.png')).toBe(true)
+      expect(await paste(field, ['harbor.png'], 'harbor.png')).toBe(true)
       await expect(items).toHaveCount(2)
       await expect(field).toHaveValue('')
       await expect(preview.getByText('1 file added.')).toBeAttached()
@@ -302,6 +299,98 @@ test.describe('GhostPromptComposer', () => {
     await expect(log).toHaveText(/Is the harbor open on Sunday\?\s*Sent$/)
     await expect(field).toHaveValue('Never mind')
   })
+
+  test(
+    'sends a pasted file, a mention, a command and a model once, as one draft',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, MENTIONS)
+      const field = input(preview)
+      const option = (name: string) =>
+        page.getByRole('option', { name, selected: true })
+      const sent = preview
+        .getByRole('list', { name: 'Sent' })
+        .getByRole('listitem')
+
+      await preview.getByRole('combobox', { name: 'Model' }).click()
+      await page.getByRole('option', { name: 'Careful' }).click()
+      await field.focus()
+      expect(await paste(field, ['harbor.png'], '')).toBe(true)
+
+      await page.keyboard.type('Compare @ti')
+      await expect(option('tide-table')).toBeVisible()
+      await page.keyboard.press('ArrowDown')
+      await expect(option('timetable')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(field).toHaveValue('Compare @timetable ')
+      await page.keyboard.press('Shift+Enter')
+      await page.keyboard.type('/ta')
+      await expect(option('table')).toBeVisible()
+      await page.keyboard.press('Enter')
+      await expect(field).toHaveValue(
+        'Compare @timetable \nAnswer as a table. ',
+      )
+      await expect(field).toBeFocused()
+      await expect(sent).toHaveCount(0)
+
+      await page.keyboard.press('Enter')
+      await expect(sent).toHaveText([
+        /^Compare @timetable\s+Answer as a table\.\s*careful, doc-2, harbor\.png$/,
+      ])
+      await expect(field).toHaveValue('')
+      await expect(field).toBeFocused()
+      await expect(
+        preview.getByRole('list', { name: 'Attachments' }),
+      ).toHaveCount(0)
+    },
+  )
+
+  test(
+    'sends the text as typed while suggestions load, and closes them on a reset',
+    { tag: '@cross-browser' },
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(page, playgroundUrl, MENTIONS)
+      const field = input(preview)
+      const list = page.getByRole('listbox', { name: 'Suggestions' })
+      const sent = preview
+        .getByRole('list', { name: 'Sent' })
+        .getByRole('listitem')
+
+      await field.focus()
+      await page.keyboard.type('Ask @ti')
+      await expect(list).toContainText('Searching')
+      await page.keyboard.press('Enter')
+      await expect(sent).toHaveText([/^Ask @ti\s*quick$/])
+      await expect(list).toBeHidden()
+      await expect(field).toHaveValue('')
+
+      await page.keyboard.type('@fer')
+      await expect(
+        page.getByRole('option', { name: 'ferry-fares', selected: true }),
+      ).toBeVisible()
+      await field.evaluate((element) => {
+        ;(element as HTMLTextAreaElement).form?.reset()
+      })
+      await expect(field).toHaveValue('')
+      await expect(list).toBeHidden()
+      // Nothing is left of the suggestion: Enter neither inserts nor sends it.
+      await page.keyboard.press('Enter')
+      await expect(field).toHaveValue('')
+      await expect(sent).toHaveCount(1)
+
+      await page.keyboard.type('Later /cl')
+      await expect(list).toBeHidden()
+      await field.fill('')
+      await page.keyboard.type('/cl')
+      await expect(
+        page.getByRole('option', { name: 'clear', selected: true }),
+      ).toBeVisible()
+      await expectNoViolations(page, 'suggestions')
+      await page.keyboard.press('Enter')
+      await expect(field).toHaveValue('')
+      await expect(sent).toHaveCount(1)
+    },
+  )
 
   test('leaves Enter to an input method', async ({ page, playgroundUrl }) => {
     const preview = await waitForExamplePreview(page, playgroundUrl, TEXT)

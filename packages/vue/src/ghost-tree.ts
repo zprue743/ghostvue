@@ -106,6 +106,12 @@ export interface GhostTreeProps {
    */
   allowDeselect?: boolean
   /**
+   * Items are checkboxes: they have `aria-checked` in place of
+   * `aria-selected`. Needs `selectionMode="multiple"`.
+   * @default false
+   */
+  checkable?: boolean
+  /**
    * Pointer clicks on a branch row (or a `'both'` trigger) also toggle expansion.
    * @default true
    */
@@ -199,12 +205,23 @@ export interface GhostTreeItemProps {
    * @default undefined
    */
   textValue?: string | undefined
+  /**
+   * The item is partly checked. Only has an effect in a `checkable` tree, where
+   * it wins over the model for display.
+   * @default false
+   */
+  indeterminate?: boolean
 }
+
+/** Checkbox state of an item in a `checkable` tree, as in `aria-checked`. */
+export type GhostTreeCheckedState = 'true' | 'false' | 'mixed'
 
 /** Props passed to the {@link GhostTreeItem} default slot. */
 export interface GhostTreeItemSlotProps {
   /** The item is selected. */
   selected: boolean
+  /** The item is partly checked. Always `false` without `checkable`. */
+  indeterminate: boolean
   /** The item's group is open. */
   expanded: boolean
   /** The item holds DOM focus. */
@@ -251,6 +268,8 @@ export interface GhostTreeTriggerProps {
 export interface GhostTreeTriggerSlotProps {
   /** The item is selected. */
   selected: boolean
+  /** The item is partly checked. Always `false` without `checkable`. */
+  indeterminate: boolean
   /** The item's group is open. */
   expanded: boolean
   /** The item or its tree is disabled. */
@@ -375,6 +394,8 @@ export interface UseGhostTreeReturn {
 export interface GhostTreeContext {
   tree: UseGhostTreeReturn
   expandOnClick: ComputedRef<boolean>
+  /** Items are checkboxes: `checkable` in `'multiple'` mode. */
+  checkable: ComputedRef<boolean>
 }
 
 /**
@@ -385,7 +406,10 @@ export interface GhostTreeItemContext {
   value: ComputedRef<string>
   level: ComputedRef<number>
   element: ComputedRef<HTMLElement | null>
+  /** `false` for a partly checked item, whatever the model holds. */
   selected: ComputedRef<boolean>
+  /** Checkbox state, or `undefined` when the tree is not `checkable`. */
+  checked: ComputedRef<GhostTreeCheckedState | undefined>
   expanded: ComputedRef<boolean>
   disabled: ComputedRef<boolean>
   expandable: ComputedRef<boolean>

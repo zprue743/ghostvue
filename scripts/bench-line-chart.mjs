@@ -11,12 +11,18 @@
  * Element counts and, after `pnpm build`, the gzip size of a fixture that
  * imports only GhostLineChart from built @ghostvue/vue are reported too.
  *
+ * A second table has both charts at half their supported size, at it and at
+ * double, 12 runs each after 2 warm-up runs: the element count, the time to a
+ * measured layout and the time of one arrow key. It has no budget, because
+ * the guides state it as what to expect. `--only-sizes` prints only this one.
+ *
  * Exits non-zero when a median or p95 is over budget. Timing is not a
  * required CI job because shared runners vary; CI enforces the DOM counts
  * (GhostLineChart.test.ts) and the bundle budget (`pnpm size`).
  *
  * Options: --skip-build, --runs <n> (default 105), --warmup <n> (default 5),
- * --throttle <rate> (default 4), --json <file>.
+ * --throttle <rate> (default 4), --json <file>,
+ * --only-sizes.
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync, writeFileSync } from 'node:fs'
@@ -58,6 +64,16 @@ const BUDGETS = {
   domOpen: 1400,
 }
 
+/** Series and points at half the supported size, at it and at double. */
+const SIZES = {
+  line: [130, 260, 520],
+  bar: [30, 60, 120],
+}
+const SIZE_SERIES = 8
+const SIZE_RUNS = 12
+const SIZE_WARMUP = 2
+const onlySizes = args.includes('--only-sizes')
+
 const LABELS = {
   render: 'Render',
   renderToMeasured: 'Render to measured layout',
@@ -71,8 +87,8 @@ function percentile(sorted, fraction) {
   return sorted[rank - 1]
 }
 
-function summarize(samples) {
-  const kept = samples.slice(warmup).sort((a, b) => a - b)
+function summarize(samples, skipped = warmup) {
+  const kept = samples.slice(skipped).sort((a, b) => a - b)
   return {
     median: percentile(kept, 0.5),
     p95: percentile(kept, 0.95),
@@ -129,68 +145,110 @@ try {
     results[name] = summarize(samples)
   }
 
-  await collect('render', () =>
-    page.evaluate(() => window.lineChartBench.render()),
-  )
-  await collect('renderToMeasured', () =>
-    page.evaluate(() => window.lineChartBench.renderToMeasured()),
-  )
-  await page.evaluate(() => window.lineChartBench.reset())
-  await collect('resize', (i) =>
-    page.evaluate(
-      (width) => window.lineChartBench.resize(width),
-      i % 2 === 0 ? 375 : 960,
-    ),
-  )
-  await collect('keyboard', () =>
-    page.evaluate(() => window.lineChartBench.keyboard()),
-  )
-  await collect('keyboardFrames', () =>
-    page.evaluate(() => window.lineChartBench.keyboardFrames()),
-  )
-  results.dom = await page.evaluate(() => window.lineChartBench.domSize())
+  if (!onlySizes) {
+    await collect('render', () =>
+      page.evaluate(() => window.lineChartBench.render()),
+    )
+    await collect('renderToMeasured', () =>
+      page.evaluate(() => window.lineChartBench.renderToMeasured()),
+    )
+    await page.evaluate(() => window.lineChartBench.reset())
+    await collect('resize', (i) =>
+      page.evaluate(
+        (width) => window.lineChartBench.resize(width),
+        i % 2 === 0 ? 375 : 960,
+      ),
+    )
+    await collect('keyboard', () =>
+      page.evaluate(() => window.lineChartBench.keyboard()),
+    )
+    await collect('keyboardFrames', () =>
+      page.evaluate(() => window.lineChartBench.keyboardFrames()),
+    )
+    results.dom = await page.evaluate(() => window.lineChartBench.domSize())
+  }
+
+  results.sizes = []
+  for (const [chart, pointCounts] of Object.entries(SIZES)) {
+    for (const points of pointCounts) {
+      const samples = []
+      for (let i = 0; i < SIZE_RUNS + SIZE_WARMUP; i++) {
+        samples.push(
+          await page.evaluate(
+            ([kind, seriesCount, pointCount]) =>
+              window.lineChartBench.atSize(kind, seriesCount, pointCount),
+            [chart, SIZE_SERIES, points],
+          ),
+        )
+      }
+      const timing = (name) =>
+        summarize(
+          samples.map((sample) => sample[name]),
+          SIZE_WARMUP,
+        )
+      results.sizes.push({
+        chart,
+        points,
+        elements: samples[0].elements,
+        render: timing('render'),
+        keyboard: timing('keyboard'),
+      })
+    }
+  }
   results.chromium = browser.version()
 } finally {
   await browser.close()
   await server.close()
 }
-results.bundleGzip = await bundleBytes()
-
 const format = (value) => `${value.toFixed(1)} ms`
+if (!onlySizes) {
+  results.bundleGzip = await bundleBytes()
+  console.log(
+    `\nGhostLineChart measurements (${String(runs - warmup)} runs after ${String(warmup)} warm-up, ${String(throttle)}× CPU throttling, Chromium ${results.chromium})\n`,
+  )
+  console.log('| Measurement | Median | p95 | Budget |')
+  console.log('| --- | --- | --- | --- |')
+  for (const [name, label] of Object.entries(LABELS)) {
+    const { median, p95 } = results[name]
+    const budget = BUDGETS[name]
+    const over = median > budget.median || p95 > budget.p95
+    if (over) failed = true
+    console.log(
+      `| ${label} | ${format(median)} | ${format(p95)} | median ${String(budget.median)} ms, p95 ${String(budget.p95)} ms${over ? ' **over**' : ''} |`,
+    )
+  }
+  {
+    const { p95, max } = results.keyboardFrames
+    const over =
+      p95 > BUDGETS.keyboardFrames.p95 || max > BUDGETS.keyboardFrames.max
+    if (over) failed = true
+    console.log(
+      `| Keyboard frames | p95 ${String(p95)} | max ${String(max)} | p95 ≤ ${String(BUDGETS.keyboardFrames.p95)}, max ≤ ${String(BUDGETS.keyboardFrames.max)}${over ? ' **over**' : ''} |`,
+    )
+  }
+  {
+    const { closed, open } = results.dom
+    const over = closed > BUDGETS.domClosed || open > BUDGETS.domOpen
+    if (over) failed = true
+    console.log(
+      `| DOM elements (closed / open) | ${String(closed)} / ${String(open)} | — | ${String(BUDGETS.domClosed)} / ${String(BUDGETS.domOpen)}${over ? ' **over**' : ''} |`,
+    )
+  }
+  console.log(
+    `| Bundle (gzip) | ${results.bundleGzip === undefined ? 'run pnpm build first' : `${String(results.bundleGzip)} bytes`} | — | review threshold 10,000 bytes |`,
+  )
+}
+
 console.log(
-  `\nGhostLineChart measurements (${String(runs - warmup)} runs after ${String(warmup)} warm-up, ${String(throttle)}× CPU throttling, Chromium ${results.chromium})\n`,
+  `\nCharts by size (${String(SIZE_RUNS)} runs after ${String(SIZE_WARMUP)} warm-up, ${String(throttle)}× CPU throttling, Chromium ${results.chromium}; median and slowest run)\n`,
 )
-console.log('| Measurement | Median | p95 | Budget |')
-console.log('| --- | --- | --- | --- |')
-for (const [name, label] of Object.entries(LABELS)) {
-  const { median, p95 } = results[name]
-  const budget = BUDGETS[name]
-  const over = median > budget.median || p95 > budget.p95
-  if (over) failed = true
+console.log('| Chart | Series × points | Elements | First render | Arrow key |')
+console.log('| --- | --- | --- | --- | --- |')
+for (const { chart, points, elements, render, keyboard } of results.sizes) {
   console.log(
-    `| ${label} | ${format(median)} | ${format(p95)} | median ${String(budget.median)} ms, p95 ${String(budget.p95)} ms${over ? ' **over**' : ''} |`,
+    `| ${chart} | ${String(SIZE_SERIES)} × ${String(points)} | ${String(elements)} | ${format(render.median)}, ${format(render.max)} | ${format(keyboard.median)}, ${format(keyboard.max)} |`,
   )
 }
-{
-  const { p95, max } = results.keyboardFrames
-  const over =
-    p95 > BUDGETS.keyboardFrames.p95 || max > BUDGETS.keyboardFrames.max
-  if (over) failed = true
-  console.log(
-    `| Keyboard frames | p95 ${String(p95)} | max ${String(max)} | p95 ≤ ${String(BUDGETS.keyboardFrames.p95)}, max ≤ ${String(BUDGETS.keyboardFrames.max)}${over ? ' **over**' : ''} |`,
-  )
-}
-{
-  const { closed, open } = results.dom
-  const over = closed > BUDGETS.domClosed || open > BUDGETS.domOpen
-  if (over) failed = true
-  console.log(
-    `| DOM elements (closed / open) | ${String(closed)} / ${String(open)} | — | ${String(BUDGETS.domClosed)} / ${String(BUDGETS.domOpen)}${over ? ' **over**' : ''} |`,
-  )
-}
-console.log(
-  `| Bundle (gzip) | ${results.bundleGzip === undefined ? 'run pnpm build first' : `${String(results.bundleGzip)} bytes`} | — | review threshold 10,000 bytes |`,
-)
 
 if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(results, null, 2)}\n`)
 if (failed) {

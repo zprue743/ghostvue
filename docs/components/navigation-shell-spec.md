@@ -55,6 +55,10 @@ unresolvedQuestions: []
 > that no new components ship before 1.0, and then approved this contract with
 > [decisions](#navigation-shell-decisions) N1 to N8.
 
+> **Amendment (proposed 2026-12-26, not approved):** `defaultOpen` and a recipe for an icon rail are
+> proposed in the
+> [Default open state and rail recipe amendment](#default-open-amendment).
+
 ## Purpose and user problems
 
 Most applications have the same frame: a side rail of links beside the page on a
@@ -151,11 +155,12 @@ export type GhostNavigationShellLayout = 'wide' | 'narrow'
 
 #### `GhostNavigationShell`
 
-| Prop              | Type                             | Default     | Contract                                                                                                                                           |
-| ----------------- | -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `open`            | `boolean \| undefined`           | `undefined` | Controlled state of the drawer. Omit it and the shell keeps its own state, starting closed.                                                        |
-| `breakpoint`      | `GhostNavigationShellBreakpoint` | `'md'`      | Viewport width from which the layout is wide. `md` is `48rem` and `lg` is `64rem`. See [Custom breakpoints](#navigation-shell-custom) for lengths. |
-| `closeOnNavigate` | `boolean`                        | `true`      | Closes the drawer when the user follows a link in it or goes back or forward in history.                                                           |
+| Prop              | Type                                    | Default     | Contract                                                                                                                                                                                    |
+| ----------------- | --------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `open`            | `boolean \| undefined`                  | `undefined` | Controlled state of the drawer. Omit it and the shell keeps its own state, starting closed.                                                                                                 |
+| `breakpoint`      | `GhostNavigationShellBreakpoint`        | `'md'`      | Viewport width from which the layout is wide. `md` is `48rem` and `lg` is `64rem`. See [Custom breakpoints](#navigation-shell-custom) for lengths.                                          |
+| `closeOnNavigate` | `boolean`                               | `true`      | Closes the drawer when the user follows a link in it or goes back or forward in history.                                                                                                    |
+| `messages`        | `Partial<GhostNavigationShellMessages>` | omitted     | Built-in text of the parts: `label`, `menu` and `close`, by the [messages convention](../standards/public-api.md#convention-messages). `label` and `closeLabel` on the panel win over them. |
 
 There is no `defaultOpen`. A page that starts under an open menu is not a use
 the shell supports.
@@ -167,7 +172,7 @@ the shell supports.
 | `as`       | `Component \| string` | `'button'` | Element or component, for example `GhostButton`. As on the drawer. |
 | `disabled` | `boolean`             | `false`    | Prevents opening. As on the drawer.                                |
 
-The default slot falls back to the text `Menu`.
+The default slot falls back to `messages.menu`, `Menu`.
 
 #### `GhostNavigationShellPanel`
 
@@ -193,7 +198,7 @@ the `nav` and the trigger before mount, in the rail and in the drawer.
   `v-model:open` works.
 - `GhostNavigationShellPanel` `close` slot: the content of the drawer's close
   button, for example an icon with visually hidden text. It falls back to
-  `closeLabel`.
+  `closeLabel`, then `messages.close`.
 - `GhostNavigationShell` default slot:
   `{ layout: GhostNavigationShellLayout | null, open: boolean, close: () => void }`.
   `layout` is `null` until the shell has mounted. `open` says whether the drawer
@@ -523,3 +528,66 @@ recipe in `docs/themes/layout.md` and the drawer page link to it.
 Additive. A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`.
 `GhostDrawer` is unchanged. Apps that import `default.css` receive the new
 recipe's rules.
+
+## Default open state and rail recipe amendment (proposed) {#default-open-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One small prop and one guide recipe.
+> Nothing here is built.
+
+### `defaultOpen` {#navigation-shell-default-open}
+
+| Part                   | Prop          | Type      | Default | Contract                                                |
+| ---------------------- | ------------- | --------- | ------- | ------------------------------------------------------- |
+| `GhostNavigationShell` | `defaultOpen` | `boolean` | `false` | Initial drawer state when `open` is omitted. Read once. |
+
+The [shared conventions](../standards/public-api.md#convention-models), approved after this
+specification, say that every model has a default and list this one as a gap to close. The
+prop closes it and does no more than `open` starting as `true` does today:
+
+- In the narrow layout the drawer opens after mount, with the usual focus move. The server
+  renders it closed.
+- In the wide layout it is reset without showing anything, so narrowing the window later does
+  not open a drawer, and `update:open` emits `false` once, as for a controlled `open`.
+
+It suits a demo or a test more than an app, since a page that starts under its menu is rarely
+wanted. On approval it replaces the sentence "There is no `defaultOpen`" under
+[Props](#props-and-configuration).
+
+### A narrow rail with icons {#navigation-shell-icon-rail}
+
+The guide gets an example of a rail that the user can collapse to icons, with what ships:
+
+- a button in the panel, shown only while the slot's `layout` is `'wide'`, with a fixed name
+  such as "Collapse navigation" and `aria-pressed`;
+- `--ghost-navigation-shell-rail-size` switched between `16rem` and `4rem`;
+- link text that stays in the page and is hidden visually with `GhostVisuallyHidden`, so every
+  link keeps its name;
+- a `GhostTooltip` on each collapsed link, for people who see only the icon. It repeats the
+  link's name, so the example checks that a screen reader does not say it twice;
+- full text in the drawer, whatever the rail does.
+
+Where the choice is stored is up to the app. To avoid a jump on a server-rendered page it has
+to be known to the server, for example in a cookie. Tried in Chromium, Firefox and WebKit.
+
+### Not now {#navigation-shell-not-now}
+
+| Request                   | Why not, and what to use                                                                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A rail mode as a prop     | The shell does not know which part of a link is its icon. A prop could set only the width, which one CSS variable already does.                                                         |
+| Header and footer slots   | The panel and the page take any content, and an element placed directly in the shell spans both columns.                                                                                |
+| A rail on the end side    | No app has asked. It also moves the drawer and the reading order, so it waits for a real case.                                                                                          |
+| Resizing with the pointer | It needs a separator with keys, limits and storage. That is `GhostSplitter`, approved for `0.9.0`. An app that needs it now can put a splitter in place of the rail in its wide layout. |
+
+### Tests {#default-open-tests}
+
+| Must hold                                      | Broken if                                                 | Evidence                                                                |
+| ---------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `defaultOpen` equals `open` starting as `true` | Layout, focus or emitted events differ                    | Vue tests for both, narrow and wide, and a later `open` from the parent |
+| It never opens anything in the wide layout     | Narrowing the window later shows the drawer               | Browser test that resizes                                               |
+| Server markup does not change                  | Hydration mismatch                                        | SSR test                                                                |
+| Collapsed links keep their names               | A link is announced without a name, or as its icon's name | Browser test of the example, both directions and in the drawer; axe     |
+
+### Compatibility and size {#default-open-compatibility}
+
+A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Estimate: 15 B gzip.

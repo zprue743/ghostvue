@@ -9,6 +9,7 @@ import {
   GhostStepper as GhostUnstyledStepper,
   type GhostStepperEmits,
   type GhostStepperExposed,
+  type GhostStepperMessages,
   type GhostStepperNavigation,
   type GhostStepperOrientation,
   type GhostStepperProps,
@@ -62,15 +63,29 @@ const propOptions = {
     default: 'horizontal',
   },
   disabled: Boolean,
-  ariaLabel: { type: String, default: 'Steps' },
+  // Unset must reach the headless root, so a config provider can apply.
+  messages: {
+    type: Object as PropType<Partial<GhostStepperMessages> | undefined>,
+    default: undefined,
+  },
+  ariaLabel: {
+    type: String as PropType<string | undefined>,
+    default: undefined,
+  },
   getPositionLabel: {
     type: Function as PropType<
       ((position: number, count: number) => string) | undefined
     >,
     default: undefined,
   },
-  completeLabel: { type: String, default: 'Completed' },
-  invalidLabel: { type: String, default: 'Has errors' },
+  completeLabel: {
+    type: String as PropType<string | undefined>,
+    default: undefined,
+  },
+  invalidLabel: {
+    type: String as PropType<string | undefined>,
+    default: undefined,
+  },
   size: { type: String as PropType<GhostStepperSize>, default: 'md' },
 } satisfies Record<keyof ThemedStepperProps<GhostStepperStep>, unknown>
 
@@ -120,10 +135,9 @@ const Stepper = Object.assign(
             navigation: props.navigation,
             orientation: props.orientation,
             disabled: props.disabled,
+            messages: props.messages,
             ariaLabel: props.ariaLabel,
-            ...(props.getPositionLabel
-              ? { getPositionLabel: props.getPositionLabel }
-              : {}),
+            getPositionLabel: props.getPositionLabel,
             completeLabel: props.completeLabel,
             invalidLabel: props.invalidLabel,
             'data-size': props.size === 'md' ? undefined : props.size,
@@ -154,4 +168,4 @@ export const GhostStepper = Stepper as (new <
   }) &
   Pick<typeof Stepper, 'props' | 'emits'>
 
-export type { GhostStepperExposed }
+export type { GhostStepperExposed, GhostStepperMessages }

@@ -61,6 +61,7 @@ import {
   type SchedulerRememberedPosition,
   type SchedulerTypedTime,
 } from './scheduler-model'
+import { measureGridZone, measureHourSize } from './scheduler-measure'
 import {
   startPointerDragSession,
   type PointerDragPoint,
@@ -69,6 +70,7 @@ import {
   type PointerDragZone,
 } from './pointer-drag-session'
 import { useControllableState } from './use-controllable-state'
+import { useSchedulerDraw } from './use-scheduler-draw'
 import { followScreenShift, type ScreenShift } from './screen-shift'
 
 /*
@@ -91,6 +93,10 @@ import { followScreenShift, type ScreenShift } from './screen-shift'
  * edge is the same gesture with another snapped instant, the end, and the
  * editor holds the length as a second draft beside the start. Both send
  * their change through the same request.
+ *
+ * With `startCreate` (spec "Drawing a new event") a press beside the events
+ * draws a span. `use-scheduler-draw.ts` owns that gesture; this layer only
+ * keeps the two from running at once.
  */
 
 export type SchedulerEditorField = 'date' | 'time' | 'occurrence' | 'duration'
@@ -188,7 +194,7 @@ interface SchedulerDragPreview {
  * activation, and a long press selects no text and opens no callout. Not
  * theming hooks.
  */
-const DRAG_STYLE: Readonly<Record<string, string>> = {
+export const DRAG_STYLE: Readonly<Record<string, string>> = {
   'touch-action': 'pan-x pan-y',
   'user-select': 'none',
   '-webkit-user-select': 'none',
@@ -287,6 +293,7 @@ export interface SchedulerControllerOptions<TEvent extends SchedulerEvent> {
   defaultSelectedEvents: () => readonly SchedulerEventId[] | undefined
   selectionMode: () => SchedulerSelectionMode
   snapMinutes: () => number
+  startCreate: () => ((interval: SchedulerInterval) => void) | undefined
   locale: () => string
   parseTime: () => ((text: string) => Time | undefined) | undefined
   formatTime: () => ((time: Time) => string) | undefined
@@ -343,23 +350,6 @@ function withEntry<V>(
 }
 
 /*
- * The hour size a drag converts pixels with, read once at activation (spec
- * "Measurement"). A probe resolves `--ghost-scheduler-hour-size` in any CSS
- * unit, the way the stylesheet that positions events does; 0 when it is
- * not set, and the drag then cancels instead of guessing a scale.
- */
-function measureHourSize(surface: HTMLElement): number {
-  const probe = surface.ownerDocument.createElement('div')
-  probe.setAttribute('aria-hidden', 'true')
-  probe.style.cssText =
-    'position:absolute;visibility:hidden;pointer-events:none;inline-size:0;block-size:var(--ghost-scheduler-hour-size)'
-  surface.append(probe)
-  const size = probe.getBoundingClientRect().height
-  probe.remove()
-  return size
-}
-
-/*
  * The hour size PageUp and PageDown page by, measured at the keypress with
  * the drag's probe. An unregistered custom property computes to its
  * specified text, so parsing that text would read `3rem` as 3 and miss a
@@ -370,22 +360,6 @@ function measureHourSize(surface: HTMLElement): number {
 function hourSizePx(surface: HTMLElement): number {
   const size = measureHourSize(surface)
   return Number.isFinite(size) && size > 0 ? size : 48
-}
-
-/*
- * The timeline grid's padding box, in client coordinates, read at activation
- * and then moved with the grid (`screen-shift.ts`).
- */
-function measureGridZone(surface: HTMLElement): PointerDragZone {
-  const box = surface.getBoundingClientRect()
-  const left = box.left + surface.clientLeft
-  const top = box.top + surface.clientTop
-  return {
-    left,
-    right: left + surface.clientWidth,
-    top,
-    bottom: top + surface.clientHeight,
-  }
 }
 
 export function useSchedulerController<TEvent extends SchedulerEvent>(
@@ -493,7 +467,8 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
   )
   /** At most one drag, pending or active (spec "State model"). */
   const drag = shallowRef<SchedulerDragState | null>(null)
-  const dragActive = () => drag.value?.phase === 'active'
+  /** A drag of an event, or a span being drawn: one gesture at a time. */
+  const dragActive = () => drag.value?.phase === 'active' || draw.active.value
   const lifecycle = { disposed: false }
   // A call, so a check after an await reads the current value.
   const isDisposed = () => lifecycle.disposed
@@ -1411,6 +1386,23 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     announce(messages.value.noLongerShown(state.title))
   }
 
+  // ---- Drawing -----------------------------------------------------------------------
+
+  const draw = useSchedulerDraw({
+    layout,
+    timeZone,
+    surface: options.surface,
+    view: options.view,
+    snapMinutes: () => snapMinutes(),
+    startCreate: options.startCreate,
+    begin: () => {
+      if (dragActive() || editor.value || isDisposed()) return false
+      // A pending press whose release never arrived is replaced.
+      cancelDrag()
+      return true
+    },
+  })
+
   // ---- Dragging ----------------------------------------------------------------------
 
   let session: PointerDragSession | null = null
@@ -1538,8 +1530,9 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     shift = null
   }
 
-  /** Ends any drag silently: no request, no announcement. */
+  /** Ends any drag or drawing silently: no request, no announcement. */
   function cancelDrag(): void {
+    draw.cancel()
     session?.dispose()
     session = null
     stopShift()
@@ -2543,6 +2536,10 @@ export function useSchedulerController<TEvent extends SchedulerEvent>(
     onRowClick,
     onRowPointerDown,
     onRowTouchMove,
+    drawable: draw.enabled,
+    drawnInterval: draw.interval,
+    onSurfacePointerDown: draw.onPointerDown,
+    onSurfaceContextMenu: draw.onContextMenu,
     onRowContextMenu,
     dragStyle,
     positionOf,

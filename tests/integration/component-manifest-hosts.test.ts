@@ -107,6 +107,12 @@ const partMounts: Record<string, Component> = {
     h(GhostHoverCard, { defaultOpen: true }, () => h(GhostHoverCardContent)),
   ),
   'tag outside a group': render(() => h(themed.GhostTag)),
+  tour: render(() =>
+    h(headless.GhostTour, {
+      defaultOpen: true,
+      steps: [{ value: 'a', title: 'Search', description: 'Finds projects.' }],
+    }),
+  ),
   'tooltip content': render(() =>
     h(GhostTooltip, { defaultOpen: true }, () => h(GhostTooltipContent)),
   ),

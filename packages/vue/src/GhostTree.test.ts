@@ -10,8 +10,10 @@ import {
   resolveTreeDir,
   type GhostTreeExposed,
   type GhostTreeItemExposed,
+  type GhostTreeItemSlotProps,
   type GhostTreeTriggerAction,
   type GhostTreeTriggerExposed,
+  type GhostTreeTriggerSlotProps,
   type GhostTreeGroupExposed,
   type GhostTreeValue,
 } from './ghost-tree'
@@ -22,6 +24,7 @@ interface TreeNode {
   value: string
   label: string
   disabled?: boolean
+  indeterminate?: boolean
   textValue?: string
   children?: TreeNode[]
 }
@@ -62,6 +65,7 @@ function renderNodes(nodes: readonly TreeNode[]): VNode[] {
         value: node.value,
         disabled: node.disabled ?? false,
         textValue: node.textValue,
+        indeterminate: node.indeterminate ?? false,
       },
       {
         default: () => [
@@ -1620,5 +1624,170 @@ describe('resolveTreeDir', () => {
     outer.style.direction = 'ltr'
     document.body.append(outer)
     expect(resolveTreeDir(undefined, outer)).toBe('ltr')
+  })
+})
+
+describe('GhostTree checkbox rows', () => {
+  const PARTLY: TreeNode[] = [
+    {
+      value: 'docs',
+      label: 'Docs',
+      indeterminate: true,
+      children: [
+        { value: 'readme', label: 'Readme' },
+        { value: 'guides', label: 'Guides', indeterminate: true },
+      ],
+    },
+    { value: 'license', label: 'License' },
+  ]
+  const checkable = { selectionMode: 'multiple', checkable: true }
+
+  function trigger(value: string): Element | null {
+    return item(value).querySelector('[data-part="trigger"]')
+  }
+
+  it('reports checked, unchecked, and mixed in place of selected', () => {
+    mountTree(
+      {
+        ...checkable,
+        modelValue: ['readme', 'docs'],
+        defaultExpanded: ['docs'],
+      },
+      PARTLY,
+    )
+    expect(treeRoot().getAttribute('aria-multiselectable')).toBe('true')
+    expect(document.querySelector('[aria-selected]')).toBeNull()
+
+    const read = (value: string) => [
+      item(value).getAttribute('aria-checked'),
+      item(value).getAttribute('data-state'),
+      item(value).hasAttribute('data-selected'),
+      trigger(value)?.getAttribute('data-checked'),
+      trigger(value)?.getAttribute('data-state'),
+      trigger(value)?.hasAttribute('data-selected'),
+    ]
+    // `indeterminate` wins over the model, which holds `docs`.
+    expect(read('docs')).toEqual([
+      'mixed',
+      'indeterminate',
+      false,
+      'mixed',
+      'open',
+      false,
+    ])
+    expect(read('guides')).toEqual([
+      'mixed',
+      'indeterminate',
+      false,
+      'mixed',
+      'indeterminate',
+      false,
+    ])
+    expect(read('readme')).toEqual([
+      'true',
+      'checked',
+      true,
+      'true',
+      'checked',
+      true,
+    ])
+    expect(read('license')).toEqual([
+      'false',
+      null,
+      false,
+      'false',
+      null,
+      false,
+    ])
+  })
+
+  it('asks to check a partly checked item and changes one value', async () => {
+    const onSelect = vi.fn()
+    const onUpdate = vi.fn()
+    mountTree(
+      {
+        ...checkable,
+        defaultValue: ['readme'],
+        onSelect,
+        'onUpdate:modelValue': onUpdate,
+      },
+      PARTLY,
+    )
+    item('docs').focus()
+    await pressActive(' ')
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith({
+      value: 'docs',
+      selected: true,
+    })
+    expect(onUpdate).toHaveBeenCalledExactlyOnceWith(['readme', 'docs'])
+  })
+
+  it('leaves the row as it was when a controlled parent refuses', async () => {
+    const onSelect = vi.fn()
+    mountTree({ ...checkable, modelValue: [], onSelect }, PARTLY)
+    item('license').click()
+    await nextTick()
+    expect(onSelect).toHaveBeenCalledOnce()
+    expect(item('license').getAttribute('aria-checked')).toBe('false')
+    expect(trigger('license')?.getAttribute('data-checked')).toBe('false')
+  })
+
+  it('draws no box on a disclosure trigger and passes the state to slots', () => {
+    const states: unknown[] = []
+    mount(GhostTree, {
+      attachTo: document.body,
+      props: { selectionMode: 'multiple', checkable: true },
+      slots: {
+        default: () =>
+          h(
+            GhostTreeItem,
+            { value: 'docs', indeterminate: true },
+            {
+              default: ({
+                selected,
+                indeterminate,
+              }: GhostTreeItemSlotProps) => {
+                states.push([selected, indeterminate])
+                return [
+                  h(GhostTreeTrigger, { action: 'toggle' }, () => '›'),
+                  h(
+                    GhostTreeTrigger,
+                    { action: 'select' },
+                    {
+                      default: (props: GhostTreeTriggerSlotProps) => {
+                        states.push([props.selected, props.indeterminate])
+                        return 'Docs'
+                      },
+                    },
+                  ),
+                ]
+              },
+            },
+          ),
+      },
+    })
+    expect(new Set(states.map(String))).toEqual(new Set(['false,true']))
+    const boxes = [...document.querySelectorAll('[data-part="trigger"]')].map(
+      (element) => element.getAttribute('data-checked'),
+    )
+    expect(boxes).toEqual([null, 'mixed'])
+  })
+
+  it('has no effect in single mode and warns, and none without checkable', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    mountTree({ checkable: true, modelValue: 'docs' }, PARTLY)
+    expect(item('docs').getAttribute('aria-selected')).toBe('true')
+    expect(document.querySelector('[aria-checked], [data-checked]')).toBeNull()
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('GHOST260'),
+    )
+    warn.mockClear()
+    document.body.innerHTML = ''
+
+    mountTree({ selectionMode: 'multiple', modelValue: ['docs'] }, PARTLY)
+    expect(item('docs').getAttribute('aria-selected')).toBe('true')
+    expect(document.querySelector('[aria-checked], [data-checked]')).toBeNull()
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 })

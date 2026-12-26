@@ -10,10 +10,17 @@
     "family": "command-palette",
     "root": "GhostCommandPalette"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostCommandPaletteInputElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostCommandPaletteInputElement",
+      "type": "GhostCommandPaletteInputElement | TTarget",
       "default": "input",
       "required": false,
       "description": "Tag name or component rendered for the query field.",

@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostCalendarNavButtonElement = 'button'"
+>
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
 import {
@@ -8,18 +12,16 @@ import {
   type GhostCalendarNavButtonElement,
   type GhostCalendarPartExposed,
 } from './ghost-calendar'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostCalendarNavButtonElement
-    } & /* @vue-ignore */ GhostHostAttributes<'button'>
-  >(),
-  { as: 'button' },
-)
+const { as = 'button' } = defineProps<
+  {
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostCalendarNavButtonElement
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as'>
+>()
 
 const injected = inject(ghostCalendarContextKey)
 if (!injected) {
@@ -30,7 +32,7 @@ const context: GhostCalendarContext = injected
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveCalendarHtmlElement(hostRef.value))
-const isNativeButton = computed(() => props.as === 'button')
+const isNativeButton = computed(() => as === 'button')
 
 const buttonAttrs = computed(() => {
   const rest: Record<string, unknown> = { ...attrs }

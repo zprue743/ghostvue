@@ -10,6 +10,20 @@ import type { InputHTMLAttributes, MaybeRefOrGetter } from 'vue'
  */
 export type GhostNumberInputFormatOptions = Intl.NumberFormatOptions
 
+/** Built-in names of a {@link GhostNumberInput}. */
+export interface GhostNumberInputMessages {
+  /**
+   * Accessible name of the button that lowers the value.
+   * @default 'Decrease'
+   */
+  decrement: string
+  /**
+   * Accessible name of the button that raises the value.
+   * @default 'Increase'
+   */
+  increment: string
+}
+
 /** What a commit does with a typed number beyond `min` or `max`. */
 export type GhostNumberInputOutOfRange = 'clamp' | 'keep'
 
@@ -76,16 +90,16 @@ export interface GhostNumberInputProps extends /* @vue-ignore */ Omit<
   required?: boolean
 
   /**
-   * Accessible name for the decrement button.
-   * @default 'Decrease'
+   * Built-in names. Members you leave out come from the nearest
+   * `GhostConfigProvider`, then keep their defaults.
    */
-  decrementLabel?: string
+  messages?: Partial<GhostNumberInputMessages> | undefined
 
-  /**
-   * Accessible name for the increment button.
-   * @default 'Increase'
-   */
-  incrementLabel?: string
+  /** Accessible name for the decrement button. Wins over `messages.decrement`. */
+  decrementLabel?: string | undefined
+
+  /** Accessible name for the increment button. Wins over `messages.increment`. */
+  incrementLabel?: string | undefined
 }
 
 export interface UseGhostNumberInputOptions {

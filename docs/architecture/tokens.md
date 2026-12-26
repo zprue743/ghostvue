@@ -173,12 +173,30 @@ forced colors all four become `CanvasText`, and that cue carries the
 difference. The [measurements](../plans/series-color-tokens.md) list every
 ratio.
 
+### Heatmap shades {#heatmap-shades}
+
+A heatmap shows how much, not which one, so it has a scale of its own:
+`chart.scale.0` for the lowest level to `chart.scale.4` for the highest
+(`--ghost-chart-scale-0` to `-4`), one blue from faint to strong. Each shade has a
+text color, `chart.scale.0.text` to `chart.scale.4.text`
+(`--ghost-chart-scale-0-text`). Strong means dark on a light page and bright on a
+dark page. Every palette has the same shades.
+
+- With fewer than five levels, spread them so that the highest one keeps the
+  strongest shade: 4 alone; 0 and 4; 0, 2 and 4; 0, 1, 3 and 4.
+- Put a heatmap on the page or card background. On a muted panel the faintest shade
+  nearly blends in.
+- In forced colors the shades become `Canvas` and their text `CanvasText`, so a shade
+  must never be the only place where a number is.
+
 ## Contrast, forced colors, and follow-ups
 
 WCAG 2 AA (4.5:1) is required for every semantic text/background pair,
 including `*.fg` on matching `*.bg` / `*.bg.hover` / `*.bg.active`, in
 both modes. Chart series colors also need 3:1 on `surface.muted.bg` and 3:1
-against the next series. `pnpm contrast` fails the build on WCAG misses. APCA Lc
+against the next series. Neighboring heatmap shades need 1.7:1, and every level has
+to be darker than the one before it, or every one lighter. `pnpm contrast` fails the
+build when one of these is missed. APCA Lc
 (0.0.98G-4g, implemented locally; no `apca` package) is printed as
 advisory and never fails the build.
 

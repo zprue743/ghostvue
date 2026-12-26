@@ -10,10 +10,17 @@
     "family": "color-picker",
     "root": "GhostColorPicker"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostColorPickerTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostColorPickerTriggerElement",
+      "type": "GhostColorPickerTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the closed field.",

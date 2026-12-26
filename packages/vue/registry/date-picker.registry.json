@@ -16,10 +16,10 @@
     "export { default as GhostDatePickerContent } from './GhostDatePickerContent.vue'",
     "export { default as GhostDatePickerCalendar } from './GhostDatePickerCalendar.vue'",
     "export { useGhostDatePicker } from './use-ghost-date-picker'",
-    "export type {\n  GhostDatePickerCallbackSource,\n  GhostDatePickerContentProps,\n  GhostDatePickerError,\n  GhostDatePickerErrorCode,\n  GhostDatePickerFormat,\n  GhostDatePickerInputExposed,\n  GhostDatePickerInputProps,\n  GhostDatePickerModelValue,\n  GhostDatePickerParse,\n  GhostDatePickerPart,\n  GhostDatePickerPartExposed,\n  GhostDatePickerProps,\n  GhostDatePickerRange,\n  GhostDatePickerSelectionMode,\n  GhostDatePickerSlotProps,\n  GhostDatePickerTextContext,\n  GhostDatePickerValidateRange,\n  GhostDatePickerValue,\n  GhostDatePickerWeekday,\n  UseGhostDatePickerOptions,\n  UseGhostDatePickerReturn,\n} from './ghost-date-picker'"
+    "export type {\n  GhostDatePickerCallbackSource,\n  GhostDatePickerContentProps,\n  GhostDatePickerError,\n  GhostDatePickerErrorCode,\n  GhostDatePickerFormat,\n  GhostDatePickerInputExposed,\n  GhostDatePickerInputProps,\n  GhostDatePickerMessages,\n  GhostDatePickerModelValue,\n  GhostDatePickerParse,\n  GhostDatePickerPart,\n  GhostDatePickerPartExposed,\n  GhostDatePickerProps,\n  GhostDatePickerRange,\n  GhostDatePickerSelectionMode,\n  GhostDatePickerSlotProps,\n  GhostDatePickerTextContext,\n  GhostDatePickerValidateRange,\n  GhostDatePickerValue,\n  GhostDatePickerWeekday,\n  UseGhostDatePickerOptions,\n  UseGhostDatePickerReturn,\n} from './ghost-date-picker'"
   ],
   "themesBarrel": [
-    "export {\n  GhostDatePicker,\n  type GhostDatePickerError,\n  type GhostDatePickerModelValue,\n  type GhostDatePickerRange,\n  type GhostDatePickerSlotProps,\n  type GhostDatePickerValue,\n} from './ghost-date-picker'",
+    "export {\n  GhostDatePicker,\n  type GhostDatePickerError,\n  type GhostDatePickerMessages,\n  type GhostDatePickerModelValue,\n  type GhostDatePickerRange,\n  type GhostDatePickerSlotProps,\n  type GhostDatePickerValue,\n} from './ghost-date-picker'",
     "export {\n  GhostDatePickerInput,\n  type GhostDatePickerInputExposed,\n} from './ghost-date-picker-input'",
     "export {\n  GhostDatePickerTrigger,\n  type GhostDatePickerPartExposed,\n} from './ghost-date-picker-trigger'",
     "export { GhostDatePickerContent } from './ghost-date-picker-content'",

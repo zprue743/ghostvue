@@ -10,10 +10,17 @@
     "family": "dropdown-menu",
     "root": "GhostDropdownMenu"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostDropdownMenuCheckboxItemElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostDropdownMenuCheckboxItemElement",
+      "type": "GhostDropdownMenuCheckboxItemElement | TTarget",
       "default": "div",
       "required": false,
       "description": "Element or component to render.",

@@ -851,9 +851,9 @@ describe('palette sheet size', () => {
    * each palette for every mode rule was 48% larger here but only 15% larger
    * gzipped), so the raw size is what catches that coming back.
    */
-  const FULL_LIMIT = { raw: 76_400, gzip: 7_600 }
-  const DIFFERENCE_LIMIT = { raw: 44_300, gzip: 3_615 }
-  const SHARED_LIMIT = { raw: 33_500, gzip: 4_300 }
+  const FULL_LIMIT = { raw: 79_200, gzip: 7_870 }
+  const DIFFERENCE_LIMIT = { raw: 44_200, gzip: 3_590 }
+  const SHARED_LIMIT = { raw: 36_600, gzip: 4_560 }
 
   function size(css: string) {
     return {

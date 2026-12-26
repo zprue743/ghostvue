@@ -28,9 +28,13 @@ is this?". Lengths are easier to compare than angles, so use something else for 
 | The reader needs to                                | Use                                                               |
 | -------------------------------------------------- | ----------------------------------------------------------------- |
 | Rank parts, or compare parts of similar size       | [`GhostBarChart`](./bar-chart.md) with `orientation="horizontal"` |
-| Compare several wholes, such as one for each month | [`GhostBarChart`](./bar-chart.md), one bar for each whole         |
+| Compare several wholes, such as one for each month | [`GhostBarChart`](./bar-chart.md) with `layout="percent"`         |
 | See more than about six parts                      | [`GhostBarChart`](./bar-chart.md), one row for each part          |
 | See how far the parts are from a target            | [`GhostBulletChart`](./bullet-chart.md)                           |
+
+The same data, both ways:
+
+<GhostExample id="pie-chart/or-bars" />
 
 There are six fill patterns. With more slices they repeat, and development builds warn
 ([GHOST237](../warnings.md#ghost237)). The chart does not sort slices or make an "Other"

@@ -3,6 +3,7 @@ import { defineComponent, ref, type PropType, type SlotsType } from 'vue'
 import {
   GhostPagination as GhostUnstyledPagination,
   type GhostPaginationExposed,
+  type GhostPaginationMessages,
 } from '@ghostvue/vue'
 
 import { useThemedScopeWrapper } from './themed-scope-wrapper'
@@ -25,16 +26,39 @@ const GhostPaginationComponent = defineComponent({
     boundaryCount: { type: Number, default: 1 },
     showEdges: { type: Boolean, default: true },
     disabled: { type: Boolean, default: false },
-    ariaLabel: { type: String, default: 'Pagination' },
+    // Unset must reach the headless root, so a config provider can apply.
+    messages: {
+      type: Object as PropType<Partial<GhostPaginationMessages> | undefined>,
+      default: undefined,
+    },
+    ariaLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     getPageLabel: {
       type: Function as PropType<((page: number) => string) | undefined>,
       default: undefined,
     },
-    previousLabel: { type: String, default: 'Previous page' },
-    nextLabel: { type: String, default: 'Next page' },
-    firstLabel: { type: String, default: 'First page' },
-    lastLabel: { type: String, default: 'Last page' },
-    ellipsisLabel: { type: String, default: 'More pages' },
+    previousLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    nextLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    firstLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    lastLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
+    ellipsisLabel: {
+      type: String as PropType<string | undefined>,
+      default: undefined,
+    },
     size: { type: String as PropType<GhostPaginationSize>, default: 'md' },
   },
   emits: ['update:modelValue'],
@@ -76,8 +100,9 @@ const GhostPaginationComponent = defineComponent({
           boundaryCount: props.boundaryCount,
           showEdges: props.showEdges,
           disabled: props.disabled,
+          messages: props.messages,
           ariaLabel: props.ariaLabel,
-          ...(props.getPageLabel ? { getPageLabel: props.getPageLabel } : {}),
+          getPageLabel: props.getPageLabel,
           previousLabel: props.previousLabel,
           nextLabel: props.nextLabel,
           firstLabel: props.firstLabel,
@@ -102,4 +127,4 @@ export const GhostPagination = GhostPaginationComponent as GhostThemedComponent<
   typeof GhostUnstyledPagination
 >
 
-export type { GhostPaginationExposed }
+export type { GhostPaginationExposed, GhostPaginationMessages }

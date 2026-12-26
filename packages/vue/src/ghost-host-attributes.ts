@@ -69,6 +69,25 @@ type GhostAsTargetProps<Target> =
       : never
 
 /**
+ * `Omit` for the props of a component target. A generic SFC (most GhostVue
+ * parts) has an index signature in its props when `strictTemplates` is off.
+ * `Omit` would collapse such props to that signature and lose every named one,
+ * required props included, so this keeps the named props and drops the
+ * signature.
+ */
+type GhostNamedProps<Props, Omitted extends PropertyKey = never> = {
+  [
+    Key in keyof Props as string extends Key
+      ? never
+      : number extends Key
+        ? never
+        : Key extends Omitted
+          ? never
+          : Key
+  ]: Props[Key]
+}
+
+/**
  * Attributes a polymorphic component admits for the `as` target `Target`,
  * where `Declared` lists the component's own prop names (they always win).
  *
@@ -115,10 +134,15 @@ export type GhostAsAttributes<
         ? GhostHostAttributes<DefaultTag, Declared>
         : [GhostAsTargetProps<Target>] extends [never]
           ? GhostHostAttributes<DefaultTag, Declared>
-          : Omit<GhostAsTargetProps<Target>, Declared | Intercepted> &
+          : GhostNamedProps<
+              GhostAsTargetProps<Target>,
+              Declared | Intercepted
+            > &
               GhostHostAttributes<
                 DefaultTag,
-                Declared | Intercepted | keyof GhostAsTargetProps<Target>
+                | Declared
+                | Intercepted
+                | keyof GhostNamedProps<GhostAsTargetProps<Target>>
               > &
               Partial<Record<Exclude<Intercepted, Declared>, never>>
     : object

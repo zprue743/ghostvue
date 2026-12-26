@@ -14,17 +14,15 @@
     {
       "name": "closeLabel",
       "type": "string",
-      "default": "Close",
       "required": false,
-      "description": "Text of the drawer's close button.",
+      "description": "Text of the drawer's close button. Wins over the shell's `messages.close`. Falls back to 'Close'.",
       "deprecated": false
     },
     {
       "name": "label",
       "type": "string",
-      "default": "Main navigation",
       "required": false,
-      "description": "Names the navigation landmark, and the dialog that holds it in the narrow layout.",
+      "description": "Names the navigation landmark, and the dialog that holds it in the narrow layout. Wins over the shell's `messages.label`. Falls back to 'Main navigation'.",
       "deprecated": false
     },
     {
@@ -42,7 +40,7 @@
       "name": "close",
       "receivesBindings": false,
       "props": [],
-      "description": "Content of the drawer's close button. Falls back to closeLabel."
+      "description": "Content of the drawer's close button. Falls back to `closeLabel`, then `messages.close`."
     },
     {
       "name": "default",

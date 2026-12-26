@@ -82,21 +82,22 @@ field.
 
 Headless `@ghostvue/vue` `GhostNumberInput` / `useGhostNumberInput`:
 
-| Prop             | Type                       | Default      | Contract                                                                         |
-| ---------------- | -------------------------- | ------------ | -------------------------------------------------------------------------------- |
-| `modelValue`     | `number \| null`           | omitted      | Controlled numeric value. `undefined` is uncontrolled; `null` is an empty field. |
-| `defaultValue`   | `number \| null`           | `null`       | Initial uncontrolled value. Later changes ignored. Form-reset seed.              |
-| `min`            | `number`                   | omitted      | Minimum inclusive bound. Sets `aria-valuemin` when defined.                      |
-| `max`            | `number`                   | omitted      | Maximum inclusive bound. Sets `aria-valuemax` when defined.                      |
-| `step`           | `number`                   | `1`          | Step for increment, decrement, and arrow keys. Values &lt;= 0 fall back to `1`.  |
-| `locale`         | `string`                   | `undefined`  | `Intl.NumberFormat` locale. Default is runtime default locale.                   |
-| `formatOptions`  | `Intl.NumberFormatOptions` | `{}`         | Passed to `Intl.NumberFormat` (for example `maximumFractionDigits`).             |
-| `disabled`       | `boolean`                  | `false`      | Disables editing, buttons, and sequential focus for the control.                 |
-| `readonly`       | `boolean`                  | `false`      | Focusable and submitted; typing and buttons do not change value.                 |
-| `invalid`        | `boolean`                  | `false`      | Consumer validity. Sets `aria-invalid` on the spinbutton.                        |
-| `required`       | `boolean`                  | `false`      | Native `required` on the spinbutton input.                                       |
-| `decrementLabel` | `string`                   | `'Decrease'` | Accessible name (`aria-label`) of the decrement button.                          |
-| `incrementLabel` | `string`                   | `'Increase'` | Accessible name (`aria-label`) of the increment button.                          |
+| Prop             | Type                                | Default      | Contract                                                                                                                                                                        |
+| ---------------- | ----------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`     | `number \| null`                    | omitted      | Controlled numeric value. `undefined` is uncontrolled; `null` is an empty field.                                                                                                |
+| `defaultValue`   | `number \| null`                    | `null`       | Initial uncontrolled value. Later changes ignored. Form-reset seed.                                                                                                             |
+| `min`            | `number`                            | omitted      | Minimum inclusive bound. Sets `aria-valuemin` when defined.                                                                                                                     |
+| `max`            | `number`                            | omitted      | Maximum inclusive bound. Sets `aria-valuemax` when defined.                                                                                                                     |
+| `step`           | `number`                            | `1`          | Step for increment, decrement, and arrow keys. Values &lt;= 0 fall back to `1`.                                                                                                 |
+| `locale`         | `string`                            | `undefined`  | `Intl.NumberFormat` locale. Default is runtime default locale.                                                                                                                  |
+| `formatOptions`  | `Intl.NumberFormatOptions`          | `{}`         | Passed to `Intl.NumberFormat` (for example `maximumFractionDigits`).                                                                                                            |
+| `disabled`       | `boolean`                           | `false`      | Disables editing, buttons, and sequential focus for the control.                                                                                                                |
+| `readonly`       | `boolean`                           | `false`      | Focusable and submitted; typing and buttons do not change value.                                                                                                                |
+| `invalid`        | `boolean`                           | `false`      | Consumer validity. Sets `aria-invalid` on the spinbutton.                                                                                                                       |
+| `required`       | `boolean`                           | `false`      | Native `required` on the spinbutton input.                                                                                                                                      |
+| `decrementLabel` | `string`                            | `'Decrease'` | Accessible name (`aria-label`) of the decrement button.                                                                                                                         |
+| `incrementLabel` | `string`                            | `'Increase'` | Accessible name (`aria-label`) of the increment button.                                                                                                                         |
+| `messages`       | `Partial<GhostNumberInputMessages>` | omitted      | Built-in names: `decrement` and `increment`, by the [messages convention](../standards/public-api.md#convention-messages). `decrementLabel` and `incrementLabel` win over them. |
 
 Named exports: `GhostNumberInput`, `useGhostNumberInput`, and the types
 `GhostNumberInputProps`, `GhostNumberInputExposed`,

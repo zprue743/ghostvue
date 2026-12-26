@@ -26,10 +26,24 @@
       "deprecated": false
     },
     {
+      "name": "collapsedColumns",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "The columns whose cards are hidden (`v-model:collapsedColumns`). Order has\nno meaning, and an ID that names no column is ignored and kept. Any array,\nalso an empty one, gives every column a toggle.",
+      "deprecated": false
+    },
+    {
       "name": "columns",
       "type": "readonly BoardColumn[]",
       "required": true,
       "description": "App-owned columns. Column order is array order. Never sorted, cloned or mutated.",
+      "deprecated": false
+    },
+    {
+      "name": "defaultCollapsedColumns",
+      "type": "readonly string[]",
+      "required": false,
+      "description": "The columns collapsed first when `collapsedColumns` is omitted. Any array,\nalso an empty one, gives every column a toggle.",
       "deprecated": false
     },
     {
@@ -91,7 +105,14 @@
       "deprecated": false
     }
   ],
-  "models": [],
+  "models": [
+    {
+      "prop": "collapsedColumns",
+      "event": "update:collapsedColumns",
+      "type": "readonly string[]",
+      "description": "v-model binding for `collapsedColumns`."
+    }
+  ],
   "events": [],
   "slots": [
     {
@@ -271,8 +292,12 @@
         "description": "Content of a column with no cards (columnEmpty slot)."
       },
       {
+        "name": "column-toggle",
+        "description": "Native button after the heading that hides or shows the cards of its column, named by columnToggle and the column title, with aria-expanded. Only with collapsedColumns or defaultCollapsedColumns. Carries the ghost-button class with data-tone=\"neutral\" and data-size=\"sm\", so a theme scope styles it."
+      },
+      {
         "name": "column-footer",
-        "description": "The last child of every column, after the cards list or the column-empty content, holding the columnFooter slot. Outside the list, so the list count stays the card count. Not rendered without the slot."
+        "description": "The last child of every expanded column, after the cards list or the column-empty content, holding the columnFooter slot. Outside the list, so the list count stays the card count. Not rendered without the slot."
       },
       {
         "name": "status",
@@ -310,6 +335,11 @@
         "name": "data-empty",
         "values": [],
         "description": "Present on a column with no cards."
+      },
+      {
+        "name": "data-collapsed",
+        "values": [],
+        "description": "Present on a collapsed column. It renders only its heading and toggle."
       },
       {
         "name": "data-movable",
@@ -399,10 +429,10 @@
     "role": "region",
     "apgPattern": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
     "keyboard": {
-      "Tab": "Moves through the scroll region, then each card's own focusable content and its Move to… button, in column order. Inside the dialog, moves between its fields and buttons; focus stays in the dialog.",
+      "Tab": "Moves through the scroll region, then for each column its toggle, each card's own focusable content and its Move to… button, and the footer. Inside the dialog, moves between its fields and buttons; focus stays in the dialog.",
       "Shift+Tab": "The same order backward.",
-      "Enter": "On a Move to… button, opens the dialog. On Column or Position, opens the list or chooses the focused option. On Move, confirms; on Cancel or Close, activates.",
-      "Space": "On a Move to… button, opens the dialog. On a dialog button, activates it.",
+      "Enter": "On a column toggle, hides or shows the cards. On a Move to… button, opens the dialog. On Column or Position, opens the list or chooses the focused option. On Move, confirms; on Cancel or Close, activates.",
+      "Space": "On a column toggle, hides or shows the cards. On a Move to… button, opens the dialog. On a dialog button, activates it.",
       "Escape": "In the dialog: an open list closes first; otherwise Cancel while choosing and Close while a request is outstanding. Focus returns to the card's Move to… button.",
       "ArrowDown": "In an open Column or Position list, the next option. On the focused scroll region, native scrolling.",
       "ArrowUp": "In an open Column or Position list, the previous option. On the focused scroll region, native scrolling.",
@@ -417,7 +447,9 @@
       "aria-label",
       "aria-labelledby",
       "aria-describedby",
-      "aria-busy"
+      "aria-busy",
+      "aria-expanded",
+      "aria-controls"
     ],
     "verification": {
       "automatedKeyboard": {
@@ -433,12 +465,22 @@
               "spec": "tests/e2e/ghost-board.spec.ts",
               "title": "GhostBoard @component:GhostBoard › late outcomes after focus left keep focus by card ID",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard collapsed columns @component:GhostBoard › controlled: Enter and Space on the toggle hide and show the cards, and focus stays @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Shift+Tab": [
             {
               "spec": "tests/e2e/ghost-board.spec.ts",
               "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard collapsed columns @component:GhostBoard › controlled: Enter and Space on the toggle hide and show the cards, and focus stays @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -457,12 +499,22 @@
               "spec": "tests/e2e/ghost-board.spec.ts",
               "title": "GhostBoard @component:GhostBoard › missing anchor: Position is re-created empty, announced, and a new position is required",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard collapsed columns @component:GhostBoard › controlled: Enter and Space on the toggle hide and show the cards, and focus stays @cross-browser",
+              "package": "@ghostvue/vue"
             }
           ],
           "Space": [
             {
               "spec": "tests/e2e/ghost-board.spec.ts",
               "title": "GhostBoard @component:GhostBoard › same-column reorder by keyboard: Tab, Enter, Space, select keys, Escape, and focus on the moved card",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-board.spec.ts",
+              "title": "GhostBoard collapsed columns @component:GhostBoard › controlled: Enter and Space on the toggle hide and show the cards, and focus stays @cross-browser",
               "package": "@ghostvue/vue"
             }
           ],
@@ -562,7 +614,8 @@
     "board/sprint-planning",
     "board/schedule-round-trip",
     "board/limits",
-    "board/quick-add"
+    "board/quick-add",
+    "board/columns"
   ],
   "spec": {
     "path": "docs/components/board-spec.md",

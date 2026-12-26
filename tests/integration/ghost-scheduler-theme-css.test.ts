@@ -199,6 +199,7 @@ describe('@ghostvue/themes recipes/scheduler.css', () => {
     for (const part of [
       'event',
       'selected-interval',
+      'draft-interval',
       'now',
       'day-start',
       'clock-change',

@@ -11,11 +11,10 @@
   },
   "vueBarrel": [
     "export { default as GhostLineChart } from './GhostLineChart.vue'",
-    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceBand,\n  LineChartReferenceBandText,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartReferencePoint,\n  LineChartReferencePointText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'"
+    "export type {\n  GhostLineChartEmits,\n  GhostLineChartProps,\n  GhostLineChartSlots,\n  LineChartActivation,\n  LineChartDash,\n  LineChartDirection,\n  LineChartExposed,\n  LineChartFocusOptions,\n  LineChartMarker,\n  LineChartMeasuredObservation,\n  LineChartMessages,\n  LineChartObservation,\n  LineChartPoint,\n  LineChartPointKey,\n  LineChartPointRef,\n  LineChartReadoutRow,\n  LineChartReadoutSlotProps,\n  LineChartReferenceBand,\n  LineChartReferenceBandText,\n  LineChartReferenceLine,\n  LineChartReferenceLineText,\n  LineChartReferencePoint,\n  LineChartReferencePointText,\n  LineChartSeries,\n  LineChartSeriesKey,\n  LineChartSize,\n  LineChartValue,\n} from './ghost-line-chart'",
+    "export { chartToPng, chartToSvg } from './chart-export'",
+    "export type { ChartImageOptions, ChartImageSource } from './chart-export'"
   ],
-  "themes": {
-    "headlessOnlyReason": "No recipe yet. Style it with its [styling hooks](/components/line-chart#styling)."
-  },
   "examples": [
     {
       "id": "line-chart/read-only",
@@ -70,6 +69,18 @@
       "title": "Two linked charts",
       "description": "Response time as lines above requests as columns, for the same ten weeks. Pointing at a week or moving to it with the arrow keys shows that week in both charts, and one Escape closes both readouts.",
       "layer": "headless"
+    },
+    {
+      "id": "line-chart/export",
+      "title": "Save as an image or CSV",
+      "description": "Two buttons save the chart as it looks now, as an SVG or a PNG file with a title and the legend. A third one writes the numbers as CSV from the same points and series, with an empty cell where a week has no value.",
+      "layer": "headless"
+    },
+    {
+      "id": "line-chart/themed",
+      "title": "Themed with the ready-made stylesheet",
+      "description": "The chart with no CSS of its own: the opt-in recipes/line-chart.css stylesheet brings the colors, lines, readout, legend buttons and table of the active theme. Active workspaces for three plans over ten weeks, with a goal and the week a price changed.",
+      "layer": "themed"
     }
   ]
 }

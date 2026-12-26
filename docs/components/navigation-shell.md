@@ -67,7 +67,8 @@ import {
 ```
 
 `label` on the panel names the navigation for assistive technology. It defaults
-to `Main navigation`. `--ghost-navigation-shell-rail-size` on the shell sets the
+to `Main navigation`. `messages` on the shell translates that name (`label`), the
+menu button (`menu`) and the drawer's close button (`close`). `--ghost-navigation-shell-rail-size` on the shell sets the
 width of the rail, `16rem` by default. An element placed directly in the shell,
 such as a banner, spans both columns.
 
@@ -216,11 +217,12 @@ surface carries the provider's `dir`.
 
 <!-- Source: packages/vue/manifests/ghost-navigation-shell.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop              | Type                             | Default | Description                                                                                                       |
-| ----------------- | -------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------- |
-| `breakpoint`      | `GhostNavigationShellBreakpoint` | `"md"`  | Viewport width from which the layout is wide: `md` (48rem), `lg` (64rem), or a CSS length in `px`, `rem` or `em`. |
-| `closeOnNavigate` | `boolean`                        | `true`  | Closes the drawer when the user follows a link in it, or goes back or forward in history.                         |
-| `open`            | `boolean`                        | —       | Controlled state of the drawer. Omit for uncontrolled mode.                                                       |
+| Prop              | Type                                    | Default | Description                                                                                                                      |
+| ----------------- | --------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `breakpoint`      | `GhostNavigationShellBreakpoint`        | `"md"`  | Viewport width from which the layout is wide: `md` (48rem), `lg` (64rem), or a CSS length in `px`, `rem` or `em`.                |
+| `closeOnNavigate` | `boolean`                               | `true`  | Closes the drawer when the user follows a link in it, or goes back or forward in history.                                        |
+| `messages`        | `Partial<GhostNavigationShellMessages>` | —       | Built-in text of the shell's parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. |
+| `open`            | `boolean`                               | —       | Controlled state of the drawer. Omit for uncontrolled mode.                                                                      |
 
 | Slot      | Slot props                                                                         | Description                                                           |
 | --------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -259,16 +261,16 @@ surface carries the provider's `dir`.
 
 <!-- Source: packages/vue/manifests/ghost-navigation-shell-panel.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop         | Type                | Default             | Description                                                                                                                 |
-| ------------ | ------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `closeLabel` | `string`            | `"Close"`           | Text of the drawer's close button.                                                                                          |
-| `label`      | `string`            | `"Main navigation"` | Names the navigation landmark, and the dialog that holds it in the narrow layout.                                           |
-| `portalTo`   | `GhostPortalTarget` | —                   | Where the drawer is teleported. Unused by the rail. When not set, the nearest `GhostConfigProvider` decides, then `'body'`. |
+| Prop         | Type                | Default | Description                                                                                                                                                |
+| ------------ | ------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `closeLabel` | `string`            | —       | Text of the drawer's close button. Wins over the shell's `messages.close`. Falls back to 'Close'.                                                          |
+| `label`      | `string`            | —       | Names the navigation landmark, and the dialog that holds it in the narrow layout. Wins over the shell's `messages.label`. Falls back to 'Main navigation'. |
+| `portalTo`   | `GhostPortalTarget` | —       | Where the drawer is teleported. Unused by the rail. When not set, the nearest `GhostConfigProvider` decides, then `'body'`.                                |
 
-| Slot      | Slot props                                                | Description                                                      |
-| --------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| `close`   | —                                                         | Content of the drawer's close button. Falls back to closeLabel.  |
-| `default` | `close: () => void`, `layout: GhostNavigationShellLayout` | The navigation links and anything else that belongs beside them. |
+| Slot      | Slot props                                                | Description                                                                              |
+| --------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `close`   | —                                                         | Content of the drawer's close button. Falls back to `closeLabel`, then `messages.close`. |
+| `default` | `close: () => void`, `layout: GhostNavigationShellLayout` | The navigation links and anything else that belongs beside them.                         |
 
 <!-- @generated docs-api:vue/ghost-navigation-shell-panel end -->
 
@@ -297,7 +299,7 @@ part is not rendered.
   dialog with the same name, which traps focus, makes the page behind it inert,
   and closes with `Escape`.
 - The drawer always has a close button, because a touch screen reader user has
-  no `Escape` key. Set its text with `closeLabel`, or its content with the
+  no `Escape` key. Set its text with `messages.close`, or its content with the
   `close` slot.
 - Opening the drawer focuses the close button. Mark another element with
   `data-autofocus` to focus that instead.

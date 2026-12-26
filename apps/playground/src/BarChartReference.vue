@@ -10,6 +10,7 @@ import {
   GhostDialogTitle,
   GhostDialogTrigger,
   type BarChartActivation,
+  type BarChartLayout,
   type BarChartOrientation,
   type BarChartPoint,
   type BarChartSeries,
@@ -18,7 +19,8 @@ import {
 /*
  * Manual fixture for GhostBarChart (docs/components/bar-chart-spec.md,
  * "Documentation plan"): negative values, both orientations, RTL, a fixed
- * domain that clips, the empty state, a GhostDialog opened from activate, and
+ * domain that clips, every layout, value labels with a target and a range, the
+ * empty state, a GhostDialog opened from activate, and
  * a chart inside a dialog for Escape layering.
  */
 
@@ -43,6 +45,8 @@ const orientation = ref<BarChartOrientation>('vertical')
 const dir = ref<'ltr' | 'rtl'>('ltr')
 const clipped = ref(false)
 const empty = ref(false)
+const annotated = ref(false)
+const layout = ref<BarChartLayout>('stacked')
 const dialogOpen = ref(false)
 const last = shallowRef<BarChartActivation>()
 
@@ -77,6 +81,18 @@ const lastText = computed(() =>
           <option value="rtl">RTL</option>
         </select>
       </label>
+      <label>
+        Bar layout
+        <select v-model="layout">
+          <option value="stacked">Stacked</option>
+          <option value="grouped">Grouped</option>
+          <option value="percent">Percent</option>
+        </select>
+      </label>
+      <label
+        ><input v-model="annotated" type="checkbox" /> Value labels, target and
+        range</label
+      >
       <label
         ><input v-model="clipped" type="checkbox" /> Fixed domain -5 to 5</label
       >
@@ -88,7 +104,11 @@ const lastText = computed(() =>
       :series="changes"
       :orientation="orientation"
       :dir="dir"
+      :layout="layout"
       :value-domain="clipped ? [-5, 5] : undefined"
+      :value-labels="annotated"
+      :reference-lines="annotated ? [{ value: 5, label: 'Target' }] : []"
+      :reference-bands="annotated ? [{ from: -4, to: -2, label: 'Usual' }] : []"
       point-label="Week"
       activatable
       @activate="onActivate"

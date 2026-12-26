@@ -198,12 +198,14 @@ describe('@ghostvue/themes recipes/board.css', () => {
     }
   })
 
-  it('paints Move to… with the neutral outline tokens and leaves Confirm solid', () => {
+  it('paints Move to… and the column toggle with the neutral outline tokens and leaves Confirm solid', () => {
     // docs/components/board-spec.md#board-recipe-contract: the per-card
     // control is quieter than the page's primary action.
     const move = rules.filter((rule) =>
       rule.prelude.includes("[data-part='move-button']"),
     )
+    // The column toggle repeats on every column and shares the same rule.
+    expect(move[0]?.prelude).toContain("[data-part='column-toggle']")
     expect(move.map((rule) => rule.declarations)).toEqual([
       [
         '--ghost-button-background: transparent',

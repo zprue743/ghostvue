@@ -8,7 +8,8 @@ point key and the value it showed, and your app opens the matching records.
 The chart never fetches, filters or counts records.
 
 Import it from `@ghostvue/vue`. It is headless, so it ships structure, ARIA
-and positions but no colors: bring your own CSS through the
+and positions but no colors: import the ready-made
+[theme recipe](#theme-recipe), or bring your own CSS through the
 [styling hooks](#styling). The full contract is the
 [GhostLineChart specification](/specs/line-chart). The component is
 `experimental`.
@@ -315,6 +316,56 @@ key in the handler itself, not later.
 - Screen readers hear only the chart they are in. The other one has its own cells
   and table.
 
+## Save as an image or CSV {#export}
+
+`chartToSvg` and `chartToPng` turn a line, bar, combo or scatter chart into a file.
+They are functions, so an app that never exports a chart does not download them.
+
+<GhostExample id="line-chart/export" />
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { chartToPng, chartToSvg, type LineChartExposed } from '@ghostvue/vue'
+
+const chart = useTemplateRef<LineChartExposed>('chart')
+
+async function save() {
+  if (!chart.value) return
+  const svg = chartToSvg(chart.value, { title: 'Tickets by week' }) // a string
+  const png = await chartToPng(chart.value, { scale: 3 }) // a Blob
+}
+</script>
+```
+
+Both take the chart's template ref or its root element. The picture is the chart as it
+looks now: its size, theme, shown series, bands and marks. The guide line, the readout,
+focus and opened rings and the dimming of other series are left out.
+
+| Option       | Default                          |                                                                |
+| ------------ | -------------------------------- | -------------------------------------------------------------- |
+| `title`      | none                             | Drawn above the chart, in several lines when it is long.       |
+| `legend`     | `true`                           | Draws the legend of the shown series. It adds height.          |
+| `background` | the first opaque color behind it | Any CSS color.                                                 |
+| `scale`      | `2`, only for `chartToPng`       | Pixels per CSS pixel. A larger number gives a sharper picture. |
+
+- **The SVG needs nothing from the page.** Colors and text styles are written into it.
+  Fonts are named, not embedded, so a machine without your font shows another one.
+- **A PNG never has your web font.** Browsers do not load fonts for such a picture.
+- **Both throw when there is nothing to draw:** without points, with every series
+  hidden, before the chart is mounted or while it is not displayed, and on the server.
+  `chartToPng` also rejects when the browser cannot make a picture that large.
+- **The file is a picture.** Its name is the title, or the chart's `label`. Give it
+  alternative text, or the numbers beside it, where you use it.
+- The functions return data and start no download. The example shows how to save it.
+- With a Content Security Policy, `chartToPng` needs `data:` in `img-src`.
+
+**For CSV you need no function of the library.** Your app has `points` and `series`
+already. The example writes one row per point and one column per series, leaves the
+cell of a missing value empty, and follows the
+[rules of the data table's export](/plans/csv-export#serializer) for quotes and for
+labels that a spreadsheet would run as a formula.
+
 ## Zero versus missing {#zero-and-missing}
 
 A measured `0` has a marker on the baseline, a cell named "Design, Week 4: 0",
@@ -604,6 +655,41 @@ The examples do this:
 }
 ```
 
+## Theme recipe {#theme-recipe}
+
+Apps that use `@ghostvue/themes` can skip writing chart CSS. Import the line chart
+recipe once, next to the theme, and put the chart inside a theme scope:
+`.ghost-theme` on the app, or a `.ghost-themed-scope` wrapper as here.
+
+<GhostExample id="line-chart/themed" />
+
+```ts
+// main.ts
+import '@ghostvue/themes/default.css'
+import '@ghostvue/themes/recipes/line-chart.css'
+```
+
+The recipe is opt-in: neither `default.css` nor any import from
+`@ghostvue/themes` loads it. Your own CSS always wins over it, so an app that copied
+the CSS of an example can add the import and keep its look.
+
+- **Colors.** Series 1 to 4 take the [chart colors](../architecture/tokens.md#chart-colors)
+  of the palette, and a fifth series starts again. Set `--ghost-chart-series-0` to
+  `--ghost-chart-series-3` on the chart to use your own. Direct labels
+  and the readout use the series color for text, so yours need 4.5:1 contrast against the
+  surface.
+- **Height.** The plot is `20rem` high, and `16rem` in the narrow layout. Set
+  `--ghost-line-chart-plot-height` on the chart or any ancestor to change it.
+- **Print.** The button that shows the table is left out. Open the table with
+  `values-table="visible"` when a printed page needs the numbers.
+
+```css
+.my-chart {
+  --ghost-line-chart-plot-height: 14rem;
+  --ghost-chart-series-0: var(--ghost-text-primary);
+}
+```
+
 ## Styling hooks {#styling}
 
 `data-part` values: `root`, `legend`, `legend-item`, `legend-sample`,
@@ -717,12 +803,14 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostLineChart` | `data-state="data-press-activates"`      | On grid: a mouse press at the pointer would activate the inspected value. Use it for cursor: pointer.                                                                      |
 | `GhostLineChart` | `data-state="data-side"`                 | On readout: start or end, the half of the plot the guide line is in.                                                                                                       |
 | `GhostLineChart` | `data-state="data-open"`                 | On table-toggle: the table is open.                                                                                                                                        |
+| `GhostLineChart` | `data-ghost-line-chart` (presence)       | Present on the root. The recipe starts at it.                                                                                                                              |
 | `GhostLineChart` | `--ghost-line-chart-y-axis-width`        | Read by the chart: width reserved for y ticks. Default 40px.                                                                                                               |
 | `GhostLineChart` | `--ghost-line-chart-x-axis-height`       | Read by the chart: height reserved for x ticks. Default 28px.                                                                                                              |
 | `GhostLineChart` | `--ghost-line-chart-direct-label-width`  | Read by the chart: width reserved for direct labels when they show. Default 96px.                                                                                          |
 | `GhostLineChart` | `--ghost-line-chart-tick-spacing`        | Read by the chart: minimum distance between x tick labels. Default 56px.                                                                                                   |
 | `GhostLineChart` | `--ghost-line-chart-readout-band-height` | Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series.                                                           |
 | `GhostLineChart` | `--ghost-line-chart-readout-x`           | Set on the readout: the guide line position as a percentage of the plot width.                                                                                             |
+| `GhostLineChart` | `--ghost-line-chart-plot-height`         | Set by your stylesheet, for the recipes/line-chart.css recipe: the height of the plot.                                                                                     |
 
 The components on this page also set `[aria-readonly]`, `[aria-current]`, `[aria-expanded]`, `[aria-pressed]`; you can select on them too.
 
@@ -750,7 +838,21 @@ The chart supports up to 8 series × 260 points. Layout work is linear in
 series × points and runs once per data or size change, never per frame or per
 key press. It adds one `ResizeObserver` and delegated listeners on the grid.
 
-`pnpm bench:line-chart` measures the two-series, 52-week fixture in a
+This is what 8 series cost at half the supported size, at it and at double, with the
+CPU slowed down 4 times (median of 12 runs):
+
+| Points | Elements | First render | One arrow key |
+| ------ | -------- | ------------ | ------------- |
+| 130    | 2,199    | 310 ms       | 21 ms         |
+| 260    | 4,280    | 569 ms       | 33 ms         |
+| 520    | 8,441    | 1,123 ms     | 63 ms         |
+
+Above 8 × 260 values the chart still draws and lists every one of them, and warns once
+in development (`GHOST256`). It never drops or averages values itself, because only
+your app knows whether a sum, a mean or a maximum is right. Pass weekly or monthly
+values instead of daily ones, or a part of the period.
+
+`pnpm bench:line-chart` measures these sizes, and the two-series, 52-week fixture in a
 960-pixel container in Playwright Chromium with 4× CPU throttling (100 runs
 after 5 warm-up runs). Local results on a 4 vCPU cloud container, Chromium
 158:
