@@ -1,0 +1,154 @@
+/*
+ * Themed GhostReasoning: quiet text one step below the reply, a rule beside
+ * the content, and a label that pulses while summaries stream in. The button
+ * and the panel are GhostCollapsible parts, so this recipe follows
+ * ghost-collapsible.css: it removes that frame and keeps its focus ring and
+ * its open and close motion.
+ */
+@layer ghostvue-theme {
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+    .ghost-reasoning[data-themed]
+  ) {
+    color: var(--ghost-text-muted);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-normal);
+  }
+
+  /* The plain label has the button's box, so nothing moves when it arrives. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+      .ghost-reasoning[data-themed]
+    )
+    > :where([data-part='trigger'], [data-part='label']) {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ghost-radius-sm);
+    box-sizing: border-box;
+    color: inherit;
+    display: inline-flex;
+    font-weight: var(--ghost-type-weight-medium);
+    gap: var(--ghost-space-gap-xs);
+    inline-size: auto;
+    line-height: var(--ghost-type-line-snug);
+    max-inline-size: 100%;
+    padding: var(--ghost-space-inset-xs) 0;
+  }
+
+  @media (pointer: coarse) {
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+        .ghost-reasoning[data-themed]
+      )
+      > :where([data-part='trigger'], [data-part='label']) {
+      min-block-size: var(--ghost-control-touch-min);
+    }
+  }
+
+  @media (hover: hover) {
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+        .ghost-reasoning[data-themed]
+      )
+      > :where([data-part='trigger']:hover) {
+      color: var(--ghost-surface-fg);
+    }
+  }
+
+  /* Drawn, so it adds nothing to the button's name. Points to the inline end
+   * while closed and down while open. */
+  :where(.ghost-reasoning > [data-part='trigger'][data-themed])::after {
+    background: currentColor;
+    block-size: 1em;
+    clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+    content: '';
+    flex: none;
+    inline-size: 1em;
+    rotate: -90deg;
+  }
+
+  :where(
+    .ghost-reasoning:dir(rtl) > [data-part='trigger'][data-themed]
+  )::after {
+    rotate: 90deg;
+  }
+
+  :where(
+    .ghost-reasoning > [data-part='trigger'][data-themed][data-state='open']
+  )::after {
+    rotate: 0deg;
+  }
+
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+      .ghost-reasoning[data-themed]
+    )
+    > :where([data-part='content']) {
+    border: 0;
+    border-inline-start: var(--ghost-border-hairline-width) solid
+      var(--ghost-border-default);
+    border-radius: 0;
+    color: inherit;
+  }
+
+  /* Closer than a framed panel. Only while open: the closed row needs none. */
+  :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+      .ghost-reasoning[data-themed]
+    )
+    > :where([data-state='open'])
+    > :where([data-part='content-inner']) {
+    padding-block: var(--ghost-space-inset-xs);
+  }
+
+  @starting-style {
+    :where(
+      .ghost-reasoning
+        > [data-part='content'][data-themed]
+        > [data-part='content-inner']
+    ) {
+      padding-block: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(.ghost-reasoning > [data-part='trigger'][data-themed])::after {
+      transition: rotate var(--ghost-motion-duration-fast)
+        var(--ghost-motion-easing-standard);
+    }
+
+    /* Between two text colors, so the label is readable at every moment. */
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+        .ghost-reasoning[data-themed]
+      ):where([data-status='streaming'])
+      > :where([data-part='trigger'], [data-part='label']) {
+      animation: ghost-reasoning-pulse
+        calc(var(--ghost-motion-duration-slow) * 4)
+        var(--ghost-motion-easing-standard) infinite alternate;
+    }
+  }
+
+  @media (forced-colors: active) {
+    /* The muted token becomes GrayText, which would read as disabled. */
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope) .ghost-reasoning,
+      .ghost-reasoning[data-themed]
+    ) {
+      color: CanvasText;
+    }
+
+    :where(.ghost-reasoning > [data-part='trigger'][data-themed])::after {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+  }
+
+  @keyframes ghost-reasoning-pulse {
+    to {
+      color: var(--ghost-surface-fg);
+    }
+  }
+}

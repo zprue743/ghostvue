@@ -18,7 +18,7 @@ interface MenuPresenceOptions {
 }
 
 interface MenuPresence {
-  /** Render gate: open, or closed with exit motion still running. */
+  /** Whether it shows: open, or closed with exit motion still running. */
   readonly isPresent: ComputedRef<boolean>
   /** Rendered surface. Positioning uses it, so an exit does not jump. */
   readonly presentElement: ComputedRef<HTMLElement | null>
@@ -31,7 +31,7 @@ interface MenuPresence {
   readonly exitStyle: ComputedRef<{ pointerEvents?: 'none' }>
 }
 
-/** Keeps one menu surface rendered while its own exit motion runs. */
+/** Keeps one menu or list surface shown while its own exit motion runs. */
 export function useMenuPresence(options: MenuPresenceOptions): MenuPresence {
   const presence = useGhostPresence({
     present: options.open,

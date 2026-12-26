@@ -314,6 +314,59 @@ describe('source import boundaries', () => {
     },
     20_000,
   )
+
+  it.each([
+    ['packages/cli', 'ghostvue', '@ghostvue/core', 'may not depend on'],
+    [
+      'packages/cli',
+      'ghostvue',
+      'vue',
+      'must not declare forbidden dependency',
+    ],
+    ['packages/mcp', '@ghostvue/mcp', 'ghostvue', 'may not depend on'],
+  ])(
+    'keeps the ghostvue command apart: %s with %s and %s',
+    async (directory, name, dependency, message) => {
+      await writeFile(
+        resolve(workspace, directory, 'package.json'),
+        JSON.stringify({
+          name,
+          private: true,
+          type: 'module',
+          dependencies: { [dependency]: '*' },
+        }),
+      )
+      const check = execFileAsync(process.execPath, [checker, workspace])
+      await expect(check).rejects.toHaveProperty('code', 1)
+      await expect(check).rejects.toHaveProperty(
+        'stderr',
+        expect.stringContaining(`${name} ${message} ${dependency}`),
+      )
+    },
+    20_000,
+  )
+
+  it.each([
+    ['cli', 'vue', 'cli-no-internal-dependencies'],
+    ['cli', '@ghostvue/vue', 'cli-no-internal-dependencies'],
+    ['mcp', 'ghostvue', 'no-imports-from-cli'],
+  ])(
+    'rejects an import in packages/%s of %s',
+    async (directory, specifier, rule) => {
+      const entry = `packages/${directory}/src/index.js`
+      await mkdir(resolve(workspace, `packages/${directory}/src`), {
+        recursive: true,
+      })
+      await writeFile(resolve(workspace, entry), `import '${specifier}'\n`)
+      const check = execFileAsync(process.execPath, [checker, workspace])
+      await expect(check).rejects.toHaveProperty('code', 1)
+      await expect(check).rejects.toHaveProperty(
+        'stderr',
+        expect.stringContaining(`[${rule}] ${entry} -> `),
+      )
+    },
+    20_000,
+  )
 })
 
 describe('workspace metadata', () => {

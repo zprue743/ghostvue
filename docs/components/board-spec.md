@@ -51,8 +51,8 @@ unresolvedQuestions: []
 > dependent implementation work. Approval does not assign an implementation
 > release.
 
-> **Additions (approved 2026-12-25, not implemented):** a column footer slot and
-> collapsed columns. See [0.9.0 additions](#board-additions).
+> **Additions (approved 2026-12-25):** a column footer slot, built, and
+> collapsed columns, not built yet. See [0.9.0 additions](#board-additions).
 
 ## Purpose and user problems
 
@@ -431,6 +431,9 @@ The board emits no events. `requestMove`, `suggestPlacement` and
   The slot must render text, because the heading names the column.
 - `columnEmpty` (`BoardColumnSlotProps`): content of a column with no cards.
   Default: `messages.emptyColumn`.
+- `columnFooter` (`BoardColumnSlotProps`): content after the cards of every
+  column, including empty ones. No element without the slot. See
+  [Column footer](#board-additions-footer).
 - `empty`: content when `columns` is empty.
 
 Slot names are camelCase, as the
@@ -747,12 +750,12 @@ has pending text or a late rejection. Card content is read in list order.
 ## Rendering and customization
 
 - `GhostBoard` renders the structure; the `card`, `columnHeading`,
-  `columnEmpty` and `empty` slots provide content. Internal wrapper nesting
+  `columnEmpty`, `columnFooter` and `empty` slots provide content. Internal wrapper nesting
   is not public API.
 - **Styling hooks.** `data-part` values on the board's own elements:
   `root`, `region`, `column`, `column-heading`, `column-count`, `cards`,
   `card`, `card-content`, `move-button`, `move-status`, `column-empty`,
-  `status`. State attributes on cards: `data-card-id`, `data-pending`,
+  `column-footer`, `status`. State attributes on cards: `data-card-id`, `data-pending`,
   `data-move-error`, `data-movable`. On columns: `data-column-id`,
   `data-empty`.
 - **Hooks on reused components.** `GhostDialogContent`, `GhostField`,
@@ -2063,7 +2066,8 @@ adds no `implementationGates` entry to `.github/release-scope.json`.
 ## 0.9.0 additions (approved) {#board-additions}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-25, not built yet.** The text merged in
+> **Approved by @zprue743 on 2026-12-25.** The `columnFooter` slot is built;
+> `collapsedColumns` is not built yet. The text merged in
 > [PR #1110](https://github.com/zprue743/ghostvue/pull/1110), after an independent
 > review, is accepted as written, with decisions B12 to B15. Where it differs from the
 > [non-goals](#non-goals), types, props and decisions above, this section applies.

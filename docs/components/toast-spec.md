@@ -24,6 +24,7 @@ manifests:
   - packages/vue/manifests/ghost-toast-action.manifest.json
   - packages/vue/manifests/ghost-toast-close.manifest.json
   - packages/themes/manifests/ghost-toast.manifest.json
+  - packages/themes/manifests/ghost-toast-viewport.manifest.json
 sections:
   purpose:
     applicable: true
@@ -81,10 +82,10 @@ feedback boundary), [accessibility standard](../standards/accessibility.md).
 > region. The headless API does not change. See the
 > [Status tone amendment](#toast-status-tone-amendment).
 
-> **Amendment (approved 2026-12-25, not implemented):** success and warning
-> types, timed action toasts, stack placement, a portal target, swipe to dismiss
+> **Amendment (approved 2026-12-25, partly implemented):** success and warning
+> types, timed action toasts, stack placement and a portal target (all implemented), swipe to dismiss
 > and exit motion. See [Timing, placement and dismissal](#toast-behavior-amendment).
-> Everything above that section describes what ships today.
+> Each part there says whether it ships. Until it does, the text above it applies.
 
 ## Purpose and user problems
 
@@ -144,21 +145,22 @@ Named ESM exports only; no default export.
 
 ### `GhostToastProvider`
 
-| Prop       | Type     | Default           | Contract                                                                                                                                                                                                                                                                                                                                 |
-| ---------- | -------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `duration` | `number` | `8000`            | Default auto-dismiss interval for **informational** toasts (no `action`, not `type: 'error'`). Must be a finite number `>= 0` after validation; non-finite or negative values log a development warning and fall back to **8000**. `0` means persist for those toasts. Error and action toasts always persist (see duration resolution). |
-| `limit`    | `number` | `3`               | Maximum concurrently **visible** toasts. Additional items wait in the FIFO overflow queue. Must be a finite integer `>= 1`.                                                                                                                                                                                                              |
-| `label`    | `string` | `'Notifications'` | Accessible name for the viewport region (`aria-label` on the viewport root).                                                                                                                                                                                                                                                             |
+| Prop       | Type     | Default           | Contract                                                                                                                                                                                                                                                                                                                                  |
+| ---------- | -------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duration` | `number` | `8000`            | Default auto-dismiss interval for toasts without an `action` that are not `type: 'error'`. Must be a finite number `>= 0` after validation; non-finite or negative values log a development warning and fall back to **8000**. `0` means persist for those toasts. It never applies to error and action toasts (see duration resolution). |
+| `limit`    | `number` | `3`               | Maximum concurrently **visible** toasts. Additional items wait in the FIFO overflow queue. Must be a finite integer `>= 1`.                                                                                                                                                                                                               |
+| `label`    | `string` | `'Notifications'` | Accessible name for the viewport region (`aria-label` on the viewport root).                                                                                                                                                                                                                                                              |
 
 No emits, slots, or exposed methods on the provider itself. The default slot
 renders children only (`provide` scope).
 
 ### `GhostToastViewport`
 
-| Prop     | Type                 | Default | Contract                                                                                                                                                                                                                        |
-| -------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `as`     | `'div' \| 'section'` | `'div'` | Host element for the stack. Use `section` when the region should be a landmark.                                                                                                                                                 |
-| `portal` | `boolean`            | `true`  | When `true`, teleports the viewport (and both announcers) to `document.body` via `GhostPortal` so stacking context and `position: fixed` recipes stay predictable. When `false`, renders in place (SSR tests, embedded panels). |
+| Prop       | Type                 | Default  | Contract                                                                                                                                                                                                                                    |
+| ---------- | -------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `as`       | `'div' \| 'section'` | `'div'`  | Host element for the stack. Use `section` when the region should be a landmark.                                                                                                                                                             |
+| `portal`   | `boolean`            | `true`   | When `true`, teleports the viewport to `portalTo` and both announcers to `document.body` via `GhostPortal` so stacking context and `position: fixed` recipes stay predictable. When `false`, renders in place (SSR tests, embedded panels). |
+| `portalTo` | `GhostPortalTarget`  | `'body'` | Mount target of the region while `portal` is on. See [Placement and target](#toast-placement).                                                                                                                                              |
 
 Exposed template ref: `element: HTMLElement | null` (viewport host after mount).
 
@@ -213,24 +215,27 @@ adds:
 
 ### Imperative options (`GhostToastOptions`)
 
-| Field         | Type                                     | Default     | Contract                                                                                                                                                                                                                                                                                       |
-| ------------- | ---------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`          | `string`                                 | generated   | Stable identity for `update` / `dismiss`. When omitted, the store assigns an auto id (see Stable identity). Callable from `toast()` outside `setup`; auto ids do not use `useGhostId` at call time.                                                                                            |
-| `type`        | `'default' \| 'error'`                   | `'default'` | Themed `tone` hooks only; not a separate ARIA role on the visible root. `type: 'error'` **always persists** until dismiss and ignores `duration`.                                                                                                                                              |
-| `urgency`     | `'default' \| 'urgent'`                  | `'default'` | `urgent` routes this toast's show announcement to the **assertive** live region. Visible stack layout is unchanged.                                                                                                                                                                            |
-| `duration`    | `number \| null \| undefined`            | `undefined` | Auto-dismiss override for **informational** toasts only (`type: 'default'` without `action`). Ignored on error/action toasts (development warning). `null` or `0` → persist. Positive finite number → milliseconds. Non-finite or negative → development warning, then treated as `undefined`. |
-| `title`       | `string`                                 | —           | Primary message (required non-empty after trim for `toast()` to enqueue).                                                                                                                                                                                                                      |
-| `description` | `string`                                 | `undefined` | Optional supporting text included in the active live region and visible UI.                                                                                                                                                                                                                    |
-| `action`      | `{ label: string; onClick: () => void }` | `undefined` | When present, the toast **persists** until dismissed and ignores `duration` (development warning if `duration` is set). `onClick` runs in user activation; the store does not auto-dismiss after action unless the handler calls `dismiss`.                                                    |
-| `onDismiss`   | `() => void`                             | `undefined` | Called once when the toast leaves the store (timer expiry, close button, programmatic `dismiss`, or provider disposal). Not called when `update` replaces content in place.                                                                                                                    |
+| Field         | Type                                             | Default     | Contract                                                                                                                                                                                                                                                                                                                                                  |
+| ------------- | ------------------------------------------------ | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`          | `string`                                         | generated   | Stable identity for `update` / `dismiss`. When omitted, the store assigns an auto id (see Stable identity). Callable from `toast()` outside `setup`; auto ids do not use `useGhostId` at call time.                                                                                                                                                       |
+| `type`        | `'default' \| 'success' \| 'warning' \| 'error'` | `'default'` | Themed `tone` hooks only; not a separate ARIA role on the visible root. See [Status types](#toast-status-types). `type: 'error'` **always persists** until dismiss and ignores `duration`.                                                                                                                                                                |
+| `urgency`     | `'default' \| 'urgent'`                          | `'default'` | `urgent` routes this toast's show announcement to the **assertive** live region. Visible stack layout is unchanged.                                                                                                                                                                                                                                       |
+| `duration`    | `number \| null \| undefined`                    | `undefined` | Time on screen. Ignored on `type: 'error'` (development warning). A toast with an `action` times out only with a value passed together with the action or after it; see [Timed actions](#toast-timed-actions). `null` or `0` → persist. Positive finite number → milliseconds. Non-finite or negative → development warning, then treated as `undefined`. |
+| `title`       | `string`                                         | —           | Primary message (required non-empty after trim for `toast()` to enqueue).                                                                                                                                                                                                                                                                                 |
+| `description` | `string`                                         | `undefined` | Optional supporting text included in the active live region and visible UI.                                                                                                                                                                                                                                                                               |
+| `action`      | `{ label: string; onClick: () => void }`         | `undefined` | When present, the toast **persists** until dismissed unless a `duration` is passed with the action or after it. `onClick` runs in user activation; the store does not auto-dismiss after action unless the handler calls `dismiss`.                                                                                                                       |
+| `onDismiss`   | `() => void`                                     | `undefined` | Called once when the toast leaves the store (timer expiry, close button, programmatic `dismiss`, or provider disposal). Not called when `update` replaces content in place.                                                                                                                                                                               |
 
 **Duration resolution:**
 
-1. **Persisting toasts:** `type: 'error'` or `action` present → **persist until
-   dismiss**. The `duration` field is **ignored**. In development, log a warning
-   when `duration` is not `undefined` on these toasts.
-2. **Informational toasts only** (`type: 'default'`, no `action`), when step 1
-   does not apply (`0` and `null` always mean persist):
+1. **`type: 'error'`** → **persist until dismiss**. The `duration` field is
+   **ignored**. In development, log a warning when `duration` is not `undefined`
+   on these toasts.
+2. **`action` present** → **persist until dismiss**, unless a finite `duration`
+   `> 0` was passed together with the action or after it. The provider's
+   `duration` and one given to `useGhostToast()` never apply. See
+   [Timed actions](#toast-timed-actions).
+3. **Other toasts** (`0` and `null` always mean persist):
    - **Explicit `duration`** when not `undefined`: non-finite or negative
      (including `NaN`) → development warning, then treated as `undefined`;
      `null` or `0` → persist; finite `> 0` → that many milliseconds.
@@ -240,7 +245,8 @@ adds:
    - No applicable rule → **8000** ms.
 
 Examples: informational, no `duration` → 8000 ms. `type: 'error'` → persist even
-with `duration: 5000` (warning in dev). Toast with `action` → persist. Informational
+with `duration: 5000` (warning in dev). Toast with `action` → persist; with
+`action` and `duration: 10000` → 10000 ms. Informational
 with `duration: 5000` → 5000 ms. Informational with `duration: -1` → warning,
 then provider default (8000). Provider `duration: 0` and informational → persist.
 
@@ -441,8 +447,9 @@ Pointer hover and focus pause timers only; they do not transfer focus.
 When a toast becomes visible, AT users hear the live-region text once (polite or
 assertive per urgency). Visible toast copy is available in the accessibility tree
 in document order inside the notification region. Dismissal does not announce by
-default. Error and action toasts persist until the user dismisses them;
-informational toasts may auto-dismiss without focus change.
+default. Error toasts persist until the user dismisses them, and so do action
+toasts unless the app gives that toast a `duration`. Other toasts may auto-dismiss
+without focus change.
 
 ## Rendering and customization
 
@@ -528,8 +535,9 @@ Does not compose `useFocusScope`, `useDismissableLayer`, or overlay stacks.
 
 - **FIFO visibility:** With `limit: 3`, creating four toasts leaves three
   visible (oldest three) and one queued; dismissing one promotes the fourth.
-- **Duration defaults:** Informational toast uses 8000 ms; `type: 'error'` and
-  `action` always persist (`duration` ignored; dev warning when set);
+- **Duration defaults:** Informational toast uses 8000 ms; `type: 'error'`
+  always persists (`duration` ignored; dev warning when set); `action` persists
+  without a `duration` of its own;
   informational `duration: null` / `0` persist; informational `duration: 5000` →
   5000 ms; informational negative/`NaN` `duration` → warning then provider default;
   provider `duration: 0` makes informational toasts persist.
@@ -644,6 +652,10 @@ New exports only; no breaking changes. Changeset required when packages publish.
    _Approved by Zac, Nov 22, 2026._
 
 ## Status tone amendment (approved) {#toast-status-tone-amendment}
+
+> **Replaced in part on 2026-12-25:** `type: 'success'` and `type: 'warning'` now
+> exist and pick these tones. See [Status types](#toast-status-types). The slot
+> pattern below keeps working.
 
 > [!IMPORTANT]
 > **Approved on 2026-12-24** under the 0.8.0 pull request decisions that
@@ -986,7 +998,8 @@ option first, with the alternative considered.
 
 ## Timing, placement and dismissal (approved) {#toast-behavior-amendment}
 
-> **Approved by @zprue743 on 2026-12-25, not implemented.** All five parts merged in
+> **Approved by @zprue743 on 2026-12-25.** Status types, timed actions,
+> placement and target are implemented. The other parts are not yet. All five parts merged in
 > [PR #1104](https://github.com/zprue743/ghostvue/pull/1104) are accepted as
 > written, with decisions [T8–T12](#toast-behavior-decisions). Where a part replaces
 > earlier approved text, that text describes what ships until the part is built.
@@ -1030,6 +1043,8 @@ headless apps as well. The slot pattern documented there keeps working.
 
 ### Timed actions {#toast-timed-actions}
 
+Implemented.
+
 ```ts
 toast({
   title: 'Message archived',
@@ -1062,6 +1077,8 @@ relaxes an accessibility guarantee, but only for an app that asks for it on that
 toast.
 
 ### Placement and target {#toast-placement}
+
+Implemented.
 
 Themed `GhostToastViewport`:
 

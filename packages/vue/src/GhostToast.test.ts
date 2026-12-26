@@ -17,6 +17,7 @@ import {
   type MockInstance,
 } from 'vitest'
 
+import GhostConfigProvider from './GhostConfigProvider.vue'
 import GhostDialog from './GhostDialog.vue'
 import GhostDialogContent from './GhostDialogContent.vue'
 import GhostDialogTitle from './GhostDialogTitle.vue'
@@ -278,6 +279,80 @@ describe('GhostToastViewport', () => {
     await nextTick()
     expect(assertive.textContent).toBe('Card declined')
     expect(polite.textContent).toBe('Saved Draft stored.')
+  })
+
+  it('moves only the region to portalTo and keeps both announcers in body', async () => {
+    const target = document.body.appendChild(document.createElement('div'))
+    const portalTo = ref<string | HTMLElement>('body')
+    const capture = apiCapture()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostToastProvider, null, () => [
+            h(capture.Capture),
+            h(GhostToastViewport, { portalTo: portalTo.value }),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    capture.api.toast({ id: 'a', title: 'A' })
+    await nextTick()
+    const [root] = toastRoots()
+    const polite = query('[data-part="announcer-polite"]')
+    const message = polite.firstElementChild
+    expect(message?.textContent).toBe('A')
+
+    portalTo.value = target
+    await nextTick()
+    expect(query('[data-part="viewport"]').parentElement).toBe(target)
+    expect(toastRoots()).toEqual([root])
+    expect(polite.parentElement).toBe(document.body)
+    expect(polite.firstElementChild).toBe(message)
+    expect(query('[data-part="announcer-assertive"]').parentElement).toBe(
+      document.body,
+    )
+
+    portalTo.value = '#missing'
+    await nextTick()
+    const inline = query('[data-part="viewport"]')
+    expect(inline.parentElement).not.toBe(target)
+    expect(inline.parentElement).not.toBe(document.body)
+    expect(toastRoots()).toEqual([root])
+    expect(warnedCodes()).toEqual(['GHOST123'])
+    wrapper.unmount()
+    target.remove()
+  })
+
+  it('keeps focus when a config provider moves the region', async () => {
+    const target = document.body.appendChild(document.createElement('div'))
+    const portalTo = ref<string | HTMLElement>('body')
+    const capture = apiCapture()
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(GhostConfigProvider, { portalTo: portalTo.value }, () => [
+            h(GhostToastProvider, null, () => [
+              h(capture.Capture),
+              h(GhostToastViewport),
+            ]),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    capture.api.toast({ id: 'a', title: 'A' })
+    await nextTick()
+    const close = query('[data-part="close"]')
+    close.focus()
+
+    portalTo.value = target
+    await flushPromises()
+    expect(target.contains(close)).toBe(true)
+    expect(document.activeElement).toBe(close)
+    expect(query('[data-part="announcer-polite"]').parentElement).toBe(
+      document.body,
+    )
+    wrapper.unmount()
+    target.remove()
   })
 
   it('replaces the keyed announcer child on every show, even for identical text', async () => {
@@ -673,6 +748,29 @@ describe('GhostToastProvider', () => {
       ['x', 'error', 'urgent'],
       ['y', 'error', 'default'],
     ])
+  })
+
+  it('does not time an action with a useGhostToast duration', async () => {
+    const { capture } = mountToasts({ apiOptions: { duration: 5000 } })
+    const { toast, toasts, update } = capture.api
+    const action = { label: 'Retry', onClick: () => undefined }
+    const durations = () =>
+      Object.fromEntries(toasts.value.map((t) => [t.id, t.duration]))
+    toast({ id: 'new', title: 'A', action })
+    toast({ id: 'existing', title: 'B' })
+    update('existing', { action })
+    toast({ id: 'timed', title: 'C', action, duration: 10_000 })
+    await nextTick()
+    expect(durations()).toEqual({ new: null, existing: null, timed: 10_000 })
+
+    // Another call without a duration changes neither of them.
+    toast({ id: 'existing', title: 'B again' })
+    toast({ id: 'timed', title: 'C again' })
+    expect(durations()).toEqual({ new: null, existing: null, timed: 10_000 })
+
+    // Without the action, the default applies again.
+    update('existing', { action: undefined } as object)
+    expect(durations()['existing']).toBe(5000)
   })
 
   it('warns once for an invalid limit and falls back to 3', async () => {

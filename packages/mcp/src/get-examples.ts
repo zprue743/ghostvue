@@ -37,6 +37,9 @@ const maxLimit = 100
  */
 const componentPageBytes = 4096
 
+/** The same for a compact page of the whole catalog, which shows more rows. */
+const catalogPageBytes = 12_288
+
 const exampleLayerSchema = z.enum(['headless', 'themed'])
 
 /**
@@ -142,19 +145,20 @@ export interface GetExamplesToolOptions {
 }
 
 /**
- * How many of `entries` a compact component page holds: as many as stay
- * within {@link componentPageBytes}, and at least one.
+ * How many of `entries` a compact page holds: as many as stay within
+ * `pageBytes`, and at least one.
  */
 function countThatFit(
   entries: readonly unknown[],
   emptyPageBytes: number,
+  pageBytes: number,
 ): number {
   let bytes = emptyPageBytes
   let count = 0
   for (const entry of entries) {
     // Plus one for the comma between two entries.
     bytes += jsonBytes(entry) + 1
-    if (count > 0 && bytes > componentPageBytes) break
+    if (count > 0 && bytes > pageBytes) break
     count += 1
   }
   return count
@@ -222,7 +226,7 @@ export function createGetExamplesTool(
         .min(1)
         .max(maxLimit)
         .optional()
-        .describe(`Default ${String(defaultLimit)}, or 4 KB for a component.`),
+        .describe(`Default ${String(defaultLimit)}, or less if long.`),
       cursor: z
         .string()
         .min(1)
@@ -306,10 +310,7 @@ export function createGetExamplesTool(
           ...(compact ? {} : { sourcePath: example.sourcePath }),
         }))
       const pageLength =
-        compact &&
-        component !== undefined &&
-        !withSource &&
-        input.limit === undefined
+        compact && id === undefined && !withSource && input.limit === undefined
           ? countThatFit(
               rows,
               jsonBytes({
@@ -319,6 +320,7 @@ export function createGetExamplesTool(
                 examples: [],
                 nextCursor: encodeCursor(matches.length, key),
               }),
+              component === undefined ? catalogPageBytes : componentPageBytes,
             )
           : rows.length
       const end = offset + pageLength

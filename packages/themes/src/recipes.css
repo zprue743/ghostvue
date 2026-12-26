@@ -229,6 +229,8 @@
   /*
    * Spotlight (ADR 0009). Transform-free overlay so controls keep box-shadow
    * and focus rings. Opt-in via data-interactive; idle/off stay opacity 0.
+   * No stylesheet declares --ghost-interactive-spotlight-color, so an app's
+   * own value wins over the solid button glow and the default.
    */
   :where([data-interactive~='spotlight']) {
     isolation: isolate;
@@ -240,7 +242,11 @@
       circle at var(--ghost-pointer-x, 50%) var(--ghost-pointer-y, 50%),
       color-mix(
         in oklab,
-        var(--ghost-interactive-spotlight-color) 100%,
+        var(
+            --ghost-interactive-spotlight-color,
+            var(--_ghost-button-spotlight, var(--ghost-action-primary-bg))
+          )
+          100%,
         transparent
       ),
       transparent var(--ghost-interactive-spotlight-size)

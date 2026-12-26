@@ -37,6 +37,14 @@ export const GHOST_TOAST_WAITING_WARNING_THRESHOLD = 20
  */
 const MAX_TIMER_DELAY = 2 ** 31 - 1
 
+/**
+ * Marks options whose `duration` is a `useGhostToast()` default rather than part
+ * of the call. Such a default never times a toast that has an action.
+ */
+const durationIsDefault = Symbol('duration-is-default')
+
+type ToastPatch = GhostToastUpdateOptions & { [durationIsDefault]?: boolean }
+
 /** Mutable store entry. Never exposed: consumers read {@link GhostToastRecord} snapshots. */
 interface ToastEntry {
   readonly id: GhostToastId
@@ -48,6 +56,12 @@ interface ToastEntry {
   action: GhostToastActionOptions | undefined
   /** Raw consumer `duration`, kept so provider default changes re-resolve. */
   durationOption: number | null | undefined
+  /**
+   * The `duration` a call passed with the current action or after it. Without
+   * one the action persists; {@link durationOption} applies again once the
+   * action is cleared.
+   */
+  actionDuration: number | null | undefined
   onDismiss: (() => void) | undefined
   /** Resolved policy; `null` persists. */
   durationMs: number | null
@@ -85,13 +99,10 @@ export interface GhostToastStore {
   dispose: () => void
 }
 
-function isPersisting(entry: {
-  type: GhostToastType
-  action: GhostToastActionOptions | undefined
-}): 'error' | 'action' | null {
-  if (entry.type === 'error') return 'error'
-  if (entry.action) return 'action'
-  return null
+function isInvalidDuration(duration: number | null | undefined): boolean {
+  return (
+    typeof duration === 'number' && (!Number.isFinite(duration) || duration < 0)
+  )
 }
 
 /**
@@ -189,17 +200,12 @@ export function createGhostToastStore(
   }
 
   function resolveDuration(entry: ToastEntry): number | null {
-    if (isPersisting(entry)) return null
-    let explicit = entry.durationOption
-    if (
-      typeof explicit === 'number' &&
-      (!Number.isFinite(explicit) || explicit < 0)
-    ) {
-      // Warned when the option was set; treated as undefined here.
-      explicit = undefined
-    }
-    if (explicit === null || explicit === 0) return null
-    if (explicit !== undefined) return explicit
+    if (entry.type === 'error') return null
+    const option = entry.action ? entry.actionDuration : entry.durationOption
+    if (option === null || option === 0) return null
+    // An invalid value warned when it was set; treated as undefined here.
+    if (option !== undefined && !isInvalidDuration(option)) return option
+    if (entry.action) return null
     const fallback = providerDuration()
     return fallback === 0 ? null : fallback
   }
@@ -209,23 +215,16 @@ export function createGhostToastStore(
     duration: number | null | undefined,
   ): void {
     if (process.env.NODE_ENV === 'production' || duration === undefined) return
-    const persisting = isPersisting(entry)
-    if (persisting) {
-      logGhostCode('GHOST007', {
-        id: entry.id,
-        reason: persisting === 'error' ? "type: 'error'" : 'action',
-      })
+    if (entry.type === 'error') {
+      logGhostCode('GHOST007', { id: entry.id })
       return
     }
-    if (
-      typeof duration === 'number' &&
-      (!Number.isFinite(duration) || duration < 0)
-    ) {
+    if (isInvalidDuration(duration)) {
       logGhostCode('GHOST008', {
         option: `Toast "${entry.id}" duration`,
         value: String(duration),
         expected: 'null or a finite number >= 0',
-        fallback: 'the provider duration',
+        fallback: entry.action ? 'null' : 'the provider duration',
       })
     }
   }
@@ -362,9 +361,22 @@ export function createGhostToastStore(
     return typeof value === 'string' && value.trim().length > 0
   }
 
+  /** Takes over `action` and `duration`. An action never inherits a time. */
+  function setActionAndDuration(entry: ToastEntry, patch: ToastPatch): void {
+    if ('action' in patch) {
+      entry.action = patch.action
+      entry.actionDuration = undefined
+    }
+    if ('duration' in patch) {
+      entry.durationOption = patch.duration
+      if (!patch[durationIsDefault]) entry.actionDuration = patch.duration
+    }
+    validateDurationOption(entry, patch.duration)
+  }
+
   function applyPatch(
     entry: ToastEntry,
-    patch: GhostToastUpdateOptions,
+    patch: ToastPatch,
     call: 'toast' | 'update',
   ): void {
     const previousDuration = entry.durationMs
@@ -378,10 +390,8 @@ export function createGhostToastStore(
     if (patch.type !== undefined) entry.type = patch.type
     if (patch.urgency !== undefined) entry.urgency = patch.urgency
     if ('description' in patch) entry.description = patch.description
-    if ('action' in patch) entry.action = patch.action
     if ('onDismiss' in patch) entry.onDismiss = patch.onDismiss
-    if ('duration' in patch) entry.durationOption = patch.duration
-    validateDurationOption(entry, patch.duration)
+    setActionAndDuration(entry, patch)
 
     const nextDuration = resolveDuration(entry)
     if (nextDuration !== previousDuration) {
@@ -456,8 +466,9 @@ export function createGhostToastStore(
       urgency: input.urgency ?? 'default',
       title: input.title,
       description: input.description,
-      action: input.action,
-      durationOption: input.duration,
+      action: undefined,
+      durationOption: undefined,
+      actionDuration: undefined,
       onDismiss: input.onDismiss,
       durationMs: null,
       remainingMs: null,
@@ -465,7 +476,7 @@ export function createGhostToastStore(
       timer: undefined,
       pauses: new Set(),
     }
-    validateDurationOption(entry, input.duration)
+    setActionAndDuration(entry, input)
     entry.durationMs = resolveDuration(entry)
     entry.remainingMs = entry.durationMs
     entries = [...entries, entry]
@@ -575,7 +586,8 @@ export function createGhostToastStore(
 
 /**
  * Imperative toast API of the nearest {@link GhostToastProvider}. `options`
- * are defaults merged into every `toast()` call made through this instance.
+ * are defaults merged into every `toast()` call made through this instance; a
+ * default `duration` does not time toasts that have an action.
  * The returned functions may be called outside `setup` (event handlers,
  * async callbacks).
  *
@@ -593,7 +605,11 @@ export function useGhostToast(
   const { api } = context
   return {
     toasts: api.toasts,
-    toast: (input) => api.toast({ ...options, ...input }),
+    toast: (input) => {
+      const merged: GhostToastOptions & ToastPatch = { ...options, ...input }
+      if (!('duration' in input)) merged[durationIsDefault] = true
+      return api.toast(merged)
+    },
     update: api.update,
     dismiss: api.dismiss,
     dismissAll: api.dismissAll,

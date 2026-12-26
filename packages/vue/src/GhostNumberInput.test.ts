@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { waitForFormResetDeferral } from './form-reset'
 import GhostNumberInput from './GhostNumberInput.vue'
@@ -17,6 +17,20 @@ describe('GhostNumberInput', () => {
     expect(wrapper.find('[data-part="increment"]').exists()).toBe(true)
     expect(wrapper.attributes('data-part')).toBe('root')
     expect(wrapper.classes()).toContain('ghost-number-input')
+  })
+
+  it('renders stepper slots inside the named buttons', () => {
+    const wrapper = mount(GhostNumberInput, {
+      slots: {
+        decrement: '<svg data-minus />',
+        increment: '<svg data-plus />',
+      },
+    })
+    const less = wrapper.get('button[aria-label="Decrease"]')
+    const more = wrapper.get('button[aria-label="Increase"]')
+    expect(less.find('[data-minus]').exists()).toBe(true)
+    expect(more.find('[data-plus]').exists()).toBe(true)
+    expect(less.text() + more.text()).toBe('')
   })
 
   it('emits update:modelValue when increment is clicked', async () => {
@@ -728,6 +742,192 @@ describe('GhostNumberInput', () => {
       expect(updates).toEqual([])
       expect(input.value).toBe('20')
       wrapper.unmount()
+    })
+
+    it.each([
+      [150, { max: 100 }, 'increment', 'ArrowUp', 'PageUp', 100],
+      [-5, { min: 0 }, 'decrement', 'ArrowDown', 'PageDown', 0],
+    ] as const)(
+      'moves %s only toward the range %o',
+      async (initial, bounds, away, arrow, page, bound) => {
+        const { wrapper, updates, input } = mountForm(initial, bounds)
+        const toward = away === 'increment' ? 'decrement' : 'increment'
+        const button = wrapper.get(`[data-part="${away}"]`)
+        const exposed = wrapper.getComponent(GhostNumberInput)
+          .vm as unknown as GhostNumberInputExposed
+
+        expect(button.attributes()).toHaveProperty('disabled')
+        press(input, arrow)
+        press(input, page)
+        exposed[away]()
+        await nextTick()
+        expect(updates).toEqual([])
+
+        await wrapper.get(`[data-part="${toward}"]`).trigger('click')
+        expect(updates).toEqual([bound])
+        wrapper.unmount()
+      },
+    )
+
+    describe('with outOfRange="keep"', () => {
+      const keep = { min: 1, max: 100, outOfRange: 'keep' }
+
+      it.each(['blur', 'Enter'])(
+        'commits a number beyond the bounds once on %s',
+        async (commit) => {
+          const { wrapper, updates, input, submitted } = mountForm(20, keep)
+
+          input.focus()
+          type(input, '150')
+          if (commit === 'Enter') press(input, 'Enter')
+          await nextTick()
+          input.blur()
+          await nextTick()
+
+          expect(updates).toEqual([150])
+          expect(input.value).toBe('150')
+          expect(submitted()).toBe('150')
+          expect(input.getAttribute('aria-valuenow')).toBe('150')
+          expect(input.hasAttribute('aria-invalid')).toBe(false)
+          wrapper.unmount()
+        },
+      )
+
+      it('commits a draft before a step, a decimal comma, and an empty field', async () => {
+        const { wrapper, updates, input } = mountForm(20, {
+          ...keep,
+          locale: 'de-DE',
+        })
+
+        type(input, '150,5')
+        press(input, 'ArrowUp')
+        await nextTick()
+        expect(updates).toEqual([150.5])
+
+        press(input, 'ArrowDown')
+        await nextTick()
+        expect(updates).toEqual([150.5, 100])
+
+        type(input, '')
+        input.dispatchEvent(new FocusEvent('blur'))
+        expect(updates).toEqual([150.5, 100, null])
+        wrapper.unmount()
+      })
+
+      it('goes back to the value of a parent that refuses the number', async () => {
+        const { wrapper, updates, input, submitted } = mountForm(20, {
+          ...keep,
+          modelValue: 20,
+        })
+
+        type(input, '150')
+        press(input, 'Enter')
+        await nextTick()
+
+        expect(updates).toEqual([150])
+        expect(input.value).toBe('20')
+        expect(submitted()).toBe('20')
+        wrapper.unmount()
+      })
+    })
+
+    describe('while a button is held', () => {
+      beforeEach(() => {
+        vi.useFakeTimers()
+      })
+      afterEach(() => {
+        vi.useRealTimers()
+      })
+
+      function send(
+        button: Element,
+        type: string,
+        init: PointerEventInit = {},
+      ): void {
+        button.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            isPrimary: true,
+            pointerType: 'mouse',
+            ...init,
+          }),
+        )
+      }
+
+      it.each<[string, (host: ReturnType<typeof mountForm>) => unknown]>([
+        [
+          'the pointer is canceled',
+          ({ wrapper }) => {
+            send(
+              wrapper.get('[data-part="increment"]').element,
+              'pointercancel',
+            )
+          },
+        ],
+        [
+          'the window loses focus',
+          () => {
+            window.dispatchEvent(new Event('blur'))
+          },
+        ],
+        [
+          'a mouse opens the context menu',
+          ({ wrapper }) => {
+            send(wrapper.get('[data-part="increment"]').element, 'contextmenu')
+          },
+        ],
+        [
+          'the component unmounts',
+          ({ wrapper }) => {
+            wrapper.unmount()
+          },
+        ],
+      ])('stops when %s', async (_name, stop) => {
+        const host = mountForm(1)
+        send(host.wrapper.get('[data-part="increment"]').element, 'pointerdown')
+        await vi.advanceTimersByTimeAsync(575)
+        expect(host.updates).toEqual([2, 3])
+
+        stop(host)
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(host.updates).toEqual([2, 3])
+        host.wrapper.unmount()
+      })
+
+      it('stops for good when the control is disabled for a moment', async () => {
+        const wrapper = mount(GhostNumberInput, { props: { defaultValue: 1 } })
+        send(wrapper.get('[data-part="increment"]').element, 'pointerdown')
+        await vi.advanceTimersByTimeAsync(100)
+        await wrapper.setProps({ disabled: true })
+        await wrapper.setProps({ disabled: false })
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+        wrapper.unmount()
+      })
+
+      it('asks a parent that refuses the value only once', async () => {
+        const { wrapper, updates } = mountForm(5, { modelValue: 5 })
+        send(wrapper.get('[data-part="increment"]').element, 'pointerdown')
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(updates).toEqual([6])
+        wrapper.unmount()
+      })
+
+      it.each([
+        ['another button', { button: 2 }],
+        ['a second finger', { isPrimary: false, pointerType: 'touch' }],
+      ])('ignores %s', async (_name, init) => {
+        const { wrapper, updates } = mountForm(1)
+        send(
+          wrapper.get('[data-part="increment"]').element,
+          'pointerdown',
+          init,
+        )
+        await vi.advanceTimersByTimeAsync(2000)
+        expect(updates).toEqual([])
+        wrapper.unmount()
+      })
     })
 
     it('shows and keeps an external update that arrives during focus', async () => {

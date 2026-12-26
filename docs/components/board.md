@@ -176,6 +176,35 @@ page. It moves all selected cards in one change, or none of them when they do no
 fit, and announces the result once. The cards stay selected, so the menu button
 stays enabled and keeps focus.
 
+## Add cards from a column footer {#quick-add}
+
+The `columnFooter` slot renders after the cards of every column, also an empty
+one. Put a quick-add form, a load-more button or the column's own actions
+there. The board creates nothing: your form adds the record to `cards` with
+the column's ID, or shows its own error.
+
+<GhostExample id="board/quick-add" />
+
+Type a title in **New card in To do** and press `Enter`. The page appends a card
+with a new, stable ID to a new array, empties the field and keeps focus in it, so
+the next card can be typed at once. It then calls
+`announce("Write tests added to To do, 3 of 3.")`. To move focus to the new card
+instead, call `focusCard(id)` after `nextTick`. In progress takes two cards, so
+adding to it while it is full shows the reason under the field and changes no
+records.
+
+`Alt`+`Shift` with an arrow key moves the focused card, as in the
+[limits example](#limits). The board keeps focus on the card by ID, also on a
+card added a moment ago. A move into a full column, by the shortcut or by
+**Move to…**, is refused with the same reason: the card stays where it was and
+keeps focus.
+
+The footer is outside the card list, so a screen reader's list count stays the
+card count, and outside every card, so pressing it never starts a drag. A card
+dropped over a footer goes to the end of that column. The board gives the
+footer no name and no keys; its controls come after the column's last card in
+the `Tab` order. Without the slot, the board renders no footer element.
+
 ## Link a schedule to the board {#schedule-round-trip}
 
 A board card and a scheduled task are often the same piece of work seen from
@@ -352,7 +381,8 @@ The board adds no keys of its own, and there is no keyboard drag mode:
 **Move to…** is the keyboard path. During a pointer drag, `Escape` cancels
 it. Every control is in the normal `Tab`
 order: the scroll region, then for each column, each card's own content
-followed by its Move to… button.
+followed by its Move to… button, then the controls in the column's
+[footer](#quick-add).
 
 | Context             | Key                                           | Behavior                                                                  |
 | ------------------- | --------------------------------------------- | ------------------------------------------------------------------------- |
@@ -474,7 +504,7 @@ with plain semantic tokens.
 
 - **Parts:** `root`, `region`, `column`, `column-heading`, `column-count`,
   `cards`, `card`, `card-content`, `move-button`, `move-status`,
-  `column-empty`, `status`.
+  `column-empty`, `column-footer`, `status`.
 - **State on cards:** `data-card-id`, `data-pending`, `data-move-error`,
   `data-movable`. **On columns:** `data-column-id`, `data-empty`.
 - **Pointer drag:** `data-dragging` on the root and the dragged card,
@@ -507,6 +537,7 @@ Select on these attributes instead of element structure. They are stable public 
 | `GhostBoard` | `data-part="move-button"`                                                                                                 | Native Move to… button after the card content. Its name is the visible label plus the card title. Carries the ghost-button class with data-tone="neutral" and data-size="sm", so a theme scope styles it.                                                                                                                                        |
 | `GhostBoard` | `data-part="move-status"`                                                                                                 | Pending text or a late rejection reason on the card; during a drag of the card, the move notice for its drop target. Describes the Move to… button.                                                                                                                                                                                              |
 | `GhostBoard` | `data-part="column-empty"`                                                                                                | Content of a column with no cards (columnEmpty slot).                                                                                                                                                                                                                                                                                            |
+| `GhostBoard` | `data-part="column-footer"`                                                                                               | The last child of every column, after the cards list or the column-empty content, holding the columnFooter slot. Outside the list, so the list count stays the card count. Not rendered without the slot.                                                                                                                                        |
 | `GhostBoard` | `data-part="status"`                                                                                                      | Visually hidden polite status element; one in the root and one inside the dialog.                                                                                                                                                                                                                                                                |
 | `GhostBoard` | `data-ghost-board` (presence)                                                                                             | Present on the root.                                                                                                                                                                                                                                                                                                                             |
 | `GhostBoard` | `data-card-id` (presence)                                                                                                 | On cards: the card ID.                                                                                                                                                                                                                                                                                                                           |
@@ -585,12 +616,13 @@ surfaces carry the provider's `dir`.
 | `requestMove`      | `((request: BoardMoveRequest) => BoardMoveOutcome \| PromiseLike<BoardMoveOutcome>)` | —        | Makes the board movable: called once per confirmed, changed move and answered with an outcome or a promise of one. Without it no card offers Move to….                                                                                                                                                                                    |
 | `suggestPlacement` | `((context: BoardPlacementContext<TCard>) => BoardPlacement \| undefined)`           | —        | Initial placement each time a destination column is chosen. An invalid or missing suggestion falls back to the current position in the card's own column and to the end of any other column.                                                                                                                                              |
 
-| Slot            | Slot props                                                                                     | Description                                                                                                                                                        |
-| --------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `card`          | `card: TCard`, `moveError: string \| undefined`, `pending: boolean`, `position: BoardPosition` | Card content. May hold the app's own links and buttons. Bindings: `BoardCardSlotProps<TCard>` (`card`, `position`, `pending`, `moveError`). Default: `card.title`. |
-| `columnEmpty`   | `column: BoardColumn`, `count: number`                                                         | Content of a column with no cards. Default: `messages.emptyColumn`.                                                                                                |
-| `columnHeading` | `column: BoardColumn`, `count: number`                                                         | Column heading content. Must render text; it names the column. Default: the title and count.                                                                       |
-| `empty`         | —                                                                                              | Content of the scroll region when `columns` is empty.                                                                                                              |
+| Slot            | Slot props                                                                                     | Description                                                                                                                                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `card`          | `card: TCard`, `moveError: string \| undefined`, `pending: boolean`, `position: BoardPosition` | Card content. May hold the app's own links and buttons. Bindings: `BoardCardSlotProps<TCard>` (`card`, `position`, `pending`, `moveError`). Default: `card.title`.                                                                                                       |
+| `columnEmpty`   | `column: BoardColumn`, `count: number`                                                         | Content of a column with no cards. Default: `messages.emptyColumn`.                                                                                                                                                                                                      |
+| `columnFooter`  | `column: BoardColumn`, `count: number`                                                         | Content after the cards of every column, including empty ones, such as a quick-add form or a load-more button. Renders outside the card list, so the list count stays the card count. Without the slot there is no element. The app adds records and moves focus itself. |
+| `columnHeading` | `column: BoardColumn`, `count: number`                                                         | Column heading content. Must render text; it names the column. Default: the title and count.                                                                                                                                                                             |
+| `empty`         | —                                                                                              | Content of the scroll region when `columns` is empty.                                                                                                                                                                                                                    |
 
 <!-- @generated docs-api:vue/ghost-board end -->
 

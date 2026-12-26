@@ -55,6 +55,12 @@
       "layer": "themed"
     },
     {
+      "id": "field/short-form",
+      "title": "Short form",
+      "description": "Label, description and error as props, with an input and a radio group.",
+      "layer": "themed"
+    },
+    {
       "id": "field/basic",
       "title": "Labeled input",
       "description": "Label, hint, and control id wiring for GhostInput.",

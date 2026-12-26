@@ -331,11 +331,12 @@ test.describe('docs CommandPalette guide', () => {
       const lead = exampleSourceBlock(page, LEAD_ID)
       await expect(lead).toBeVisible()
       await expect(lead).toContainText("} from '@ghostvue/themes'")
-      await expect(lead).toContainText("window.addEventListener('keydown'")
-      await expect(lead).toContainText('event.defaultPrevented')
+      await expect(lead).toContainText(
+        "import { useGhostHotkeys } from '@ghostvue/vue'",
+      )
+      await expect(lead).toContainText("keys: ['mod', 'j']")
       await expect(lead).toContainText('palette.value?.open()')
       await expect(lead).toContainText('aria-keyshortcuts="Control+J Meta+J"')
-      await expect(lead).not.toContainText('@ghostvue/vue')
 
       await openExampleSource(page, ASYNC_ID)
       const search = exampleSourceBlock(page, ASYNC_ID)

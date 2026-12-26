@@ -12,7 +12,7 @@
   "vueBarrel": [
     "export { default as GhostNumberInput } from './GhostNumberInput.vue'",
     "export {\n  useGhostNumberInput,\n  type GhostNumberInputButtonProps,\n  type GhostNumberInputHiddenInputProps,\n  type GhostNumberInputInputProps,\n  type GhostNumberInputRootProps,\n} from './use-ghost-number-input'",
-    "export type {\n  GhostNumberInputExposed,\n  GhostNumberInputFormatOptions,\n  GhostNumberInputProps,\n  UseGhostNumberInputOptions,\n} from './ghost-number-input'"
+    "export type {\n  GhostNumberInputExposed,\n  GhostNumberInputFormatOptions,\n  GhostNumberInputOutOfRange,\n  GhostNumberInputProps,\n  UseGhostNumberInputOptions,\n} from './ghost-number-input'"
   ],
   "themesBarrel": [
     "export {\n  GhostNumberInput,\n  type GhostNumberInputExposed,\n} from './ghost-number-input'"
@@ -28,6 +28,12 @@
       "id": "number-input/workshop-booking",
       "title": "Workshop booking",
       "description": "Seat and session-length limits with unit-formatted values, disabled steppers at the bound, and a limit message.",
+      "layer": "themed"
+    },
+    {
+      "id": "number-input/stock-order",
+      "title": "Stock order",
+      "description": "A typed number beyond the stock stays and is explained, with custom stepper icons.",
       "layer": "themed"
     },
     {

@@ -147,6 +147,12 @@ importers:
         specifier: 3.5.45
         version: 3.5.45(typescript@6.0.3)
 
+  packages/cli:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.1
+        version: 22.20.1
+
   packages/core:
     dependencies:
       '@ghostvue/shared':

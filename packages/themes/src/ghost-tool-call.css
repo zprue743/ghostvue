@@ -1,0 +1,168 @@
+/*
+ * Themed GhostToolCall: one bordered surface with the name and a status badge
+ * in a full-width button. The badge, the buttons, the code blocks and the
+ * panel's motion come from their own recipes; this one lays them out.
+ */
+@layer ghostvue-theme {
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call) {
+    background-color: var(--ghost-surface-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border-radius: var(--ghost-radius-md);
+    box-sizing: border-box;
+    color: var(--ghost-surface-fg);
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    line-height: var(--ghost-type-line-normal);
+    min-inline-size: 0;
+  }
+
+  /* The plain label has the button's box, so nothing moves when it arrives. */
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call)
+    > :where([data-part='trigger'], [data-part='label']) {
+    align-items: center;
+    border: 0;
+    box-sizing: border-box;
+    display: flex;
+    font-weight: var(--ghost-type-weight-medium);
+    gap: var(--ghost-space-gap-sm);
+    inline-size: 100%;
+    line-height: var(--ghost-type-line-snug);
+    padding: var(--ghost-space-inset-sm) var(--ghost-space-inset-md);
+    /* Anchors the hidden separator. */
+    position: relative;
+  }
+
+  @media (pointer: coarse) {
+    :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call)
+      > :where([data-part='trigger'], [data-part='label']) {
+      min-block-size: var(--ghost-control-touch-min);
+    }
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call)
+    > :where([data-part='trigger'], [data-part='label'])
+    > :where([data-part='name']) {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call)
+    > :where([data-part='trigger'], [data-part='label'])
+    > :where([data-part='status']) {
+    flex: none;
+  }
+
+  /* Drawn, so it adds nothing to the button's name. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-tool-call
+      > [data-part='trigger']
+  )::after {
+    background: currentColor;
+    block-size: 1em;
+    clip-path: polygon(50% 78%, 12% 39%, 21% 30%, 50% 59%, 79% 30%, 88% 39%);
+    content: '';
+    flex: none;
+    inline-size: 1em;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-tool-call
+      > [data-part='trigger'][data-state='open']
+  )::after {
+    rotate: 180deg;
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-tool-call
+      > [data-part='content']
+      > [data-part='content-inner']
+      > [data-part='payload']
+  ) {
+    display: grid;
+    gap: var(--ghost-space-gap-sm);
+    /* A long line scrolls in its code block and does not widen the page. */
+    grid-template-columns: minmax(0, 1fr);
+    padding-block-end: var(--ghost-space-inset-md);
+    padding-inline: var(--ghost-space-inset-md);
+  }
+
+  /* The end of a long command must not hide behind a scrollbar. */
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-tool-call
+      [data-part='payload']
+      > [data-part='input']
+      > .ghost-code-block
+      > [data-part='viewport']
+  ) {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  :where(:is(.ghost-theme, .ghost-themed-scope) .ghost-tool-call)
+    > :where([data-part='approval'], [data-part='footer']) {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ghost-space-gap-sm);
+    padding-block-end: var(--ghost-space-inset-md);
+    padding-inline: var(--ghost-space-inset-md);
+  }
+
+  :where(
+    :is(.ghost-theme, .ghost-themed-scope)
+      .ghost-tool-call
+      > [data-part='approval']
+      > [data-part='reject']
+  ) {
+    --ghost-button-background: transparent;
+    --ghost-button-border-color: var(--ghost-border-strong);
+    --ghost-button-foreground: var(--ghost-text-default);
+    --ghost-button-fill: none;
+    --ghost-button-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tool-call
+        > [data-part='trigger']
+    )::after {
+      transition: rotate var(--ghost-motion-duration-fast)
+        var(--ghost-motion-easing-standard);
+    }
+
+    /* Only the fill, so the text is readable at every moment. */
+    :where(
+        :is(.ghost-theme, .ghost-themed-scope)
+          .ghost-tool-call[data-status='running']
+      )
+      > :where([data-part='trigger'], [data-part='label'])
+      > :where([data-part='status']) {
+      animation: ghost-tool-call-pulse
+        calc(var(--ghost-motion-duration-slow) * 4)
+        var(--ghost-motion-easing-standard) infinite alternate;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(
+      :is(.ghost-theme, .ghost-themed-scope)
+        .ghost-tool-call
+        > [data-part='trigger']
+    )::after {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+  }
+
+  @keyframes ghost-tool-call-pulse {
+    to {
+      background-color: transparent;
+    }
+  }
+}

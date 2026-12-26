@@ -238,8 +238,9 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST123'
       // Reserved range GHOST124–GHOST124: Renderless compound roots
       | 'GHOST124'
-      // Reserved range GHOST125–GHOST125: GhostField
-      | 'GHOST125'
+      // Reserved range GHOST125–GHOST127: GhostField
+      | 'GHOST126'
+      | 'GHOST127'
       // Reserved range GHOST136–GHOST136: GhostDiff
       | 'GHOST136'
       // Reserved range GHOST140–GHOST140: GhostNavigationShell
@@ -259,8 +260,29 @@ describe('ghost diagnostic codes', () => {
       | 'GHOST162'
       | 'GHOST163'
       // Reserved range GHOST170–GHOST179: Form and date components
+      | 'GHOST170'
+      | 'GHOST171'
+      | 'GHOST172'
+      // Reserved range GHOST180–GHOST189: AI chat components
+      | 'GHOST180'
+      | 'GHOST181'
+      | 'GHOST182'
       // Reserved range GHOST190–GHOST209: Choice and editing components
       | 'GHOST190'
+      | 'GHOST191'
+      | 'GHOST192'
+      | 'GHOST193'
+      | 'GHOST194'
+      // Reserved range GHOST210–GHOST229: Layout and feedback components
+      | 'GHOST210'
+      | 'GHOST211'
+      | 'GHOST212'
+      | 'GHOST213'
+      | 'GHOST214'
+      | 'GHOST215'
+      // Reserved range GHOST230–GHOST231: useGhostHotkeys
+      | 'GHOST230'
+      | 'GHOST231'
     >()
   })
 

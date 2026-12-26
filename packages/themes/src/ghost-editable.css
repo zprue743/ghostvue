@@ -1,0 +1,243 @@
+/*
+ * Themed GhostEditable. The text inherits its font, so the control fits inside a
+ * heading. The field uses the GhostInput tokens. Private --_ghost-editable-*
+ * properties are per-instance wiring, not a public API.
+ */
+@layer ghostvue-theme {
+  :where(.ghost-editable[data-themed]) {
+    --_ghost-editable-min: var(--ghost-control-size-md-min);
+    --_ghost-editable-block: var(--ghost-control-size-md-padding-block);
+    --_ghost-editable-inline: var(--ghost-control-size-md-padding-inline);
+    --_ghost-editable-font: var(--ghost-control-size-md-font);
+
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--ghost-space-gap-sm);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    position: relative;
+    vertical-align: middle;
+  }
+
+  :where(.ghost-editable[data-themed][data-size='sm']) {
+    --_ghost-editable-min: var(--ghost-control-size-sm-min);
+    --_ghost-editable-block: var(--ghost-control-size-sm-padding-block);
+    --_ghost-editable-inline: var(--ghost-control-size-sm-padding-inline);
+    --_ghost-editable-font: var(--ghost-control-size-sm-font);
+  }
+
+  :where(.ghost-editable[data-themed][data-size='lg']) {
+    --_ghost-editable-min: var(--ghost-control-size-lg-min);
+    --_ghost-editable-block: var(--ghost-control-size-lg-padding-block);
+    --_ghost-editable-inline: var(--ghost-control-size-lg-padding-inline);
+    --_ghost-editable-font: var(--ghost-control-size-lg-font);
+  }
+
+  :where(.ghost-editable[data-themed][data-block]) {
+    display: flex;
+  }
+
+  /* As tall as the field, so opening it does not move the page. */
+  :where(.ghost-editable[data-themed]) > :where([data-part='trigger']) {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ghost-action-radius);
+    color: inherit;
+    cursor: text;
+    display: inline-flex;
+    font: inherit;
+    gap: var(--ghost-space-gap-sm);
+    letter-spacing: inherit;
+    /* The text lines up with the content around it. */
+    margin-inline-start: calc(-1 * var(--ghost-space-gap-xs));
+    max-inline-size: calc(100% + var(--ghost-space-gap-xs));
+    min-block-size: var(--_ghost-editable-min);
+    padding-block: 0;
+    padding-inline: var(--ghost-space-gap-xs);
+    text-align: start;
+  }
+
+  :where(.ghost-editable[data-themed][data-block])
+    > :where([data-part='trigger']) {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  :where(.ghost-editable[data-themed]) :where([data-part='display']) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :where(.ghost-editable[data-themed][data-empty])
+    :where([data-part='display']) {
+    color: var(--ghost-text-muted);
+  }
+
+  /* A pencil that is always visible, because touch has no hover. */
+  :where(.ghost-editable[data-themed]) > :where([data-part='trigger'])::after {
+    background: var(--ghost-text-muted);
+    block-size: 0.875rem;
+    clip-path: polygon(
+      0 100%,
+      6% 70%,
+      58% 18%,
+      82% 42%,
+      30% 94%,
+      0 100%,
+      65% 11%,
+      76% 0,
+      100% 24%,
+      89% 35%,
+      65% 11%
+    );
+    content: '';
+    flex: none;
+    inline-size: 0.875rem;
+  }
+
+  :where(.ghost-editable[data-themed])
+    > :where([data-part='trigger']:hover:not(:disabled)) {
+    background: var(--ghost-surface-muted-bg);
+  }
+
+  :where(.ghost-editable[data-themed])
+    > :where([data-part='trigger']:disabled) {
+    cursor: not-allowed;
+    opacity: var(--ghost-action-disabled-opacity);
+  }
+
+  :where(.ghost-editable[data-themed][data-invalid])
+    > :where([data-part='trigger']) {
+    box-shadow: 0 var(--ghost-focus-ring-width) 0 var(--ghost-border-danger);
+  }
+
+  :where(.ghost-editable[data-themed]) > :where([data-part='input']) {
+    appearance: none;
+    background: var(--ghost-surface-bg);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-border-strong);
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: var(--ghost-text-default);
+    flex: 1 1 8rem;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--_ghost-editable-font);
+    font-weight: var(--ghost-type-weight-regular);
+    letter-spacing: var(--ghost-type-letter-normal);
+    line-height: var(--ghost-action-label-line);
+    margin: 0;
+    min-block-size: var(--_ghost-editable-min);
+    min-inline-size: 0;
+    padding-block: var(--_ghost-editable-block);
+    padding-inline: var(--_ghost-editable-inline);
+  }
+
+  :where(.ghost-editable[data-themed])
+    > :where([data-part='input'])::placeholder {
+    color: var(--ghost-text-muted);
+    opacity: 1;
+  }
+
+  :where(.ghost-editable[data-themed])
+    > :where([data-part='input'][aria-invalid='true']) {
+    border-color: var(--ghost-border-danger);
+  }
+
+  :where(.ghost-editable[data-themed])
+    > :where([data-part='save'], [data-part='cancel']) {
+    background: transparent;
+    border: var(--ghost-border-hairline-width) solid
+      var(--ghost-action-neutral-border);
+    border-radius: var(--ghost-action-radius);
+    box-sizing: border-box;
+    color: var(--ghost-text-default);
+    cursor: pointer;
+    font-family: var(--ghost-action-label-family);
+    font-size: var(--_ghost-editable-font);
+    font-weight: var(--ghost-type-weight-medium);
+    letter-spacing: var(--ghost-action-label-letter);
+    line-height: var(--ghost-action-label-line);
+    min-block-size: var(--_ghost-editable-min);
+    padding-block: var(--_ghost-editable-block);
+    padding-inline: var(--_ghost-editable-inline);
+  }
+
+  :where(.ghost-editable[data-themed]) > :where([data-part='save']) {
+    background: var(--ghost-action-primary-bg);
+    border-color: var(--ghost-action-primary-border);
+    color: var(--ghost-action-primary-fg);
+  }
+
+  :where(.ghost-editable[data-themed]) > :where([data-part='cancel']:hover) {
+    background: var(--ghost-surface-muted-bg);
+  }
+
+  :where(.ghost-editable[data-themed]) > :where([data-part='error']) {
+    color: var(--ghost-status-danger-fg);
+    flex-basis: 100%;
+    font-family: var(--ghost-type-family-sans);
+    font-size: var(--ghost-type-size-sm);
+    font-weight: var(--ghost-type-weight-regular);
+    letter-spacing: var(--ghost-type-letter-normal);
+    line-height: var(--ghost-type-line-tight);
+  }
+
+  :where(.ghost-editable[data-themed]:focus-visible),
+  :where(.ghost-editable[data-themed])
+    > :where(
+      [data-part='trigger'],
+      [data-part='input'],
+      [data-part='save'],
+      [data-part='cancel']
+    ):focus-visible {
+    outline: var(--ghost-focus-ring-width) solid var(--ghost-focus-ring-color);
+    outline-offset: var(--ghost-focus-ring-offset);
+  }
+
+  @media (pointer: coarse) {
+    :where(.ghost-editable[data-themed]) {
+      --_ghost-editable-min: var(--ghost-control-touch-min);
+    }
+
+    /* iOS zooms the page into a field with smaller text. */
+    :where(.ghost-editable[data-themed]) > :where([data-part='input']) {
+      font-size: max(16px, var(--_ghost-editable-font));
+    }
+  }
+
+  @media (forced-colors: active) {
+    :where(.ghost-editable[data-themed])
+      > :where([data-part='trigger'])::after {
+      background: ButtonText;
+      forced-color-adjust: none;
+    }
+
+    :where(.ghost-editable[data-themed])
+      > :where([data-part='trigger']:disabled) {
+      color: GrayText;
+      opacity: 1;
+    }
+
+    :where(.ghost-editable[data-themed])
+      > :where([data-part='trigger']:disabled)::after {
+      background: GrayText;
+    }
+
+    :where(.ghost-editable[data-themed][data-invalid])
+      > :where([data-part='trigger']) {
+      text-decoration: underline wavy;
+    }
+
+    :where(.ghost-editable[data-themed]:focus-visible),
+    :where(.ghost-editable[data-themed])
+      > :where(
+        [data-part='trigger'],
+        [data-part='input'],
+        [data-part='save'],
+        [data-part='cancel']
+      ):focus-visible {
+      outline-color: Highlight;
+    }
+  }
+}

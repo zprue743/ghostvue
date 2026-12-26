@@ -108,6 +108,24 @@ test.describe('GhostTag @component:GhostTag', () => {
     ).toBeFocused()
   })
 
+  test('a tag moved by a component inside the group keeps focus @cross-browser', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await waitForExamplePreview(page, playgroundUrl, 'tag/filters')
+    const button = remove(page, 'Due: This week')
+    await button.focus()
+    // Vue moves the element of a reordered tag like this. The group does not
+    // render when a component inside it owns the list.
+    await button.evaluate((element) => {
+      const tag = element.closest('li')
+      tag?.parentElement?.prepend(tag)
+    })
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(remove(page, 'Status: Open')).toBeFocused()
+  })
+
   test('a tag disabled while it saves keeps focus until it is removed @cross-browser', async ({
     page,
     playgroundUrl,

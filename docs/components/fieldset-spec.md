@@ -4,11 +4,14 @@ component: GhostFieldset
 components:
   - GhostFieldset
 packages:
+  - '@ghostvue/vue'
   - '@ghostvue/themes'
 specStatus: approved
 approval:
   evidence: 'On 2026-11-28 the requester for issue #464 gave advance design approval in the task handoff: “I give my approval in advance on your design recommendations”. This covers the native fieldset recipe recommended here. zprue743 approved the component amendment (GhostFieldset) on 2026-12-25 as written in PR #1087: https://github.com/zprue743/ghostvue/pull/1087, after an independent review whose blocking findings were applied. Design approval only; not merge approval of any implementation.'
-manifests: []
+manifests:
+  - packages/vue/manifests/ghost-fieldset.manifest.json
+  - packages/themes/manifests/ghost-fieldset.manifest.json
 sections:
   purpose:
     applicable: true
@@ -43,8 +46,7 @@ unresolvedQuestions: []
 
 **Status:** The native recipe below is approved and shipped. The
 [component amendment](#fieldset-component-amendment) at the end was
-approved on 2026-12-25 for `0.9.0` and is not built yet. Until it ships, the recipe
-is what consumers have.
+approved on 2026-12-25 for `0.9.0`.
 
 ## Purpose and user problems
 

@@ -85,6 +85,17 @@ export const tokens = {
       dark: "#f87171",
     },
   },
+  "action.danger.spotlight": {
+    name: "action.danger.spotlight",
+    cssVar: "--ghost-action-danger-spotlight",
+    type: "color",
+    tier: "semantic",
+    description: "Spotlight glow on a solid danger button. Differs from the fill and keeps action.danger.fg readable.",
+    value: {
+      light: "#000000",
+      dark: "#ffffff",
+    },
+  },
   "action.disabled.bg": {
     name: "action.disabled.bg",
     cssVar: "--ghost-action-disabled-bg",
@@ -365,6 +376,17 @@ export const tokens = {
       dark: "#cbd5e1",
     },
   },
+  "action.neutral.spotlight": {
+    name: "action.neutral.spotlight",
+    cssVar: "--ghost-action-neutral-spotlight",
+    type: "color",
+    tier: "semantic",
+    description: "Spotlight glow on a solid neutral button. Differs from the fill and keeps action.neutral.fg readable.",
+    value: {
+      light: "#000000",
+      dark: "#ffffff",
+    },
+  },
   "action.primary.bg": {
     name: "action.primary.bg",
     cssVar: "--ghost-action-primary-bg",
@@ -440,6 +462,17 @@ export const tokens = {
     value: {
       light: "#1d4ed8",
       dark: "#60a5fa",
+    },
+  },
+  "action.primary.spotlight": {
+    name: "action.primary.spotlight",
+    cssVar: "--ghost-action-primary-spotlight",
+    type: "color",
+    tier: "semantic",
+    description: "Spotlight glow on a solid primary button. Differs from the fill and keeps action.primary.fg readable.",
+    value: {
+      light: "#000000",
+      dark: "#ffffff",
     },
   },
   "action.radius": {
@@ -3435,9 +3468,10 @@ export const tokens = {
   "interactive.spotlight.color": {
     name: "interactive.spotlight.color",
     cssVar: "--ghost-interactive-spotlight-color",
+    cssDeclared: false,
     type: "color",
     tier: "semantic",
-    description: "Spotlight glow color. Mono hairline uses chroma-0 primary through this alias.",
+    description: "App-set spotlight glow color, used unchanged everywhere. Unset, the glow is action.primary.bg, and action.*.spotlight on a solid button.",
     value: {
       light: "#1d4ed8",
       dark: "#60a5fa",
@@ -5369,6 +5403,7 @@ export const semanticTokens = {
   "action.danger.fg": tokens["action.danger.fg"],
   "action.danger.gradient.from": tokens["action.danger.gradient.from"],
   "action.danger.gradient.to": tokens["action.danger.gradient.to"],
+  "action.danger.spotlight": tokens["action.danger.spotlight"],
   "action.disabled.bg": tokens["action.disabled.bg"],
   "action.disabled.border": tokens["action.disabled.border"],
   "action.disabled.fg": tokens["action.disabled.fg"],
@@ -5394,6 +5429,7 @@ export const semanticTokens = {
   "action.neutral.fg": tokens["action.neutral.fg"],
   "action.neutral.gradient.from": tokens["action.neutral.gradient.from"],
   "action.neutral.gradient.to": tokens["action.neutral.gradient.to"],
+  "action.neutral.spotlight": tokens["action.neutral.spotlight"],
   "action.primary.bg": tokens["action.primary.bg"],
   "action.primary.bg.active": tokens["action.primary.bg.active"],
   "action.primary.bg.hover": tokens["action.primary.bg.hover"],
@@ -5401,6 +5437,7 @@ export const semanticTokens = {
   "action.primary.fg": tokens["action.primary.fg"],
   "action.primary.gradient.from": tokens["action.primary.gradient.from"],
   "action.primary.gradient.to": tokens["action.primary.gradient.to"],
+  "action.primary.spotlight": tokens["action.primary.spotlight"],
   "action.radius": tokens["action.radius"],
   "action.shadow": tokens["action.shadow"],
   "action.shadow.press": tokens["action.shadow.press"],
