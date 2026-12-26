@@ -350,22 +350,34 @@ export function useGhostTree(
     return { next, previous }
   }
 
-  // DOM focus restoration is deferred to `nextTick` so a removed subtree has
-  // left the document; one pending flag survives several unregistrations in
-  // the same flush (a parent and its children unmount together).
-  let restoreDomFocusPending = false
+  // Recovery waits for `nextTick`, when a removed subtree has left the
+  // document and a moved one is back. Several items can unmount in one flush (a
+  // parent and its children), so these survive until then.
+  let recoveryPending = false
+  let restoreDomFocus = false
+  // The focused value before the first removal. The same value registering
+  // again in this flush is the same item in a new place.
+  let removedFocus: string | undefined
 
-  function scheduleDomFocusRestore(): void {
-    if (restoreDomFocusPending) {
+  function scheduleRecovery(withDomFocus: boolean): void {
+    restoreDomFocus ||= withDomFocus
+    if (recoveryPending) {
       return
     }
-    restoreDomFocusPending = true
+    recoveryPending = true
     void nextTick(() => {
-      restoreDomFocusPending = false
       const element = getElement(focusedValue.value)
-      if (element?.isConnected) {
+      // The application may have focused something else in the same update.
+      if (
+        restoreDomFocus &&
+        element?.isConnected &&
+        document.activeElement === document.body
+      ) {
         element.focus({ preventScroll: true })
       }
+      recoveryPending = false
+      restoreDomFocus = false
+      removedFocus = undefined
     })
   }
 
@@ -418,6 +430,7 @@ export function useGhostTree(
   // from a hidden element before an observer runs, so `activeElement` is too
   // late to tell that from a user who had already left the tree.
   let ownsDomFocus = false
+  let leaving = false
 
   function isHidden(value: string | undefined): boolean {
     const record = value === undefined ? undefined : nodes.get(value)
@@ -427,8 +440,44 @@ export function useGhostTree(
     )
   }
 
-  function handleFocusOut(): void {
-    ownsDomFocus = isHidden(focusedValue.value)
+  /** Vue moves a row by removing and inserting it, which drops its focus. */
+  function restoreMovedFocus(records: readonly MutationRecord[]): void {
+    const element = getElement(focusedValue.value)
+    if (
+      ownsDomFocus &&
+      element?.isConnected &&
+      document.activeElement === document.body &&
+      records.some(({ removedNodes }) =>
+        [...removedNodes].some((node) => node.contains(element)),
+      )
+    ) {
+      element.focus({ preventScroll: true })
+    }
+  }
+
+  function createBlurHandler(observer: MutationObserver): () => void {
+    return () => {
+      const value = focusedValue.value
+      // A window that loses focus keeps its active element.
+      if (isHidden(value) || holdsDomFocus(getElement(value))) {
+        ownsDomFocus = true
+        return
+      }
+      leaving = true
+      // Chromium reports a moved row like a user who leaves. Only a move has
+      // changed the tree by the time this runs: a listener that reacts to the
+      // user's blur updates the tree in a later microtask.
+      queueMicrotask(() => {
+        const records = observer.takeRecords()
+        restoreMovedFocus(records)
+        if (leaving) {
+          ownsDomFocus = false
+        }
+        if (records.length > 0) {
+          syncHidden()
+        }
+      })
+    }
   }
 
   /**
@@ -475,8 +524,13 @@ export function useGhostTree(
         return
       }
       syncHidden()
-      root.addEventListener('focusout', handleFocusOut)
-      const observer = new MutationObserver(syncHidden)
+      const observer = new MutationObserver((records) => {
+        restoreMovedFocus(records)
+        syncHidden()
+      })
+      const handleBlur = createBlurHandler(observer)
+      // `blur` in the capture phase comes before every listener in the tree.
+      root.addEventListener('blur', handleBlur, true)
       observer.observe(root, {
         attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'],
         childList: true,
@@ -489,7 +543,7 @@ export function useGhostTree(
           : undefined
       resizeObserver?.observe(root)
       onCleanup(() => {
-        root.removeEventListener('focusout', handleFocusOut)
+        root.removeEventListener('blur', handleBlur, true)
         observer.disconnect()
         resizeObserver?.disconnect()
       })
@@ -511,10 +565,9 @@ export function useGhostTree(
     const collapsed = isLogicallyVisible(removed) ? undefined : ancestor
     const target = collapsed ?? next ?? previous ?? ancestor ?? remaining[0]
     // Unmounting never commits state: only the focus pointer moves.
+    removedFocus ??= focusedValue.value
     focusedValue.value = target
-    if (holdsDomFocus(element) || restoreDomFocusPending) {
-      scheduleDomFocusRestore()
-    }
+    scheduleRecovery(holdsDomFocus(element))
   }
 
   function registerNode(record: GhostTreeNodeRecord): () => void {
@@ -534,16 +587,23 @@ export function useGhostTree(
     }
     registeredValues.set(record, value)
     nodes.set(value, record)
+    if (value === removedFocus) {
+      focusedValue.value = value
+    }
     registryVersion.value++
     return () => {
       if (registeredValues.get(record) !== value) {
         return
       }
       registeredValues.delete(record)
+      const focused = focusedValue.value
       if (nodes.get(value) !== record) {
+        // The item has already mounted in its new place.
+        if (focused === value && holdsDomFocus(record.getElement())) {
+          scheduleRecovery(true)
+        }
         return
       }
-      const focused = focusedValue.value
       if (
         focused !== undefined &&
         (focused === value || isDescendantOf(focused, value))
@@ -572,6 +632,8 @@ export function useGhostTree(
     if (value !== undefined && isEligible(value)) {
       focusedValue.value = value
       ownsDomFocus = true
+      leaving = false
+      removedFocus = undefined
     }
   }
 

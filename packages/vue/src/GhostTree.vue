@@ -1,4 +1,11 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="
+    Mode extends GhostTreeSelectionMode = 'single',
+    Deselect extends boolean = false
+  "
+>
 import {
   computed,
   onMounted,
@@ -15,6 +22,7 @@ import {
   type GhostTreeDirection,
   type GhostTreeElement,
   type GhostTreeExposed,
+  type GhostTreeModelValue,
   type GhostTreeSelectionMode,
   type GhostTreeSelectPayload,
   type GhostTreeSlotProps,
@@ -24,14 +32,21 @@ import {
 import { useGhostTree } from './use-ghost-tree'
 
 // Explicit `undefined` defaults keep `modelValue` / `expanded` uncontrolled
-// when omitted instead of Vue coercing them to empty values.
+// when omitted instead of Vue coercing them to empty values. `allowDeselect` has
+// no entry, because `false` is not assignable to `Deselect`; Vue still casts an
+// absent Boolean prop to `false`.
 const props = withDefaults(
   defineProps<
     {
       /** Tag name or component rendered for the `role="tree"` container. */
       as?: GhostTreeElement
-      /** Single (`string | undefined`) or multiple (`string[]`) selection. */
-      selectionMode?: GhostTreeSelectionMode
+      /**
+       * `'single'` or `'multiple'` selection. Sets the `update:modelValue`
+       * payload: a `string`, or a `string[]` in multiple mode.
+       */
+      // The SFC compiler reads the runtime type from the union, not from `Mode`.
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      selectionMode?: Mode & GhostTreeSelectionMode
       /** Controlled selection (`v-model`). Omit for uncontrolled mode. */
       modelValue?: GhostTreeValue
       /** Initial uncontrolled selection. */
@@ -40,8 +55,14 @@ const props = withDefaults(
       expanded?: string[] | undefined
       /** Initial expanded branch values when `expanded` is omitted. */
       defaultExpanded?: string[]
-      /** In single mode, re-activating the selected node clears the selection. */
-      allowDeselect?: boolean
+      /**
+       * In single mode, re-activating the selected node clears the selection,
+       * so `update:modelValue` can emit `undefined`. Defaults to `false`.
+       */
+      // The SFC compiler needs the explicit boolean to cast a bare attribute
+      // to true, as GhostSlider does for `range`.
+      // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- see above
+      allowDeselect?: Deselect & boolean
       /** Pointer clicks on a branch row also toggle expansion. */
       expandOnClick?: boolean
       /** `ArrowDown` / `ArrowUp` wrap at the ends of the visible node list. */
@@ -57,12 +78,12 @@ const props = withDefaults(
   >(),
   {
     as: 'ul',
-    selectionMode: 'single',
+    // The generic default is `'single'` too; only the type needs help.
+    selectionMode: 'single' as never,
     modelValue: undefined,
     defaultValue: undefined,
     expanded: undefined,
     defaultExpanded: () => [],
-    allowDeselect: false,
     expandOnClick: true,
     loop: false,
     dir: undefined,
@@ -76,7 +97,7 @@ const emit = defineEmits<{
    * array of values in `'multiple'` mode. The consumer's array is never
    * mutated.
    */
-  'update:modelValue': [value: GhostTreeValue]
+  'update:modelValue': [value: GhostTreeModelValue<Mode, Deselect>]
   /**
    * Next expanded branch values, always a new array. `*` adds every newly
    * expanded sibling in one emission.
@@ -98,7 +119,7 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  default(props: GhostTreeSlotProps): unknown
+  default?(props: GhostTreeSlotProps): unknown
 }>()
 
 const hostRef = useTemplateRef('host')
@@ -116,7 +137,10 @@ const tree = useGhostTree({
   dir: () => props.dir,
   rootElement: element,
   onValueChange: (value) => {
-    emit('update:modelValue', value)
+    // Sound: `select` writes an array in multiple mode, else the value, or
+    // `undefined` with `allowDeselect`.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- vue-tsc needs the cast; ESLint compares only the constraints
+    emit('update:modelValue', value as GhostTreeModelValue<Mode, Deselect>)
   },
   onExpandedChange: (expanded) => {
     emit('update:expanded', expanded)

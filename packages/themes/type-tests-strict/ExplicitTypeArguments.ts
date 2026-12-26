@@ -1,11 +1,18 @@
-// Render functions that pick the themed GhostSelect, GhostSlider or GhostCombobox type
-// arguments directly. A type argument that narrows the `update:modelValue`
+// Render functions that pick the type arguments of a themed component with a
+// narrowed model directly. A type argument that narrows the `update:modelValue`
 // payload must come with the prop that makes the component emit it, because
 // templates infer the argument from that prop and `h()` does not. Each
 // `@ts-expect-error` row omits that prop, so it must keep failing.
 import { h } from 'vue'
 
-import { GhostCombobox, GhostSelect, GhostSlider } from '../src/components'
+import {
+  GhostCalendar,
+  GhostCombobox,
+  GhostDatePicker,
+  GhostSelect,
+  GhostSlider,
+  GhostTree,
+} from '../src/components'
 
 function onRegion(value: string): string {
   return value
@@ -46,6 +53,26 @@ export const range = h(GhostSlider<true>, {
 // @ts-expect-error `GhostSlider<true>` needs `range`.
 export const singleAsRange = h(GhostSlider<true>, {})
 
+// `GhostTree<'multiple'>` emits `string[]` only in multiple mode.
+export const multipleTree = h(GhostTree<'multiple'>, {
+  selectionMode: 'multiple',
+  'onUpdate:modelValue': onLabels,
+})
+// @ts-expect-error `GhostTree<'multiple'>` needs `selectionMode`.
+export const singleAsMultipleTree = h(GhostTree<'multiple'>, {})
+
+// Range dates come only with range mode.
+export const rangeCalendar = h(GhostCalendar<'range'>, {
+  selectionMode: 'range',
+})
+// @ts-expect-error `GhostCalendar<'range'>` needs `selectionMode`.
+export const singleAsRangeCalendar = h(GhostCalendar<'range'>, {})
+export const rangePicker = h(GhostDatePicker<'range'>, {
+  selectionMode: 'range',
+})
+// @ts-expect-error `GhostDatePicker<'range'>` needs `selectionMode`.
+export const singleAsRangePicker = h(GhostDatePicker<'range'>, {})
+
 // `GhostCombobox<true>` emits `string[]` only with `multiple`.
 export const people = h(GhostCombobox<true>, {
   multiple: true,
@@ -67,3 +94,7 @@ export const personOrPeople = h(GhostCombobox<boolean>, {})
 export const inferredCombobox = h(GhostCombobox, { multiple: true })
 export const inferredSelect = h(GhostSelect, { defaultValue: 'us-east' })
 export const inferredSlider = h(GhostSlider, { range: true })
+export const inferredTree = h(GhostTree, { selectionMode: 'multiple' })
+export const singleTree = h(GhostTree<'single', true>, { allowDeselect: true })
+export const inferredCalendar = h(GhostCalendar, { selectionMode: 'range' })
+export const inferredPicker = h(GhostDatePicker, { selectionMode: 'range' })

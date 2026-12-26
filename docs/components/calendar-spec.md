@@ -7,6 +7,8 @@ components:
   - GhostCalendarHeading
   - GhostCalendarPrevButton
   - GhostCalendarNextButton
+  - GhostCalendarMonthSelect
+  - GhostCalendarYearSelect
   - GhostCalendarGrid
   - GhostCalendarCell
 packages:
@@ -21,6 +23,8 @@ manifests:
   - packages/vue/manifests/ghost-calendar-heading.manifest.json
   - packages/vue/manifests/ghost-calendar-prev-button.manifest.json
   - packages/vue/manifests/ghost-calendar-next-button.manifest.json
+  - packages/vue/manifests/ghost-calendar-month-select.manifest.json
+  - packages/vue/manifests/ghost-calendar-year-select.manifest.json
   - packages/vue/manifests/ghost-calendar-grid.manifest.json
   - packages/vue/manifests/ghost-calendar-cell.manifest.json
   - packages/themes/manifests/ghost-calendar.manifest.json
@@ -68,15 +72,15 @@ of the reconciliation (2026-12-15) in [PR #890](https://github.com/zprue743/ghos
 and the fix of its blocking defects in [PR #893](https://github.com/zprue743/ghostvue/pull/893);
 recorded in [PR #914](https://github.com/zprue743/ghostvue/pull/914).
 
-> **Amendment (approved 2026-12-25, not implemented yet):** month and year choice,
+> **Amendment (approved 2026-12-25, implemented):** month and year choice,
 > several single dates, and `v-model` types that follow the mode. See the
 > [amendment](#calendar-0-9-0-amendment), which also says what stays a recipe and
 > what waits.
 
 ## Purpose and user problems
 
-`GhostCalendar` is a month-grid date surface for choosing one date or a range
-without an attached text field or popover. Applications need locale-aware week
+`GhostCalendar` is a month-grid date surface for choosing one date, a range or
+several dates without an attached text field or popover. Applications need locale-aware week
 layout, min/max and custom disabled dates, keyboard navigation that matches the
 WAI-ARIA APG **Date Picker Dialog** grid, and values that serialize predictably
 for forms and APIs. The compound headless API mirrors other GhostVue families so
@@ -104,6 +108,8 @@ Headless exports from `@ghostvue/vue`:
 - `GhostCalendarHeading` (visible month/year label)
 - `GhostCalendarPrevButton` (previous month control)
 - `GhostCalendarNextButton` (next month control)
+- `GhostCalendarMonthSelect` and `GhostCalendarYearSelect` (native selects that
+  replace the heading, see [month and year choice](#calendar-month-year))
 - `GhostCalendarGrid` (`role="grid"` month matrix with weekday headers)
 - `GhostCalendarCell` (`role="gridcell"` date control)
 - `useGhostCalendar` (composable returning navigation, selection, and helpers)
@@ -535,9 +541,9 @@ Recorded in the frontmatter as non-blocking:
 ## Month and year choice, multiple dates and typed models amendment {#calendar-0-9-0-amendment}
 
 > [!IMPORTANT] **Approved by @zprue743 on 2026-12-25 for `0.9.0`**, as written in
-> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138), and not
-> implemented yet. Design approval only. Everything above this section describes
-> what ships today. Where the two differ, this section replaces it once it ships.
+> [PR #1138](https://github.com/zprue743/ghostvue/pull/1138).
+> **Implemented** in full. Where a part that ships differs from the text above
+> this section, this section replaces it.
 
 ### What changes
 
