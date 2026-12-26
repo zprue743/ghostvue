@@ -17,6 +17,12 @@ import {
   GhostContextMenuContent,
   GhostContextMenuItem,
   GhostContextMenuTrigger,
+  GhostDialog,
+  GhostDialogClose,
+  GhostDialogContent,
+  GhostDrawer,
+  GhostDrawerClose,
+  GhostDrawerContent,
   GhostDropdownMenu,
   GhostDropdownMenuContent,
   GhostDropdownMenuItem,
@@ -26,6 +32,10 @@ import {
   GhostMenubarItem,
   GhostMenubarMenu,
   GhostMenubarTrigger,
+  GhostPopover,
+  GhostPopoverClose,
+  GhostPopoverContent,
+  GhostPopoverTrigger,
   GhostSelect,
   GhostSelectContent,
   GhostSelectTrigger,
@@ -118,7 +128,32 @@ describe.each(menus)('$name as a RouterLink', ({ render }) => {
     expect(router.currentRoute.value.path).toBe('/billing')
     expect(onClick).toHaveBeenCalledOnce()
     expect(onSelect).toHaveBeenCalledOnce()
+    expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(
+      false,
+    )
   })
+
+  it.each(['onSelect', 'onClick'])(
+    'keeps the menu open when %s prevents it',
+    async (listener) => {
+      const { router, wrapper } = await mountWithRouter(() =>
+        render({
+          as: RouterLink,
+          to: '/billing',
+          [listener]: (event: Event) => {
+            event.preventDefault()
+          },
+        }),
+      )
+      await wrapper.get('a[role="menuitem"]').trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.path).toBe('/billing')
+      expect(wrapper.find('[role="menu"][data-state="open"]').exists()).toBe(
+        true,
+      )
+    },
+  )
 
   it('is marked disabled and does not emit while disabled', async () => {
     const onSelect = vi.fn()
@@ -140,6 +175,67 @@ describe.each(menus)('$name as a RouterLink', ({ render }) => {
 
     expect(onClick).not.toHaveBeenCalled()
     expect(onSelect).not.toHaveBeenCalled()
+  })
+})
+
+const closes: {
+  name: string
+  render: (
+    rootProps: Record<string, unknown>,
+    closeProps: Record<string, unknown>,
+  ) => VNode
+}[] = [
+  {
+    name: 'GhostDialogClose',
+    render: (rootProps, closeProps) =>
+      h(GhostDialog, rootProps, () =>
+        h(GhostDialogContent, { ...content, 'aria-label': 'Invoice' }, () =>
+          h(GhostDialogClose, closeProps, () => 'Billing'),
+        ),
+      ),
+  },
+  {
+    name: 'GhostDrawerClose',
+    render: (rootProps, closeProps) =>
+      h(GhostDrawer, rootProps, () =>
+        h(GhostDrawerContent, { ...content, 'aria-label': 'Invoice' }, () =>
+          h(GhostDrawerClose, closeProps, () => 'Billing'),
+        ),
+      ),
+  },
+  {
+    name: 'GhostPopoverClose',
+    render: (rootProps, closeProps) =>
+      h(GhostPopover, rootProps, () => [
+        h(GhostPopoverTrigger, null, () => 'Invoice'),
+        h(GhostPopoverContent, content, () =>
+          h(GhostPopoverClose, closeProps, () => 'Billing'),
+        ),
+      ]),
+  },
+]
+
+describe.each(closes)('$name as a RouterLink', ({ render }) => {
+  it.each([
+    { does: 'navigates and closes', prevent: false },
+    { does: 'stays open when the listener prevents it', prevent: true },
+  ])('$does', async ({ prevent }) => {
+    const onUpdateOpen = vi.fn()
+    const onClick = vi.fn((event: Event) => {
+      if (prevent) event.preventDefault()
+    })
+    const { router, wrapper } = await mountWithRouter(() =>
+      render(
+        { defaultOpen: true, 'onUpdate:open': onUpdateOpen },
+        { as: RouterLink, to: '/billing', onClick },
+      ),
+    )
+    await wrapper.get('a[href="/billing"]').trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/billing')
+    expect(onClick).toHaveBeenCalledOnce()
+    expect(onUpdateOpen.mock.calls).toEqual(prevent ? [] : [[false]])
   })
 })
 

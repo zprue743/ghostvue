@@ -98,10 +98,11 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, disabled, attrs)) {
+  const isCancelled = runMenuItemConsumerClick(event, disabled, attrs, as)
+  if (!isCancelled) {
     return
   }
-  if (event.defaultPrevented) {
+  if (isCancelled()) {
     return
   }
   isChecked.value = !isChecked.value

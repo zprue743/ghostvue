@@ -32,6 +32,21 @@
       "deprecated": false
     },
     {
+      "name": "defaultOpen",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Initial state of the drawer when `open` is omitted. The wide layout has no drawer and resets it.",
+      "deprecated": false
+    },
+    {
+      "name": "messages",
+      "type": "Partial<GhostNavigationShellMessages>",
+      "required": false,
+      "description": "Built-in text of the shell's parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults.",
+      "deprecated": false
+    },
+    {
       "name": "open",
       "type": "boolean",
       "required": false,

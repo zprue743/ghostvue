@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { watchClickCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
@@ -114,8 +115,9 @@ function handleClick(event: MouseEvent): void {
     event.stopImmediatePropagation()
     return
   }
+  const isCancelled = watchClickCancellation(event, as)
   invokeAttrHandler(attrs['onClick'], event)
-  if (!event.defaultPrevented) {
+  if (!isCancelled()) {
     context.close()
   }
 }

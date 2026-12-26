@@ -169,7 +169,9 @@ disabled trigger does not call either listener.
 Emits `select` with the activating `Event` when activated. Keyboard activation
 goes through a synthetic click, so the event is always the `click`
 `MouseEvent`. The menu closes after activation unless the consumer calls
-`event.preventDefault()` on that event (or on `click` for checkbox toggles).
+`event.preventDefault()` on that event (or on `click` for checkbox toggles). A
+router link given as `as` cancels the click to navigate itself. That does not
+count, so its menu closes too.
 
 A consumer `onClick` listener runs before `select`. Preventing the click keeps
 the menu open, but `select` is still emitted. A disabled item cancels the click

@@ -65,11 +65,12 @@ const itemAttrs = computed(() => {
 })
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, disabled, attrs)) {
+  const isCancelled = runMenuItemConsumerClick(event, disabled, attrs, as)
+  if (!isCancelled) {
     return
   }
   emit('select', event)
-  if (event.defaultPrevented) {
+  if (isCancelled()) {
     return
   }
   if (level) level.root.select()

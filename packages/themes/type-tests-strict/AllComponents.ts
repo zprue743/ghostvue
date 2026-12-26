@@ -99,3 +99,31 @@ export type HeadlessFilter = ExpectNone<
 export type ThemedFilter = ExpectNone<
   Exclude<'GhostButton' | 'GhostStepper', ComponentNames<typeof Themed>>
 >
+
+/*
+ * `InstanceType<typeof Component>` needs a construct signature. Themed wrappers
+ * keep one when the headless component becomes generic, and the Changesets
+ * promise that. The parts below have none: the theme exports the headless
+ * component itself, or a generic wrapper that never had one. Add a name only
+ * with a Changeset that says what to use instead.
+ */
+type WithoutInstanceType =
+  | 'GhostComboboxOption'
+  | 'GhostCommandPaletteInput'
+  | 'GhostCommandPaletteItem'
+  | 'GhostCommandPaletteTrigger'
+  | 'GhostDataTableViewport'
+  | 'GhostForm'
+  | 'GhostSelectOption'
+  | 'GhostTreeSelect'
+
+type FunctionTyped<M> = {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- any arity
+  [K in ComponentNames<M>]: M[K] extends abstract new (...args: any) => any
+    ? never
+    : K
+}[ComponentNames<M>]
+
+export type ThemedLostInstanceType = ExpectNone<
+  Exclude<FunctionTyped<typeof Themed>, WithoutInstanceType>
+>
