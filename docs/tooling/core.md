@@ -165,6 +165,9 @@ export async function reschedule(
     start: parseZonedDateTime(body.start),
     end: parseZonedDateTime(body.end),
   }
+  if (proposed.end.compare(proposed.start) <= 0) {
+    return { status: 'rejected', message: 'The end must be after the start.' }
+  }
   const meeting = await loadMeeting(id)
   const day = layoutSchedule(await loadMeetings(proposed), proposed, 'UTC')
   const [conflict] = findScheduleOverlaps(day, meeting, proposed, sameRoom)
@@ -180,6 +183,8 @@ export async function reschedule(
   `parseZonedDateTime` reads it back. The offset tells the two passes through a
   repeated hour apart, so `01:30-05:00` and `01:30-06:00` do not overlap on the
   day the clocks go back.
+- Check the order of the two times yourself, as above. For a range that ends
+  before it starts, `layoutSchedule` lists no events, so nothing overlaps.
 - `layoutSchedule` leaves out events outside its range, duplicates and events
   that end before they start, and lists the last two in `problems`. The zone you
   pass decides only which local day an event is listed under.
