@@ -19,7 +19,11 @@ Examples must represent supported APIs and should not invent features that do no
 exist. Keep canonical engineering guidance in `docs/`; link to it from
 `AGENTS.md` and tool integrations rather than copying it. Run `pnpm docs:build` to catch broken site
 configuration and invalid Markdown integration before review. The docs build
-also emits `/llms.txt` and `/llms-full.txt` for language-model clients.
+also emits [text files for agents](../tooling/ai-agents.md#llms-txt-and-llms-full-txt):
+`/llms.txt`, `/llms-components.txt` and `/llms-full.txt` for users of
+GhostVue, and `/llms-contributor.txt`. A sidebar entry in
+`apps/docs/.vitepress/docs-nav.ts` with `audience: 'contributor'` goes to the
+last one, with every page below it.
 VitePress `cleanUrls` must stay paired with `apps/docs/vercel.json`
 (`{"cleanUrls": true}`) so extensionless page URLs do not 404 on Vercel.
 
