@@ -22,6 +22,8 @@ export interface RecipeSource {
   readonly requires: Readonly<
     Record<string, readonly { recipe: string; when?: string }[]>
   >
+  /** The recipe that an opt-in recipe restyles, by its own file name. */
+  readonly variants?: Readonly<Record<string, string>> | undefined
   /** Component family by recipe slug. */
   readonly families: ReadonlyMap<string, string>
 }

@@ -14,14 +14,23 @@
  * - `--ghost-layout-min`: the grid track minimum, set on the grid itself.
  * - `data-layout-fit`: a grid with fewer items than tracks stretches them
  *   across the row (auto-fit) instead of leaving the last tracks empty.
+ * - `data-layout="corner"`: two children, the second centered on a corner of
+ *   the first (docs/components/badge-spec.md#badge-corner). It has no gap.
+ * - `data-layout-corner="start | end"`: the top or the bottom corner, always at
+ *   the inline end.
+ * - `--ghost-layout-corner-inset`: how far that point moves inward.
  *
- * Selectors match only the three documented values, so an element whose
+ * Selectors match only the four documented values, so an element whose
  * `data-layout` means something else (GhostLineChart's `wide` and `narrow`
  * root, an app's own attribute) is left alone even after the import. Every
  * rule is in the `ghostvue-theme` layer inside `:where()`, so any consumer
  * rule wins, including a media or container query that turns a stack into a
  * row. Nothing is scoped to `.ghost-theme`: the gaps resolve wherever the
  * spacing tokens do, and outside a token host they fall back to no gap.
+ *
+ * The children of a corner are the exception to zero specificity: they come
+ * with recipes of their own, in the same layer and just as light, so the
+ * order of the imports would decide between them.
  */
 @layer ghostvue-theme {
   :where([data-layout='stack']) {
@@ -89,5 +98,51 @@
   :where([data-layout='stack'], [data-layout='inline'], [data-layout='grid'])
     > * {
     --ghost-layout-min: initial;
+  }
+
+  /*
+   * The last child sits in an empty track that ends where the first child does.
+   * A track of zero size takes no space, and centering in it puts the middle of
+   * the child on the corner in both directions, whatever `position` the child's
+   * own recipe sets. The tracks after it hold the inset, so a percentage is one
+   * of the wrapper.
+   */
+  :where([data-layout='corner']) {
+    block-size: fit-content;
+    display: inline-grid;
+    grid-template-columns: 1fr 0 var(--ghost-layout-corner-inset, 0);
+    grid-template-rows: var(--ghost-layout-corner-inset, 0) 0 1fr;
+    inline-size: fit-content;
+    isolation: isolate;
+    vertical-align: middle;
+  }
+
+  :where([data-layout='corner'][data-layout-corner='end']) {
+    grid-template-rows: 1fr 0 var(--ghost-layout-corner-inset, 0);
+  }
+
+  :where([data-layout='corner']) > * {
+    --ghost-layout-corner-inset: initial;
+  }
+
+  /* A themed component renders inside a `display: contents` scope element, so
+     the grid item is that element's child. */
+  [data-layout='corner'] > :first-child,
+  [data-layout='corner'] > .ghost-themed-scope:first-child > * {
+    grid-area: 1 / 1 / -1 / -1;
+  }
+
+  [data-layout='corner'] > :last-child:not(:first-child),
+  [data-layout='corner']
+    > .ghost-themed-scope:last-child:not(:first-child)
+    > * {
+    box-shadow: 0 0 0 2px var(--ghost-surface-bg);
+    grid-area: 2 / 2;
+    /* The track has no width, so neither a percentage nor wrapping may use it. */
+    max-inline-size: none;
+    place-self: center;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 1;
   }
 }

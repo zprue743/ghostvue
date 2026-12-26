@@ -233,6 +233,7 @@ const guides: Guide[] = [
       ['progress/themed', 'themed'],
       ['progress/status-tones', 'themed'],
       ['progress/active', 'themed'],
+      ['progress/ring', 'themed'],
       ['progress/basic', 'headless'],
       ['progress/composable', 'headless'],
       ['progress/indeterminate', 'headless'],

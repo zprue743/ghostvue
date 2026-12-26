@@ -48,6 +48,38 @@ describe('themed GhostBadge', () => {
     }
   })
 
+  it('renders a dot whose text is hidden visually but stays in the page', () => {
+    const wrapper = mount(GhostBadge, {
+      props: { dot: true, tone: 'success' },
+      slots: { default: 'Online' },
+    })
+    const root = wrapper.get('.ghost-badge')
+
+    expect(root.attributes('data-dot')).toBe('')
+    expect(root.text()).toBe('Online')
+    const text = root.get('.ghost-visually-hidden')
+    expect(text.text()).toBe('Online')
+    expect(text.attributes('aria-hidden')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  it('renders a dot without text as an empty element', () => {
+    const wrapper = mount(GhostBadge, { props: { dot: true } })
+
+    expect(wrapper.get('.ghost-badge').element.childElementCount).toBe(0)
+    expect(wrapper.text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it('keeps its markup without the dot prop', () => {
+    const wrapper = mount(GhostBadge, { slots: { default: 'Active' } })
+
+    expect(wrapper.html()).toBe(
+      '<span class="ghost-themed-scope"><span class="ghost-badge" data-part="root">Active</span></span>',
+    )
+    wrapper.unmount()
+  })
+
   it('forwards attrs onto the unstyled span and exposes that element', () => {
     const wrapper = mount(GhostBadge, {
       attrs: { class: 'meta', id: 'row-status', 'aria-label': '12 unread' },

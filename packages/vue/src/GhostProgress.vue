@@ -3,7 +3,6 @@ import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostProgress } from './use-ghost-progress'
 
 // Declared props only; native HTML/ARIA stay fallthrough so the generator omits them.
-// No default slot: progressbar children are presentational; the fill is data-part.
 const props = withDefaults(
   defineProps<
     {
@@ -21,7 +20,19 @@ const props = withDefaults(
   },
 )
 
-const { rootProps, indicatorProps } = useGhostProgress({
+const slots = defineSlots<{
+  /**
+   * Text for shapes with room for it, such as a ring. Hidden from assistive
+   * technology, which reads `valueText` instead.
+   */
+  default?(props: {
+    percent: number | null
+    value: number | null
+    max: number
+  }): unknown
+}>()
+
+const { rootProps, indicatorProps, percent, value, max } = useGhostProgress({
   value: () => props.value,
   max: () => props.max,
   label: () => props.label,
@@ -32,5 +43,8 @@ const { rootProps, indicatorProps } = useGhostProgress({
 <template>
   <div v-bind="rootProps">
     <div v-bind="indicatorProps" />
+    <span v-if="slots.default" data-part="value" aria-hidden="true">
+      <slot :percent="percent" :value="value" :max="max" />
+    </span>
   </div>
 </template>

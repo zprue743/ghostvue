@@ -71,6 +71,12 @@
       "title": "Release steps",
       "description": "A bar with a known value that keeps moving while a long step runs, and stops when paused or done.",
       "layer": "themed"
+    },
+    {
+      "id": "progress/ring",
+      "title": "Progress ring",
+      "description": "A ring with the percent in the middle beside its upload count, and a small one for work without a known total.",
+      "layer": "themed"
     }
   ]
 }

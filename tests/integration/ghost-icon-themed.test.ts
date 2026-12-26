@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
@@ -31,5 +34,32 @@ describe('themed GhostIcon', () => {
     expect(wrapper.find('span.ghost-icon > svg.library-icon').exists()).toBe(
       true,
     )
+  })
+})
+
+describe('icon libraries', () => {
+  it('come from the app: no published package depends on one', () => {
+    const dependencies = ['core', 'vue', 'themes'].flatMap((name) => {
+      const manifest = JSON.parse(
+        readFileSync(
+          resolve(process.cwd(), `packages/${name}/package.json`),
+          'utf8',
+        ),
+      ) as Record<string, Record<string, string> | undefined>
+      return [
+        'dependencies',
+        'peerDependencies',
+        'optionalDependencies',
+      ].flatMap((field) => Object.keys(manifest[field] ?? {}))
+    })
+    const outside = dependencies.filter(
+      (name) => !name.startsWith('@ghostvue/'),
+    )
+    expect([...new Set(outside)].sort()).toEqual([
+      '@floating-ui/dom',
+      '@internationalized/date',
+      'unplugin-vue-components',
+      'vue',
+    ])
   })
 })

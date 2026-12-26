@@ -42,6 +42,12 @@
       "description": "Optional action controls."
     },
     {
+      "name": "icon",
+      "receivesBindings": false,
+      "props": [],
+      "description": "Decorative artwork before the title, always hidden from assistive technology. The title or message says what it means."
+    },
+    {
       "name": "message",
       "receivesBindings": false,
       "props": [],
@@ -63,7 +69,12 @@
     }
   ],
   "styling": {
-    "parts": [],
+    "parts": [
+      {
+        "name": "close",
+        "description": "Set it on a button in the actions slot to place that button in the top corner at the inline end."
+      }
+    ],
     "states": [],
     "cssProperties": []
   },
@@ -77,6 +88,7 @@
     "inline-alert/billing-notices",
     "inline-alert/feed-status",
     "inline-alert/themed",
+    "inline-alert/icon-and-close",
     "inline-alert/status-tones",
     "inline-alert/live",
     "inline-alert/table-error"

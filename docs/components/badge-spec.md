@@ -49,7 +49,7 @@ contract first implemented for [GHO-75](https://linear.app/ghost-vue/issue/GHO-7
 and the `success` and `warning` tones approved on 2026-11-29 (see
 [Post-approval amendments](#post-approval-amendments)).
 
-> **Amendment (approved 2026-12-26 for `0.9.0`, not implemented yet):** a dot, and a way to place a
+> **Amendment (approved 2026-12-26, implemented):** a dot, and a way to place a
 > badge on the corner of another element. See
 > [Dot and corner placement](#badge-0-9-0-amendment).
 
@@ -363,15 +363,14 @@ reuses `data-part` / class / omitted default `data-*` visual hooks from
 
 > [!IMPORTANT]
 > **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
-> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), and not implemented yet. Design
-> approval only. The text above describes what ships today. Where the two differ, this
-> section replaces it once it ships.
+> [PR #1210](https://github.com/zprue743/ghostvue/pull/1210), design approval only. It is
+> implemented. The manual screen reader checks are still open.
 
-| Request                     | Answer                                                       | Cost                                                      |
-| --------------------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
-| An unread or presence dot   | [Addition](#badge-dot): `dot` on the themed badge            | About 0.15 kB, script and CSS, gzipped (estimate)         |
-| A count or dot on a corner  | [Addition](#badge-corner): one value of the layout utilities | About 0.15 kB in a stylesheet that apps import themselves |
-| A badge that can be removed | Ships today as [`GhostTag`](/specs/tag)                      | None                                                      |
+| Request                     | Answer                                                       | Cost                                                                                  |
+| --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| An unread or presence dot   | [Addition](#badge-dot): `dot` on the themed badge            | 0.07 kB of CSS, and 0.39 kB in the themed badge with the hidden text helper (gzipped) |
+| A count or dot on a corner  | [Addition](#badge-corner): one value of the layout utilities | 0.24 kB gzipped in a stylesheet that apps import themselves                           |
+| A badge that can be removed | Ships today as [`GhostTag`](/specs/tag)                      | None                                                                                  |
 
 ### Dot {#badge-dot}
 

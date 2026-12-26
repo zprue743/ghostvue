@@ -15,6 +15,8 @@ export interface GhostProgressRootProps {
   'aria-valuemax': string
   'aria-valuenow': string | undefined
   'aria-valuetext': string | undefined
+  /** Carries the share of the range for shapes drawn in CSS, such as a ring. */
+  style: { '--ghost-progress-value': string } | undefined
 }
 
 export interface GhostProgressIndicatorProps {
@@ -88,6 +90,10 @@ export function useGhostProgress(options: UseGhostProgressOptions = {}): {
     'aria-valuemax': String(max.value),
     'aria-valuenow': value.value == null ? undefined : String(value.value),
     'aria-valuetext': valueText.value,
+    style:
+      value.value == null
+        ? undefined
+        : { '--ghost-progress-value': String(value.value / max.value) },
   }))
 
   const indicatorProps = computed((): GhostProgressIndicatorProps => ({
