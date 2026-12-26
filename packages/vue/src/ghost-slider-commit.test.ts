@@ -82,6 +82,7 @@ function setup(
     model,
     disabled,
     log,
+    root: wrapper.element as HTMLElement,
     thumbs,
     commits: () =>
       log.filter(([name]) => name === 'commit').map(([, value]) => value),
@@ -308,6 +309,29 @@ describe('GhostSlider commit', () => {
       await nextTick()
       expect(onCommit.mock.calls).toEqual(after ? [[after]] : [])
     }
+  })
+
+  it('sends none after a reset when the parent refuses that and every update', async () => {
+    const form = document.createElement('form')
+    document.body.append(form)
+    const slider = setup(100, {
+      onUpdate: () => undefined,
+      props: { defaultValue: 20 },
+    })
+    form.append(slider.root)
+    await slider.pressThumb(100)
+    await slider.move(50)
+    form.reset()
+    await waitForFormResetDeferral()
+    await nextTick()
+    await slider.move(70)
+    await slider.release(70)
+    form.remove()
+    expect(slider.log).toEqual([
+      ['update', 50],
+      ['update', 20],
+      ['update', 70],
+    ])
   })
 
   it.each(['pointer', 'key'])(

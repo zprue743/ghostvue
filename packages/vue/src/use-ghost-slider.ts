@@ -283,10 +283,15 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
 
   /**
    * The change a person is making. `heldBy` has the key or the pointers that
-   * keep it going, `asked` tells whether it requested an update.
+   * keep it going, `asked` tells whether it requested an update. `from` is
+   * unknown after a form reset, until the next request.
    */
   let change:
-    | { from: GhostSliderValue; heldBy: Set<string | number>; asked: boolean }
+    | {
+        from: GhostSliderValue | undefined
+        heldBy: Set<string | number>
+        asked: boolean
+      }
     | undefined
 
   function holdChange(holder: string | number): void {
@@ -296,7 +301,10 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
 
   function requestValue(next: GhostSliderValue): void {
     if (valuesEqual(value.value, next)) return
-    if (change) change.asked = true
+    if (change) {
+      change.from ??= value.value
+      change.asked = true
+    }
     value.value = next
   }
 
@@ -305,12 +313,12 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   }
 
   function endChange(): void {
-    const ended = change
+    const from = change?.asked ? change.from : undefined
     change = undefined
-    if (!ended?.asked) return
+    if (from === undefined) return
     // A controlled value is only known once the parent has rendered.
     void nextTick(() => {
-      if (disposed || valuesEqual(ended.from, value.value)) return
+      if (disposed || valuesEqual(from, value.value)) return
       options.onCommit?.(value.value)
     })
   }
@@ -711,10 +719,11 @@ export function useGhostSlider(options: UseGhostSliderOptions = {}): {
   })
 
   function applyFormReset(): void {
-    // A reset undoes a change in progress. Moving on from here starts a new one.
+    // A reset undoes a change in progress. Moving on starts from the value the
+    // parent has accepted by then, which need not be the baseline.
     if (change) {
       change.asked = false
-      change.from = resetBaseline
+      change.from = undefined
     }
     value.value = resetBaseline
   }
