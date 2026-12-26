@@ -2942,6 +2942,53 @@ describe('GhostBoard collapsed columns', () => {
     expect(document.activeElement).toBe(moveButton('crash'))
   })
 
+  it('moves focus from a board inside a slot to the toggle of the column that collapses', async () => {
+    const inner = (id: string) =>
+      h('div', { 'data-inner': id }, [
+        h(GhostBoard, {
+          'aria-label': `Checklist ${id}`,
+          columns: [{ id: 'todo', title: 'Open' }],
+          cards: [{ id: `inner-${id}`, columnId: 'todo', title: 'Write it' }],
+          defaultCollapsedColumns: [],
+          requestMove: () => ({ status: 'accepted' as const }),
+        }),
+      ])
+    const { attrs } = mountBound([], {
+      slots: {
+        card: ({ card }: { card: Issue }) =>
+          card.id === 'login' ? inner('card') : card.title,
+        columnEmpty: () => inner('empty'),
+        columnFooter: ({ column }: { column: BoardColumn }) =>
+          column.id === 'triage' ? inner('footer') : 'Add',
+      },
+    })
+    for (const [place, columnId] of [
+      ['card', 'todo'],
+      ['empty', 'done'],
+      ['footer', 'triage'],
+    ] as const) {
+      const board = `[data-inner="${place}"]`
+      for (const selector of [
+        `${board} [data-part="move-button"]`,
+        `${board} [data-part="card"]`,
+        `${board} [data-part="column-toggle"]`,
+        `${board} [data-part="region"]`,
+      ]) {
+        $(selector)?.focus()
+        expect(document.activeElement, selector).toBe($(selector))
+        attrs.collapsedColumns = [columnId]
+        await settle()
+        expect(document.activeElement, selector).toBe(
+          $(
+            `[data-column-id="${columnId}"]:has(> [aria-expanded="false"]) > [data-part="column-toggle"]`,
+          ),
+        )
+        attrs.collapsedColumns = []
+        await settle()
+      }
+    }
+  })
+
   it('recovers focus from a toggle that goes away', async () => {
     const attrs = reactive<{ defaultCollapsedColumns: string[] | undefined }>({
       defaultCollapsedColumns: ['todo'],
