@@ -555,16 +555,16 @@ Its template:
 
 #### `GhostForm` (`<script setup lang="ts" generic="TSchema extends StandardSchemaV1 = StandardSchemaV1, TValues = StandardSchemaV1.InferInput<TSchema>">`)
 
-| Prop                   | Type                                             | Default     | Contract                                                                                                                                                                                                                                               |
-| ---------------------- | ------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `schema`               | `TSchema`                                        | required    | Standard Schema v1 validator (`schema['~standard'].version === 1`).                                                                                                                                                                                    |
-| `values`               | `TValues`                                        | required    | Consumer-owned input state passed to `schema['~standard'].validate(values, schemaOptions)`. Read without cloning or mutation. Defaults to `StandardSchemaV1.InferInput<TSchema>`; pass explicit `TValues` when draft UI values start wider than input. |
-| `validateOn`           | `GhostFormValidateTrigger`                       | `'submit'`  | Trigger that first reveals issues on an untouched field before the form has been submitted (`'submit' \| 'blur' \| 'change'`).                                                                                                                         |
-| `revalidateOn`         | `GhostFormValidateTrigger`                       | `'change'`  | Trigger that re-validates a field once it already has visible issues or after the first failed submit attempt (`'submit' \| 'blur' \| 'change'`).                                                                                                      |
-| `novalidate`           | `boolean`                                        | `true`      | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation while child `required` / `type` attributes keep assistive-technology and virtual-keyboard semantics. Pass `:novalidate="false"` to run native constraint checks first. |
-| `focusInvalidOnSubmit` | `boolean`                                        | `true`      | When a submit attempt fails validation, moves focus after DOM flush to the first focusable invalid control in rendered DOM order.                                                                                                                      |
-| `initialIssues`        | `readonly StandardSchemaV1.Issue[] \| undefined` | `undefined` | Optional seed issues (for example from an SSR form action) partitioned into `fieldErrors` and `formErrors` at setup without running `validate()`. Captured once at setup; cleared on the next validation or `reset()`.                                 |
-| `schemaOptions`        | `StandardSchemaV1.Options \| undefined`          | `undefined` | Optional vendor options forwarded verbatim as the second argument to `schema['~standard'].validate(values, schemaOptions)`.                                                                                                                            |
+| Prop                   | Type                                             | Default                              | Contract                                                                                                                                                                                                                                               |
+| ---------------------- | ------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `schema`               | `TSchema \| undefined`                           | `undefined`                          | Standard Schema v1 validator (`schema['~standard'].version === 1`). [Optional](#form-without-schema) since `0.9.0`.                                                                                                                                    |
+| `values`               | `TValues`                                        | required                             | Consumer-owned input state passed to `schema['~standard'].validate(values, schemaOptions)`. Read without cloning or mutation. Defaults to `StandardSchemaV1.InferInput<TSchema>`; pass explicit `TValues` when draft UI values start wider than input. |
+| `validateOn`           | `GhostFormValidateTrigger`                       | `'submit'`                           | Trigger that first reveals issues on an untouched field before the form has been submitted (`'submit' \| 'blur' \| 'change'`).                                                                                                                         |
+| `revalidateOn`         | `GhostFormValidateTrigger`                       | `'change'`                           | Trigger that re-validates a field once it already has visible issues or after the first failed submit attempt (`'submit' \| 'blur' \| 'change'`).                                                                                                      |
+| `novalidate`           | `boolean`                                        | `true` with a `schema`, else `false` | Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation while child `required` / `type` attributes keep assistive-technology and virtual-keyboard semantics. Pass `:novalidate="false"` to run native constraint checks first. |
+| `focusInvalidOnSubmit` | `boolean`                                        | `true`                               | When a submit attempt fails validation, moves focus after DOM flush to the first focusable invalid control in rendered DOM order.                                                                                                                      |
+| `initialIssues`        | `readonly StandardSchemaV1.Issue[] \| undefined` | `undefined`                          | Optional seed issues (for example from an SSR form action) partitioned into `fieldErrors` and `formErrors` at setup without running `validate()`. Captured once at setup; cleared on the next validation or `reset()`.                                 |
+| `schemaOptions`        | `StandardSchemaV1.Options \| undefined`          | `undefined`                          | Optional vendor options forwarded verbatim as the second argument to `schema['~standard'].validate(values, schemaOptions)`.                                                                                                                            |
 
 Native `<form>` attributes (`id`, `action`, `method`, `enctype`, `autocomplete`,
 `aria-*`, `data-*`, `class`, `style`) fall through to the single `<form>` root
@@ -581,7 +581,7 @@ interface UseGhostFormOptions<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
-  schema: MaybeRefOrGetter<TSchema>
+  schema?: MaybeRefOrGetter<TSchema | undefined>
   values: MaybeRefOrGetter<TValues>
   validateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
   revalidateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
@@ -1517,9 +1517,10 @@ decisions for `#420`:
 
 > **Approved by zprue743 on 2026-12-25 for `0.9.0`** in
 > [PR #1109](https://github.com/zprue743/ghostvue/pull/1109). Design approval only. Where a part differs from the text above, it
-> replaces it once it ships. [Server errors stay](#form-app-errors) and
-> [Errors follow their row](#form-row-state) are implemented; the other parts are not
-> yet.
+> replaces it once it ships. [Server errors stay](#form-app-errors),
+> [Errors follow their row](#form-row-state),
+> [Check a step](#form-validate-fields) and
+> [Forms without a schema](#form-without-schema) are implemented.
 
 | Part                                             | What changes for a user                                             | New public API                                     |
 | ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------- |

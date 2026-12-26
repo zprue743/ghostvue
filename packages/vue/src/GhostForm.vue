@@ -2,7 +2,8 @@
   setup
   lang="ts"
   generic="
-    TSchema extends StandardSchemaV1 = StandardSchemaV1,
+    TOwn,
+    TSchema extends StandardSchemaV1 = StandardSchemaV1<TOwn>,
     TValues = StandardSchemaV1.InferInput<TSchema>
   "
 >
@@ -24,8 +25,10 @@ defineOptions({
 
 const props = withDefaults(
   defineProps<
-    GhostFormProps<TSchema, TValues> &
-      /* @vue-ignore */ GhostHostAttributes<
+    // Without a schema, the type of the values comes from `values` itself.
+    GhostFormProps<TSchema, TValues> & {
+      values: TOwn
+    } & /* @vue-ignore */ GhostHostAttributes<
         'form',
         'novalidate' | 'onInvalid' | 'onReset' | 'onSubmit'
       >
@@ -33,7 +36,8 @@ const props = withDefaults(
   {
     validateOn: 'submit',
     revalidateOn: 'change',
-    novalidate: true,
+    schema: undefined,
+    novalidate: undefined,
     focusInvalidOnSubmit: true,
     initialIssues: undefined,
     schemaOptions: undefined,
@@ -89,6 +93,7 @@ const slotProps = computed<GhostFormSlotProps<TSchema, TValues>>(() => ({
   fieldProps: form.fieldProps,
   validate: form.validate,
   validateField: form.validateField,
+  validateFields: form.validateFields,
   submit: form.submit,
   reset: form.reset,
   clearErrors: form.clearErrors,
@@ -135,6 +140,7 @@ defineExpose<GhostFormExposed<TSchema, TValues>>({
   submit: form.submit,
   validate: form.validate,
   validateField: form.validateField,
+  validateFields: form.validateFields,
   reset: form.reset,
   clearErrors: form.clearErrors,
   setFieldErrors: form.setFieldErrors,

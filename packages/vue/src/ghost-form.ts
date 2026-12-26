@@ -148,7 +148,10 @@ export type GhostFormFieldPath<TValues> =
 
 /** Payload delivered to `@submit` and `onSubmit` when validation succeeds. */
 export interface GhostFormSubmitPayload<TOutput, TValues> {
-  /** Validated and transformed schema output (`StandardSchemaV1.InferOutput<TSchema>`). */
+  /**
+   * Validated and transformed schema output
+   * (`StandardSchemaV1.InferOutput<TSchema>`), or `values` without a schema.
+   */
   readonly output: TOutput
   /** Snapshot reference to the consumer `values` passed into validation. */
   readonly values: TValues
@@ -208,6 +211,26 @@ export interface GhostFormValidateResult<TOutput> {
   readonly issues: readonly StandardSchemaV1.Issue[]
 }
 
+/**
+ * Result returned by `validateFields()`. `superseded` means a later `submit()`,
+ * `validate()` or `validateFields()`, a `reset()` or an unmount made the
+ * answer unnecessary. It never means valid.
+ */
+export type GhostFormValidateFieldsResult =
+  | { readonly status: 'valid' }
+  | {
+      readonly status: 'invalid'
+      /** Issues at the requested paths and below them, from the schema and the controls. */
+      readonly issues: readonly StandardSchemaV1.Issue[]
+    }
+  | { readonly status: 'superseded' }
+
+/** Options for `validateFields()`. */
+export interface GhostFormValidateFieldsOptions {
+  /** Focus the first invalid control among these fields. Default `false`. */
+  readonly focusInvalid?: boolean
+}
+
 /** Escape-hatch bindings returned by `fieldProps(path)`. */
 export interface GhostFormFieldBindings {
   readonly name: string
@@ -232,8 +255,12 @@ export interface GhostFormProps<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
-  /** Standard Schema v1 validator (`schema['~standard'].version === 1`). */
-  schema: TSchema
+  /**
+   * Standard Schema v1 validator (`schema['~standard'].version === 1`). Without
+   * one, `output` is `values` and the browser's rules apply. A form has a schema
+   * for its whole life or none.
+   */
+  schema?: TSchema | undefined
   /** Consumer-owned input state passed to `schema['~standard'].validate`. */
   values: NoInfer<TValues>
   /**
@@ -247,10 +274,10 @@ export interface GhostFormProps<
    */
   revalidateOn?: GhostFormValidateTrigger
   /**
-   * Sets HTML `novalidate` on `<form>` so Standard Schema v1 owns submit validation.
-   * @default true
+   * Sets HTML `novalidate` on `<form>`, which turns the browser's rules off. The
+   * default is `true` with a `schema` and `false` without one.
    */
-  novalidate?: boolean
+  novalidate?: boolean | undefined
   /**
    * Moves focus after DOM flush to the first focusable invalid control when submit fails.
    * @default true
@@ -337,6 +364,11 @@ export interface GhostFormSlotProps<
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /** Checks several fields, such as a wizard step, in one schema pass. */
+  readonly validateFields: (
+    paths: readonly GhostFormFieldPath<TValues>[],
+    options?: GhostFormValidateFieldsOptions,
+  ) => Promise<GhostFormValidateFieldsResult>
   /** Validates, then calls `onSubmit` or `onInvalid`. */
   readonly submit: (
     event?: SubmitEvent | null,
@@ -387,6 +419,16 @@ export interface GhostFormExposed<
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
   /**
+   * Runs the schema once for several paths (each covers the paths below it),
+   * reveals and reports their issues only, and resolves with `valid`,
+   * `invalid` or `superseded`. When an edit, a blur or `validateField()`
+   * overtakes the check, it waits for that check's answer.
+   */
+  readonly validateFields: (
+    paths: readonly GhostFormFieldPath<TValues>[],
+    options?: GhostFormValidateFieldsOptions,
+  ) => Promise<GhostFormValidateFieldsResult>
+  /**
    * Synchronously aborts in-flight validation and submit work, clears
    * errors, touched and dirty state, `hasSubmitted`, and `submitCount`, then
    * emits `reset` with `null`.
@@ -420,10 +462,18 @@ export interface UseGhostFormOptions<
   TSchema extends StandardSchemaV1 = StandardSchemaV1,
   TValues = StandardSchemaV1.InferInput<TSchema>,
 > {
-  schema: MaybeRefOrGetter<TSchema>
+  /**
+   * Standard Schema v1 validator. Without one, `output` is `values` and the
+   * browser's rules apply. A form has a schema for its whole life or none.
+   */
+  schema?: MaybeRefOrGetter<TSchema | undefined>
   values: MaybeRefOrGetter<NoInfer<TValues>>
   validateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
   revalidateOn?: MaybeRefOrGetter<GhostFormValidateTrigger | undefined>
+  /**
+   * Turns the browser's rules off. The default is `true` with a `schema` and
+   * `false` without one.
+   */
   novalidate?: MaybeRefOrGetter<boolean | undefined>
   focusInvalidOnSubmit?: MaybeRefOrGetter<boolean | undefined>
   initialIssues?: readonly StandardSchemaV1.Issue[] | undefined
@@ -490,6 +540,11 @@ export interface UseGhostFormReturn<
   readonly validateField: (
     path: GhostFormFieldPath<TValues>,
   ) => Promise<readonly StandardSchemaV1.Issue[]>
+  /** Checks several fields, such as a wizard step, in one schema pass. */
+  readonly validateFields: (
+    paths: readonly GhostFormFieldPath<TValues>[],
+    options?: GhostFormValidateFieldsOptions,
+  ) => Promise<GhostFormValidateFieldsResult>
   readonly submit: (
     event?: SubmitEvent | null,
   ) => Promise<GhostFormSubmitResult<StandardSchemaV1.InferOutput<TSchema>>>

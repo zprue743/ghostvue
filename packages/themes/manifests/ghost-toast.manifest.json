@@ -76,7 +76,7 @@
       },
       {
         "name": "root",
-        "description": "Elevation-3 toast surface with .ghost-toast; plays the enter animation once on insert."
+        "description": "Elevation-3 toast surface with .ghost-toast; plays the enter animation once on insert and fades out when dismissed."
       },
       {
         "name": "title",
@@ -97,8 +97,16 @@
     ],
     "states": [
       {
+        "name": "state",
+        "description": "data-state='closed' fades the toast back toward its edge, or where a swipe released it."
+      },
+      {
         "name": "tone",
         "description": "data-tone='accent' | 'danger' tints the surface; solid fills it. data-tone='success' | 'warning' paints the status fg/bg pair; solid swaps it."
+      },
+      {
+        "name": "swiping",
+        "description": "data-swiping while swipeToDismiss is on and a finger or pen moves the toast. It follows by --ghost-toast-swipe-x and slides back after a cancel."
       },
       {
         "name": "variant",
@@ -111,8 +119,12 @@
         "description": "Enter animation duration. No animation under prefers-reduced-motion."
       },
       {
+        "name": "--ghost-motion-exit-duration",
+        "description": "Exit animation duration. No animation under prefers-reduced-motion."
+      },
+      {
         "name": "--ghost-motion-translate",
-        "description": "Enter animation travel distance."
+        "description": "Enter and exit animation travel distance."
       },
       {
         "name": "--ghost-elevation-3-bg",
@@ -129,7 +141,8 @@
   "examples": [
     "toast/themed",
     "toast/status-tones",
-    "toast/timed-action"
+    "toast/timed-action",
+    "toast/countdown"
   ],
   "spec": {
     "path": "docs/components/toast-spec.md",

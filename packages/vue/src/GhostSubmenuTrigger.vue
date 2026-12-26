@@ -71,7 +71,7 @@ function handleKeydown(event: KeyboardEvent): void {
     @click="open"
     @keydown="handleKeydown"
     @pointerenter="submenu.hoverIn"
-    @pointerleave="submenu.hoverOut"
+    @pointerleave="submenu.hoverOut($event, 'trigger')"
   >
     <slot />
   </button>

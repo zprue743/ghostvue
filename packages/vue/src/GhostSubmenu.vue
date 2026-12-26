@@ -12,7 +12,10 @@ import { useControllableState } from './use-controllable-state'
 import { useGhostId } from './use-ghost-id'
 import {
   branchHasFocus,
+  containsBranch,
   menuLevelKey,
+  pointerTravel,
+  startPointerTravel,
   submenuKey,
   useGhostMenuLevel,
 } from './use-ghost-menu-branch'
@@ -51,12 +54,45 @@ const level = useGhostMenuLevel(
   visible,
 )
 const entryPending = shallowRef(false)
+// Hover timing is fixed by the spec's non-goals: 90 ms before a hovered
+// trigger opens, 220 ms before a child the pointer left closes. Pointer travel
+// only postpones when these start.
+const HOVER_OPEN_MS = 90
+const HOVER_CLOSE_MS = 220
 let timer: ReturnType<typeof setTimeout> | undefined
 let requestedByInteraction = false
 
-function clearHover(): void {
+function stopTimer(): void {
   clearTimeout(timer)
   timer = undefined
+}
+
+function clearHover(): void {
+  stopTimer()
+  pointerTravel(parent.root)?.forget(branch)
+}
+
+function openSoon(): void {
+  stopTimer()
+  if (visible() || disabled.value) return
+  timer = setTimeout(() => {
+    timer = undefined
+    parent.open(branch, false)
+  }, HOVER_OPEN_MS)
+}
+
+function closeSoon(): void {
+  stopTimer()
+  if (!visible()) return
+  // Leave time to cross either a portal gap or a flipped placement.
+  timer = setTimeout(() => {
+    timer = undefined
+    const travel = pointerTravel(parent.root)
+    // Today's rules are running: a trigger the pointer now rests on keeps its
+    // own delay, so stop listening without cancelling it.
+    if (travel?.owner === branch) travel.stop()
+    if (!branchHasFocus(level)) close(false)
+  }, HOVER_CLOSE_MS)
 }
 
 function cancelPending(): void {
@@ -101,6 +137,9 @@ const branch = {
   },
   cancelPending,
   cancelHover: clearHover,
+  openSoon,
+  closeSoon,
+  stopTimer,
 }
 const unregister = parent.register(branch)
 
@@ -164,20 +203,21 @@ provide(submenuKey, {
   close,
   hoverIn(event) {
     if (event.pointerType !== 'mouse') return
+    // Reaching this trigger or a surface around it ends a journey toward it.
     keepHoveredBranch()
-    if (visible() || disabled.value) return
-    timer = setTimeout(() => {
-      parent.open(branch, false)
-    }, 90)
+    const travel = pointerTravel(parent.root)
+    // A trigger crossed on the way to another child waits for the journey.
+    if (travel) travel.enter(branch)
+    else openSoon()
   },
-  hoverOut(event) {
+  hoverOut(event, from) {
     if (event.pointerType !== 'mouse') return
     clearHover()
     if (!visible()) return
-    // Leave time to cross either a portal gap or a flipped placement.
-    timer = setTimeout(() => {
-      if (!branchHasFocus(level)) close(false)
-    }, 220)
+    const travel = pointerTravel(parent.root)
+    // Leaving an ancestor on the way to a descendant's child keeps it open.
+    if (travel && containsBranch(branch, travel.owner)) travel.hold(branch)
+    else if (!startPointerTravel(branch, from, event)) closeSoon()
   },
   keepHoveredBranch,
 })
