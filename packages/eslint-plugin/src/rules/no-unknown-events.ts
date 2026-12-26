@@ -21,6 +21,9 @@ import { ruleDocsUrl } from './docs-url.js'
 /** Hooks that Vue calls on any component: `@vue:mounted`, `@vnode-mounted`. */
 const VNODE_HOOK = /^(?:vue:|vnode)/u
 
+/** The native spelling of an event name: `key-down` and `keyDown`. */
+const lowercase = (name: string) => name.replaceAll('-', '').toLowerCase()
+
 /**
  * Reports `@name` on a resolved GhostVue component when the component does not
  * emit that event and no browser sends it. A listener for an event that the
@@ -64,13 +67,12 @@ export const noUnknownEvents: Rule.RuleModule = {
       ]
       const declared = new Set(events.map(camelize))
       const { attributes } = element.startTag
-      const listened = new Set(
-        attributes.map((attribute) =>
-          attribute.directive && attribute.key.name.name === 'on'
-            ? camelize(staticArgument(attribute) ?? '')
-            : '',
-        ),
+      const listeners = attributes.map((attribute) =>
+        attribute.directive && attribute.key.name.name === 'on'
+          ? (staticArgument(attribute) ?? '')
+          : '',
       )
+      const listened = new Set(listeners.map(camelize))
       for (const attribute of attributes) {
         if (!attribute.directive || attribute.key.name.name !== 'on') continue
         const name = staticArgument(attribute)
@@ -79,7 +81,7 @@ export const noUnknownEvents: Rule.RuleModule = {
         if (declared.has(camelize(name))) continue
         if (isNativeEvent(name) || VNODE_HOOK.test(name)) continue
 
-        const native = name.replaceAll('-', '').toLowerCase()
+        const native = lowercase(name)
         const range = attribute.key.argument?.range
         if (isNativeEvent(native)) {
           context.report({
@@ -87,8 +89,11 @@ export const noUnknownEvents: Rule.RuleModule = {
             messageId: 'nativeEventCase',
             data: { name, native },
             // Never two listeners for one event: which one stays is a choice.
+            // The others count as they would be after their own correction.
             fix:
-              range && !listened.has(native)
+              range &&
+              listeners.filter((other) => lowercase(other) === native)
+                .length === 1
                 ? (fixer) => fixer.replaceTextRange(range, native)
                 : null,
           })

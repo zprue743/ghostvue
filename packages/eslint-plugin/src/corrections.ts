@@ -105,16 +105,19 @@ export function renameAttributeSuggestion(
   const { argument } = attribute.key
   if (argument === null) return []
   const { value } = attribute
+  const suggestions = renameSuggestion(argument.range, written, name)
+  if (value?.range[0] !== argument.range[0]) return suggestions
   // `:name` alone reads the variable `name`, so the new name needs the old
-  // variable as its value.
-  const shorthand = value !== null && value.range[0] === argument.range[0]
-  return renameSuggestion(
-    argument.range,
-    written,
-    name !== undefined && shorthand ? `${name}="${camelize(written)}"` : name,
-  ).map((suggestion) => ({
+  // variable as its value. It goes after the modifiers.
+  return suggestions.map((suggestion) => ({
     ...suggestion,
-    data: { written, name: name ?? '' },
+    fix: (fixer) => [
+      fixer.replaceTextRange([...argument.range], name ?? written),
+      fixer.insertTextAfterRange(
+        [...attribute.key.range],
+        `="${camelize(written)}"`,
+      ),
+    ],
   }))
 }
 

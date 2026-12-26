@@ -58,13 +58,15 @@ export const noUnknownSlots: Rule.RuleModule = {
       // Data-driven slot names (one per column id) are left to vue-tsc.
       if (declared === null) return
       const slots = new Set(declared)
-      const filled = new Set(
-        element.children.map((child) => {
-          const directive =
-            child.type === 'VElement' ? slotDirective(child) : undefined
-          return directive ? (staticArgument(directive) ?? 'default') : ''
-        }),
-      )
+      const ownDirective = slotDirective(element)
+      const filled = new Set<string>()
+      for (const child of ownDirective ? [] : element.children) {
+        if (isImplicitDefaultContent(child)) filled.add('default')
+        else if (child.type === 'VElement') {
+          const directive = slotDirective(child)
+          if (directive) filled.add(staticArgument(directive) ?? 'default')
+        }
+      }
       const report = (
         loc: AST.LocationRange,
         slot: string,
@@ -97,7 +99,6 @@ export const noUnknownSlots: Rule.RuleModule = {
         }
       }
 
-      const ownDirective = slotDirective(element)
       if (ownDirective) {
         // `<Comp #name>`: the children are that slot's content.
         check(ownDirective)

@@ -126,6 +126,13 @@ ruleTester.run('no-unknown-props corrections', rules['no-unknown-props'], {
       '<GhostButton :loading="lodaing" />',
       'unknownProp',
     ),
+    // Modifiers belong to the name, so the value goes after them.
+    suggests(
+      button,
+      '<GhostButton :lodaing.camel />',
+      '<GhostButton :loading.camel="lodaing" />',
+      'unknownProp',
+    ),
     // The element has the right prop too, so this one is not a typo of it.
     offersNothing(
       button,
@@ -220,6 +227,24 @@ ruleTester.run('no-unknown-slots corrections', rules['no-unknown-slots'], {
       '<GhostCard><template #header>A</template><template #haeder>B</template></GhostCard>',
       'unknownSlot',
     ),
+    suggests(
+      card,
+      '<GhostCard #defaut>Body</GhostCard>',
+      '<GhostCard #default>Body</GhostCard>',
+      'unknownSlot',
+    ),
+    // Content without a template fills the default slot.
+    offersNothing(
+      card,
+      '<GhostCard>Body<template #defaut>B</template></GhostCard>',
+      'unknownSlot',
+    ),
+    suggests(
+      card,
+      '<GhostCard>\n  <template #defaut>B</template>\n</GhostCard>',
+      '<GhostCard>\n  <template #default>B</template>\n</GhostCard>',
+      'unknownSlot',
+    ),
     offersNothing(
       card,
       '<GhostCard><template #sidebar>A</template></GhostCard>',
@@ -293,6 +318,16 @@ ruleTester.run('no-unknown-events corrections', rules['no-unknown-events'], {
       '<GhostButton @keydown="a" @keyDown="b" />',
       'nativeEventCase',
     ),
+    // Correcting both would write the same listener twice.
+    {
+      filename,
+      code: sfc(button, '<GhostButton @keyDown="a" @key-down="b" />'),
+      output: null,
+      errors: [
+        { messageId: 'nativeEventCase' },
+        { messageId: 'nativeEventCase' },
+      ],
+    },
   ],
 })
 
