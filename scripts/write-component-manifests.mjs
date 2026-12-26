@@ -12,12 +12,11 @@ import {
 } from './lib/accessibility-verification.js'
 import { validateRepositoryContracts } from './lib/component-manifest-contracts.js'
 import {
-  resolveManifestFamilies,
   syncRepositoryManifests,
   validateExampleManifests,
   validateManifestSchemas,
 } from './lib/component-manifests.js'
-import { validateRepositoryStatus } from './lib/component-status.js'
+import { validateRepositoryMaturity } from './lib/component-maturity.js'
 import {
   validateRepositoryDescriptions,
   validateRepositorySummaries,
@@ -51,12 +50,11 @@ const verificationViolations = validateRepositoryVerification(
 // Stability policy (docs/standards/component-stability.md): a declared beta or
 // stable status must be backed by the recorded spec, docs, and review
 // evidence. The check rejects a status; it never infers or promotes one.
-// Compound parts and themed wrappers follow their root: they may not exceed
-// its status, and its examples and keyboard record count as their evidence.
-const statusViolations = validateRepositoryStatus(
+// Compound parts and themed wrappers carry their root's status, or a recorded
+// reason why not, and guides may not name a status the root has left behind.
+const maturityViolations = await validateRepositoryMaturity(
   repositoryRoot,
   repositoryManifests,
-  await resolveManifestFamilies(repositoryRoot, repositoryManifests),
 )
 // Descriptions ship to npm and render on the docs site, so scaffolding notes
 // and other contributor instructions must not survive into them.
@@ -77,7 +75,7 @@ const violations = [
   ...exampleViolations,
   ...schemaViolations,
   ...verificationViolations,
-  ...statusViolations,
+  ...maturityViolations,
   ...descriptionViolations,
   ...summaryViolations,
   ...contractViolations,
@@ -108,6 +106,9 @@ if (violations.length > 0) {
   )
   console.log('Example files match manifest example ids.')
   console.log('Component manifests match the manifest schema.')
+  console.log(
+    'Parts, themed wrappers and guides state the maturity of their root.',
+  )
   console.log(
     'Families, slot bindings and wrapper defaults match their sources.',
   )

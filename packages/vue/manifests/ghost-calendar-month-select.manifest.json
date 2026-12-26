@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCalendarMonthSelect",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native select that shows the month of the calendar and moves it to another month of the same year. A month without a date inside `minValue` and `maxValue` is disabled. Named `Month` unless the consumer passes `aria-label` or `aria-labelledby`, and disabled with the calendar.",
   "summary": "Select that moves the calendar to another month.",
   "relations": {

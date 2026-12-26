@@ -273,8 +273,8 @@ internal and can move or change shape in any release.
   "name": "GhostDialog",
   "summary": "Window over the page that asks for focus or a decision.",
   "packages": {
-    "@ghostvue/vue": "experimental",
-    "@ghostvue/themes": "experimental"
+    "@ghostvue/vue": "beta",
+    "@ghostvue/themes": "beta"
   }
 }
 ```
@@ -349,7 +349,7 @@ family, in the order asked:
     {
       "name": "GhostButton",
       "summary": "Styled button with variants, tones, sizes, and an icon-only option.",
-      "status": "experimental",
+      "status": "beta",
       "props": ["size?: 'sm' | 'md' | 'lg' = \"md\" // Control size.", "…"],
       "slots": [
         "default() // Button label and optional decorative content such as an icon."
@@ -379,7 +379,9 @@ family, in the order asked:
   without it loads one of `palettes`, then `imports` in order. `when` is a
   condition, such as `appearance="button"` for a link. `scope: "host"` means an
   ancestor needs `class="ghost-theme"`. A family without a recipe of its own,
-  such as the submenu, takes the styles of the component around it. For
+  such as the submenu, takes the styles of the component around it. A recipe for
+  another look of a component, such as `progress-ring.css`, is not listed. The
+  component's slots and examples name it. For
   `@ghostvue/vue`, only families with an
   [opt-in recipe](../themes/default.md#opt-in-theme-css) have `styles`.
 - **`detail: "styling"`** adds `host` (the root element), `parts`, `states`,
@@ -671,6 +673,9 @@ run) checks what a consumer would install:
    call to each. Every answer must match the tool's `outputSchema` and carry
    the bundle's `assetBundleId` and the `manifestSchemaId`
    `https://ghostvue.dev/schemas/v1/manifest.schema.json`.
+4. Every command in the packed `dist/SKILL.md`, the
+   [skill for agents](./ai-agents.md#skill), answers. `pnpm consumer:packed`
+   also builds the app that it shows and uses its form.
 
 `pnpm published-exports` also checks that the `bin` file exists with a Node
 shebang and that `files` is `["dist", "CHANGELOG.md"]`. Run

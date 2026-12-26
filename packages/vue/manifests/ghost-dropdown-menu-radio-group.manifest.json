@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDropdownMenuRadioGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Group of radio items that share one selected value.",
   "summary": "Set of menu options where only one can be chosen.",
   "relations": {

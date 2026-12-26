@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToastAction",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native button (type=button) that runs the action.onClick given to toast(), then emits click. It does not dismiss the toast. A toast with an action persists until dismissed.",
   "summary": "Button inside a notification for a follow-up action, such as Undo.",
   "relations": {
@@ -84,9 +84,40 @@
       "Enter": "Runs the action.",
       "Space": "Runs the action."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Enter runs a toast action",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Space runs a toast action",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
-  "examples": [],
+  "examples": [
+    "toast/countdown"
+  ],
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",

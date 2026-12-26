@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostProgress",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrapper around headless GhostProgress. Same behavioral props plus tone, size, and active. Importing it loads the default stylesheet and scopes styles to this instance. Hand-written because the wrapper is a .ts defineComponent.",
   "summary": "Styled progress bar with tones, sizes, and active motion.",
   "relations": {
@@ -71,7 +71,30 @@
   ],
   "models": [],
   "events": [],
-  "slots": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "max",
+          "type": "number",
+          "description": "Upper bound of the range."
+        },
+        {
+          "name": "percent",
+          "type": "null | number",
+          "description": "Progress from 0 to 100, or null while the value is unknown."
+        },
+        {
+          "name": "value",
+          "type": "null | number",
+          "description": "Current value, clamped to the range, or null while it is unknown."
+        }
+      ],
+      "description": "Text for shapes with room for it, such as data-shape=ring with recipes/progress-ring.css. Rendered in data-part=value only when used, and hidden from assistive technology, which reads valueText. percent and value are null while the value is unknown."
+    }
+  ],
   "exposed": [],
   "styling": {
     "parts": [
@@ -149,6 +172,10 @@
       {
         "name": "--ghost-text-default",
         "description": "Color of the band that crosses an active fill, mixed with the track at its center."
+      },
+      {
+        "name": "--ghost-progress-ring-size",
+        "description": "Set by the app: the diameter of a ring from recipes/progress-ring.css. Without it, size picks 32px, 48px or 72px."
       }
     ]
   },
@@ -166,7 +193,8 @@
     "progress/report-export",
     "progress/themed",
     "progress/status-tones",
-    "progress/active"
+    "progress/active",
+    "progress/ring"
   ],
   "spec": {
     "path": "docs/components/progress-spec.md",

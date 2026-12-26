@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostCommandPaletteEmpty",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Plain message shown while the palette is open, not loading, and no items are registered. No role; the live region announces the empty result.",
   "summary": "Message shown when the palette has no commands.",
   "relations": {
@@ -27,7 +27,7 @@
       "name": "default",
       "receivesBindings": false,
       "props": [],
-      "description": "Primary content."
+      "description": "Message for no matching commands."
     }
   ],
   "exposed": [
@@ -35,19 +35,19 @@
       "name": "blur",
       "kind": "method",
       "type": "() => void",
-      "description": "Exposed method `blur`."
+      "description": "Removes focus from the rendered element."
     },
     {
       "name": "element",
       "kind": "property",
       "type": "HTMLElement | null",
-      "description": "Exposed property `element`."
+      "description": "Rendered DOM element, or `null` before mount."
     },
     {
       "name": "focus",
       "kind": "method",
       "type": "(options?: FocusOptions) => void",
-      "description": "Exposed method `focus`."
+      "description": "Focuses the rendered element."
     }
   ],
   "host": {

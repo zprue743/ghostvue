@@ -43,7 +43,30 @@
   ],
   "models": [],
   "events": [],
-  "slots": [],
+  "slots": [
+    {
+      "name": "default",
+      "receivesBindings": true,
+      "props": [
+        {
+          "name": "max",
+          "type": "number",
+          "description": "Upper bound of the range."
+        },
+        {
+          "name": "percent",
+          "type": "null | number",
+          "description": "Progress from 0 to 100, or null while the value is unknown."
+        },
+        {
+          "name": "value",
+          "type": "null | number",
+          "description": "Current value, clamped to the range, or null while it is unknown."
+        }
+      ],
+      "description": "Text for shapes with room for it, such as a ring. Rendered in data-part=value only when used, and hidden from assistive technology, which reads valueText. percent and value are null while the value is unknown."
+    }
+  ],
   "exposed": [],
   "host": {
     "kind": "native",
@@ -66,6 +89,10 @@
       {
         "name": "indicator",
         "description": "The fill. Determinate width is an inline inline-size percentage so headless consumers get a functional bar without the theme."
+      },
+      {
+        "name": "value",
+        "description": "The span around the default slot. Rendered only when the slot is used; always aria-hidden."
       }
     ],
     "states": [
@@ -74,7 +101,12 @@
         "description": "Value is omitted, null, or non-finite. aria-valuenow and aria-valuetext are omitted."
       }
     ],
-    "cssProperties": []
+    "cssProperties": [
+      {
+        "name": "--ghost-progress-value",
+        "description": "Set on the root by the component: the share of the range, from 0 to 1. Absent while the value is unknown."
+      }
+    ]
   },
   "accessibility": {
     "role": "progressbar",

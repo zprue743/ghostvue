@@ -37,6 +37,18 @@ button size. To change the ratio, set `--ghost-action-icon-size` (default
 An icon-only button needs a name of its own. Put `aria-label` on the button, not
 on the icon.
 
+## Sizes {#sizes}
+
+<GhostExample id="icon/sizes" />
+
+There is no `size` prop, because the icon follows the text or the control around
+it. To make one icon larger, set `font-size` on it or on its parent. Path data and
+a component in the slot come out at the same size, whatever size the component
+asks for.
+
+For an icon that spins while something loads, use
+[`GhostSpinner`](./spinner.md), or `loading` on [`GhostButton`](./button.md).
+
 ## Icon libraries
 
 Put the library's component in the slot. The theme sizes it like any other icon:

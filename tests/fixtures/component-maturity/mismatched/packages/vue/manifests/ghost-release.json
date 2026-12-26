@@ -1,0 +1,20 @@
+{
+  "name": "GhostRelease",
+  "package": "@ghostvue/vue",
+  "status": "stable",
+  "description": "Written description of GhostRelease.",
+  "props": [],
+  "models": [],
+  "events": [],
+  "slots": [],
+  "exposed": [],
+  "accessibility": {
+    "keyboard": {}
+  },
+  "examples": ["release/basic"],
+  "spec": {
+    "path": "docs/components/release-spec.md",
+    "status": "approved",
+    "evidence": "Approved for the fixture."
+  }
+}

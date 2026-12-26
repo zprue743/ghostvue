@@ -238,6 +238,7 @@ const guides: Guide[] = [
       [FEEDS_ID, 'themed'],
       ['inline-alert/themed', 'themed'],
       ['inline-alert/status-tones', 'themed'],
+      ['inline-alert/icon-and-close', 'themed'],
       ['inline-alert/table-error', 'themed'],
       ['inline-alert/basic', 'headless'],
       ['inline-alert/composable', 'headless'],

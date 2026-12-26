@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostPagination",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed pagination wrapper around @ghostvue/vue GhostPagination. Adds size styling via data-size.",
   "summary": "Styled pagination controls in several sizes.",
   "relations": {

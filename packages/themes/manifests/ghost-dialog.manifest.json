@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDialog",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Themed wrappers around headless GhostDialog, GhostDialogTrigger, GhostDialogOverlay, GhostDialogContent, GhostDialogTitle, GhostDialogDescription, and GhostDialogClose. Importing from @ghostvue/themes loads the default elevation-4 dialog and scrim stylesheet.",
   "summary": "Styled dialog window with a dimmed backdrop.",
   "relations": {

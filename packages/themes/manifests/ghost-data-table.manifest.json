@@ -3,7 +3,7 @@
   "source": "handwritten",
   "name": "GhostDataTable",
   "package": "@ghostvue/themes",
-  "status": "experimental",
+  "status": "beta",
   "description": "Theme shell for GhostDataTable with native table semantics and the headless interaction contract.",
   "summary": "Styled data table for sortable, selectable rows.",
   "relations": {

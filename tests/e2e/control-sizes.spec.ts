@@ -11,7 +11,7 @@ import {
 /*
  * Control size parity for the themed controls that take `size`
  * (segmented control, toggle group, tab list, select trigger, combobox input
- * and trigger). The fixture page renders one start-aligned toolbar per density
+ * and trigger, date and time picker input and trigger, tags input). The fixture page renders one start-aligned toolbar per density
  * and size, each holding a GhostButton and GhostInput beside those controls, so
  * they are measured at their own height. See the control size amendment in the
  * specs of the controls.
@@ -33,6 +33,12 @@ const controls = [
   'select-trigger',
   'combobox-input',
   'combobox-trigger',
+  'date-picker-input',
+  'date-picker-trigger',
+  'time-picker-input',
+  'time-picker-trigger',
+  'tags-input-empty',
+  'tags-input-one',
 ] as const
 
 type ToolbarHeights = Record<
@@ -52,9 +58,12 @@ async function toolbarHeights(
   return page.getByTestId(`toolbar-${density}-${size}`).evaluate((toolbar) => {
     const heights: Record<string, number> = {}
     for (const element of toolbar.querySelectorAll<HTMLElement>(
-      '[data-control]',
+      '[data-control], .tags',
     )) {
-      const name = element.dataset['control'] ?? ''
+      const name =
+        element.dataset['control'] ??
+        [...element.classList].find((name) => name.startsWith('tags-')) ??
+        ''
       const measured =
         name === 'tabs-list'
           ? [...element.querySelectorAll('[role="tab"]')]
@@ -90,6 +99,75 @@ async function expectParity(page: Page): Promise<void> {
   }
 }
 
+/** Every remove button is large enough, inside its field and apart from others. */
+async function expectRemoveButtons(page: Page, minimum: number) {
+  const fields = await page
+    .getByTestId('tag-rows')
+    .locator('.ghost-tags-input')
+    .evaluateAll((roots) =>
+      roots.map((root) => {
+        const plain = (element: Element) => {
+          const { left, top, right, bottom } = element.getBoundingClientRect()
+          return { left, top, right, bottom }
+        }
+        return {
+          field: plain(root),
+          buttons: [...root.querySelectorAll('[data-part="remove"]')].map(
+            plain,
+          ),
+        }
+      }),
+    )
+  expect(fields).toHaveLength(18)
+  for (const [index, { field, buttons }] of fields.entries()) {
+    const name = `field ${String(index)}`
+    expect(buttons.length, name).toBeGreaterThan(0)
+    for (const [at, a] of buttons.entries()) {
+      expect(a.right - a.left, name).toBeGreaterThanOrEqual(minimum)
+      expect(a.bottom - a.top, name).toBeGreaterThanOrEqual(minimum)
+      expect(a.right, name).toBeLessThanOrEqual(field.right)
+      expect(a.bottom, name).toBeLessThanOrEqual(field.bottom)
+      for (const b of buttons.slice(at + 1)) {
+        const apart =
+          a.right <= b.left + 0.01 ||
+          b.right <= a.left + 0.01 ||
+          a.bottom <= b.top + 0.01 ||
+          b.bottom <= a.top + 0.01
+        expect(apart, name).toBe(true)
+      }
+    }
+  }
+}
+
+async function expectLongTagsInside(page: Page) {
+  const fields = await page
+    .getByTestId('tag-rows')
+    .getByRole('textbox', { name: /^Long tag/ })
+    .evaluateAll((entries) =>
+      entries.map((entry) => {
+        const root = entry.closest('.ghost-tags-input')
+        const text = root?.querySelector('[data-part="tag"] > span')
+        if (!root || !text) throw new Error('No tag')
+        const box = root.getBoundingClientRect()
+        return {
+          sideways: root.scrollWidth - root.clientWidth,
+          width: box.width,
+          lines: text.getClientRects().length,
+          textBelow: text.getBoundingClientRect().bottom - box.bottom,
+          height: box.height,
+          textHeight: text.getBoundingClientRect().height,
+        }
+      }),
+    )
+  expect(fields).toHaveLength(9)
+  for (const field of fields) {
+    expect(field.width).toBeLessThanOrEqual(320)
+    expect(field.sideways).toBeLessThanOrEqual(0)
+    expect(field.textBelow).toBeLessThanOrEqual(0)
+    expect(field.height).toBeGreaterThan(field.textHeight)
+  }
+}
+
 async function gotoFixture(page: Page, playgroundUrl: string): Promise<void> {
   await page.goto(new URL('/control-sizes.html', playgroundUrl).href)
   await expect(page.getByTestId('toolbar-spacious-lg')).toBeVisible()
@@ -116,7 +194,7 @@ test.describe('control sizes at device scale factor 1', () => {
     for (const size of sizes) {
       const toolbar = page.getByTestId(`toolbar-comfortable-${size}`)
       for (const control of controls) {
-        const hook = toolbar.locator(`[data-control="${control}"]`)
+        const hook = toolbar.locator(`[data-control="${control}"], .${control}`)
         if (size === 'md') {
           await expect(hook).not.toHaveAttribute('data-size')
         } else {
@@ -219,6 +297,59 @@ test.describe('control sizes at device scale factor 1', () => {
     }
   })
 
+  test('each further row of tags adds one tag and one gap', async ({
+    page,
+  }) => {
+    for (const density of densities) {
+      for (const size of sizes) {
+        const rows = await page
+          .getByTestId(`tag-rows-${density}-${size}`)
+          .locator('.ghost-tags-input')
+          .first()
+          .evaluate((root) => {
+            const list = root.querySelector('[data-part="list"]')
+            const entry = root.querySelector('[data-part="input"]')
+            const tags = [...root.querySelectorAll('[data-part="tag"]')].map(
+              (tag) => tag.getBoundingClientRect(),
+            )
+            const [tag] = tags
+            if (!list || !entry || !tag) throw new Error('No tags')
+            return {
+              tag: tag.height,
+              gap: parseFloat(getComputedStyle(list).rowGap),
+              tagRows: new Set(tags.map((tag) => Math.round(tag.top))).size,
+              // The entry takes a row of its own below the tags.
+              entry: entry.getBoundingClientRect().height,
+              height: root.getBoundingClientRect().height,
+            }
+          })
+        const name = `${density} ${size}`
+        expect(rows.tagRows, name).toBeGreaterThan(1)
+        expect(rows.entry, name).toBeCloseTo(rows.tag, 1)
+        expect(
+          Math.abs(
+            rows.height -
+              minHeights[density][size] -
+              rows.tagRows * (rows.tag + rows.gap),
+          ),
+          name,
+        ).toBeLessThan(0.5)
+      }
+    }
+  })
+
+  test('remove buttons are at least 24px and do not overlap', async ({
+    page,
+  }) => {
+    await expectRemoveButtons(page, 24)
+  })
+
+  test('a long tag wraps inside a 320px field at every size', async ({
+    page,
+  }) => {
+    await expectLongTagsInside(page)
+  })
+
   test('the open select list keeps its option size at every trigger size', async ({
     page,
   }) => {
@@ -272,14 +403,32 @@ test.describe('control sizes on coarse pointers', () => {
           .evaluate((toolbar) =>
             [
               ...toolbar.querySelectorAll<HTMLElement>(
-                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"], [data-control="combobox-trigger"]',
+                '[data-control="segmented-control"] button, [data-control="toggle-group"] button, [role="tab"], [role="combobox"], [data-control="combobox-trigger"], [data-control^="date-picker"], [data-control="time-picker-trigger"], .tags, [data-part="remove"]',
               ),
             ].map((target) => target.getBoundingClientRect().height),
           )
-        expect(targets.length, `${density} ${size}`).toBe(9)
+        expect(targets.length, `${density} ${size}`).toBe(16)
         for (const height of targets) {
           expect(height, `${density} ${size}`).toBeGreaterThanOrEqual(44)
         }
+      }
+    }
+  })
+
+  test('remove buttons keep a 44px target, and an empty field the input height', async ({
+    page,
+    playgroundUrl,
+  }) => {
+    await gotoFixture(page, playgroundUrl)
+    await expectRemoveButtons(page, 44)
+    await expectLongTagsInside(page)
+    for (const density of densities) {
+      for (const size of sizes) {
+        const heights = await toolbarHeights(page, density, size)
+        expect(
+          Math.abs(heights['tags-input-empty'] - heights.input),
+          `${density} ${size}`,
+        ).toBeLessThan(0.5)
       }
     }
   })

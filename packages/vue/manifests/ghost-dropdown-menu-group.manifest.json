@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostDropdownMenuGroup",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Groups related items. Name it with aria-label, or with aria-labelledby pointing at a label.",
   "summary": "Group of related menu options.",
   "relations": {

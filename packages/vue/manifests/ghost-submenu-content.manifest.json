@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostSubmenuContent",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Floating child menu with local roving focus and optional portaling.",
   "summary": "Nested menu that opens beside its parent item.",
   "relations": {

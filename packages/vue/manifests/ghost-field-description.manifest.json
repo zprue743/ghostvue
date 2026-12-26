@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostFieldDescription",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Hint text for the control. While it has content, the control lists its id in aria-describedby.",
   "summary": "Hint text that helps people fill in a field.",
   "relations": {

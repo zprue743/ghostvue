@@ -44,8 +44,21 @@ export interface PortalPlacement {
   themed: boolean
 }
 
+export interface SkillFormAnswer {
+  status?: string | null
+  invalid?: string | null
+  error?: string | null
+}
+
 export interface MountObservation {
   mounted?: boolean
+  skill?: {
+    label?: string | null
+    themed?: boolean
+    empty?: SkillFormAnswer
+    taken?: SkillFormAnswer
+    corrected?: SkillFormAnswer
+  }
   input?: { tag?: string | null; value?: string | null; label?: string | null }
   button?: { tag?: string; text?: string } | null
   select?: { role?: string | null; value?: string | null; options?: string[] }
@@ -384,6 +397,7 @@ export interface QueryBuilderObservation {
 export function viteAppMountProblems(result: MountObservation): string[]
 
 export function viteOptInMountProblems(result: MountObservation): string[]
+export function viteSkillMountProblems(result: MountObservation): string[]
 
 export function nuxtComponentSources(declarations: string): Map<string, string>
 

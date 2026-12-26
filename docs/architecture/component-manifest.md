@@ -276,9 +276,10 @@ evidence part (`scripts/lib/component-status.js`):
 | `stable`                        | Any `beta` rule fails, or `manual` or `assistiveTechnology` verification is not `passed`                                                                                    |
 | `experimental` and `deprecated` | Never; no evidence is required                                                                                                                                              |
 
-A compound part or themed wrapper follows its root: it fails when it declares
-a status above its root's, and the root's examples and `automatedKeyboard`
-record can supply its `examples` and keyboard evidence. See
+A compound part or themed wrapper follows its root: it fails when its status
+differs from its root's without a recorded reason, and the root's examples and
+`automatedKeyboard` record can supply its `examples` and keyboard evidence. A
+usage guide that states another status than the manifests fails as well. See
 [parts and themed wrappers](../standards/component-stability.md#parts-and-themed-wrappers).
 
 The check rejects a status the evidence does not support. It never infers or
@@ -505,7 +506,10 @@ elements, so they belong to no component and are not listed.
 
 The build takes the records from `packages/vue/registry/primitives.registry.json`.
 When a recipe builds on another one, name the other one in
-`themesCssRequires`. `tests/integration/theme-stylesheets.test.ts` mounts every
+`themesCssRequires`. An opt-in recipe that restyles the component of another
+recipe, such as `progress-ring.css`, goes in `themesCssVariants` instead: it
+then requires that recipe and has the same `family` and `scope`.
+`tests/integration/theme-stylesheets.test.ts` mounts every
 example and fails when the records differ from the stylesheets that style what
 each component renders.
 

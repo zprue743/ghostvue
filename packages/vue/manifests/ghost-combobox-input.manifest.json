@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostComboboxInput",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Editable text field with the combobox role. It keeps focus while the highlight moves through the options.",
   "summary": "Text field where people type to filter suggestions.",
   "relations": {

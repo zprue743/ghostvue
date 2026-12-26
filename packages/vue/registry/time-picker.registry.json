@@ -21,7 +21,7 @@
   "themesBarrel": [
     "export {\n  GhostTimePicker,\n  type GhostTimePickerError,\n  type GhostTimePickerHourCycle,\n  type GhostTimePickerMessages,\n  type GhostTimePickerSlotProps,\n  type GhostTimePickerValue,\n} from './ghost-time-picker'",
     "export {\n  GhostTimePickerInput,\n  type GhostTimePickerInputExposed,\n  type GhostTimePickerInputSize,\n} from './ghost-time-picker-input'",
-    "export {\n  GhostTimePickerTrigger,\n  type GhostTimePickerPartExposed,\n} from './ghost-time-picker-trigger'",
+    "export {\n  GhostTimePickerTrigger,\n  type GhostTimePickerPartExposed,\n  type GhostTimePickerTriggerSize,\n} from './ghost-time-picker-trigger'",
     "export {\n  GhostTimePickerContent,\n  type GhostTimePickerOption,\n} from './ghost-time-picker-content'",
     "export { parseTime, Time } from '@ghostvue/vue'"
   ],

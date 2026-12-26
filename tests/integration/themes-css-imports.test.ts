@@ -72,6 +72,7 @@ describe('@ghostvue/themes default.css component imports', () => {
     // The data-layout utilities are opt-in too, so an app's own data-layout
     // attribute is untouched until it imports recipes/layout.css.
     expect(optIn).toContain('ghost-layout.css')
+    expect(optIn).toContain('ghost-progress-ring.css')
     expect(new Set(optIn).size).toBe(optIn.length)
     for (const file of optIn) {
       // A stale entry would hide a missing file; a listed recipe that is
@@ -171,10 +172,14 @@ describe('default theme recipe import table', () => {
       .filter((line) => line.startsWith('| '))
     const headless = rows?.find((row) => row.includes('`board.css`'))
     const plain = rows?.find((row) => row.includes('`layout.css`'))
+    // An extra shape for a component that has a recipe in the first row.
+    const shape = rows?.find((row) => row.includes('`progress-ring.css`'))
+    expect(shape).toContain('| The same as for `progress.css`')
     expect(headless).toContain('| `@ghostvue/vue`')
     expect(plain).toContain('| No component')
     for (const file of optInRecipeFiles()) {
       const slug = file.replace(/^ghost-/, '').replace(/\.css$/, '')
+      if (shape?.includes(`\`${slug}.css\``)) continue
       const hasComponent = existsSync(
         resolve(
           process.cwd(),

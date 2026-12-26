@@ -484,8 +484,8 @@ keyboard.
 - Header cells hold text only; the grid has no sort buttons or other controls
   in its header in this release.
 - Automated keyboard and axe checks are not a screen reader review. NVDA with
-  Firefox and VoiceOver with Safari reviews are required before the grid is
-  promoted from `experimental`.
+  Firefox and VoiceOver with Safari reviews are required before the grid can
+  become `stable`.
 
 ## Styling {#styling}
 

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Issue views fixture</title>
+  </head>
+  <body class="ghost-theme">
+    <main>
+      <h1>Issues</h1>
+      <div id="app"></div>
+    </main>
+    <!-- The example with the browser's own history; see tests/e2e/board-issue-views-example.spec.ts. -->
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@ghostvue/themes/default.css'
+      import IssueViews from '../../examples/board/one-issue-several-views.vue'
+      import { issueHistory } from './src/issue-history'
+
+      createApp(IssueViews, { history: issueHistory }).mount('#app')
+    </script>
+  </body>
+</html>

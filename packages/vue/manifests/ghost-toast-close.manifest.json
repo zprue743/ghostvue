@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostToastClose",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native button (type=button) that dismisses its toast, then emits click. Give it visible text or aria-label. When it held focus, focus returns to the element focused before focus entered the region.",
   "summary": "Button that dismisses a notification.",
   "relations": {
@@ -84,9 +84,40 @@
       "Enter": "Dismisses the toast.",
       "Space": "Dismisses the toast."
     },
-    "requiredAriaAttributes": []
+    "requiredAriaAttributes": [],
+    "verification": {
+      "automatedKeyboard": {
+        "status": "passed",
+        "keys": {
+          "Enter": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Enter dismisses a toast from its close button",
+              "package": "@ghostvue/vue"
+            }
+          ],
+          "Space": [
+            {
+              "spec": "tests/e2e/family-part-keyboard.spec.ts",
+              "title": "Family part keyboard › Space dismisses a toast from its close button",
+              "package": "@ghostvue/vue"
+            }
+          ]
+        }
+      },
+      "manual": {
+        "status": "not-reviewed",
+        "evidence": []
+      },
+      "assistiveTechnology": {
+        "status": "not-reviewed",
+        "evidence": []
+      }
+    }
   },
-  "examples": [],
+  "examples": [
+    "toast/countdown"
+  ],
   "spec": {
     "path": "docs/components/toast-spec.md",
     "status": "approved",

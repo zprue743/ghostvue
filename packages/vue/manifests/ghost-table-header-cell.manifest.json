@@ -3,7 +3,7 @@
   "source": "generated",
   "name": "GhostTableHeaderCell",
   "package": "@ghostvue/vue",
-  "status": "experimental",
+  "status": "beta",
   "description": "Native th with optional scope for column or row header relationships.",
   "summary": "Heading cell for a column or row.",
   "relations": {

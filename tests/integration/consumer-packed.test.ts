@@ -27,6 +27,7 @@ import {
   themedBuildCssProblems,
   viteAppMountProblems,
   viteOptInMountProblems,
+  viteSkillMountProblems,
   type MountObservation,
 } from '../../scripts/lib/consumer-packed.js'
 
@@ -1147,6 +1148,50 @@ describe('viteOptInMountProblems', () => {
       }),
     ).toEqual([
       'GhostButton from @ghostvue/themes/components did not render',
+      'runtime errors: TypeError: boom',
+    ])
+  })
+})
+
+describe('viteSkillMountProblems', () => {
+  const skillMount: MountObservation = {
+    skill: {
+      label: 'Work email *',
+      themed: true,
+      empty: { status: '', invalid: null, error: null },
+      taken: {
+        status: '',
+        invalid: 'true',
+        error: 'This person is already a member.',
+      },
+      corrected: {
+        status: 'Invited ada@example.com.',
+        invalid: null,
+        error: null,
+      },
+    },
+    errors: [],
+  }
+
+  it('accepts a form that labels, checks and sends', () => {
+    expect(viteSkillMountProblems(skillMount)).toEqual([])
+  })
+
+  it('reports a page without the form', () => {
+    expect(viteSkillMountProblems({ errors: [] })).toHaveLength(5)
+  })
+
+  it('reports a server error that is not on the input, and runtime errors', () => {
+    expect(
+      viteSkillMountProblems({
+        skill: {
+          ...skillMount.skill,
+          taken: { status: 'Invited taken@example.com.' },
+        },
+        errors: ['TypeError: boom'],
+      }),
+    ).toEqual([
+      'the server error is not on the input: {"status":"Invited taken@example.com."}',
       'runtime errors: TypeError: boom',
     ])
   })
