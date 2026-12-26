@@ -4,6 +4,7 @@ import {
   h,
   nextTick,
   ref,
+  shallowReactive,
   type Component,
   type VNodeChild,
 } from 'vue'
@@ -32,6 +33,7 @@ import type {
   GhostToastActionExposed,
   GhostToastExposed,
   GhostToastViewportExposed,
+  GhostToastViewportItemSlotProps,
   UseGhostToastOptions,
   UseGhostToastReturn,
 } from './ghost-toast'
@@ -734,7 +736,142 @@ describe('Escape and focus return (T5)', () => {
   })
 })
 
+describe('exit motion', () => {
+  /** A toast slot whose root has a tone from app data, and an exit of 100 ms. */
+  function mountFading() {
+    const tones = shallowReactive(new Map([['a', 'green']]))
+    const { capture } = mountToasts({
+      before: () => h('input', { id: 'field' }),
+      viewportSlots: {
+        toast: ({ toast }: GhostToastViewportItemSlotProps) =>
+          h(
+            GhostToast,
+            {
+              toast,
+              'data-look': tones.get(toast.id),
+              style: { transition: 'opacity 100ms' },
+            },
+            () => [
+              h(GhostToastTitle, null, () => toast.title),
+              h('i', String(tones.size)),
+              h(GhostToastClose, null, () => 'Dismiss'),
+            ],
+          ),
+      },
+    })
+    const show = (id: string) =>
+      capture.api.toast({
+        id,
+        title: id,
+        duration: null,
+        onDismiss: () => tones.delete(id),
+      })
+    return { api: capture.api, show }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  it('is over for the app at once, while the picture keeps its look', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    show('b')
+    // Vue ignores events of the millisecond in which it added a listener.
+    await vi.advanceTimersByTimeAsync(1)
+    query('#field').focus()
+    const root = toastRoots()[0]
+    expect(root?.dataset['state']).toBe('open')
+    query('[data-part="close"]').focus()
+    api.dismiss('a')
+    expect(api.toasts.value.map(({ id }) => id)).toEqual(['b'])
+    await nextTick()
+
+    expect(document.activeElement).toBe(query('#field'))
+    expect(toastRoots()[0]).toBe(root)
+    expect(root?.dataset['state']).toBe('closed')
+    expect(root?.hasAttribute('inert')).toBe(true)
+    expect(root?.dataset['look']).toBe('green')
+    // Content that reads app data by itself stays live.
+    expect(root?.querySelector('i')?.textContent).toBe('0')
+
+    const after = query('[data-state="open"] [data-part="close"]')
+    after.focus()
+    await vi.advanceTimersByTimeAsync(200)
+    expect(toastRoots()).toHaveLength(1)
+    expect(document.activeElement).toBe(after)
+  })
+
+  it('leaves focus where onDismiss moved it', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    await vi.advanceTimersByTimeAsync(1)
+    query('#field').focus()
+    query('[data-part="close"]').focus()
+    const other = document.body.appendChild(document.createElement('button'))
+    api.update('a', {
+      onDismiss: () => {
+        other.focus()
+      },
+    })
+    api.dismiss('a')
+    await nextTick()
+    expect(document.activeElement).toBe(other)
+  })
+
+  it('drops focus at once when there is nothing to return it to', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    await nextTick()
+    query('[data-part="close"]').focus()
+    api.dismiss('a')
+    await nextTick()
+    expect(toastRoots()).toHaveLength(1)
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('shows a new toast in place of a leaving one with its id', async () => {
+    const { api, show } = mountFading()
+    show('a')
+    show('b')
+    await nextTick()
+    const [first] = toastRoots()
+    api.dismiss('a')
+    await nextTick()
+    expect(toastRoots()).toHaveLength(2)
+    show('a')
+    await nextTick()
+    const [, second] = toastRoots()
+    expect(toastRoots().map((root) => root.dataset['state'])).toEqual([
+      'open',
+      'open',
+    ])
+    expect(second?.textContent).toContain('a')
+    expect(second).not.toBe(first)
+
+    // Both in one tick.
+    api.dismiss('a')
+    show('a')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(toastRoots()).toHaveLength(2)
+    expect(toastRoots()[1]).not.toBe(second)
+  })
+})
+
 describe('GhostToastProvider', () => {
+  it('sets touch-action only while swipeToDismiss is on', async () => {
+    const { capture } = mountToasts({ providerProps: { swipeToDismiss: true } })
+    capture.api.toast({ title: 'A' })
+    await nextTick()
+    expect(toastRoots()[0]?.style.touchAction).toBe('pan-y pinch-zoom')
+    document.body.innerHTML = ''
+
+    const plain = mountToasts()
+    plain.capture.api.toast({ title: 'B' })
+    await nextTick()
+    expect(toastRoots()[0]?.hasAttribute('style')).toBe(false)
+  })
+
   it('merges useGhostToast defaults into each call', async () => {
     const { capture } = mountToasts({
       apiOptions: { type: 'error', urgency: 'urgent' },

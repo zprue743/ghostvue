@@ -72,6 +72,12 @@
       "layer": "themed"
     },
     {
+      "id": "toast/countdown",
+      "title": "Countdown bar",
+      "description": "A toast slot adds a bar that shrinks with the time left. It stops while the toast is hovered or focused and goes on from there. On a touch screen the toast can be swiped away.",
+      "layer": "themed"
+    },
+    {
       "id": "toast-provider/export-queue",
       "title": "Provider settings",
       "description": "One GhostToastProvider sets the limit, duration, and region name for every toast published below it.",

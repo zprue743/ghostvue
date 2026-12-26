@@ -404,6 +404,23 @@ describe('GhostForm', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['with a schema', true, undefined, true],
+    ['without a schema', false, undefined, false],
+    ['with a schema and novalidate="false"', true, false, false],
+    ['without a schema and with novalidate', false, true, true],
+  ])('sets novalidate %s', (_name, hasSchema, novalidate, expected) => {
+    const wrapper = mount(GhostForm, {
+      props: {
+        values: { displayName: '', supportEmail: '', seatLimit: '' },
+        ...(hasSchema ? { schema: profileSchema } : {}),
+        ...(novalidate === undefined ? {} : { novalidate }),
+      },
+    })
+    expect(wrapper.attributes('novalidate') !== undefined).toBe(expected)
+    wrapper.unmount()
+  })
+
   it('focuses the first enabled radio inside an invalid GhostRadioGroup', async () => {
     const schema: StandardSchemaV1<{ plan: string }> = {
       '~standard': {

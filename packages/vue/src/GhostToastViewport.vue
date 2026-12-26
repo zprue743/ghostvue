@@ -32,6 +32,7 @@ import {
   type GhostToastViewportSlotProps,
 } from './ghost-toast'
 import { visuallyHiddenStyle } from './use-ghost-visually-hidden'
+import { ToastStackItem, useToastStack } from './use-toast-stack'
 
 defineOptions({
   inheritAttrs: false,
@@ -61,7 +62,10 @@ const props = withDefaults(
 defineSlots<{
   /** Replaces the whole stack. Render one `GhostToast` per item, keyed by `id`. */
   default?(props: GhostToastViewportSlotProps): unknown
-  /** Content of one toast, rendered per visible record (keyed by `id`). */
+  /**
+   * Content of one toast. It fades out when it is dismissed if it renders one root
+   * element with `data-ghost-toast`, as `GhostToast` does.
+   */
   toast?(props: GhostToastViewportItemSlotProps): unknown
 }>()
 
@@ -183,15 +187,17 @@ watch(
   },
 )
 
-provide(ghostToastViewportContextKey, {
-  restoreFocus() {
-    const target = returnTarget
-    returnTarget = null
-    if (target?.isConnected && isFocusable(target)) {
-      target.focus({ preventScroll: true })
-    }
-  },
-})
+function restoreFocus(): void {
+  const target = returnTarget
+  returnTarget = null
+  if (target?.isConnected && isFocusable(target)) {
+    target.focus({ preventScroll: true })
+  }
+}
+
+provide(ghostToastViewportContextKey, { restoreFocus })
+
+const { stack, setView, remove } = useToastStack(toasts, restoreFocus)
 
 let detach: (() => void) | undefined
 
@@ -229,20 +235,26 @@ const consumerScopeAttrs = useConsumerScopeAttrs()
       v-bind="{ ...bindings, ...consumerScopeAttrs() }"
     >
       <slot :toasts="toasts" :dismiss="dismiss">
-        <template v-for="toast in toasts" :key="toast.id">
-          <slot name="toast" :toast="toast" :dismiss="dismiss">
-            <GhostToast :toast="toast">
-              <GhostToastTitle>{{ toast.title }}</GhostToastTitle>
-              <GhostToastDescription v-if="toast.description">{{
-                toast.description
+        <ToastStackItem
+          v-for="entry in stack"
+          :key="entry.key"
+          :ref="(view) => setView(entry, view)"
+          :leaving="entry.leaving"
+          @gone="remove(entry)"
+        >
+          <slot name="toast" :toast="entry.toast" :dismiss="dismiss">
+            <GhostToast :toast="entry.toast">
+              <GhostToastTitle>{{ entry.toast.title }}</GhostToastTitle>
+              <GhostToastDescription v-if="entry.toast.description">{{
+                entry.toast.description
               }}</GhostToastDescription>
-              <GhostToastAction v-if="toast.action">{{
-                toast.action.label
+              <GhostToastAction v-if="entry.toast.action">{{
+                entry.toast.action.label
               }}</GhostToastAction>
               <GhostToastClose>Dismiss</GhostToastClose>
             </GhostToast>
           </slot>
-        </template>
+        </ToastStackItem>
       </slot>
     </component>
   </GhostPortal>
