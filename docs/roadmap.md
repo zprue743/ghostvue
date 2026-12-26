@@ -91,6 +91,7 @@ build order, not package boundaries.
 
 `master` (`packages/vue/src/index.ts`, `@ghostvue/vue`) value exports:
 `CalendarDate`,
+`CalendarDateTime`,
 `dataTableSpacerKeys`,
 `defineDataTableColumns`,
 `defineQueryFields`,
@@ -182,6 +183,8 @@ build order, not package boundaries.
 `GhostDatePickerContent`,
 `GhostDatePickerInput`,
 `GhostDatePickerTrigger`,
+`GhostDateTimePicker`,
+`GhostDateTimePickerOccurrence`,
 `GhostDialog`,
 `GhostDialogClose`,
 `GhostDialogContent`,
@@ -223,6 +226,7 @@ build order, not package boundaries.
 `GhostFileUploadTrigger`,
 `GhostForm`,
 `ghostFormContextKey`,
+`GhostFormErrorSummary`,
 `GhostGantt`,
 `GhostHoverCard`,
 `GhostHoverCardContent`,
@@ -360,6 +364,7 @@ build order, not package boundaries.
 `mergeTooltipDescribedBy`,
 `normalizeScrollSpyTargetId`,
 `parseDate`,
+`parseDateTime`,
 `parseTime`,
 `parseZonedDateTime`,
 `provideGhostConfig`,
@@ -408,6 +413,7 @@ build order, not package boundaries.
 `useGhostDataTableServerRequest`,
 `useGhostDataTableVirtualizer`,
 `useGhostDatePicker`,
+`useGhostDateTimePicker`,
 `useGhostDialog`,
 `useGhostDrawer`,
 `useGhostDropdownMenu`,
@@ -466,11 +472,13 @@ build order, not package boundaries.
 `useGhostVisuallyHidden`,
 `useRovingFocus`,
 `validateQueryExpression`,
-`writeClipboardText`.
+`writeClipboardText`,
+`ZonedDateTime`.
 The same entry point also exports TypeScript-only types (props, `*RootProps`, exposed handles, contexts, and `Use*` options types) for every symbol above.
 
 `@ghostvue/themes` (`packages/themes/src/index.ts`) value exports:
 `CalendarDate`,
+`CalendarDateTime`,
 `dataTableSpacerKeys`,
 `defineDataTableColumns`,
 `flagshipThemes`,
@@ -553,6 +561,8 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostDatePickerContent`,
 `GhostDatePickerInput`,
 `GhostDatePickerTrigger`,
+`GhostDateTimePicker`,
+`GhostDateTimePickerOccurrence`,
 `GhostDialog`,
 `GhostDialogClose`,
 `GhostDialogContent`,
@@ -593,6 +603,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostFileUploadList`,
 `GhostFileUploadTrigger`,
 `GhostForm`,
+`GhostFormErrorSummary`,
 `GhostHoverCard`,
 `GhostHoverCardContent`,
 `GhostHoverCardTrigger`,
@@ -707,7 +718,9 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostTreeItem`,
 `GhostTreeTrigger`,
 `parseDate`,
+`parseDateTime`,
 `parseTime`,
+`parseZonedDateTime`,
 `semanticTokens`,
 `startThemeTransition`,
 `themeNames`,
@@ -723,7 +736,8 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `useGhostFileUpload`,
 `useGhostForm`,
 `useGhostSelect`,
-`useGhostToast`.
+`useGhostToast`,
+`ZonedDateTime`.
 It reuses the themed component names from `@ghostvue/vue` but does not export headless-only symbols (`GhostPortal`, `GhostVisuallyHidden`, shared composables such as `useGhostId` / `useControllableState` / `useFocusScope` / `useRovingFocus` / `useDismissableLayer` / `useFloating`, `getPaginationRange`, component `useGhost*` composables, or tooltip helpers `ghostTooltipContextKey` / `mergeTooltipDescribedBy` / `resolveTooltipHtmlElement`). Type-only themed prop aliases ship alongside those values.
 <!-- @generated registries:roadmap-exports end -->
 

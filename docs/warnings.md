@@ -1017,6 +1017,46 @@ GhostFieldset "{id}" has no legend, so screen readers do not say what its fields
 
 Related: [./components/fieldset.md#name-the-group](./components/fieldset.md#name-the-group)
 
+## GHOST173
+
+**Warning:** GhostFormErrorSummary in a form context made by hand
+
+GhostFormErrorSummary renders nothing here, because the form context it found does not come from GhostForm or useGhostForm. Put it inside one of those.
+
+Related: [./components/form-error-summary.md#basic-use](./components/form-error-summary.md#basic-use)
+
+## GHOST174
+
+**Warning:** GhostFormErrorSummary entry without a control to focus
+
+GhostFormErrorSummary found no enabled, visible control for "{path}" after its entry was pressed. Show the field in a select handler. If that takes longer than one update, call preventDefault() in it and focusItem("{path}") once the field is there.
+
+Related: [./components/form-error-summary.md#fields-that-are-not-shown](./components/form-error-summary.md#fields-that-are-not-shown)
+
+## GHOST175
+
+**Warning:** GhostTimePicker misconfigured
+
+GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.
+
+Related: [./components/time-picker.md#api](./components/time-picker.md#api)
+
+## GHOST176
+
+**Warning:** Repeated time without a choice
+
+{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.
+
+Related: [./components/date-time-picker.md#clock-changes](./components/date-time-picker.md#clock-changes)
+
+## GHOST177
+
+**Warning:** GhostDateTimePicker misconfigured
+
+GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.
+
+Related: [./components/date-time-picker.md#api](./components/date-time-picker.md#api)
+
 <!-- Reserved range GHOST180–GHOST189: AI chat components -->
 
 ## GHOST180
@@ -1042,30 +1082,6 @@ Related: [./components/tool-call.md#input-and-result](./components/tool-call.md#
 GhostPromptComposerInput has no accessible name. Pass aria-label or aria-labelledby, or give it an id and a label element. A placeholder does not count.
 
 Related: [./components/prompt-composer.md#name-the-input](./components/prompt-composer.md#name-the-input)
-
-## GHOST175
-
-**Warning:** GhostTimePicker misconfigured
-
-GhostTimePicker accepts no time and does not open its list: {problem}. Make a value with new Time(9, 30) or parseTime("09:30"), both exported from @ghostvue/vue.
-
-Related: [./components/time-picker.md#api](./components/time-picker.md#api)
-
-## GHOST176
-
-**Warning:** Repeated time without a choice
-
-{time} occurs twice on this date, because clocks go back, and GhostDateTimePicker has no GhostDateTimePickerOccurrence to ask which one is meant. The time cannot be committed. Add the part after the time field. If your own control uses the occurrences and chooseOccurrence slot props, ignore this warning.
-
-Related: [./components/date-time-picker.md#clock-changes](./components/date-time-picker.md#clock-changes)
-
-## GHOST177
-
-**Warning:** GhostDateTimePicker misconfigured
-
-GhostDateTimePicker accepts no value and opens no popup: {problem}. Make a value with parseDateTime() or parseZonedDateTime(), both exported from @ghostvue/vue.
-
-Related: [./components/date-time-picker.md#api](./components/date-time-picker.md#api)
 
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 

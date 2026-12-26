@@ -4,7 +4,7 @@
   "name": "GhostTimePicker",
   "package": "@ghostvue/themes",
   "status": "experimental",
-  "description": "Themed GhostTimePicker parts. The field and the button look like those of GhostDatePicker, and the list like the one of GhostCombobox. GhostTimePickerInput adds size and block.",
+  "description": "Themed GhostTimePicker parts. The field and the trigger look like those of GhostDatePicker, and the list like the one of GhostCombobox. GhostTimePickerInput adds size and block.",
   "summary": "Styled time field with a button and a list.",
   "relations": {
     "family": "time-picker",

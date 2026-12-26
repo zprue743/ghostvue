@@ -21,7 +21,6 @@ import {
   dateOf,
   findClockChanges,
   formatOffset,
-  HOUR,
   instantMs,
   localDateOccurs,
   MINUTE,
