@@ -54,11 +54,8 @@ export function pushDismissableLayer(entry: DismissableLayerEntry): void {
       existing.element !== entry.element &&
       entry.element.contains(existing.element),
   )
-  if (descendantIndex >= 0) {
-    layerStack.splice(descendantIndex, 0, entry)
-    return
-  }
-  layerStack.push(entry)
+  const index = descendantIndex < 0 ? layerStack.length : descendantIndex
+  layerStack.splice(index, 0, entry)
 }
 
 export function removeDismissableLayer(entry: DismissableLayerEntry): void {
@@ -164,8 +161,8 @@ export function resolveLayerTab(
     return null
   }
   const lowest = scopeRoot ? findScopeLayerIndex(scopeRoot) + 1 : 0
-  for (let index = layerStack.length - 1; index >= lowest; index -= 1) {
-    const target = layerStack[index]?.tab?.resolve(event)
+  for (const layer of layerStack.slice(lowest).reverse()) {
+    const target = layer.tab?.resolve(event)
     if (target) {
       return target
     }
@@ -173,18 +170,13 @@ export function resolveLayerTab(
   return null
 }
 
+/** Index of the topmost layer that `scopeRoot` is, or else is inside of. */
 function findScopeLayerIndex(scopeRoot: HTMLElement): number {
-  for (let i = layerStack.length - 1; i >= 0; i -= 1) {
-    if (layerStack[i]?.element === scopeRoot) {
-      return i
-    }
-  }
-  for (let i = layerStack.length - 1; i >= 0; i -= 1) {
-    if (layerStack[i]?.element.contains(scopeRoot)) {
-      return i
-    }
-  }
-  return -1
+  const surfaces = layerStack.map((layer) => layer.element)
+  const own = surfaces.lastIndexOf(scopeRoot)
+  return own < 0
+    ? surfaces.map((surface) => surface.contains(scopeRoot)).lastIndexOf(true)
+    : own
 }
 
 /**
