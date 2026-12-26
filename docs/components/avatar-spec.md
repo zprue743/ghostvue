@@ -53,6 +53,10 @@ unresolvedQuestions:
 > keep whole characters, and no longer depend on the locale. See
 > [`deriveGhostAvatarInitials`](#deriveghostavatarinitials).
 
+> **Amendment (proposed for `0.9.0`, not approved):** presence dots use the
+> badge's dot and corner placement, and the avatar gets no new API. See
+> [Groups, presence and shape](#avatar-0-9-0-amendment).
+
 ## Purpose and user problems
 
 `GhostAvatar` shows a user or entity image in a compact, circular frame. When
@@ -303,3 +307,42 @@ None blocking. GHO-38 remains undecided; this component reuses existing
   loading but changes the role of the root. Until that is decided, the
   guidance under [Semantics and relationships](#semantics-and-relationships)
   applies.
+
+## Groups, presence and shape (proposed) {#avatar-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** This section adds no API to
+> `GhostAvatar`. It records where each request is answered.
+
+| Request          | Answer                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| A row of avatars | Ships as [`GhostAvatarGroup`](/specs/avatar-group).                                                                               |
+| A presence dot   | An example with the proposed [badge dot and corner placement](/specs/badge#badge-0-9-0-amendment). It depends on their approval.  |
+| A square avatar  | Not now. The recipe has zero specificity, so one line in the app does it: `.team-logo { border-radius: var(--ghost-radius-md) }`. |
+
+```vue
+<span
+  data-layout="corner"
+  data-layout-corner="end"
+  style="--ghost-layout-corner-inset: 15%"
+>
+  <GhostAvatar :src="ada.photo" alt="Ada Lovelace">
+    <template #fallback>
+      <span aria-hidden="true">AL</span>
+      <GhostVisuallyHidden>Ada Lovelace</GhostVisuallyHidden>
+    </template>
+  </GhostAvatar>
+  <GhostBadge dot tone="success">Online</GhostBadge>
+</span>
+```
+
+The avatar is the name and the dot is the state: "Ada Lovelace", then "Online". The
+`fallback` slot says the full name while the photo loads or when it fails, because the
+default initials would be read as "AL". Beside a visible name, the avatar is
+decoration as it is today, and the state stays readable. The dot needs its words because
+[status is not shown by color alone](../standards/accessibility.md).
+
+| Must hold                                                                                 | Would break it                                                              | Evidence                                                                |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| The dot is on the edge of the circle at all three avatar sizes                            | It floats outside the photo at the corner                                   | Browser test of the distance from the avatar's center, `sm`, `md`, `lg` |
+| The full name and the state are each read once, with the photo loaded, loading and failed | The dot is empty, so the state is only a color, or "AL" is read as the name | Accessibility tree test of the example in the three image states        |
