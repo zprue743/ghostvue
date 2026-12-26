@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { gotoPlayground, playgroundTest } from '../support/playground'
 
 import { startStaticServer } from './static-server'
-import { AxeBuilder } from '../support'
+import { AxeBuilder, waitForExamplePreview } from '../support'
 
 test.describe('GhostPagination', () => {
   test('navigates pages with buttons and passes axe', async ({ page }) => {
@@ -134,6 +134,51 @@ test.describe('GhostPagination', () => {
     },
   )
 
+  playgroundTest(
+    'a page size, a jump and a smaller total keep the pager on real rows',
+    async ({ page, playgroundUrl }) => {
+      await waitForExamplePreview(page, playgroundUrl, 'pagination/page-size')
+      const current = page
+        .getByRole('navigation', { name: 'Order pages' })
+        .locator('[aria-current="page"]')
+      const range = page.getByRole('status')
+      const firstOrder = page.getByRole('rowheader').first()
+      const jump = page.getByRole('spinbutton', { name: 'Go to page' })
+      const size = page.getByRole('combobox', { name: 'Rows per page' })
+      const chooseSize = async (rows: string) => {
+        await size.click()
+        await page.getByRole('option', { name: rows, exact: true }).click()
+        await expect(size).toHaveText(rows)
+      }
+
+      await expect(range).toHaveText('16–20 of 128')
+      await jump.fill('26')
+      await jump.press('Enter')
+      await expect(range).toHaveText('126–128 of 128')
+      await expect(current).toHaveText('26')
+
+      // Page 26 does not exist at 50 rows; the same first row is on page 3.
+      await chooseSize('50')
+      await expect(current).toHaveText('3')
+      await expect(jump).toHaveValue('3')
+      await expect(range).toHaveText('101–128 of 128')
+      await expect(firstOrder).toHaveText('ORD-4101')
+      await chooseSize('20')
+      await expect(range).toHaveText('101–120 of 128')
+      await expect(current).toHaveText('6')
+
+      const search = page.getByRole('searchbox', { name: 'Search orders' })
+      await search.fill('fieldwork')
+      await expect(range).toHaveText('21–26 of 26')
+      await expect(current).toHaveText('2')
+      await search.fill('nothing like this')
+      await expect(range).toHaveText('No results')
+      await expect(current).toHaveText('1')
+      await search.fill('')
+      await expect(range).toHaveText('1–20 of 128')
+    },
+  )
+
   test('pagination examples pass axe', async ({ page }) => {
     const playground = await startStaticServer('apps/playground/dist')
     try {
@@ -141,6 +186,7 @@ test.describe('GhostPagination', () => {
         'pagination/basic',
         'pagination/controlled',
         'pagination/ellipsis',
+        'pagination/page-size',
         'pagination/themed',
       ] as const) {
         await page.goto(`${playground.url}/examples.html?id=${id}`)

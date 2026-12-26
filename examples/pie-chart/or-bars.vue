@@ -14,10 +14,10 @@ import {
 
 const slices: GhostPieChartSlice[] = [
   { key: 'search', label: 'Search', value: 230 },
-  { key: 'direct', label: 'Direct', value: 215 },
-  { key: 'referral', label: 'Referral', value: 195 },
-  { key: 'email', label: 'Email', value: 185 },
-  { key: 'social', label: 'Social', value: 175 },
+  { key: 'direct', label: 'Direct', value: 220 },
+  { key: 'referral', label: 'Referral', value: 200 },
+  { key: 'email', label: 'Email', value: 180 },
+  { key: 'social', label: 'Social', value: 170 },
 ]
 
 const signups = {

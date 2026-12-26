@@ -59,8 +59,8 @@ unresolvedQuestions:
 > [Content variant amendment](#content-variant-amendment). The maintainer
 > @zprue743 approved it in PR review on 2026-12-03.
 
-> **Amendment (approved 2026-12-26):** focus that survives closing (implemented) and an opt-in `lazy`
-> prop (not implemented yet) are specified in the [Panel content and focus amendment](#panel-content-amendment).
+> **Amendment (approved 2026-12-26):** focus that survives closing and an opt-in `lazy`
+> prop, both implemented, are specified in the [Panel content and focus amendment](#panel-content-amendment).
 
 ## Purpose and user problems
 
@@ -130,6 +130,7 @@ Themed exports from `@ghostvue/themes`:
 | ------------------ | -------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
 | `as`               | `GhostCollapsibleContentElement` (`Component \| string`) | `'div'` | Element tag or component for the panel.                                                                       |
 | `disableAnimation` | `boolean`                                                | `false` | When `true`, sets `data-animation="off"` so theme height transitions are skipped even when motion is allowed. |
+| `lazy`             | `boolean`                                                | `false` | Creates the slot content on first open. See [`lazy`](#collapsible-lazy).                                      |
 
 Native attributes and listeners fall through to the element that
 `GhostCollapsibleTrigger` and `GhostCollapsibleContent` render, with these
@@ -410,7 +411,7 @@ and has no effect; after the change it is a typed prop. Minor Changeset for
 ## Panel content and focus amendment {#panel-content-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. The fix is implemented, `lazy` is not yet. One fix and one opt-in prop, both on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only. Implemented. One fix and one opt-in prop, both on `GhostCollapsibleContent`. `GhostAccordion` gets them through the same part.
 
 ### Fix: closing keeps focus {#collapsible-close-focus}
 

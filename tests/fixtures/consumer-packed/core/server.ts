@@ -6,6 +6,12 @@ import {
   type BoardMoveRequest,
 } from '@ghostvue/core/board'
 import {
+  layoutBarChart,
+  layoutLineChart,
+  type LineChartSeries,
+} from '@ghostvue/core/chart'
+import { computeScale, linePath } from '@ghostvue/core/chart-parts'
+import {
   computeLineDiff,
   toLineDiffRows,
   type GhostLineDiffRow,
@@ -142,3 +148,37 @@ export function issuePage(
 
 // @ts-expect-error The language of the order is never taken from the machine.
 sortDataTableRows([], issueColumns, [])
+
+/** What a report writer does to draw its numbers. */
+export function chartPaths(
+  weeks: readonly string[],
+  series: readonly LineChartSeries[],
+): readonly string[] {
+  const options = {
+    points: weeks.map((week) => ({ key: week, label: week })),
+    series,
+    width: 640,
+    height: 320,
+    formatValue: new Intl.NumberFormat('en-US').format,
+  }
+  return [
+    ...layoutLineChart(options).series.flatMap(({ lines }) => lines),
+    ...layoutBarChart(options).series.flatMap(({ bars }) =>
+      bars.map(({ d }) => d),
+    ),
+  ]
+}
+
+/** A small chart of its own, from the parts. */
+export function trend(values: readonly number[]): string {
+  const { domain } = computeScale(
+    { min: Math.min(...values), max: Math.max(...values), integers: true },
+    undefined,
+    20,
+    10,
+  )
+  return linePath(
+    values.map((value, x) => ({ x, y: (domain[1] - value) / domain[1] })),
+    false,
+  )
+}

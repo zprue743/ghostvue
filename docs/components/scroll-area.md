@@ -104,6 +104,44 @@ a scroll position. Render the log on the client only if that jump is not
 acceptable. For a full chat view with message bubbles, a composer, and
 announcements, see [GhostChatMessage](./chat-message.md#build-a-chat).
 
+## Load older messages above the reader {#load-older}
+
+<GhostExample id="scroll-area/older-messages" />
+
+When rows are added above the ones on screen, the reader should keep looking at the
+same line. Browsers try to do this themselves, but none does it for a reader at the
+very top, and Safari does not do it at all. Measure one message before and after the
+change:
+
+```ts
+async function keepPlace(
+  scroller: HTMLElement,
+  anchor: HTMLElement,
+  change: () => void,
+): Promise<void> {
+  const before = anchor.getBoundingClientRect().top
+  change()
+  await nextTick()
+  const moved = anchor.getBoundingClientRect().top - before
+  scroller.scrollTo({ top: scroller.scrollTop + moved, behavior: 'instant' })
+}
+```
+
+- `anchor` is the first message in view. Key the messages by id, so it is the same
+  element after the change.
+- Set `overflow-anchor: none` on the scroller, so the browser does not correct a
+  second time.
+- Call it when the data has arrived, not before the request. The reader may have
+  moved on.
+- `stick-to-bottom` can stay on. It follows only a reader who is at the end.
+- Keep the button that loads more in place above the messages, so it keeps focus,
+  and say in a polite status how many were added.
+- Images without a known height still move the text when they load. Give them a
+  size.
+
+Load a long history in pages: the scroll area does not skip messages that are out
+of view.
+
 ## When native scrolling is enough
 
 `GhostScrollArea` is native scrolling with the bookkeeping done for you. It

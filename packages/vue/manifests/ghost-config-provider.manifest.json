@@ -43,7 +43,7 @@
       "name": "resolveLink",
       "type": "GhostLinkResolver",
       "required": false,
-      "description": "Renders plain `GhostLink`s through the application's router. A link with its\nown `as` keeps it.",
+      "description": "Renders plain `GhostLink`s, breadcrumb links and the page links of a pagination through the application's router. A link with its own `as` keeps it.",
       "deprecated": false
     }
   ],

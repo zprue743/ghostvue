@@ -8,12 +8,15 @@ import {
   useTemplateRef,
 } from 'vue'
 
-import { useConfigMessages } from './ghost-config-provider'
+import { useConfigField, useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostLinkElement } from './ghost-link'
 import type {
+  GhostPaginationControlProps,
   GhostPaginationExposed,
   GhostPaginationMessages,
 } from './ghost-pagination'
+import { plainLinkHost, resolvePlainLink } from './plain-link'
 import { useGhostPagination } from './use-ghost-pagination'
 
 defineOptions({ inheritAttrs: false })
@@ -32,6 +35,8 @@ const props = withDefaults(
       messages?: Partial<GhostPaginationMessages> | undefined
       ariaLabel?: string | undefined
       getPageLabel?: ((page: number) => string) | undefined
+      /** Address of a page. When set, every control is a link instead of a button and emits nothing. */
+      getPageHref?: ((page: number) => string) | undefined
       previousLabel?: string | undefined
       nextLabel?: string | undefined
       firstLabel?: string | undefined
@@ -49,6 +54,7 @@ const props = withDefaults(
     messages: undefined,
     ariaLabel: undefined,
     getPageLabel: undefined,
+    getPageHref: undefined,
     previousLabel: undefined,
     nextLabel: undefined,
     firstLabel: undefined,
@@ -70,6 +76,7 @@ const messages = useConfigMessages('pagination', () => props.messages)
 
 const {
   page,
+  pageCount,
   range,
   rootProps,
   listProps,
@@ -95,6 +102,46 @@ const {
 
 const showEdges = computed(() => props.showEdges)
 
+const resolveLink = useConfigField('resolveLink')
+
+/** The button of a control, or its link when the app gives pages an address. */
+function control(
+  button: GhostPaginationControlProps,
+  target: number,
+): { as: GhostLinkElement | 'button'; attrs: Record<string, unknown> } {
+  if (!props.getPageHref) return { as: 'button', attrs: { ...button } }
+  const link = {
+    'data-part': button['data-part'],
+    'data-disabled': button['data-disabled'],
+    'aria-label': button['aria-label'],
+    'aria-current': button['aria-current'],
+  }
+  if (link['data-disabled'] === undefined) {
+    const attrs = { ...link, href: props.getPageHref(target) }
+    return plainLinkHost(attrs, resolvePlainLink(attrs, resolveLink.value))
+  }
+  // Nowhere to go: no address, so the role and the tab stop are stated.
+  const attrs = {
+    ...link,
+    role: 'link',
+    'aria-disabled': 'true',
+    tabindex: props.disabled ? -1 : 0,
+  }
+  return { as: 'a', attrs }
+}
+
+const first = computed(() => control(firstProps.value, 1))
+const previous = computed(() => control(previousProps.value, page.value - 1))
+const next = computed(() => control(nextProps.value, page.value + 1))
+const last = computed(() => control(lastProps.value, pageCount.value))
+const entries = computed(() =>
+  range.value.map((entry) =>
+    entry.type === 'page'
+      ? { ...entry, control: control(pageButtonProps(entry.page), entry.page) }
+      : entry,
+  ),
+)
+
 const navBindings = computed(() => {
   const rootBase = rootProps.value
   const extraClass = attrs.class
@@ -106,13 +153,11 @@ const navBindings = computed(() => {
 })
 
 function focusCurrentOrFirst(options?: FocusOptions): void {
-  const listElement = list.value
-  if (!listElement) return
-  const current = listElement.querySelector<HTMLElement>(
-    'button[aria-current="page"]',
-  )
+  // A disabled link can still take focus, unlike a disabled button.
+  if (props.disabled) return
   const target =
-    current ?? listElement.querySelector<HTMLElement>('button:not([disabled])')
+    list.value?.querySelector<HTMLElement>('[aria-current="page"]') ??
+    list.value?.querySelector<HTMLElement>('[aria-label]')
   target?.focus(options)
 }
 
@@ -150,6 +195,10 @@ onUpdated(() => {
 })
 
 defineSlots<{
+  first(): unknown
+  previous(): unknown
+  next(): unknown
+  last(): unknown
   page(props: { page: number; current: boolean }): unknown
   ellipsis(props: { placement: 'start' | 'end' }): unknown
 }>()
@@ -160,7 +209,7 @@ defineExpose<GhostPaginationExposed>({
   },
   focus: focusCurrentOrFirst,
   blur() {
-    const active = list.value?.querySelector('button:focus')
+    const active = list.value?.querySelector(':focus')
     if (active instanceof HTMLElement) active.blur()
     root.value?.blur()
   },
@@ -171,13 +220,17 @@ defineExpose<GhostPaginationExposed>({
   <nav ref="root" v-bind="navBindings">
     <ul ref="list" v-bind="listProps">
       <li v-if="showEdges" data-part="item" role="listitem">
-        <button v-bind="firstProps">«</button>
+        <component :is="first.as" v-bind="first.attrs">
+          <slot name="first">«</slot>
+        </component>
       </li>
       <li data-part="item" role="listitem">
-        <button v-bind="previousProps">‹</button>
+        <component :is="previous.as" v-bind="previous.attrs">
+          <slot name="previous">‹</slot>
+        </component>
       </li>
       <template
-        v-for="entry in range"
+        v-for="entry in entries"
         :key="
           entry.type === 'page'
             ? `page-${entry.page}`
@@ -192,18 +245,22 @@ defineExpose<GhostPaginationExposed>({
           </span>
         </li>
         <li v-else data-part="item" role="listitem">
-          <button v-bind="pageButtonProps(entry.page)">
+          <component :is="entry.control.as" v-bind="entry.control.attrs">
             <slot name="page" :page="entry.page" :current="entry.page === page">
               {{ entry.page }}
             </slot>
-          </button>
+          </component>
         </li>
       </template>
       <li data-part="item" role="listitem">
-        <button v-bind="nextProps">›</button>
+        <component :is="next.as" v-bind="next.attrs">
+          <slot name="next">›</slot>
+        </component>
       </li>
       <li v-if="showEdges" data-part="item" role="listitem">
-        <button v-bind="lastProps">»</button>
+        <component :is="last.as" v-bind="last.attrs">
+          <slot name="last">»</slot>
+        </component>
       </li>
     </ul>
   </nav>
