@@ -2,23 +2,21 @@
 import { reactive, ref } from 'vue'
 
 import {
-  GhostForm,
-  type GhostFormSubmitPayload,
-  type StandardSchemaV1,
-} from '@ghostvue/vue'
-import {
   GhostButton,
   GhostCard,
   GhostField,
   GhostFieldControl,
   GhostFieldError,
   GhostFieldLabel,
+  GhostForm,
   GhostInput,
   GhostSelect,
   GhostSelectContent,
   GhostSelectOption,
   GhostSelectTrigger,
   GhostSelectValue,
+  type GhostFormSubmitPayload,
+  type StandardSchemaV1,
 } from '@ghostvue/themes'
 
 interface EndpointInput {

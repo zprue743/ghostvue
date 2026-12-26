@@ -111,11 +111,11 @@ describe('@ghostvue/themes opt-in stylesheets (#386)', () => {
 })
 
 describe('getting started import table', () => {
-  it('names every component opt-in recipe with its import line', () => {
-    // The "What a themed app imports from @ghostvue/vue" table once called
-    // components with a recipe "headless only". Each opt-in recipe that
-    // themes a component (it has a @ghostvue/vue manifest; layout.css styles
-    // plain elements) must appear there with the line an app copies.
+  it('names every component opt-in recipe with the stylesheet to add', () => {
+    // The table once called components with a recipe "headless only". Each
+    // opt-in recipe that themes a component (it has a @ghostvue/vue manifest;
+    // layout.css styles plain elements) must appear there as "Recipe only",
+    // from @ghostvue/vue, with the stylesheet an app adds.
     const page = readFileSync(
       resolve(process.cwd(), 'docs/getting-started.md'),
       'utf8',
@@ -134,11 +134,10 @@ describe('getting started import table', () => {
       components.push(name)
       const row = page
         .split('\n')
-        .find((line) => line.startsWith(`| \`${name}\``))
+        .find((line) => line.includes(`](/components/${slug}) `))
       expect(row, name).toBeDefined()
-      expect(row, name).toContain(
-        `\`import '@ghostvue/themes/recipes/${slug}.css'\``,
-      )
+      expect(row, name).toMatch(/\| Recipe only +\| `@ghostvue\/vue` /)
+      expect(row, name).toContain(`\`@ghostvue/themes/recipes/${slug}.css\``)
     }
     // Guards the manifest lookup itself: a renamed manifest would skip rows.
     expect(components).toEqual(

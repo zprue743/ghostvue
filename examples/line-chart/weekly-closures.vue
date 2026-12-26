@@ -812,6 +812,13 @@ const search = ref('')
   cursor: pointer;
 }
 
+/* Large text in a narrow container wraps the readout, so its band is taller. */
+@container (max-width: 16rem) {
+  .line-chart-demo [data-part='root'] {
+    --ghost-line-chart-readout-band-height: 4.25rem;
+  }
+}
+
 /* The readout sits in its band above the plot and follows the guide line. */
 .line-chart-demo [data-part='readout'] {
   background: var(--ghost-surface-bg, Canvas);

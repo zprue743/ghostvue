@@ -332,7 +332,11 @@ export interface SchedulerEventSlotProps<
    */
   readonly rescheduleError: string | undefined
 }
+```
 
+Texts that the scheduler shows and announces:
+
+```ts
 /**
  * Localizable text. Every member has an English default, shown here. This is
  * the only label override path: every string the scheduler renders or
@@ -487,7 +491,11 @@ export interface SchedulerMessages {
   /** "Review the new start and save again." */
   reviewDraft: string
 }
+```
 
+Clock changes and the exposed methods:
+
+```ts
 /** A clock change inside the visible range, in the display zone. */
 export interface SchedulerClockChange {
   /** The first instant with the new offset. */

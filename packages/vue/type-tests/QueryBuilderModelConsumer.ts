@@ -193,6 +193,62 @@ const presence: GhostQueryRule<typeof optionless> = {
 }
 markUsed(optionless, noValue, withValue, presence)
 
+// With `partialOptions`, `options` lists only the choices known so far. Any
+// string is a value, also while the list is empty.
+const peopleFields = defineQueryFields([
+  {
+    id: 'assignee',
+    label: 'Assignee',
+    type: 'choice',
+    partialOptions: true,
+    options: [],
+  },
+  {
+    id: 'project',
+    label: 'Project',
+    type: 'choice',
+    partialOptions: true,
+    options: [{ value: 'p-1', label: 'Website' }],
+    operators: ['isAnyOf'],
+  },
+] as const)
+const unlisted: GhostQueryRule<typeof peopleFields> = {
+  kind: 'rule',
+  id: 'a',
+  field: 'assignee',
+  operator: 'is',
+  value: 'u-7',
+}
+const unlistedMany: GhostQueryRule<typeof peopleFields> = {
+  kind: 'rule',
+  id: 'b',
+  field: 'project',
+  operator: 'isAnyOf',
+  value: ['p-1', 'p-9'],
+}
+const unlistedDraft: GhostQueryDraftValueFor<typeof peopleFields, 'assignee'> =
+  'u-7'
+const notText: GhostQueryRule<typeof peopleFields> = {
+  kind: 'rule',
+  id: 'c',
+  field: 'assignee',
+  operator: 'is',
+  // @ts-expect-error a value is still a string
+  value: 7,
+}
+markUsed(peopleFields, unlisted, unlistedMany, unlistedDraft, notText)
+
+defineQueryFields([
+  {
+    id: 'owner',
+    label: 'Owner',
+    type: 'choice',
+    // @ts-expect-error partialOptions is a flag
+    partialOptions: 'yes',
+    options: [],
+  },
+])
+
 // --- Draft values an editor may propose, keyed by field -----------------------
 
 const priorityList: GhostQueryDraftValueFor<Fields, 'priority'> = ['high']
@@ -291,3 +347,99 @@ if (looseApplied) {
     looseApplied.root.children.map((child) => child.id)[0] ?? ''
   markUsed(field)
 }
+
+// `during` exists only where a field lists it, and takes a period.
+const periodFields = defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    operators: ['on', 'during'],
+    periods: ['today', 'thisWeek'],
+  },
+  { id: 'created', label: 'Created', type: 'date' },
+])
+const dueThisWeek: GhostQueryRule<typeof periodFields> = {
+  kind: 'rule',
+  id: 'a',
+  field: 'due',
+  operator: 'during',
+  // A saved period that the field no longer offers stays valid.
+  value: 'lastYear',
+}
+const dueOnPeriod: GhostQueryRule<typeof periodFields> = {
+  kind: 'rule',
+  id: 'b',
+  field: 'due',
+  operator: 'during',
+  // @ts-expect-error a date is not a period
+  value: '2026-12-25',
+}
+// @ts-expect-error the field does not list `during`
+const createdDuring: GhostQueryRule<typeof periodFields> = {
+  kind: 'rule',
+  id: 'c',
+  field: 'created',
+  operator: 'during',
+  value: 'today',
+}
+markUsed(periodFields, dueThisWeek, dueOnPeriod, createdDuring)
+
+defineQueryFields([
+  {
+    id: 'due',
+    label: 'Due',
+    type: 'date',
+    // @ts-expect-error not a period
+    periods: ['someday'],
+  },
+])
+
+// The list operators exist only where a choice field lists them, and take a
+// non-empty list of its options.
+const labelFields = defineQueryFields([
+  {
+    id: 'labels',
+    label: 'Labels',
+    type: 'choice',
+    options: [
+      { value: 'bug', label: 'Bug' },
+      { value: 'ui', label: 'UI' },
+    ],
+    operators: ['includesAny', 'includesNone'],
+  },
+])
+const includesBug: GhostQueryRule<typeof labelFields> = {
+  kind: 'rule',
+  id: 'a',
+  field: 'labels',
+  operator: 'includesAny',
+  value: ['bug'],
+}
+const includesNothing: GhostQueryRule<typeof labelFields> = {
+  kind: 'rule',
+  id: 'b',
+  field: 'labels',
+  operator: 'includesNone',
+  // @ts-expect-error the list needs a value
+  value: [],
+}
+const includesUnknown: GhostQueryRule<typeof labelFields> = {
+  kind: 'rule',
+  id: 'c',
+  field: 'labels',
+  operator: 'includesAny',
+  // @ts-expect-error not an option of the field
+  value: ['nope'],
+}
+markUsed(labelFields, includesBug, includesNothing, includesUnknown)
+
+defineQueryFields([
+  // @ts-expect-error only choice fields have the list operators
+  {
+    id: 'title',
+    label: 'Title',
+    type: 'text',
+    operators: ['includesAny'],
+  },
+])

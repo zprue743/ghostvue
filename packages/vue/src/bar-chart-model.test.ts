@@ -218,9 +218,39 @@ describe('frame', () => {
     expect(chart(findings, { dir: 'rtl' }).frame.region.left).toBe(0)
   })
 
+  it('gives labels of twice the size twice the room, and not the bars', () => {
+    const geometry = readBarChartGeometry(
+      (property) =>
+        property === '--ghost-bar-chart-value-axis-size' ? '3rem' : '',
+      2,
+      10,
+    )
+    expect(geometry).toMatchObject({
+      valueAxisSize: 30,
+      tickSpacing: 112,
+      barMaxSize: DEFAULT_GEOMETRY.barMaxSize,
+      readoutBandHeight: 80,
+    })
+    const region = createRegion({
+      width: 640,
+      height: 320,
+      geometry,
+      pointTitleSize: 0,
+      valueTitleSize: 0,
+      dir: 'ltr',
+      orientation: 'horizontal',
+      pointCount: 4,
+    })
+    // 96 pixels for row labels and 12 past the last tick, doubled.
+    expect(region).toEqual({ left: 192, top: 80, width: 424, height: 210 })
+  })
+
   it('reads geometry properties over the orientation defaults', () => {
-    const geometry = readBarChartGeometry((property) =>
-      property === '--ghost-bar-chart-point-axis-size' ? '150px' : '',
+    const geometry = readBarChartGeometry(
+      (property) =>
+        property === '--ghost-bar-chart-point-axis-size' ? '150px' : '',
+      1,
+      16,
     )
     expect(geometry).toEqual({ ...DEFAULT_GEOMETRY, pointAxisSize: 150 })
     const region = createRegion({
