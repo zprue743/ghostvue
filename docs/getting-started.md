@@ -9,6 +9,7 @@ in a few minutes. If you bring your own design system, skip to
 > GhostVue is published on npm and is in active pre-1.0 development. Minor
 > releases may include breaking API changes. Check the
 > [release notes](https://github.com/zprue743/ghostvue/releases) before upgrading.
+> Coming from 0.8.0? Read [Upgrade to 0.9.0](./upgrade-to-0-9.md).
 
 Each installed package also includes its release notes, in
 `node_modules/@ghostvue/<package>/CHANGELOG.md`.
