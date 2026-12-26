@@ -11,7 +11,7 @@
     --_ghost-avatar-group-size: var(--ghost-control-size-md-min);
     --_ghost-avatar-group-font-size: var(--ghost-control-size-md-font);
     --_ghost-avatar-group-pull: calc(
-      var(--_ghost-avatar-group-size) * var(--ghost-avatar-group-overlap, 0.25)
+      var(--_ghost-avatar-group-size) * var(--ghost-avatar-group-overlap, 0.1)
     );
 
     display: flex;
