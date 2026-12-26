@@ -10,7 +10,7 @@ New in this release: the items, checkbox items and radio items of the dropdown m
 Nothing changes at runtime. Three things can show up as new type errors:
 
 - An attribute that the target does not have is rejected, such as `type` on an item with `as="a"`.
-- The headless versions of these components are now generic. For them, replace `InstanceType<typeof GhostTabsTrigger>` with `GhostTabsTriggerExposed` for a template ref, or with `Parameters<typeof GhostTabsTrigger>[0]` for the props. The themed versions are not affected.
+- The headless versions of these components are now generic. For them, replace `InstanceType<typeof GhostTabsTrigger>` with `GhostTabsTriggerExposed` for a template ref, or with `Parameters<typeof GhostTabsTrigger>[0]` for the props. From `@ghostvue/themes`, the same applies to `GhostSelectOption`, `GhostComboboxOption`, `GhostCommandPaletteInput`, `GhostCommandPaletteItem` and `GhostCommandPaletteTrigger`, whose exposed types are in `@ghostvue/vue`. The previous and next buttons of the calendar use `GhostCalendarPartExposed`. The other themed versions are not affected.
 - The themed `GhostCard` no longer lists `effects`, which it always ignored. Use `interactive="spotlight"`.
 
 A headless part used as the target of another part keeps its required props checked, for example a `GhostToggleGroupItem` without `value` inside a `GhostTooltipTrigger`.

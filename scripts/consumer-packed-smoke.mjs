@@ -456,7 +456,7 @@ console.log(JSON.stringify({
   await mkdir(project)
   await writeFile(
     join(project, 'index.ts'),
-    `import type {\n${types.map((name) => `  ${name},`).join('\n')}\n} from '@ghostvue/vue'\n`,
+    `import type {\n${types.map((name) => `  ${name},`).join('\n')}\n} from '@ghostvue/vue'\nimport type {} from '@ghostvue/themes'\n`,
   )
   await writeFile(
     join(project, 'tsconfig.json'),
@@ -465,7 +465,7 @@ console.log(JSON.stringify({
         module: 'ESNext',
         moduleResolution: 'Bundler',
         noEmit: true,
-        skipLibCheck: true,
+        skipLibCheck: false,
         types: [],
       },
     }),

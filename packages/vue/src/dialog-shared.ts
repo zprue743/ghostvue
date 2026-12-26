@@ -33,6 +33,7 @@ import {
   type ShallowRef,
 } from 'vue'
 
+import { watchClickCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import { logGhostCode } from './dev-codes'
 import { useConfigField, usePortalDirection } from './ghost-config-provider'
@@ -326,6 +327,8 @@ function useButtonPart(
   props: DialogButtonPartProps,
   hostRef: Readonly<ShallowRef<unknown>>,
   activate: (event: Event) => void,
+  /** Also activate when `as` is a router link that followed the click. */
+  { withRouterLink = false }: { withRouterLink?: boolean } = {},
 ) {
   const attrs = useAttrs()
   const element = computed(() => resolveDialogHtmlElement(hostRef.value))
@@ -376,8 +379,11 @@ function useButtonPart(
       event.stopImmediatePropagation()
       return
     }
+    const isCancelled = withRouterLink
+      ? watchClickCancellation(event, props.as)
+      : () => event.defaultPrevented
     invokeAttrHandler(attrs['onClick'], event)
-    if (!event.defaultPrevented) {
+    if (!isCancelled()) {
       activate(event)
     }
   }
@@ -503,6 +509,7 @@ export function useDialogClosePart(
     () => {
       context.close()
     },
+    { withRouterLink: true },
   )
 
   const closeAttrs = computed(() => ({

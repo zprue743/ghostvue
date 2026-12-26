@@ -3,7 +3,7 @@
     "@ghostvue/themes/recipes/dialog.css": 1300,
     "@ghostvue/themes:GhostDialog": 1300,
     "@ghostvue/vue:GhostDialog": 1300,
-    "@ghostvue/vue:GhostDialogClose": 1300,
+    "@ghostvue/vue:GhostDialogClose": 1400,
     "@ghostvue/vue:GhostDialogContent": 8900,
     "@ghostvue/vue:GhostDialogDescription": 1000,
     "@ghostvue/vue:GhostDialogOverlay": 3700,

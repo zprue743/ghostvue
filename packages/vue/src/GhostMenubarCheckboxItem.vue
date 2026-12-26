@@ -5,6 +5,7 @@
 >
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 
+import { watchEarlyCancellation } from './click-cancellation'
 import { disabledClickGuard } from './disabled-click-guard'
 import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
@@ -98,10 +99,11 @@ function handleKeydown(event: KeyboardEvent): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  if (!runMenuItemConsumerClick(event, disabled, attrs)) {
+  const isCancelled = runMenuItemConsumerClick(event, disabled, attrs, as)
+  if (!isCancelled) {
     return
   }
-  if (event.defaultPrevented) {
+  if (isCancelled()) {
     return
   }
   isChecked.value = !isChecked.value
@@ -125,6 +127,7 @@ defineExpose<GhostMenubarCheckboxItemExposed>({
     :is="as"
     ref="host"
     v-bind="itemAttrs"
+    @vue:mounted="watchEarlyCancellation"
     @click="handleClick"
     @keydown="handleKeydown"
   >

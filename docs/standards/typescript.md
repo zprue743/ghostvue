@@ -335,7 +335,8 @@ The pattern, as `GhostLink` uses it:
   type, so `InstanceType<typeof GhostTabsTrigger>` does not resolve. Use the
   exposed type (`GhostTabsTriggerExposed`) for a template ref and
   `Parameters<typeof GhostTabsTrigger>[0]` for the props. `InstanceType` of the
-  themed component still works.
+  themed component still works, except for parts that `@ghostvue/themes` exports
+  without a wrapper, such as `GhostSelectOption`. `AllComponents.ts` lists them.
 - **Tests.** Add the component to a `PolymorphicAs*.vue` fixture for both the headless
   and the themed component: a component target with a required prop
   (`RouterLink`; `vue-router` is a development dependency of

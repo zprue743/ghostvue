@@ -174,10 +174,10 @@ const time = shallowRef<Time | undefined>()
 
 - **Exceptions.** `GhostPagination` keeps `defaultPage` and the menu checkbox
   items keep `checked` with `defaultChecked`. These are gaps to close, not
-  exceptions: `GhostScheduler` has
-  no default for `selectedEvents`, and the charts none for `valuesTableOpen`.
-  `GhostRadioGroup` and `GhostTabs` cannot be cleared by their parent, and
-  `GhostCalendar` emits `undefined` for an empty date although it accepts `null`.
+  exceptions: `GhostLineChart` and `GhostBarChart` have no default for
+  `valuesTableOpen`, `GhostRadioGroup` and `GhostTabs` cannot be cleared by
+  their parent, and `useGhostCalendar` reports `undefined` when code clears the
+  date, although it accepts `null`.
 - **Checked by.** The component's controlled and uncontrolled Vue tests, and
   `no-undeclared-v-model` in the ESLint plugin for consumers. Nothing checks
   that each model has a default; the manifest lists both, so `pnpm manifests`
@@ -215,8 +215,9 @@ select triggers. A control that already fills its container, such as
 ```
 
 - **Exceptions.** `GhostBadge` offers `sm` and `md` and defaults to `sm`,
-  because it sits inside text. `GhostDataTable` offers `sm` and `md`, which set
-  row density. Review when either gains a size.
+  because it sits inside text. `GhostTag` and `GhostTransfer` offer `sm` and
+  `md`, and so does `GhostDataTable`, where they set row density. Review when
+  one of them gains a size.
 - **Checked by.** `GhostControlSizeConsumer.vue` for the values. Nothing checks
   that a control has both props. `Combobox` and `TagsInput` have `size` and no
   `block`, because they already fill their container.
@@ -334,6 +335,10 @@ keep an element-only `as`.
 <GhostLink :as="RouterLink" v-bind="{ to: '/settings' }">Settings</GhostLink>
 ```
 
+A menu item or close button that renders a router link does both: the link is
+followed, and the menu or dialog closes. A router link cancels the browser's own
+navigation, which does not count as the application calling `preventDefault()`.
+
 - **Exceptions.** `GhostButton` has no `as`; use `GhostLink` with
   `appearance="button"` for a link that looks like a button. Calendar days type
   only their default button, because the grid owns their selection and focus.
@@ -351,7 +356,8 @@ A value can come from four places. The first one that is set wins:
 1. the component's own prop;
 2. the nearest parent part that shares it, such as `GhostRadioGroup` for its
    items or `GhostField` for `disabled` and `invalid`;
-3. an application default, once a provider for it is approved;
+3. an application default from the nearest
+   [`GhostConfigProvider`](/specs/config-provider#resolution) that sets it;
 4. the built-in default.
 
 `undefined` means "not set" at every level, and `false` is a value. A Boolean
