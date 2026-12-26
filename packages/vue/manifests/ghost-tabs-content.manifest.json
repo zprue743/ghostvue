@@ -20,6 +20,14 @@
       "deprecated": false
     },
     {
+      "name": "lazy",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Creates the panel's slot content when the panel is first selected, and\nthen keeps it. The panel element itself is always rendered.",
+      "deprecated": false
+    },
+    {
       "name": "value",
       "type": "string",
       "required": true,

@@ -1,13 +1,12 @@
 <script setup lang="ts">
+import { INCOMPLETE_MARK_OFFSET, percent } from '@ghostvue/core/chart-parts'
 import { computed, watch } from 'vue'
 
-import { INCOMPLETE_MARK_OFFSET } from './bar-chart-model'
 import {
   bulletChartIssues,
   bulletChartModel,
   defaultBulletChartMessages,
 } from './bullet-chart-model'
-import { percent } from './chart-model'
 import { partFill } from './chart-parts'
 import ChartPartSample from './ChartPartSample.vue'
 import { logGhostCode } from './dev-codes'

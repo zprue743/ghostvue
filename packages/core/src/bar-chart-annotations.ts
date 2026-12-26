@@ -3,24 +3,24 @@ import {
   INCOMPLETE_MARK_OFFSET,
   ZERO_MARK_SIZE,
   barSpan,
-  createFrame,
+  createBarChartFrame,
   type BarChartFrame,
   type BarChartFrameOptions,
   type BarChartRect,
   type BarChartSegments,
   type BarChartSpan,
-} from './bar-chart-model'
-import type { ChartScale } from './chart-model'
+} from './bar-chart-model.js'
+import type { ChartScale } from './chart-model.js'
 import type {
-  BarChartReferenceBand,
-  BarChartReferenceLine,
-  BarChartSize,
-} from './ghost-bar-chart'
+  LineChartReferenceBand,
+  LineChartReferenceLine,
+  LineChartSize,
+} from './chart-types.js'
 import {
   DIRECT_LABEL_LINE_HEIGHT,
   REFERENCE_LABEL_GAP,
   placeDirectLabels,
-} from './line-chart-model'
+} from './line-chart-model.js'
 
 /*
  * What GhostBarChart draws besides the bars (docs/components/bar-chart-spec.md,
@@ -47,8 +47,8 @@ export interface BarChartReferenceLayout {
 
 /** What a scale shows of the kept lines, then of the kept bands. */
 export function visibleReferences(
-  lines: readonly BarChartReferenceLine[],
-  bands: readonly BarChartReferenceBand[],
+  lines: readonly LineChartReferenceLine[],
+  bands: readonly LineChartReferenceBand[],
   { fixed, domain: [low, high] }: ChartScale,
 ): BarChartReferenceLayout[] {
   return [
@@ -96,7 +96,7 @@ export function placeReferenceLabels(
   if (references.length === 0) return { region, labels: [] }
   const { geometry, dir, orientation } = options
   const rtl = dir === 'rtl'
-  const { valueOffset } = createFrame(options, region, scale.domain)
+  const { valueOffset } = createBarChartFrame(options, region, scale.domain)
   const bottom = region.top + region.height
   const lineHeight = DIRECT_LABEL_LINE_HEIGHT * geometry.textScale
   if (orientation === 'vertical') {
@@ -106,18 +106,15 @@ export function placeReferenceLabels(
     const x = rtl
       ? left - REFERENCE_LABEL_GAP
       : left + width + REFERENCE_LABEL_GAP
-    const placed = placeDirectLabels(
-      references.map(({ value }, seriesIndex) => ({
-        seriesIndex,
-        y: bottom - valueOffset(value),
-      })),
-      lineHeight,
-      region.top,
-      bottom,
-    )
+    const labels = references.map(({ value }, seriesIndex) => ({
+      seriesIndex,
+      x,
+      y: bottom - valueOffset(value),
+    }))
+    placeDirectLabels(labels, lineHeight, region.top, bottom)
     return {
       region: { ...region, left, width },
-      labels: references.map((_, i) => ({ x, y: placed.get(i) ?? 0 })),
+      labels,
     }
   }
   const placed: { x: number; half: number; line: number }[] = []
@@ -175,7 +172,7 @@ const LABEL_SPACING = 2
 /** From the end of a bar to the far side of its label, and to the near one. */
 function reach(
   { value, incomplete }: BarChartValueLabel,
-  size: BarChartSize,
+  size: LineChartSize,
   vertical: boolean,
 ): { near: number; far: number } {
   const mark = incomplete
@@ -193,7 +190,7 @@ function reach(
  */
 export function valueLabelExtent(
   labels: readonly BarChartValueLabel[],
-  sizes: readonly BarChartSize[],
+  sizes: readonly LineChartSize[],
   { domain: [low, high] }: ChartScale,
   length: number,
   vertical: boolean,
@@ -220,7 +217,7 @@ export function placeValueLabels(
   frame: BarChartFrame,
   segments: BarChartSegments,
   labels: readonly BarChartValueLabel[],
-  sizes: readonly BarChartSize[],
+  sizes: readonly LineChartSize[],
 ): BarChartLabelPosition[] | undefined {
   const vertical = frame.orientation === 'vertical'
   const pointLength = frame.space * frame.pointCount

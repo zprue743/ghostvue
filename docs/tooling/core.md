@@ -15,14 +15,16 @@ Vue, and keep both packages on the same version.
 Each part has its own entry point, so a server loads only what it imports.
 There is no `@ghostvue/core` root import.
 
-| Entry point                | What it does                                                                | Component                                           |
-| -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------- |
-| `@ghostvue/core/board`     | Groups cards into columns and checks a move                                 | [GhostBoard](../components/board.md)                |
-| `@ghostvue/core/diff`      | Compares two texts line by line                                             | [GhostDiff](../components/diff.md)                  |
-| `@ghostvue/core/gantt`     | Checks a date change, the task tree and dependencies                        | [GhostGantt](../components/gantt.md)                |
-| `@ghostvue/core/query`     | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md) |
-| `@ghostvue/core/scheduler` | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)        |
-| `@ghostvue/core/table`     | Filters, sorts and pages rows for the query of a table                      | [GhostDataTable](../components/data-table.md)       |
+| Entry point                  | What it does                                                                | Component                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `@ghostvue/core/board`       | Groups cards into columns and checks a move                                 | [GhostBoard](../components/board.md)                                                       |
+| `@ghostvue/core/chart`       | Places the axes, lines, bars and labels of a chart                          | [GhostLineChart](../components/line-chart.md), [GhostBarChart](../components/bar-chart.md) |
+| `@ghostvue/core/chart-parts` | Building blocks for a chart of your own                                     | All charts                                                                                 |
+| `@ghostvue/core/diff`        | Compares two texts line by line                                             | [GhostDiff](../components/diff.md)                                                         |
+| `@ghostvue/core/gantt`       | Checks a date change, the task tree and dependencies                        | [GhostGantt](../components/gantt.md)                                                       |
+| `@ghostvue/core/query`       | Checks a filter, and tells whether a record matches it                      | [GhostQueryBuilder](../components/query-builder.md)                                        |
+| `@ghostvue/core/scheduler`   | Finds overlaps, lays out a day, and checks typed times across clock changes | [GhostScheduler](../components/scheduler.md)                                               |
+| `@ghostvue/core/table`       | Filters, sorts and pages rows for the query of a table                      | [GhostDataTable](../components/data-table.md)                                              |
 
 The functions take plain data and return plain data. They keep no state and do
 not read the clock, the time zone or the language of the machine.
@@ -243,6 +245,85 @@ export async function changeDates(
   not whole days. It does not check dates or loops, and neither does the chart:
   `GANTT_DEPENDENCY_EDGES` tells which edges a type links, so that you can apply
   your own rule.
+
+## Draw a chart {#chart}
+
+`layoutLineChart` and `layoutBarChart` compute what `GhostLineChart` and
+`GhostBarChart` draw, for the same data and size: numbers and SVG paths, in
+pixels. Use them to put a chart into an email or a PDF, or to draw one with
+something other than Vue:
+
+```ts
+import { layoutLineChart, type LineChartSeries } from '@ghostvue/core/chart'
+
+const colors = ['#2563eb', '#c2410c']
+const escapeText = (text: string) =>
+  text.replace(/[&<>]/g, (char) => `&#${String(char.charCodeAt(0))};`)
+
+export function weeklySvg(
+  weeks: readonly string[],
+  series: readonly LineChartSeries[],
+): string {
+  const chart = layoutLineChart({
+    points: weeks.map((week) => ({ key: week, label: week })),
+    series,
+    width: 640,
+    height: 320,
+    formatValue: new Intl.NumberFormat('en-US').format,
+  })
+  const label = (x: number, y: number, anchor: string, text: string) =>
+    `<text x="${String(x)}" y="${String(y)}" text-anchor="${anchor}" dominant-baseline="middle">${escapeText(text)}</text>`
+
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${chart.viewBox}" font-size="12">`,
+    ...chart.yTicks.map(({ y, text }) =>
+      label(chart.yTickX, y, chart.yTickAnchor, text),
+    ),
+    ...chart.xTicks.map(({ x, text }) =>
+      label(x, chart.xTickY, 'middle', text),
+    ),
+    ...chart.series.map(({ seriesIndex, lines, points }) => {
+      const color = colors[seriesIndex % colors.length] ?? 'black'
+      const paths = [...lines, ...points.map(({ d }) => d)]
+      return `<path d="${paths.join(' ')}" fill="none" stroke="${color}" stroke-width="2"/>`
+    }),
+    ...chart.directLabels.map(({ x, y, label: text }) =>
+      label(x, y, chart.labelAnchor, text),
+    ),
+    '</svg>',
+  ].join('')
+}
+```
+
+- The options have the names of the component's props: `yDomain`, `curve`,
+  `area` and `referencePoints` for lines, `orientation`, `layout` and
+  `valueDomain` for bars, and `referenceLines` and `referenceBands` for both.
+- `formatValue` is required, so that a chart never takes the language of the
+  server.
+- Colors and fonts are yours to choose. `geometry` changes the sizes that a
+  stylesheet sets on a page, such as the width of the y axis.
+- A server cannot measure text. Pass `measureText` if you have font metrics:
+  without it, the labels of marked points can overlap and a bar chart has no
+  value labels.
+- An image needs a text alternative. Put the numbers next to it, or write them
+  into its `alt` text.
+
+A page that uses Vue does not need this: the components render on a server too,
+and [save themselves as an image](../components/line-chart.md#export).
+
+### Building blocks for other charts {#chart-parts}
+
+`@ghostvue/core/chart-parts` has the functions that the GhostVue charts share.
+Take them for a chart of your own that should look and round like the others:
+
+- `indexChart` turns sparse series into rows with one slot per point.
+  `findChartInputIssues` lists what it leaves out: repeated and unknown keys,
+  and values that are not finite numbers.
+- `computeScale` chooses the domain and round ticks for a range of values.
+- `linePath`, `markerPath`, `seriesCues` and `patternTile` give the lines,
+  markers, dashes and bar patterns.
+- `drawLineChart` and `drawBarChart` are the layouts above, with the frame that
+  finds the value under a pointer.
 
 ## Answer a table query {#table}
 

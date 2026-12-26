@@ -159,6 +159,12 @@ Keeps the panel in the DOM with `hidden` when collapsed. Sets `data-part="conten
 `data-state`, and `aria-labelledby` (pointing to the trigger unless
 `aria-label` or `aria-labelledby` is provided). Exposes `{ element, focus, blur }`.
 
+Set `lazy` to create the slot content when the panel is first opened and keep it
+after that, for example in a long list of rows with heavy details. Leave it off
+for text that search engines should read, such as an FAQ: closed content is then
+missing from the server's HTML. To destroy content on close, put `v-if="open"` on
+it with the root's slot prop.
+
 The themed panel adds `variant`. `plain` renders `data-variant="plain"`;
 the default `framed` renders no `data-variant`.
 

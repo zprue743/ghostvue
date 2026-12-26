@@ -137,23 +137,29 @@ export async function syncThemeResolver({ repositoryRoot, write }) {
     .filter((name) => /^useGhost[A-Z]/u.test(name))
     .sort((left, right) => left.localeCompare(right))
 
+  const recipes = [
+    BANNER.trimEnd(),
+    formatRecord(
+      'Components of `@ghostvue/themes/components` and their recipes.',
+      'themedComponentRecipes',
+      themed,
+    ),
+    formatRecord(
+      'Components only `@ghostvue/vue` exports, and their opt-in recipes.',
+      'headlessComponentRecipes',
+      headless,
+    ),
+  ].join('\n')
   const outputs = new Map([
-    [
-      'packages/themes/src/.registries/component-stylesheets.generated.ts',
-      [
-        BANNER.trimEnd(),
-        formatRecord(
-          'Components of `@ghostvue/themes/components` and their recipes.',
-          'themedComponentRecipes',
-          themed,
-        ),
-        formatRecord(
-          'Components only `@ghostvue/vue` exports, and their opt-in recipes.',
-          'headlessComponentRecipes',
-          headless,
-        ),
-      ].join('\n'),
-    ],
+    // The Nuxt module cannot read the optional themes package before it has
+    // checked the options, so it has its own copy, like its component names.
+    ...['themes', 'nuxt'].map(
+      (name) =>
+        /** @type {[string, string]} */ ([
+          `packages/${name}/src/.registries/component-stylesheets.generated.ts`,
+          recipes,
+        ]),
+    ),
     [
       'packages/vue/src/.registries/composable-names.generated.ts',
       `${BANNER}/** Public \`useGhost*\` composables exported by \`@ghostvue/vue\`. */\nexport const ghostVueComposableNames: readonly string[] = [\n${composables.map((name) => `  '${name}',\n`).join('')}]\n`,
