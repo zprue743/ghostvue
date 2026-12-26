@@ -554,9 +554,11 @@ test.describe('docs code blocks', () => {
         height: '28px',
         radius: '6px',
       })
-      await expect(region.locator('.ghost-example__source-label')).toHaveText(
-        'themed.vue',
-      )
+      await expect(
+        example
+          .getByTestId('ghost-example-source-strip')
+          .locator('.ghost-example__source-label'),
+      ).toHaveText('themed.vue')
 
       // The fence sits flush under the strip, without its own card chrome.
       const fenceChrome = await sourceFence.evaluate((el) => {
