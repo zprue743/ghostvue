@@ -260,6 +260,17 @@ const rows: Record<Family, Row> = {
     callable: true,
     fallback: 'Remove bug',
   },
+  toolCall: {
+    render: (part, props) =>
+      h(part('GhostToolCall'), {
+        callId: 'call-1',
+        name: 'read_file',
+        status: 'awaiting-approval',
+        ...props,
+      }),
+    member: 'approve',
+    fallback: 'Approve',
+  },
 }
 
 /** Markup plus native validation messages. */

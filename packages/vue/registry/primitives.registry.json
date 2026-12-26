@@ -79,6 +79,7 @@
     "icon",
     "reasoning",
     "citation",
+    "tool-call",
     "tag"
   ],
   "vueBarrel": [
@@ -424,6 +425,7 @@
     "ghost-icon.css",
     "ghost-reasoning.css",
     "ghost-citation.css",
+    "ghost-tool-call.css",
     "ghost-tag.css"
   ],
   "themesOptInCssRecipes": [

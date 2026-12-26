@@ -843,6 +843,13 @@ export const ghostCodes = {
       'GhostCitation {index} has an href that is not a web address, so it renders as text: {href} Pass an http: or https: address, a relative address, or a fragment such as #source-1.',
     relatedDocs: './components/citation.md#addresses',
   },
+  GHOST181: {
+    level: 'warn',
+    title: 'GhostToolCall value cannot be shown',
+    message:
+      'GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.',
+    relatedDocs: './components/tool-call.md#input-and-result',
+  },
   // Reserved range GHOST190–GHOST209: Choice and editing components
   GHOST190: {
     level: 'warn',

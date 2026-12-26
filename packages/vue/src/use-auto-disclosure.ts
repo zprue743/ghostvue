@@ -35,6 +35,21 @@ export interface UseAutoDisclosureReturn {
   focusInside: () => boolean
 }
 
+/** The focused element of the document or shadow root that holds `node`. */
+export function getActiveElement(node: Node): Element | null {
+  const root = node.getRootNode()
+  return root instanceof Document || root instanceof ShadowRoot
+    ? root.activeElement
+    : null
+}
+
+/** Whether focus is on the element or inside it. */
+export function containsFocus(
+  element: HTMLElement | null | undefined,
+): boolean {
+  return element?.contains(getActiveElement(element)) ?? false
+}
+
 /**
  * Open state for a disclosure that opens and closes by itself until the reader
  * chooses. Internal to `GhostReasoning` and `GhostToolCall`; what to do on a
@@ -87,15 +102,6 @@ export function useAutoDisclosure<Signal>(
     request(open) {
       isOpen.value = open
     },
-    focusInside() {
-      const content = toValue(options.contentElement)
-      if (!content) return false
-      const root = content.getRootNode()
-      const active =
-        root instanceof Document || root instanceof ShadowRoot
-          ? root.activeElement
-          : null
-      return content.contains(active)
-    },
+    focusInside: () => containsFocus(toValue(options.contentElement)),
   }
 }

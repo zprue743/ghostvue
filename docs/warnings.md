@@ -955,6 +955,14 @@ GhostCitation {index} has an href that is not a web address, so it renders as te
 
 Related: [./components/citation.md#addresses](./components/citation.md#addresses)
 
+## GHOST181
+
+**Warning:** GhostToolCall value cannot be shown
+
+GhostToolCall "{name}" got an {prop} that cannot be written as text, so it shows messages.unreadable. Pass plain data: a string, or a value that JSON.stringify can write.
+
+Related: [./components/tool-call.md#input-and-result](./components/tool-call.md#input-and-result)
+
 <!-- Reserved range GHOST190–GHOST209: Choice and editing components -->
 
 ## GHOST190
