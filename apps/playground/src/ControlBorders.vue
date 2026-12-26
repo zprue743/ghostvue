@@ -22,11 +22,12 @@ import {
   GhostTextarea,
   GhostTimePicker,
   GhostTimePickerInput,
+  GhostTimePickerTrigger,
 } from '@ghostvue/themes'
 
 /*
  * Browser fixture for `control.border`: one form with every text field and
- * select trigger, in each shipped palette and mode, so one spec can compare
+ * its trigger, in each shipped palette and mode, so one spec can compare
  * their resting borders with the token and with the page behind them.
  */
 const palettes = ['default', 'calm', 'vibrant', 'mono'] as const
@@ -89,15 +90,24 @@ const modes = ['light', 'dark'] as const
               placeholder="Date"
               data-control="date-picker"
             />
-            <GhostDatePickerTrigger aria-label="Open calendar" />
+            <GhostDatePickerTrigger
+              aria-label="Open calendar"
+              data-control="date-picker-trigger"
+            />
           </div>
         </GhostDatePicker>
         <GhostTimePicker>
-          <GhostTimePickerInput
-            aria-label="Time"
-            data-control="time-picker"
-            placeholder="Time"
-          />
+          <div class="pair">
+            <GhostTimePickerInput
+              aria-label="Time"
+              data-control="time-picker"
+              placeholder="Time"
+            />
+            <GhostTimePickerTrigger
+              aria-label="Show times"
+              data-control="time-picker-trigger"
+            />
+          </div>
         </GhostTimePicker>
         <GhostTagsInput
           aria-label="Labels"
