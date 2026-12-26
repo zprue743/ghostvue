@@ -125,15 +125,22 @@ const marks = shallowRef<Record<GhostTransferSide, readonly string[]>>({
   target: [],
 })
 
+/** Values per side that people can mark and move. */
+const enabled = computed(() => {
+  const take = (side: GhostTransferSide) =>
+    new Set(
+      sides.value[side]
+        .filter((item) => !item.disabled)
+        .map((item) => item.value),
+    )
+  return { source: take('source'), target: take('target') }
+})
+
 // An item that left its side or became disabled loses its mark. This also
 // unmarks what a move took.
-watch(sides, (next) => {
-  const keep = (side: GhostTransferSide) => {
-    const enabled = new Set(
-      next[side].filter((item) => !item.disabled).map((item) => item.value),
-    )
-    return marks.value[side].filter((value) => enabled.has(value))
-  }
+watch(enabled, (next) => {
+  const keep = (side: GhostTransferSide) =>
+    marks.value[side].filter((value) => next[side].has(value))
   marks.value = { source: keep('source'), target: keep('target') }
 })
 
@@ -190,7 +197,8 @@ function handleListKeydown(event: KeyboardEvent, side: GhostTransferSide) {
     .closest('[role="option"]')
     ?.getAttribute('data-value')
   if (movable.value[side].length > 0) void move(side)
-  else if (focused) void move(side, [focused])
+  else if (focused && enabled.value[side].has(focused))
+    void move(side, [focused])
 }
 
 function setQuery(side: GhostTransferSide, query: string): void {
