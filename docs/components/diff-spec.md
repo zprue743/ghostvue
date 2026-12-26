@@ -8,7 +8,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion.'
+  evidence: 'zprue743 approved this specification on 2026-12-24, with the changes from an independent review applied, recorded in PR #965: https://github.com/zprue743/ghostvue/pull/965. Design approval only; not merge approval of any implementation or release inclusion. zprue743 approved the 0.9.0 amendment on 2026-12-26, as written in PR #1213: https://github.com/zprue743/ghostvue/pull/1213. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-diff.manifest.json
   - packages/themes/manifests/ghost-diff.manifest.json
@@ -49,7 +49,7 @@ unresolvedQuestions: []
 > [Approval](#approval)). The design decisions D1–D12 are listed under
 > [Design decisions](#design-decisions) and folded into the sections below.
 
-> **Amendment (proposed 2026-12-26, not implemented):** changed words as an optional
+> **Amendment (approved 2026-12-26, not implemented yet):** changed words as an optional
 > import, and a slot for a row below a line. See the
 > [amendment](#diff-0-9-0-amendment), which also says what waits.
 
@@ -600,11 +600,12 @@ a release inclusion decision.
 
 ## Changed words and review rows amendment {#diff-0-9-0-amendment}
 
-> [!IMPORTANT] **Proposed 2026-12-26, not approved and not implemented.**
-> Everything above this section describes what ships today. No code for this
-> section lands before a maintainer approves it.
+> [!IMPORTANT] **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in
+> [PR #1213](https://github.com/zprue743/ghostvue/pull/1213), and not
+> implemented yet. Design approval only. Everything above this section describes
+> what ships today. Where the two differ, this section replaces it once it ships.
 
-### What is proposed
+### What changes
 
 | Need                                                   | Answer                                                               | Cost, gzipped                          |
 | ------------------------------------------------------ | -------------------------------------------------------------------- | -------------------------------------- |
@@ -814,12 +815,12 @@ as `before` and `after` do.
   it.
 - The build measures `GhostDiff`, `GhostDiffWords` and the shared totals, and
   raises only the limits it needs.
-- If this is approved, the non-goals "Marking the changed words inside a line"
+- With this amendment, the non-goals "Marking the changed words inside a line"
   and "Comments, line selection, and accepting or rejecting a change" change:
   the first ships as an import, and the second stays with the application, which
   gets a place to show it.
 
-### Choices this approval settles
+### Approved choices
 
 1. Word marks are a separate import and not a prop.
 2. Review is one slot with a stable description of each change. Decisions,

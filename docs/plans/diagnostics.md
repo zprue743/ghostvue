@@ -1,6 +1,7 @@
 # Development diagnostics: `onGhostDiagnostic`
 
-**Status:** Proposed on 2026-12-26. Not approved, not built and not exported.
+**Status:** Approved by @zprue743 on 2026-12-26 as merged in
+[PR #1213](https://github.com/zprue743/ghostvue/pull/1213). Not built or exported yet.
 
 ## Problem
 
@@ -148,7 +149,7 @@ text has to change it, and the Changeset says so.
 | A Vue plugin or a prop on the config provider | A warning can come before either exists.                                                                                     |
 | A `get_warning` tool in the MCP server        | `get_doc` reads one heading of the warnings page. A second tool would cost every agent session its description.              |
 
-## Choices this approval settles
+## Approved choices
 
 1. One function in `@ghostvue/vue`, only active in development.
 2. The console output stays as it is, apart from the address of the link.
