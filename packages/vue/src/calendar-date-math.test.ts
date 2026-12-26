@@ -1,3 +1,5 @@
+/** @vitest-environment node */
+
 import { CalendarDate } from '@internationalized/date'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
