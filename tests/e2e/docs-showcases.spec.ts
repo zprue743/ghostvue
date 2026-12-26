@@ -1182,6 +1182,10 @@ test.describe('Billing & Invoices showcase', () => {
         'data-ghost-mode',
         mode,
       )
+      // The recovery section below the workspace loads its rows after mount.
+      await expect(
+        page.getByText('2,300 unpaid invoices', { exact: true }),
+      ).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       await page.evaluate(() => {
         window.scrollTo(0, 0)
