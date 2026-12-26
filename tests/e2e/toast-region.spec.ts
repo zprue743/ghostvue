@@ -245,7 +245,9 @@ test.describe('toast region @component:GhostToastViewport', () => {
   }) => {
     await openWithClock(page, playgroundUrl)
     await press(page, 'Show timed')
-    await toasts(page).first().hover()
+    // The last one keeps its place at the bottom when the other leaves. The
+    // first one would move down, away from the pointer.
+    await toasts(page).last().hover()
     await page.clock.runFor(20_000)
     await expect(toasts(page)).toHaveCount(1)
 
