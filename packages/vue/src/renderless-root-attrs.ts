@@ -28,7 +28,11 @@ export function watchRenderlessRootAttrs(
   let warned = false
   const check = () => {
     if (warned) return
-    const names = Object.keys(attrs)
+    // Not something the consumer passed: server rendering hands the id of a
+    // parent's `<style scoped>` to the child root as an attribute.
+    const names = Object.keys(attrs).filter(
+      (name) => !name.startsWith('data-v-'),
+    )
     if (names.length === 0) return
     warned = true
     report(names.join(', '))
