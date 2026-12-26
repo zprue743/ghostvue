@@ -10,6 +10,13 @@
     "family": "tree",
     "root": "GhostTree"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostTreeTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "action",
@@ -21,7 +28,7 @@
     },
     {
       "name": "as",
-      "type": "GhostTreeTriggerElement",
+      "type": "GhostTreeTriggerElement | TTarget",
       "default": "span",
       "required": false,
       "description": "Tag name or component for the non-focusable row or disclosure target.",

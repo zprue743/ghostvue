@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostComboboxInputElement = 'input'"
+>
 import {
   computed,
   inject,
@@ -17,25 +21,21 @@ import {
   type GhostComboboxInputElement,
   type GhostComboboxInputExposed,
 } from './ghost-combobox'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 import { trackReactiveReads } from './track-reactive-reads'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostComboboxInputElement
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'input', 'disabled'>
-  >(),
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'input', disabled = false } = defineProps<
   {
-    as: 'input',
-    disabled: false,
-  },
-)
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostComboboxInputElement
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'input', 'as' | 'disabled'>
+>()
 
 const injected = inject(ghostComboboxContextKey)
 if (!injected) {
@@ -47,13 +47,9 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 
 const element = computed(() => resolveComboboxHtmlElement(hostRef.value))
-const isNativeInput = computed(
-  () => props.as === 'input' || attrs['type'] === 'text',
-)
-const isComponentHost = computed(() => typeof props.as !== 'string')
-const isEffectivelyDisabled = computed(
-  () => props.disabled || context.disabled.value,
-)
+const isNativeInput = computed(() => as === 'input' || attrs['type'] === 'text')
+const isComponentHost = computed(() => typeof as !== 'string')
+const isEffectivelyDisabled = computed(() => disabled || context.disabled.value)
 
 const inputId = computed(() => {
   const custom = attrs['id']

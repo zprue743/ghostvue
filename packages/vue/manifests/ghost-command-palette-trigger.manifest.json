@@ -10,10 +10,17 @@
     "family": "command-palette",
     "root": "GhostCommandPalette"
   },
+  "typeParameters": [
+    {
+      "name": "TTarget",
+      "constraint": "GhostCommandPaletteTriggerElement",
+      "description": "Inferred from `as`."
+    }
+  ],
   "props": [
     {
       "name": "as",
-      "type": "GhostCommandPaletteTriggerElement",
+      "type": "GhostCommandPaletteTriggerElement | TTarget",
       "default": "button",
       "required": false,
       "description": "Tag name or component rendered for the trigger control.",

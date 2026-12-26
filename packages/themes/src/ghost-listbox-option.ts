@@ -7,7 +7,7 @@ import {
   type GhostListboxOptionSlotProps,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostListboxOptionComponent = defineComponent({
   name: 'GhostListboxOption',
@@ -60,9 +60,10 @@ const GhostListboxOptionComponent = defineComponent({
 
 /** Themed {@link GhostListboxOption} wrapper. */
 export const GhostListboxOption =
-  GhostListboxOptionComponent as GhostThemedComponent<
+  GhostListboxOptionComponent as GhostThemedPolymorphicComponent<
     typeof GhostListboxOptionComponent,
-    typeof GhostUnstyledListboxOption
+    GhostListboxOptionElement,
+    'div'
   >
 
 export type {

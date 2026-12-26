@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostCommandPaletteTriggerElement = 'button'"
+>
 import { computed, useAttrs, useTemplateRef } from 'vue'
 
 import { injectCommandPaletteContext } from './command-palette-context'
@@ -7,39 +11,35 @@ import type {
   GhostCommandPaletteTriggerElement,
   GhostCommandPaletteTriggerExposed,
 } from './ghost-command-palette'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 
 defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the trigger control. */
-      as?: GhostCommandPaletteTriggerElement
-      /** Disables opening from this trigger; the root `disabled` also applies. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'button', disabled = false } = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    /** Tag name or component rendered for the trigger control. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostCommandPaletteTriggerElement
+    /** Disables opening from this trigger; the root `disabled` also applies. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 
 const context = injectCommandPaletteContext('GhostCommandPaletteTrigger')
 const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 
-// The dialog trigger mechanics read `props.disabled`; a disabled palette
+// The dialog trigger mechanics read `disabled`; a disabled palette
 // disables every trigger without the consumer repeating the prop.
 const partProps = {
   get as() {
-    return props.as
+    return as
   },
   get disabled() {
-    return props.disabled || context.disabled.value
+    return disabled || context.disabled.value
   },
 }
 

@@ -6,7 +6,7 @@ import {
   type GhostSelectTriggerExposed,
 } from '@ghostvue/vue'
 
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 /**
  * Trigger height, minimum width, label size and padding, read from
@@ -71,9 +71,10 @@ const GhostSelectTriggerComponent = defineComponent({
 
 /** Themed {@link GhostSelectTrigger} wrapper. */
 export const GhostSelectTrigger =
-  GhostSelectTriggerComponent as GhostThemedComponent<
+  GhostSelectTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostSelectTriggerComponent,
-    typeof GhostUnstyledSelectTrigger
+    GhostSelectTriggerElement,
+    'button'
   >
 
 export type { GhostSelectTriggerElement, GhostSelectTriggerExposed }
