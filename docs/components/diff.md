@@ -43,20 +43,49 @@ each text. A highlighter needs the whole file to get tokens right, so highlight
 - a removed line has an `afterLine` of `null`, so use its `beforeLine`;
 - any other line has an `afterLine`.
 
-```ts
-import type { GhostDiffLine } from '@ghostvue/themes'
+With Shiki, copy [`useShikiLines`](./code-block.md#line-tokens) and its CSS from
+the code block page, and call it once per text:
+
+```vue
+<script setup lang="ts">
+import { GhostDiff, type GhostDiffLine } from '@ghostvue/themes'
+
+import { useShikiLines } from './use-shiki-lines'
+
+const props = defineProps<{ before: string; after: string }>()
+
+// A lone `\r` ends a line in the diff, but not in Shiki.
+const lineFeeds = (text: string) => text.replace(/\r\n?/g, '\n')
+const beforeLines = useShikiLines(() => lineFeeds(props.before), 'ts')
+const afterLines = useShikiLines(() => lineFeeds(props.after), 'ts')
 
 function tokensOf(line: GhostDiffLine) {
   return line.afterLine === null
-    ? beforeTokens[(line.beforeLine ?? 0) - 1]
-    : afterTokens[line.afterLine - 1]
+    ? beforeLines.value?.[(line.beforeLine ?? 0) - 1]
+    : afterLines.value?.[line.afterLine - 1]
 }
+</script>
+
+<template>
+  <GhostDiff :before="before" :after="after">
+    <template #line="{ line }"
+      ><template v-if="tokensOf(line)"
+        ><span
+          v-for="(token, position) in tokensOf(line)"
+          :key="position"
+          :style="token.htmlStyle"
+          >{{ token.content }}</span
+        ></template
+      ><template v-else>{{ line.text }}</template></template
+    >
+  </GhostDiff>
+</template>
 ```
 
-Render `line.text` while an async highlighter loads, and whenever the tokens you
-hold were made from an earlier text. Render the same characters as `line.text`.
-If you render highlighter HTML with `v-html`, making sure it is safe is up to
-you: the component never calls `v-html`.
+With another highlighter, render `line.text` while it loads and whenever the
+tokens you hold were made from an earlier text. Render the same characters as
+`line.text`. If you render highlighter HTML with `v-html`, making sure it is
+safe is up to you: the component never calls `v-html`.
 
 Added and removed rows have a pale tint, so check your highlighter's colors
 against it in light and dark mode.

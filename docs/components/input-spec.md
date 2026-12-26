@@ -358,7 +358,7 @@ per-component tokens:
 
 - fill `--ghost-surface-bg`, text `--ghost-text-default`, placeholder
   `--ghost-text-muted`
-- border `--ghost-border-default`; hover `--ghost-border-strong`
+- border `--ghost-control-border`, at least 3:1 on the page; hover `--ghost-border-strong`
 - radius `--ghost-action-radius`; control sizes `--ghost-control-size-*`
 - type `--ghost-type-family-sans`, `--ghost-type-weight-regular`,
   `--ghost-type-letter-normal`, `--ghost-control-size-*-font`

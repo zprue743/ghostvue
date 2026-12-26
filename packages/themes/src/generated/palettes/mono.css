@@ -89,6 +89,7 @@
     --ghost-border-muted: var(--_ghost-light, #dddddd)var(--_ghost-dark, #4a4a4a);
     --ghost-border-primary: var(--_ghost-light, #171717)var(--_ghost-dark, #a2a2a2);
     --ghost-border-strong: var(--_ghost-light, #7d7d7d)var(--_ghost-dark, #acacac);
+    --ghost-control-border: var(--_ghost-light, #8e8e8e)var(--_ghost-dark, #656565);
     --ghost-elevation-0-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #121212);
     --ghost-elevation-1-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #202020);
     --ghost-elevation-1-border: var(--_ghost-light, oklch(0.254 0 0/ 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
@@ -160,6 +161,7 @@
       --ghost-border-muted: var(--_ghost-light, #dddddd)var(--_ghost-dark, #4a4a4a);
       --ghost-border-primary: var(--_ghost-light, #171717)var(--_ghost-dark, #a2a2a2);
       --ghost-border-strong: var(--_ghost-light, #7d7d7d)var(--_ghost-dark, #acacac);
+      --ghost-control-border: var(--_ghost-light, #8e8e8e)var(--_ghost-dark, #656565);
       --ghost-elevation-0-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #121212);
       --ghost-elevation-1-bg: var(--_ghost-light, #ffffff)var(--_ghost-dark, #202020);
       --ghost-elevation-1-border: var(--_ghost-light, oklch(0.254 0 0/ 0.18))var(--_ghost-dark, oklch(0.96 0.005 250 / 0.16));
@@ -513,6 +515,7 @@
       --ghost-border-muted: CanvasText;
       --ghost-border-primary: CanvasText;
       --ghost-border-strong: CanvasText;
+      --ghost-control-border: CanvasText;
       --ghost-elevation-0-bg: Canvas;
       --ghost-elevation-1-bg: Canvas;
       --ghost-elevation-1-border: CanvasText;
@@ -559,6 +562,7 @@
         --ghost-border-muted: CanvasText;
         --ghost-border-primary: CanvasText;
         --ghost-border-strong: CanvasText;
+        --ghost-control-border: CanvasText;
         --ghost-elevation-0-bg: Canvas;
         --ghost-elevation-1-bg: Canvas;
         --ghost-elevation-1-border: CanvasText;

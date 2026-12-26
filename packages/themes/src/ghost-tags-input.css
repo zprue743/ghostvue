@@ -13,7 +13,7 @@
     );
 
     background: var(--ghost-surface-bg);
-    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-control-border);
     border-radius: var(--ghost-action-radius);
     color: var(--ghost-text-default);
     display: flex;

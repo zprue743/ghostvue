@@ -90,7 +90,7 @@
     .ghost-themed-scope .ghost-number-input > .ghost-number-input__input
   ) {
     --_ghost-number-input-background: var(--ghost-surface-bg);
-    --_ghost-number-input-border-color: var(--ghost-border-default);
+    --_ghost-number-input-border-color: var(--ghost-control-border);
     --_ghost-number-input-color: var(--ghost-text-default);
 
     appearance: none;
@@ -127,7 +127,7 @@
     align-items: center;
     appearance: none;
     background: var(--ghost-surface-muted-bg);
-    border: var(--ghost-border-hairline-width) solid var(--ghost-border-default);
+    border: var(--ghost-border-hairline-width) solid var(--ghost-control-border);
     border-radius: var(--ghost-action-radius);
     color: var(--ghost-text-default);
     cursor: pointer;

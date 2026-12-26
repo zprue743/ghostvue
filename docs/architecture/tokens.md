@@ -243,6 +243,12 @@ applies those overlays with a pseudo-element so they work on every tone
 and mode, including gradient fills. `pnpm contrast` checks
 `action.*.fg` against both gradient end stops.
 
+`control.border` is the resting border of text fields and select triggers. It
+is at least 3:1 on `surface.bg` in every palette and mode (WCAG 2 1.4.11), and
+`pnpm contrast` fails below that. `border.default` stays quieter and draws
+lines that carry no meaning of their own, such as dividers, grid lines and card
+edges. Hover, focus, invalid and disabled borders have their own tokens.
+
 Flagship themes (calm enterprise, vibrant expressive, minimal monochrome)
 are generated at build time by `defineTheme` ([ADR 0008](../adr/0008-define-theme.md),
 GHO-68) and published as `@ghostvue/themes/calm.css`, `vibrant.css`, and

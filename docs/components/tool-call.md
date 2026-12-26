@@ -87,6 +87,9 @@ person opens them. Results can come back in any order: find the call by its id,
 and use the id as `key`.
 
 The `footer` slot is always visible, so it is the place for Cancel and Retry.
+Such a button usually goes away with the next status. If it has focus then, call
+the `focus()` method of the call first, as the example does, or keyboard users
+start again at the top of the page.
 
 ## Change the approval {#custom-approval}
 

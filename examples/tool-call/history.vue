@@ -4,6 +4,7 @@ import { onBeforeUnmount, ref } from 'vue'
 import {
   GhostButton,
   GhostToolCall,
+  type GhostToolCallExposed,
   type GhostToolCallStatus,
 } from '@ghostvue/themes'
 
@@ -36,20 +37,30 @@ const calls = ref<Call[]>([
 ])
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
+const views = new Map<string, GhostToolCallExposed>()
 
+function setView(id: string, view: GhostToolCallExposed | null): void {
+  if (view) views.set(id, view)
+  else views.delete(id)
+}
+
+/**
+ * Every new status takes the Cancel or Retry button of the call away. Focus on
+ * that button moves to the details button, as it does after a decision.
+ */
 function setCall(id: string, change: Partial<Call>): void {
   const call = calls.value.find((candidate) => candidate.id === id)
-  if (call) Object.assign(call, change)
+  if (!call) return
+  const view = views.get(id)
+  const footer = view?.element?.querySelector('[data-part="footer"]')
+  if (footer?.contains(document.activeElement)) view?.focus()
+  Object.assign(call, change)
 }
 
 /** Results come back in any order. The id says which call one belongs to. */
 function run(id: string, duration: number, result: unknown): void {
   clearTimeout(timers.get(id))
-  const call = calls.value.find((candidate) => candidate.id === id)
-  if (call) {
-    call.status = 'running'
-    delete call.result
-  }
+  setCall(id, { status: 'running', result: undefined })
   timers.set(
     id,
     setTimeout(() => {
@@ -87,6 +98,7 @@ onBeforeUnmount(() => {
     <GhostToolCall
       v-for="call in calls"
       :key="call.id"
+      :ref="(view) => setView(call.id, view as GhostToolCallExposed | null)"
       :call-id="call.id"
       :name="call.tool"
       :status="call.status"

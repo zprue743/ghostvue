@@ -34,20 +34,15 @@ export const MODEL_PRICING = Object.freeze({
     'mock-deterministic-v1': MOCK_PRICING,
   }),
   anthropic: Object.freeze({
-    'claude-sonnet-4-20250514': {
+    'claude-sonnet-4-6': {
       inputPer1MTokensUsd: 3.0,
       outputPer1MTokensUsd: 15.0,
-      pricingRevision: '2026-11-25',
+      pricingRevision: '2026-12-26',
     },
-    'claude-3-5-sonnet-20241022': {
-      inputPer1MTokensUsd: 3.0,
-      outputPer1MTokensUsd: 15.0,
-      pricingRevision: '2026-11-25',
-    },
-    'claude-3-5-haiku-20241022': {
-      inputPer1MTokensUsd: 0.8,
-      outputPer1MTokensUsd: 4.0,
-      pricingRevision: '2026-11-25',
+    'claude-haiku-4-5-20251001': {
+      inputPer1MTokensUsd: 1.0,
+      outputPer1MTokensUsd: 5.0,
+      pricingRevision: '2026-12-26',
     },
   }),
   openai: Object.freeze({

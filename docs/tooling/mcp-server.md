@@ -197,9 +197,9 @@ exits 1.
 
 Only `dist/` is published: the server code, its type declarations, and the
 asset bundle in `dist/assets/`. A production install is about 16 MiB of
-`node_modules` plus about 3.5 MiB of bundled assets. Most of the dependency
-size is the MCP SDK's HTTP stack, which a stdio server installs but never
-loads.
+`node_modules` plus about 14 MiB of bundled assets, which are about 3.5 MiB to
+download. Most of the dependency size is the MCP SDK's HTTP stack, which a stdio
+server installs but never loads.
 
 Tool responses use MCP **structured content** (`structuredContent`). Each payload includes top-level `schemaVersion` (`2.0.0` for the GhostVue MCP tool contract) and a `ghostvue` stamp (`version`, `assetBundleId`, `manifestSchemaId`). Every tool accepts an optional `expectedGhostvueVersion`; when it differs from the server version, the call fails with `VERSION_MISMATCH` before doing any work. Details: [GHO-17 plan §5](../plans/gho-17-mcp-first-release.md).
 
