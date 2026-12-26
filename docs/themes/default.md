@@ -152,6 +152,7 @@ loads until you import them.
   | `reasoning.css`        | `collapsible.css`                                                                                                                               |
   | `scroll-spy.css`       | `link.css`                                                                                                                                      |
   | `tool-call.css`        | `badge.css`, `button.css`, `code-block.css`, `collapsible.css`                                                                                  |
+  | `tour.css`             | `button.css`, `dialog.css`                                                                                                                      |
   | `transfer.css`         | `button.css`, `listbox.css`, and `input.css` for `filterable`                                                                                   |
   | `tree-select.css`      | `select.css`, `input.css`, `tree.css`                                                                                                           |
   | `board.css`            | `button.css`, `dialog.css`, `inline-alert.css`, `field.css`, `select.css`                                                                       |

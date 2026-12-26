@@ -712,6 +712,14 @@
         "recipe": "ghost-collapsible.css"
       }
     ],
+    "ghost-tour.css": [
+      {
+        "recipe": "ghost-button.css"
+      },
+      {
+        "recipe": "ghost-dialog.css"
+      }
+    ],
     "ghost-transfer.css": [
       {
         "recipe": "ghost-button.css"

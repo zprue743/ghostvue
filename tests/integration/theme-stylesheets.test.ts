@@ -17,6 +17,7 @@ import {
   GhostHoverCardContent,
   GhostTooltip,
   GhostTooltipContent,
+  GhostTour,
 } from '../../packages/themes/src/index'
 import {
   defineQueryFields,
@@ -207,7 +208,15 @@ describe('stylesheets of @ghostvue/themes', () => {
       recipes
         .filter(({ scope }) => scope === 'host')
         .map(({ family }) => family),
-    ).toEqual(['board', 'data-grid', 'gantt', 'query-builder', 'scheduler'])
+    ).toEqual([
+      'bar-chart',
+      'board',
+      'data-grid',
+      'gantt',
+      'line-chart',
+      'query-builder',
+      'scheduler',
+    ])
 
     const order = recipes.map(({ specifier }) => specifier)
     for (const { specifier, requires } of recipes) {
@@ -399,6 +408,14 @@ const mounts: Record<string, Component> = {
     }),
   'tooltip content': () =>
     h(GhostTooltip, { defaultOpen: true }, () => h(GhostTooltipContent)),
+  'tour step': () =>
+    h(GhostTour, {
+      open: true,
+      steps: [
+        { value: 'search', title: 'Search', description: 'Finds projects.' },
+        { value: 'create', title: 'New project', description: 'Adds one.' },
+      ],
+    }),
 }
 
 /**
