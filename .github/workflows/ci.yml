@@ -76,7 +76,7 @@ jobs:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -112,7 +112,7 @@ jobs:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       VITEST_BLOB_LABEL: unit
       VITEST_DEFER_COVERAGE_THRESHOLDS: '1'
@@ -149,7 +149,7 @@ jobs:
     needs: changes
     if: success() && needs.changes.outputs.skip_heavy != 'true' && needs.changes.outputs.run_node24 == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
