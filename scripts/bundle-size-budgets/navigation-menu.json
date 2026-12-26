@@ -1,0 +1,15 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/navigation-menu.css": 1550,
+    "@ghostvue/themes:GhostNavigationMenu": 4500,
+    "@ghostvue/themes:GhostNavigationMenuContent": 9600,
+    "@ghostvue/themes:GhostNavigationMenuItem": 1000,
+    "@ghostvue/themes:GhostNavigationMenuList": 700,
+    "@ghostvue/themes:GhostNavigationMenuTrigger": 1100,
+    "@ghostvue/vue:GhostNavigationMenu": 3750,
+    "@ghostvue/vue:GhostNavigationMenuContent": 2500,
+    "@ghostvue/vue:GhostNavigationMenuItem": 730,
+    "@ghostvue/vue:GhostNavigationMenuList": 400,
+    "@ghostvue/vue:GhostNavigationMenuTrigger": 740
+  }
+}

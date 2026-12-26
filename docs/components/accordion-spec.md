@@ -54,6 +54,10 @@ unresolvedQuestions: []
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890). The [default disclosure mark amendment](#default-disclosure-mark-amendment)
 was approved separately.
 
+> **Amendment (proposed 2026-12-26, not approved):** value types that follow `type`, focus that
+> survives closing, and an opt-in `lazy` prop are proposed in the
+> [Panels and value types amendment](#panels-and-types-amendment).
+
 ## Purpose and user problems
 
 `GhostAccordion` coordinates multiple in-flow disclosure panels so only one (or
@@ -473,3 +477,61 @@ does not need a new slot or prop.
 - `@ghostvue/vue` is untouched: no markup, prop, slot, type, or manifest
   change. The themed `GhostCollapsibleTrigger` outside an accordion is not in
   this amendment and stays unmarked.
+
+## Panels and value types amendment (proposed) {#panels-and-types-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Two fixes and one opt-in prop.
+> Nothing here is built.
+
+### Fix: value types follow `type` {#accordion-value-types}
+
+`update:modelValue` carries `string | string[] | undefined` whatever `type` is, so
+`v-model` with a `ref<string[]>` fails under `strictTemplates` although the component only
+ever emits an array there. The [shared rule](../standards/public-api.md#convention-selection)
+says the mode decides the type and names this component as one still to do.
+
+| `type`                         | Emitted value                     |
+| ------------------------------ | --------------------------------- |
+| omitted or `'single'`          | `string \| undefined`             |
+| `'multiple'`                   | `string[]`                        |
+| a value known only at run time | `string \| string[] \| undefined` |
+
+- `modelValue` and `defaultValue` keep accepting `string | string[] | undefined`, as
+  `GhostSlider` does for its range. An app that binds a wide ref still compiles.
+- A single accordion binds a `ref<string | undefined>` or `ref<string>()`. A `ref<string>`
+  still fails, because an accordion with `collapsible` emits `undefined`.
+- `GhostAccordion` in `@ghostvue/vue` becomes a generic component. Code that typed a template ref
+  with `InstanceType<typeof GhostAccordion>` uses `GhostAccordionExposed`, which is unchanged,
+  and the Changeset says so. The themed export keeps a construct signature, as
+  [`GhostSlider`](/specs/slider) does, so nothing breaks there.
+- `useGhostAccordion` keeps its types and nothing changes at run time.
+
+### Panels {#accordion-panels}
+
+`GhostAccordionContent` gets [`lazy`](/specs/collapsible#collapsible-lazy) with the same type,
+default and rules, and passes it on. The [focus fix](/specs/collapsible#collapsible-close-focus)
+applies too: when an open item closes while focus is in its panel, focus moves to that item's
+trigger, also when the app opened another item from code.
+
+### Not now {#accordion-not-now}
+
+| Request                                          | Why not, and what to use                                                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Horizontal accordions with left and right arrows | The heading and panel structure is vertical, and a row of headers that shows one panel is a tab strip. Use `GhostTabs`. |
+| `selectionMode` beside `type`                    | The shared rule already decided against it: an alias would give one state two props. `type` stays.                      |
+
+### Tests {#panels-and-types-tests}
+
+| Must hold                                     | Broken if                                                              | Evidence                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Each `type` emits its own type                | `ref<string[]>` is rejected for `multiple`, or accepted for `single`   | Strict-template rows for both packages, omitted, `single`, `multiple` and a run-time `type` |
+| Wide refs keep compiling                      | `ref<string \| string[] \| undefined>` is rejected                     | The same fixture                                                                            |
+| `lazy` reaches the panel                      | Closed content is mounted                                              | Vue test through `GhostAccordionContent`, both packages                                     |
+| Focus follows an item that closes over it     | Closing A from code while focus is in its panel leaves focus on `body` | Browser test: `single` by opening B, `multiple` by removing A from the model                |
+| Arrow keys, `Home` and `End` behave as before | Any change                                                             | Existing tests, unchanged                                                                   |
+
+### Compatibility and size {#panels-and-types-compatibility}
+
+A patch Changeset for the fixes and a minor one for `lazy`, on both packages. Types cost no
+bytes. Forwarding `lazy` is an estimated 10 B gzip beside the cost in the collapsible part.

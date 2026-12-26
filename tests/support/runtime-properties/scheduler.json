@@ -1,0 +1,3 @@
+{
+  "--ghost-scheduler-gutter": "Set by the app: width of the time column, read with a 6.5rem fallback and never declared."
+}

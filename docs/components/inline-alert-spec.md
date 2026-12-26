@@ -46,6 +46,10 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the display components family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed for `0.9.0`, not approved):** an `icon` slot, and a place
+> for a close button. See
+> [Icon and close button](#inline-alert-0-9-0-amendment).
+
 ## Purpose and user problems
 
 `GhostInlineAlert` is inline contextual feedback for errors, warnings, and
@@ -391,3 +395,83 @@ Additive for `@ghostvue/themes` (minor Changeset). Existing tones, the
 `neutral` default, and omitted-attribute behavior are unchanged, and
 `@ghostvue/vue` is untouched. Removing a tone, or adding a tone not listed
 here, requires compatibility review.
+
+## Icon and close button (proposed) {#inline-alert-0-9-0-amendment}
+
+> [!IMPORTANT]
+> **Proposed for `0.9.0`, not approved.** Nothing in this section ships yet, and the text above it stays in force until a maintainer approves this section.
+
+| Request                      | Answer                                                                 | Cost                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| An icon beside the text      | [Addition](#inline-alert-icon): an `icon` slot                         | About 0.05 kB in `@ghostvue/vue`, 0.1 kB of CSS (estimates, gzipped) |
+| A close button in the corner | [Theme style](#inline-alert-close) for a button the app already writes | About 0.1 kB of CSS gzipped (estimate)                               |
+
+### Icon {#inline-alert-icon}
+
+| Slot   | Contract                                                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `icon` | Decorative artwork before the title. Rendered in `data-part="icon"` with `aria-hidden="true"`, and only when the slot is used. No default icon for any tone. |
+
+- The theme puts the icon in its own column at the inline start, level with the
+  first line. Title, message and actions line up in the second column.
+- The icon is always hidden from assistive technology, so it cannot be read twice.
+  The title or the message says what the icon means.
+- It is the first child of the root and takes the color of the title.
+- An icon inside the `title` slot keeps working. The slot is for text that should
+  not wrap under the icon.
+
+### Close button {#inline-alert-close}
+
+The app decides whether an alert is shown, so it already writes the button and
+the `v-if`. What is missing is the place in the corner. The theme adds it for a
+button in `actions` that has `data-part="close"`:
+
+```vue
+<GhostInlineAlert v-if="showNotice" tone="warning">
+  <template #title>You have used 90% of your storage</template>
+  <template #actions>
+    <GhostButton size="sm" @click="upgrade">Upgrade</GhostButton>
+    <GhostButton
+      data-part="close"
+      icon-only
+      variant="ghost"
+      size="sm"
+      aria-label="Dismiss storage notice"
+      @click="dismiss"
+    >
+      <GhostIcon :path="close" />
+    </GhostButton>
+  </template>
+</GhostInlineAlert>
+```
+
+- The button is in the top corner at the inline end. The text does not run under
+  it, and an alert with only a close button has no empty row for the actions.
+- It stays last in reading and Tab order.
+- **Fix that comes with it:** on `solid` alerts with the `accent` or `neutral` tone,
+  transparent buttons in `actions` take the text color of the alert, as they already
+  do for `danger`, `success` and `warning`. Today they keep their accent color, which
+  has between 1:1 and 1.8:1 against the fill. On approval this extends the
+  "Actions" rule under [Token mapping](#token-mapping).
+- The alert emits nothing and hides nothing. One press is one native `click`.
+- Before the app removes the alert, it moves focus to a place that stays, as the
+  shipped example does. The alert cannot know that place.
+
+### Behavior and evidence {#inline-alert-0-9-0-evidence}
+
+| Must hold                                                                             | Would break it                                    | Evidence                                                                                                    |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Without the slot and the attribute, markup and look are unchanged                     | An empty icon column moves the text               | Vue test of the markup and the current screenshots                                                          |
+| The icon is not read, in all three `announce` modes                                   | `role="alert"` reads "warning triangle" first     | Accessibility tree test with a named icon in the slot                                                       |
+| Close works with Enter, Space, click and touch, once each                             | The button also submits the form around the alert | Browser test that counts events, inside a form                                                              |
+| The close button and the text never overlap, at 320px, at 200% text size and in `rtl` | A long title runs under the button                | Browser test of the bounding boxes                                                                          |
+| The close button has 3:1 for its mark and focus ring on every tone and variant        | It is invisible on a solid accent alert, as today | The existing transparent action contrast matrix, extended to `accent` and `neutral` and to the close button |
+
+### Not added {#inline-alert-not-added}
+
+- **A `closable` prop, a `close` event and a built-in label.** They would add a
+  button, a message and an event to every app that uses alerts, to replace one
+  `GhostButton`.
+- **Default icons per tone.** The library ships no artwork beyond its few marks
+  ([icon strategy](../adr/0013-icon-strategy.md)).
+- **Closing by itself after a time.** That is [`GhostToast`](/specs/toast).

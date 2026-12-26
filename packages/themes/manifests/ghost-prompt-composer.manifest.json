@@ -299,6 +299,7 @@
     "prompt-composer/text-only",
     "prompt-composer/attachments",
     "prompt-composer/model-picker",
+    "prompt-composer/mentions",
     "prompt-composer/failed-draft"
   ],
   "spec": {

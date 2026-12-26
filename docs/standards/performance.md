@@ -22,8 +22,8 @@ abstractions now.
 
 `pnpm size` (part of `pnpm verify:build`, after `pnpm build`) bundles small
 consumer fixtures against each package's built `dist` and fails when a gzip
-budget in `scripts/bundle-size-budgets.json` is exceeded. There are two kinds
-of fixture:
+budget in `scripts/bundle-size-budgets/` is exceeded. There are two kinds of
+fixture:
 
 - **Package entries:** every JavaScript and CSS subpath in a package's
   `exports` map (`export * from '@ghostvue/vue'`, `import
@@ -33,16 +33,20 @@ of fixture:
   component manifest that the package's main entry actually exports.
 
 Each fixture is a minified Vite production build with package `sideEffects`
-honored. Every `@ghostvue/themes` component fixture therefore includes the base
-stylesheet that the package entry imports, because a consumer's build ships it
-too. Only `vue` stays external. Runtime dependencies such as
+honored. Every `@ghostvue/themes` component fixture therefore includes the
+shared stylesheet that the package entry imports. That stylesheet has its own
+budget, `@ghostvue/themes/default.css`, so a fixture that contains exactly that
+stylesheet is charged only for its JavaScript. A consumer importing one themed
+component ships both, and the two budgets together limit that total. A fixture
+with any other CSS is charged for all of it. Only `vue` stays external. Runtime dependencies such as
 `@floating-ui/dom` and `@internationalized/date` are bundled, so their cost
 counts against every import that needs them. Gzip sizes are measured separately
 for JavaScript and CSS and then added together.
 
 The check also fails when:
 
-- a fixture has no budget, or a budget has no fixture;
+- a fixture has no budget, a budget has no fixture, or two files set the same
+  budget;
 - a fixture bundles the Vue runtime; or
 - a fixture leaves any import other than `vue` external.
 
@@ -60,11 +64,40 @@ component fixture.
 
 Budgets start from measured sizes plus 10% headroom, rounded up to the next
 100 bytes. After adding a component or making an intentional size change, run
-`pnpm build && pnpm size:write`. Commit the regenerated JSON, and explain any
-budget increase in the PR description. `size:write` re-baselines every fixture,
-so unrelated budgets may also get tighter. Do not raise a budget just to hide an
+`pnpm build && pnpm size:write --for <family>`, where `<family>` is the
+component's registry slug, such as `button`. Commit the changed files, and
+explain any budget increase in the PR description. The command raises only
+entries that are over their budget, so other families keep their files. It
+also lowers loose budgets in the named family. Do not raise a budget just to hide an
 accidental regression. First look for the import that pulled in extra code, for
 example a module-level call without a `/* @__PURE__ */` annotation.
+
+Budgets live in one file per component family, so pull requests for different
+components do not conflict. `shared.json` holds the entries that belong to no
+family. Five of those grow with every component: the `@ghostvue/vue`,
+`@ghostvue/vue/resolver`, `@ghostvue/themes` and `@ghostvue/themes/components`
+entries, and `@ghostvue/themes/default.css`. A family file records what it adds
+to them under `sharedGrowth`, and the budget of each is its `shared.json` value
+plus all recorded growth. `sizes` in `shared.json` is what each total measured
+when that budget was set, so the tool can tell how much a change adds:
+
+```json
+{
+  "limits": { "@ghostvue/vue:GhostExample": 2400 },
+  "sharedGrowth": { "@ghostvue/vue": 1800 }
+}
+```
+
+Raises from separate pull requests therefore add up instead of overwriting each
+other, and no pull request uses up the room of another. `size:write --for`
+records everything a total grew beyond its recorded size. The check prints a
+warning, but does not fail, when more than 100 bytes are unrecorded. Several pull
+requests that ignore the warning can still exceed a shared total together.
+
+`pnpm size:write --tighten` lowers every loose budget and folds recorded growth
+back into `shared.json`. It never raises a budget that passes. It edits many
+files, so run it when few component pull requests are open, such as before a
+release.
 
 On pull requests, CI posts the report as a single sticky comment and updates it
 on every push. It also adds the report to the `verify-build` job summary. Fork

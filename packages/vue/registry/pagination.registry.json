@@ -12,10 +12,10 @@
   "vueBarrel": [
     "export { default as GhostPagination } from './GhostPagination.vue'",
     "export { useGhostPagination } from './use-ghost-pagination'",
-    "export type {\n  GhostPaginationExposed,\n  GhostPaginationProps,\n  GhostPaginationRootProps,\n  UseGhostPaginationOptions,\n} from './ghost-pagination'"
+    "export type {\n  GhostPaginationExposed,\n  GhostPaginationMessages,\n  GhostPaginationProps,\n  GhostPaginationRootProps,\n  UseGhostPaginationOptions,\n} from './ghost-pagination'"
   ],
   "themesBarrel": [
-    "export {\n  GhostPagination,\n  type GhostPaginationExposed,\n} from './ghost-pagination'"
+    "export {\n  GhostPagination,\n  type GhostPaginationExposed,\n  type GhostPaginationMessages,\n} from './ghost-pagination'"
   ],
   "examples": [
     {

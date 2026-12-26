@@ -182,7 +182,8 @@
   "examples": [
     "pie-chart/spending",
     "pie-chart/full",
-    "pie-chart/missing-parts"
+    "pie-chart/missing-parts",
+    "pie-chart/or-bars"
   ],
   "spec": {
     "path": "docs/components/pie-chart-spec.md",

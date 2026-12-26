@@ -49,22 +49,31 @@ onBeforeUnmount(() => {
 
 /**
  * Default accessible name that includes the committed selection (APG Date
- * Picker Dialog). Consumers localize it with native `aria-label` or
- * `aria-labelledby`, which replace this default.
+ * Picker Dialog). The root's `messages` localize it; native `aria-label` or
+ * `aria-labelledby` replace it.
  */
 const defaultLabel = computed(() => {
   const current = context.value.value
   const locale = context.locale.value
+  const messages = context.messages.value
   if (context.selectionMode.value === 'range') {
     if (isPickerRange(current)) {
-      return `Choose dates, selected range is ${formatCalendarDateLabel(current.start, locale)} to ${formatCalendarDateLabel(current.end, locale)}`
+      const start = formatCalendarDateLabel(current.start, locale)
+      const end = formatCalendarDateLabel(current.end, locale)
+      return (
+        messages?.selectedRange?.(start, end) ??
+        `Choose dates, selected range is ${start} to ${end}`
+      )
     }
-    return 'Choose dates'
+    return messages?.chooseDates ?? 'Choose dates'
   }
   if (isPickerDate(current)) {
-    return `Choose date, selected date is ${formatCalendarDateLabel(current, locale)}`
+    const date = formatCalendarDateLabel(current, locale)
+    return (
+      messages?.selectedDate?.(date) ?? `Choose date, selected date is ${date}`
+    )
   }
-  return 'Choose date'
+  return messages?.chooseDate ?? 'Choose date'
 })
 
 const isBlocked = computed(

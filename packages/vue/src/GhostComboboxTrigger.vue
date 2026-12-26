@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostComboboxTriggerElement = 'button'"
+>
 import {
   computed,
   inject,
@@ -8,6 +12,7 @@ import {
   watch,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostComboboxContextKey,
   ghostComboboxListboxId,
@@ -16,23 +21,19 @@ import {
   type GhostComboboxTriggerElement,
   type GhostComboboxTriggerExposed,
 } from './ghost-combobox'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      as?: GhostComboboxTriggerElement
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled'>
-  >(),
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'button', disabled = false } = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostComboboxTriggerElement
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'button', 'as' | 'disabled'>
+>()
 
 const injected = inject(ghostComboboxContextKey)
 if (!injected) {
@@ -44,10 +45,8 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 
 const element = computed(() => resolveComboboxHtmlElement(hostRef.value))
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isEffectivelyDisabled = computed(
-  () => props.disabled || context.disabled.value,
-)
+const isNativeButtonTag = computed(() => as === 'button')
+const isEffectivelyDisabled = computed(() => disabled || context.disabled.value)
 
 // The trigger is part of the widget for focus departure (GHO-166): moving
 // focus between it and the input must not close the list.
@@ -73,6 +72,7 @@ const triggerAttrs = computed(() => {
   const open = context.isOpen.value
   return {
     ...rest,
+    ...disabledClickGuard(isEffectivelyDisabled.value),
     type: isNativeButtonTag.value ? (attrs['type'] ?? 'button') : attrs['type'],
     'aria-expanded': String(open),
     'aria-controls': ghostComboboxListboxId(context.contentId.value),

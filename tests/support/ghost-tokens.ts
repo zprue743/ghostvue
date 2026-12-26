@@ -5,104 +5,103 @@
  * one definition means both checks agree on what a palette provides. Import it
  * directly (not from `index.ts`, which is Playwright-only).
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 export const themesSrcDir = resolve(process.cwd(), 'packages/themes/src')
 export const tokensCssPath = join(themesSrcDir, 'generated', 'tokens.css')
 
+const manifestsDirs = ['packages/vue/manifests', 'packages/themes/manifests']
+const packageSourceDirs = ['packages/vue/src', 'packages/themes/src']
+const familyFilesDir = 'tests/support/runtime-properties'
+
+const declarationPattern = /(--ghost-[a-z0-9-]+)\s*:/g
+// Quoted names cover `setProperty('--ghost-x', …)` and inline style objects.
+const quotedNamePattern = /['"`](--ghost-[a-z0-9-]+)['"`]/g
+// Comments quote names too, without setting them.
+const commentPattern = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm
+const fallbackReadPattern = /var\(\s*(--ghost-[a-z0-9-]+)\s*,/g
+
+function matchNames(source: string, patterns: RegExp[]): Set<string> {
+  return new Set(
+    patterns.flatMap((pattern) =>
+      Array.from(source.matchAll(pattern), (match) => match[1] ?? ''),
+    ),
+  )
+}
+
+/** Properties a source file declares in CSS or sets by name from script. */
+export function collectSetGhostProperties(source: string): Set<string> {
+  return matchNames(source, [declarationPattern, quotedNamePattern])
+}
+
+function readJsonFiles(directory: string): unknown[] {
+  return readdirSync(directory)
+    .filter((name) => name.endsWith('.json'))
+    .sort()
+    .map((name): unknown =>
+      JSON.parse(readFileSync(join(directory, name), 'utf8')),
+    )
+}
+
+/** Authored vue and themes source, without comments and compiler output. */
+export function readPackageSource(): string {
+  return packageSourceDirs
+    .flatMap((directory) =>
+      readdirSync(directory, { recursive: true, encoding: 'utf8' })
+        .filter(
+          (name) =>
+            /\.(css|ts|vue)$/.test(name) &&
+            !name.endsWith('.test.ts') &&
+            !name.startsWith('generated'),
+        )
+        .map((name) => readFileSync(join(directory, name), 'utf8')),
+    )
+    .join('\n')
+    .replaceAll(commentPattern, '')
+}
+
 /**
- * Runtime CSS custom properties set imperatively on elements, or documented
- * consumer-set properties, rather than emitted by the design-token compiler.
+ * Names in `styling.cssProperties` of the component manifests that a component
+ * sets, or that a consumer may set because the read has a fallback. Manifests
+ * also list compiler tokens. Those are read bare and set nowhere, so they stay
+ * out and a recipe that reads a removed token still fails.
+ */
+export function collectManifestProperties(): Set<string> {
+  const source = readPackageSource()
+  const owned = new Set([
+    ...collectSetGhostProperties(source),
+    ...matchNames(source, [fallbackReadPattern]),
+  ])
+  const manifests = manifestsDirs.flatMap((directory) =>
+    readJsonFiles(directory),
+  ) as { styling: { cssProperties: { name: string }[] } }[]
+  return new Set(
+    manifests
+      .flatMap(({ styling }) => styling.cssProperties)
+      .map(({ name }) => name)
+      .filter((name) => owned.has(name)),
+  )
+}
+
+/**
+ * The properties the manifests cannot vouch for, from one file per family in
+ * `tests/support/runtime-properties`: no manifest lists them, or a recipe
+ * reads them without a fallback on purpose. Each has a note on who sets it.
+ */
+export function collectFamilyProperties(): Set<string> {
+  const families = readJsonFiles(familyFilesDir) as Record<string, string>[]
+  return new Set(families.flatMap((family) => Object.keys(family)))
+}
+
+/**
+ * CSS custom properties a component or a consumer sets, rather than the
+ * design-token compiler. Components declare them in their own manifest, so
+ * parallel component changes do not meet in this file.
  */
 export const RUNTIME_GHOST_VARS = new Set([
-  '--ghost-pointer-x',
-  '--ghost-pointer-y',
-  '--ghost-segmented-item-count',
-  '--ghost-segmented-selected-index',
-  // Set inline on each GhostTreeItem from its depth.
-  '--ghost-tree-level',
-  // Set inline by GhostSelectContent while its list is open.
-  '--ghost-select-available-height',
-  '--ghost-select-trigger-width',
-  // Set inline by the menu, submenu, combobox and mention contents while open.
-  '--ghost-menu-available-height',
-  '--ghost-combobox-available-height',
-  '--ghost-combobox-input-width',
-  // Set inline by a virtualized GhostDataTablePreset on its viewport.
-  '--ghost-data-table-header-height',
-  '--ghost-data-table-row-height',
-  // Set inline by GhostToast during a swipe.
-  '--ghost-toast-swipe-x',
-  '--ghost-mention-available-height',
-  // Consumer-set offset for prose heading targets; read with a `0` fallback.
-  '--ghost-prose-scroll-margin',
-  // App-owned overlap share and ring color of GhostAvatarGroup, read with
-  // fallbacks.
-  '--ghost-avatar-group-overlap',
-  '--ghost-avatar-group-ring',
-  // Set inline by GhostColorSwatch, and the size an app can set on it.
-  '--ghost-color-swatch-color',
-  '--ghost-color-swatch-size',
-  // Set inline by GhostColorPickerPanel for the gradients of its controls.
-  '--ghost-color-picker-hue',
-  '--ghost-color-picker-color',
-  // Set inline on each GhostRating item: how much of its mark is filled.
-  '--ghost-rating-fill',
-  // Set inline by GhostGantt: day offsets, spans, progress, row counts and
-  // connector geometry, plus the app-owned scale and Task column width the
-  // Gantt recipe reads with a fallback and never declares.
-  '--ghost-gantt-range-days',
-  '--ghost-gantt-offset',
-  '--ghost-gantt-days',
-  '--ghost-gantt-progress',
-  '--ghost-gantt-rows',
-  '--ghost-gantt-from-day',
-  '--ghost-gantt-from-row',
-  '--ghost-gantt-to-day',
-  '--ghost-gantt-to-row',
-  '--ghost-gantt-day-width',
-  '--ghost-gantt-row-height',
-  '--ghost-gantt-task-width',
-  // App-owned print row window the Gantt recipe reads only under
-  // `@media print` (start with a `0` fallback; rows unset prints every row).
-  '--ghost-gantt-window-start',
-  '--ghost-gantt-window-rows',
-  // Set inline by GhostScheduler: elapsed-minute offsets and lengths, lanes
-  // and the timeline's range, which the scheduler recipe multiplies by the
-  // hour size. The recipe declares the hour size as a density default (a
-  // drag cancels without one) and reads the app-owned gutter with a 6.5rem
-  // fallback, never declaring it.
-  '--ghost-scheduler-offset',
-  '--ghost-scheduler-length',
-  '--ghost-scheduler-lane',
-  '--ghost-scheduler-lanes',
-  '--ghost-scheduler-range-minutes',
-  '--ghost-scheduler-hour-size',
-  '--ghost-scheduler-gutter',
-  // App-owned minimum column width the board recipe reads with a fallback
-  // and never declares.
-  '--ghost-board-column-min-width',
-  // Drag offsets GhostBoard sets inline on the dragged card; the board
-  // recipe moves the card with them.
-  '--ghost-board-drag-x',
-  '--ghost-board-drag-y',
-  // App-owned grid track minimum the layout utilities read with a 16rem
-  // fallback; they only reset it (to `initial`) on children of a layout.
-  '--ghost-layout-min',
-  // Consumer sizing property of GhostNavigationShell.
-  '--ghost-navigation-shell-rail-size',
-  // Input properties the button and inline alert recipes read with a
-  // fallback and never declare; the board recipe sets them on the Move to…
-  // dialog's Cancel button and alerts, so import order does not matter.
-  '--ghost-button-background',
-  '--ghost-button-border-color',
-  '--ghost-button-foreground',
-  '--ghost-button-fill',
-  '--ghost-button-shadow',
-  '--ghost-inline-alert-background',
-  '--ghost-inline-alert-border-color',
-  '--ghost-inline-alert-foreground',
+  ...collectManifestProperties(),
+  ...collectFamilyProperties(),
 ])
 
 /** Every `--ghost-*` property the design-token compiler declares. */

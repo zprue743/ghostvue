@@ -1,6 +1,6 @@
 # GHO-123: Shared registry generation from per-component metadata
 
-**Status:** proposal (Zac approval required)  
+**Status:** proposal (@zprue743 approval required)  
 **Goal:** Parallel component PRs commit only per-family metadata; shared barrels are produced deterministically, without merge fights on orchestrator files.
 
 ## 1. Inventory — shared files today
@@ -114,7 +114,7 @@ Also: `tests/integration/component-registries.test.ts`; updated `new-component` 
 
 **New dependency:** none. **Public API change:** none intended.
 
-## 6. Decisions for Zac
+## 6. Decisions for @zprue743
 
 1. **Registry JSON separate from manifests** (wiring vs API) — recommended yes.
 2. **Conflict strategy:** **(a) gitignored orchestrators** vs **(b) committed + `merge=union`** — recommended **(a)**.

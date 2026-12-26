@@ -80,6 +80,6 @@ type GhostThemedPolymorphicProps<
 } & GhostAsAttributes<
     Target,
     DefaultTag,
-    keyof InstanceType<Wrapper>['$props'],
+    'as' | keyof InstanceType<Wrapper>['$props'],
     Intercepted
   >

@@ -70,6 +70,10 @@ amendments below were approved separately.
 > `undefined` no longer reports GHOST001 on the first selection. See the [shared
 > rule](../architecture/component-state.md#empty-v-model).
 
+> **Amendment (proposed 2026-12-26, not approved):** an opt-in `lazy` prop on `GhostTabsContent`, and recipes for
+> closable tabs and tabs in the address, are proposed in the
+> [Panel loading amendment](#panel-loading-amendment).
+
 ## Purpose and user problems
 
 `GhostTabs` groups related views behind a shared tab list so users can switch
@@ -563,3 +567,126 @@ Additive. The default stays `framed`, so existing panels render as before. A
 `variant` attribute passed to the themed panel today falls through to the DOM
 and has no effect; after the change it is a typed prop. Minor Changeset for
 `@ghostvue/themes`.
+
+## Panel loading amendment (proposed) {#panel-loading-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** One opt-in prop and two guide
+> recipes. Nothing here is built.
+
+### Why {#panel-loading-why}
+
+Every panel is mounted from the start and hidden while its tab is not selected. That keeps
+drafts and scroll positions, but a dashboard with a chart on each tab builds every chart
+before the user opens one. A `v-if` on the slot content fixes that and then destroys the
+content on the next switch, so each app writes its own "was it opened before" list.
+
+### `lazy` {#tabs-lazy}
+
+| Part               | Prop   | Type      | Default | Contract                                                                              |
+| ------------------ | ------ | --------- | ------- | ------------------------------------------------------------------------------------- |
+| `GhostTabsContent` | `lazy` | `boolean` | `false` | Creates the panel's slot content when the panel is first selected, and then keeps it. |
+
+```vue
+<GhostTabsContent value="usage" lazy>
+  <UsageChart />
+</GhostTabsContent>
+```
+
+- **The panel element is always rendered,** with its `id`, `role`, `aria-labelledby` and
+  `hidden`. Only the slot content waits, so `aria-controls` on the tab always has a target.
+- **Content appears in the same update as the selection.** There is no empty frame.
+- **It is created once.** Later switches only hide and show it, as today. Content is
+  destroyed only with the panel itself. Turning `lazy` on later destroys nothing, and
+  turning it off creates the content at once.
+- **Server rendering** includes the content of the selected panel only.
+- **Every selected panel counts,** however it was selected. With automatic activation, arrow
+  keys select each tab they pass and create its panel. The guide recommends
+  `activation-mode="manual"` for panels that are slow to create or that load data.
+- **A form sees only created fields.** A field in a panel that was never opened does not
+  exist: a native submit does not send it, and `GhostForm` cannot focus it. Its schema
+  still checks the values. Keep `lazy` off for a form split over tabs, or select the tab
+  with the first error before focusing.
+
+To destroy the content on every switch, keep `v-if` with the root's slot prop. No prop is
+added for it:
+
+```vue
+<GhostTabs v-slot="{ modelValue }" default-value="preview">
+  <!-- list -->
+  <GhostTabsContent value="live">
+    <LiveFeed v-if="modelValue === 'live'" />
+  </GhostTabsContent>
+</GhostTabs>
+```
+
+### Guide recipes {#tabs-recipes}
+
+Both were tried in Chromium, Firefox and WebKit with the shipped parts.
+
+**Tabs that open and close.** An editor or terminal strip, built from a `v-for` over ids.
+
+- `Delete` on a focused tab closes it, as the
+  [APG tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) describes, and the tab
+  has `aria-keyshortcuts="Delete"`. The visible × is a pointer shortcut inside the tab with
+  `aria-hidden="true"`, because a button inside a tab is not reachable or valid there. It
+  needs `@mousedown.prevent` and `@click.stop`. Without them a press on × first selects the tab
+  it is about to close.
+- On touch, where a screen reader user has neither the key nor the hidden ×, the panel
+  offers an ordinary "Close" button too.
+- Closing the selected tab selects the tab that takes its place, or the last one. Closing
+  another tab leaves the selection alone.
+- Focus moves to the selected tab only if it was in the list or in the closed panel.
+- Closing the only tab sets the model to `''` and moves focus to "New tab".
+- The "New tab" button sits after the list, not in it.
+- The strip stays on one row with `flex-wrap: nowrap` and `overflow-x: auto`, and
+  `flex: none` on the tabs. Focusing a tab scrolls it into view. The example scrolls a tab
+  that was added or selected by code itself.
+
+**Tabs in the address.** A computed model over the route query:
+
+```ts
+const tab = computed({
+  get: (): string => known(route.query.tab) ?? 'overview',
+  set: (value: string) =>
+    router.push({ query: { ...route.query, tab: value } }),
+})
+```
+
+- `known()` returns the value only if it names an enabled tab, so an old link opens the
+  default tab instead of no panel.
+- The example uses manual activation with `push`: one entry in the history for each tab the
+  user opens, and none for tabs passed with the arrow keys. With automatic activation use
+  `replace`.
+- Selecting the current tab emits nothing, so it adds no entry.
+
+### Not now {#tabs-not-now}
+
+| Request                                   | Why not, and what to use                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A sliding selected indicator              | Tried with CSS anchor positioning and no JavaScript. The indicator lands on the right tab in all three engines, but only Chromium animated a switch in the pinned builds. Measuring the tabs in JavaScript would work everywhere and costs more than the effect is worth. Look again when Firefox and Safari animate it. |
+| Turning the arrow-key loop off            | The APG pattern wraps, and nobody has reported a need. A prop named `loop`, as on `GhostToolbar`, can be added later without a break.                                                                                                                                                                                    |
+| An `items` shorthand                      | A `v-for` over the parts is as short, keeps slots and types, and needs no second API.                                                                                                                                                                                                                                    |
+| Drag to reorder                           | It needs a keyboard alternative, announcements and a drop indicator. The app can already reorder its `v-for` list from a menu on the tab strip, because tabs are tracked by `value`.                                                                                                                                     |
+| An overflow menu                          | Tabs moved into a menu stop being tabs for a screen reader. A strip that scrolls keeps them all.                                                                                                                                                                                                                         |
+| Focus when a panel's button switches tabs | Hiding a panel that holds focus drops the focus. The app knows whether the new tab, a heading or a field should get it, so it moves focus. The guide says so.                                                                                                                                                            |
+
+On approval the [non-goal](#non-goals) about lazy loading is narrowed: loading data and showing
+its pending state stay with the app.
+
+### Tests {#panel-loading-tests}
+
+| Must hold                                            | Broken if                                                        | Evidence                                                                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Without `lazy` nothing changes                       | A panel's child is not mounted at start                          | Vue test that counts mounts; existing tests unchanged                                                               |
+| Lazy content is created on first selection and kept  | A second visit mounts again, or typed text is lost               | Vue test: mounts and unmounts over a full cycle, for click, key, `modelValue` and first default                     |
+| The panel element and its relationships always exist | `aria-controls` names no element while the panel is unopened     | Vue test and axe on the first render                                                                                |
+| The server renders only the selected panel's content | Hydration mismatch, or two contents in the HTML                  | SSR test with `defaultValue`, `modelValue` and neither                                                              |
+| Changing `lazy` destroys nothing                     | Opened content remounts                                          | Vue test                                                                                                            |
+| Closing tabs keeps a selected tab and focus          | The model names a removed tab, or focus falls to the page        | Browser test of the example: first, middle, last and only tab, selected and not; key, × and the panel's button; axe |
+| A tab in the address survives Back and Forward       | The panel and the address differ, or one switch adds two entries | Browser test of the example, with an unknown and a disabled value                                                   |
+
+### Compatibility and size {#panel-loading-compatibility}
+
+A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. The default keeps today's
+behavior. Estimate: about 50 B gzip for `GhostTabsContent`.

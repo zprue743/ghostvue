@@ -1,0 +1,10 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/collapsible.css": 1300,
+    "@ghostvue/themes:GhostCollapsible": 1000,
+    "@ghostvue/themes:GhostCollapsibleContent": 1900,
+    "@ghostvue/vue:GhostCollapsible": 1000,
+    "@ghostvue/vue:GhostCollapsibleContent": 1800,
+    "@ghostvue/vue:GhostCollapsibleTrigger": 1400
+  }
+}

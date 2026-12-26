@@ -56,6 +56,13 @@ encodings need their published vocabularies, so there is no small local
 substitute. Its version is recorded in the baseline, and an update needs a new
 measurement. No package imports it.
 
+`vee-validate`, `@formkit/vue` and `@formkit/core` (all MIT) are root development
+dependencies for the examples `form/vee-validate` and `form/formkit`, which show how
+an app that already uses them connects GhostVue controls. The examples must run
+against the real libraries, because they depend on when each one checks a field and
+clears an error; `tests/e2e/form-libraries.spec.ts` repeats that after an update. No
+package imports them.
+
 ### `@ghostvue/eslint-plugin` (GHO-22)
 
 The ESLint plugin adds no runtime dependency and no new package to the
@@ -254,7 +261,7 @@ the untested graph that entry rules out.
 
 ## `@ghostvue/mcp` (GHO-17)
 
-**Approved by Zac, Nov 22, 2026** for implementation. Adopted in
+**Approved by @zprue743, Nov 22, 2026** for implementation. Adopted in
 [GHO-227](https://github.com/zprue743/ghostvue/issues?q=is%3Aissue+GHO-227+in%3Atitle) as exact pins in
 `packages/mcp/package.json` (stdio server, tool registration helper, error
 envelope). Contract and footprint: [GHO-17 MCP first-release contract](../plans/gho-17-mcp-first-release.md)

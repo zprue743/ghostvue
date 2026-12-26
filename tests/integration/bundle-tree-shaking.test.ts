@@ -153,6 +153,17 @@ describe('single-component imports tree-shake against built packages', () => {
     expect(result.externalImports).toEqual(['vue'])
   }, 60_000)
 
+  it('importing the chart export ships no component and stays within 2,500 bytes', async () => {
+    const result = await bundleFixture({
+      source: `export { chartToPng, chartToSvg } from '@ghostvue/vue'\n`,
+      aliases: { '@ghostvue/vue': builtVueEntry },
+    })
+    expect(findExternalViolations(result)).toEqual([])
+    expect([...componentMarkers(result.js)]).toEqual([])
+    // The limit of docs/components/line-chart-spec.md, "Size".
+    expect(result.gzipBytes).toBeLessThanOrEqual(2_500)
+  }, 60_000)
+
   it('importing { GhostButton } from @ghostvue/themes ships only the themed and headless button', async () => {
     const result = await bundleFixture({
       source: `export { GhostButton } from '@ghostvue/themes'\n`,

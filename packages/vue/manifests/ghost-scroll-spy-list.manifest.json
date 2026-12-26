@@ -78,6 +78,6 @@
   "spec": {
     "path": "docs/components/scroll-spy-spec.md",
     "status": "approved",
-    "evidence": "Approved by Zac (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS)."
+    "evidence": "Approved by @zprue743 (admin) on 2026-11-26 for issue #339 / PR #361 open questions (Tab-per-link, optional container, SSR first item, lazy tabindex, vertical RTL logical CSS)."
   }
 }

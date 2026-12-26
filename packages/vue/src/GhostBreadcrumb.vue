@@ -6,7 +6,9 @@ import {
   resolveBreadcrumbHtmlElement,
   type GhostBreadcrumbElement,
   type GhostBreadcrumbExposed,
+  type GhostBreadcrumbMessages,
 } from './ghost-breadcrumb'
+import { useConfigMessages } from './ghost-config-provider'
 import type { GhostHostAttributes } from './ghost-host-attributes'
 import { useGhostBreadcrumb } from './use-ghost-breadcrumb'
 
@@ -17,18 +19,22 @@ const props = withDefaults(
     {
       /** Tag name or component rendered for the navigation landmark. */
       as?: GhostBreadcrumbElement
-      /** Accessible name for the breadcrumb navigation. */
-      ariaLabel?: string
+      /** Accessible name for the breadcrumb navigation. Wins over `messages.label`. */
+      ariaLabel?: string | undefined
+      /** Built-in names of the breadcrumb and its parts. Members you leave out come from the nearest `GhostConfigProvider`, then keep their defaults. */
+      messages?: Partial<GhostBreadcrumbMessages> | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'nav'>
   >(),
   {
     as: 'nav',
-    ariaLabel: 'Breadcrumb',
+    ariaLabel: undefined,
+    messages: undefined,
   },
 )
 
+const messages = useConfigMessages('breadcrumb', () => props.messages)
 const { rootProps } = useGhostBreadcrumb({
-  ariaLabel: () => props.ariaLabel,
+  ariaLabel: () => props.ariaLabel ?? messages.value?.label,
 })
 
 defineSlots<{
@@ -39,7 +45,7 @@ defineSlots<{
   default?(): unknown
 }>()
 
-provide(ghostBreadcrumbContextKey, { present: true })
+provide(ghostBreadcrumbContextKey, { messages })
 
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveBreadcrumbHtmlElement(hostRef.value))

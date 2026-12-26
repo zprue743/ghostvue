@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  SHARED_STYLESHEET,
+  chargedSize,
   evaluateBudgets,
   findExternalViolations,
   proposeBudget,
@@ -78,6 +80,31 @@ describe('bundle size budgets', () => {
     })
     expect(bundledVue).toHaveLength(1)
     expect(bundledVue[0]).toMatch(/bundles the Vue runtime/)
+  })
+
+  it('charges the shared stylesheet once, under its own entry', () => {
+    const measurement = {
+      js: 'export const button = 1',
+      css: '.ghost-button{color:red}',
+      minifiedBytes: 47,
+      gzipBytes: 87,
+    }
+    const themed = '@ghostvue/themes:GhostButton'
+    const charged = chargedSize(themed, measurement, measurement.css)
+    expect(charged.minifiedBytes).toBe(measurement.js.length)
+    expect(charged.gzipBytes).toBeLessThan(measurement.gzipBytes)
+
+    // Any other CSS counts in full, as does the stylesheet's own entry.
+    for (const [id, sharedCss] of [
+      [themed, `${measurement.css}.extra{}`],
+      [themed, undefined],
+      [SHARED_STYLESHEET, measurement.css],
+    ] as const) {
+      expect(chargedSize(id, measurement, sharedCss)).toMatchObject({
+        minifiedBytes: 47,
+        gzipBytes: 87,
+      })
+    }
   })
 
   it('renders a report that calls out failures and lists every component', () => {

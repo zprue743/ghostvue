@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostComboboxOptionElement = 'div'"
+>
 import {
   computed,
   inject,
@@ -10,6 +14,7 @@ import {
   nextTick,
 } from 'vue'
 
+import { disabledClickGuard } from './disabled-click-guard'
 import {
   ghostComboboxContextKey,
   resolveComboboxHtmlElement,
@@ -17,26 +22,32 @@ import {
   type GhostComboboxOptionElement,
   type GhostComboboxOptionExposed,
 } from './ghost-combobox'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import { useGhostId } from './use-ghost-id'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      value: string
-      disabled?: boolean
-      textValue?: string | undefined
-      as?: GhostComboboxOptionElement | undefined
-    } & /* @vue-ignore */ GhostHostAttributes<'div'>
-  >(),
+const {
+  value,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- satisfies vue/require-default-prop
+  textValue = undefined,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- satisfies vue/require-default-prop
+  as = undefined,
+} = defineProps<
   {
-    disabled: false,
-    textValue: undefined,
-    as: undefined,
-  },
-)
+    value: string
+    disabled?: boolean
+    textValue?: string | undefined
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostComboboxOptionElement | undefined
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'div',
+    'value' | 'disabled' | 'textValue' | 'as'
+  >
+>()
 
 const injected = inject(ghostComboboxContextKey)
 if (!injected) {
@@ -51,7 +62,7 @@ const optionId = useGhostId('ghost-combobox-option')
 const element = computed(() => resolveComboboxHtmlElement(hostRef.value))
 
 function resolveTextValue(): string {
-  return props.textValue ?? element.value?.textContent.trim() ?? props.value
+  return textValue ?? element.value?.textContent.trim() ?? value
 }
 
 function getElement(): HTMLElement | null {
@@ -62,10 +73,10 @@ const registered = { value: false }
 
 function syncRegistration(): void {
   const text = resolveTextValue()
-  const optionDisabled = props.disabled
+  const optionDisabled = disabled
   if (!registered.value) {
     context.registerOption(
-      props.value,
+      value,
       text,
       optionDisabled,
       optionId.value,
@@ -74,8 +85,8 @@ function syncRegistration(): void {
     registered.value = true
     return
   }
-  context.setOptionTextValue(props.value, text)
-  context.setOptionDisabled(props.value, optionDisabled)
+  context.setOptionTextValue(value, text)
+  context.setOptionDisabled(value, optionDisabled)
 }
 
 /*
@@ -85,7 +96,7 @@ function syncRegistration(): void {
  * other's fresh record.
  */
 watch(
-  () => props.value,
+  () => value,
   (_value, previous) => {
     context.unregisterOption(previous)
     registered.value = false
@@ -93,7 +104,7 @@ watch(
 )
 
 watch(
-  () => props.disabled,
+  () => disabled,
   () => {
     if (registered.value) {
       syncRegistration()
@@ -107,7 +118,7 @@ watch(
  * resolved by a component inside the slot, which never updates this one).
  */
 watch(
-  [element, () => props.textValue, () => props.value],
+  [element, () => textValue, () => value],
   ([el, textValue], _previous, onCleanup) => {
     syncRegistration()
     if (
@@ -145,20 +156,19 @@ onMounted(() => {
 // Before the update's registrations, which may hand this value to another option.
 onBeforeUnmount(() => {
   unmounted = true
-  context.unregisterOption(props.value)
+  context.unregisterOption(value)
 })
 
-const isHighlighted = computed(
-  () => context.activeOptionValue.value === props.value,
-)
+const isHighlighted = computed(() => context.activeOptionValue.value === value)
 
 const optionAttrs = computed(() => {
-  const selected = context.isSelected(props.value)
-  const optionDisabled = context.isOptionDisabled(props.value)
+  const selected = context.isSelected(value)
+  const optionDisabled = context.isOptionDisabled(value)
   const rest: Record<string, unknown> = { ...attrs }
 
   return {
     ...rest,
+    ...disabledClickGuard(optionDisabled),
     id: optionId.value,
     role: 'option',
     'aria-selected': selected ? 'true' : 'false',
@@ -170,7 +180,7 @@ const optionAttrs = computed(() => {
         : optionDisabled
           ? 'disabled'
           : undefined,
-    'data-value': props.value,
+    'data-value': value,
     'data-highlighted': isHighlighted.value ? '' : undefined,
     tabindex: -1,
     'aria-disabled': optionDisabled ? 'true' : undefined,
@@ -182,19 +192,19 @@ function handlePointerDown(event: PointerEvent): void {
 }
 
 function handleClick(event: MouseEvent): void {
-  if (context.isOptionDisabled(props.value)) {
+  if (context.isOptionDisabled(value)) {
     event.preventDefault()
     return
   }
-  context.select(props.value)
+  context.select(value)
   context.inputElement.value?.focus({ preventScroll: true })
 }
 
 function handlePointerMove(): void {
-  if (context.isOptionDisabled(props.value)) {
+  if (context.isOptionDisabled(value)) {
     return
   }
-  context.setActiveOptionByValue(props.value)
+  context.setActiveOptionByValue(value)
 }
 
 defineExpose<GhostComboboxOptionExposed>({

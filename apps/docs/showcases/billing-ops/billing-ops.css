@@ -881,3 +881,15 @@
     flex-grow: 1;
   }
 }
+
+.billing-email form {
+  display: grid;
+  gap: var(--ghost-space-gap-sm);
+}
+
+.billing-email__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--ghost-space-gap-sm);
+}

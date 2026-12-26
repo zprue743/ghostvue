@@ -35,7 +35,7 @@ const messages: GhostConfigMessages = {
 }
 provideGhostConfig({ messages })
 // @ts-expect-error a family without a `messages` prop has no key
-provideGhostConfig({ messages: { pagination: {} } })
+provideGhostConfig({ messages: { calendar: {} } })
 // @ts-expect-error a member the family does not have
 provideGhostConfig({ messages: { select: { loading: 'Loading' } } })
 

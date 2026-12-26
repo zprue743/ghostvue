@@ -92,6 +92,8 @@ build order, not package boundaries.
 `master` (`packages/vue/src/index.ts`, `@ghostvue/vue`) value exports:
 `CalendarDate`,
 `CalendarDateTime`,
+`chartToPng`,
+`chartToSvg`,
 `dataTableSpacerKeys`,
 `defineDataTableColumns`,
 `defineQueryFields`,
@@ -157,6 +159,7 @@ build order, not package boundaries.
 `GhostComboboxLabel`,
 `GhostComboboxOption`,
 `GhostComboboxTrigger`,
+`GhostComboChart`,
 `GhostCommandPalette`,
 `GhostCommandPaletteContent`,
 `GhostCommandPaletteEmpty`,
@@ -237,6 +240,7 @@ build order, not package boundaries.
 `ghostFormContextKey`,
 `GhostFormErrorSummary`,
 `GhostGantt`,
+`GhostHeatmap`,
 `GhostHoverCard`,
 `GhostHoverCardContent`,
 `ghostHoverCardContextKey`,
@@ -271,6 +275,11 @@ build order, not package boundaries.
 `GhostMenubarSeparator`,
 `GhostMenubarTrigger`,
 `GhostMeter`,
+`GhostNavigationMenu`,
+`GhostNavigationMenuContent`,
+`GhostNavigationMenuItem`,
+`GhostNavigationMenuList`,
+`GhostNavigationMenuTrigger`,
 `GhostNavigationShell`,
 `ghostNavigationShellBreakpoints`,
 `GhostNavigationShellContent`,
@@ -298,6 +307,7 @@ build order, not package boundaries.
 `GhostRadioGroupItem`,
 `GhostRating`,
 `GhostReasoning`,
+`GhostScatterChart`,
 `GhostScheduler`,
 `GhostScrollArea`,
 `GhostScrollSpy`,
@@ -365,6 +375,7 @@ build order, not package boundaries.
 `GhostTooltipProvider`,
 `ghostTooltipProviderContextKey`,
 `GhostTooltipTrigger`,
+`GhostTour`,
 `GhostTransfer`,
 `GhostTree`,
 `ghostTreeContextKey`,
@@ -668,6 +679,11 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostMenubarSeparator`,
 `GhostMenubarTrigger`,
 `GhostMeter`,
+`GhostNavigationMenu`,
+`GhostNavigationMenuContent`,
+`GhostNavigationMenuItem`,
+`GhostNavigationMenuList`,
+`GhostNavigationMenuTrigger`,
 `GhostNavigationShell`,
 `GhostNavigationShellContent`,
 `GhostNavigationShellPanel`,
@@ -752,6 +768,7 @@ The same entry point also exports TypeScript-only types (props, `*RootProps`, ex
 `GhostTooltipContent`,
 `GhostTooltipProvider`,
 `GhostTooltipTrigger`,
+`GhostTour`,
 `GhostTransfer`,
 `GhostTree`,
 `GhostTreeGroup`,
@@ -863,7 +880,7 @@ Do not start these before [GHO-27](https://linear.app/ghost-vue/issue/GHO-27). [
 | 40    | `GhostCombobox` / `GhostAutocomplete` | [GHO-32](https://linear.app/ghost-vue/issue/GHO-32)   | [GHO-27](https://linear.app/ghost-vue/issue/GHO-27) (overlay primitives). Blocks `GhostCommandPalette` ([GHO-104](https://linear.app/ghost-vue/issue/GHO-104)).                                                                                                                                                                                                                                                                                                                                            | merged ([GHO-32](https://linear.app/ghost-vue/issue/GHO-32))                          |
 | 41    | `GhostDrawer` / `GhostSheet`          | [GHO-91](https://linear.app/ghost-vue/issue/GHO-91)   | [GHO-27](https://linear.app/ghost-vue/issue/GHO-27) (overlay primitives). Built on `GhostDialog` ([GHO-28](https://linear.app/ghost-vue/issue/GHO-28)) via shared internal dialog part mechanics; logical `start`/`end`/`top`/`bottom` placement with portal-safe RTL.                                                                                                                                                                                                                                     | merged ([GHO-91](https://linear.app/ghost-vue/issue/GHO-91))                          |
 | 42    | `GhostCommandPalette`                 | [GHO-104](https://linear.app/ghost-vue/issue/GHO-104) | [GHO-27](https://linear.app/ghost-vue/issue/GHO-27) (overlay primitives). Blocked by `GhostDialog` ([GHO-28](https://linear.app/ghost-vue/issue/GHO-28)) and `GhostCombobox` ([GHO-32](https://linear.app/ghost-vue/issue/GHO-32)).                                                                                                                                                                                                                                                                        | merged ([GHO-104](https://linear.app/ghost-vue/issue/GHO-104))                        |
-| 43    | `GhostDatePicker`                     | [GHO-103](https://linear.app/ghost-vue/issue/GHO-103) | [GHO-27](https://linear.app/ghost-vue/issue/GHO-27) (overlay primitives). Date math via `@internationalized/date` (approved by Zac for DatePicker and Calendar).                                                                                                                                                                                                                                                                                                                                           | merged ([GHO-103](https://linear.app/ghost-vue/issue/GHO-103))                        |
+| 43    | `GhostDatePicker`                     | [GHO-103](https://linear.app/ghost-vue/issue/GHO-103) | [GHO-27](https://linear.app/ghost-vue/issue/GHO-27) (overlay primitives). Date math via `@internationalized/date` (approved by @zprue743 for DatePicker and Calendar).                                                                                                                                                                                                                                                                                                                                     | merged ([GHO-103](https://linear.app/ghost-vue/issue/GHO-103))                        |
 
 ## Tier 4 — data
 
@@ -874,7 +891,7 @@ DataTable ([GHO-35](https://linear.app/ghost-vue/issue/GHO-35)) is the north sta
 | 44    | `GhostTable`      | [GHO-85](https://linear.app/ghost-vue/issue/GHO-85)   | None named. Native table semantics only. Sorting, filtering, pagination, selection, and virtualization out of scope.                                                                                                                                                                                                                                                                                                                                                                       | merged ([GHO-85](https://linear.app/ghost-vue/issue/GHO-85))                                                                                                                                                                            |
 | 45    | `GhostPagination` | [GHO-81](https://linear.app/ghost-vue/issue/GHO-81)   | Previous/next/first/last/numbered pages; controlled page state; `getPaginationRange` ellipsis helper. Fetching and server state out of scope.                                                                                                                                                                                                                                                                                                                                              | merged ([GHO-81](https://linear.app/ghost-vue/issue/GHO-81))                                                                                                                                                                            |
 | 46    | `GhostTree`       | [GHO-105](https://linear.app/ghost-vue/issue/GHO-105) | Builds on `GhostCollapsible` ([GHO-86](https://linear.app/ghost-vue/issue/GHO-86)) disclosure mechanics (`useCollapsibleContentHidden`); `useControllableState`, `useGhostId`, `sortByDocumentOrder`. Virtualization and built-in lazy loading out of scope.                                                                                                                                                                                                                               | merged ([GHO-105](https://linear.app/ghost-vue/issue/GHO-105))                                                                                                                                                                          |
-| 47    | `GhostCalendar`   | [GHO-102](https://linear.app/ghost-vue/issue/GHO-102) | Date math via `@internationalized/date` (approved by Zac for Calendar and DatePicker).                                                                                                                                                                                                                                                                                                                                                                                                     | merged ([GHO-102](https://linear.app/ghost-vue/issue/GHO-102))                                                                                                                                                                          |
+| 47    | `GhostCalendar`   | [GHO-102](https://linear.app/ghost-vue/issue/GHO-102) | Date math via `@internationalized/date` (approved by @zprue743 for Calendar and DatePicker).                                                                                                                                                                                                                                                                                                                                                                                               | merged ([GHO-102](https://linear.app/ghost-vue/issue/GHO-102))                                                                                                                                                                          |
 | 48    | `GhostDataTable`  | [GHO-35](https://linear.app/ghost-vue/issue/GHO-35)   | Blocked by [GHO-27](https://linear.app/ghost-vue/issue/GHO-27) (overlay primitives) and `GhostTable`, `GhostScrollArea`, `GhostCheckbox`, `GhostInput`, `GhostSelect`, `GhostPagination`, `GhostToolbar`, `GhostDropdownMenu`, `GhostPopover`, `GhostTooltip`, `GhostSkeleton`, `GhostSpinner`, `GhostEmptyState`. Query builders and virtualization are mentioned in [philosophy.md](./philosophy.md) / [performance.md](./standards/performance.md) as directional, not as this catalog. | merged ([GHO-233](https://linear.app/ghost-vue/issue/GHO-233)–[GHO-247](https://linear.app/ghost-vue/issue/GHO-247), headless phase one; themed single-sort wrapper in 0.1.0 ([#333](https://github.com/zprue743/ghostvue/issues/333))) |
 
 Phase one ships headless `GhostDataTable`, `GhostDataTableTable`, and `GhostDataTablePreset` from `@ghostvue/vue` ([ADR 0014](./adr/0014-datatable-phase-one-architecture.md), [docs](./components/data-table.md)). Themed wrappers ship from `@ghostvue/themes` for 0.1.0. Multi-column sort and virtualization are deferred.

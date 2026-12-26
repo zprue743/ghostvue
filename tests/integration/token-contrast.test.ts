@@ -10,6 +10,7 @@ import { oklchOf } from '../../packages/themes/scripts/lib/generate-ramps.js'
 import { compileTokenDocuments } from '../../packages/themes/scripts/lib/compile-tokens.js'
 import { compileThemeTokens } from '../../packages/themes/scripts/lib/token-files.js'
 import {
+  chartScaleOrderFailures,
   contrastPairs,
   evaluateContrast,
   evaluatePlainContrast,
@@ -192,6 +193,90 @@ describe('semantic contrast gate', () => {
     for (const input of FLAGSHIP_THEME_INPUTS) {
       expect(seriesOf(defineTheme(input).tokens), input.name).toEqual(expected)
     }
+  })
+
+  describe('heatmap shades', () => {
+    const scaleOf = (tokens: { name: string; value: unknown }[]) =>
+      tokens
+        .filter((token) => token.name.startsWith('chart.scale.'))
+        .map(({ name, value }) => [name, value])
+    /** The tokens with other values for one level. */
+    const change = async (
+      name: string,
+      value: { light?: string; dark?: string },
+    ) =>
+      (await compileThemeTokens(tokensDir)).tokens.map((token) =>
+        token.name === name
+          ? { ...token, value: { ...token.value, ...value } }
+          : token,
+      )
+
+    it('need readable text on each level and steps that can be seen', async () => {
+      const { tokens } = await compileThemeTokens(tokensDir)
+      const rows = evaluateContrast(tokens).filter(({ fg }) =>
+        fg.startsWith('chart.scale.'),
+      )
+      expect(
+        [
+          ...new Set(
+            rows.map(
+              ({ fg, bg, minimum }) => `${fg} on ${bg} ${String(minimum)}`,
+            ),
+          ),
+        ].sort(),
+      ).toEqual([
+        'chart.scale.0.text on chart.scale.0 4.5',
+        'chart.scale.1 on chart.scale.0 1.7',
+        'chart.scale.1.text on chart.scale.1 4.5',
+        'chart.scale.2 on chart.scale.1 1.7',
+        'chart.scale.2.text on chart.scale.2 4.5',
+        'chart.scale.3 on chart.scale.2 1.7',
+        'chart.scale.3.text on chart.scale.3 4.5',
+        'chart.scale.4 on chart.scale.3 1.7',
+        'chart.scale.4.text on chart.scale.4 4.5',
+      ])
+      expect(rows).toHaveLength(18)
+      expect(rows.filter(({ passesWcagAa }) => !passesWcagAa)).toEqual([])
+      expect(chartScaleOrderFailures(tokens)).toEqual([])
+    })
+
+    it('are the same in every palette', async () => {
+      const expected = scaleOf((await compileThemeTokens(tokensDir)).tokens)
+      expect(expected).toHaveLength(10)
+      for (const input of FLAGSHIP_THEME_INPUTS)
+        expect(scaleOf(defineTheme(input).tokens), input.name).toEqual(expected)
+    })
+
+    it('fail when two neighbors look alike', async () => {
+      const tokens = await change('chart.scale.1', { light: '#c4dcf5' })
+      expect(
+        evaluateContrast(tokens)
+          .filter(({ passesWcagAa }) => !passesWcagAa)
+          .map(({ fg, bg, mode }) => `${fg} on ${bg} ${mode}`),
+      ).toEqual(['chart.scale.1 on chart.scale.0 light'])
+    })
+
+    it('fail when a level turns the order around', async () => {
+      // Far enough from both neighbors, so only the order is wrong.
+      const tokens = await change('chart.scale.3', { light: '#d7e8fa' })
+      expect(chartScaleOrderFailures(tokens)).toEqual([
+        'chart.scale.3 (light) must be darker than chart.scale.2, as in the levels before it',
+      ])
+    })
+
+    it('are reported and not replaced when their text cannot be read', async () => {
+      const tokens = await change('chart.scale.4.text', { dark: '#ffffff' })
+      expect(() => applyContrastAdjustments(tokens)).toThrow(
+        /chart\.scale\.4\.text on chart\.scale\.4 \(dark\)/,
+      )
+    })
+
+    it('give way to the text in forced colors', async () => {
+      const { css } = await compileThemeTokens(tokensDir)
+      const forced = css.slice(css.indexOf('@media (forced-colors: active)'))
+      expect(forced).toContain('--ghost-chart-scale-4: Canvas;')
+      expect(forced).toContain('--ghost-chart-scale-4-text: CanvasText;')
+    })
   })
 
   it('reports a failing series color instead of replacing it', async () => {

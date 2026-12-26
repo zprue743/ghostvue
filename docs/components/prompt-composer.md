@@ -72,6 +72,18 @@ A model menu, a token count or a microphone button are your own controls in the
 composer. This menu is `required`, so sending without a model asks for one and
 keeps the draft. `submit-disabled` holds back a prompt that is too long.
 
+## Mentions and commands {#mentions}
+
+<GhostExample id="prompt-composer/mentions" />
+
+Put [`GhostMention`](./mention.md) inside the composer, bind both to the same
+ref, and pass `GhostPromptComposerInput` as `as` of `GhostMentionInput`. `Enter`
+then chooses a highlighted suggestion and sends only when there is none, also
+while suggestions are still loading.
+
+The draft holds the text only. To know which document or person was meant, keep
+the `select` events and compare them with the text you get in `send`.
+
 ## Bring a failed draft back {#failed-draft}
 
 <GhostExample id="prompt-composer/failed-draft" />

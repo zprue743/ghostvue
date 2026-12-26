@@ -73,6 +73,10 @@ The approved [nested-menu contract](/specs/submenu) covers child menus opened fr
 > **Amendment (approved 2026-12-24):** menus longer than the room beside
 > their trigger are specified in the [Long menus amendment](#long-menus-amendment).
 
+> **Proposed for 0.9.0, not approved:** marks for checked items and submenus,
+> and danger items, in all three menus. See
+> [Additions for 0.9.0](#additions-0-9-0).
+
 ## Purpose and user problems
 
 `GhostDropdownMenu` exposes a floating **menu button** surface anchored to a
@@ -511,3 +515,148 @@ Browser cases use 50 items (`tests/e2e/menu-overflow.spec.ts`).
 - `@ghostvue/vue`, minor. One inline custom property and one attribute on open
   content. Markup, props, events and types do not change.
 - `@ghostvue/themes`, minor. Only a menu taller than its room looks different.
+
+## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+
+> [!IMPORTANT]
+> **Proposed, not approved and not implemented.** Nothing in this section ships
+> today. It covers `GhostDropdownMenu`, `GhostContextMenu`, `GhostMenubar` and
+> the [submenus](/specs/submenu) inside them. Default marks are a contract
+> change under [ADR 0013](../adr/0013-icon-strategy.md) rule 6, and they replace
+> "Decorative menu icons" in the [non-goals](#non-goals) for these three marks
+> only.
+
+### Default marks {#menu-marks}
+
+**Problem.** In a themed menu a checked item looks exactly like an unchecked one.
+Only `aria-checked` tells them apart, so sighted users cannot see which options
+are on, and every app has to draw its own mark. A submenu trigger also looks like
+a plain item: nothing shows that it opens another menu.
+
+| Item                                  | Mark                                  | Place                             | Replaced by a direct child with |
+| ------------------------------------- | ------------------------------------- | --------------------------------- | ------------------------------- |
+| Checkbox item, `data-state="checked"` | Check                                 | Inline start, before the label    | `data-part="item-indicator"`    |
+| Radio item, `data-state="checked"`    | Dot                                   | Inline start, before the label    | `data-part="item-indicator"`    |
+| Submenu trigger                       | Chevron that points to the inline end | Inline end, after everything else | `data-part="expand-indicator"`  |
+
+- **No shift.** Unchecked checkbox and radio items keep the same empty space, so
+  a label does not move when its item is toggled.
+- **Lining up plain items.** They get no space by default. A direct child with
+  `data-part="item-indicator"` is as wide as the mark in any item, so an empty one
+  lines a plain item up with its neighbors. The guide shows it.
+- **How it is painted.** A pseudo-element with `content: ''`, sized by
+  `--ghost-action-icon-size`, filled with `currentColor` and cut with
+  `clip-path`, like the
+  [select's open mark](/specs/select#default-open-mark-amendment). Disabled
+  items and both modes follow without extra tokens.
+- **Direction.** The chevron follows the direction of the menu surface. It does not
+  turn when a submenu near the window's edge opens on the other side. A portaled
+  menu for a right-to-left region of a left-to-right page needs `dir` on its
+  content, as its text does.
+- **Where it applies.** Items whose nearest menu surface has `data-themed`, which
+  the themed wrappers set. Headless menus stay unmarked, also inside a theme host
+  or a themed menu.
+- **Replace.** The app's own mark goes in a direct child with the attribute
+  above and `aria-hidden="true"`. The default mark and its space are then gone
+  for that item. An app that shows its mark only while checked keeps the element
+  and changes its content.
+- **Remove.** The rules have zero specificity in `@layer ghostvue-theme`, so
+  `content: none` in any app rule is enough.
+- **Accessibility.** The marks add no text, so names and typeahead do not
+  change. `aria-checked` and `aria-expanded` still carry the state. In forced
+  colors the marks are painted with system colors.
+
+### Danger items {#menu-danger}
+
+Themed `GhostDropdownMenuItem`, `GhostContextMenuItem` and `GhostMenubarItem`
+get `tone?: 'neutral' | 'danger'`, default `'neutral'`, for an item that deletes
+or cannot be undone.
+
+```vue
+<GhostDropdownMenuItem tone="danger" @select="remove">
+  Delete invoice
+</GhostDropdownMenuItem>
+```
+
+- `danger` writes `data-tone="danger"` on the item and colors its text with
+  `--ghost-status-danger-fg`, also while it is hovered or focused. `neutral` writes nothing and looks as today.
+- The text reaches 4.5:1 on the menu surface at rest, hovered and focused, in
+  every theme and mode. `--ghost-text-danger` does not: it is about 3.8:1 on the
+  hover tint in dark mode. A disabled danger item looks like any disabled item.
+- Color is not the message. The label has to name the action, and forced colors
+  show no difference.
+- Checkbox items, radio items and submenu triggers do not get the prop.
+
+### Icons, shortcuts and descriptions {#menu-item-content}
+
+These need no new API. Typeahead already skips anything with
+`aria-hidden="true"` and compares the start of the remaining text. The guide gets
+one example with all three:
+
+```vue
+<GhostDropdownMenuItem
+  aria-keyshortcuts="Control+D"
+  aria-labelledby="duplicate-label"
+  aria-describedby="duplicate-hint"
+  @select="duplicate"
+>
+  <CopyIcon aria-hidden="true" />
+  <span>
+    <span id="duplicate-label">Duplicate</span>
+    <span id="duplicate-hint">Creates a draft</span>
+  </span>
+  <span aria-hidden="true">Ctrl D</span>
+</GhostDropdownMenuItem>
+```
+
+The label comes first among the visible texts, because typeahead starts there.
+`aria-labelledby` keeps the description out of the name.
+
+### Acceptance cases {#additions-acceptance-cases}
+
+In all three menus and in a submenu, unless noted.
+
+| Invariant                                                                                                                             | Violating example                                       | Evidence                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| A checked item paints its mark, an unchecked one does not, and the label's position is the same in both                               | The label jumps sideways when the item is toggled       | Browser test: computed style and boxes before and after `Space`                  |
+| A submenu trigger's chevron is at the inline end and points left when the surface is right-to-left                                    | The chevron points right in a right-to-left page        | Browser test: a right-to-left page, and a surface with its own `dir`             |
+| A direct child with the attribute removes the default mark                                                                            | Two check marks side by side                            | Browser test; a nested element with the attribute does not count                 |
+| Headless menus paint no default mark, inside a theme host and as a submenu of a themed menu; a themed submenu of a headless menu does | An app's own `::before` check is cut by our `clip-path` | Browser test on the headless examples and one mixed menu each way                |
+| Names, roles and typeahead are the same with and without marks                                                                        | A text glyph in `content` joins the name                | Browser test: accessible names; axe with checked, danger and disabled items open |
+| Marks stay visible in forced colors                                                                                                   | The background is dropped and the mark is gone          | Browser test with forced colors emulated                                         |
+| Danger text has 4.5:1 on every state's background                                                                                     | A theme's danger text on the hover tint has 4.2:1       | `pnpm contrast` with the added pairs                                             |
+| In the content example, typing `du` finds the item and its name is "Duplicate"                                                        | The name is "Duplicate Creates a draft Ctrl D"          | Browser test on the example                                                      |
+
+Themed examples and showcases that draw the same marks drop their own. One keeps
+its artwork to show the replacement. Visual baselines with open menus are
+recorded again in the pinned container.
+
+### Size and compatibility {#additions-compatibility}
+
+- `@ghostvue/themes`, minor. About 0.3 kB of compressed CSS in each of the three
+  menu recipes, measured on a prototype, so their size limits go up, and under
+  0.1 kB for each themed item that takes `tone`. **Themed menus look different:**
+  checked items and submenu triggers get a mark, and labels of checkbox and radio
+  items move in by one icon. An app that draws its own mark shows two until it adds the attribute or
+  removes its mark. An app that paints the same pseudo-element removes that rule.
+  The Changeset says so.
+- `@ghostvue/vue` does not change.
+- **Difference from the shared conventions.** Actions start with
+  [`tone="accent"`](../standards/public-api.md#convention-tone-variant); menu items
+  start with `neutral`, because they are neutral today and a default must not change
+  in place. Owner: the repository maintainers. Review: when the menus are promoted
+  to `stable`.
+
+### Not added in 0.9.0 {#not-added-0-9-0}
+
+- **Item content parts** for icon, description, shortcut and trailing content.
+  Plain elements [do it today](#menu-item-content).
+- **A typeahead text prop.** `aria-hidden` already keeps other text out.
+- **`defaultValue` on checkbox items.** `defaultChecked` does this and is the word
+  HTML uses. A second name with a rule for which one wins enables nothing new. The
+  [conventions](../standards/public-api.md#convention-models) name today's props.
+- **An `items` prop.** Slots are typed and take any content. The select and
+  combobox contracts [decline it](/specs/select#select-not-added) for the same reason.
+- **Searchable menus.** A text field inside `role="menu"` breaks the menu's
+  keyboard model. [GhostCommandPalette](/specs/command-palette) searches
+  actions, and [GhostCombobox](/specs/combobox) searches values.

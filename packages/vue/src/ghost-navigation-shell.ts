@@ -29,6 +29,26 @@ export type GhostNavigationShellTriggerElement = string | Component
 /** Valid `as` targets for {@link GhostNavigationShellContent}. */
 export type GhostNavigationShellContentElement = string | Component
 
+/** Built-in text of a {@link GhostNavigationShell} and its parts. */
+export interface GhostNavigationShellMessages {
+  /**
+   * Name of the navigation landmark, and of the dialog that holds it in the
+   * narrow layout.
+   * @default 'Main navigation'
+   */
+  label: string
+  /**
+   * Text of the menu button.
+   * @default 'Menu'
+   */
+  menu: string
+  /**
+   * Text of the drawer's close button.
+   * @default 'Close'
+   */
+  close: string
+}
+
 /** Props for {@link GhostNavigationShell}. */
 export interface GhostNavigationShellProps {
   /**
@@ -49,6 +69,11 @@ export interface GhostNavigationShellProps {
    * @default true
    */
   closeOnNavigate?: boolean
+  /**
+   * Built-in text of the shell's parts. Members you leave out come from the
+   * nearest `GhostConfigProvider`, then keep their defaults.
+   */
+  messages?: Partial<GhostNavigationShellMessages> | undefined
 }
 
 /** Props passed to the {@link GhostNavigationShell} default slot. */
@@ -78,15 +103,13 @@ export interface GhostNavigationShellTriggerProps {
 export interface GhostNavigationShellPanelProps {
   /**
    * Names the navigation landmark, and the dialog that holds it in the narrow
-   * layout.
-   * @default 'Main navigation'
+   * layout. Wins over the shell's `messages.label`.
    */
-  label?: string
+  label?: string | undefined
   /**
-   * Text of the drawer's close button.
-   * @default 'Close'
+   * Text of the drawer's close button. Wins over the shell's `messages.close`.
    */
-  closeLabel?: string
+  closeLabel?: string | undefined
   /**
    * Where the drawer is teleported. Unused by the rail.
    * When not set, the nearest `GhostConfigProvider` decides, then `'body'`.
@@ -152,6 +175,9 @@ export interface NavigationShellContext {
    */
   readonly drawer: GhostDrawerInternalContext
   readonly panelElement: ShallowRef<HTMLElement | null>
+  readonly messages: ComputedRef<
+    Partial<GhostNavigationShellMessages> | undefined
+  >
 }
 
 export const navigationShellContextKey: InjectionKey<NavigationShellContext> =

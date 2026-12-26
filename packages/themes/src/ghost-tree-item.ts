@@ -23,6 +23,7 @@ const GhostTreeItemComponent = defineComponent({
       type: String as PropType<string | undefined>,
       default: undefined,
     },
+    indeterminate: { type: Boolean, default: false },
   },
   setup(props, { attrs, slots, expose }) {
     const inner = ref<GhostTreeItemExposed | null>(null)
@@ -49,6 +50,7 @@ const GhostTreeItemComponent = defineComponent({
           value: props.value,
           disabled: props.disabled,
           textValue: props.textValue,
+          indeterminate: props.indeterminate,
           'data-themed': '',
         },
         slots as {

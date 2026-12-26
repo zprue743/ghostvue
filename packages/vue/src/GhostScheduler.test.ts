@@ -5063,3 +5063,426 @@ describe('GhostScheduler scrollToTime', () => {
     expect(harness.scheduler().scrollToTime(june8('08:00'))).toBe(false)
   })
 })
+
+describe('GhostScheduler startCreate', () => {
+  /* jsdom has no layout: an hour is HOUR pixels, midnight is at SURFACE_TOP. */
+  const HOUR = 48
+  const SURFACE_TOP = 100
+  let pageScroll = 0
+  let pointerId = 1000
+
+  function mountForDrawing(options: HarnessOptions = {}) {
+    pageScroll = 0
+    const startCreate = vi.fn<(interval: SchedulerInterval) => void>()
+    const attrs = shallowReactive<Record<string, unknown>>({
+      ...options.attrs,
+      startCreate,
+    })
+    const harness = mountScheduler({ ...options, attrs })
+    const surface = must(q('[data-part="timeline"], [data-part="agenda"]'))
+    Object.defineProperty(surface, 'clientHeight', { value: 4000 })
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        const probe = this.style.cssText.includes('--ghost-scheduler-hour-size')
+        const top =
+          SURFACE_TOP -
+          pageScroll -
+          (this.dataset['part'] === 'axis' ? surface.scrollTop : 0)
+        return new DOMRect(0, top, 0, probe ? HOUR : 0)
+      },
+    )
+    return { harness, surface, startCreate, attrs }
+  }
+
+  const axis = () => must(q('[data-part="axis"]'))
+  const draft = () => q('[data-part="draft-interval"]')
+  /** The height on screen of a wall-clock time on a day without a change. */
+  const at = (time: string) => {
+    const [hours = 0, minutes = 0] = time.split(':').map(Number)
+    return SURFACE_TOP + (hours + minutes / 60) * HOUR
+  }
+  const texts = (interval: SchedulerInterval | undefined) =>
+    interval && [interval.start.toString(), interval.end.toString()]
+
+  function fire(
+    type: string,
+    clientY: number,
+    target: EventTarget = window,
+    init: PointerEventInit = {},
+  ): PointerEvent {
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      isPrimary: true,
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      pointerType: 'mouse',
+      pointerId,
+      clientX: 100,
+      clientY,
+      ...init,
+    })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  const frame = async () => {
+    await new Promise((resolve) => {
+      requestAnimationFrame(resolve)
+    })
+    await flushPromises()
+  }
+
+  async function press(
+    from: string,
+    to: string,
+    target: Element = axis(),
+  ): Promise<PointerEvent> {
+    pointerId += 1
+    const down = fire('pointerdown', at(from), target)
+    fire('pointermove', at(to))
+    await frame()
+    return down
+  }
+
+  it('calls startCreate once with the span, and leaves nothing (trace 5)', async () => {
+    const { harness, startCreate } = mountForDrawing()
+    const outside = document.createElement('button')
+    document.body.append(outside)
+    outside.focus()
+
+    const down = await press('15:05', '15:50')
+    expect(down.defaultPrevented).toBe(true)
+    const band = must(draft())
+    expect(band.textContent).toBe('3:00 PM to 4:00 PM')
+    expect(band.style.getPropertyValue('--ghost-scheduler-offset')).toBe('900')
+    expect(band.style.getPropertyValue('--ghost-scheduler-length')).toBe('60')
+    expect(band.closest('[aria-hidden="true"]')).toBe(axis())
+    expect(startCreate).not.toHaveBeenCalled()
+
+    fire('pointerup', at('15:50'))
+    await settle()
+    expect(startCreate).toHaveBeenCalledTimes(1)
+    expect(texts(startCreate.mock.calls[0]?.[0])).toEqual([
+      '2027-06-08T15:00:00-05:00[America/Chicago]',
+      '2027-06-08T16:00:00-05:00[America/Chicago]',
+    ])
+    expect(draft()).toBeNull()
+    expect(document.activeElement).toBe(outside)
+    expect(harness.requestReschedule).not.toHaveBeenCalled()
+    expect(rootStatus()).toBe('')
+  })
+
+  it('draws upwards, over shading, and on an empty timeline', async () => {
+    const { startCreate } = mountForDrawing({
+      events: [],
+      slots: { empty: () => h('p', 'Nothing booked') },
+      attrs: {
+        shadedIntervals: [
+          { label: 'Closed', start: june8('00:00'), end: june8('08:00') },
+        ],
+      },
+    })
+    await press('07:20', '06:10', must(q('[data-part="shaded-interval"]')))
+    fire('pointerup', at('06:10'))
+    await press('10:01', '10:29', must(q('[data-part="empty"] p')))
+    fire('pointerup', at('10:29'))
+    expect(startCreate.mock.calls.map(([span]) => texts(span))).toEqual([
+      [
+        '2027-06-08T06:00:00-05:00[America/Chicago]',
+        '2027-06-08T07:30:00-05:00[America/Chicago]',
+      ],
+      [
+        '2027-06-08T10:00:00-05:00[America/Chicago]',
+        '2027-06-08T10:30:00-05:00[America/Chicago]',
+      ],
+    ])
+  })
+
+  it('gives the span in the display zone', async () => {
+    const { startCreate } = mountForDrawing({ timeZone: 'Asia/Kolkata' })
+    await press('15:05', '15:50')
+    fire('pointerup', at('15:50'))
+    expect(texts(startCreate.mock.calls[0]?.[0])).toEqual([
+      '2027-06-09T01:30:00+05:30[Asia/Kolkata]',
+      '2027-06-09T02:30:00+05:30[Asia/Kolkata]',
+    ])
+  })
+
+  it('does nothing for a click, a press on an event, another button or without the prop', async () => {
+    const { startCreate, attrs } = mountForDrawing()
+    pointerId += 1
+    fire('pointerdown', at('15:05'), axis())
+    fire('pointermove', at('15:05') + 3)
+    fire('pointerup', at('15:05') + 3)
+    // A read-only event takes its press too.
+    await press('12:05', '14:00', must(row('lunch')))
+    expect(draft()).toBeNull()
+    fire('pointerup', at('14:00'))
+    pointerId += 1
+    fire('pointerdown', at('15:05'), axis(), { button: 2, buttons: 2 })
+    fire('pointermove', at('16:05'), window, { buttons: 2 })
+    fire('pointerup', at('16:05'))
+
+    attrs['startCreate'] = undefined
+    await settle()
+    const down = await press('15:05', '16:50')
+    expect(down.defaultPrevented).toBe(false)
+    expect(draft()).toBeNull()
+    fire('pointerup', at('16:50'))
+    expect(startCreate).not.toHaveBeenCalled()
+  })
+
+  it('leaves a press on a control in the empty slot to the control', async () => {
+    const { startCreate } = mountForDrawing({
+      events: [],
+      slots: { empty: () => h('button', 'Add') },
+    })
+    const down = await press(
+      '10:00',
+      '12:00',
+      must(q('[data-part="empty"] button')),
+    )
+    expect(down.defaultPrevented).toBe(false)
+    fire('pointerup', at('12:00'))
+    expect(startCreate).not.toHaveBeenCalled()
+  })
+
+  it('moves an event and draws nothing when the press is on the event', async () => {
+    const { harness, startCreate } = mountForDrawing()
+    await press('09:10', '11:10', must(row('workshop')))
+    expect(draft()).toBeNull()
+    expect(row('workshop')?.dataset['state']).toBe('previewing')
+    fire('pointerup', at('11:10'))
+    await settle()
+    expect(harness.requestReschedule).toHaveBeenCalledTimes(1)
+    expect(startCreate).not.toHaveBeenCalled()
+  })
+
+  it('carries the touch behavior of an editable event only while it is bound', async () => {
+    const { surface, attrs } = mountForDrawing()
+    expect(surface.style.getPropertyValue('touch-action')).toBe('pan-x pan-y')
+    expect(surface.style.getPropertyValue('user-select')).toBe('none')
+    const touchmove = () => {
+      const event = new Event('touchmove', { bubbles: true, cancelable: true })
+      axis().dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(touchmove()).toBe(false)
+    await press('15:05', '15:50')
+    expect(touchmove()).toBe(true)
+    fire('pointercancel', at('15:50'))
+
+    attrs['startCreate'] = undefined
+    await settle()
+    expect(surface.style.getPropertyValue('touch-action')).toBe('')
+    expect(surface.style.getPropertyValue('user-select')).toBe('')
+  })
+
+  it('activates by touch after the hold, and a swipe before it scrolls', () => {
+    vi.useFakeTimers()
+    try {
+      const { startCreate } = mountForDrawing()
+      const touch = { pointerType: 'touch' }
+      pointerId += 1
+      const down = fire('pointerdown', at('15:05'), axis(), touch)
+      expect(down.defaultPrevented).toBe(false)
+      const menu = new Event('contextmenu', { bubbles: true, cancelable: true })
+      axis().dispatchEvent(menu)
+      expect(menu.defaultPrevented).toBe(true)
+      fire('pointermove', at('15:05') + 9, window, touch)
+      vi.advanceTimersByTime(600)
+      fire('pointerup', at('16:05'), window, touch)
+      expect(startCreate).not.toHaveBeenCalled()
+
+      pointerId += 1
+      fire('pointerdown', at('15:05'), axis(), touch)
+      vi.advanceTimersByTime(500)
+      fire('pointerup', at('15:50'), window, touch)
+      expect(startCreate).toHaveBeenCalledTimes(1)
+      const later = new Event('contextmenu', {
+        bubbles: true,
+        cancelable: true,
+      })
+      axis().dispatchEvent(later)
+      expect(later.defaultPrevented).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the first end when the timeline or the page scrolls', async () => {
+    const { surface, startCreate } = mountForDrawing()
+    await press('08:05', '09:05')
+    surface.scrollTop = 2 * HOUR
+    surface.dispatchEvent(new Event('scroll'))
+    await frame()
+    expect(draft()?.textContent).toBe('8:00 AM to 11:15 AM')
+    pageScroll = HOUR
+    document.dispatchEvent(new Event('scroll'))
+    await frame()
+    expect(draft()?.textContent).toBe('8:00 AM to 12:15 PM')
+    fire('pointerup', at('09:05'))
+    expect(texts(startCreate.mock.calls[0]?.[0])?.[1]).toBe(
+      '2027-06-08T12:15:00-05:00[America/Chicago]',
+    )
+  })
+
+  it.each<[string, (context: ReturnType<typeof mountForDrawing>) => void]>([
+    [
+      'Escape',
+      () => {
+        key(document.body, 'Escape')
+      },
+    ],
+    [
+      'pointercancel',
+      () => {
+        fire('pointercancel', at('15:50'))
+      },
+    ],
+    [
+      'window blur',
+      () => {
+        window.dispatchEvent(new Event('blur'))
+      },
+    ],
+    [
+      'the agenda view',
+      ({ harness }) => {
+        harness.view.value = 'agenda'
+      },
+    ],
+    [
+      'another range',
+      ({ harness }) => {
+        harness.range.value = { start: DAY.start, end: june8('20:00') }
+      },
+    ],
+    [
+      'another zone',
+      ({ harness }) => {
+        harness.timeZone.value = 'UTC'
+      },
+    ],
+    [
+      'startCreate becoming undefined',
+      ({ attrs }) => {
+        attrs['startCreate'] = undefined
+      },
+    ],
+  ])('is canceled by %s, without a call or an announcement', async (_, act) => {
+    const context = mountForDrawing()
+    await press('15:05', '15:50')
+    expect(draft()).not.toBeNull()
+    act(context)
+    await settle()
+    expect(draft()).toBeNull()
+    fire('pointerup', at('15:50'))
+    await settle()
+    expect(context.startCreate).not.toHaveBeenCalled()
+    expect(rootStatus()).toBe('')
+  })
+
+  it('is canceled by a range that changes in the task of the release', async () => {
+    const { harness, startCreate } = mountForDrawing()
+    const range = shallowReactive<{ start: ZonedDateTime; end: ZonedDateTime }>(
+      {
+        ...DAY,
+      },
+    )
+    harness.range.value = range
+    await settle()
+    await press('15:05', '15:50')
+    expect(draft()).not.toBeNull()
+    // Mutated in place, so no render or watcher runs before the release.
+    range.end = june8('14:00')
+    fire('pointerup', at('15:50'))
+    await settle()
+    expect(startCreate).not.toHaveBeenCalled()
+    expect(draft()).toBeNull()
+  })
+
+  it('continues with other events, another callback and another step', async () => {
+    const { harness, attrs, startCreate } = mountForDrawing()
+    await press('15:05', '15:50')
+    const next = vi.fn<(interval: SchedulerInterval) => void>()
+    attrs['startCreate'] = next
+    harness.events.value = dayFixture().slice(1)
+    harness.range.value = { ...DAY }
+    harness.snap.value = 30
+    await settle()
+    fire('pointermove', at('16:10'))
+    await frame()
+    expect(draft()?.textContent).toBe('3:00 PM to 4:30 PM')
+    fire('pointerup', at('16:10'))
+    expect(startCreate).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledTimes(1)
+  })
+
+  it('answers the exposed methods and the row keys as a drag does', async () => {
+    const { harness, startCreate } = mountForDrawing()
+    const api = harness.scheduler()
+    expect(api.focusEvent('workshop')).toBe(true)
+    await press('15:05', '15:50')
+    expect(api.focusEvent('review')).toBe(false)
+    expect(api.openReschedule('review')).toBe(false)
+    expect(api.scrollToTime(june8('08:00'))).toBe(false)
+    key(must(row('workshop')), 'Enter')
+    key(must(row('workshop')), 'ArrowDown')
+    await settle()
+    expect(editor()).toBeNull()
+    expect(document.activeElement).toBe(row('workshop'))
+    fire('pointerup', at('15:50'))
+    expect(startCreate).toHaveBeenCalledTimes(1)
+    expect(api.openReschedule('review')).toBe(true)
+  })
+
+  it('gets no press while the editor is open, and unmounting ends a drawing', async () => {
+    const { harness, startCreate } = mountForDrawing()
+    await openEditor('workshop')
+    // The modal editor makes the timeline inert, so a browser sends it none.
+    expect(axis().closest('[inert]')).not.toBeNull()
+    must(cancelButton()).click()
+    await settle()
+
+    await press('15:05', '15:50')
+    expect(draft()).not.toBeNull()
+    harness.wrapper.unmount()
+    mounted.length = 0
+    fire('pointerup', at('15:50'))
+    expect(startCreate).not.toHaveBeenCalled()
+  })
+
+  it('leaves nothing when startCreate throws', async () => {
+    const { attrs } = mountForDrawing()
+    const reported = vi.fn((event: ErrorEvent) => {
+      event.preventDefault()
+    })
+    window.addEventListener('error', reported)
+    try {
+      attrs['startCreate'] = () => {
+        throw new Error('No form')
+      }
+      await settle()
+      await press('15:05', '15:50')
+      fire('pointerup', at('15:50'))
+      await settle()
+      expect(reported).toHaveBeenCalledTimes(1)
+      expect(draft()).toBeNull()
+    } finally {
+      window.removeEventListener('error', reported)
+    }
+  })
+
+  it('does nothing in an unstyled timeline, which has no hour size', async () => {
+    const { startCreate } = mountForDrawing()
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(),
+    )
+    await press('15:05', '15:50')
+    expect(draft()).toBeNull()
+    fire('pointerup', at('15:50'))
+    expect(startCreate).not.toHaveBeenCalled()
+  })
+})

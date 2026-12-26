@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostCommandPaletteInputElement = 'input'"
+>
 import { computed, onUnmounted, useAttrs, useTemplateRef, watch } from 'vue'
 
 import { injectCommandPaletteContext } from './command-palette-context'
@@ -7,26 +11,22 @@ import type {
   GhostCommandPaletteInputElement,
   GhostCommandPaletteInputExposed,
 } from './ghost-command-palette'
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import { invokeAttrHandler } from './invoke-attr-handler'
 import { isImeComposing } from './is-ime-composing'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component rendered for the query field. */
-      as?: GhostCommandPaletteInputElement
-      /** Disables typing and activation from this input. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'input', 'disabled'>
-  >(),
+// eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+const { as = 'input', disabled = false } = defineProps<
   {
-    as: 'input',
-    disabled: false,
-  },
-)
+    /** Tag name or component rendered for the query field. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostCommandPaletteInputElement
+    /** Disables typing and activation from this input. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<TTarget, 'input', 'as' | 'disabled'>
+>()
 
 const context = injectCommandPaletteContext('GhostCommandPaletteInput')
 
@@ -34,13 +34,9 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 
 const element = computed(() => resolveDialogHtmlElement(hostRef.value))
-const isNativeInput = computed(
-  () => props.as === 'input' || attrs['type'] === 'text',
-)
-const isComponentHost = computed(() => typeof props.as !== 'string')
-const isEffectivelyDisabled = computed(
-  () => props.disabled || context.disabled.value,
-)
+const isNativeInput = computed(() => as === 'input' || attrs['type'] === 'text')
+const isComponentHost = computed(() => typeof as !== 'string')
+const isEffectivelyDisabled = computed(() => disabled || context.disabled.value)
 
 const inputId = computed(() => {
   const custom = attrs['id']

@@ -4,8 +4,8 @@
   "name": "GhostBarChart",
   "package": "@ghostvue/vue",
   "status": "experimental",
-  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked columns or stacked rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar of buttons that hide and show series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or a table button emits activate; focusPoint returns focus after the application's drill-down.",
-  "summary": "Headless SVG bar chart with stacked columns or rows and totals.",
+  "description": "Headless native SVG bar chart over app-supplied series and ordered points, as stacked, grouped or percent columns or rows; one series gives plain bars. A decorative SVG drawing sits under a positioned HTML grid, whose rows and columns match the screen, with one roving Tab stop. Series stack in reading order, so arrow keys follow the picture, and the keys stay the same in every layout. Each series has a fill pattern as well as a color. A readout lists every series and the total at the inspected point, and an exact-values table sits behind a disclosure. With interactiveLegend the legend is a toolbar that hides and shows series; a hidden series leaves the drawing, the grid, the readout, the table and the automatic range, and keeps its cues. linkedPoint and inspect show the same point in several charts. referenceLines and referenceBands draw targets and ranges on the value axis and name them in the summary and the table caption, and valueLabels prints values past the ends of the bars when all of them fit. Missing values say \"No data\" and mark the total as incomplete. When the application opts in with activatable, Enter, a press inside a value's box, an assistive-technology click or the table emits activate; focusPoint returns focus after the application's drill-down.",
+  "summary": "Headless SVG bar chart with stacked, grouped or percent columns or rows.",
   "relations": {
     "family": "bar-chart",
     "root": "GhostBarChart"
@@ -84,6 +84,14 @@
       "deprecated": false
     },
     {
+      "name": "layout",
+      "type": "BarChartLayout",
+      "default": "stacked",
+      "required": false,
+      "description": "`stacked` draws one bar for each point, `grouped` one for each series side\nby side, and `percent` one full bar of each series' share. The arrow keys\nare the same in all of them.",
+      "deprecated": false
+    },
+    {
       "name": "linkedPoint",
       "type": "string",
       "required": false,
@@ -134,6 +142,22 @@
       "deprecated": false
     },
     {
+      "name": "referenceBands",
+      "type": "readonly LineChartReferenceBand[]",
+      "default": "[]",
+      "required": false,
+      "description": "Bands between two values, such as a normal range. Drawn behind the bars and\nnamed in the same places. A fixed range cuts a band to the part inside it.",
+      "deprecated": false
+    },
+    {
+      "name": "referenceLines",
+      "type": "readonly LineChartReferenceLine[]",
+      "default": "[]",
+      "required": false,
+      "description": "Lines across the bars, such as a target. Drawn over the bars, and named in\nthe summary and the table caption. The automatic range covers them. Shares\nfrom 0 to 1 in the `percent` layout.",
+      "deprecated": false
+    },
+    {
       "name": "series",
       "type": "readonly TSeries[]",
       "required": true,
@@ -143,16 +167,15 @@
     {
       "name": "totals",
       "type": "boolean",
-      "default": true,
       "required": false,
-      "description": "Shows the total at each point in cell names, the readout and the table.\nNo effect with one series. Turn it off when a sum has no meaning.",
+      "description": "Shows the total at each point in cell names, the readout and the table.\nNo effect with one series. Turn it off when a sum has no meaning. On by\ndefault, except in the `grouped` layout.",
       "deprecated": false
     },
     {
       "name": "valueDomain",
       "type": "readonly [number, number]",
       "required": false,
-      "description": "Fixed value range, such as `[0, 100]`, or one range shared by two charts.\nMust include 0. Automatic when omitted.",
+      "description": "Fixed value range, such as `[0, 100]`, or one range shared by two charts.\nMust include 0. Automatic when omitted, and ignored in the `percent` layout.",
       "deprecated": false
     },
     {
@@ -160,6 +183,14 @@
       "type": "string",
       "required": false,
       "description": "Visible title of the value axis. Not part of cell names; put units in `formatValue`.",
+      "deprecated": false
+    },
+    {
+      "name": "valueLabels",
+      "type": "boolean",
+      "default": false,
+      "required": false,
+      "description": "Prints the value past the end of each bar, or the total of a stack. All\nof them are left out when one would touch a bar or another label, or leave\nthe plot. No effect in the `percent` layout. The names, the readout and\nthe table state the values either way.",
       "deprecated": false
     },
     {
@@ -272,13 +303,18 @@
     "GHOST152",
     "GHOST153",
     "GHOST154",
-    "GHOST155"
+    "GHOST155",
+    "GHOST156",
+    "GHOST157",
+    "GHOST158",
+    "GHOST159",
+    "GHOST256"
   ],
   "styling": {
     "parts": [
       {
         "name": "root",
-        "description": "Outer element. Native attributes, class and style land here. Carries data-orientation and data-dir."
+        "description": "Outer element. Native attributes, class and style land here. Carries data-orientation, data-bar-layout and data-dir."
       },
       {
         "name": "legend",
@@ -329,6 +365,30 @@
         "description": "Line at zero."
       },
       {
+        "name": "reference-band",
+        "description": "Group of one reference band behind the bars: a faint fill and a line at each end."
+      },
+      {
+        "name": "reference-band-label",
+        "description": "Label of a reference band, outside the bars."
+      },
+      {
+        "name": "reference-line-casing",
+        "description": "Line under a reference line, 1 pixel wider on each side, that sets it off from a bar of the same color. Canvas by default: set stroke to your surface color, and leave it at Canvas in forced colors."
+      },
+      {
+        "name": "reference-line",
+        "description": "One reference line, drawn over the bars."
+      },
+      {
+        "name": "reference-label",
+        "description": "Label of a reference line, outside the bars: beside the plot in vertical, above it in horizontal."
+      },
+      {
+        "name": "value-label",
+        "description": "The value past the end of a bar, or the total of a stack, with valueLabels. Rendered in the browser only, and only when all of them fit. Its outline (stroke, Canvas by default) keeps it readable over a reference line: set it to your surface color."
+      },
+      {
         "name": "guide",
         "description": "Rectangle behind the bar of the inspected point."
       },
@@ -338,15 +398,15 @@
       },
       {
         "name": "bar",
-        "description": "One segment, for a value that is not zero."
+        "description": "One segment, or one bar in grouped, for a value that is not zero."
       },
       {
         "name": "zero-mark",
-        "description": "Solid line on the baseline at a point whose values are all zero."
+        "description": "Solid line on the baseline at a point whose values are all zero. In grouped, in the slot of each zero."
       },
       {
         "name": "incomplete-mark",
-        "description": "Dashed line past the end of the bar at a point where a series has no value."
+        "description": "Dashed line past the end of the bar at a point where a series has no value. In grouped, on the baseline of that series' slot. In percent also at a point with a negative value, which has no bar."
       },
       {
         "name": "grid",
@@ -358,7 +418,7 @@
       },
       {
         "name": "cell",
-        "description": "One value (role=\"gridcell\"): a box over its segment, at least 24 pixels on each side, or the whole band of a missing value. The roving focus target and its own focus indicator."
+        "description": "One value (role=\"gridcell\"): a box over its segment, at least 24 pixels on each side, or the whole band of a missing value (its slot in grouped). The roving focus target and its own focus indicator."
       },
       {
         "name": "readout-band",
@@ -393,6 +453,14 @@
         "description": "The exact-values <table>: rows are points, columns are series, then the total."
       },
       {
+        "name": "caption-reference-lines",
+        "description": "Text of the reference lines in the table caption."
+      },
+      {
+        "name": "caption-reference-bands",
+        "description": "Text of the reference bands in the table caption."
+      },
+      {
         "name": "table-button",
         "description": "Native button (tabindex=\"-1\") on an activatable value in the table. Name: the value, then visually hidden messages.tableButtonContext."
       },
@@ -411,12 +479,16 @@
         "description": "On root: vertical or horizontal."
       },
       {
+        "name": "data-bar-layout",
+        "description": "On root: stacked, grouped or percent."
+      },
+      {
         "name": "data-dir",
         "description": "On root: ltr or rtl, the plot and arrow direction."
       },
       {
         "name": "data-series-index",
-        "description": "On series, legend-item and readout-row: 0-based position in the full series list, also while others are hidden, for coloring series."
+        "description": "On series, legend-item, readout-row and a value-label of a single bar: 0-based position in the full series list, also while others are hidden, for coloring series."
       },
       {
         "name": "data-hidden",
@@ -433,6 +505,10 @@
       {
         "name": "data-point-index",
         "description": "On bar and cell: 0-based point position, for coloring single bars of a solid series."
+      },
+      {
+        "name": "data-reference-index",
+        "description": "On reference-band, reference-line and their labels: 0-based position among the lines or bands that can be used."
       },
       {
         "name": "data-missing",
@@ -478,7 +554,7 @@
     "cssProperties": [
       {
         "name": "--ghost-bar-chart-point-axis-size",
-        "description": "Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal."
+        "description": "Read by the chart: room for point labels. Default 28px in vertical, 96px in horizontal, there at most half the width."
       },
       {
         "name": "--ghost-bar-chart-value-axis-size",
@@ -497,8 +573,27 @@
         "description": "Read by the chart: height of the readout band above the plotting region. Default 40px; raise it for more series."
       },
       {
+        "name": "--ghost-bar-chart-reference-label-size",
+        "description": "Read by the chart: room for the labels of reference lines and bands beside a vertical chart. Default 72px, taken only when there is a label."
+      },
+      {
         "name": "--ghost-bar-chart-readout-x",
         "description": "Set on the readout: the inspected column, or the end of the inspected row's bar, as a percentage of the plot width."
+      },
+      {
+        "name": "--ghost-bar-chart-plot-height",
+        "description": "Set by your stylesheet, for the recipes/bar-chart.css recipe: the height of the plot."
+      },
+      {
+        "name": "--ghost-bar-chart-rows",
+        "description": "Set by your page, for the recipes/bar-chart.css recipe: the number of rows of a horizontal chart, which gives the plot its height."
+      }
+    ],
+    "attributes": [
+      {
+        "name": "data-ghost-bar-chart",
+        "values": [],
+        "description": "Present on the root. The recipe starts at it."
       }
     ]
   },
@@ -576,6 +671,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowLeft": [
@@ -593,6 +693,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowDown": [
@@ -605,6 +710,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "ArrowUp": [
@@ -616,6 +726,11 @@
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › horizontal keys follow the rows, and RTL swaps Left and Right",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
               "package": "@ghostvue/vue"
             }
           ],
@@ -634,6 +749,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "End": [
@@ -651,6 +771,11 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › legend keys: one Tab stop, arrows, Home and End, Enter and Space hide and show",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+Home": [
@@ -658,12 +783,22 @@
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
               "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
+              "package": "@ghostvue/vue"
             }
           ],
           "Ctrl+End": [
             {
               "spec": "tests/e2e/ghost-bar-chart.spec.ts",
               "title": "GhostBarChart @component:GhostBarChart › vertical keys: Tab entry and exit, arrows, Home, End, Ctrl+Home, Ctrl+End",
+              "package": "@ghostvue/vue"
+            },
+            {
+              "spec": "tests/e2e/ghost-bar-chart.spec.ts",
+              "title": "GhostBarChart @component:GhostBarChart › the keys are the same in every layout, in columns and rows",
               "package": "@ghostvue/vue"
             }
           ],
@@ -707,8 +842,11 @@
   },
   "examples": [
     "bar-chart/findings-by-status",
+    "bar-chart/layouts",
     "bar-chart/show-and-hide",
-    "bar-chart/severity-rows"
+    "bar-chart/targets",
+    "bar-chart/severity-rows",
+    "bar-chart/themed"
   ],
   "spec": {
     "path": "docs/components/bar-chart-spec.md",

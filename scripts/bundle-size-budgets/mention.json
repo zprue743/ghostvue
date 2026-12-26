@@ -1,0 +1,11 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/mention.css": 760,
+    "@ghostvue/themes:GhostMention": 3800,
+    "@ghostvue/vue:GhostMention": 3760,
+    "@ghostvue/vue:GhostMentionContent": 11100,
+    "@ghostvue/vue:GhostMentionEmpty": 510,
+    "@ghostvue/vue:GhostMentionInput": 2900,
+    "@ghostvue/vue:GhostMentionOption": 780
+  }
+}

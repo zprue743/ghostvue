@@ -1,0 +1,13 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/dialog.css": 1100,
+    "@ghostvue/themes:GhostDialog": 1300,
+    "@ghostvue/vue:GhostDialog": 1300,
+    "@ghostvue/vue:GhostDialogClose": 1300,
+    "@ghostvue/vue:GhostDialogContent": 8600,
+    "@ghostvue/vue:GhostDialogDescription": 1000,
+    "@ghostvue/vue:GhostDialogOverlay": 3700,
+    "@ghostvue/vue:GhostDialogTitle": 1000,
+    "@ghostvue/vue:GhostDialogTrigger": 1600
+  }
+}

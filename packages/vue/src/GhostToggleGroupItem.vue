@@ -1,4 +1,8 @@
-<script setup lang="ts">
+<script
+  setup
+  lang="ts"
+  generic="TTarget extends GhostToggleGroupItemElement = 'button'"
+>
 import {
   computed,
   inject,
@@ -8,7 +12,8 @@ import {
   watch,
 } from 'vue'
 
-import type { GhostHostAttributes } from './ghost-host-attributes'
+import { disabledClickGuard } from './disabled-click-guard'
+import type { GhostAsAttributes } from './ghost-host-attributes'
 import {
   ghostToggleGroupContextKey,
   resolveToggleGroupHtmlElement,
@@ -22,22 +27,26 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(
-  defineProps<
-    {
-      /** Tag name or component for the toggle control. */
-      as?: GhostToggleGroupItemElement
-      /** Stable value for this item in the group model. */
-      value: string
-      /** Disables toggling and roving focus for this item. */
-      disabled?: boolean
-    } & /* @vue-ignore */ GhostHostAttributes<'button', 'disabled' | 'value'>
-  >(),
+const {
+  as = 'button',
+  value,
+  // eslint-disable-next-line @typescript-eslint/no-useless-default-assignment -- keeps the default in the manifest
+  disabled = false,
+} = defineProps<
   {
-    as: 'button',
-    disabled: false,
-  },
-)
+    /** Tag name or component for the toggle control. */
+    // eslint-disable-next-line @typescript-eslint/no-duplicate-type-constituents -- keeps `h()` working, see docs/standards/typescript.md#polymorphic-as
+    as?: TTarget | GhostToggleGroupItemElement
+    /** Stable value for this item in the group model. */
+    value: string
+    /** Disables toggling and roving focus for this item. */
+    disabled?: boolean
+  } & /* @vue-ignore */ GhostAsAttributes<
+    TTarget,
+    'button',
+    'as' | 'value' | 'disabled'
+  >
+>()
 
 const context = inject(ghostToggleGroupContextKey)
 if (!context) {
@@ -49,8 +58,8 @@ const attrs = useAttrs()
 const hostRef = useTemplateRef('host')
 const element = computed(() => resolveToggleGroupHtmlElement(hostRef.value))
 
-const isNativeButtonTag = computed(() => props.as === 'button')
-const isComponentHost = computed(() => typeof props.as !== 'string')
+const isNativeButtonTag = computed(() => as === 'button')
+const isComponentHost = computed(() => typeof as !== 'string')
 
 const defaultItemId = useGhostId('ghost-toggle-group-item')
 const itemId = computed(() => {
@@ -60,13 +69,13 @@ const itemId = computed(() => {
     : defaultItemId.value
 })
 
-const itemDisabled = computed(() => props.disabled || group.groupDisabled.value)
+const itemDisabled = computed(() => disabled || group.groupDisabled.value)
 
 const owner = createRegistrationOwner(group.registerItem)
-owner.claim(props.value)
+owner.claim(value)
 
 watch(
-  [() => props.value, () => itemDisabled.value],
+  [() => value, () => itemDisabled.value],
   ([value, disabled]) => {
     group.registerItem(value, disabled)
   },
@@ -76,12 +85,12 @@ watch(
 watch(
   () => itemDisabled.value,
   (disabled) => {
-    group.setItemDisabled(props.value, disabled)
+    group.setItemDisabled(value, disabled)
   },
 )
 
 watch(
-  () => props.value,
+  () => value,
   (value, previous) => {
     if (owner.release(previous)) {
       group.unregisterItem(previous)
@@ -92,15 +101,15 @@ watch(
 )
 
 onUnmounted(() => {
-  if (owner.release(props.value)) {
-    group.unregisterItem(props.value)
+  if (owner.release(value)) {
+    group.unregisterItem(value)
   }
 })
 
-const pressed = computed(() => group.isPressed(props.value))
+const pressed = computed(() => group.isPressed(value))
 
 const receivesTabStop = computed(
-  () => !itemDisabled.value && group.tabStopValue.value === props.value,
+  () => !itemDisabled.value && group.tabStopValue.value === value,
 )
 
 const itemAttrs = computed(() => {
@@ -126,11 +135,12 @@ const itemAttrs = computed(() => {
 
   const base: Record<string, unknown> = {
     ...rest,
+    ...disabledClickGuard(itemDisabled.value),
     id: itemId.value,
     class: extraClass
       ? ['ghost-toggle-group-item', extraClass]
       : 'ghost-toggle-group-item',
-    'data-ghost-toggle-group-value': props.value,
+    'data-ghost-toggle-group-value': value,
     'aria-pressed': pressed.value ? 'true' : 'false',
     'data-part': 'item',
     'data-ghost-toggle-group': '',
@@ -178,7 +188,7 @@ function handleClick(event: MouseEvent): void {
   if (event.defaultPrevented) {
     return
   }
-  group.toggle(props.value)
+  group.toggle(value)
 }
 
 function handleKeydown(event: KeyboardEvent): void {
@@ -207,7 +217,7 @@ function handleKeydown(event: KeyboardEvent): void {
     return
   }
   event.preventDefault()
-  group.toggle(props.value)
+  group.toggle(value)
 }
 
 defineExpose<GhostToggleGroupItemExposed>({

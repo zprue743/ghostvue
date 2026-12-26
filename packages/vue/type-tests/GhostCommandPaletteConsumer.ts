@@ -91,7 +91,7 @@ const payloadWithText: GhostCommandPaletteCommandPayload = {
   textValue: 'A',
 }
 
-const itemProps: InstanceType<typeof GhostCommandPaletteItem>['$props'] = {
+const itemProps: Parameters<typeof GhostCommandPaletteItem>[0] = {
   id: 'open-file',
   textValue: 'Open file',
 }

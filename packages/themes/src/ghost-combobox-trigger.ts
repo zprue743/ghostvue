@@ -7,7 +7,7 @@ import {
 } from '@ghostvue/vue'
 
 import type { GhostComboboxSize } from './ghost-combobox-size'
-import type { GhostThemedComponent } from './themed-component'
+import type { GhostThemedPolymorphicComponent } from './themed-component'
 
 const GhostComboboxTriggerComponent = defineComponent({
   name: 'GhostComboboxTrigger',
@@ -58,9 +58,10 @@ const GhostComboboxTriggerComponent = defineComponent({
 
 /** Themed {@link GhostComboboxTrigger} wrapper. */
 export const GhostComboboxTrigger =
-  GhostComboboxTriggerComponent as GhostThemedComponent<
+  GhostComboboxTriggerComponent as GhostThemedPolymorphicComponent<
     typeof GhostComboboxTriggerComponent,
-    typeof GhostUnstyledComboboxTrigger
+    GhostComboboxTriggerElement,
+    'button'
   >
 
 export type { GhostComboboxTriggerElement, GhostComboboxTriggerExposed }

@@ -4,18 +4,19 @@ Identifiers updated for the GhostVue rebrand (ADR 0010).
 
 - Status: accepted
 - Date: 2026-11-11
-- Decision owners: Zac Pruett, repository maintainers
+- Decision owners: @zprue743, repository maintainers
 - Relates to: [ADR 0007](./0007-token-pipeline.md) (pipeline, `data-ghost-*`,
   CSS names); GHO-68 / GHO-61f
 
-Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zac-2026-11-11).
+Accepted 2026-11-11 with the answers in [Decision record](#decision-record-zprue743-2026-11-11).
 
 > **Approved amendment (2026-12-25), implemented:** `defineTheme` also runs in
 > the browser through its own entry, `@ghostvue/themes/define/browser`. See
 > [Amendment: browser generation (approved) and theme transitions (proposed)](#browser-generation-amendment).
 > The theme-aware `startThemeTransition` in the same amendment still awaits a
 > maintainer decision, apart from
-> [`null` mode](#null-mode-amendment), which is decided separately.
+> [`null` mode](#null-mode-amendment), which is decided separately. Its current
+> text is the [revision for 0.9.0](#theme-transition-revision).
 >
 > **Approved amendment (2026-12-04), implemented:** a shared palette
 > sheet with small per-palette difference sheets, as an additive opt-in, is
@@ -40,7 +41,7 @@ switching with no SSR flash, nested scoped themes, three flagship themes
 switcher that dogfoods a flagship. The generator is a new public contract:
 wrong delivery, scoping, or contrast rules would freeze a bad API.
 
-Constraints: no new browser runtime dependency without Zac's approval;
+Constraints: no new browser runtime dependency without @zprue743's approval;
 do not mutate consumer data; do not expose internal DOM as the
 customization API; `default` stays the authored DTCG source of truth.
 
@@ -68,7 +69,7 @@ shipping only a Vite plugin (locks non-Vite consumers).
 `culori` stays out of the **browser** graph. The Node generator may keep
 using it. **Do not add `culori` as a runtime dependency of
 `@ghostvue/themes`'s main entry.** Promoting it to a browser dependency
-needs Zac's approval ([dependency policy](../standards/dependencies.md)). It was
+needs @zprue743's approval ([dependency policy](../standards/dependencies.md)). It was
 given on 2026-12-25 for the opt-in
 [browser entry](#browser-generation-amendment) only.
 
@@ -270,13 +271,13 @@ Stay in `@ghostvue/themes`. No new package.
 | `@ghostvue/themes/default.css`                      | recipes + `default` tokens                                      | CSS                                                          |
 
 Main entry must not re-export `defineTheme`, so app bundles cannot pull
-`culori` by accident. **New browser runtime dependency: none, unless Zac
+`culori` by accident. **New browser runtime dependency: none, unless @zprue743
 approves an isomorphic generator.**
 
 ## Alternatives considered
 
 **Runtime (browser) generation.** Rejected for v1. Bundle cost, SSR
-flash, and a new runtime `culori` dependency. Revisit only with Zac's
+flash, and a new runtime `culori` dependency. Revisit only with @zprue743's
 approval.
 
 **Hand-tuned DTCG overlays as the flagship source.** Rejected as the
@@ -316,7 +317,7 @@ emitting the same variables. Headless `@ghostvue/vue` is unchanged. No
 browser dependency added. Accessibility: AA remains a hard fail for every
 generated theme.
 
-## Decision record (Zac, 2026-11-11)
+## Decision record (@zprue743, 2026-11-11)
 
 1. **Node-only.** `defineTheme` runs in Node. `culori` stays a
    `devDependency` of `@ghostvue/themes`. No new runtime dependency.
@@ -679,6 +680,71 @@ Alternatives: keep the helper mode-only and document the docs pattern for
 callers (nothing new to maintain, but every app rebuilds the race handling the
 docs needed), or add a separate `startThemeSwitch` (two helpers that overlap
 for mode).
+
+### Revision for 0.9.0 (proposed) {#theme-transition-revision}
+
+> [!IMPORTANT]
+> **Proposed, not approved.** This revises the
+> [recommendation](#theme-transition-recommendation) and is what Q4 and Q5 ask
+> about. Where the two differ, the revision wins. Nothing here ships yet.
+
+The helper as it ships has two faults, which are fixed for every caller:
+
+1. A second call while the first is starting logs an unhandled `AbortError`,
+   "Transition was skipped" (reproduced in Chromium with two calls in a row).
+2. The browser runs the update on its next rendered frame. When it renders none,
+   the update never runs, the attribute is not written, and the promise never
+   settles. The docs site has met this on slow machines and guards against it.
+
+The contract, with the signature recommended above plus the `null` that shipped
+since:
+
+```ts
+export function startThemeTransition(
+  element: Element,
+  target: 'light' | 'dark' | null | ThemeTransitionTarget,
+): Promise<void>
+```
+
+- **One helper.** A target object writes `data-ghost-theme`, `data-ghost-mode`
+  and `data-ghost-density` in one crossfade. An omitted key leaves its attribute
+  alone, `null` removes it.
+- **The newest request wins, per element and attribute.** A request during a
+  crossfade is written at once and starts no second one. An older update that
+  runs later never overwrites it.
+- **At most 500 ms.** If the update has not run by then, it is written without a
+  crossfade.
+- **The promise** resolves when the attributes are written and the crossfade, if
+  there is one, has ended or was skipped. It does not reject because a crossfade
+  was skipped.
+- **No check of the palette name.** This drops the throw recommended above. The
+  value is an attribute, and a palette whose CSS is not loaded is already covered
+  in [several palettes](../themes/default.md#several-palettes).
+- **The first paint is not its job.** That is unchanged from section 3.
+
+**No theme composable.** A `useGhostTheme()` would hold the choice and store it.
+Where a choice is stored (cookie, `localStorage`, account), under which name, and
+who else may change it differ per app, and a library state would be a second
+owner. In Nuxt the [`theme` option](../plans/nuxt-integration.md#theme) and
+`@nuxtjs/color-mode` do it. Everyone else gets a guide with code to copy, tested
+as an example: an inline script that sets the three attributes from
+`localStorage` before the first paint and ignores unknown values, the same with a
+cookie on the server, and a switch for palette, mode with "System", and density.
+
+| Must hold                                                                                      | Would break it                     | Evidence                                                                                                                      |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Quick calls end on the newest value of each attribute, on the same and on different elements   | Light, dark, light ends on dark    | Browser test of three calls in one task and across frames, in Chromium, Firefox and WebKit, with unhandled errors as failures |
+| A stalled or rejected transition still writes the attributes, once, and the promise resolves   | The page keeps the old theme       | Unit test with a fake `startViewTransition` that never runs its update, rejects `ready`, or throws                            |
+| Theme, mode and density together are one crossfade                                             | Three snapshots                    | The same fake counts its calls                                                                                                |
+| Reduced motion, no View Transitions and no `document` write at once, or do nothing on a server | A crossfade under reduced motion   | The existing tests, with the object form added                                                                                |
+| `startThemeTransition(el, 'dark')`, `'light'` and `null` behave as today                       | An existing call changes           | The existing tests, unchanged                                                                                                 |
+| With the guide's script, the first paint has the stored palette, mode and density              | The page flashes light before dark | Browser test that reads the attributes before the app's script runs, with a stored, an unknown and no value                   |
+
+**Cost:** about 0.4 kB gzipped in the `@ghostvue/themes` script (estimate) for apps
+that use the helper. The docs site drops its own copy where the public helper can
+replace it.
+
+**Not now:** crossfades of one part of the page, and a sync between tabs.
 
 ### Decision requested {#browser-generation-decision}
 

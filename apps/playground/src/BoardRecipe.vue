@@ -24,6 +24,9 @@ import {
  * The dialog and its lists portal to a host inside the page, as the triage
  * example does; `.ghost-theme` on <body> puts that host in the theme scope.
  *
+ * `?collapsed=todo,done` starts with those columns collapsed and gives every
+ * column its toggle; without the parameter the board has no toggles.
+ *
  * The `triage-board` class only gives the cascade test a single-class
  * consumer selector to aim at.
  */
@@ -43,6 +46,10 @@ const issues = shallowRef<readonly BoardCard[]>([
   { id: 'login', columnId: 'todo', title: 'Fix login' },
   { id: 'vue', columnId: 'doing', title: 'Upgrade Vue', movable: false },
 ])
+
+const collapsedColumns = new URLSearchParams(window.location.search)
+  .get('collapsed')
+  ?.split(',')
 
 const portalHost = useTemplateRef<HTMLElement>('portalHost')
 
@@ -84,6 +91,7 @@ function describeMove(request: BoardMoveRequest): BoardMoveNotice | undefined {
       :heading-level="2"
       :columns="columns"
       :cards="issues"
+      :default-collapsed-columns="collapsedColumns"
       :request-move="requestMove"
       :describe-move="describeMove"
       :portal-to="portalHost ?? 'body'"
