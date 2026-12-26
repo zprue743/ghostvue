@@ -26,31 +26,38 @@ const capabilities = [
 </script>
 
 <template>
-  <div class="surface-showcase">
-    <GhostInteractiveSurface
-      v-for="item in capabilities"
-      :key="item.title"
-      class="surface-showcase__tile"
-    >
-      <div class="surface-showcase__header">
-        <span class="surface-showcase__title">{{ item.title }}</span>
-        <GhostBadge tone="neutral" variant="soft" size="sm">
-          {{ item.tag }}
-        </GhostBadge>
-      </div>
-      <span class="surface-showcase__copy">{{ item.description }}</span>
-      <!--
-        The surface is decoration and never takes focus. The tile's action is
-        a real link inside it, so keyboard users reach it and see its focus ring.
-      -->
-      <span class="surface-showcase__action">
-        <GhostLink :href="item.href">{{ item.action }}</GhostLink>
-      </span>
-    </GhostInteractiveSurface>
+  <div class="surface-showcase-frame">
+    <div class="surface-showcase">
+      <GhostInteractiveSurface
+        v-for="item in capabilities"
+        :key="item.title"
+        class="surface-showcase__tile"
+      >
+        <div class="surface-showcase__header">
+          <span class="surface-showcase__title">{{ item.title }}</span>
+          <GhostBadge tone="neutral" variant="soft" size="sm">
+            {{ item.tag }}
+          </GhostBadge>
+        </div>
+        <span class="surface-showcase__copy">{{ item.description }}</span>
+        <!--
+          The surface is decoration and never takes focus. The tile's action is
+          a real link inside it, so keyboard users reach it and see its focus ring.
+        -->
+        <span class="surface-showcase__action">
+          <GhostLink :href="item.href">{{ item.action }}</GhostLink>
+        </span>
+      </GhostInteractiveSurface>
+    </div>
   </div>
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
+.surface-showcase-frame {
+  container: surface-showcase-frame / inline-size;
+}
+
 .surface-showcase {
   display: grid;
   gap: var(--ghost-space-stack-md);
@@ -83,7 +90,7 @@ const capabilities = [
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container surface-showcase-frame (min-width: 30rem) {
   .surface-showcase {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

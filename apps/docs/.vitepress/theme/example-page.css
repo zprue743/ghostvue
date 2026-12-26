@@ -198,6 +198,13 @@
   margin-block: 0;
 }
 
+.ghost-example-page__source .ghost-example-page__source-note {
+  margin-block: 0 0.75rem;
+  color: var(--ghost-text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
 /* VitePress hides the file tab radios; show focus on their labels instead. */
 .ghost-example-page__source .vp-code-group input:focus-visible + label {
   outline: var(--ghost-focus-ring-width, 2px) solid

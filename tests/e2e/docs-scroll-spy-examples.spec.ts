@@ -101,7 +101,7 @@ test.describe('ScrollSpy guide', () => {
   }) => {
     await page.goto(`${docsUrl}/components/scroll-spy.html`)
     const frames = page.locator('[data-example-id^="scroll-spy/"]')
-    await expect(frames).toHaveCount(4)
+    await expect(frames).toHaveCount(5)
     expect(
       await frames.evaluateAll((nodes) =>
         nodes.map((node) => [
@@ -112,6 +112,7 @@ test.describe('ScrollSpy guide', () => {
     ).toEqual([
       ['scroll-spy/themed', 'themed'],
       ['scroll-spy/hero', 'themed'],
+      ['scroll-spy/sticky-header', 'themed'],
       ['scroll-spy/basic', 'headless'],
       ['scroll-spy/composable', 'headless'],
     ])

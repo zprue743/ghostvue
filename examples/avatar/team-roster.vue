@@ -121,6 +121,7 @@ const memberCount = members.length + 1
 
 <style scoped>
 .avatar-roster {
+  container: avatar-roster / inline-size;
   display: grid;
 }
 
@@ -181,7 +182,7 @@ const memberCount = members.length + 1
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 24rem) {
+@container avatar-roster (min-width: 24rem) {
   .avatar-roster__row {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;

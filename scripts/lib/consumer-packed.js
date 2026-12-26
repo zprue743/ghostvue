@@ -50,6 +50,59 @@ export async function consumerDependencyPins(root) {
 }
 
 /**
+ * A server that installs `@ghostvue/core` must get no Vue with it (ADR 0016).
+ *
+ * @param {{ installed: string[], entries: string[] }} observation Paths under
+ *   `node_modules`, and the importable entry points of the packed manifest.
+ * @returns {string[]}
+ */
+export function coreConsumerProblems({ installed, entries }) {
+  const problems = installed
+    .filter((path) =>
+      /(?:^|\/)(?:vue|@vue\/[^/]+|@ghostvue\/(?!core$)[^/]+)$/.test(path),
+    )
+    .filter((path) => !path.startsWith('@ghostvue/core/dist/'))
+    .map((path) => `node_modules/${path} was installed`)
+  if (entries.length === 0) problems.push('the package has no entry point')
+  if (entries.includes('@ghostvue/core')) {
+    problems.push('the package has a root entry that would load every engine')
+  }
+  return problems
+}
+
+/**
+ * Names that registry barrel statements export.
+ *
+ * @param {string[]} statements Such as `export { default as GhostTag } from './GhostTag.vue'`.
+ * @returns {{ values: string[], types: string[] }}
+ */
+export function registryExportNames(statements) {
+  /** @type {Set<string>} */
+  const values = new Set()
+  /** @type {Set<string>} */
+  const types = new Set()
+  for (const statement of statements) {
+    const [, typeOnly, list] =
+      /^export (type )?\{([^}]*)\} from /.exec(statement) ?? []
+    if (list === undefined) {
+      throw new Error(`Cannot read the export names of: ${statement}`)
+    }
+    for (const specifier of list.split(',')) {
+      const text = specifier.trim()
+      if (text === '') continue
+      const isType = Boolean(typeOnly) || text.startsWith('type ')
+      const name =
+        text
+          .replace(/^type /, '')
+          .split(' as ')
+          .pop() ?? text
+      ;(isType ? types : values).add(name)
+    }
+  }
+  return { values: [...values].sort(), types: [...types].sort() }
+}
+
+/**
  * Themed components ship their styles in this cascade layer so consumer CSS
  * outside any layer wins without specificity fights (ADR 0004). Only a layer
  * block counts; an `@layer a, b;` order statement carries no styles.

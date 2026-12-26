@@ -81,6 +81,13 @@ export interface GhostPaginationProps extends /* @vue-ignore */ HTMLAttributes {
   /** Accessible name formatter for numbered pages. Wins over `messages.page`. */
   getPageLabel?: ((page: number) => string) | undefined
 
+  /**
+   * Address of a page. When set, every control is a link instead of a button,
+   * and following one navigates without emitting `update:modelValue`: bind
+   * `modelValue` to the page in the address.
+   */
+  getPageHref?: ((page: number) => string) | undefined
+
   /** Accessible name for the previous control. Wins over `messages.previous`. */
   previousLabel?: string | undefined
 

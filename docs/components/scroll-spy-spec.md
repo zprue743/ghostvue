@@ -81,7 +81,7 @@ the open architectural questions below unless noted in the PR.
 > default is unchanged. See the
 > [Before-first-target amendment](#before-first-amendment).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** recipes for sticky headers and for links from headings,
+> **Amendment (approved 2026-12-26 and implemented):** recipes for sticky headers and for links from headings,
 > with no change to the component, are specified in the
 > [Sticky headers and headings amendment](#sticky-headers-amendment).
 
@@ -697,7 +697,7 @@ document, the same list the reading-line rule already measures.
 ## Sticky headers and headings amendment {#sticky-headers-amendment}
 
 > [!IMPORTANT]
-> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Design approval only, not implemented yet. Two guide recipes. `GhostScrollSpy` does not change.
+> **Approved by @zprue743 on 2026-12-26 for `0.9.0`**, as written in [PR #1212](https://github.com/zprue743/ghostvue/pull/1212). Implemented for 0.9.0. Two guide recipes. `GhostScrollSpy` does not change.
 
 ### Under a sticky header {#scroll-spy-sticky-header}
 

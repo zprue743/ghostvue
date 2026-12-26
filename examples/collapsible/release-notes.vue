@@ -64,6 +64,7 @@ const checks = [
 
 <style scoped>
 .release-disclosure {
+  container: release-disclosure / inline-size;
   display: grid;
 }
 
@@ -122,7 +123,7 @@ const checks = [
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 26rem) {
+@container release-disclosure (min-width: 26rem) {
   .release-disclosure__header {
     align-items: center;
     grid-template-columns: minmax(0, 1fr) auto;

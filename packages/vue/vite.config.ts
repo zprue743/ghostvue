@@ -15,9 +15,14 @@ export default defineConfig({
     },
     rolldownOptions: {
       // Vue remains a peer dependency and runtime dependencies (@floating-ui/dom,
-      // @internationalized/date) stay external so consumer bundlers share a single
+      // @ghostvue/core, @internationalized/date) stay external so consumer bundlers share a single
       // copy, preserve class identity, and tree-shake unused code.
-      external: ['vue', '@floating-ui/dom', '@internationalized/date'],
+      external: [
+        'vue',
+        '@floating-ui/dom',
+        /^@ghostvue\/core\//,
+        '@internationalized/date',
+      ],
     },
   },
 })

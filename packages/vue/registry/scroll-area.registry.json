@@ -53,6 +53,12 @@
       "title": "Stick to bottom",
       "description": "Build output that follows new lines, pauses when the reader scrolls up, and returns with a Jump to latest button bound to v-model:stuck.",
       "layer": "themed"
+    },
+    {
+      "id": "scroll-area/older-messages",
+      "title": "Load older messages",
+      "description": "Chat that adds older messages above the reader and keeps the message in view where it was, while new ones are still followed.",
+      "layer": "themed"
     }
   ]
 }

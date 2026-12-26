@@ -3,10 +3,11 @@
   "include": [
     "type-tests-negative/**/*.ts",
     "type-tests-negative/**/*.vue",
+    "../core/src/**/*.ts",
     "src/**/*.ts",
     "src/**/*.vue",
     "src/.registries/**/*.ts",
     "test-fixtures/**/*.ts"
   ],
-  "exclude": ["type-tests/**"]
+  "exclude": ["type-tests/**", "../core/src/**/*.test.ts"]
 }

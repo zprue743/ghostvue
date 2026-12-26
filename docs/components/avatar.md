@@ -18,7 +18,7 @@ name and a role `GhostBadge`. The four rows cover each fallback case:
 - **Release bot** uses the `fallback` slot to show an icon instead of initials.
 
 Rows stack on narrow previews and align on one line from `24rem`, using
-`@container ghost-demo`.
+a container query on the list.
 
 ## Initials
 

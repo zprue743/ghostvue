@@ -150,8 +150,9 @@ export interface GhostConfigOptions {
   /** Built-in strings by family. Nested providers merge member by member. */
   messages?: GhostConfigMessages | undefined
   /**
-   * Renders plain `GhostLink`s through the application's router. A link with its
-   * own `as` keeps it.
+   * Renders plain `GhostLink`s, breadcrumb links and the page links of a
+   * pagination through the application's router. A link with its own `as` keeps
+   * it.
    */
   resolveLink?: GhostLinkResolver | undefined
 }

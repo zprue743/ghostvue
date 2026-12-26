@@ -1,3 +1,21 @@
+import {
+  buildGanttHierarchy,
+  checkGanttDependencies,
+  deriveGanttEditIntent,
+  effectiveGanttSchedule,
+  isSameGanttSchedule,
+  isValidGanttRange,
+  type GanttHierarchy,
+  type GanttRowEntry,
+  type GanttDependency,
+  type GanttEditRequest,
+  type GanttRange,
+  type GanttSchedule,
+  type GanttScheduledDates,
+  type GanttTask,
+  type GanttTaskError,
+  type GanttTaskId,
+} from '@ghostvue/core/gantt'
 import { CalendarDate } from '@internationalized/date'
 import { computed, nextTick, onScopeDispose, shallowRef, watch } from 'vue'
 
@@ -8,17 +26,13 @@ import {
 } from './data-grid-navigation'
 import {
   buildDependencyLines,
-  buildGanttHierarchy,
   canDragAtScale,
   countWorkingDays,
   createGanttDateFormatter,
-  deriveEditIntent,
-  effectiveSchedule,
   findNonWorkingDays,
   gesturePreview,
   gestureTargets,
   hiddenInAncestor,
-  isValidRange,
   rangeDays,
   layoutBar,
   layoutConnectors,
@@ -28,31 +42,19 @@ import {
   readProgress,
   recoveryTarget,
   resolveGanttMessages,
-  sameSchedule,
   snapDayOffset,
-  uniqueDependencies,
   visibleGanttRows,
   type GanttBarLayout,
   type GanttConnectorLayout,
   type GanttDependencyLine,
   type GanttGestureTargets,
-  type GanttHierarchy,
-  type GanttRowEntry,
 } from './gantt-model'
 import type {
   GanttDateFormatter,
-  GanttDependency,
   GanttDirection,
-  GanttEditRequest,
   GanttGestureKind,
   GanttMessages,
-  GanttRange,
-  GanttSchedule,
-  GanttScheduledDates,
   GanttSelectionMode,
-  GanttTask,
-  GanttTaskError,
-  GanttTaskId,
   GanttTaskSlotProps,
   GanttTimeScale,
 } from './ghost-gantt'
@@ -241,7 +243,7 @@ export function useGanttController(options: GanttControllerOptions) {
     return parts.join('\u0001')
   })
   const dependencyData = computed(() =>
-    uniqueDependencies(options.dependencies()),
+    checkGanttDependencies(options.dependencies()),
   )
 
   // ---- Expansion and selection ----------------------------------------------------
@@ -350,7 +352,7 @@ export function useGanttController(options: GanttControllerOptions) {
       drawnSchedule,
     ),
   )
-  const hasTimeline = computed(() => isValidRange(options.range()))
+  const hasTimeline = computed(() => isValidGanttRange(options.range()))
 
   /* The last entry per task wins, so `[...others, entry]` updates replace. */
   const errorsByTask = computed(() => {
@@ -361,7 +363,7 @@ export function useGanttController(options: GanttControllerOptions) {
 
   const getError = (id: GanttTaskId) => errorsByTask.value.get(id)?.message
 
-  const getSchedule = (task: GanttTask) => effectiveSchedule(task)
+  const getSchedule = (task: GanttTask) => effectiveGanttSchedule(task)
 
   /*
    * While a gesture is active its task is drawn, and its Dates cell reads,
@@ -870,7 +872,7 @@ export function useGanttController(options: GanttControllerOptions) {
    * produce the same payload (spec "edit-request").
    */
   function emitRequest(task: GanttTask, proposed: GanttScheduledDates): void {
-    const intent = deriveEditIntent(getSchedule(task), proposed)
+    const intent = deriveGanttEditIntent(getSchedule(task), proposed)
     if (intent === undefined) return
     const request: GanttEditRequest = { taskId: task.id, intent, proposed }
     outstanding.set(task.id, { snapshot: errorsByTask.value.get(task.id) })
@@ -926,7 +928,7 @@ export function useGanttController(options: GanttControllerOptions) {
     const current = preview.value
     if (
       current?.taskId === state.taskId &&
-      sameSchedule(current.dates, dates)
+      isSameGanttSchedule(current.dates, dates)
     ) {
       return
     }
@@ -1198,7 +1200,7 @@ export function useGanttController(options: GanttControllerOptions) {
     state: GanttGestureState,
     task: GanttTask,
   ): boolean {
-    if (sameSchedule(getSchedule(task), state.origin)) return false
+    if (isSameGanttSchedule(getSchedule(task), state.origin)) return false
     cancelGesture(
       state.phase === 'active'
         ? messages.value.changedDuringEdit(task, state.kind, format.value)
@@ -1284,7 +1286,7 @@ export function useGanttController(options: GanttControllerOptions) {
           continue
         }
         const previous = knownSchedules.get(id)
-        if (previous && !sameSchedule(previous, getSchedule(task))) {
+        if (previous && !isSameGanttSchedule(previous, getSchedule(task))) {
           add(id, messages.value.scheduleUpdated(task, format.value))
           outstanding.delete(id)
           continue
@@ -1399,7 +1401,7 @@ export function useGanttController(options: GanttControllerOptions) {
   /* D3: an external date change resets the draft and keeps the editor open. */
   function refreshEditor(state: GanttEditorState, task: GanttTask): void {
     const schedule = getSchedule(task)
-    if (sameSchedule(schedule, state.baseline)) return
+    if (isSameGanttSchedule(schedule, state.baseline)) return
     const fields = fieldSetFor(schedule)
     const doc = activeDocument()
     const focusedField =

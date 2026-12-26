@@ -1,6 +1,30 @@
+import type {
+  DataTableColumnFilter,
+  DataTableColumnSort,
+  DataTableGetRowId,
+  DataTablePaginationState,
+  DataTableQueryState,
+  DataTableRow,
+  DataTableRowId,
+  DataTableSelection,
+} from '@ghostvue/core/table'
 import type { ComputedRef, MaybeRefOrGetter, VNodeChild } from 'vue'
 
 import type { dataTableSpacerKeys } from './data-table-spacer-keys'
+
+export type {
+  DataTableColumnFilter,
+  DataTableColumnSort,
+  DataTableGetRowId,
+  DataTableIdSelection,
+  DataTablePaginationState,
+  DataTableQuerySelection,
+  DataTableQueryState,
+  DataTableRow,
+  DataTableRowId,
+  DataTableSelection,
+  DataTableSelectionQuery,
+} from '@ghostvue/core/table'
 
 /*
  * Phase-one DataTable contracts (docs/components/data-table-spec.md §Types,
@@ -8,43 +32,8 @@ import type { dataTableSpacerKeys } from './data-table-spacer-keys'
  * GhostDataTable root, renderer, and column helpers share one vocabulary.
  */
 
-/** Stable primary key for selection, expansion, and reactivity-safe maps */
-export type DataTableRowId = string | number
-
 /** Direction of a column in the current sort; `false` is unsorted. */
 export type DataTableSortDirection = 'asc' | 'desc' | false
-
-/**
- * One sorting entry. Array order is priority: `sorting[0]` is the primary
- * sort. Only the first entry is honored unless `enableMultiSort` is `true`.
- */
-export interface DataTableColumnSort {
-  id: string
-  desc: boolean
-}
-
-/**
- * One column filter. Inactive when `value` is `undefined`, `null`, or `''`
- * (see the default filtering contract in the DataTable spec).
- */
-export interface DataTableColumnFilter {
-  id: string
-  value: unknown
-}
-
-export interface DataTablePaginationState {
-  /** 1-based page index (matches GhostPagination) */
-  pageIndex: number
-  pageSize: number
-}
-
-/** Snapshot of every dimension that can trigger a server refetch */
-export interface DataTableQueryState {
-  sorting: DataTableColumnSort[]
-  columnFilters: DataTableColumnFilter[]
-  globalFilter: unknown
-  pagination: DataTablePaginationState
-}
 
 /**
  * Consumer-owned column definition. The composable reads it but never mutates
@@ -92,12 +81,6 @@ export interface DataTableCellContext<TData> {
   getValue: () => unknown
 }
 
-/** Required row identity callback; there is no index fallback in any build. */
-export type DataTableGetRowId<TData> = (
-  row: TData,
-  index: number,
-) => DataTableRowId
-
 export interface DataTableStateChangePayload {
   /**
    * Monotonic id minted by the table for this emit (including `retry()`).
@@ -109,19 +92,6 @@ export interface DataTableStateChangePayload {
   trigger: keyof DataTableQueryState
   /** Full query after reset/coalescence rules; sole source for server fetches */
   query: DataTableQueryState
-}
-
-/**
- * One entry of a DataTable row model. Field names match
- * {@link DataTableCellContext} so renderers can spread them into cell contexts.
- */
-export interface DataTableRow<TData> {
-  /** The consumer row object (never cloned or mutated). */
-  row: TData
-  /** `getRowId(row, rowIndex)`. */
-  rowId: DataTableRowId
-  /** Index of `row` in the `data` array that was passed in. */
-  rowIndex: number
 }
 
 /** Header select-all state over the select-all target (see the DataTable spec). */
@@ -138,56 +108,6 @@ export interface DataTableHeaderSelectionState {
  * instead of listing them: the server filters that define membership plus
  * the ids the operator excluded. Only the server can expand it.
  */
-
-/**
- * Filters that define query-selection membership. Sorting and pagination are
- * left out because they do not change which rows match. A deep, frozen
- * snapshot taken by `selectAllMatching()`; it never shares references with
- * the committed filters.
- */
-export interface DataTableSelectionQuery {
-  /**
-   * Active entries of the committed `columnFilters`, in order. Values hold
-   * only primitives, frozen arrays, and frozen plain objects: each `Date` is
-   * stored as its ISO 8601 string (`toISOString()`).
-   */
-  readonly columnFilters: readonly DataTableColumnFilter[]
-  /**
-   * The committed `globalFilter`, with `undefined` and `''` normalized to
-   * `null` so the snapshot round-trips through JSON unchanged.
-   */
-  readonly globalFilter: unknown
-}
-
-/** Explicit ids: the `selectedRowIds` contract. */
-export interface DataTableIdSelection {
-  mode: 'ids'
-  ids: readonly DataTableRowId[]
-}
-
-/** Every row matching `query` on the server, minus `excludedIds`. */
-export interface DataTableQuerySelection {
-  mode: 'query'
-  query: DataTableSelectionQuery
-  /** Rows the operator unchecked after opting in, in the order they were excluded. */
-  excludedIds: readonly DataTableRowId[]
-  /** `rowCount` when the operator opted in. Never updated afterwards. */
-  matchCount: number
-  /** `rowCountExact` when the operator opted in. */
-  matchCountExact: boolean
-  /**
-   * Opaque app token passed to `selectAllMatching()`, such as a request or
-   * audit correlation id. It must not change which rows the action touches.
-   */
-  queryKey?: string
-}
-
-/**
- * Selection model of a table with `enableQuerySelection`. Branch on `mode`:
- * an `ids` selection is a complete list, a `query` selection is a
- * description only the server can expand.
- */
-export type DataTableSelection = DataTableIdSelection | DataTableQuerySelection
 
 /**
  * How exact `selectedCount` is. `'exact'` for explicit ids and for a query

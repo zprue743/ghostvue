@@ -5,12 +5,8 @@ description: The Billing & Invoices screen rebuilt from @ghostvue/vue alone and 
 ---
 
 <script setup>
-import {
-  GhostKbd,
-  GhostToastProvider,
-  GhostToastViewport,
-} from '@ghostvue/vue'
-import BillingWorkspace from '../../apps/docs/showcases/billing-headless/BillingWorkspace.vue'
+import { GhostKbd } from '@ghostvue/vue'
+import BillingApp from '../../apps/docs/showcases/billing-headless/BillingApp.vue'
 import { billingLayers } from '../../apps/docs/showcases/catalog'
 
 const screen = billingLayers.headless
@@ -56,10 +52,7 @@ const layers = {
     <p>The <a href="/examples/billing">Billing &amp; Invoices</a> screen again, with the same markup, keyboard support and ARIA. Every component comes from <code>@ghostvue/vue</code>; nothing comes from <code>@ghostvue/themes</code>. All of the styling is in <code>billing-headless.css</code>, which selects <code>data-part</code> and <code>data-state</code> hooks. Open View source to read it beside the app. The theme and density controls change the docs around the app, not the app. Actions use sample data.</p>
   </header>
   <ExamplePage :built-with="screen.builtWith" :layers="layers">
-    <GhostToastProvider>
-      <BillingWorkspace />
-      <GhostToastViewport class="ledger ledger-toasts" />
-    </GhostToastProvider>
+    <BillingApp />
     <template v-slot:walkthrough>
       <li>Make sure the Single-key shortcuts switch in the app header is on (it turns <GhostKbd keys="s" /> and <GhostKbd keys="m" /> off, and remembers your choice). Then press <GhostKbd keys="s" /> to focus Search invoices.</li>
       <li>Type <code>1031</code>, then press <GhostKbd keys="enter" /> to jump to the matching invoice ID.</li>
@@ -77,13 +70,17 @@ const layers = {
 
 <<< @/../apps/docs/showcases/billing-headless/InvoiceInspector.vue [InvoiceInspector.vue]
 
-<<< @/../apps/docs/showcases/billing-ops/invoice-actions.ts [invoice-actions.ts]
+<<< @/../apps/docs/showcases/billing-ops/invoice-actions.ts [../billing-ops/invoice-actions.ts]
 
 <<< @/../apps/docs/showcases/billing-headless/InvoiceCommands.vue [InvoiceCommands.vue]
 
 <<< @/../apps/docs/showcases/billing-headless/InvoiceRefundDialogContent.vue [InvoiceRefundDialogContent.vue]
 
-<<< @/../apps/docs/showcases/billing-ops/invoices.ts [invoices.ts]
+<<< @/../apps/docs/showcases/billing-ops/invoices.ts [../billing-ops/invoices.ts]
+
+<<< @/../apps/docs/showcases/billing-headless/BillingApp.vue [BillingApp.vue]
+
+<<< @/../apps/docs/showcases/billing-headless/main.ts [main.ts]
 
 :::
 

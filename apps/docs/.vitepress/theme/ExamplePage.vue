@@ -147,6 +147,11 @@ const app = useTemplateRef<HTMLElement>('app')
         :hidden="!sourceOpen"
       >
         <div class="vp-doc">
+          <p class="ghost-example-page__source-note">
+            To run this screen, copy every file into one folder of a Vue app and
+            load <code>main.ts</code> from its page. A path in a tab starts at
+            that folder.
+          </p>
           <slot name="source" />
         </div>
       </section>

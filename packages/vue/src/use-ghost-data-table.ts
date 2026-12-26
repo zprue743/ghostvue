@@ -1,12 +1,15 @@
+import {
+  clampDataTablePageIndex,
+  DEFAULT_DATA_TABLE_PAGE_SIZE,
+  filterDataTableRows,
+  isActiveDataTableFilter,
+  isDataTableColumnSortable,
+  mapDataTableRows,
+  normalizeDataTablePageSize,
+  sortDataTableRows,
+} from '@ghostvue/core/table'
 import { computed, shallowRef, toValue, watch } from 'vue'
 
-import {
-  filterRows,
-  isActiveFilterValue,
-  isColumnSortable,
-  mapDataTableRows,
-  sortRows,
-} from './data-table-processing'
 import {
   defaultSelectionAnnouncementLabel,
   filtersMatchSelectionQuery,
@@ -37,20 +40,13 @@ import type {
 } from './ghost-data-table'
 import { useControllableState } from './use-controllable-state'
 
-/*
- * Default page size is not fixed by the DataTable spec; 10 matches the common
- * table-library default and keeps the DOM small when consumers omit it.
- */
-const DEFAULT_PAGE_SIZE = 10
-
-function normalizePageSize(pageSize: number): number {
-  if (!Number.isFinite(pageSize)) return DEFAULT_PAGE_SIZE
-  return Math.max(1, Math.floor(pageSize))
-}
-
-function clampPageIndex(pageIndex: number, pageCount: number): number {
-  if (!Number.isFinite(pageIndex)) return 1
-  return Math.min(pageCount, Math.max(1, Math.floor(pageIndex)))
+// One shared collator: `localeCompare` without a cached collator re-resolves
+// the locale per comparison, which dominates 10k-row sorts. Default locale
+// matches `String#localeCompare`; SSR and client locales can still differ.
+let compareText: Intl.Collator['compare'] | undefined
+function getCompareText(): Intl.Collator['compare'] {
+  compareText ??= new Intl.Collator().compare
+  return compareText
 }
 
 function sameSorting(
@@ -225,7 +221,7 @@ export function useGhostDataTable<TData>(
     defaultValue: () =>
       toValue(options.defaultPagination) ?? {
         pageIndex: 1,
-        pageSize: DEFAULT_PAGE_SIZE,
+        pageSize: DEFAULT_DATA_TABLE_PAGE_SIZE,
       },
     onChange: (next) => options.onPaginationChange?.(next),
   })
@@ -278,18 +274,20 @@ export function useGhostDataTable<TData>(
   // `data`, `columns`, or `sorting` change.
   const sortedRows = computed(() => {
     if (manualSorting.value) return coreRows.value
-    return sortRows(coreRows.value, activeSorting.value, columnsById.value)
+    return sortDataTableRows(
+      coreRows.value,
+      columns.value,
+      activeSorting.value,
+      getCompareText(),
+    )
   })
 
   const filteredRows = computed(() => {
     if (manualFiltering.value) return sortedRows.value
-    return filterRows(
-      sortedRows.value,
-      columns.value,
-      columnsById.value,
-      globalFilterState.value,
-      columnFiltersState.value,
-    )
+    return filterDataTableRows(sortedRows.value, columns.value, {
+      columnFilters: columnFiltersState.value,
+      globalFilter: globalFilterState.value,
+    })
   })
 
   const rowCount = computed(() => {
@@ -305,7 +303,7 @@ export function useGhostDataTable<TData>(
   })
 
   const pageSize = computed(() =>
-    normalizePageSize(paginationState.value.pageSize),
+    normalizeDataTablePageSize(paginationState.value.pageSize),
   )
 
   const pageCount = computed(() => {
@@ -327,7 +325,7 @@ export function useGhostDataTable<TData>(
 
   const pagination = computed((): DataTablePaginationState => {
     const raw = paginationState.value
-    const pageIndex = clampPageIndex(raw.pageIndex, pageCount.value)
+    const pageIndex = clampDataTablePageIndex(raw.pageIndex, pageCount.value)
     if (pageIndex === raw.pageIndex && pageSize.value === raw.pageSize) {
       return raw
     }
@@ -387,7 +385,7 @@ export function useGhostDataTable<TData>(
 
   function canSort(columnId: string): boolean {
     const column = columnsById.value.get(columnId)
-    return column !== undefined && isColumnSortable(column)
+    return column !== undefined && isDataTableColumnSortable(column)
   }
 
   function setSorting(next: DataTableColumnSort[]): void {
@@ -477,7 +475,7 @@ export function useGhostDataTable<TData>(
 
   function setColumnFilter(columnId: string, value: unknown): void {
     const current = columnFiltersState.value
-    const active = isActiveFilterValue(value)
+    const active = isActiveDataTableFilter(value)
     const index = current.findIndex((entry) => entry.id === columnId)
     let next: DataTableColumnFilter[]
     if (index === -1) {
@@ -498,12 +496,12 @@ export function useGhostDataTable<TData>(
     // write it nor change the rows; the stored page survives re-enabling.
     if (!paginationEnabled.value) return
     const raw = paginationState.value
-    const nextSize = normalizePageSize(next.pageSize)
+    const nextSize = normalizeDataTablePageSize(next.pageSize)
     const normalized: DataTablePaginationState =
       nextSize !== pageSize.value
         ? { pageIndex: 1, pageSize: nextSize }
         : {
-            pageIndex: clampPageIndex(next.pageIndex, pageCount.value),
+            pageIndex: clampDataTablePageIndex(next.pageIndex, pageCount.value),
             pageSize: nextSize,
           }
     if (

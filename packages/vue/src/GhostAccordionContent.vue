@@ -29,11 +29,17 @@ withDefaults(
       as?: GhostAccordionContentElement
       /** Skips theme height animations even when motion is allowed. */
       disableAnimation?: boolean
+      /**
+       * Creates the panel's slot content when the panel is first opened, and
+       * then keeps it. The panel element itself is always rendered.
+       */
+      lazy?: boolean
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
   {
     as: 'div',
     disableAnimation: false,
+    lazy: false,
   },
 )
 
@@ -58,6 +64,7 @@ defineExpose<GhostAccordionContentExposed>({
     v-bind="$attrs"
     :as="as"
     :disable-animation="disableAnimation"
+    :lazy="lazy"
   >
     <slot />
   </GhostCollapsibleContent>

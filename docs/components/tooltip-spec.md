@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Approved for minimal `GhostTooltip` (GHO-79). zprue743 approved the shared tooltip amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented.'
+  evidence: 'Approved for minimal `GhostTooltip` (GHO-79). zprue743 approved the shared tooltip amendment on 2026-12-24 after an independent review; recorded in PR #983: https://github.com/zprue743/ghostvue/pull/983. Implemented. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-tooltip.manifest.json
   - packages/vue/manifests/ghost-tooltip-trigger.manifest.json
@@ -54,7 +54,7 @@ unresolvedQuestions: []
 > may share one tooltip, which moves to the active one. See the
 > [Shared tooltip amendment](#shared-tooltip-amendment).
 
-> **Proposed for 0.9.0, not approved:** a root `disabled` that turns off only
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** a root `disabled` that turns off only
 > the tooltip. See [Additions for 0.9.0](#additions-0-9-0).
 
 ## Purpose and user problems
@@ -413,11 +413,11 @@ delay; `aria-describedby` on the active trigger only, with consumer ids kept;
 `disableHoverableContent`; one provider holding a shared and an ordinary
 tooltip. The guide gets a section with one example of chart columns.
 
-## Additions for 0.9.0 (proposed) {#additions-0-9-0}
+## Additions for 0.9.0 {#additions-0-9-0}
 
 > [!IMPORTANT]
-> **Proposed, not approved and not implemented.** Nothing in this section ships
-> today. It adds one prop to the `GhostTooltip` and `GhostHoverCard` roots in
+> **Approved by @zprue743 on 2026-12-26 for 0.9.0**, as written in
+> [PR #1214](https://github.com/zprue743/ghostvue/pull/1214). **Not implemented yet.** It adds one prop to the `GhostTooltip` and `GhostHoverCard` roots in
 > `@ghostvue/vue` and `@ghostvue/themes`.
 
 ### Turning off only the tooltip {#root-disabled}

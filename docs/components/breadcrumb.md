@@ -37,6 +37,71 @@ Place each `GhostBreadcrumbSeparator` inside the same `GhostBreadcrumbItem` as
 the preceding link or ellipsis, so separators never become invalid direct
 children of the `ol`.
 
+Following a link in the list closes it and returns focus to the ellipsis. A
+click that opens a new tab leaves the list open.
+
+## Fit a trail to its space {#narrow-trail}
+
+<GhostExample id="breadcrumb/narrow-trail" />
+
+Render the middle folders twice, as items of the trail and as links in the
+ellipsis, and let a container query show one of the two:
+
+```css
+.trail {
+  container-type: inline-size;
+  flex: 1;
+}
+@container (width > 30rem) {
+  .collapsed {
+    display: none;
+  }
+}
+@container (width <= 30rem) {
+  .middle {
+    display: none;
+  }
+}
+```
+
+- `display: none` also removes an item from the accessibility tree and the tab
+  order, so each ancestor is offered once at any width.
+- Keep the current page in an item of its own that no rule hides.
+- Nothing is measured in the browser, so a server-rendered trail does not jump.
+- Choose the width that fits your trail. For names that users write, also limit
+  the link, as `.name` does in the example, with `max-inline-size` and
+  `text-overflow: ellipsis`. Screen readers still read the full name.
+- A size container takes no width from its content. In a flex header the trail
+  needs `flex: 1`, or it has no width.
+- If the space grows while the list is open, the list stays open until it is
+  closed.
+
+## Router links {#router-links}
+
+Set `resolveLink` on a [config provider](./config-provider.md) once and every
+`GhostBreadcrumbLink` with a plain `href` goes through your router, like
+`GhostLink`, also inside the ellipsis:
+
+```vue
+<GhostConfigProvider :resolve-link="resolveLink">
+  <GhostBreadcrumbLink href="/reports">Reports</GhostBreadcrumbLink>
+</GhostConfigProvider>
+```
+
+A link with its own `as`, a `download` or a `target` other than `_self` is left
+alone, so `as="a"` keeps one link native. An ancestor is never marked as the
+current page, even where the router would do so because it ignores the query. Set
+`aria-current` on the link yourself if you need it.
+
+Without a config provider, pass the router's component to each link:
+
+```vue
+<GhostBreadcrumbLink
+  :as="RouterLink"
+  to="/reports"
+>Reports</GhostBreadcrumbLink>
+```
+
 ## Custom separators
 
 Use the separator slot for non-default glyphs:

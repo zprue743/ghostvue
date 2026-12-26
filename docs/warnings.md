@@ -2,7 +2,7 @@
 
 # Development diagnostic codes
 
-GhostVue reports API misuse in development with stable `GHOST0xx` codes.
+GhostVue reports API misuse in development with stable `GHOSTnnn` codes.
 Each code is assigned once and is never reused, including after a warning
 is removed. Production builds should not contain these strings: the library
 ships `process.env.NODE_ENV !== 'production'` so the consumer bundler can
@@ -13,6 +13,9 @@ Console format:
 ```text
 [ghostvue GHOST001] <message> See <docs url>
 ```
+
+To fail a test on a warning, or to show warnings in a tool of your own, see
+[Act on development warnings](./tooling/diagnostics.md).
 
 This page is generated from `packages/vue/src/dev-codes.ts`.
 Update the catalog, then rewrite this file from `renderGhostCodeDocs()`.
@@ -327,11 +330,15 @@ Related: [./components/listbox.md](./components/listbox.md)
 
 Query builder field {field}: {problem}. {consequence}
 
+Related: [./components/query-builder.md#issue-report](./components/query-builder.md#issue-report)
+
 ## GHOST040
 
 **Warning:** Query builder edit ignored
 
 useGhostQueryBuilder {method}("{id}") did nothing: {reason}.
+
+Related: [./components/query-builder.md#use-ghost-query-builder](./components/query-builder.md#use-ghost-query-builder)
 
 ## GHOST041
 
@@ -339,11 +346,15 @@ useGhostQueryBuilder {method}("{id}") did nothing: {reason}.
 
 createId("{kind}") returned {id}, which is empty, "root", or already used in the draft. The builder used "{replacement}" instead. Return a unique, non-empty string for every call.
 
+Related: [./components/query-builder.md#api](./components/query-builder.md#api)
+
 ## GHOST042
 
 **Warning:** Query builder default expression malformed
 
 defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.
+
+Related: [./components/query-builder.md#restore](./components/query-builder.md#restore)
 
 ## GHOST043
 

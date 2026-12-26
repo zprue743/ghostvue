@@ -132,6 +132,7 @@ function clearSaved(): void {
 
 <style scoped>
 .tier-form {
+  container: tier-form / inline-size;
   max-inline-size: 36rem;
 }
 
@@ -240,7 +241,7 @@ function clearSaved(): void {
   inline-size: 100%;
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container tier-form (min-width: 30rem) {
   .tier-form__actions {
     align-items: center;
     display: flex;

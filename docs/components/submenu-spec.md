@@ -10,7 +10,7 @@ packages:
   - '@ghostvue/themes'
 specStatus: approved
 approval:
-  evidence: 'Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701'
+  evidence: 'Maintainer design approval on 2026-11-28: https://github.com/zprue743/ghostvue/pull/511#issuecomment-7242865701. zprue743 approved the 0.9.0 additions on 2026-12-26, as written in PR #1214: https://github.com/zprue743/ghostvue/pull/1214. Design approval only.'
 manifests:
   - packages/vue/manifests/ghost-submenu.manifest.json
   - packages/vue/manifests/ghost-submenu-trigger.manifest.json
@@ -62,7 +62,7 @@ This specification records the shared interaction contract for
 > **Amendment (approved 2026-12-25):** submenus have the exit motion specified in
 > [Exits for menus and lists](/specs/presence#menu-list-exits).
 
-> **Proposed for 0.9.0, not approved:** themed submenu triggers show a chevron,
+> **Approved on 2026-12-26 for 0.9.0, not built yet:** themed submenu triggers show a chevron,
 > and checked items inside a submenu show their mark.
 > See [Additions for 0.9.0](/specs/dropdown-menu#additions-0-9-0) in the
 > dropdown menu specification.

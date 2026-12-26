@@ -31,6 +31,12 @@
       "layer": "themed"
     },
     {
+      "id": "navigation-shell/icon-rail",
+      "title": "Icon rail",
+      "description": "Side rail that collapses to icons with a toggle button, tooltips and names that stay; the drawer keeps full text.",
+      "layer": "themed"
+    },
+    {
       "id": "navigation-shell/basic",
       "title": "Basic",
       "description": "Headless shell that switches at 900px, with the media rule a server-rendered app needs.",

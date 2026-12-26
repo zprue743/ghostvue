@@ -1,3 +1,5 @@
+import { deliverGhostDiagnostic } from './ghost-diagnostic'
+
 export type GhostCodeLevel = 'warn' | 'error'
 
 export interface GhostCodeEntry {
@@ -8,20 +10,16 @@ export interface GhostCodeEntry {
    * replacements; unknown placeholders are left unchanged.
    */
   readonly message: string
-  /** Markdown path relative to `docs/warnings.md`. */
-  readonly relatedDocs?: string
+  /** Page that explains the cause, relative to `docs/warnings.md`. */
+  readonly relatedDocs: string
 }
 
 export interface RetiredGhostCodeEntry {
   readonly reason: string
 }
 
-/**
- * Canonical public URL for the diagnostic catalog. Console messages link here
- * until a hosted docs origin exists.
- */
-export const GHOST_CODE_DOCS_URL =
-  'https://github.com/zprue743/ghostvue/blob/master/docs/warnings.md'
+/** Public page of the diagnostic catalog, with one heading for each code. */
+export const GHOST_CODE_DOCS_URL = 'https://ghostvue.dev/warnings'
 
 /**
  * Assigned development diagnostic codes. Keys are stable public identifiers and
@@ -305,23 +303,27 @@ export const ghostCodes = {
     level: 'warn',
     title: 'Query builder field set up incorrectly',
     message: 'Query builder field {field}: {problem}. {consequence}',
+    relatedDocs: './components/query-builder.md#issue-report',
   },
   GHOST040: {
     level: 'warn',
     title: 'Query builder edit ignored',
     message: 'useGhostQueryBuilder {method}("{id}") did nothing: {reason}.',
+    relatedDocs: './components/query-builder.md#use-ghost-query-builder',
   },
   GHOST041: {
     level: 'error',
     title: 'Query builder createId returned an unusable id',
     message:
       'createId("{kind}") returned {id}, which is empty, "root", or already used in the draft. The builder used "{replacement}" instead. Return a unique, non-empty string for every call.',
+    relatedDocs: './components/query-builder.md#api',
   },
   GHOST042: {
     level: 'warn',
     title: 'Query builder default expression malformed',
     message:
       'defaultExpression could not be read ({reason}). The builder starts with an empty filter. Check the saved filter with validateQueryExpression before passing it.',
+    relatedDocs: './components/query-builder.md#restore',
   },
   GHOST043: {
     level: 'warn',
@@ -1546,38 +1548,45 @@ export function ghostCodeDocsUrl(code: GhostCode): string {
 
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g
 
+function ghostCodeText(
+  code: GhostCode,
+  replacements: Readonly<Record<string, string>>,
+): string {
+  return ghostCodes[code].message.replace(
+    PLACEHOLDER,
+    (placeholder, name: string) => replacements[name] ?? placeholder,
+  )
+}
+
 export function formatGhostCodeMessage(
   code: GhostCode,
   replacements: Readonly<Record<string, string>> = {},
 ): string {
-  const message = ghostCodes[code].message.replace(
-    PLACEHOLDER,
-    (placeholder, name: string) => replacements[name] ?? placeholder,
-  )
-  return `[ghostvue ${code}] ${message} See ${ghostCodeDocsUrl(code)}`
-}
-
-function emitGhostDiagnostic(level: GhostCodeLevel, formatted: string): void {
-  if (level === 'error') {
-    console.error(formatted)
-    return
-  }
-  console.warn(formatted)
+  return `[ghostvue ${code}] ${ghostCodeText(code, replacements)} See ${ghostCodeDocsUrl(code)}`
 }
 
 /**
- * Emits a coded diagnostic. Callers must wrap this in
- * `process.env.NODE_ENV !== 'production'` so consumer bundlers can strip both
- * the call and these strings. `import.meta.env.DEV` would be baked by the
- * library build.
+ * Logs a coded diagnostic and hands it to the `onGhostDiagnostic` listeners.
+ * Nothing else in the package writes to the console, so a listener gets what
+ * the console gets.
+ *
+ * Callers must wrap this in `process.env.NODE_ENV !== 'production'` so consumer
+ * bundlers can strip both the call and these strings. `import.meta.env.DEV`
+ * would be baked by the library build.
  */
 export function logGhostCode(
   code: GhostCode,
   replacements: Readonly<Record<string, string>> = {},
 ): void {
-  emitGhostDiagnostic(
-    ghostCodes[code].level,
-    formatGhostCodeMessage(code, replacements),
+  const { level } = ghostCodes[code]
+  console[level](formatGhostCodeMessage(code, replacements))
+  deliverGhostDiagnostic(
+    Object.freeze({
+      code,
+      level,
+      message: ghostCodeText(code, replacements),
+      url: ghostCodeDocsUrl(code),
+    }),
   )
 }
 

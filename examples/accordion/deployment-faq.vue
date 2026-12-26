@@ -108,6 +108,7 @@ function collapseAll(): void {
 
 <style scoped>
 .faq-showcase {
+  container: faq-showcase / inline-size;
   display: grid;
   gap: var(--ghost-space-stack-md);
 }
@@ -160,7 +161,7 @@ function collapseAll(): void {
   line-height: var(--ghost-type-line-normal);
 }
 
-@container ghost-demo (min-width: 30rem) {
+@container faq-showcase (min-width: 30rem) {
   .faq-showcase__header {
     align-items: start;
     grid-template-columns: minmax(0, 1fr) auto;

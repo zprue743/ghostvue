@@ -148,7 +148,7 @@ the Tab stop stay the same.
   Give branches a chevron with `action="toggle"`, or people who use a pointer
   can't open them.
 - In single mode `checkable` has no effect and logs
-  [GHOST260](../warnings.md#ghost230) in development.
+  [GHOST260](../warnings.md#ghost260) in development.
 
 ## Load children on demand {#lazy-children}
 

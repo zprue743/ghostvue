@@ -355,8 +355,10 @@ auto-imports, opt in with `components: 'themed'` and
 `css: ['default', 'calm']` under the module's `ghostvue` key and give the
 `<html>` element the same `class="ghost-theme"` and `data-ghost-theme="calm"`
 host as above.
-Other Vite apps can use `GhostVueResolver()` from `@ghostvue/vue/resolver`
-with `unplugin-vue-components`. See [Nuxt and auto-imports](/auto-imports).
+Other Vite apps can use `GhostVueThemesResolver()` from
+`@ghostvue/themes/resolver` with `unplugin-vue-components`. It also loads the CSS
+of the components you use, and only that. See
+[Nuxt and auto-imports](/auto-imports#themed-resolver).
 
 ### ESLint template validation
 

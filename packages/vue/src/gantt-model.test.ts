@@ -1,17 +1,25 @@
 /** @vitest-environment node */
 
+import {
+  buildGanttHierarchy,
+  deriveGanttEditIntent,
+  type GanttDependency,
+  type GanttDependencyType,
+  type GanttMilestone,
+  type GanttRange,
+  type GanttSchedule,
+  type GanttSpan,
+  type GanttTask,
+} from '@ghostvue/core/gantt'
 import { CalendarDate, isWeekend } from '@internationalized/date'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { setHostTimeZone } from '../test-fixtures/host-time-zone'
 import {
   buildDependencyLines,
-  buildGanttHierarchy,
   countWorkingDays,
   createGanttDateFormatter,
   defaultGanttMessages,
-  deriveEditIntent,
-  effectiveSchedule,
   findNonWorkingDays,
   gesturePreview,
   gestureTargets,
@@ -26,24 +34,12 @@ import {
   readProgress,
   recoveryTarget,
   resolveGanttMessages,
-  sameSchedule,
   snapDayOffset,
   spanDays,
   timelineLabels,
-  uniqueDependencies,
   visibleGanttRows,
 } from './gantt-model'
-import type {
-  GanttDependency,
-  GanttDependencyType,
-  GanttMilestone,
-  GanttSpan,
-  GanttRange,
-  GanttSchedule,
-  GanttTask,
-  GanttTaskDetailsContext,
-  GanttTimeScale,
-} from './ghost-gantt'
+import type { GanttTaskDetailsContext, GanttTimeScale } from './ghost-gantt'
 
 const june = (day: number) => new CalendarDate(2027, 6, day)
 const span = (start: number, finish: number): GanttSpan => ({
@@ -184,39 +180,6 @@ describe('dates', () => {
     expect(
       layoutBar(span(1, 3), { start: june(10), finish: june(5) }),
     ).toBeUndefined()
-  })
-
-  it('treats an inverted span as unscheduled', () => {
-    const task: GanttTask = { id: 'x', title: 'X', schedule: span(5, 3) }
-    expect(effectiveSchedule(task)).toEqual({ kind: 'unscheduled' })
-  })
-
-  it('compares schedules by value', () => {
-    expect(sameSchedule(span(1, 3), span(1, 3))).toBe(true)
-    expect(sameSchedule(span(1, 3), span(1, 4))).toBe(false)
-    expect(sameSchedule(milestone(9), milestone(9))).toBe(true)
-    expect(sameSchedule(milestone(9), span(9, 9))).toBe(false)
-    expect(sameSchedule({ kind: 'unscheduled' }, { kind: 'unscheduled' })).toBe(
-      true,
-    )
-  })
-})
-
-describe('intent derivation', () => {
-  it.each([
-    ['unscheduled to a span', { kind: 'unscheduled' }, span(2, 4), 'schedule'],
-    ['milestone to another date', milestone(9), milestone(11), 'move'],
-    ['span shifted by the same days', span(1, 3), span(3, 5), 'move'],
-    ['only start differs', span(1, 3), span(2, 3), 'change-start'],
-    ['only finish differs', span(1, 3), span(1, 5), 'change-finish'],
-    ['both differ with a new duration', span(1, 3), span(2, 8), 'change-dates'],
-  ] as const)('%s', (_name, authoritative, proposed, intent) => {
-    expect(deriveEditIntent(authoritative, proposed)).toBe(intent)
-  })
-
-  it('returns no intent for identical dates', () => {
-    expect(deriveEditIntent(span(1, 3), span(1, 3))).toBeUndefined()
-    expect(deriveEditIntent(milestone(9), milestone(9))).toBeUndefined()
   })
 })
 
@@ -369,101 +332,14 @@ describe('gestures', () => {
     const dragged = gesturePreview(span(1, 3), 'change-finish', 3, JUNE)
     expect(dragged).toEqual(span(1, 6))
     if (!dragged) return
-    expect(deriveEditIntent(span(1, 3), dragged)).toBe('change-finish')
+    expect(deriveGanttEditIntent(span(1, 3), dragged)).toBe('change-finish')
     const moved = gesturePreview(span(1, 3), 'move', 2, JUNE)
     if (!moved) return
-    expect(deriveEditIntent(span(1, 3), moved)).toBe('move')
+    expect(deriveGanttEditIntent(span(1, 3), moved)).toBe('move')
   })
 })
 
 describe('hierarchy', () => {
-  it('flattens depth-first in array order with levels and set sizes', () => {
-    const hierarchy = buildGanttHierarchy(TASKS)
-    expect(hierarchy.rows.map((entry) => [entry.id, entry.level])).toEqual([
-      ['release', 1],
-      ['design', 2],
-      ['build', 2],
-      ['review', 2],
-      ['launch', 2],
-      ['docs', 1],
-    ])
-    expect(hierarchy.entries.get('build')).toMatchObject({
-      posInSet: 2,
-      setSize: 4,
-      parentId: 'release',
-    })
-    expect(hierarchy.entries.get('docs')).toMatchObject({
-      posInSet: 2,
-      setSize: 2,
-    })
-    expect(hierarchy.parentIds).toEqual(['release'])
-  })
-
-  it('renders children after parents even when they come first in the array', () => {
-    const hierarchy = buildGanttHierarchy([DESIGN, RELEASE])
-    expect(hierarchy.rows.map((entry) => entry.id)).toEqual([
-      'release',
-      'design',
-    ])
-  })
-
-  it('puts orphans and cycles at the root and reports them', () => {
-    const orphan: GanttTask = {
-      id: 'orphan',
-      parentId: 'missing',
-      title: 'Orphan',
-      schedule: span(1, 2),
-    }
-    const a: GanttTask = {
-      id: 'a',
-      parentId: 'b',
-      title: 'A',
-      schedule: span(1, 2),
-    }
-    const b: GanttTask = {
-      id: 'b',
-      parentId: 'a',
-      title: 'B',
-      schedule: span(1, 2),
-    }
-    const c: GanttTask = {
-      id: 'c',
-      parentId: 'a',
-      title: 'C',
-      schedule: span(1, 2),
-    }
-    const self: GanttTask = {
-      id: 'self',
-      parentId: 'self',
-      title: 'Self',
-      schedule: span(1, 2),
-    }
-    const hierarchy = buildGanttHierarchy([orphan, a, b, c, self])
-    expect(hierarchy.rows.map((entry) => [entry.id, entry.level])).toEqual([
-      ['orphan', 1],
-      ['a', 1],
-      ['c', 2],
-      ['b', 1],
-      ['self', 1],
-    ])
-    expect(hierarchy.problems.missingParents).toEqual([
-      { id: 'orphan', parentId: 'missing' },
-    ])
-    expect(hierarchy.problems.cyclicParents.map((entry) => entry.id)).toEqual([
-      'a',
-      'b',
-      'self',
-    ])
-  })
-
-  it('keeps the first task for a duplicate ID', () => {
-    const copy: GanttTask = { ...DESIGN, title: 'Design copy' }
-    const hierarchy = buildGanttHierarchy([RELEASE, DESIGN, copy])
-    expect(hierarchy.rows).toHaveLength(2)
-    expect(hierarchy.byId.get('design')?.title).toBe('Design')
-    expect(hierarchy.problems.duplicateIds).toEqual(['design'])
-  })
-
   it('hides descendants of collapsed parents and names the visible collapsed ancestor', () => {
     const phase: GanttTask = {
       id: 'phase',
@@ -554,15 +430,6 @@ describe('dependencies', () => {
       new Set(),
     )
     expect(lines.size).toBe(0)
-  })
-
-  it('keeps the first dependency for a duplicate ID', () => {
-    const result = uniqueDependencies([
-      link('design-build', 'design', 'build'),
-      link('design-build', 'docs', 'build'),
-    ])
-    expect(result.dependencies).toHaveLength(1)
-    expect(result.duplicateIds).toEqual(['design-build'])
   })
 
   it('lays out connectors only between visible, scheduled endpoints', () => {
@@ -699,17 +566,6 @@ describe('dependency types and lag', () => {
     expect(textOf(lagged('qa', 'launch'), 'launch')).toBe(
       'After a missing task, qa, starts (start-to-finish, 2 days lag; not in this schedule)',
     )
-  })
-
-  it('leaves out a link whose type is none of the four, and reports it', () => {
-    const unknown = JSON.parse(
-      '{"id":"odd","type":"blocks","predecessorId":"design","successorId":"build"}',
-    ) as GanttDependency
-    const half = typed('start-to-start', { id: 'half', lagDays: 0.5 })
-    const result = uniqueDependencies([unknown, half])
-    expect(result.dependencies.map(({ id }) => id)).toEqual(['half'])
-    expect(result.unknownTypes).toEqual([{ id: 'odd', type: 'blocks' }])
-    expect(result.badLags).toEqual([{ id: 'half', lagDays: 0.5 }])
   })
 })
 

@@ -45,76 +45,83 @@ const guide = ref<HTMLElement | null>(null)
 </script>
 
 <template>
-  <div class="trip-guide">
-    <!--
-      The hero fills the panel, so the reader starts above every section.
-      `before-first="none"` keeps every link inactive until the first section
-      reaches the reading line, including in server-rendered markup, instead
-      of marking "Pack the essentials" as the current location on the hero.
-      `vp-raw` keeps the VitePress router from handling the fragment links.
-    -->
-    <GhostScrollSpy
-      label="Guide sections"
-      :container="guide"
-      :probe-offset="64"
-      before-first="none"
-      class="trip-guide__rail vp-raw"
-    >
-      <GhostScrollSpyList>
-        <GhostScrollSpyItem
-          v-for="section in sections"
-          :key="section.id"
-          :target="section.id"
-        >
-          <GhostScrollSpyLink :target="section.id">
-            {{ section.title }}
-          </GhostScrollSpyLink>
-        </GhostScrollSpyItem>
-      </GhostScrollSpyList>
-    </GhostScrollSpy>
-
-    <!--
-      A scrollable region needs a name and a Tab stop so keyboard users can
-      scroll it with the arrow keys.
-    -->
-    <div
-      ref="guide"
-      class="trip-guide__scroller"
-      role="region"
-      aria-label="Plan a day hike"
-      tabindex="0"
-    >
-      <article class="trip-guide__article">
-        <header class="trip-guide__hero">
-          <p class="trip-guide__eyebrow">Trail guide</p>
-          <h2 class="trip-guide__title">Plan a day hike</h2>
-          <p class="trip-guide__copy">
-            Three checks before you leave the trailhead. Scroll down to start.
-          </p>
-        </header>
-        <!-- tabindex="-1" lets link activation move focus into the section. -->
-        <section
-          v-for="section in sections"
-          :id="section.id"
-          :key="section.id"
-          tabindex="-1"
-          class="trip-guide__section"
-        >
-          <h3 class="trip-guide__heading">{{ section.title }}</h3>
-          <p
-            v-for="paragraph in section.paragraphs"
-            :key="paragraph"
-            class="trip-guide__copy"
+  <div class="trip-guide-frame">
+    <div class="trip-guide">
+      <!--
+        The hero fills the panel, so the reader starts above every section.
+        `before-first="none"` keeps every link inactive until the first section
+        reaches the reading line, including in server-rendered markup, instead
+        of marking "Pack the essentials" as the current location on the hero.
+        `vp-raw` keeps the VitePress router from handling the fragment links.
+      -->
+      <GhostScrollSpy
+        label="Guide sections"
+        :container="guide"
+        :probe-offset="64"
+        before-first="none"
+        class="trip-guide__rail vp-raw"
+      >
+        <GhostScrollSpyList>
+          <GhostScrollSpyItem
+            v-for="section in sections"
+            :key="section.id"
+            :target="section.id"
           >
-            {{ paragraph }}
-          </p>
-        </section>
-      </article>
+            <GhostScrollSpyLink :target="section.id">
+              {{ section.title }}
+            </GhostScrollSpyLink>
+          </GhostScrollSpyItem>
+        </GhostScrollSpyList>
+      </GhostScrollSpy>
+
+      <!--
+        A scrollable region needs a name and a Tab stop so keyboard users can
+        scroll it with the arrow keys.
+      -->
+      <div
+        ref="guide"
+        class="trip-guide__scroller"
+        role="region"
+        aria-label="Plan a day hike"
+        tabindex="0"
+      >
+        <article class="trip-guide__article">
+          <header class="trip-guide__hero">
+            <p class="trip-guide__eyebrow">Trail guide</p>
+            <h2 class="trip-guide__title">Plan a day hike</h2>
+            <p class="trip-guide__copy">
+              Three checks before you leave the trailhead. Scroll down to start.
+            </p>
+          </header>
+          <!-- tabindex="-1" lets link activation move focus into the section. -->
+          <section
+            v-for="section in sections"
+            :id="section.id"
+            :key="section.id"
+            tabindex="-1"
+            class="trip-guide__section"
+          >
+            <h3 class="trip-guide__heading">{{ section.title }}</h3>
+            <p
+              v-for="paragraph in section.paragraphs"
+              :key="paragraph"
+              class="trip-guide__copy"
+            >
+              {{ paragraph }}
+            </p>
+          </section>
+        </article>
+      </div>
     </div>
   </div>
 </template>
 
 <style scoped>
+/* The layout below follows the width of this box, not of the window. */
+.trip-guide-frame {
+  container: trip-guide-frame / inline-size;
+}
+
 /* Phones stack the rail above the guide, so every link stays on screen. */
 .trip-guide {
   --trip-guide-panel-size: 20rem;
@@ -211,7 +218,7 @@ const guide = ref<HTMLElement | null>(null)
 }
 
 /* Wider previews put the rail beside the guide, sized to its longest link. */
-@container ghost-demo (min-width: 34rem) {
+@container trip-guide-frame (min-width: 34rem) {
   .trip-guide {
     --trip-guide-panel-size: 22rem;
 
