@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/progress.css": 1000,
+    "@ghostvue/themes:GhostProgress": 1400,
+    "@ghostvue/vue:GhostProgress": 800
+  }
+}

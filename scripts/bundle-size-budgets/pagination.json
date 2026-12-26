@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/pagination.css": 800,
+    "@ghostvue/themes:GhostPagination": 3300,
+    "@ghostvue/vue:GhostPagination": 2700
+  }
+}

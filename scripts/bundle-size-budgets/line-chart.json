@@ -1,0 +1,5 @@
+{
+  "limits": {
+    "@ghostvue/vue:GhostLineChart": 15500
+  }
+}

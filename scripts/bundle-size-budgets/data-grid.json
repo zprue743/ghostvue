@@ -1,0 +1,6 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/data-grid.css": 700,
+    "@ghostvue/vue:GhostDataGrid": 7100
+  }
+}

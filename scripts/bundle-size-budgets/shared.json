@@ -1,0 +1,30 @@
+{
+  "limits": {
+    "@ghostvue/core": 100,
+    "@ghostvue/shared": 100,
+    "@ghostvue/themes": 250300,
+    "@ghostvue/themes/base.css": 1600,
+    "@ghostvue/themes/calm.css": 5900,
+    "@ghostvue/themes/components": 250300,
+    "@ghostvue/themes/default.css": 49900,
+    "@ghostvue/themes/define": 33200,
+    "@ghostvue/themes/define/browser": 39700,
+    "@ghostvue/themes/mono.css": 5800,
+    "@ghostvue/themes/palettes/calm.css": 2600,
+    "@ghostvue/themes/palettes/default.css": 2700,
+    "@ghostvue/themes/palettes/mono.css": 2500,
+    "@ghostvue/themes/palettes/shared.css": 3500,
+    "@ghostvue/themes/palettes/vibrant.css": 2800,
+    "@ghostvue/themes/tokens.css": 6000,
+    "@ghostvue/themes/vibrant.css": 6100,
+    "@ghostvue/vue": 305900,
+    "@ghostvue/vue/resolver": 1400
+  },
+  "sizes": {
+    "@ghostvue/themes": 246676,
+    "@ghostvue/themes/components": 246676,
+    "@ghostvue/themes/default.css": 49179,
+    "@ghostvue/vue": 301459,
+    "@ghostvue/vue/resolver": 1353
+  }
+}

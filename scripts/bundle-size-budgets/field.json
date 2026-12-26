@@ -1,0 +1,11 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/field.css": 400,
+    "@ghostvue/themes:GhostField": 4200,
+    "@ghostvue/vue:GhostField": 3600,
+    "@ghostvue/vue:GhostFieldControl": 500,
+    "@ghostvue/vue:GhostFieldDescription": 1300,
+    "@ghostvue/vue:GhostFieldError": 1400,
+    "@ghostvue/vue:GhostFieldLabel": 1000
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/query-builder.css": 1600,
+    "@ghostvue/vue:GhostQueryBuilder": 59100,
+    "@ghostvue/vue:matchQueryExpression": 1200,
+    "@ghostvue/vue:resolveQueryPeriod": 800
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/diff.css": 1100,
+    "@ghostvue/themes:GhostDiff": 5100,
+    "@ghostvue/vue:GhostDiff": 4600
+  }
+}

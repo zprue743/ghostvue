@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/form-error-summary.css": 650,
+    "@ghostvue/themes:GhostFormErrorSummary": 4700,
+    "@ghostvue/vue:GhostFormErrorSummary": 4100
+  }
+}

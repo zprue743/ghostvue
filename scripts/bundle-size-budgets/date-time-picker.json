@@ -1,0 +1,8 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/date-time-picker.css": 400,
+    "@ghostvue/themes:GhostDateTimePicker": 16700,
+    "@ghostvue/vue:GhostDateTimePicker": 16400,
+    "@ghostvue/vue:GhostDateTimePickerOccurrence": 3700
+  }
+}

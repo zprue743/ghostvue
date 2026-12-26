@@ -1,0 +1,9 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/input-group.css": 1400,
+    "@ghostvue/themes:GhostInputGroup": 1800,
+    "@ghostvue/themes:GhostInputGroupText": 1200,
+    "@ghostvue/vue:GhostInputGroup": 1200,
+    "@ghostvue/vue:GhostInputGroupText": 700
+  }
+}

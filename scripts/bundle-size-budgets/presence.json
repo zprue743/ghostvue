@@ -1,0 +1,5 @@
+{
+  "limits": {
+    "@ghostvue/vue:GhostPresence": 3100
+  }
+}

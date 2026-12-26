@@ -24,7 +24,7 @@ import {
 } from './docs-api.js'
 import { execPackageManagerSync } from './package-manager.js'
 
-const BUNDLE_SIZE_BUDGETS_PATH = 'scripts/bundle-size-budgets.json'
+const BUNDLE_SIZE_BUDGETS_DIRECTORY = 'scripts/bundle-size-budgets'
 /**
  * Provisional gzip allowance for the neutral scaffold's component code.
  */
@@ -175,7 +175,7 @@ function manifest(
  * suggested for cross-stage diagnosis.
  */
 export function scaffoldNextSteps(input, { keptSpec = false } = {}) {
-  const { name, suffix } = componentIdentity(input)
+  const { name, suffix, slug } = componentIdentity(input)
   return [
     'Next steps:',
     keptSpec
@@ -183,7 +183,7 @@ export function scaffoldNextSteps(input, { keptSpec = false } = {}) {
       : '  1. Complete and approve the draft specification before implementing production behavior.',
     `  2. While implementing, run focused checks: pnpm verify:component ${suffix}`,
     '  3. Refresh generated metadata: pnpm manifests:write and pnpm docs:api:write.',
-    '  4. Replace the provisional size budgets: pnpm build, then pnpm size:write.',
+    `  4. Replace the provisional size budgets: pnpm build, then pnpm size:write --for ${slug}.`,
     `  5. Add visual baselines for ${name} examples with pnpm test:visual:docker, or label the PR update-baselines.`,
     '  6. Push a branch and require the GitHub verify and browser checks. Run pnpm verify locally only to diagnose a CI failure across stages.',
     '  Add a Changeset when the component changes a published package.',
@@ -658,6 +658,26 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
   // An approved spec precedes implementation; never template over it.
   if (keptSpec) files.delete(specPath)
 
+  // Limits for the size check. The shared stylesheet is limited under its own
+  // entry, so a themed import is budgeted without it.
+  if (existsSync(join(repositoryRoot, BUNDLE_SIZE_BUDGETS_DIRECTORY))) {
+    files.set(
+      `${BUNDLE_SIZE_BUDGETS_DIRECTORY}/${slug}.json`,
+      stableStringify({
+        limits: {
+          [`@ghostvue/vue:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
+          ...(headlessOnly
+            ? {}
+            : {
+                [`@ghostvue/themes:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
+                [`@ghostvue/themes/recipes/${slug}.css`]:
+                  SCAFFOLD_RECIPE_BUDGET_BYTES,
+              }),
+        },
+      }),
+    )
+  }
+
   // Validate the complete plan before writing: a partial collision must not
   // leave half a component or silently replace a contributor's existing work.
   const familyRegistryPath = `packages/vue/registry/${slug}.registry.json`
@@ -735,32 +755,6 @@ test('${name} scaffold renders accessible content', async ({ page }) => {
       stableStringify(primitives),
     ],
   ])
-
-  // The themed main entry includes default.css even for a single named import.
-  // Use the existing stylesheet budget so new recipes can share that allowance.
-  const budgetsPath = join(repositoryRoot, BUNDLE_SIZE_BUDGETS_PATH)
-  if (existsSync(budgetsPath)) {
-    const budgets = JSON.parse(await readFile(budgetsPath, 'utf8'))
-    const budgetEntries = {
-      [`@ghostvue/vue:${name}`]: SCAFFOLD_BUNDLE_BUDGET_BYTES,
-      ...(headlessOnly
-        ? {}
-        : {
-            [`@ghostvue/themes:${name}`]:
-              budgets['@ghostvue/themes/default.css'] +
-              SCAFFOLD_BUNDLE_BUDGET_BYTES,
-            [`@ghostvue/themes/recipes/${slug}.css`]:
-              SCAFFOLD_RECIPE_BUDGET_BYTES,
-          }),
-    }
-    for (const [id, budget] of Object.entries(budgetEntries)) {
-      if (id in budgets) {
-        throw new Error(`${name} already has a bundle size budget (${id})`)
-      }
-      budgets[id] = budget
-    }
-    edits.set(BUNDLE_SIZE_BUDGETS_PATH, stableStringify(budgets))
-  }
 
   // themed-scope-wrapper.test.ts requires every wrapper that renders through
   // useThemedScopeWrapper('contents') to be listed in this docs table row.

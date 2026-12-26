@@ -263,7 +263,7 @@ const protections: {
   },
   {
     input: 'bundle budgets',
-    change: { files: ['scripts/bundle-size-budgets.json'] },
+    change: { files: ['scripts/bundle-size-budgets/button.json'] },
     jobs: everyHeavyJob,
     scripts: { 'verify-build': ['size'] },
   },

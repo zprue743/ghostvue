@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/pin-input.css": 1000,
+    "@ghostvue/themes:GhostPinInput": 4500,
+    "@ghostvue/vue:GhostPinInput": 3900
+  }
+}

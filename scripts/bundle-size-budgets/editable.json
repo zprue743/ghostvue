@@ -1,0 +1,7 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/editable.css": 1300,
+    "@ghostvue/themes:GhostEditable": 3900,
+    "@ghostvue/vue:GhostEditable": 3600
+  }
+}

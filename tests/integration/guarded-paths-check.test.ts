@@ -36,7 +36,7 @@ describe('guarded-paths-check', () => {
     })
 
     it.each([
-      'scripts/bundle-size-budgets.json',
+      'scripts/bundle-size-budgets/button.json',
       'tests/e2e/examples-visual.spec.ts-snapshots/switch-form-dark-chromium-linux.png',
     ])('puts %s in the second-review tier', (path) => {
       expect(matchGuardTier(path)?.id).toBe('second-review')
@@ -93,7 +93,7 @@ describe('guarded-paths-check', () => {
       for (const label of [SECOND_REVIEW_LABEL, MAINTAINER_APPROVAL_LABEL]) {
         expect(
           evaluateGuardedPaths({
-            files: [{ path: 'scripts/bundle-size-budgets.json' }],
+            files: [{ path: 'scripts/bundle-size-budgets/button.json' }],
             labels: [label],
           }).status,
         ).toBe('pass')
@@ -103,7 +103,7 @@ describe('guarded-paths-check', () => {
     it('requires an approval for every tier the PR touches', () => {
       const files = [
         'scripts/check-bundle-size.mjs',
-        'scripts/bundle-size-budgets.json',
+        'scripts/bundle-size-budgets/button.json',
       ]
       expect(
         evaluateGuardedPaths({ files, labels: [SECOND_REVIEW_LABEL] }).status,

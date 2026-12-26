@@ -908,7 +908,7 @@ the token; the other build rebases on it.
   samples folds them, or highlights only on demand.
 - Prose adds one stylesheet of zero-specificity rules and no JavaScript.
 - Bundle size: the build adds `GhostCodeBlock` to the bundle size budgets in
-  `scripts/bundle-size-budgets.json`.
+  `scripts/bundle-size-budgets/`.
 
 ## Composition
 

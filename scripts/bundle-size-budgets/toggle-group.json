@@ -1,0 +1,9 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/toggle-group.css": 1000,
+    "@ghostvue/themes:GhostToggleGroup": 3700,
+    "@ghostvue/themes:GhostToggleGroupItem": 1700,
+    "@ghostvue/vue:GhostToggleGroup": 3700,
+    "@ghostvue/vue:GhostToggleGroupItem": 1500
+  }
+}

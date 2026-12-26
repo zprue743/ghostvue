@@ -1,0 +1,17 @@
+{
+  "limits": {
+    "@ghostvue/themes/recipes/combobox.css": 1500,
+    "@ghostvue/themes:GhostCombobox": 5300,
+    "@ghostvue/themes:GhostComboboxContent": 14700,
+    "@ghostvue/themes:GhostComboboxInput": 2000,
+    "@ghostvue/themes:GhostComboboxTrigger": 1300,
+    "@ghostvue/vue:GhostCombobox": 4900,
+    "@ghostvue/vue:GhostComboboxContent": 14400,
+    "@ghostvue/vue:GhostComboboxEmpty": 500,
+    "@ghostvue/vue:GhostComboboxGroup": 600,
+    "@ghostvue/vue:GhostComboboxInput": 1900,
+    "@ghostvue/vue:GhostComboboxLabel": 600,
+    "@ghostvue/vue:GhostComboboxOption": 1300,
+    "@ghostvue/vue:GhostComboboxTrigger": 1200
+  }
+}

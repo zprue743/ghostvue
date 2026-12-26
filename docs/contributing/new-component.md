@@ -43,9 +43,8 @@ wrapper-root table of `docs/themes/default.md` (the themed wrapper renders
 through `useThemedScopeWrapper('contents')`), and runs `pnpm registries:write` so public
 barrels, examples, and docs sidebar slices regenerate locally (gitignored
 `.registries/` output). It also seeds provisional gzip budgets in
-`scripts/bundle-size-budgets.json`: 2 kB for the headless import, 2 kB plus the
-default stylesheet budget for the themed import, and 300 bytes for the
-standalone recipe. A `--headless-only` scaffold seeds only the headless budget. Run `pnpm build` and `pnpm size:write` to replace those with
+`scripts/bundle-size-budgets/<slug>.json`: 2 kB each for the headless and themed
+imports, and 300 bytes for the standalone recipe. A `--headless-only` scaffold seeds only the headless budget. Run `pnpm build` and `pnpm size:write --for <slug>` to replace those with
 measured budgets once the implementation lands. See the
 [performance standard](../standards/performance.md#bundle-size-and-tree-shaking-budgets).
 Vue refs and composables stay in `vue`; a neutral scaffold has no useful

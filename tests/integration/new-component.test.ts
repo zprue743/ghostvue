@@ -209,13 +209,34 @@ async function run(
  * stage. Running the stages
  * one after another, stopping at the first failure, is then what `pnpm verify`
  * itself runs, and the stage list follows `package.json` as it changes.
+ *
+ * A `pnpm run "/^prefix:/"` step, which runs every script with that prefix at
+ * the same time, becomes those scripts one after another. A script that only
+ * names another one, such as `pnpm typecheck`, becomes that script's stage.
  */
 function scriptStages(
   scripts: Record<string, string>,
   name: string,
 ): string[][] {
-  const body = scripts[name]
-  if (body === undefined) throw new Error(`Missing root script ${name}`)
+  const source = scripts[name]
+  if (source === undefined) throw new Error(`Missing root script ${name}`)
+  const body = source.replaceAll(
+    /pnpm run "\/\^([\w-]+:)\/"/gu,
+    (_step, prefix: string) =>
+      Object.keys(scripts)
+        .filter((script) => script.startsWith(prefix))
+        .map((script) => `pnpm ${script}`)
+        .join(' && '),
+  )
+  const alias = /^pnpm ([\w:-]+)$/u.exec(body)?.[1]
+  if (
+    alias !== undefined &&
+    alias in scripts &&
+    !(`pre${name}` in scripts) &&
+    !(`post${name}` in scripts)
+  ) {
+    return scriptStages(scripts, alias)
+  }
   const steps = body.split(' && ').map((step) => step.trim().split(/\s+/u))
   const splittable =
     steps.length > 1 &&
@@ -482,23 +503,14 @@ async function scaffoldDefaultProbe(root: string) {
       .split('\n')
       .find((line) => line.startsWith('| `display: contents` span')),
   ).toContain('`GhostScaffoldProbe`')
-  expect(result.updated).toContain('scripts/bundle-size-budgets.json')
-  const budgets: unknown = JSON.parse(
-    await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
-  )
-  if (
-    !budgets ||
-    typeof budgets !== 'object' ||
-    !('@ghostvue/themes/default.css' in budgets) ||
-    typeof budgets['@ghostvue/themes/default.css'] !== 'number'
-  ) {
-    throw new Error('Expected a default theme stylesheet budget')
-  }
-  expect(budgets).toMatchObject({
-    '@ghostvue/vue:GhostScaffoldProbe': 2000,
-    '@ghostvue/themes:GhostScaffoldProbe':
-      budgets['@ghostvue/themes/default.css'] + 2000,
-    '@ghostvue/themes/recipes/scaffold-probe.css': 300,
+  const budgetsPath = 'scripts/bundle-size-budgets/scaffold-probe.json'
+  expect(result.created).toContain(budgetsPath)
+  expect(JSON.parse(await readFile(join(root, budgetsPath), 'utf8'))).toEqual({
+    limits: {
+      '@ghostvue/vue:GhostScaffoldProbe': 2000,
+      '@ghostvue/themes:GhostScaffoldProbe': 2000,
+      '@ghostvue/themes/recipes/scaffold-probe.css': 300,
+    },
   })
   return { result, examplePath, example }
 }
@@ -525,9 +537,6 @@ async function scaffoldHeadlessOnlyProbe(root: string) {
   await writeFile(join(root, specPath), spec)
   // Snapshots taken here, after any other scaffold in the workspace, so the
   // checks below see only this scaffold's changes.
-  const budgetsBefore = JSON.parse(
-    await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
-  ) as Record<string, number>
   const primitivesPath = join(
     root,
     'packages/vue/registry/primitives.registry.json',
@@ -603,13 +612,14 @@ async function scaffoldHeadlessOnlyProbe(root: string) {
     ],
   })
 
-  const budgets = JSON.parse(
-    await readFile(join(root, 'scripts/bundle-size-budgets.json'), 'utf8'),
-  ) as Record<string, number>
-  expect(budgets).toEqual({
-    ...budgetsBefore,
-    '@ghostvue/vue:GhostHeadlessProbe': 2000,
-  })
+  expect(
+    JSON.parse(
+      await readFile(
+        join(root, 'scripts/bundle-size-budgets/headless-probe.json'),
+        'utf8',
+      ),
+    ),
+  ).toEqual({ limits: { '@ghostvue/vue:GhostHeadlessProbe': 2000 } })
   return result
 }
 
@@ -695,6 +705,16 @@ describe('component scaffolding', () => {
       expect(headlessPlan.updated).toEqual([
         'packages/vue/registry/primitives.registry.json',
       ])
+
+      // Size limits are part of the plan, so a leftover file stops the run
+      // before anything is written.
+      const budgetsPath = join(root, 'scripts/bundle-size-budgets')
+      await mkdir(budgetsPath, { recursive: true })
+      await writeFile(join(budgetsPath, 'scaffold-probe.json'), '{}\n')
+      await expect(scaffoldComponent(root, 'ScaffoldProbe')).rejects.toThrow(
+        'Refusing to overwrite scripts/bundle-size-budgets/scaffold-probe.json',
+      )
+      expect(await readdir(join(root, 'packages/vue'))).toEqual(['registry'])
 
       // Only the spec is kept: any other existing planned path still stops
       // the run before anything is written.
