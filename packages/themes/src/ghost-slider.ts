@@ -48,6 +48,7 @@ interface ThemedSliderProps<Range extends boolean = false> {
   nameMax?: string | undefined
   form?: string | undefined
   valueText?: string | undefined
+  formatValue?: ((value: number) => string) | undefined
   messages?: GhostSliderMessages | undefined
   size?: GhostSliderSize
   tone?: GhostSliderTone
@@ -55,6 +56,7 @@ interface ThemedSliderProps<Range extends boolean = false> {
 
 interface SliderListeners<Range extends boolean = false> {
   'onUpdate:modelValue'?: (value: GhostSliderModelValue<Range>) => void
+  onCommit?: (value: GhostSliderModelValue<Range>) => void
 }
 
 const propOptions = {
@@ -79,6 +81,10 @@ const propOptions = {
   nameMax: { type: String, default: undefined },
   form: { type: String, default: undefined },
   valueText: { type: String, default: undefined },
+  formatValue: {
+    type: Function as PropType<((value: number) => string) | undefined>,
+    default: undefined,
+  },
   messages: {
     type: Object as PropType<GhostSliderMessages | undefined>,
     default: undefined,
@@ -89,6 +95,8 @@ const propOptions = {
 
 const emits = {
   'update:modelValue': (value: GhostSliderValue) =>
+    typeof value === 'number' || Array.isArray(value),
+  commit: (value: GhostSliderValue) =>
     typeof value === 'number' || Array.isArray(value),
 }
 
@@ -157,6 +165,7 @@ const Slider = Object.assign(
             ...(props.nameMax ? { nameMax: props.nameMax } : {}),
             ...(props.form ? { form: props.form } : {}),
             ...(props.valueText ? { valueText: props.valueText } : {}),
+            ...(props.formatValue ? { formatValue: props.formatValue } : {}),
             ...(props.messages ? { messages: props.messages } : {}),
             'data-size': props.size === 'md' ? undefined : props.size,
             'data-tone': props.tone === 'accent' ? undefined : props.tone,
@@ -169,6 +178,9 @@ const Slider = Object.assign(
               : {}),
             'onUpdate:modelValue': (next: GhostSliderModelValue<Range>) => {
               emit('update:modelValue', next)
+            },
+            onCommit: (next: GhostSliderModelValue<Range>) => {
+              emit('commit', next)
             },
           },
           slots,

@@ -126,6 +126,7 @@ because it is what a screen reader reads as the value.
 | Field            | `ArrowDown` / `ArrowUp`              | Opens it                                                  |
 | Swatch           | Arrow keys                           | Go to the next or previous swatch and choose it           |
 | Swatch           | `Space`                              | Chooses it                                                |
+| Slider           | `ArrowUp` / `ArrowDown`              | Change it by one                                          |
 | Slider           | `ArrowLeft` / `ArrowRight`           | Change it by one, in the text direction                   |
 | Slider           | `PageUp` / `PageDown`, `Home`, `End` | Change it by a tenth, or go to an end                     |
 | Text field       | `Enter`                              | Takes over the text. Never submits the form around it     |

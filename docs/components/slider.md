@@ -17,11 +17,71 @@ unit.
 ## Value text and units {#value-text}
 
 A slider's number means little without its unit. Show the value next to the
-label, as the readouts above do, and pass `value-text` so assistive technology
-hears the same thing: the master output thumb announces "72 percent" through
-`aria-valuetext` instead of a bare 72. `value-text` applies to single-thumb
-sliders only. In `range` mode, put the unit in the label instead, as the
-passband does with "Passband frequency (Hz)".
+label, as the readouts above do, and pass `format-value` so assistive technology
+hears the same thing. It turns one value into text, and each thumb gets the
+result for its own value as `aria-valuetext`: the thumbs of a price range read
+"$80" and "$240" instead of a bare 80 and 240.
+
+```vue
+<GhostSlider
+  v-model="price"
+  range
+  :min="40"
+  :max="400"
+  :format-value="(value) => usd.format(value)"
+  aria-labelledby="price-label"
+/>
+```
+
+- Only the announcement changes. The model, `aria-valuenow` and the submitted
+  values stay numbers, and the slider shows no text of its own.
+- With a single thumb you can pass a finished string as `value-text` instead,
+  as the master output does with "72 percent". It wins when both are set. In
+  `range` mode `value-text` is ignored.
+
+Marks that are not evenly spaced work the same way: use the index as the value
+and `format-value` for the name.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { GhostSlider } from '@ghostvue/themes'
+
+const sizes = ['1 GB', '5 GB', '25 GB', '100 GB']
+const index = ref(1)
+</script>
+
+<template>
+  <GhostSlider
+    v-model="index"
+    aria-label="Mailbox size"
+    :max="sizes.length - 1"
+    :format-value="(value) => sizes[value] ?? ''"
+  />
+</template>
+```
+
+## Finished changes {#commit}
+
+`update:modelValue` is sent for every step of a drag. That suits a label, but
+not a request to a server. `commit` is sent once, when the person finishes a
+change: on release of the pointer or the key, or when the thumb loses focus.
+
+```vue
+<GhostSlider
+  v-model="volume"
+  aria-label="Volume"
+  @commit="(value) => save(value)"
+/>
+```
+
+- It carries the value the slider shows after the last update has rendered, so
+  a parent that limits the value gets the limited one.
+- Nothing is sent when the value ends where it started, or when the parent
+  refused the change. A parent that answers later than the next render counts as
+  having refused.
+- Holding an arrow key sends one `commit`, on release.
+- Setting the model from code, or a form reset, sends none.
 
 ## Filter by a range {#range-mode}
 
@@ -32,7 +92,40 @@ Enable `range` and bind `v-model` to a two-number tuple. Each thumb is its own
 keeps the interval valid: the low thumb's `aria-valuemax` follows the high
 thumb's value, so the thumbs never cross. Tab to a thumb and use the arrow keys
 to move it one `step`, Page Up / Page Down for larger jumps, and Home / End to
-go as far as the thumb can: End on the low thumb stops at the high thumb. `name` and `nameMax` submit both ends with a form.
+go as far as the thumb can: End on the low thumb stops at the high thumb. `name`
+and `nameMax` submit both ends with a form.
+
+To keep the thumbs a distance apart, correct the pair before you store it.
+Compare it with the previous pair, and hold back the thumb that moved:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { GhostSlider } from '@ghostvue/themes'
+
+const GAP = 10
+const price = ref<readonly [number, number]>([80, 240])
+
+function setPrice([low, high]: readonly [number, number]): void {
+  const [previousLow, previousHigh] = price.value
+  price.value =
+    low === previousLow
+      ? [low, Math.max(high, low + GAP)]
+      : [Math.min(low, previousHigh - GAP), previousHigh]
+}
+</script>
+
+<template>
+  <GhostSlider
+    range
+    :model-value="price"
+    :min="40"
+    :max="400"
+    aria-label="Price"
+    @update:model-value="setPrice"
+  />
+</template>
+```
 
 The `v-model` type follows `range`: a single slider emits a `number`, so it
 binds to a `ref<number>`, and a `range` slider emits a
@@ -50,8 +143,29 @@ without changing layout or the focus ring.
 
 <GhostExample id="slider/vertical" />
 
-With `orientation="vertical"`, Arrow Up increases the value and Arrow Down
-decreases it.
+The keys are the same as for a horizontal slider: Arrow Up and Arrow Right
+increase the value, Arrow Down and Arrow Left decrease it. Right-to-left swaps
+Arrow Left and Arrow Right.
+
+## Marks and a value bubble {#marks}
+
+The default slot renders inside the root, which the rail is positioned in too. A
+percentage therefore means the same place for your own elements and for the
+thumb, in both directions.
+
+<GhostExample id="slider/marks" />
+
+Place each mark at `inset-inline-start: <percent>%` (`inset-block-end` for a
+vertical slider) with a width of 0, so its content is centered there. The slot
+is painted over the thumbs, so keep the marks beside the rail and give them
+`pointer-events: none`. The thumb already reads out its value, so the marks are
+`aria-hidden` and add no Tab stops. The price below the slider follows `commit`,
+so it changes once per drag.
+
+<GhostExample id="slider/value-bubble" />
+
+The bubbles follow the same rule with one element per thumb, and CSS shows them
+while the slider is hovered or has focus.
 
 ## Width {#width}
 
@@ -92,8 +206,9 @@ The rail spans the root, and the thumbs follow it, whatever size you give it.
 ## Accessibility
 
 Provide an accessible name on the root (`aria-label` or `aria-labelledby`).
-In range mode, each thumb is its own slider with constrained min/max. Arrow keys
-adjust the focused thumb; RTL flips horizontal arrows. See
+In range mode, each thumb is its own slider with constrained min/max. All four
+arrow keys adjust the focused thumb in both orientations; RTL flips the
+horizontal ones. See
 [slider-spec.md](/specs/slider) for the full contract.
 
 A disabled `fieldset` around a slider disables it too: the thumbs leave the tab
@@ -144,9 +259,9 @@ and replace only the parts your design needs.
   surface), the thumb's `onPointerdown` (set to `undefined`), and the range
   fill (a clip on the edited photo). It drops `inputProps`, since it submits
   nothing.
-- **Keyboard.** Tab to the handle. Arrow Left / Arrow Right move one `step`,
-  Page Up / Page Down move ten steps or a tenth of the range, whichever is
-  larger, and Home / End jump to the ends. RTL flips the arrows.
+- **Keyboard.** Tab to the handle. The arrow keys move one `step`, Page Up /
+  Page Down move ten steps or a tenth of the range, whichever is larger, and
+  Home / End jump to the ends. RTL flips Arrow Left and Arrow Right.
 - **Mouse and touch.** A mouse press anywhere on the photo moves the divider
   and drags it. The photo sets `touch-action: pan-y`, so a vertical swipe that
   starts on it still scrolls the page. A sideways swipe drags the divider, and
@@ -181,21 +296,26 @@ the component mounts and can read its own.
 
 <!-- Source: packages/vue/manifests/ghost-slider.manifest.json. Run pnpm docs:api:write after it changes. -->
 
-| Prop           | Type                         | Default        | Description                                                                                                                                                                                                     |
-| -------------- | ---------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `defaultValue` | `GhostSliderValue`           | —              | Uncontrolled seed and form-reset baseline.                                                                                                                                                                      |
-| `disabled`     | `boolean`                    | `false`        | Non-operable; hidden inputs not submitted.                                                                                                                                                                      |
-| `form`         | `string`                     | —              | External form association.                                                                                                                                                                                      |
-| `max`          | `number`                     | `100`          | Upper bound.                                                                                                                                                                                                    |
-| `messages`     | `GhostSliderMessages`        | —              | Overridable range-thumb naming strings (`minimum`, `maximum`) and `aria-label` formatters (`formatMinimumLabel`, `formatMaximumLabel`).                                                                         |
-| `min`          | `number`                     | `0`            | Lower bound.                                                                                                                                                                                                    |
-| `modelValue`   | `GhostSliderValue`           | —              | Controlled value; tuple when `range` is true.                                                                                                                                                                   |
-| `name`         | `string`                     | —              | Primary hidden field name.                                                                                                                                                                                      |
-| `nameMax`      | `string`                     | —              | High thumb name when `range` is true.                                                                                                                                                                           |
-| `orientation`  | `'horizontal' \| 'vertical'` | `"horizontal"` | Axis and keyboard mapping.                                                                                                                                                                                      |
-| `range`        | `boolean`                    | —              | Two-thumb interval mode. Defaults to `false`. Sets the `update:modelValue` payload: a `number` when omitted, a `readonly [number, number]` tuple when `true`, and `GhostSliderValue` when bound to a `boolean`. |
-| `step`         | `number`                     | `1`            | Snap increment.                                                                                                                                                                                                 |
-| `valueText`    | `string`                     | —              | `aria-valuetext` for single-thumb mode.                                                                                                                                                                         |
+| Prop           | Type                          | Default        | Description                                                                                                                                                                                                     |
+| -------------- | ----------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `defaultValue` | `GhostSliderValue`            | —              | Uncontrolled seed and form-reset baseline.                                                                                                                                                                      |
+| `disabled`     | `boolean`                     | `false`        | Non-operable; hidden inputs not submitted.                                                                                                                                                                      |
+| `form`         | `string`                      | —              | External form association.                                                                                                                                                                                      |
+| `formatValue`  | `((value: number) => string)` | —              | Text for one value, such as `$80`. Each thumb gets the result for its own value as `aria-valuetext`; an empty result sets none. The model and the submitted values stay numbers.                                |
+| `max`          | `number`                      | `100`          | Upper bound.                                                                                                                                                                                                    |
+| `messages`     | `GhostSliderMessages`         | —              | Overridable range-thumb naming strings (`minimum`, `maximum`) and `aria-label` formatters (`formatMinimumLabel`, `formatMaximumLabel`).                                                                         |
+| `min`          | `number`                      | `0`            | Lower bound.                                                                                                                                                                                                    |
+| `modelValue`   | `GhostSliderValue`            | —              | Controlled value; tuple when `range` is true.                                                                                                                                                                   |
+| `name`         | `string`                      | —              | Primary hidden field name.                                                                                                                                                                                      |
+| `nameMax`      | `string`                      | —              | High thumb name when `range` is true.                                                                                                                                                                           |
+| `orientation`  | `'horizontal' \| 'vertical'`  | `"horizontal"` | Axis of the rail. All four arrow keys work on both.                                                                                                                                                             |
+| `range`        | `boolean`                     | —              | Two-thumb interval mode. Defaults to `false`. Sets the `update:modelValue` payload: a `number` when omitted, a `readonly [number, number]` tuple when `true`, and `GhostSliderValue` when bound to a `boolean`. |
+| `step`         | `number`                      | `1`            | Snap increment.                                                                                                                                                                                                 |
+| `valueText`    | `string`                      | —              | `aria-valuetext` for single-thumb mode. Wins over `formatValue`; ignored when `range` is true.                                                                                                                  |
+
+| Event    | Payload                        | Description                                                                                                                                                                                                                                   |
+| -------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commit` | `GhostSliderModelValue<Range>` | Sent once when the person finishes a change: on release of the pointer or key, or when the thumb loses focus. Carries the value shown after the last update has rendered, and only when it differs from the value at the start of the change. |
 
 | Slot      | Slot props | Description                                                          |
 | --------- | ---------- | -------------------------------------------------------------------- |

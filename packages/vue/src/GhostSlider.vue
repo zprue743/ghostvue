@@ -37,6 +37,7 @@ const props = withDefaults(
       nameMax?: string | undefined
       form?: string | undefined
       valueText?: string | undefined
+      formatValue?: ((value: number) => string) | undefined
       messages?: GhostSliderMessages | undefined
     } & /* @vue-ignore */ GhostHostAttributes<'div'>
   >(),
@@ -52,6 +53,7 @@ const props = withDefaults(
     nameMax: undefined,
     form: undefined,
     valueText: undefined,
+    formatValue: undefined,
     messages: undefined,
   },
 )
@@ -60,6 +62,12 @@ const configMessages = useConfigMessages('slider', () => props.messages)
 
 const emit = defineEmits<{
   'update:modelValue': [value: GhostSliderModelValue<Range>]
+  /**
+   * Sent once when a person finishes a change, after the last
+   * `update:modelValue`: on release of the pointer or key, or when the thumb
+   * loses focus. Not sent when the value ends where it started.
+   */
+  commit: [value: GhostSliderModelValue<Range>]
 }>()
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -138,6 +146,7 @@ const {
   nameMax: () => props.nameMax,
   form: () => props.form,
   valueText: () => props.valueText,
+  formatValue: (next) => props.formatValue?.(next) ?? '',
   label: () => thumbNamingAttrs.value.label,
   ariaLabelledby: () => thumbNamingAttrs.value.ariaLabelledby,
   rangeEndLabelIds: () => rangeEndLabelHints.value,
@@ -152,6 +161,10 @@ const {
     // it reports this cast as unnecessary. vue-tsc needs it.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
     emit('update:modelValue', next as GhostSliderModelValue<Range>)
+  },
+  onCommit: (next) => {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- see above
+    emit('commit', next as GhostSliderModelValue<Range>)
   },
 })
 
