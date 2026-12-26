@@ -81,6 +81,10 @@ the open architectural questions below unless noted in the PR.
 > default is unchanged. See the
 > [Before-first-target amendment](#before-first-amendment).
 
+> **Amendment (proposed 2026-12-26, not approved):** recipes for sticky headers and for links from headings,
+> with no change to the component, are proposed in the
+> [Sticky headers and headings amendment](#sticky-headers-amendment).
+
 ## Purpose and user problems
 
 `GhostScrollSpy` is a headless section-navigation primitive (`@ghostvue/vue`)
@@ -689,3 +693,57 @@ document, the same list the reading-line rule already measures.
   (`scroll-spy/hero`) checks no active link at load, activation past the
   first target, clearing after scrolling back to the top, and no
   `aria-current` in the server-rendered docs page.
+
+## Sticky headers and headings amendment (proposed) {#sticky-headers-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Two guide recipes. `GhostScrollSpy`
+> does not change.
+
+### Under a sticky header {#scroll-spy-sticky-header}
+
+`scrollTo` and native fragment links already respect `scroll-padding` and `scroll-margin`, so
+a section can stop below a sticky header. What can go wrong is the mark. The reading line is at
+40% of the height by default. If the linked section is short, the next one is already above
+that line, and the wrong link is marked. This was reproduced in Chromium, Firefox and WebKit
+with a 120 pixel section, for a click and for a page opened with the hash.
+
+The guide gets an example with both numbers side by side:
+
+```css
+html {
+  scroll-padding-top: 5rem; /* header 4rem, plus space */
+}
+```
+
+```vue
+<GhostScrollSpy :probe-offset="88">
+  <!-- list, items and links -->
+</GhostScrollSpy>
+```
+
+`probeOffset` above 1 is in pixels. Put it a few pixels below the place where a linked section
+stops: 80 pixels here. In the same check, 88 marked the right link each time. Then the section a link leads to is the marked one, however short it is.
+The last sections of a page, which cannot reach the line, keep the
+[end rule](#props-and-configuration).
+
+### Links from headings {#scroll-spy-headings}
+
+For an article whose headings come from a CMS, the guide gets an example that builds the list
+of links, a `v-for` over ids and titles, from the content the app already has, on the server too: from the Markdown or CMS outline, and
+only as a last resort by reading `h2[id], h3[id]` from the rendered article after mount.
+
+### Not now {#scroll-spy-not-now}
+
+| Request                               | Why not, and what to use                                                                                                                                                                           |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Finding headings in the component     | It can only run in the browser, so the server would send a table of contents with no links. It would also have to guess which headings count and invent ids. [Non-goals](#non-goals) keeps it out. |
+| Reading the header's height by itself | The component cannot know which element covers the page. `scroll-padding-top` is where the browser reads it, and a derived reading line would change what existing pages mark.                     |
+
+### Tests {#sticky-headers-tests}
+
+| Must hold                                               | Broken if                                 | Evidence                                                                                             |
+| ------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| A deep link under a sticky header marks its own section | A short section's link marks the next one | Browser test of the example: load with a hash, click each link, short and last sections, all engines |
+| The section heading is visible below the header         | The header covers it                      | The same test, comparing the two rectangles                                                          |
+| Links from headings are in the server's HTML            | The list is empty before the script runs  | SSR test of the example                                                                              |

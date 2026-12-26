@@ -46,6 +46,9 @@ unresolvedQuestions: []
 
 **Status:** Approved on 2026-12-17 by @zprue743 with the rest of the disclosure and navigation family, after an independent review of the reconciliation (2026-12-15) whose recommended changes were all applied; recorded in [PR #890](https://github.com/zprue743/ghostvue/pull/890).
 
+> **Amendment (proposed 2026-12-26, not approved):** icon slots and opt-in page links are proposed in the
+> [Icons and page links amendment](#icons-and-links-amendment).
+
 ## Purpose and user problems
 
 `GhostPagination` navigates a bounded sequence of pages (for example table
@@ -313,3 +316,113 @@ packages.
 No open design question. Whether themed pagination should share `GhostButton`
 visuals is deferred; the wrapper uses pagination-local CSS hooks aligned with
 button tokens.
+
+## Icons and page links amendment (proposed) {#icons-and-links-amendment}
+
+> [!IMPORTANT]
+> **Proposed 2026-12-26 for `0.9.0`, awaiting approval.** Four slots, one opt-in prop and one
+> guide recipe. Nothing here is built.
+
+### Icon slots {#pagination-icons}
+
+First, previous, next and last show `«`, `‹`, `›` and `»`, and nothing can replace them. An
+app with its own icon set has to rebuild the component on `useGhostPagination` for that.
+
+Four slots are added: `first`, `previous`, `next` and `last`. Each takes no slot props and
+replaces only the glyph. The control keeps its element, its `aria-label` and its states, so
+an icon needs `aria-hidden="true"` and no text. The label also wins over visible text, so
+text in the slot must appear in the label (`previous-label="Previous page"` for "Previous").
+The default glyphs mirror in right-to-left text. An app's own icons are the app's to flip.
+
+### Page links {#pagination-links}
+
+Pages of a public list are places: people open one in a new tab, share it, and expect Back to
+work. The component renders buttons only, and a button cannot do any of that.
+
+| Prop          | Type                       | Default | Contract                                                                                  |
+| ------------- | -------------------------- | ------- | ----------------------------------------------------------------------------------------- |
+| `getPageHref` | `(page: number) => string` | omitted | Address of a page. When set, every control is a link instead of a button (details below). |
+
+```vue
+<GhostPagination
+  :model-value="Number(route.query.page ?? 1)"
+  :page-count="12"
+  :get-page-href="(page) => `/reports?page=${page}`"
+/>
+```
+
+- **The address is the state.** Page links emit no `update:modelValue`: following one
+  navigates, and the app derives `modelValue` from the address. Bind `:model-value`, not
+  `v-model`. With `defaultPage` alone the mark stays where it started until the page loads
+  again.
+- **Routers.** Links use `resolveLink` of the nearest
+  [config provider](/specs/config-provider#links), so an app that set it gets client-side
+  navigation. Without one they are native anchors. Return a full path such as
+  `/reports?page=2`. A resolver that only knows paths starting with `/` leaves `?page=2` to
+  the browser, which reloads the page.
+- **Native link behavior is untouched.** The component adds no click handler to a link, so
+  modified clicks, the middle button and the context menu work.
+- **Only the current page has `aria-current`.** The component sets or clears it on every
+  numbered link itself. This matters with Vue Router: its link compares the path without the
+  query, and marks all of `?page=1`, `?page=2` and `?page=3` as the current page. This was
+  reproduced with the version the repository uses.
+- **No destination, no address.** First and previous on page 1, and next and last on the last
+  page, are anchors without `href`, with `role="link"`, `aria-disabled="true"` and
+  `tabindex="0"`. They stay focusable, as the buttons do. While the component is `disabled`
+  every control is like that with `tabindex="-1"`.
+- **Focus** follows [today's rules](#focus-behavior). If a control's element is replaced while
+  it has focus, for example when a router link becomes a plain anchor on page 1, focus moves
+  to the current page link.
+- `getPageHref` is called only for pages the component shows or that a control leads to, with
+  a page from 1 to `pageCount`. Keep it free of side effects.
+- `data-part`, `data-disabled` and the look are those of the buttons. Theme rules that select
+  `button` are widened to the links. App styles that select `button` are the app's to widen.
+- `useGhostPagination` does not change. Custom markup renders its own links from `range`.
+
+### Page size, range text and jump field {#pagination-page-size}
+
+The guide gets one example with a `GhostSelect` for the page size, the text "41–60 of 128",
+and a `GhostNumberInput` that jumps to a page. It uses one rule: `pageCount` is a computed
+over the total and the size, and changing the size sets the page that holds the first row the
+user was looking at.
+
+```ts
+const pageCount = computed(() =>
+  Math.max(1, Math.ceil(total.value / size.value)),
+)
+function setSize(next: number): void {
+  const firstRow = (page.value - 1) * size.value
+  size.value = next
+  page.value = Math.floor(firstRow / next) + 1
+}
+```
+
+When `total` shrinks, the component shows the last page but does not emit, so the app clamps
+its own `page` in the same place it sets `total`.
+
+### Not now {#pagination-not-now}
+
+| Request                             | Why not, and what to use                                                                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `total` and `pageSize` props        | They save one `Math.ceil` and would be a second way to state `pageCount`.                                                                           |
+| Page size and jump parts            | They are a select and a number input with a label. The example shows the two rules that are easy to miss.                                           |
+| `defaultValue` beside `defaultPage` | The [shared conventions](../standards/public-api.md#convention-models) keep `defaultPage` as an exception. An alias would give one state two props. |
+
+### Tests {#icons-and-links-tests}
+
+| Must hold                                         | Broken if                                                          | Evidence                                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| An icon slot changes only the glyph               | The name or `data-part` changes, or a themed slot is not forwarded | Vue test in both packages; axe                                                  |
+| Without `getPageHref` the markup is the same      | Any difference in the rendered HTML                                | Existing tests, unchanged                                                       |
+| A link goes to its page, and Back returns         | The marked page and the address differ                             | Browser test with Vue Router through `resolveLink`, and one with native anchors |
+| One link is marked current                        | A router link marks every page                                     | The same test, counting `aria-current`                                          |
+| Modified clicks reach the browser                 | A Ctrl or Command click changes this page                          | Browser test                                                                    |
+| Edges have no address and keep focus              | Page 0 is linked, or focus is lost when Previous reaches page 1    | Browser test in all three engines, with and without a resolver                  |
+| Page links emit nothing                           | One click navigates twice                                          | Vue test                                                                        |
+| A size change keeps the first visible row in view | The last page of 128 rows at size 10 shows nothing at size 50      | Browser test of the example, and a shrinking total                              |
+
+### Compatibility and size {#icons-and-links-compatibility}
+
+A minor Changeset for `@ghostvue/vue` and `@ghostvue/themes`. Nothing changes for an app that
+uses neither. Estimates: 80 B gzip for the slots, 250 B for links including the shared
+resolver code, and 40 B of theme CSS.
