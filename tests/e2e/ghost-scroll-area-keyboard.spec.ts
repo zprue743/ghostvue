@@ -126,4 +126,32 @@ playgroundTest.describe('GhostScrollArea keyboard', () => {
       await expectNoAxeViolations(page)
     },
   )
+
+  playgroundTest(
+    'the build log example keeps focus while it runs and after a jump to the latest line @cross-browser',
+    async ({ page, playgroundUrl }) => {
+      const preview = await waitForExamplePreview(
+        page,
+        playgroundUrl,
+        'scroll-area/stick-to-bottom',
+      )
+      const build = preview.getByRole('button', { name: 'Run build' })
+      const root = preview.getByRole('region', { name: 'Build output' })
+      await build.press('Enter')
+      await expect(build).toHaveAttribute('aria-busy', 'true')
+      await expect(build).toBeFocused()
+      await expect(preview.getByText('Build finished in 6.1s')).toBeAttached({
+        timeout: 15_000,
+      })
+      await expect(build).toBeFocused()
+
+      await root.press('Home')
+      await expect(root).toHaveAttribute('data-stuck', 'false')
+      const jump = preview.getByRole('button', { name: 'Jump to latest' })
+      await jump.press('Enter')
+      await expect(jump).toHaveCount(0)
+      await expect(root).toHaveAttribute('data-stuck', 'true')
+      await expect(root).toBeFocused()
+    },
+  )
 })

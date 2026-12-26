@@ -59,7 +59,12 @@ for (const [id, counts] of Object.entries(measured.lookups)) {
   )
 }
 console.log(
-  `Total: ${totals.one} by id, ${totals.all} with every example (visible, o200k_base)`,
+  `Total: ${totals.one} by id, ${totals.all} with every example, ${Math.round(100 * (1 - totals.one / totals.all))}% fewer (visible, o200k_base)`,
+)
+const { examples, listThenOneIsSmaller, medianReductionPercent } =
+  measured.catalog
+console.log(
+  `Catalog: listing without source, then fetching one, is smaller for ${listThenOneIsSmaller} of ${examples} examples (median ${medianReductionPercent}% fewer)`,
 )
 
 if (args.includes('--write')) {

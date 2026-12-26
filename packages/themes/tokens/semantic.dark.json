@@ -653,5 +653,11 @@
         "$value": "{color.ink}"
       }
     }
+  },
+  "control": {
+    "border": {
+      "$type": "color",
+      "$value": "{color.neutral.dark.700}"
+    }
   }
 }

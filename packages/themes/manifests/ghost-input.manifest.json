@@ -156,7 +156,7 @@
         "description": "Placeholder text color."
       },
       {
-        "name": "--ghost-border-default",
+        "name": "--ghost-control-border",
         "description": "Resting field border."
       },
       {
