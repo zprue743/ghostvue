@@ -47,7 +47,7 @@ unresolvedQuestions: []
 **Status:** Approved for
 [#416](https://github.com/zprue743/ghostvue/issues/416).
 
-> **Amendment (approved 2026-12-26, not implemented yet):** tags that load after the field, a
+> **Amendment (approved 2026-12-26, implemented):** tags that load after the field, a
 > clear answer when the app changes or shortens an entry, and pasted lists with one tag per line. See
 > [Loading, answers and lists](#tags-input-amendment), which wins where it differs.
 
@@ -424,16 +424,16 @@ and reactive localization. [Design sign-off](https://github.com/zprue743/ghostvu
 ## Loading, answers and lists (approved) {#tags-input-amendment}
 
 > **Approved by zprue743 on 2026-12-26 for `0.9.0`** in
-> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and not implemented yet. Design
-> approval only. Everything above describes what ships today.
+> [PR #1211](https://github.com/zprue743/ghostvue/pull/1211), and implemented in `0.9.0`. Where
+> this section differs from the text above, this section wins.
 
 Three fixes and no new API.
 
 ### Tags that load later {#tags-input-late-model}
 
 A form often renders before its data arrives. With `const labels = ref<string[]>()` and
-`labels.value = ['frontend']` a moment later, the field stays empty for good and submits
-nothing, because it decides once, at setup, who owns the tags.
+`labels.value = ['frontend']` a moment later, the field stayed empty for good before `0.9.0`
+and submitted nothing, because it decided once, at setup, who owns the tags.
 
 The field follows the rule of [the other
 controls](../architecture/component-state.md) instead:
@@ -456,9 +456,9 @@ This replaces "Keep the ownership mode for the instance lifetime".
 ### When the app changes an entry {#tags-input-answers}
 
 The parent can already change what it gets, for example to lowercase it, or to keep five
-tags at most. The field handles both badly today. Checked in Chromium:
+tags at most. The field handled both badly before `0.9.0`. Checked in Chromium:
 
-| Parent             | Entry         | Today                                                           | New                                    |
+| Parent             | Entry         | Before                                                          | New                                    |
 | ------------------ | ------------- | --------------------------------------------------------------- | -------------------------------------- |
 | Lowercases         | "Urgent"      | `urgent` is added, but "Urgent" stays as draft. Nothing is said | The draft clears. "urgent added."      |
 | Keeps two tags     | Paste `a,b,c` | `a` and `b` are added. Nothing is said                          | "2 tags added."                        |
