@@ -229,6 +229,8 @@
   /*
    * Spotlight (ADR 0009). Transform-free overlay so controls keep box-shadow
    * and focus rings. Opt-in via data-interactive; idle/off stay opacity 0.
+   * The overlay clips a disc that is painted once and translated to the
+   * pointer, so a move does not repaint a gradient the size of the host.
    * No stylesheet declares --ghost-interactive-spotlight-color, so an app's
    * own value wins over the solid button glow and the default.
    */
@@ -238,8 +240,24 @@
   }
 
   :where([data-interactive~='spotlight'] > [data-part='glow']) {
+    border-radius: inherit;
+    display: block;
+    inset: 0;
+    opacity: 0;
+    overflow: clip;
+    pointer-events: none;
+    position: absolute;
+    /* Not the leave spring: an overshooting opacity flickers at the end. */
+    transition: opacity var(--ghost-interactive-leave-spring-duration)
+      var(--ghost-motion-easing-standard);
+    /* Behind in-flow copy, with the button state layer. Isolation on the host
+       keeps -1 above the fill instead of disappearing behind the canvas. */
+    z-index: -1;
+  }
+
+  :where([data-interactive~='spotlight'] > [data-part='glow'])::before {
     background: radial-gradient(
-      circle at var(--ghost-pointer-x, 50%) var(--ghost-pointer-y, 50%),
+      closest-side,
       color-mix(
         in oklab,
         var(
@@ -249,19 +267,21 @@
           100%,
         transparent
       ),
-      transparent var(--ghost-interactive-spotlight-size)
+      transparent
     );
-    border-radius: inherit;
-    display: block;
-    inset: 0;
-    opacity: 0;
-    pointer-events: none;
+    block-size: calc(2 * var(--ghost-interactive-spotlight-size));
+    content: '';
+    inline-size: calc(2 * var(--ghost-interactive-spotlight-size));
+    /* Physical: --ghost-pointer-x counts from the left edge in both directions. */
+    left: 0;
     position: absolute;
-    transition: opacity var(--ghost-interactive-leave-spring-duration)
-      var(--ghost-interactive-leave-spring);
-    /* Behind in-flow copy, with the button state layer. Isolation on the host
-       keeps -1 above the fill instead of disappearing behind the canvas. */
-    z-index: -1;
+    top: 0;
+    translate: calc(
+        var(--ghost-pointer-x, 0px) - var(--ghost-interactive-spotlight-size)
+      )
+      calc(
+        var(--ghost-pointer-y, 0px) - var(--ghost-interactive-spotlight-size)
+      );
   }
 
   :where(
@@ -274,6 +294,14 @@
         var(--ghost-motion-intensity, 1)
     );
     transition-duration: var(--ghost-motion-duration-instant);
+  }
+
+  :where(
+    [data-interactive~='spotlight'][data-state='tracking'] > [data-part='glow'],
+    [data-interactive~='spotlight'][data-interactive-state='tracking']
+      > [data-part='glow']
+  )::before {
+    will-change: translate;
   }
 
   ::view-transition-old(root),

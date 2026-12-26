@@ -1,3 +1,5 @@
+/** @vitest-environment node */
+
 import { describe, expect, it } from 'vitest'
 
 import { scans, severitySeries } from '../test-fixtures/bar-chart-findings'

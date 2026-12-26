@@ -6,14 +6,14 @@ contracts, runnable examples, docs, and design tokens. It runs offline over
 stdio: everything it serves is bundled into the package, so answers match the
 GhostVue version you install.
 
-| Tool              | Returns                                                                    |
-| ----------------- | -------------------------------------------------------------------------- |
-| `list_components` | Components by name or purpose, with the packages that export them          |
-| `get_component`   | One full component manifest: props, events, slots, `v-model`, import paths |
-| `get_examples`    | A component's examples, and the `.vue` source of one by id                 |
-| `search_docs`     | Ranked hits with snippets from the ghostvue.dev pages                      |
-| `get_doc`         | One of those pages, or one section of it, as Markdown                      |
-| `get_tokens`      | Design tokens from `@ghostvue/themes`, by name or prefix                   |
+| Tool              | Returns                                                                          |
+| ----------------- | -------------------------------------------------------------------------------- |
+| `list_components` | Components by name or purpose, with the packages that export them                |
+| `get_component`   | How to use components and their parts: import, stylesheets, props, slots, events |
+| `get_examples`    | A component's examples, and the `.vue` source of one by id                       |
+| `search_docs`     | Ranked hits with snippets from the ghostvue.dev pages                            |
+| `get_doc`         | One of those pages, or one section of it, as Markdown                            |
+| `get_tokens`      | Design tokens from `@ghostvue/themes`, by name or prefix                         |
 
 ## Usage
 
