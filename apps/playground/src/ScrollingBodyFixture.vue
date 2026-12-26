@@ -129,6 +129,7 @@ const alertOpen = ref(false)
       title="Alert dialog"
       description="Description"
       confirm-label="Delete"
+      :action="() => undefined"
     >
       Body
     </GhostAlertDialog>

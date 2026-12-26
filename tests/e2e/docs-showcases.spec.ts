@@ -606,12 +606,12 @@ test.describe('Billing & Invoices showcase', () => {
     docsUrl,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 1024, height: 500 })
     const table = await openBilling(page, docsUrl)
     await page
       .getByRole('searchbox', { name: 'Search invoices' })
       .fill('INV-1050')
     await table.getByRole('button', { name: 'INV-1050', exact: true }).click()
+    await page.setViewportSize({ width: 1024, height: 500 })
     const drawer = page.getByRole('dialog', { name: 'Invoice INV-1050' })
     const close = drawer.getByRole('button', { name: 'Close', exact: true })
     await expect(close).toBeFocused()
