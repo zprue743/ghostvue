@@ -33,6 +33,7 @@ import {
   defaultParseTime,
   defaultSchedulerMessages,
   dragBounds,
+  endInRange,
   findClockChanges,
   formatOffset,
   hourMarks,
@@ -47,6 +48,7 @@ import {
   resolveSchedulerMessages,
   resolveTimeZone,
   snapDragStart,
+  snapResizeEnd,
   startsOutsideRange,
   usesTwentyFourHourClock,
   wallClockInstants,
@@ -1493,6 +1495,109 @@ describe('scheduler model', () => {
         )
       },
     )
+  })
+
+  describe('end edge snapping', () => {
+    const item = (
+      start: ZonedDateTime,
+      end: ZonedDateTime,
+    ): SchedulerEvent => ({
+      id: 'item',
+      title: 'Item',
+      start,
+      end,
+      editable: true,
+    })
+
+    /** The preview end of `event` with its end dragged by `minutes`. */
+    function snapEnd(
+      range: SchedulerInterval,
+      event: SchedulerEvent,
+      minutes: number,
+      snapMinutes = 15,
+    ): number | undefined {
+      const layout = layoutSchedule([event], range, CHICAGO)
+      return snapResizeEnd(
+        layout,
+        ms(event.start),
+        ms(event.end),
+        minutes * MIN,
+        snapMinutes,
+        CHICAGO,
+      )
+    }
+
+    it('lengthens across the spring change by elapsed time (trace 1)', () => {
+      const deploy = item(
+        chicago('2027-03-14T00:00', '-06:00'),
+        chicago('2027-03-14T01:30', '-06:00'),
+      )
+      expect(snapEnd(springRange, deploy, 60)).toBe(
+        ms(chicago('2027-03-14T03:30', '-05:00')),
+      )
+      // Every target is a real reading: none falls in the skipped hour.
+      for (let minutes = 0; minutes <= 120; minutes += 5) {
+        const end = must(snapEnd(springRange, deploy, minutes))
+        const local = toTimeZone(fromAbsolute(end, 'UTC'), CHICAGO)
+        expect(local.minute % 15).toBe(0)
+        expect(local.hour === 2).toBe(false)
+      }
+    })
+
+    it('reaches the second reading of a repeated time in the fall (trace 3)', () => {
+      const backup = item(
+        chicago('2027-11-07T00:30', '-05:00'),
+        chicago('2027-11-07T01:30', '-05:00'),
+      )
+      expect(snapEnd(fallRange, backup, 60)).toBe(
+        ms(chicago('2027-11-07T01:30', '-06:00')),
+      )
+    })
+
+    it('never ends at or before the start, nor after range.end, and keeps an end off the grid', () => {
+      const workshop = item(june8('09:00'), june8('10:00'))
+      expect(snapEnd(dayRange, workshop, -60)).toBe(ms(june8('09:15')))
+      expect(snapEnd(dayRange, workshop, -600)).toBe(ms(june8('09:15')))
+      expect(snapEnd(dayRange, workshop, 100_000)).toBe(ms(dayRange.end))
+      const odd = item(june8('15:00'), june8('16:07'))
+      expect(snapEnd(dayRange, odd, 2)).toBe(ms(june8('16:07')))
+      expect(snapEnd(dayRange, odd, 8)).toBe(ms(june8('16:15')))
+      // A tie goes to the earlier candidate: 16:07 + 4 is 4 from 16:07 and
+      // 4 from 16:15.
+      expect(snapEnd(dayRange, odd, 4)).toBe(ms(june8('16:07')))
+      // An event shorter than one step keeps its end when nothing lies between.
+      const short = item(june8('09:01'), june8('09:05'))
+      expect(snapEnd(dayRange, short, -30)).toBe(ms(june8('09:05')))
+      // A clipped start: targets start at range.start.
+      const early = item(chicago('2027-06-07T23:00', '-05:00'), june8('01:00'))
+      expect(snapEnd(dayRange, early, -120)).toBe(ms(june8('00:00')) + 15 * MIN)
+    })
+
+    it('offers no edge for an end outside the range or an invalid range', () => {
+      const late = item(june8('23:00'), chicago('2027-06-09T01:00', '-05:00'))
+      expect(snapEnd(dayRange, late, 30)).toBeUndefined()
+      const layout = layoutSchedule([], dayRange, CHICAGO)
+      expect(endInRange(layout, ms(dayRange.end))).toBe(true)
+      expect(endInRange(layout, ms(dayRange.start))).toBe(false)
+      const inverted = layoutSchedule(
+        [],
+        { start: dayRange.end, end: dayRange.start },
+        CHICAGO,
+      )
+      expect(endInRange(inverted, ms(june8('12:00')))).toBe(false)
+    })
+
+    it('builds a request with a new length, or the authoritative one', () => {
+      const workshop = item(june8('09:00'), june8('10:00'))
+      const longer = buildRequest(workshop, workshop.start, CHICAGO, 90 * MIN)
+      expect(longer.proposed.end.toString()).toBe(
+        '2027-06-08T10:30:00-05:00[America/Chicago]',
+      )
+      const moved = buildRequest(workshop, june8('11:00'), CHICAGO)
+      expect(moved.proposed.end.toString()).toBe(
+        '2027-06-08T12:00:00-05:00[America/Chicago]',
+      )
+    })
   })
 
   describe('starts outside the range', () => {

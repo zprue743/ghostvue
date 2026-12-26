@@ -53,10 +53,15 @@ export interface GhostFieldErrorBridge {
 
 /** Bridge owned by one `useGhostForm` instance. */
 export interface GhostFormErrorBridge {
-  /** Adds a source under a canonical dot-path; the returned function removes it. */
+  /**
+   * Adds a source under a canonical dot-path; the returned function removes it.
+   * `root` returns the field's element, so the form can tell which path an
+   * invalid control in the page belongs to (`validateFields` focus).
+   */
   readonly register: (
     path: string,
     source: GhostControlErrorSource,
+    root?: () => Element | null,
   ) => () => void
 }
 

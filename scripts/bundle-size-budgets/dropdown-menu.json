@@ -12,7 +12,7 @@
     "@ghostvue/vue:GhostDropdownMenuRadioItem": 1100,
     "@ghostvue/vue:GhostDropdownMenuSeparator": 600,
     "@ghostvue/vue:GhostDropdownMenuTrigger": 1500,
-    "@ghostvue/vue:GhostSubmenu": 2400,
+    "@ghostvue/vue:GhostSubmenu": 3200,
     "@ghostvue/vue:GhostSubmenuContent": 12400,
     "@ghostvue/vue:GhostSubmenuTrigger": 1000
   }

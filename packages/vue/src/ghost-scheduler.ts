@@ -41,10 +41,11 @@ export interface SchedulerEvent extends SchedulerInterval {
 }
 
 /**
- * The single request made for a confirmed, changed move. Both intervals are
- * expressed in the display time zone at the moment of the request, so each
- * `ZonedDateTime` names one instant and its offset unambiguously.
- * `proposed` always has the same elapsed duration as `original`.
+ * The single request made for a confirmed, changed move or length. Both
+ * intervals are expressed in the display time zone at the moment of the
+ * request, so each `ZonedDateTime` names one instant and its offset
+ * unambiguously. `proposed` always has the same elapsed duration as
+ * `original`, unless `resizable` allows this event to change it.
  */
 export interface SchedulerRequest {
   readonly eventId: SchedulerEventId
@@ -304,6 +305,14 @@ export interface SchedulerMessages {
   dateUnconfirmed: string
   /** Field error for an empty Start time field. "Enter a start time." */
   timeRequired: string
+  /** Label of the Duration field, shown when `resizable` allows the event. "Duration in minutes" */
+  fieldDuration: string
+  /**
+   * Duration field error for an edited value that is missing, unreadable,
+   * 0 or more than 44,640 (31 days). "Enter a whole number of minutes from 1
+   * to 44640, such as 90."
+   */
+  durationUnreadable: string
   /**
    * "Enter a time like 9:30 AM or 21:30." with a 12-hour `locale`, "Enter a
    * time like 09:30 or 21:30." with a 24-hour one.
@@ -327,21 +336,32 @@ export interface SchedulerMessages {
   ) => string
   /** Acceptance when the event is not shown. "Workshop moved. It is no longer shown." */
   movedOutOfView: (title: string) => string
-  /** A `requestReschedule` that threw or whose promise rejected. "Workshop was not moved. Try again." */
+  /**
+   * Acceptance of a request that kept the start and changed the length.
+   * "Workshop is now 9:00 AM to 10:30 AM, 1 hour 30 minutes. Overlaps Standup."
+   */
+  resized: (
+    event: SchedulerEvent,
+    overlaps: readonly string[],
+    format: SchedulerFormat,
+  ) => string
+  /** A `requestReschedule` that threw or whose promise rejected. "Workshop was not changed. Try again." */
   requestFailed: (event: SchedulerEvent) => string
   /** The event is no longer shown. "Workshop is no longer shown." */
   noLongerShown: (title: string) => string
   /** Appended when a move or draft is discarded. "Move canceled." */
   moveCanceled: string
+  /** Used in place of `moveCanceled` for a drag of the end edge. "Resize canceled." */
+  resizeCanceled: string
   /** "Workshop can no longer be rescheduled." */
   noLongerEditable: (title: string) => string
   /**
    * The event's times changed by another cause. "Workshop changed to 10:00 AM
-   * to 11:00 AM." The scheduler appends `moveCanceled` during a drag, and
-   * `reviewDraft` in an open editor.
+   * to 11:00 AM." The scheduler appends `moveCanceled` (or `resizeCanceled`)
+   * during a drag, and `reviewDraft` in an open editor with an edited field.
    */
   changedElsewhere: (event: SchedulerEvent, format: SchedulerFormat) => string
-  /** "Review the new start and save again." */
+  /** "Review your changes and save again." */
   reviewDraft: string
 }
 
@@ -452,8 +472,8 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
   eventAttrs?: ((event: TEvent) => SchedulerEventAttrs | undefined) | undefined
   /**
    * Makes editable events reschedulable. Called at most once per confirmed,
-   * changed move with the original and proposed intervals in the display
-   * zone. Return or resolve `{ status: 'accepted' }` after applying the move
+   * changed move or length with the original and proposed intervals in the
+   * display zone. Return or resolve `{ status: 'accepted' }` after applying the move
    * to `events`, or `{ status: 'rejected', message }`. Without it no event
    * offers Reschedule. Read when called, so a replaced callback takes effect
    * on the next request.
@@ -464,6 +484,16 @@ export interface GhostSchedulerProps<TEvent extends SchedulerEvent> {
         request: SchedulerRequest,
       ) => SchedulerOutcome | PromiseLike<SchedulerOutcome>)
     | undefined
+  /**
+   * Which editable events can also change their length: `true` for all of
+   * them, or a function that answers for one record. Synchronous, without
+   * side effects. An allowed event gets an end edge to drag on the timeline
+   * and a Duration field in the editor, and its requests can change
+   * `proposed.end`, so an application that turns this on must save
+   * `proposed.end` as well as `proposed.start`.
+   * @default false
+   */
+  resizable?: boolean | ((event: TEvent) => boolean)
   /**
    * Controlled event selection (`v-model:selectedEvents`). When omitted,
    * events have no selection state. IDs of hidden or absent events are kept.

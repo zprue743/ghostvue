@@ -123,7 +123,11 @@ watch(
       return
     }
     const unregister = formContext.registerField(next)
-    const unregisterControls = formBridge?.register(next, fieldControlSource)
+    const unregisterControls = formBridge?.register(
+      next,
+      fieldControlSource,
+      () => rootRef.value,
+    )
     onCleanup(() => {
       unregister()
       unregisterControls?.()
